@@ -5,9 +5,9 @@
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "platform": "darwin",
   "architecture": "arm64",
-  "sourceSha256": "15983f1f1b9e74da8aa8fe65bd39c4128dc7c4bc38579ba0603e680ef0d56a8a",
+  "sourceSha256": "e2b6ccc7369e47bc23968801c218946787c0d4c82ff1e7d705ffe76378dc349a",
   "collectorSha256": "837e13c1181660d020db5175ac8360c6e6acfcc60367798ee3727a7dee3d3103",
-  "nativeProbeSha256": "2bf9f958b87e2b7df215588ff0029a94b8c899f246a9da53e7c5a022061d3407",
+  "nativeProbeSha256": "6ad7271dea655e818c6f8b2432f705a9620f59fac3a34a4a14f594301a32c77e",
   "launchArgs": [
     "--headless",
     "--disable-gpu",
@@ -141,6 +141,236 @@
           55296,
           65,
           88
+        ]
+      }
+    },
+    {
+      "id": "dom-child-fragments-duplicates",
+      "status": "ok",
+      "actual": {
+        "fragment_first": {
+          "order": [
+            "b",
+            "a",
+            "x"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true
+        },
+        "node_first": {
+          "order": [
+            "a",
+            "b",
+            "x"
+          ],
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true
+        },
+        "replace": {
+          "order": [
+            "b",
+            "a"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ],
+          "c_detached": true
+        }
+      },
+      "expected": {
+        "fragment_first": {
+          "order": [
+            "b",
+            "a",
+            "x"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true
+        },
+        "node_first": {
+          "order": [
+            "a",
+            "b",
+            "x"
+          ],
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true
+        },
+        "replace": {
+          "order": [
+            "b",
+            "a"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ],
+          "c_detached": true
+        }
+      }
+    },
+    {
+      "id": "dom-child-duplicate-records",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "a",
+          "x"
+        ],
+        "added": [
+          "b",
+          "a"
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "a",
+          "x"
+        ],
+        "added": [
+          "b",
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "dom-child-before-viable",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-child-after-viable",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-child-replace-self-moves",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-child-detached-noop",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
         ]
       }
     },
@@ -400,6 +630,138 @@
           "aZc"
         ],
         "final_value": "Zc"
+      }
+    },
+    {
+      "id": "dom-attribute-same-value-records",
+      "status": "ok",
+      "actual": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "data-a",
+          "data-a",
+          "data-a"
+        ],
+        "old_values": [
+          "one",
+          "one",
+          "one"
+        ],
+        "final_value": null
+      },
+      "expected": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "data-a",
+          "data-a",
+          "data-a"
+        ],
+        "old_values": [
+          "one",
+          "one",
+          "one"
+        ],
+        "final_value": null
+      }
+    },
+    {
+      "id": "dom-character-same-value-records",
+      "status": "ok",
+      "actual": {
+        "count": 2,
+        "targets": [
+          true,
+          true
+        ],
+        "old_values": [
+          "ab",
+          "ab"
+        ],
+        "final_value": "ab"
+      },
+      "expected": {
+        "count": 2,
+        "targets": [
+          true,
+          true
+        ],
+        "old_values": [
+          "ab",
+          "ab"
+        ],
+        "final_value": "ab"
+      }
+    },
+    {
+      "id": "dom-empty-fragment-records",
+      "status": "ok",
+      "actual": {
+        "empty_count": 0,
+        "positive_count": 1,
+        "positive_target": true,
+        "positive_added": true,
+        "fragment_detached": true
+      },
+      "expected": {
+        "empty_count": 0,
+        "positive_count": 1,
+        "positive_target": true,
+        "positive_added": true,
+        "fragment_detached": true
+      }
+    },
+    {
+      "id": "dom-self-insert-records",
+      "status": "ok",
+      "actual": {
+        "count": 2,
+        "order": [
+          "a",
+          "b",
+          "c"
+        ],
+        "targets": [
+          true,
+          true
+        ],
+        "removed": true,
+        "added": true,
+        "neighbors": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "order": [
+          "a",
+          "b",
+          "c"
+        ],
+        "targets": [
+          true,
+          true
+        ],
+        "removed": true,
+        "added": true,
+        "neighbors": [
+          true,
+          true,
+          true,
+          true
+        ]
       }
     },
     {
