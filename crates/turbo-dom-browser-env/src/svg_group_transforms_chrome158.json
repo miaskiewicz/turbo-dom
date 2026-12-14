@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-14",
   "errors": [],
-  "probeSha256": "ac3dbcbfeb91bd8a006d90c7c4fc91da3c633b48c9accf3f7846401e0fdafcc1",
+  "probeSha256": "70679d1c361f341d8fe1b8abb25c827458dfbed6c44d5d3d0e8994b6384665ed",
   "result": {
     "translated": [
       6,
@@ -82,6 +82,24 @@
       [
         11,
         22,
+        4,
+        6
+      ],
+      [
+        5,
+        22,
+        6,
+        4
+      ],
+      [
+        3,
+        16,
+        6,
+        4
+      ],
+      [
+        2097157,
+        -2097140,
         4,
         6
       ]
