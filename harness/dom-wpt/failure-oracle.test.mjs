@@ -178,3 +178,7 @@ test('listener assertion failure requires native guard', () => {
 test('old window error failures are not attributed', () => {
   const file='dom/events/window-event-restored-after-throwing-onerror.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
 });
+
+test('old window composed-path failures are not attributed', () => {
+  const file='dom/events/window-composed-path.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
+});

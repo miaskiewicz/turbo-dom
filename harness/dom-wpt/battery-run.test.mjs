@@ -435,3 +435,8 @@ test('old window error listener results are rejected on both local engines', asy
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
+
+test('old window composed-path listener results are rejected on both local engines', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/window-composed-path.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
+});
