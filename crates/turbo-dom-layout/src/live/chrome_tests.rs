@@ -940,6 +940,30 @@ fn logical_box_invalid_whitespace_matches_chrome() {
 }
 
 #[test]
+fn logical_svg_and_image_sizes_match_chrome() {
+    // Chrome for Testing 158: [[0,0,22,22],[0,22,52,52]].
+    let html = "<style>body{margin:0}svg{display:block;inline-size:22px;block-size:22px}img{display:block;inline-size:52px;block-size:52px}</style><svg data-cid=svg width=400 height=400></svg><img data-cid=img width=300 height=150>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (cid, expected) in [
+        ("svg", [0.0, 0.0, 22.0, 22.0]),
+        ("img", [0.0, 22.0, 52.0, 52.0]),
+    ] {
+        let handle = tree
+            .query_selector(&format!("[data-cid=\"{cid}\"]"))
+            .unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!([rect.x, rect.y, rect.width, rect.height], expected);
+    }
+}
+
+#[test]
 fn logical_box_properties_reach_live_geometry() {
     let html = "<style>body{margin:0}.box{inline-size:52px;block-size:52px}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px}</style><div class=box data-cid=box></div><div class=placed data-cid=placed></div>";
     let (tree, snapshot, styles) = layout_with_fonts(
