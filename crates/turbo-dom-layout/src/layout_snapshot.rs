@@ -31,7 +31,7 @@ pub use layer_clip_chain::{
     NativeLayerClipOrigin,
 };
 mod layer_descendants;
-pub use layer_descendants::{NativeDescendantBounds, NativeDescendantBoundsError};
+pub use layer_descendants::{NativeDescendantBounds, NativeDescendantBoundsBatch, NativeDescendantBoundsError};
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod layer_stack;
