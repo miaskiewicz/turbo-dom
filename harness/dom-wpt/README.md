@@ -431,3 +431,7 @@ the binary hash, the appended harness capture, the permissive unload policy and
 the empty favicon response. Results stay incomplete until the Surf build and
 frame lifecycle are independently verified. Cleanup waits for the direct Surf
 process only; it does not prove that descendant processes have exited.
+
+The npm stopImmediatePropagation fixture forwards a thrown single-test error
+through a synthetic error event. Its results require this host evidence and
+remain provisional.

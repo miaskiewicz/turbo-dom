@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost, validRuntimeChannelProvider } from './npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout } from './npm-window-events.mjs';
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
   const cases=EVENTS.filter(x=>Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
-  assert.equal(cases.length,21);
+  assert.equal(cases.length,22);
   for(const entry of cases) {
     const url='/'+entry.path;
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
@@ -22,7 +22,7 @@ test('only reviewed variants select the provisional Window host',()=>{
     assert.equal(dispatch(query,'npm',{}),null);
     assert.equal(expectsWindowHost('npm',entry.path),true);
     assert.equal(validWindowHost('npm',{file:entry.path}),false);
-    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel'}}),true);
+    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel',errorForwarding:'synthetic-error-event'}}),true);
     if (entry.path.endsWith('Event-dispatch-order-at-target.html')) assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
   }
 });
@@ -48,4 +48,37 @@ test('MessageChannel evidence requires exact runtime provider', () => {
   assert.equal(validRuntimeChannelProvider(env,{window:{MessageChannel:Channel}}),true);
   assert.equal(validRuntimeChannelProvider(env,{window:{MessageChannel:class Other {}}}),false);
   assert.equal(validRuntimeChannelProvider({...env,globalKeys:[]},{window:{MessageChannel:Channel}}),false);
+});
+
+
+test('npm listener assertion throws cannot be silently swallowed', async () => {
+  const {createEnvironment} = await import('../../../src/runtime/index.mjs');
+  const env=createEnvironment('<!doctype html>');
+  const target=env.document.createElement('div');
+  target.addEventListener('x', () => { throw new Error('listener assertion'); });
+  assert.throws(() => target.dispatchEvent(new env.window.Event('x')), /listener assertion/);
+});
+
+
+test('single-test exception forwarding needs explicit evidence', () => {
+  const file='dom/events/Event-stopImmediatePropagation.html';
+  assert.equal(validWindowHost('npm',{file,windowHost:{model:'split-vm-global-real-window'}}),false);
+  assert.equal(validWindowHost('npm',{file,windowHost:{model:'split-vm-global-real-window',errorForwarding:'synthetic-error-event'}}),true);
+});
+
+
+test('real VM execution timeouts are never forwarded as WPT assertions', async () => {
+  const vm=await import('node:vm');
+  let timeout;
+  try { vm.runInNewContext('while (true) {}', {}, {timeout:10}); } catch (error) { timeout=error; }
+  assert.equal(timeout?.code,'ERR_SCRIPT_EXECUTION_TIMEOUT');
+  assert.equal(shouldForwardSingleTestError('dom/events/Event-stopImmediatePropagation.html',timeout),false);
+  const file='dom/events/Event-stopImmediatePropagation.html';
+  const prior=[{name:'prior',status:0}], result=singleTestTimeout(file,timeout,prior);
+  const {prepareBatteryReport}=await import('../battery-run.mjs');
+  const report=prepareBatteryReport(result,'npm',{source:file,url:'/'+file,type:'testharness'},{});
+  assert.equal(report.outcome,'timeout');
+  assert.deepEqual(report.results,prior);
+  assert.equal(report.windowHost.errorForwarding,'synthetic-error-event');
+  assert.equal(shouldForwardSingleTestError('dom/events/Event-stopImmediatePropagation.html',new Error('assertion')),true);
 });
