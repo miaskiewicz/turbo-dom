@@ -51,6 +51,30 @@
         "sha256": "dd599c173b1732d03026eb992c31fdb9fce7a99eef0f4f00cddfc6849fd80c58",
         "controlId": "name-before-id"
       }
+    },
+    {
+      "id": "standalone-eventtarget-order",
+      "specUrl": "https://dom.spec.whatwg.org/#concept-event-dispatch",
+      "test": {
+        "source": "dom/events/Event-dispatch-order-at-target.html",
+        "variant": "/dom/events/Event-dispatch-order-at-target.html",
+        "subtest": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68"
+      },
+      "rationale": "The DOM dispatch algorithm invokes capture listeners before non-capture listeners at target. Pinned Chrome 158 instead invokes standalone EventTarget listeners in registration order; the fallback intentionally preserves this observed behavior.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/event_listeners.js",
+        "line": 347
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/event-target-order/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/event-target-order-chrome-158.json",
+        "sha256": "d1d506a507a283b9f05c41d4c9c92e7cb9c462896dcdc19ed833c66fa77d7695",
+        "controlId": "standalone-eventtarget-order"
+      }
     }
   ]
 }

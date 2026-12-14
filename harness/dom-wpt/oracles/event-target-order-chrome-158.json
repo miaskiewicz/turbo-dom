@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/event-target-order-chrome-control.mjs",
+    "sha256": "5c75352c46666b8e66e38f9786e583aa16c84eab3db5d93f0cac55f7803456bf"
+  },
+  "controls": [
+    {
+      "id": "standalone-eventtarget-order",
+      "test": {
+        "source": "dom/events/Event-dispatch-order-at-target.html",
+        "variant": "/dom/events/Event-dispatch-order-at-target.html",
+        "subtest": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68"
+      },
+      "standardExpected": {
+        "order": [
+          "capturing",
+          "bubbling"
+        ]
+      },
+      "chromeObserved": {
+        "order": [
+          "bubbling",
+          "capturing"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "bubbles": true,
+      "captureFirst": false,
+      "calls": [
+        {
+          "kind": "bubbling",
+          "phase": 2
+        },
+        {
+          "kind": "capturing",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "bubbles": true,
+      "captureFirst": true,
+      "calls": [
+        {
+          "kind": "capturing",
+          "phase": 2
+        },
+        {
+          "kind": "bubbling",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "bubbles": false,
+      "captureFirst": false,
+      "calls": [
+        {
+          "kind": "bubbling",
+          "phase": 2
+        },
+        {
+          "kind": "capturing",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "bubbles": false,
+      "captureFirst": true,
+      "calls": [
+        {
+          "kind": "capturing",
+          "phase": 2
+        },
+        {
+          "kind": "bubbling",
+          "phase": 2
+        }
+      ]
+    }
+  ]
+}

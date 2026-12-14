@@ -344,6 +344,7 @@
       callListener(event,record,listener,level);
     }
   }
+  // DOM-DEVIATION:standalone-eventtarget-order: pinned Chrome runs target listeners in registration order.
   // Single-target fast path (no parent hook). Preserved from the pre-#381 implementation: at
   // AT_TARGET both capture and non-capture listeners fire in registration order.
   function dispatchSingle(event,record,target){invokeAt(event,record,target,null,2);}
