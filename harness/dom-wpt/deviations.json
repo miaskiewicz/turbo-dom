@@ -27,7 +27,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 3322
+          "line": 3419
         }
       ]
     },

@@ -110,7 +110,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, setXmlDocument, isDocumentType;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isRuntimeDocument, setXmlDocument, isDocumentType;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -533,6 +533,37 @@ export class Node extends EventTarget {
     if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
     const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
   }
+  lookupNamespaceURI(prefix) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Prefix required');
+    prefix = normalizeAttributeNamespace(prefix);
+    return namespaceLookupUri(namespaceLookupStart(this), prefix);
+  }
+  lookupPrefix(namespace) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Namespace required');
+    namespace = normalizeAttributeNamespace(namespace);
+    if (namespace === null) return null;
+    const seen = new namespaceSeenCtor();
+    for (let element = namespaceLookupStart(this); element; element = namespaceLookupParent(element)) {
+      if (snapshotApply(namespaceSeenHas, seen, [element])) return null;
+      snapshotApply(namespaceSeenAdd, seen, [element]);
+      const prefix = namespaceOwnData(element, '__prefix') ?? null;
+      if (prefix && nsUri(namespaceOwnData(element, '__ns')) === namespace) return prefix;
+      const attrs = namespaceLookupAttrs(element);
+      for (let i=0; i<attrs.length; i++) {
+        const attr = namespaceLookupRow(attrs, i), name = namespaceOwnData(attr, 'name');
+        if (namespaceLookupAttrNamespace(attr) === XMLNS_NS && namespaceOwnData(attr, 'prefix') === 'xmlns' && namespaceOwnData(attr, 'value') === namespace) return name;
+      }
+    }
+    return null;
+  }
+  isDefaultNamespace(namespace) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Namespace required');
+    namespace = normalizeAttributeNamespace(namespace);
+    return namespaceLookupUri(namespaceLookupStart(this), null) === namespace;
+  }
   // bitmask: 1 DISCONNECTED, 2 PRECEDING, 4 FOLLOWING, 8 CONTAINS, 16 CONTAINED_BY
   compareDocumentPosition(other) {
     if (other === this) return 0;
@@ -797,6 +828,71 @@ export class Attr extends Node {
 }
 function attributeSnapshot(owner, _row, source) {
   return attributeSnapshotCache.get(source) ?? new Attr(attrToken, owner.ownerDocument, source, owner);
+}
+
+const namespaceChildren = Node.prototype.__children;
+const namespaceSeenCtor = WeakSet, namespaceSeenHas = WeakSet.prototype.has, namespaceSeenAdd = WeakSet.prototype.add;
+const namespaceHasOwn = Object.hasOwn, namespaceAttrHas = WeakMap.prototype.has, namespaceAttrGet = WeakMap.prototype.get;
+let namespaceBuildAttrs;
+function namespaceOwnData(node, key) {
+  const descriptor = cssOriginDescriptor(node, key);
+  if (descriptor && !namespaceHasOwn(descriptor, 'value')) throw new TypeError('Invalid node storage');
+  return descriptor?.value;
+}
+function namespaceLookupParent(node) {
+  const parent = namespaceOwnData(node, 'parentNode');
+  return cssNativeElementBrand(parent) ? parent : null;
+}
+function namespaceLookupAttrs(element) {
+  let attrs = namespaceOwnData(element, '__attrs');
+  if (attrs === undefined) { attrs = snapshotApply(namespaceBuildAttrs, element, []); element.__attrs = attrs; }
+  if (!isNativeCssArray(attrs)) throw new TypeError('Invalid attribute storage');
+  return attrs;
+}
+function namespaceLookupRow(attrs, index) {
+  const row = namespaceOwnData(attrs, `${index}`);
+  if (!isNativeCssAttribute(row)) throw new TypeError('Invalid attribute storage');
+  return row;
+}
+function namespaceLookupAttrNamespace(attr) {
+  const namespace = namespaceOwnData(attr, 'namespace');
+  return namespace ?? (namespaceOwnData(attr, 'prefix') === 'xlink' ? 'http://www.w3.org/1999/xlink' : null);
+}
+function namespaceLookupStart(node) {
+  if (cssNativeElementBrand(node)) return node;
+  if (snapshotApply(namespaceAttrHas, attrState, [node])) {
+    const {owner, source} = snapshotApply(namespaceAttrGet, attrState, [node]);
+    if (!owner) return null;
+    const attrs = namespaceLookupAttrs(owner);
+    for (let i=0; i<attrs.length; i++) if (namespaceLookupRow(attrs, i) === source) return owner;
+    return null;
+  }
+  if (isRuntimeDocument(node)) {
+    const children = snapshotApply(namespaceChildren, node, []);
+    for (let i=0; i<children.length; i++) if (cssNativeElementBrand(children[i])) return children[i];
+    return null;
+  }
+  return namespaceLookupParent(node);
+}
+function namespaceLookupUri(element, prefix) {
+  const seen = new namespaceSeenCtor();
+  while (element) {
+    if (snapshotApply(namespaceSeenHas, seen, [element])) return null;
+    snapshotApply(namespaceSeenAdd, seen, [element]);
+    if (prefix === 'xml') return XML_NS;
+    if (prefix === 'xmlns') return XMLNS_NS;
+    const namespace = nsUri(namespaceOwnData(element, '__ns'));
+    if (namespace && (namespaceOwnData(element, '__prefix') ?? null) === prefix) return namespace;
+    const attrs = namespaceLookupAttrs(element);
+    const name = prefix === null ? 'xmlns' : prefix;
+    const wantedPrefix = prefix === null ? '' : 'xmlns';
+    for (let i=0; i<attrs.length; i++) {
+      const attr = namespaceLookupRow(attrs, i);
+      if (namespaceLookupAttrNamespace(attr) === XMLNS_NS && namespaceOwnData(attr, 'name') === name && namespaceOwnData(attr, 'prefix') === wantedPrefix) return namespaceOwnData(attr, 'value') || null;
+    }
+    element = namespaceLookupParent(element);
+  }
+  return null;
 }
 
 function setAttributeNodeInternal(owner, attr, namespaced) {
@@ -3132,7 +3228,8 @@ export class Document extends Node {
   #cssTracked = 0;
   static {
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
-    isHtmlDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document && document.#htmlDocument;
+    isRuntimeDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document;
+    isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
     cssFocusStatus = (document) => {
       if (typeof document !== 'object' || document === null || !(#cssTracked in document)) return undefined;
@@ -3583,6 +3680,7 @@ installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootN
   doc => cssOriginApply(cssOriginHas, documentBaseShadowDocuments, [doc]));
 labelRoot = Node.prototype.getRootNode;
 labelChildren = Node.prototype.__children;
+namespaceBuildAttrs = Element.prototype.__buildAttrs;
 snapshotSetAttribute = Element.prototype.setAttribute;
 snapshotSetAttributeNS = Element.prototype.setAttributeNS;
 installHyperlinkComponents(Element.prototype);
