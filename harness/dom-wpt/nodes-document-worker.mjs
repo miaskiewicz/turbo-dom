@@ -18,10 +18,12 @@ import { LISTS_DOCUMENT_CASES } from './cohorts/lists-extra.mjs';
 import { OBSERVER_DOCUMENT_CASES } from './cohorts/observer-overlap.mjs';
 import { NATIVE_NODE_EXTRA } from './cohorts/native-node-extra.mjs';
 import { INERT_IMAGE_SOURCE } from './cohorts/inert-image-node.mjs';
+import { ACTIVE_SOURCE, validActiveSource } from './cohorts/active-default.mjs';
 
 // These selector-cohort cases use a static document or build nodes inside
 // synchronous test() callbacks, or use one synchronous single-page test.
 export const SELECTOR_NODE_DOCUMENT_CASES = Object.freeze([
+  'dom/nodes/Element-matches-active-pseudo-class.html',
   'dom/nodes/DocumentFragment-querySelectorAll-after-modification.html',
   'dom/nodes/ParentNode-querySelectors-exclusive.html',
   'dom/nodes/Element-getElementsByTagName.html',
@@ -105,6 +107,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (!validActiveSource(file, observed)) { unsupported(file, 'active-state fixture bytes changed'); return; }
   if (!validNpmCase(file, observed)) { unsupported(file, 'case fixture or helper bytes changed'); return; }
   if (!validXpathNullable(file, observed)) { unsupported(file, 'XPath fixture bytes changed'); return; }
   if (!validNameValidation(file, observed)) { unsupported(file, 'name validation fixture bytes changed'); return; }
@@ -130,13 +133,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT, file === NPM_CASE ? 1 : 0));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT ? {outputSuppressed:true} : {}), ...(file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

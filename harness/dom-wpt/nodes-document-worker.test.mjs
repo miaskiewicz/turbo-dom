@@ -68,7 +68,7 @@ test('node and attribute fixture selection covers authored and constructed DOM',
     const route = dispatch({ source: path, url: '/' + path, support: selectorCase.support }, 'browserEnv', { probe: '/probe', documentProbe: '/doc' }, NODE_DOCUMENT_CASES);
     assert.equal(route?.script, 'nodes-document-worker.mjs', path);
   }
-  assert.equal(SELECTOR_NODE_DOCUMENT_CASES.length, 15);
+  assert.equal(SELECTOR_NODE_DOCUMENT_CASES.length, 16);
   assert.ok(NODE_DOCUMENT_CASES.includes('dom/nodes/ParentNode-querySelectors-exclusive.html'));
   assert.ok(NODE_DOCUMENT_CASES.includes('dom/nodes/DocumentFragment-querySelectorAll-after-modification.html'));
   for (const name of ['Document-adoptNode.html', 'Document-importNode.html', 'Element-removeAttribute.html', 'ChildNode-replaceWith.html']) {

@@ -466,3 +466,6 @@ The native `MutationObserver-takeRecords.html` route schedules each pinned
 fixture script in a separate zero-delay virtual task. The V8 host drains its
 microtasks between tasks. Its results remain provisional: these task boundaries
 are a host adaptation, and old results without checkpoint evidence are invalid.
+
+The native default `:active` fixture uses a preparsed document without activating
+input. Its focus host is not probed. Pass and fail results remain provisional.

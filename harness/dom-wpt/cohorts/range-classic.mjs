@@ -1,3 +1,4 @@
+import { ACTIVE_SOURCE } from './active-default.mjs';
 import { TAKE_RECORDS } from './observer-authored-async.mjs';
 import { NPM_CLASSLIST } from './npm-classlist.mjs';
 import { NPM_REPLACECHILD } from './npm-replacechild.mjs';
@@ -38,7 +39,7 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
 export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
 
 export function expectsClassicHost(engine, source) {
-  return engine === 'browserEnv' ? (source === SHADOW_QUERY_SOURCE || CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === 'dom/events/Event-subclasses-constructors.html' || source === 'dom/events/Event-dispatch-order-at-target.html') : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_CLASSLIST || source === NPM_REPLACECHILD || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === TAKE_RECORDS);
+  return engine === 'browserEnv' ? (source === ACTIVE_SOURCE || source === SHADOW_QUERY_SOURCE || CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === 'dom/events/Event-subclasses-constructors.html' || source === 'dom/events/Event-dispatch-order-at-target.html') : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_CLASSLIST || source === NPM_REPLACECHILD || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === TAKE_RECORDS);
 }
 
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
@@ -89,6 +90,7 @@ export function validClassicEvidence(host, source, engine) {
   // Old npm takeRecords runs skipped parser-script microtask checkpoints.
   if (engine === 'npm' && source === TAKE_RECORDS) return host?.model === 'preparsed-document-output-suppressed' && host?.scriptCheckpoint === 'node-drained-between-classic-scripts' && host?.brokenObserver === 'detected';
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
+  if (engine === 'browserEnv' && source === ACTIVE_SOURCE) return host.focusHost === 'not-probed' && host.inputHost === 'no-activation';
   if (engine === 'browserEnv' && source === 'dom/events/Event-dispatch-order-at-target.html')
     return host.messageChannelProvider === 'native-paired-ports' && (['unsupported','arraybuffer-only'].includes(host.transfer) || (host.transfer === 'arraybuffer-and-guarded-ports' && (host.queuedCrossRealm === 'unsupported' || (host.queuedCrossRealm === 'not-probed' && host.queuedTransferredPorts === 'unsupported')))) && host.queueBudget === 'post-serialization';
   return true;

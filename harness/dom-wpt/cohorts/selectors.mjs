@@ -1191,8 +1191,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/Element-matches-active-pseudo-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unreviewed",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous inactive-state assertions use static authored nodes; no input or focus action occurs."
   },
   "dom/nodes/Element-matches-complex-nth-last-of-type.html": {
     "npm": "reviewed",
