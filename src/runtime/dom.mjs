@@ -547,6 +547,7 @@ export class Node extends EventTarget {
     }
   }
   replaceChildren(...nodes) {
+    nodes = convertNodeArguments(nodes);
     if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
     for (const n of nodes) assertNotAncestor(this, n);
     const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));
@@ -793,6 +794,9 @@ export class DocumentType extends Node {
   }
   get nodeType() { return DOCUMENT_TYPE_NODE; }
   get nodeName() { return this.name; }
+  before(...nodes) { childBefore(this, nodes); }
+  after(...nodes) { childAfter(this, nodes); }
+  replaceWith(...nodes) { childReplaceWith(this, nodes); }
   __clone(doc) { return new DocumentType(doc, this.name, this.publicId, this.systemId); } // turbo-dom#35
 }
 
@@ -1376,10 +1380,7 @@ export class Element extends Node {
 
   // ---- modern insertion ----
   append(...nodes) { parentAppend(this, nodes); }
-  prepend(...nodes) {
-    if (ceScope(this.ownerDocument)) { withReactions(METHOD.prepend, this, nodes); return; }
-    insertBatch(this, nodes.map((n) => toNode(this.ownerDocument, n)), viablePreviousSibling(this, null, nodes), EMPTY_NODES, true);
-  }
+  prepend(...nodes) { parentPrepend(this, nodes); }
   before(...nodes) { childBefore(this, nodes); }
   after(...nodes) { childAfter(this, nodes); }
   replaceWith(...nodes) { childReplaceWith(this, nodes); }
@@ -1745,6 +1746,7 @@ export class DocumentFragment extends Node {
   get lastElementChild() { return this.__children().findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get childElementCount() { return this.__children().filter((n) => n.nodeType === ELEMENT_NODE).length; }
   append(...nodes) { parentAppend(this, nodes); }
+  prepend(...nodes) { parentPrepend(this, nodes); }
   __clone(doc, deep) {
     const f = new DocumentFragment(doc);
     if (deep) f.__kids = cssNativeArray(cloneKids(this, f, doc)); // direct __kids build (see Element.__clone)
@@ -1801,6 +1803,8 @@ export class ShadowRoot extends DocumentFragment {
 }
 
 // ------------------------------------------------------------ helpers ----
+// Web IDL converts every Node-or-DOMString before entering the DOM algorithm.
+function convertNodeArguments(nodes) { return nodes.map(n => cssNativeNodeBrand(n) ? n : `${n}`); }
 function toNode(doc, n) { return typeof n === 'string' ? doc.createTextNode(n) : n; }
 
 // Fragment-parse `html` with `context` (an element; null = <body>) into owned nodes of
@@ -1913,16 +1917,24 @@ function replaceAllWithMarkup(target, context, html) {
 // ParentNode append / ChildNode before / after / replaceWith, shared by elements, text,
 // comments and fragments; one reaction scope for the whole call.
 function parentAppend(parent, nodes) {
+  nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentAppend, null, [parent, nodes]); return; }
   insertBatch(parent, nodes.map((n) => toNode(parent.ownerDocument, n)), null, EMPTY_NODES);
 }
+function parentPrepend(parent, nodes) {
+  nodes = convertNodeArguments(nodes);
+  if (ceScope(parent.ownerDocument)) { withReactions(parentPrepend, null, [parent, nodes]); return; }
+  insertBatch(parent, nodes.map(n => toNode(parent.ownerDocument, n)), viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true);
+}
 function childBefore(child, nodes) {
+  nodes = convertNodeArguments(nodes);
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childBefore, null, [child, nodes]); return; }
   insertBatch(p, nodes.map((n) => toNode(child.ownerDocument, n)), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
 }
 function childAfter(child, nodes) {
+  nodes = convertNodeArguments(nodes);
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childAfter, null, [child, nodes]); return; }
@@ -1931,6 +1943,7 @@ function childAfter(child, nodes) {
 // DOM "replaceWith": the node is removed before the replacements go in (a node passed among
 // its own replacements just moves; turbo-dom#40)
 function childReplaceWith(child, nodes) {
+  nodes = convertNodeArguments(nodes);
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childReplaceWith, null, [child, nodes]); return; }
@@ -2031,7 +2044,25 @@ function detachForInsert(nodes) {
       flat.push(n);
     }
   }
-  return flat;
+  // A repeated node occupies only its last position in the temporary fragment.
+  if (flat.length < 2) return flat;
+  const seen = new namespaceSeenCtor();
+  let duplicate = false;
+  for (const node of flat) {
+    if (snapshotApply(namespaceSeenHas, seen, [node])) duplicate = true;
+    else snapshotApply(namespaceSeenAdd, seen, [node]);
+  }
+  if (!duplicate) return flat;
+  const last = new namespaceSeenCtor(), result = [];
+  for (let index = flat.length - 1; index >= 0; index--) {
+    const node = flat[index];
+    if (!snapshotApply(namespaceSeenHas, last, [node])) {
+      snapshotApply(namespaceSeenAdd, last, [node]);
+      result.push(node);
+    }
+  }
+  result.reverse();
+  return result;
 }
 // Collect text content from children (hot-path: single text child returns directly).
 function collectTextContent(kids) {
