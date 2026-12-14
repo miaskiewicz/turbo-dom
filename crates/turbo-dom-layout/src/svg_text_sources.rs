@@ -137,7 +137,7 @@ impl SvgTextSourceMap {
     /// effects, and certify the face and host profile against its rendering
     /// engine. This returns `None` for ligatures, fallback glyphs, offsets,
     /// non-ASCII text, non-integral font sizes or coordinates outside the
-    /// verified 1/64-pixel grid.
+    /// verified 1/64-pixel grid (fractional coordinates require size ≥ 3px).
     pub fn simple_geometry(
         &self,
         face: &FontFace,
@@ -148,6 +148,7 @@ impl SvgTextSourceMap {
         if !size.is_finite()
             || size <= 0.0
             || size.fract() != 0.0
+            || (size < 3.0 && (x.fract() != 0.0 || y.fract() != 0.0))
             || size > 512.0
             || !x.is_finite()
             || x.abs() > 100_000.0
@@ -525,6 +526,10 @@ mod tests {
         );
         assert_eq!(
             source.simple_geometry(&face, 20.0, 10.0, 30.001).unwrap(),
+            None
+        );
+        assert_eq!(
+            source.simple_geometry(&face, 2.0, 10.5, 30.0).unwrap(),
             None
         );
         let fractional = source
