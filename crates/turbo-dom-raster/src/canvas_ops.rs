@@ -111,8 +111,9 @@ fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
     }
     let mut transform = [0.0; 6];
     for (out, item) in transform.iter_mut().zip(matrix) {
-        *out = item.as_f64()? as f32;
-        if !out.is_finite() {
+        let source = item.as_f64()?;
+        *out = source as f32;
+        if !out.is_finite() || f64::from(*out) != source {
             return None;
         }
     }
@@ -120,12 +121,13 @@ fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
         None => true,
         Some(v) => v.as_bool()?,
     };
-    // tiny-skia has no mipmap filter. Never silently render medium/high as low.
+    // Replay validates the transform separately; at integer translations all
+    // quality levels sample the same pixel centers.
     let quality = match value.get("smoothingQuality") {
         None => "low",
         Some(v) => v.as_str()?,
     };
-    if !matches!(quality, "low" | "medium" | "high") || (smoothing && quality != "low") {
+    if !matches!(quality, "low" | "medium" | "high") {
         return None;
     }
     Some(Pattern {
@@ -153,6 +155,62 @@ pub(crate) fn parse_ops(ops_json: &str) -> Result<Vec<Op>, String> {
     let entries = root
         .as_array()
         .ok_or_else(|| "canvas op-log: expected a JSON array".to_string())?;
+    let has_pattern = entries
+        .iter()
+        .filter_map(serde_json::Value::as_array)
+        .any(|tuple| {
+            tuple
+                .iter()
+                .skip(2)
+                .take(2)
+                .any(|value| value.get("__canvasPattern").is_some())
+        });
+    if has_pattern {
+        for tuple in entries.iter().filter_map(serde_json::Value::as_array) {
+            let name = match tuple.first().and_then(serde_json::Value::as_str) {
+                Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) => {
+                    name
+                }
+                _ => continue,
+            };
+            let count = match name {
+                "translate" | "scale" => 2,
+                "rotate" => 1,
+                _ => 6,
+            };
+            let args = tuple
+                .get(1)
+                .and_then(serde_json::Value::as_array)
+                .ok_or("invalid pattern transform arguments")?;
+            if args.len() < count
+                || args.iter().take(count).any(|value| {
+                    value.as_f64().is_none_or(|number| {
+                        !number.is_finite() || f64::from(number as f32) != number
+                    })
+                })
+            {
+                return Err("canvas pattern transform precision is unsupported".into());
+            }
+            let n = |index: usize| args[index].as_f64().unwrap();
+            let integer = |number: f64| number.fract() == 0.0 && number.abs() <= 1_048_576.0;
+            let supported = match name {
+                "translate" => integer(n(0)) && integer(n(1)),
+                "scale" => n(0) == 1.0 && n(1) == 1.0,
+                "rotate" => n(0) == 0.0,
+                _ => {
+                    n(0) == 1.0
+                        && n(1) == 0.0
+                        && n(2) == 0.0
+                        && n(3) == 1.0
+                        && integer(n(4))
+                        && integer(n(5))
+                }
+            };
+            if !supported {
+                return Err("canvas pattern transform is unsupported".into());
+            }
+        }
+    }
     let mut out = Vec::with_capacity(entries.len() * 2);
     let mut pattern_bytes = 0usize;
     for e in entries {

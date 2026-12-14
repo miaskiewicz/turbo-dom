@@ -184,7 +184,13 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
   `putImageData` accepts recorded sRGB RGBA8 payloads and replaces device pixels,
   including transparent pixels, with dirty-source and destination clipping. It ignores
   transforms, global alpha and compositing, as Chrome does. Logs containing ImageData
-  use software replay even with `gpu-metal`, avoiding per-pixel GPU geometry. Colours go
+  use software replay even with `gpu-metal`, avoiding per-pixel GPU geometry.
+  Recorded `CanvasPattern` pixels also use software replay. Pattern transforms and each
+  canvas transform operation must be identity with integer translation within
+  ±1,048,576 pixels, including operations later reset. Lossy, scaled, rotated, fractional
+  and larger transforms return an error. Pattern sources are capped at 4 MiB,
+  logs at 16 MiB of pattern data, and tile and mask work at 64 million pixels each.
+  Other pattern sampling remains unsupported. Colours go
   through turbo-dom's `rtdom::color::parse_color`. `measure_text` measures a text run (width, height) with the bundled or system faces;
   `measure_canvas_text(text, font)` is canvas `measureText`'s width for a CSS `font`
   shorthand. Canvas text uses the bundled faces; `canvas_ops_png_with_fonts(width,

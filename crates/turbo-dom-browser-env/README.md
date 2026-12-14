@@ -486,7 +486,9 @@ bounded opaque solid integer rectangles with default alpha, composite, shadow an
 filter state. Any unproven draw or state command disables that fallback until reset.
 Other drawings, and image types without trusted pixel providers, fail host snapshot
 with `NotSupportedError` instead of silently replaying the previous color.
-This transfer format is not by itself a raster or pixel-parity guarantee.
+The raster crate replays a bounded integer-translation subset of this format; other
+pattern transforms return an error. The transfer format alone does not establish general
+raster or pixel parity.
 
 `restoreJSON(canvas, text)` accepts one complete, unpositioned RGBA8/sRGB
 `putImageData` seed matching the canvas's native dimensions. A host must flatten old

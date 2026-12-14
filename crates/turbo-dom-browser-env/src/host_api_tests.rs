@@ -1548,6 +1548,24 @@ fn canvas_pattern_log_captures_pixels_and_transforms_at_each_draw() {
 }
 
 #[test]
+fn canvas_pattern_snapshot_replays_chrome_pixels_end_to_end() {
+    // Chrome fixture cases 0 and 144, stored inline for packaged-crate tests.
+    for (index,rgba) in [(0,"[255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255]"),(144,"[137,31,213,1,16,128,255,63,254,1,7,128,22,153,220,254]")] {
+        let source=format!(r#"(()=>{{
+          const src=document.createElement('canvas');src.width=src.height=2;
+          src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray({rgba}),2,2),0,0);
+          const dst=document.createElement('canvas');dst.width=6;dst.height=4;const ctx=dst.getContext('2d');
+          ctx.imageSmoothingEnabled=false;ctx.fillStyle=ctx.createPattern(src,'repeat');ctx.fillRect(0,0,6,4);
+          return __canvasRestoreHost.snapshotJSON(ctx);
+        }})()"#);
+        let snapshot=canvas_host_probe(&source);
+        let ops: String=serde_json::from_str(&snapshot).unwrap();
+        let expected: &[u8]=match index { 0 => &[255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255,255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255], 144 => &[255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254,255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254], _ => unreachable!() };
+        assert_eq!(turbo_dom_raster::canvas_ops_rgba(6,4,&ops).unwrap(),expected,"case {index}");
+    }
+}
+
+#[test]
 fn canvas_pattern_log_refuses_unknown_pixels_and_recovers_after_upload() {
     let answer = canvas_host_probe(
         r#"(() => {

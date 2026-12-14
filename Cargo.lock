@@ -2817,6 +2817,7 @@ dependencies = [
  "svgtypes",
  "turbo-dom",
  "turbo-dom-layout",
+ "turbo-dom-raster",
  "turbo-dom-v8",
  "unicode-bidi",
  "unicode-properties",

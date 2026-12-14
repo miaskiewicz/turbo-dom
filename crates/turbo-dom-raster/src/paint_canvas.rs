@@ -43,11 +43,133 @@ pub(crate) fn replay_rgba(
     ops: &[Op],
     fonts: &FontRegistry,
 ) -> Result<Vec<u8>, String> {
+    // Each pattern draw rebuilds its tile; nonrepeating patterns also scan a
+    // canvas-sized mask. Count all draws conservatively so persisted styles and
+    // save/restore cannot evade either bound.
+    let mut largest_tile = 0u64;
+    let mut nonrepeating = false;
+    for op in ops {
+        if let Op::FillPattern(pattern) | Op::StrokePattern(pattern) = op {
+            largest_tile = largest_tile.max(u64::from(pattern.width) * u64::from(pattern.height));
+            nonrepeating |= !pattern.repeat_x || !pattern.repeat_y;
+        }
+    }
+    if largest_tile > 0 {
+        if width > 1_048_576 || height > 1_048_576 {
+            return Err("canvas pattern dimensions are unsupported".into());
+        }
+        let draws = ops
+            .iter()
+            .filter(|op| {
+                matches!(
+                    op,
+                    Op::FillRect(..)
+                        | Op::StrokeRect(..)
+                        | Op::Fill
+                        | Op::Stroke
+                        | Op::FillText { .. }
+                        | Op::StrokeText { .. }
+                )
+            })
+            .count() as u64;
+        if largest_tile.saturating_mul(draws) > 64 * 1024 * 1024 {
+            return Err("canvas pattern tile work budget exceeded".into());
+        }
+        if nonrepeating
+            && u64::from(width)
+                .saturating_mul(u64::from(height))
+                .saturating_mul(draws)
+                > 64 * 1024 * 1024
+        {
+            return Err("canvas pattern mask work budget exceeded".into());
+        }
+    }
+    validate_pattern_transforms(ops)?;
     let pm = Pixmap::new(width, height).ok_or_else(|| format!("bad canvas {width}x{height}"))?;
     let mut backend = SkiaCanvas { pm };
     canvas_ops::run(ops, &mut backend, fonts);
     let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
     Ok(pixels.iter().flat_map(|&px| unpremultiply(px)).collect())
+}
+
+// Only integer translations are currently proven against Chrome. Sampling
+// scaled, rotated or fractional patterns differs between tiny-skia and Skia.
+fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
+    #[derive(Clone, Copy)]
+    struct PatternState {
+        ctm: Matrix,
+        fill: Option<[f32; 6]>,
+        stroke: Option<[f32; 6]>,
+    }
+    if !ops
+        .iter()
+        .any(|op| matches!(op, Op::FillPattern(_) | Op::StrokePattern(_)))
+    {
+        return Ok(());
+    }
+    let mut state = PatternState {
+        ctm: Matrix::identity(),
+        fill: None,
+        stroke: None,
+    };
+    let mut stack = Vec::new();
+    for op in ops {
+        match op {
+            Op::Save => stack.push(state),
+            Op::Restore => {
+                if let Some(previous) = stack.pop() {
+                    state = previous;
+                }
+            }
+            Op::Translate(x, y) => state.ctm = state.ctm.translate(*x, *y),
+            Op::Scale(x, y) => state.ctm = state.ctm.scale(*x, *y),
+            Op::Rotate(a) => state.ctm = state.ctm.rotate(*a),
+            Op::Transform(m) => state.ctm = state.ctm.then(*m),
+            Op::SetTransform(m) => state.ctm = Matrix(*m),
+            Op::ResetTransform => state.ctm = Matrix::identity(),
+            Op::FillStyle(_) => state.fill = None,
+            Op::StrokeStyle(_) => state.stroke = None,
+            Op::FillPattern(p) => state.fill = Some(p.transform),
+            Op::StrokePattern(p) => state.stroke = Some(p.transform),
+            Op::FillRect(..) | Op::Fill | Op::FillText { .. } => {
+                check_pattern_transform(state.ctm, state.fill)?
+            }
+            Op::StrokeRect(..) | Op::Stroke | Op::StrokeText { .. } => {
+                check_pattern_transform(state.ctm, state.stroke)?
+            }
+            _ => {}
+        }
+        if !supported_pattern_matrix(state.ctm.0) {
+            return Err("canvas pattern transform is unsupported".into());
+        }
+    }
+    Ok(())
+}
+
+fn check_pattern_transform(ctm: Matrix, pattern: Option<[f32; 6]>) -> Result<(), String> {
+    let Some(pattern) = pattern else {
+        return Ok(());
+    };
+    if !supported_pattern_matrix(ctm.0)
+        || !supported_pattern_matrix(pattern)
+        || !supported_pattern_matrix(ctm.then(pattern).0)
+    {
+        return Err("canvas pattern transform is unsupported".into());
+    }
+    Ok(())
+}
+
+fn supported_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    a == 1.0
+        && b == 0.0
+        && c == 0.0
+        && d == 1.0
+        && e.is_finite()
+        && f.is_finite()
+        && e.fract() == 0.0
+        && f.fract() == 0.0
+        && e.abs() <= 1_048_576.0
+        && f.abs() <= 1_048_576.0
 }
 
 /// One premultiplied RGBA8 pixel as straight alpha, the way Chrome's `getImageData` (Skia's
@@ -437,10 +559,9 @@ mod tests {
             "source-over"
         ]])
         .to_string();
-        assert_eq!(
-            crate::canvas_ops_rgba(4, 1, &log).unwrap(),
-            [255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]
-        );
+        assert!(crate::canvas_ops_rgba(4, 1, &log)
+            .unwrap_err()
+            .contains("pattern transform is unsupported"));
     }
 
     #[test]
@@ -453,48 +574,165 @@ mod tests {
     }
 
     #[test]
-    fn pattern_scaled_edges_match_chrome158() {
-        let source = [255, 0, 0, 255, 0, 0, 255, 255];
-        let cases = [
-            (
-                "repeat",
-                [
-                    191, 0, 64, 255, 191, 0, 64, 255, 64, 0, 191, 255, 64, 0, 191, 255, 191, 0, 64,
-                    255, 191, 0, 64, 255,
-                ],
-            ),
-            (
-                "repeat-x",
-                [
-                    191, 0, 64, 191, 191, 0, 64, 191, 64, 0, 191, 191, 64, 0, 191, 191, 191, 0, 64,
-                    191, 191, 0, 64, 191,
-                ],
-            ),
-            (
-                "no-repeat",
-                [
-                    255, 0, 0, 143, 191, 0, 64, 191, 64, 0, 191, 191, 0, 0, 255, 143, 0, 0, 255,
-                    48, 0, 0, 0, 0,
-                ],
-            ),
-        ];
-        for (repeat, expected) in cases {
-            let pattern = serde_json::json!({"__canvasPattern":{"width":2,"height":1,"rgba":source,"repetition":repeat,"transform":[2,0,0,2,0,0]}});
-            let log = serde_json::json!([[
-                "fillRect",
-                [0, 0, 6, 3],
-                pattern,
-                "#000",
-                "10px sans-serif",
-                "alphabetic",
-                "start",
-                1,
-                "source-over"
-            ]])
-            .to_string();
-            let got = crate::canvas_ops_rgba(6, 3, &log).unwrap();
-            assert_eq!(&got[..24], &expected, "{repeat}");
+    fn scaled_and_fractional_patterns_fail_closed() {
+        for transform in [
+            [2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 1.0, 0.5, 0.0],
+            [1.0, 0.0, 0.0, 1.0, 16_777_217.0, 0.0],
+        ] {
+            for smoothing in [false, true] {
+                let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":transform,"smoothing":smoothing}});
+                let log = serde_json::json!([["fillRect", [0, 0, 1, 1], pattern]]).to_string();
+                assert!(crate::canvas_ops_rgba(2, 2, &log).is_err());
+                assert!(crate::canvas_ops_png(2, 2, &log).is_err());
+            }
         }
+    }
+
+    #[test]
+    fn lossy_transform_numbers_do_not_bypass_pattern_admission() {
+        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1.00000000001,0,0,1,0,0]}});
+        let log = serde_json::json!([["fillRect", [0, 0, 1, 1], pattern]]).to_string();
+        assert!(crate::canvas_ops_rgba(1, 1, &log).is_err());
+        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1,0,0,1,0,0]}});
+        let log = serde_json::json!([
+            ["scale", [1.00000000001, 1]],
+            ["fillRect", [0, 0, 1, 1], pattern]
+        ])
+        .to_string();
+        assert!(crate::canvas_ops_rgba(1, 1, &log)
+            .unwrap_err()
+            .contains("pattern transform precision"));
+        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1,0,0,1,-0.0,-0.0]}});
+        let cancelled = serde_json::json!([
+            ["translate", [1048576, 0]],
+            ["translate", [0.0625, 0]],
+            ["translate", [-1048576, 0]],
+            ["fillRect", [0, 0, 1, 1], pattern.clone()]
+        ])
+        .to_string();
+        assert!(crate::canvas_ops_rgba(1, 1, &cancelled).is_err());
+        let negative_zero = serde_json::json!([
+            ["translate", [-0.0, -0.0]],
+            ["fillRect", [0, 0, 1, 1], pattern]
+        ])
+        .to_string();
+        assert_eq!(
+            crate::canvas_ops_rgba(1, 1, &negative_zero).unwrap(),
+            [0, 0, 0, 255]
+        );
+    }
+
+    #[test]
+    fn pattern_transform_validation_tracks_canvas_state_and_restore() {
+        let p = Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![255, 0, 0, 255].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        let bad = [
+            Op::FillPattern(p.clone()),
+            Op::Save,
+            Op::Translate(0.5, 0.),
+            Op::FillRect(0., 0., 1., 1.),
+        ];
+        assert!(
+            super::replay_rgba(2, 2, &bad, crate::canvas_ops::bundled_fonts())
+                .unwrap_err()
+                .contains("pattern transform is unsupported")
+        );
+        let discarded_fractional = [
+            Op::FillPattern(p.clone()),
+            Op::Save,
+            Op::Translate(0.5, 0.),
+            Op::Restore,
+            Op::FillRect(0., 0., 1., 1.),
+        ];
+        assert!(super::replay_rgba(
+            2,
+            2,
+            &discarded_fractional,
+            crate::canvas_ops::bundled_fonts()
+        )
+        .is_err());
+        let good = [
+            Op::FillPattern(p),
+            Op::Save,
+            Op::Translate(1., 0.),
+            Op::Restore,
+            Op::FillRect(0., 0., 1., 1.),
+        ];
+        assert!(super::replay_rgba(2, 2, &good, crate::canvas_ops::bundled_fonts()).is_ok());
+        let cancelled = [
+            Op::Translate(2_000_000., 0.),
+            Op::FillPattern(Pattern {
+                width: 1,
+                height: 1,
+                rgba: vec![0, 0, 0, 255].into(),
+                repeat_x: true,
+                repeat_y: true,
+                smoothing: false,
+                transform: [1., 0., 0., 1., -2_000_000., 0.],
+            }),
+            Op::FillRect(0., 0., 1., 1.),
+        ];
+        assert!(
+            super::replay_rgba(2, 2, &cancelled, crate::canvas_ops::bundled_fonts())
+                .unwrap_err()
+                .contains("pattern transform is unsupported")
+        );
+        assert!(
+            super::replay_rgba(1_048_577, 1, &good, crate::canvas_ops::bundled_fonts())
+                .unwrap_err()
+                .contains("pattern dimensions are unsupported")
+        );
+    }
+
+    #[test]
+    fn nonrepeating_pattern_mask_work_is_bounded_before_allocation() {
+        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[1,2,3,255],"repetition":"no-repeat","transform":[1,0,0,1,0,0]}});
+        let log = serde_json::json!([
+            ["fillRect", [0, 0, 1, 1], pattern],
+            ["save", []],
+            ["fillRect", [0, 0, 1, 1]],
+            ["restore", []],
+            ["fillRect", [0, 0, 1, 1]],
+            ["fillRect", [0, 0, 1, 1]],
+            ["fillRect", [0, 0, 1, 1]]
+        ])
+        .to_string();
+        assert!(super::super::canvas_ops_rgba(4096, 4096, &log)
+            .unwrap_err()
+            .contains("pattern mask work budget"));
+        assert!(super::super::canvas_ops_png(4096, 4096, &log)
+            .unwrap_err()
+            .contains("pattern mask work budget"));
+        assert!(super::super::canvas_ops_rgba(10, 10, &log).is_ok());
+    }
+
+    #[test]
+    fn repeating_pattern_tile_work_is_bounded_even_when_style_persists() {
+        let pattern = Pattern {
+            width: 1024,
+            height: 1024,
+            rgba: vec![0; 4 * 1024 * 1024].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        let mut ops = vec![Op::FillPattern(pattern), Op::Save];
+        ops.extend((0..65).map(|_| Op::FillRect(0., 0., 1., 1.)));
+        ops.push(Op::Restore);
+        assert!(
+            super::replay_rgba(1, 1, &ops, crate::canvas_ops::bundled_fonts())
+                .unwrap_err()
+                .contains("pattern tile work budget")
+        );
     }
 
     #[test]
