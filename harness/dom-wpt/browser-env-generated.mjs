@@ -33,7 +33,7 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -49,6 +49,22 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false 
       try { Event(''); } catch (error) { caught = true; eventTypeErrorMatchesVm = error instanceof TypeError; }
       if (!caught) throw new Error('Event call did not throw');
       windowHost = {model:'generated-title',title,eventTypeErrorMatchesVm};
+    }
+    if (${wheelSentinel}) {
+      const marker='__wptInlineWheelSentinel';
+      if (marker in globalThis) throw new Error('wheel sentinel global is occupied');
+      for (const element of [document.body,document.documentElement]) {
+        if (!element || element.hasAttribute('onwheel')) throw new Error('wheel sentinel target unavailable');
+        try {
+          for (let attempt=0;attempt<2;attempt++) {
+            element.setAttribute('onwheel', 'event.preventDefault(); window.__wptInlineWheelSentinel = event.defaultPrevented');
+            delete globalThis[marker];
+            element.dispatchEvent(new Event('wheel',{cancelable:true}));
+            if (typeof globalThis[marker] !== 'boolean') throw new Error('inline wheel handler did not run');
+          }
+        } finally { element.removeAttribute('onwheel'); delete globalThis[marker]; }
+      }
+      windowHost={model:'inline-handler-sentinel',body:'passed',root:'passed'};
     }
     const scripts=${JSON.stringify(scripts)};
     for(let i=0;i<scripts.length;i++){

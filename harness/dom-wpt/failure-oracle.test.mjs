@@ -147,3 +147,9 @@ test('old npm takeRecords failures retain raw results but cannot be attributed',
   assert.equal(failure.attribution,'classic-host-evidence-missing');assert.equal(failure.controlState,'candidate-incomplete');
   assert.equal(candidate.reports[0].results[0].status,1);
 });
+
+
+test('wheel sentinel failure needs host evidence', () => {
+  const [a,b]=pair(),file='dom/events/event-handler-attribute-replace-preserves-passive.html';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'inline-handler-sentinel',body:'passed',root:'passed'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+});
