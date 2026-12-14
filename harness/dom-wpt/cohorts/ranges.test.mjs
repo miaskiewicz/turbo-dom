@@ -8,7 +8,7 @@ import { RANGE_LOAD_CASES } from '../ranges-load-worker.mjs';
 test('range, traversal and collection sources have honest adapter status', () => {
   assert.equal(CASES.length, 115);
   assert.equal(new Set(CASES.map(row => row.path)).size, CASES.length);
-  assert.equal(CASES.filter(row => row.support.npm === 'reviewed').length, 36);
+  assert.equal(CASES.filter(row => row.support.npm === 'reviewed').length, 44);
   for (const row of CASES) {
     assert.match(row.path, /^dom\/(ranges|traversal|collections)\//);
     assert.ok(row.reason);
