@@ -874,7 +874,7 @@ fn perform_move<'s>(
     handle: Handle,
     reference: Option<Handle>,
 ) {
-    range_live::removing(scope, moved_handle);
+    range_live::removing_preserving_frames(scope, moved_handle);
     let index = with_tree(|tree| {
         let children: Vec<_> = tree
             .children(handle)

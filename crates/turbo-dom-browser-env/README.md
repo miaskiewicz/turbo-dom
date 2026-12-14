@@ -88,6 +88,18 @@ describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
 
+### Standalone iframe lifetime limits
+
+An iframe without a connected browsing context has no `contentWindow` or
+`contentDocument`. The standalone host tracks connected frame lifetimes with
+private state; removing and reinserting a frame creates a new child window,
+while `moveBefore` preserves it. A retired child document has no `defaultView`.
+Tracking admits at most 4,096 live frame records per document and uses a shared
+100,000-step ancestry budget per removal or lifetime check. Exhaustion fails
+closed: new frame reads can throw `NotSupportedError`, and affected child
+documents report no `defaultView`. Installing a fresh tree resets its tracking.
+This does not establish Window named-frame access or full navigation parity.
+
 ## Where it sits
 
 ```

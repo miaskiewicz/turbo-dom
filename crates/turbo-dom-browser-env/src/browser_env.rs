@@ -216,6 +216,8 @@ pub use editing::{
 };
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
+#[path = "frame_identity.rs"]
+mod frame_identity;
 #[cfg(feature = "host-internals")]
 #[path = "frame_removal.rs"]
 pub(super) mod frame_removal;
@@ -593,6 +595,8 @@ struct DomState {
     parser_scripts: Vec<Handle>,
     resource_active: bool,
     basics_state: Option<v8::Weak<v8::Object>>,
+    frame_identity: frame_identity::State,
+    frame_parent: Option<frame_identity::Parent>,
     control_clone: Option<v8::Weak<v8::Function>>,
     css_policy: css_policy::PolicyState,
     event_handlers: event_handlers::State,
@@ -1192,6 +1196,8 @@ fn parse_html_tree_with<'s>(
             el_template: template,
             shadow_modes: HashMap::new(),
             basics_state: None,
+            frame_identity: Default::default(),
+            frame_parent: None,
             control_clone,
             css_policy: Default::default(),
             event_handlers: Default::default(),
@@ -5302,7 +5308,7 @@ fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>)
     }
 }
 
-fn focus_child_blur(scope: &mut v8::PinScope, frame: v8::Local<v8::Object>) -> bool {
+fn focus_child_blur<'s>(scope: &mut v8::PinScope<'s, '_>, frame: v8::Local<'s, v8::Object>) -> bool {
     let Some(document) = document_stream::focus_child_document(scope, frame) else {
         return false;
     };
@@ -12217,6 +12223,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         state.nonces = initial_nonces(&tree);
         state.document_base = document_base::State::initial(&tree);
         state.tree = tree;
+        state.frame_identity = Default::default();
         state.window_names = Default::default();
         // A new generation: wrappers the bootstrap made for shell nodes never resolve
         // against this tree's nodes under a reused id.
@@ -12268,6 +12275,8 @@ fn window_dom_state(
         // Declarative roots get their modes once the binding can wrap them.
         shadow_modes: HashMap::new(),
         basics_state: None,
+        frame_identity: Default::default(),
+        frame_parent: None,
         control_clone: None,
         css_policy: Default::default(),
         event_handlers: Default::default(),
@@ -12541,6 +12550,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     if setup_result(scope).is_err() {
         return;
     }
+    bind_method(scope, global, "__frameGenerationNative", frame_identity::generation);
+    bind_method(scope, global, "__frameRecordNative", frame_identity::record);
+    bind_method(scope, global, "__frameElementNative", frame_identity::frame_element);
+    bind_method(scope, global, "__frameExistingNative", frame_identity::existing);
     run_js(scope, BOOTSTRAP);
     trusted_types::install(scope);
     script_state::install_text(scope);
@@ -15277,6 +15290,7 @@ mod tests {
 
             const iframe = document.createElement('iframe');
             iframe.setAttribute('src', 'https://recaptcha.test/frame');
+            document.body.appendChild(iframe);
             const cw = iframe.contentWindow;
             const cd = iframe.contentDocument;
 
@@ -15654,6 +15668,9 @@ mod sampler_validation_tests;
 #[cfg(test)]
 #[path = "dom_projection_tests.rs"]
 mod dom_projection_tests;
+#[cfg(test)]
+#[path = "iframe_identity_tests.rs"]
+mod iframe_identity_tests;
 
 #[cfg(test)]
 #[path = "dom_exception_realm_tests.rs"]

@@ -192,6 +192,14 @@ fn update(
 }
 
 pub(super) fn removing(scope: &mut v8::PinScope, node: Handle) {
+    removing_inner(scope, node, false);
+}
+
+pub(super) fn removing_preserving_frames(scope: &mut v8::PinScope, node: Handle) {
+    removing_inner(scope, node, true);
+}
+
+fn removing_inner(scope: &mut v8::PinScope, node: Handle, preserve_frames: bool) {
     parser::removing_anchor(scope, node);
     // Adjust any live NodeIterator's reference before the node leaves the tree (the single
     // pre-remove chokepoint; see dom_traversal.rs).
@@ -229,6 +237,9 @@ pub(super) fn removing(scope: &mut v8::PinScope, node: Handle) {
             None
         }
     });
+    if !preserve_frames {
+        frame_identity::removing(node);
+    }
 }
 
 pub(super) fn inserting(scope: &mut v8::PinScope, parent: Handle, index: usize, count: usize) {

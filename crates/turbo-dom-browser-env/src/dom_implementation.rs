@@ -290,7 +290,7 @@ fn invoke_document_prop<'s>(
                     .as_ref()
                     .is_some_and(|state| state.browsing_context)
             });
-            if !active {
+            if !active || !frame_identity::document_live(DOM_ID.with(std::cell::Cell::get)) {
                 return Some(v8::null(scope).into());
             }
             let context = receiver.get_creation_context(scope)?;

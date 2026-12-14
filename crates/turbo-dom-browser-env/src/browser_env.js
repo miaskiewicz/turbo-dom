@@ -7044,7 +7044,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // The child document cascades its own sheets (turbo-dom#299); a srcdoc is its markup.
     var defineFrameDocument = function(childDoc, childWin, hostEl, nativeFrame){
       __ns.registerFrameRoot(nativeFrame ? childDoc : childDoc.documentElement, childWin);
-      var srcdoc = hostEl && hostEl.getAttribute ? hostEl.getAttribute('srcdoc') : null;
+      var srcdoc = hostEl ? $getAttr(hostEl, 'srcdoc') : null;
       if (srcdoc != null) loadFrameMarkup(childDoc, String(srcdoc));
     };
     // A srcdoc is a whole document (turbo-dom#306): its head / body content and the html /
@@ -7072,15 +7072,44 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       try { frameWatcher.observe(d, { subtree: true, childList: true, attributes: true, characterData: true }); } catch(e){ frameWatcher = null; }
     };
 
+    var frameGenerationNative = g.__frameGenerationNative, frameRecordNative = g.__frameRecordNative, frameElementNative = g.__frameElementNative, frameExistingNative = g.__frameExistingNative;
+    delete g.__frameGenerationNative; delete g.__frameRecordNative; delete g.__frameElementNative; delete g.__frameExistingNative;
+    function frameGeneration(hostEl){ return frameGenerationNative(hostEl); }
+    function sameFrameGeneration(a,b){ return a != null && b != null && a[0] === b[0] && a[1] === b[1] && a[3] === b[3]; }
+    function frameWindowForElement(hostEl){
+      var generation = frameGeneration(hostEl);
+      if (generation == null) return null;
+      var record = frameRecordNative(hostEl);
+      if (record && sameFrameGeneration(record.generation, generation)) return record.window;
+      var existing = frameExistingNative(hostEl);
+      if (existing) {
+        frameRecordNative(hostEl, { window: existing[0], document: existing[1], generation: generation });
+        return existing[0];
+      }
+      return __ns.makeFrameRealm(hostEl, g);
+    }
+    function frameDocumentForElement(hostEl){
+      var window = frameWindowForElement(hostEl);
+      if (window === null) return null;
+      var record = frameRecordNative(hostEl);
+      return record ? record.document : null;
+    }
+    function checkFrameElement(element){
+      if ($call(createdLocalName, element) !== 'iframe' || $call(computedStyleNativeNamespace, element) !== 'http://www.w3.org/1999/xhtml') throw new TypeError('Illegal invocation');
+    }
     // Build (once) a bridged child realm for the <iframe> `hostEl`. `parentWin` defaults
     // to the top window `g`. Returns the child window; also sets hostEl.contentWindow /
     // contentDocument. Reused by turbo-surf's render tier for the reCAPTCHA bframe.
-    function frameSrcOf(hostEl){ return hostEl && (hostEl.src || (hostEl.getAttribute && hostEl.getAttribute('src'))); }
+    function frameSrcOf(hostEl){ var src = hostEl && $getAttr(hostEl, 'src'); return src == null ? null : __ns.resolveDocumentURL(hostEl, src); }
     function frameParentOrigin(parentWin){ return (parentWin.location && parentWin.location.origin) || originOf(parentWin.location && parentWin.location.href) || ''; }
     function frameProtocolOf(childOrigin){ return (childOrigin.split(':')[0] || 'about') + ':'; }
     __ns.makeFrameRealm = function(hostEl, parentWin, createWindow){
       parentWin = parentWin || g;
-      if (hostEl && hostEl.__realm) return hostEl.__realm;
+      var generation = hostEl ? frameGeneration(hostEl) : undefined;
+      if (generation != null) parentWin = generation[2];
+      if (hostEl && generation == null && typeof createWindow !== 'function') return null;
+      var prior = hostEl && frameRecordNative(hostEl);
+      if (prior && (sameFrameGeneration(prior.generation, generation) || (prior.generation == null && generation == null))) return prior.window;
       var nativeFrame = typeof createWindow !== 'function' && typeof __ns.createNativeFrame === 'function';
       var createdNativeFrame = nativeFrame;
       var childWin = nativeFrame ? __ns.createNativeFrame(hostEl) : typeof createWindow === 'function' ? createWindow() : {};
@@ -7092,7 +7121,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var wl = {}; // the child window's own event listeners
       var parentView;
       var frameMembers = {
-        document: childDoc, closed: false, name: (hostEl && hostEl.name) || '',
+        document: childDoc, closed: false, name: (hostEl && $getAttr(hostEl, 'name')) || '',
         origin: childOrigin, length: 0, frames: [], devicePixelRatio: 1,
         innerWidth: 0, innerHeight: 0, outerWidth: 0, outerHeight: 0, screenX: 0, screenY: 0,
         location: { href: String(srcAttr || 'about:blank'), origin: childOrigin,
@@ -7141,38 +7170,20 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         },
         location: { origin: parentOrigin, href: (parentWin.location && parentWin.location.href) || '' },
       };
-      childWin.parent = parentView; childWin.top = parentView; childWin.frameElement = hostEl || null;
-      wireFrameHost(hostEl, childWin, childDoc);
+      childWin.parent = parentView; childWin.top = parentView;
+      if (nativeFrame) $def(childWin, 'frameElement', { __proto__: null, configurable: true, get: function(){ return frameElementNative(childDoc); } });
+      else childWin.frameElement = hostEl || null;
+      if (hostEl && generation != null && !sameFrameGeneration(frameGeneration(hostEl), generation)) return null;
+      wireFrameHost(hostEl, childWin, childDoc, generation);
       return childWin;
     };
-    // Attach the realm to its host <iframe> element. Native elements may refuse the
-    // contentWindow / contentDocument accessors (eager read-only), so the write is in try.
-    function wireFrameHost(hostEl, childWin, childDoc){
-      if (!hostEl) return;
-      hostEl.__realm = childWin;
-      try { hostEl.contentWindow = childWin; hostEl.contentDocument = childDoc; } catch(e){}
+    // Keep host identity private; page properties cannot replace the realm.
+    function wireFrameHost(hostEl, childWin, childDoc, generation){
+      if (hostEl) frameRecordNative(hostEl, { window: childWin, document: childDoc, generation: generation });
     }
 
-    // Wire createElement('iframe') to expose a real contentWindow/contentDocument, built
-    // lazily on first access (or when src is set). Kept general so any consumer gets it;
-    // the lazy build means an unused iframe costs nothing.
-    var origCreateEl = d.createElement;
-    d.createElement = ({ createElement(tag){
-      var el = $apply(origCreateEl,this,arguments);
-      if (el && $call(createdLocalName, el) === 'iframe' && $call(computedStyleNativeNamespace, el) === 'http://www.w3.org/1999/xhtml' && !el.__iframeWired) {
-        el.__iframeWired = true;
-        try {
-          $def(el, 'contentWindow', { __proto__: null, configurable: true,
-            get: function(){ return el.__realm || __ns.makeFrameRealm(el, g); } });
-          $def(el, 'contentDocument', { __proto__: null, configurable: true,
-            get: function(){ return (el.__realm || __ns.makeFrameRealm(el, g)).document; } });
-        } catch(e){
-          // Native element rejected the accessor → fall back to an eager realm.
-          try { __ns.makeFrameRealm(el, g); } catch(e2){}
-        }
-      }
-      return el;
-    } }).createElement;
+    __ns.iframeWindowGetter = function(){ checkFrameElement(this); return frameWindowForElement(this); };
+    __ns.iframeDocumentGetter = function(){ checkFrameElement(this); return frameDocumentForElement(this); };
   })();
   // Native ObjectTemplate accessors expose value descriptors. Project through
   // real native getter/setter functions so values stay backed by the same tree.
@@ -7727,6 +7738,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     function checkIframe(receiver){
       if(metaApply(getLocalTag,receiver,[])!=='iframe'||metaApply(getNamespace,receiver,[])!=='http://www.w3.org/1999/xhtml')throw new metaTypeError('Illegal invocation');
     }
+    Object.defineProperty(prototypes.HTMLIFrameElement, 'contentWindow', {get:__ns.makeNativeFunction(__ns.iframeWindowGetter,'get contentWindow',0),enumerable:true,configurable:true});
+    Object.defineProperty(prototypes.HTMLIFrameElement, 'contentDocument', {get:__ns.makeNativeFunction(__ns.iframeDocumentGetter,'get contentDocument',0),enumerable:true,configurable:true});
     Object.defineProperty(prototypes.HTMLIFrameElement,'credentialless',{configurable:true,enumerable:true,
       get:__ns.makeNativeFunction(function(){checkIframe(this);return metaApply(metaGetAttribute,this,['credentialless'])!==null;},'get credentialless',0),
       set:__ns.makeNativeFunction(function(value){checkIframe(this);if(value)metaApply(metaSetAttribute,this,['credentialless','']);else metaApply(iframeRemoveAttribute,this,['credentialless']);},'set credentialless',1)});
