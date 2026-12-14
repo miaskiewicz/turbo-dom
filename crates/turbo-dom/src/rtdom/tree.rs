@@ -117,6 +117,15 @@ impl Handle {
     }
 }
 
+/// A bounded normalization request could not begin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NormalizeError {
+    /// The root handle is not live in this tree.
+    InvalidRoot,
+    /// The node, ancestry, or UTF-16 budget would be exceeded.
+    LimitExceeded,
+}
+
 /// A node created at runtime (not read from the parse buffer). Each variant carries
 /// exactly the data its node type needs — a text node cannot hold a namespace, an
 /// element always has one — so the old `(node_type, name, ns)` triple's invalid
@@ -2576,6 +2585,102 @@ impl Tree {
         core::discard_node(frag);
     }
 
+    /// Normalize exclusive text descendants within explicit resource limits.
+    ///
+    /// `max_nodes` bounds the root plus descendants and the root's ancestry;
+    /// `max_text_units` bounds the total input UTF-16 units of descendant text.
+    /// Refusal happens before any mutation or record is made. Work and retained
+    /// old-value records can be quadratic in these caller-selected bounds. This
+    /// core helper does not implement live Range updates or Web IDL semantics.
+    pub fn try_normalize_bounded(
+        &mut self,
+        root: Handle,
+        max_nodes: usize,
+        max_text_units: usize,
+    ) -> Result<(), NormalizeError> {
+        if !self.is_live(root) {
+            return Err(NormalizeError::InvalidRoot);
+        }
+        if max_nodes == 0 {
+            return Err(NormalizeError::LimitExceeded);
+        }
+        let mut ancestor = Some(root);
+        let mut depth = 0usize;
+        while let Some(node) = ancestor {
+            depth = depth.checked_add(1).ok_or(NormalizeError::LimitExceeded)?;
+            if depth > max_nodes {
+                return Err(NormalizeError::LimitExceeded);
+            }
+            ancestor = self.parent(node);
+        }
+        let mut pending = vec![root];
+        let mut descendants = Vec::new();
+        let mut scheduled = 1usize;
+        let mut text_units = 0usize;
+        while let Some(node) = pending.pop() {
+            if node != root {
+                descendants.push(node);
+                if self.node_type(node) == NodeType::Text {
+                    let remaining = max_text_units.saturating_sub(text_units);
+                    let len = self.character_string(node).map_or_else(
+                        || {
+                            self.node_value_borrowed(node)
+                                .unwrap_or("")
+                                .encode_utf16()
+                                .take(remaining.saturating_add(1))
+                                .count()
+                        },
+                        |value| value.units_len_at_most(remaining),
+                    );
+                    text_units = text_units
+                        .checked_add(len)
+                        .ok_or(NormalizeError::LimitExceeded)?;
+                    if text_units > max_text_units {
+                        return Err(NormalizeError::LimitExceeded);
+                    }
+                }
+            }
+            let mut children = Vec::new();
+            if let Some(list) = self.children_ov.get(node) {
+                if list.len() > max_nodes - scheduled {
+                    return Err(NormalizeError::LimitExceeded);
+                }
+                children.extend(list.iter().copied());
+            } else if !self.is_new(node) {
+                let mut next = self.buf.first_child[node.idx()];
+                while next >= 0 {
+                    if children.len() == max_nodes - scheduled {
+                        return Err(NormalizeError::LimitExceeded);
+                    }
+                    children.push(Handle(next as u32));
+                    next = self.buf.next_sib[next as usize];
+                }
+            }
+            scheduled += children.len();
+            pending.extend(children.into_iter().rev());
+        }
+        for node in descendants {
+            if self.node_type(node) != NodeType::Text {
+                continue;
+            }
+            let units = self.node_value_utf16(node).unwrap_or_default();
+            let Some(parent) = self.parent(node) else {
+                continue;
+            };
+            if units.is_empty() {
+                self.remove_child(parent, node);
+            } else if let Some(previous) = self
+                .previous_sibling(node)
+                .filter(|&p| self.node_type(p) == NodeType::Text)
+            {
+                let len = self.node_value_utf16(previous).unwrap_or_default().len();
+                self.replace_data_utf16(previous, len, 0, &units);
+                self.remove_child(parent, node);
+            }
+        }
+        Ok(())
+    }
+
     // ---- ChildNode / ParentNode manipulation (spec methods) -----------------------------------
     /// Insert `nodes` (in order) immediately before `h` within `h`'s parent. No-op if detached.
     pub fn before(&mut self, h: Handle, nodes: &[Handle]) {
@@ -4264,6 +4369,114 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("template"))
             .unwrap();
         assert_eq!(tree.text_content(tpl), "");
+    }
+
+    #[test]
+    fn bounded_normalize_preserves_utf16_record_order_and_cdata() {
+        let mut tree = t("<main><span></span></main>");
+        let root = tree.query_selector("main").unwrap();
+        let nested = tree.query_selector("span").unwrap();
+        let first = tree.create_text_node_utf16(&[0xd800, 65]);
+        let empty = tree.create_text_node("");
+        let next = tree.create_text_node_utf16(&[0xdc00]);
+        let cdata = tree.create_cdata_section_utf16(&[67]);
+        for n in [first, empty, next, cdata] {
+            tree.insert_before(root, n, Some(nested));
+        }
+        let a = tree.create_text_node("D");
+        let b = tree.create_text_node("E");
+        tree.append_child(nested, a);
+        tree.append_child(nested, b);
+        tree.start_recording();
+        assert_eq!(tree.try_normalize_bounded(root, 20, 6), Ok(()));
+        assert_eq!(tree.children(root), [first, cdata, nested]);
+        assert_eq!(tree.node_value_utf16(first), Some(vec![0xd800, 65, 0xdc00]));
+        assert_eq!(tree.children(nested), [a]);
+        assert_eq!(tree.node_value_utf16(a), Some(vec![68, 69]));
+        assert!(
+            tree.parent(empty).is_none() && tree.parent(next).is_none() && tree.parent(b).is_none()
+        );
+        let events = tree.take_mutation_events_utf16();
+        assert_eq!(events.len(), 5);
+        assert_eq!(events[0].event.record.removed(), [empty]);
+        assert_eq!(events[1].old_value, Some(vec![0xd800, 65]));
+        assert_eq!(events[1].event.record.target(), first);
+        assert_eq!(events[2].event.record.removed(), [next]);
+        assert_eq!(events[3].old_value, Some(vec![68]));
+        assert_eq!(events[4].event.record.removed(), [b]);
+        assert_eq!(tree.try_normalize_bounded(root, 20, 6), Ok(()));
+        assert!(tree.take_mutation_events().is_empty());
+    }
+
+    #[test]
+    fn bounded_normalize_records_interleaved_empty_and_multiple_texts() {
+        let mut tree = t("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let a = tree.create_text_node("A");
+        let empty = tree.create_text_node("");
+        let b = tree.create_text_node("B");
+        let c = tree.create_text_node("C");
+        for n in [a, empty, b, c] {
+            tree.append_child(root, n)
+        }
+        tree.start_recording();
+        assert_eq!(tree.try_normalize_bounded(root, 10, 3), Ok(()));
+        let events = tree.take_mutation_events_utf16();
+        assert_eq!(events.len(), 5);
+        assert_eq!(events[0].event.record.removed(), [empty]);
+        assert_eq!(events[1].old_value, Some(vec![65]));
+        assert_eq!(events[1].event.record.target(), a);
+        assert_eq!(events[2].event.record.removed(), [b]);
+        assert_eq!(events[3].old_value, Some(vec![65, 66]));
+        assert_eq!(events[3].event.record.target(), a);
+        assert_eq!(events[4].event.record.removed(), [c]);
+        assert_eq!(tree.node_value(a).as_deref(), Some("ABC"));
+    }
+
+    #[test]
+    fn bounded_normalize_refusal_is_atomic() {
+        let mut tree = t("<main><i></i></main>");
+        let root = tree.query_selector("main").unwrap();
+        let a = tree.create_text_node("A");
+        let b = tree.create_text_node("B");
+        tree.append_child(root, a);
+        tree.append_child(root, b);
+        tree.start_recording();
+        assert_eq!(
+            tree.try_normalize_bounded(root, 2, 20),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(
+            tree.try_normalize_bounded(root, 20, 1),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(
+            tree.try_normalize_bounded(Handle::from_raw(u32::MAX), 20, 20),
+            Err(NormalizeError::InvalidRoot)
+        );
+        assert_eq!(tree.children(root).len(), 3);
+        assert_eq!(tree.node_value_utf16(a), Some(vec![65]));
+        assert_eq!(tree.node_value_utf16(b), Some(vec![66]));
+        assert!(tree.take_mutation_events().is_empty());
+    }
+
+    #[test]
+    fn bounded_normalize_handles_deep_trees_without_recursion() {
+        let mut tree = t("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let mut parent = root;
+        for _ in 0..1000 {
+            let child = tree.create_element("div");
+            tree.append_child(parent, child);
+            parent = child;
+        }
+        let a = tree.create_text_node("A");
+        let b = tree.create_text_node("B");
+        tree.append_child(parent, a);
+        tree.append_child(parent, b);
+        assert_eq!(tree.try_normalize_bounded(root, 1100, 2), Ok(()));
+        assert_eq!(tree.children(parent), [a]);
+        assert_eq!(tree.node_value(a).as_deref(), Some("AB"));
     }
 
     #[test]

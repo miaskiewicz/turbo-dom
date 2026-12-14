@@ -83,6 +83,16 @@ impl DomString {
             })),
         }
     }
+    pub(super) fn units_len_at_most(&self, limit: usize) -> usize {
+        match self {
+            Self::Units(value) => value.units.len(),
+            _ => self
+                .as_str()
+                .encode_utf16()
+                .take(limit.saturating_add(1))
+                .count(),
+        }
+    }
     pub(super) fn units(&self) -> Vec<u16> {
         match self {
             Self::Units(value) => value.units.to_vec(),
