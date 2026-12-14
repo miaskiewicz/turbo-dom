@@ -390,3 +390,11 @@ fn paused_smil_removals_survive_observer_delivery_and_detached_edits() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn paused_smil_repeat_and_begin_match_chrome158() {
+    smil_matches_chrome(
+        include_str!("svg_smil_repeat_probe.js"),
+        include_str!("svg_smil_repeat_chrome158.json"),
+    );
+}
