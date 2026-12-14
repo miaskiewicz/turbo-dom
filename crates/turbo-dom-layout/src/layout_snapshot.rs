@@ -44,7 +44,7 @@ pub use layer_viewport::{
     LayerViewportAabbItem, LayerViewportAabbRelation,
 };
 mod layer_hit;
-pub use layer_hit::{LayerNativeHitError, LayerNativeHitObservation};
+pub use layer_hit::{LayerNativeHitError, LayerNativeHitObservation, LayerNativeHitScroll};
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod structural;

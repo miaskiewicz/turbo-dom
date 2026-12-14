@@ -9,6 +9,16 @@ use super::{
 };
 use crate::cssom_view::scroll::SourceStyles;
 
+/// Host-attested complete, clamped scroll state for one exact document revision.
+/// Every element style ID must have an entry. HTML/body entries must be zero;
+/// the root viewport offset is supplied separately and must belong to `root`.
+pub struct LayerNativeHitScroll {
+    pub identity: LayerCaptureIdentity,
+    pub root: SourceId,
+    pub viewport: [f64; 2],
+    pub element_offsets: BTreeMap<SourceId, [f64; 2]>,
+}
+
 /// One native front-to-back hit observation. This is not browser parity or an action guarantee.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -55,7 +65,7 @@ fn initial_or_absent(style: &crate::ComputedStyle, property: &str, allowed: &[&s
     })
 }
 
-fn guarded_style(style: &crate::ComputedStyle, tag: &str) -> bool {
+fn guarded_style(style: &crate::ComputedStyle, tag: &str, allow_scroll: bool) -> bool {
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
     }
@@ -68,14 +78,37 @@ fn guarded_style(style: &crate::ComputedStyle, tag: &str) -> bool {
         || !initial_or_absent(style, "zoom", &["1", "normal"])
         || !initial_or_absent(style, "visibility", &["visible", "hidden", "collapse"])
         || !initial_or_absent(style, "pointer-events", &["auto", "none"])
-        || !initial_or_absent(style, "overflow", &["visible"])
-        || !initial_or_absent(style, "overflow-x", &["visible"])
-        || !initial_or_absent(style, "overflow-y", &["visible"])
         || !initial_or_absent(style, "clip", &["auto"])
         || !initial_or_absent(style, "transform-style", &["flat"])
         || !initial_or_absent(style, "content-visibility", &["visible"])
         || !initial_or_absent(style, "contain", &["none"])
         || !initial_or_absent(style, "will-change", &["auto"])
+        || (allow_scroll && !initial_or_absent(style, "scrollbar-gutter", &["auto"]))
+    {
+        return false;
+    }
+    let allowed_overflow: &[&str] = if allow_scroll && tag == "div" {
+        &["visible", "hidden"]
+    } else {
+        &["visible"]
+    };
+    if !initial_or_absent(style, "overflow", allowed_overflow)
+        || ["overflow-x", "overflow-y"].iter().any(|property| {
+            style.get(property).is_some_and(|value| {
+                !allowed_overflow
+                    .iter()
+                    .any(|allowed| value.eq_ignore_ascii_case(allowed))
+            })
+        })
+        || (allow_scroll
+            && crate::cssom_view::scroll::overflow(style, "overflow-x")
+                != crate::cssom_view::scroll::overflow(style, "overflow-y"))
+        || (allow_scroll
+            && (style
+                .get("position")
+                .is_some_and(|value| !matches!(value, "static" | "relative" | "absolute"))
+                || !initial_or_absent(style, "direction", &["ltr"])
+                || !initial_or_absent(style, "writing-mode", &["horizontal-tb"])))
     {
         return false;
     }
@@ -171,15 +204,131 @@ impl LayoutSnapshot {
         point: [f64; 2],
         max_hits: usize,
     ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
+        if root_scroll != [0.0, 0.0] || nested_scroll != LayerNestedScrollEvidence::AllZero {
+            return Err(LayerNativeHitError::ScrollUnavailable);
+        }
+        self.native_layer_hit_observation_impl(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            &BTreeMap::new(),
+            false,
+            point,
+            max_hits,
+        )
+    }
+
+    /// Observe native hits with a complete host-attested effective scroll map.
+    /// Values must be clamped, current at the same epoch and include every element;
+    /// matching labels do not independently verify those host assertions. Only
+    /// standards-mode, horizontal LTR, non-fixed/non-sticky and symmetric native
+    /// overflow-hidden scrollers are admitted. Offsets must be multiples of 1/64px
+    /// and sum to at most 131,072px per axis; unsupported states remain unavailable.
+    #[allow(clippy::too_many_arguments)]
+    pub fn native_layer_hit_observation_with_scroll(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+        point: [f64; 2],
+        max_hits: usize,
+    ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        if scroll.identity != *identity {
+            return Err(Error::IdentityMismatch);
+        }
+        if tree.compat_mode() != "CSS1Compat"
+            || styles.len() > 4096
+            || scroll.element_offsets.len() != styles.len()
+            || styles
+                .keys()
+                .any(|id| !scroll.element_offsets.contains_key(id))
+        {
+            return Err(Error::ScrollUnavailable);
+        }
+        let root = styles.get(&scroll.root).ok_or(Error::ScrollUnavailable)?;
+        if root.tag != "html" || root.parent.is_some() {
+            return Err(Error::ScrollUnavailable);
+        }
+        let valid = |offset: [f64; 2]| {
+            offset.into_iter().all(|value| {
+                value.is_finite()
+                    && (0.0..=131_072.0).contains(&value)
+                    && (value * 64.0).fract() == 0.0
+            })
+        };
+        if !valid(scroll.viewport) {
+            return Err(Error::ScrollUnavailable);
+        }
+        let mut total = scroll.viewport;
+        for (id, offset) in &scroll.element_offsets {
+            for axis in 0..2 {
+                total[axis] += offset[axis];
+                if total[axis] > 131_072.0 {
+                    return Err(Error::ScrollUnavailable);
+                }
+            }
+            let entry = styles.get(id).ok_or(Error::ScrollUnavailable)?;
+            if ["overflow", "overflow-x", "overflow-y"].iter().any(|name| {
+                entry
+                    .style
+                    .get(name)
+                    .is_some_and(|value| value.len() > 1024)
+            }) {
+                return Err(Error::ScrollUnavailable);
+            }
+            if !valid(*offset)
+                || (matches!(entry.tag.as_str(), "html" | "body" | "head" | "span")
+                    && *offset != [0.0, 0.0])
+                || (*offset != [0.0, 0.0]
+                    && crate::cssom_view::scroll::overflow(&entry.style, "overflow-x") == "visible")
+            {
+                return Err(Error::ScrollUnavailable);
+            }
+        }
+        let mut offsets = scroll.element_offsets.clone();
+        offsets.insert(crate::cssom_view::scroll::VIEWPORT, scroll.viewport);
+        self.native_layer_hit_observation_impl(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            &offsets,
+            true,
+            point,
+            max_hits,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn native_layer_hit_observation_impl(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        offsets: &BTreeMap<SourceId, [f64; 2]>,
+        allow_scroll: bool,
+        point: [f64; 2],
+        max_hits: usize,
+    ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
         use LayerNativeHitError as Error;
         if layers.identity != *identity
             || identity.document_id != u64::from(document)
             || identity.revision != observed_revision
         {
             return Err(Error::IdentityMismatch);
-        }
-        if root_scroll != [0.0, 0.0] || nested_scroll != LayerNestedScrollEvidence::AllZero {
-            return Err(Error::ScrollUnavailable);
         }
         if point.into_iter().any(|value| !value.is_finite()) {
             return Err(Error::InvalidPoint);
@@ -261,7 +410,7 @@ impl LayoutSnapshot {
                             return Err(Error::UnsupportedStyle);
                         }
                     }
-                    if !guarded_style(&entry.style, &entry.tag) {
+                    if !guarded_style(&entry.style, &entry.tag, allow_scroll) {
                         return Err(Error::UnsupportedStyle);
                     }
                     if entry.tag == "span" {
@@ -377,7 +526,7 @@ impl LayoutSnapshot {
                 _ => return Err(Error::UnsupportedDocument),
             }
         }
-        let hits = crate::cssom_view::hit::elements_at_point(self, styles, &BTreeMap::new(), point)
+        let hits = crate::cssom_view::hit::elements_at_point(self, styles, offsets, point)
             .map_err(|_| Error::NativeHitUnavailable)?;
         if hits
             .iter()
@@ -901,5 +1050,227 @@ mod tests {
         assert!(!hit
             .source_ids_front_to_back
             .contains(&testing::id(&tree, "#empty").0));
+    }
+    #[test]
+    fn guarded_hits_use_complete_nested_scroll_and_clip() {
+        let html = "<!doctype html><body style='margin:0'><div id=s style='position:relative;left:10px;top:10px;width:40px;height:40px;overflow:hidden'><div style='width:100px;height:100px'><div id=t style='position:absolute;left:30px;top:30px;width:10px;height:10px'></div></div></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let mut offsets = styles
+            .keys()
+            .map(|id| (*id, [0.0, 0.0]))
+            .collect::<BTreeMap<_, _>>();
+        offsets.insert(testing::id(&tree, "#s"), [25.0, 25.0]);
+        let scroll = LayerNativeHitScroll {
+            identity: identity(),
+            root: testing::id(&tree, "html"),
+            viewport: [0.0, 0.0],
+            element_offsets: offsets,
+        };
+        let hit = snapshot
+            .native_layer_hit_observation_with_scroll(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                &scroll,
+                [20.0, 20.0],
+                256,
+            )
+            .unwrap();
+        assert_eq!(hit.native_top_source_id, Some(testing::id(&tree, "#t").0));
+        assert_eq!(
+            hit.source_ids_front_to_back,
+            vec![
+                testing::id(&tree, "#t").0,
+                testing::id(&tree, "#s > div").0,
+                testing::id(&tree, "#s").0,
+                testing::id(&tree, "body").0,
+                testing::id(&tree, "html").0
+            ]
+        );
+        let outside = snapshot
+            .native_layer_hit_observation_with_scroll(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                &scroll,
+                [60.0, 20.0],
+                256,
+            )
+            .unwrap();
+        assert!(!outside
+            .source_ids_front_to_back
+            .contains(&testing::id(&tree, "#t").0));
+    }
+
+    #[test]
+    fn guarded_hits_use_host_viewport_scroll() {
+        let html = "<!doctype html><body style='margin:0'><div style='height:500px'><div id=t style='position:absolute;left:10px;top:120px;width:20px;height:20px'></div></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let offsets = styles.keys().map(|id| (*id, [0.0, 0.0])).collect();
+        let scroll = LayerNativeHitScroll {
+            identity: identity(),
+            root: testing::id(&tree, "html"),
+            viewport: [0.0, 100.0],
+            element_offsets: offsets,
+        };
+        let hit = snapshot
+            .native_layer_hit_observation_with_scroll(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                &scroll,
+                [15.0, 25.0],
+                256,
+            )
+            .unwrap();
+        assert_eq!(hit.native_top_source_id, Some(testing::id(&tree, "#t").0));
+        assert_eq!(
+            hit.source_ids_front_to_back,
+            vec![
+                testing::id(&tree, "#t").0,
+                testing::id(&tree, "body > div").0,
+                testing::id(&tree, "body").0,
+                testing::id(&tree, "html").0
+            ]
+        );
+    }
+    #[test]
+    fn guarded_scrolled_hits_refuse_incomplete_or_unrepresentable_maps() {
+        let html = "<!doctype html><body><div id=s style='overflow:hidden;width:20px;height:20px'></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let offsets = styles.keys().map(|id| (*id, [0.0, 0.0])).collect();
+        let mut scroll = LayerNativeHitScroll {
+            identity: identity(),
+            root: testing::id(&tree, "html"),
+            viewport: [0.0, 0.0],
+            element_offsets: offsets,
+        };
+        let call = |scroll: &LayerNativeHitScroll| {
+            snapshot.native_layer_hit_observation_with_scroll(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                scroll,
+                [10.0, 10.0],
+                256,
+            )
+        };
+        let id = testing::id(&tree, "#s");
+        scroll.element_offsets.remove(&id);
+        assert_eq!(call(&scroll), Err(LayerNativeHitError::ScrollUnavailable));
+        scroll.element_offsets.insert(id, [0.0, 0.0]);
+        scroll.viewport = [0.1, 0.0];
+        assert_eq!(call(&scroll), Err(LayerNativeHitError::ScrollUnavailable));
+        scroll.viewport = [-1.0, 0.0];
+        assert_eq!(call(&scroll), Err(LayerNativeHitError::ScrollUnavailable));
+        scroll.viewport = [f64::NAN, 0.0];
+        assert_eq!(call(&scroll), Err(LayerNativeHitError::ScrollUnavailable));
+        scroll.viewport = [0.0, 131_072.0];
+        scroll.element_offsets.insert(id, [0.0, 1.0]);
+        assert_eq!(call(&scroll), Err(LayerNativeHitError::ScrollUnavailable));
+        scroll.element_offsets.insert(id, [0.0, 0.0]);
+        scroll.viewport = [0.0, 0.0];
+        scroll.root = testing::id(&tree, "body");
+        assert_eq!(call(&scroll), Err(LayerNativeHitError::ScrollUnavailable));
+    }
+
+    #[test]
+    fn guarded_scrolled_hits_refuse_sticky_rtl_and_asymmetric_overflow() {
+        for markup in [
+            "<div style='position:sticky;top:0;width:10px;height:10px'></div>",
+            "<div style='direction:rtl;width:10px;height:10px'></div>",
+            "<div style='overflow-x:hidden;overflow-y:visible;width:10px;height:10px'></div>",
+            "<div style='overflow:auto;width:10px;height:10px'></div>",
+            "<div style='overflow:scroll;width:10px;height:10px'></div>",
+            "<div style='overflow:hidden;scrollbar-gutter:stable;width:10px;height:10px'></div>",
+        ] {
+            let html = format!("<!doctype html><body>{markup}</body>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+            let layers = snapshot.capture_layer_stack(identity(), 10_000);
+            let offsets = styles.keys().map(|id| (*id, [0.0, 0.0])).collect();
+            let scroll = LayerNativeHitScroll {
+                identity: identity(),
+                root: testing::id(&tree, "html"),
+                viewport: [0.0, 0.0],
+                element_offsets: offsets,
+            };
+            assert_eq!(
+                snapshot.native_layer_hit_observation_with_scroll(
+                    &layers,
+                    &tree,
+                    testing::DOCUMENT,
+                    &styles,
+                    &identity(),
+                    4,
+                    &scroll,
+                    [10.0, 10.0],
+                    256
+                ),
+                Err(LayerNativeHitError::UnsupportedStyle),
+                "{markup}"
+            );
+        }
+    }
+    #[test]
+    fn guarded_scroll_overflow_matches_native_longhand_parser() {
+        let style = |value| {
+            let mut style =
+                crate::ComputedStyle::from_pairs([("overflow-x", value), ("overflow-y", value)]);
+            style.certify_html_clip_reference();
+            style
+        };
+        assert!(guarded_style(&style("hidden"), "div", true));
+        assert!(!guarded_style(&style(" hidden "), "div", true));
+        assert!(!guarded_style(&style("hidden\u{a0}"), "div", true));
+        assert!(!guarded_style(&style("hidden\u{b}"), "div", true));
+    }
+    #[test]
+    fn guarded_hits_use_nested_fractional_scroll_like_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=o style='position:relative;left:10px;top:10px;width:60px;height:60px;overflow:hidden'><div style='width:100px;height:100px'><div id=i style='position:relative;left:20px;top:20px;width:40px;height:40px;overflow:hidden'><div style='width:100px;height:100px'><div id=t style='position:absolute;left:30px;top:30px;width:10px;height:10px'></div></div></div></div></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (128.0, 256.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let mut offsets = styles
+            .keys()
+            .map(|id| (*id, [0.0, 0.0]))
+            .collect::<BTreeMap<_, _>>();
+        offsets.insert(testing::id(&tree, "#o"), [10.5, 10.5]);
+        offsets.insert(testing::id(&tree, "#i"), [15.5, 15.5]);
+        let scroll = LayerNativeHitScroll {
+            identity: identity(),
+            root: testing::id(&tree, "html"),
+            viewport: [0.0, 0.0],
+            element_offsets: offsets,
+        };
+        let hit = snapshot
+            .native_layer_hit_observation_with_scroll(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                &scroll,
+                [38.0, 38.0],
+                256,
+            )
+            .unwrap();
+        let expected = ["#t", "#i > div", "#i", "#o > div", "#o", "body", "html"]
+            .map(|selector| testing::id(&tree, selector).0);
+        assert_eq!(hit.source_ids_front_to_back, expected);
     }
 }

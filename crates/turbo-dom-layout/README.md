@@ -389,7 +389,13 @@ unavailable. Shadow trees, frames, inert/top-layer participants,
 transforms, clips, filters, rounded borders and other unsupported states are
 refused. The first native hit is retained even when the hit-list limit
 is zero. This is native hit evidence, not browser parity, retargeting or an
-interactability guarantee.
+interactability guarantee. `native_layer_hit_observation_with_scroll` additionally
+accepts a host-attested complete, current and clamped per-element map plus a
+separate standards-mode HTML viewport offset. The admitted profile is horizontal
+LTR with symmetric `overflow:hidden` scrollers, no fixed/sticky boxes or stable
+scrollbar gutters. Offsets must be nonnegative 1/64px multiples whose total is at
+most 131,072px per axis. Missing, stale, unsupported or unproved states fail
+closed; host labels do not independently prove scroll freshness or clamping.
 
 `LayerStackSnapshot::native_rect_clip_aabb_observation` compares one native
 fragment AABB with the transformed AABBs of its validated native rectangle clip
