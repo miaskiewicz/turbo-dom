@@ -105,3 +105,12 @@ test('throwing listener fixture requires exact reviewed bytes', async () => {
   assert.equal(validReviewedEvent(file, {[file]:'3dfd628b864a8d187819b8e3bb62a5c65d6d617af7478eecd449b64034a4eb7f'}), true);
   assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
 });
+
+
+test('non-callable listener fixture requires exact reviewed bytes', async () => {
+  const { validReviewedEvent } = await import('./events-document-worker.mjs');
+  const file='dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html';
+  assert.ok(EVENT_DOCUMENT_CASES.includes(file));
+  assert.equal(validReviewedEvent(file, {[file]:'3a6a644cff8bc37f6d7d7cb4d5eaaa96775707dbd0f46533010727904139528d'}), true);
+  assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
+});
