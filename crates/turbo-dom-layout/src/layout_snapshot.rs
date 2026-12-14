@@ -213,6 +213,7 @@ pub struct LayoutSnapshot {
     grid_owner_evidence: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
+    cubic_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -431,6 +432,16 @@ impl LayoutSnapshot {
                 .paint_metadata
                 .as_ref()
                 .is_none_or(|metadata| !metadata.supports_vector_clip_paint())
+    }
+
+    pub(crate) fn matches_cubic_hit_style(
+        &self,
+        id: SourceId,
+        style: &crate::ComputedStyle,
+    ) -> bool {
+        self.cubic_hit_style_proofs
+            .get(&id)
+            .is_some_and(|captured| captured.same_storage(style))
     }
 
     /// Mapped native text before whitespace collapse; empty for box-only snapshots.
@@ -792,6 +803,63 @@ fn validate_capture_viewport(
     }
 }
 
+// Bounded identity evidence for the narrow native cubic-hit path.
+fn cubic_hit_style_proofs(
+    styled: &[StyledNode],
+    identities: &[SourceIdentity],
+) -> BTreeMap<SourceId, crate::ComputedStyle> {
+    fn walk(
+        nodes: &[StyledNode],
+        path: &mut Vec<usize>,
+        ids: &BTreeMap<&[usize], SourceId>,
+        out: &mut BTreeMap<SourceId, crate::ComputedStyle>,
+        count: &mut usize,
+    ) -> bool {
+        if path.len() > 64 {
+            return false;
+        }
+        for (index, node) in nodes.iter().enumerate() {
+            *count += 1;
+            if *count > 4096 {
+                return false;
+            }
+            path.push(index);
+            if let StyledNode::Element(element) = node {
+                let Some(&id) = ids.get(path.as_slice()) else {
+                    return false;
+                };
+                out.insert(id, element.style.clone());
+                if !walk(&element.children, path, ids, out, count) {
+                    return false;
+                }
+            }
+            path.pop();
+        }
+        true
+    }
+    if identities.len() > 4096
+        || identities
+            .iter()
+            .try_fold(0usize, |n, identity| {
+                (identity.path.len() <= 64)
+                    .then(|| n.checked_add(identity.path.len()))
+                    .flatten()
+            })
+            .is_none_or(|n| n > 65_536)
+    {
+        return BTreeMap::new();
+    }
+    let ids = identities
+        .iter()
+        .map(|identity| (identity.path.as_slice(), identity.id))
+        .collect();
+    let mut out = BTreeMap::new();
+    if !walk(styled, &mut Vec::new(), &ids, &mut out, &mut 0) {
+        out.clear();
+    }
+    out
+}
+
 fn capture_styled_with_plan(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
@@ -898,6 +966,11 @@ fn capture_styled_with_plan(
         grid_owner_evidence,
         paint_metadata: None,
         has_vector_clip,
+        cubic_hit_style_proofs: if has_vector_clip {
+            cubic_hit_style_proofs(styled, identities)
+        } else {
+            BTreeMap::new()
+        },
         galley,
         fragments,
         paint_order,

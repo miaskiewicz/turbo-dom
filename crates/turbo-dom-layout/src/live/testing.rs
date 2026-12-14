@@ -180,6 +180,38 @@ pub(crate) fn layout_with_fonts(
     prepare: impl FnOnce(&mut Tree),
     fonts: &FontRegistry,
 ) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts_and_clip_proof(
+        html,
+        css,
+        (width, height),
+        layout_scale,
+        prepare,
+        fonts,
+        false,
+    )
+}
+
+pub(crate) fn certified_clip_layout(html: &str) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts_and_clip_proof(
+        html,
+        "",
+        (400.0, 400.0),
+        Some(1.0),
+        |_| {},
+        &FontRegistry::new(),
+        true,
+    )
+}
+
+fn layout_with_fonts_and_clip_proof(
+    html: &str,
+    css: &str,
+    (width, height): (f32, f32),
+    layout_scale: Option<f32>,
+    prepare: impl FnOnce(&mut Tree),
+    fonts: &FontRegistry,
+    certify: bool,
+) -> (Tree, LayoutSnapshot, SourceStyles) {
     let mut tree = Tree::parse(html);
     prepare(&mut tree);
     let children = light_children(&tree);
@@ -220,7 +252,23 @@ pub(crate) fn layout_with_fonts(
             &style,
             &captured,
             &LiveOptions { layout_scale },
-            |styled| Ok(collect(styled)),
+            |styled| {
+                fn certify_nodes(nodes: &mut [StyledNode]) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            element.style = element
+                                .style
+                                .clone()
+                                .with_native_clip_context_from(&element.style, 1.0);
+                            certify_nodes(&mut element.children);
+                        }
+                    }
+                }
+                if certify {
+                    certify_nodes(styled);
+                }
+                Ok(collect(styled))
+            },
             &inputs,
             &mut diagnostics,
         )

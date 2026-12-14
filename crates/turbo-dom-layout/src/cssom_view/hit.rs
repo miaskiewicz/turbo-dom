@@ -44,6 +44,12 @@ fn point_in_viewport(point: [f64; 2], width: f32, height: f32) -> bool {
         && point[1] < f64::from(height)
 }
 
+#[derive(Default)]
+struct CubicClipQuery {
+    values: BTreeMap<SourceId, bool>,
+    ancestry_units: usize,
+}
+
 pub fn elements_at_point(
     snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
@@ -57,6 +63,7 @@ pub fn elements_at_point(
     }
     let mut result = Vec::new();
     let mut seen = BTreeSet::new();
+    let mut cubic_clips = CubicClipQuery::default();
     let runs: BTreeMap<_, _> = snapshot
         .text_runs()
         .iter()
@@ -73,6 +80,7 @@ pub fn elements_at_point(
             &runs,
             &mut result,
             &mut seen,
+            &mut cubic_clips,
         )?;
     }
     if let Some((&root, _)) = styles
@@ -96,6 +104,7 @@ fn process_marker_hit(
     result: &mut Vec<SourceId>,
     seen: &mut BTreeSet<SourceId>,
     owner: SourceId,
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<(), String> {
     let rect = runs
         .get(&fragment.index)
@@ -103,7 +112,14 @@ fn process_marker_hit(
             super::text::run_rect(snapshot, run)
         });
     if !seen.contains(&owner)
-        && marker_hit(snapshot, styles, offsets, point, (fragment, rect, owner))?
+        && marker_hit(
+            snapshot,
+            styles,
+            offsets,
+            point,
+            (fragment, rect, owner),
+            cubic_clips,
+        )?
     {
         seen.insert(owner);
         result.push(owner);
@@ -121,19 +137,46 @@ fn process_fragment_hit(
     runs: &BTreeMap<usize, &crate::layout_snapshot::SnapshotTextRun>,
     result: &mut Vec<SourceId>,
     seen: &mut BTreeSet<SourceId>,
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<(), String> {
     if let Some(owner) = snapshot.list_marker_owner(fragment.index) {
         process_marker_hit(
-            snapshot, styles, offsets, point, fragment, runs, result, seen, owner,
+            snapshot,
+            styles,
+            offsets,
+            point,
+            fragment,
+            runs,
+            result,
+            seen,
+            owner,
+            cubic_clips,
         )?;
         return Ok(());
     }
     if let Some(run) = runs.get(&fragment.index) {
         process_run_hit(
-            snapshot, styles, offsets, point, fragment, run, result, seen,
+            snapshot,
+            styles,
+            offsets,
+            point,
+            fragment,
+            run,
+            result,
+            seen,
+            cubic_clips,
         )?;
     }
-    process_border_box_hit(snapshot, styles, offsets, point, fragment, result, seen)
+    process_border_box_hit(
+        snapshot,
+        styles,
+        offsets,
+        point,
+        fragment,
+        result,
+        seen,
+        cubic_clips,
+    )
 }
 
 /// The border-box arm of [`process_fragment_hit`]: only `BorderBox` fragments
@@ -153,6 +196,7 @@ fn border_box_candidate(
     Some(id)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn process_border_box_hit(
     snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
@@ -161,6 +205,7 @@ fn process_border_box_hit(
     fragment: &crate::layout_snapshot::SnapshotFragment,
     result: &mut Vec<SourceId>,
     seen: &mut BTreeSet<SourceId>,
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<(), String> {
     let Some(id) = border_box_candidate(fragment, styles, seen) else {
         return Ok(());
@@ -176,12 +221,13 @@ fn process_border_box_hit(
     ) {
         return Ok(());
     }
-    if !hidden_by_clip(
+    if !hidden_by_clip_cached(
         snapshot,
         styles,
         (&fragment.source_ancestors, Some(id)),
         offsets,
         point,
+        cubic_clips,
     )? {
         seen.insert(id);
         result.push(id);
@@ -189,6 +235,7 @@ fn process_border_box_hit(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_inline_ancestor_hits(
     snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
@@ -197,6 +244,7 @@ fn collect_inline_ancestor_hits(
     run: &crate::layout_snapshot::SnapshotTextRun,
     result: &mut Vec<SourceId>,
     seen: &mut BTreeSet<SourceId>,
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<(), String> {
     for id in run.source_ancestors.iter().rev() {
         match styles.get(id).and_then(|style| style.style.get("display")) {
@@ -210,12 +258,13 @@ fn collect_inline_ancestor_hits(
         {
             continue;
         }
-        if !hidden_by_clip(
+        if !hidden_by_clip_cached(
             snapshot,
             styles,
             (&run.source_ancestors, None),
             offsets,
             point,
+            cubic_clips,
         )? {
             seen.insert(*id);
             result.push(*id);
@@ -234,6 +283,7 @@ fn process_run_hit(
     run: &crate::layout_snapshot::SnapshotTextRun,
     result: &mut Vec<SourceId>,
     seen: &mut BTreeSet<SourceId>,
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<(), String> {
     let Some(source) = run.source_id else {
         return Ok(());
@@ -252,7 +302,16 @@ fn process_run_hit(
     ) {
         return Ok(());
     }
-    collect_inline_ancestor_hits(snapshot, styles, offsets, point, run, result, seen)
+    collect_inline_ancestor_hits(
+        snapshot,
+        styles,
+        offsets,
+        point,
+        run,
+        result,
+        seen,
+        cubic_clips,
+    )
 }
 
 /// Whether `id` is a table row or row group, whose box is not a hit target: only its
@@ -290,6 +349,7 @@ fn marker_hit(
         Option<Rect>,
         SourceId,
     ),
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<bool, String> {
     let Some(rect) = rect.filter(|_| hittable(styles, owner)) else {
         return Ok(false);
@@ -299,12 +359,13 @@ fn marker_hit(
         .native_hit_transform(fragment.index)
         .ok_or("native hit transform unavailable")?;
     Ok(contains(rect, transform, translation, point)
-        && !hidden_by_clip(
+        && !hidden_by_clip_cached(
             snapshot,
             styles,
             (&fragment.source_ancestors, None),
             offsets,
             point,
+            cubic_clips,
         )?)
 }
 
@@ -318,8 +379,26 @@ pub fn hidden_by_clip(
     offsets: &BTreeMap<SourceId, [f64; 2]>,
     point: [f64; 2],
 ) -> Result<bool, String> {
+    hidden_by_clip_cached(
+        snapshot,
+        styles,
+        (ancestors, own),
+        offsets,
+        point,
+        &mut CubicClipQuery::default(),
+    )
+}
+
+fn hidden_by_clip_cached(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    (ancestors, own): (&[SourceId], Option<SourceId>),
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+    point: [f64; 2],
+    cubic_clips: &mut CubicClipQuery,
+) -> Result<bool, String> {
     for &id in ancestors.iter().chain(own.as_ref()) {
-        if clip_rect_excludes(snapshot, styles, id, offsets, point)? {
+        if clip_rect_excludes(snapshot, styles, id, offsets, point, cubic_clips)? {
             return Ok(true);
         }
     }
@@ -528,7 +607,11 @@ fn clip_rect_excludes(
     id: SourceId,
     offsets: &BTreeMap<SourceId, [f64; 2]>,
     point: [f64; 2],
+    cubic_clips: &mut CubicClipQuery,
 ) -> Result<bool, String> {
+    if let Some(&excluded) = cubic_clips.values.get(&id) {
+        return Ok(excluded);
+    }
     let Some(style) = styles.get(&id) else {
         return Ok(false);
     };
@@ -561,6 +644,38 @@ fn clip_rect_excludes(
     let matrix = snapshot
         .native_hit_transform(border.index)
         .ok_or("native clip transform unavailable")?;
+    let polygon = crate::layout::value::polygon_clip(
+        &style.style,
+        border.rect.width,
+        border.rect.height,
+        clip_length_scale(style),
+    );
+    if let Some(polygon) = &polygon {
+        if polygon.curves.iter().any(Option::is_some) {
+            if clip.x != border.rect.x + polygon.bounds.x
+                || clip.y != border.rect.y + polygon.bounds.y
+                || clip.width != polygon.bounds.width
+                || clip.height != polygon.bounds.height
+            {
+                return Err("cubic clip hit testing unavailable".into());
+            }
+            if cubic_clips.values.len() >= 1024 {
+                return Err("cubic clip hit budget exceeded".into());
+            }
+            cubic_clips.ancestry_units = cubic_clips
+                .ancestry_units
+                .checked_add(border.source_ancestors.len() + 1)
+                .ok_or("cubic clip hit budget exceeded")?;
+            if cubic_clips.ancestry_units > 65_536 {
+                return Err("cubic clip hit budget exceeded".into());
+            }
+            let excluded =
+                !conservative_cubic_hit(snapshot, styles, id, border, offsets, point, polygon)
+                    .ok_or("cubic clip hit testing unavailable")?;
+            cubic_clips.values.insert(id, excluded);
+            return Ok(excluded);
+        }
+    }
     if !contains(clip, matrix, translation, point) {
         return Ok(true);
     }
@@ -570,15 +685,7 @@ fn clip_rect_excludes(
     let py = point[1] + f64::from(translation[1]) - f;
     let local_x = (d * px - c * py) / determinant;
     let local_y = (-b * px + a * py) / determinant;
-    if let Some(polygon) = crate::layout::value::polygon_clip(
-        &style.style,
-        border.rect.width,
-        border.rect.height,
-        clip_length_scale(style),
-    ) {
-        if polygon.curves.iter().any(Option::is_some) {
-            return Err("cubic clip hit testing unavailable".into());
-        }
+    if let Some(polygon) = polygon {
         return Ok(!polygon_contains(
             &polygon,
             [
@@ -640,6 +747,190 @@ fn clip_rect_excludes(
         }
     }
     Ok(false)
+}
+
+// Admit only a narrow integer, untransformed case whose query is separated
+// from every curve and line by conservative subdivided control-hull bounds.
+fn conservative_cubic_hit(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    border: &crate::layout_snapshot::SnapshotFragment,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+    point: [f64; 2],
+    polygon: &crate::layout::value::PolygonClip,
+) -> Option<bool> {
+    use kurbo::{ParamCurve, Shape};
+    const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let integer = |v: f64| v.is_finite() && v.abs() <= 4096.0 && v.fract() == 0.0;
+    if !point.into_iter().all(integer)
+        || !integer(f64::from(border.rect.x))
+        || !integer(f64::from(border.rect.y))
+    {
+        return None;
+    }
+    let source = snapshot.source(id)?;
+    if source.path.len() != border.source_ancestors.len() + 1 || border.source_ancestors.len() > 64
+    {
+        return None;
+    }
+    let mut parent = None;
+    for (depth, &ancestor) in border.source_ancestors.iter().enumerate() {
+        let captured = snapshot.source(ancestor)?;
+        let entry = styles.get(&ancestor)?;
+        if captured.path.as_slice() != &source.path[..=depth]
+            || entry.parent != parent
+            || !snapshot.matches_cubic_hit_style(ancestor, &entry.style)
+            || !safe_untransformed_style(entry)
+        {
+            return None;
+        }
+        if offsets
+            .get(&ancestor)
+            .is_some_and(|offset| *offset != [0.0, 0.0])
+        {
+            return None;
+        }
+        parent = Some(ancestor);
+    }
+    let entry = styles.get(&id)?;
+    if entry.parent != parent
+        || !snapshot.matches_cubic_hit_style(id, &entry.style)
+        || !safe_untransformed_style(entry)
+        || offsets.get(&id).is_some_and(|offset| *offset != [0.0, 0.0])
+    {
+        return None;
+    }
+    let mut fragment = Some(border.index);
+    for _ in 0..=64 {
+        let Some(index) = fragment else { break };
+        if snapshot.native_world_transform(index)? != IDENTITY
+            || snapshot.native_hit_transform(index)? != IDENTITY
+        {
+            return None;
+        }
+        fragment = snapshot.fragments().get(index)?.parent;
+    }
+    if fragment.is_some() {
+        return None;
+    }
+    if polygon.points.len() > 16
+        || polygon
+            .points
+            .iter()
+            .flatten()
+            .any(|v| !integer(f64::from(*v)))
+        || polygon
+            .curves
+            .iter()
+            .flatten()
+            .flatten()
+            .flatten()
+            .any(|v| !integer(f64::from(*v)))
+    {
+        return None;
+    }
+    let mut path = kurbo::BezPath::new();
+    for (contour, &start) in polygon.contour_starts.iter().enumerate() {
+        let end = polygon
+            .contour_starts
+            .get(contour + 1)
+            .copied()
+            .unwrap_or(polygon.points.len());
+        if end.saturating_sub(start) < 2 {
+            continue;
+        }
+        path.move_to((
+            f64::from(polygon.points[start][0]),
+            f64::from(polygon.points[start][1]),
+        ));
+        for i in start + 1..end {
+            let p = (
+                f64::from(polygon.points[i][0]),
+                f64::from(polygon.points[i][1]),
+            );
+            if let Some([a, b]) = polygon.curves[i] {
+                path.curve_to(
+                    (f64::from(a[0]), f64::from(a[1])),
+                    (f64::from(b[0]), f64::from(b[1])),
+                    p,
+                );
+            } else {
+                path.line_to(p);
+            }
+        }
+        path.close_path();
+    }
+    let q = kurbo::Point::new(
+        point[0] - f64::from(border.rect.x),
+        point[1] - f64::from(border.rect.y),
+    );
+    let mut count = 0;
+    for segment in path.segments() {
+        count += 1;
+        if count > 16 {
+            return None;
+        }
+        match segment {
+            kurbo::PathSeg::Line(line) => {
+                if near_hull(q, &[line.p0, line.p1]) {
+                    return None;
+                }
+            }
+            kurbo::PathSeg::Cubic(curve) => {
+                let mut pending = vec![(curve, 0u8)];
+                while let Some((curve, depth)) = pending.pop() {
+                    if depth == 4 {
+                        if near_hull(q, &[curve.p0, curve.p1, curve.p2, curve.p3]) {
+                            return None;
+                        }
+                    } else {
+                        let (left, right) = curve.subdivide();
+                        pending.push((left, depth + 1));
+                        pending.push((right, depth + 1));
+                    }
+                }
+            }
+            kurbo::PathSeg::Quad(_) => return None,
+        }
+    }
+    let winding = path.winding(q);
+    Some(if polygon.even_odd {
+        winding % 2 != 0
+    } else {
+        winding != 0
+    })
+}
+
+fn near_hull(q: kurbo::Point, points: &[kurbo::Point]) -> bool {
+    let left = points.iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
+    let right = points.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max);
+    let top = points.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
+    let bottom = points.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max);
+    let dx = (left - q.x).max(0.0).max(q.x - right);
+    let dy = (top - q.y).max(0.0).max(q.y - bottom);
+    dx * dx + dy * dy <= 4.0
+}
+
+fn safe_untransformed_style(style: &SourceStyle) -> bool {
+    style.zoom == 1.0
+        && style.style.native_clip_zoom() == Some(1.0)
+        && style.style.get("zoom").is_none()
+        && [
+            "transform",
+            "perspective",
+            "translate",
+            "rotate",
+            "scale",
+            "offset-path",
+        ]
+        .iter()
+        .all(|property| {
+            style
+                .style
+                .get(property)
+                .is_none_or(|value| value.trim().eq_ignore_ascii_case("none"))
+        })
 }
 
 fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]) -> bool {
@@ -750,6 +1041,7 @@ mod tests {
             &run,
             &mut result,
             &mut seen,
+            &mut CubicClipQuery::default(),
         )
         .unwrap();
         assert_eq!(result, vec![target]);
@@ -766,6 +1058,7 @@ mod tests {
             &run,
             &mut result,
             &mut seen,
+            &mut CubicClipQuery::default(),
         )
         .unwrap();
         assert_eq!(result.as_slice(), &[]);
@@ -1264,28 +1557,251 @@ mod clip_tests {
     #[test]
     fn cubic_clip_hit_is_explicitly_unavailable() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div>";
-        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let (_, snapshot, styles) = testing::certified_clip_layout(html);
+        let error =
+            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [85.0, 45.0]).unwrap_err();
+        assert_eq!(error, "cubic clip hit testing unavailable");
+        let quadratic = html.replace("C0 0 130 0 130 100", "Q65 -50 130 100");
+        let (_, snapshot, styles) = testing::certified_clip_layout(&quadratic);
+        let error =
+            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [85.0, 45.0]).unwrap_err();
+        assert_eq!(error, "cubic clip hit testing unavailable");
+    }
+
+    #[test]
+    fn conservative_cubic_hits_match_chrome158_away_from_edges() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
         let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (30.0, 30.0, false),
+            (80.0, 40.0, false),
+            (80.0, 60.0, true),
+            (30.0, 100.0, true),
+            (140.0, 100.0, true),
+            (80.0, 110.0, true),
+            (145.0, 60.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+        assert_eq!(
+            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.5, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+    }
+
+    #[test]
+    fn conservative_cubic_crossing_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(evenodd, &quot;M0 0 C30 30 100 70 130 100 L0 100 C30 70 100 30 130 0 Z&quot;)'></div>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (85.0, 30.0, true),
+            (85.0, 40.0, true),
+            (85.0, 60.0, true),
+            (85.0, 80.0, true),
+            (85.0, 100.0, true),
+            (40.0, 70.0, false),
+            (130.0, 70.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn conservative_cubic_hole_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(evenodd, &quot;M0 50 C0 -15 130 -15 130 50 C130 115 0 115 0 50 Z M35 50 C35 20 95 20 95 50 C95 80 35 80 35 50 Z&quot;)'></div>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (85.0, 70.0, false),
+            (30.0, 70.0, true),
+            (140.0, 70.0, true),
+            (85.0, 40.0, true),
+            (85.0, 100.0, true),
+            (30.0, 30.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn conservative_cubic_rejects_stale_styles_transforms_and_scroll() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div></body>";
+        let (tree, snapshot, mut styles) = testing::certified_clip_layout(html);
+        let source = testing::id(&tree, "#a");
+        let clone_styles = |input: &SourceStyles| -> SourceStyles {
+            input
+                .iter()
+                .map(|(&id, entry)| {
+                    (
+                        id,
+                        SourceStyle {
+                            style: entry.style.clone(),
+                            parent: entry.parent,
+                            tag: entry.tag.clone(),
+                            zoom: entry.zoom,
+                        },
+                    )
+                })
+                .collect()
+        };
+        let baseline = clone_styles(&styles);
+        let parent = styles[&source].parent.unwrap();
+        let hit = |styles: &SourceStyles, offsets: &BTreeMap<SourceId, [f64; 2]>, point| {
+            elements_at_point(&snapshot, styles, offsets, point)
+        };
+        assert!(hit(&styles, &BTreeMap::new(), [80.0, 60.0])
+            .unwrap()
+            .contains(&source));
+        let original = styles[&source].style.clone();
+        styles.get_mut(&source).unwrap().style.set(
+            "clip-path",
+            "path(\"M0 100 C0 10 130 10 130 100 Z\")".into(),
+        );
         let entry = styles.get_mut(&source).unwrap();
         entry.style = entry
             .style
             .clone()
-            .with_native_clip_context_from(&entry.style, 1.0);
-        let error =
-            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err();
-        assert_eq!(error, "cubic clip hit testing unavailable");
-        let entry = styles.get_mut(&source).unwrap();
-        let previous = entry.style.clone();
-        entry
+            .with_native_clip_context_from(&original, 1.0);
+        assert_eq!(
+            hit(&styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+        styles = clone_styles(&baseline);
+        styles
+            .get_mut(&parent)
+            .unwrap()
             .style
-            .set("clip-path", "path(\"M0 100 Q65 -50 130 100 Z\")".into());
+            .set("color", "blue".into());
+        assert_eq!(
+            hit(&styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+        styles = clone_styles(&baseline);
+        styles.get_mut(&source).unwrap().zoom = 2.0;
+        assert_eq!(
+            hit(&styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+        styles = clone_styles(&baseline);
+        let entry = styles.get_mut(&parent).unwrap();
         entry.style = entry
             .style
             .clone()
-            .with_native_clip_context_from(&previous, 1.0);
-        let error =
-            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err();
-        assert_eq!(error, "cubic clip hit testing unavailable");
+            .with_native_clip_context_from(&entry.style, 2.0);
+        assert_eq!(
+            hit(&styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+        styles = clone_styles(&baseline);
+        styles.get_mut(&source).unwrap().parent = None;
+        assert_eq!(
+            hit(&styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+        styles = clone_styles(&baseline);
+        let offsets = BTreeMap::from([(parent, [1.0, 0.0])]);
+        assert_eq!(
+            hit(&styles, &offsets, [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+        assert_eq!(
+            hit(&styles, &BTreeMap::new(), [80.5, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
+    }
+
+    #[test]
+    fn conservative_cubic_rejects_legacy_and_unsupported_transforms() {
+        for extra in [
+            "clip:rect(0px,30px,100px,0px);",
+            "transform:scale(1);",
+            "translate:1px;",
+        ] {
+            let html=format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;{extra}clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div></body>");
+            let (_, snapshot, styles) = testing::certified_clip_layout(&html);
+            let point = if extra.starts_with("clip:") {
+                [40.0, 100.0]
+            } else {
+                [80.0, 60.0]
+            };
+            assert_eq!(
+                elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap_err(),
+                "cubic clip hit testing unavailable",
+                "{extra}"
+            );
+        }
+    }
+
+    #[test]
+    fn cubic_clip_proof_is_cached_and_budgeted_per_query() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div></body>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let source = testing::id(&tree, "#a");
+        let mut cache = CubicClipQuery::default();
+        assert!(!clip_rect_excludes(
+            &snapshot,
+            &styles,
+            source,
+            &BTreeMap::new(),
+            [80.0, 60.0],
+            &mut cache
+        )
+        .unwrap());
+        let used = cache.ancestry_units;
+        assert!(used > 0);
+        assert!(!clip_rect_excludes(
+            &snapshot,
+            &styles,
+            source,
+            &BTreeMap::new(),
+            [80.0, 60.0],
+            &mut cache
+        )
+        .unwrap());
+        assert_eq!(cache.ancestry_units, used);
+        cache.values.clear();
+        cache.ancestry_units = 65_536;
+        assert_eq!(
+            clip_rect_excludes(
+                &snapshot,
+                &styles,
+                source,
+                &BTreeMap::new(),
+                [80.0, 60.0],
+                &mut cache
+            )
+            .unwrap_err(),
+            "cubic clip hit budget exceeded"
+        );
+        cache.ancestry_units = 0;
+        cache.values = (0..1024).map(|id| (SourceId(id), false)).collect();
+        assert_eq!(
+            clip_rect_excludes(
+                &snapshot,
+                &styles,
+                source,
+                &BTreeMap::new(),
+                [80.0, 60.0],
+                &mut cache
+            )
+            .unwrap_err(),
+            "cubic clip hit budget exceeded"
+        );
+    }
+
+    #[test]
+    fn cubic_hit_source_proof_budget_fails_closed() {
+        let html=format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div>{}</body>","<i style='display:none'></i>".repeat(4_100));
+        let (_, snapshot, styles) = testing::certified_clip_layout(&html);
+        assert_eq!(
+            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),
+            "cubic clip hit testing unavailable"
+        );
     }
 
     #[test]
