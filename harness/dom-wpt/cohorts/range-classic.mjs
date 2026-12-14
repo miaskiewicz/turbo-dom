@@ -1,3 +1,4 @@
+import { NPM_INSERTBEFORE } from './npm-insertbefore.mjs';
 import { NPM_CHILDNODES } from './npm-childnodes.mjs';
 import { NPM_DOCUMENT_CONSTRUCTOR } from './npm-document-constructor.mjs';
 import { NPM_TREEWALKER } from './npm-treewalker.mjs';
@@ -34,7 +35,7 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
 export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
 
 export function expectsClassicHost(engine, source) {
-  return engine === 'browserEnv' ? (CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT) : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT);
+  return engine === 'browserEnv' ? (CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT) : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT);
 }
 
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.

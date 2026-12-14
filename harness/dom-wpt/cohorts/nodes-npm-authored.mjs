@@ -1,6 +1,7 @@
 // Synchronous authored node fixtures reviewed for the existing npm HTML host.
 // Each source and its testharness resources must match the pinned WPT revision.
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
+  'dom/nodes/Node-insertBefore.html':'112f48c4720212da3fa8ac41d450dd72d0a478b856c4f3cd20d4f217f78ad05d',
   'dom/nodes/Node-childNodes.html':'fc7abdb60f2ac3abaa8e370e797893d4b0e03e9310a4eddb64587938f14f5666',
   'dom/nodes/Document-constructor.html':'01a310b769085a1671638dfe6f010642c5e6bcf8e654c272bb537b6211c7a0a1',
   'dom/nodes/Node-baseURI.html':'280e1fe8a3718084f8d574046e662ea4f0ce0a7c3bcb11592c212e8e32fac878',
@@ -50,6 +51,7 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Element-children.html':'8befc891e2a7bae11865d5c44535f11c0fcd29e692d362db11c3d926062caa34',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
+  'dom/nodes/Node-insertBefore.html': Object.freeze([Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}), Object.freeze({path:'dom/nodes/pre-insertion-validation-hierarchy.js',sha256:'bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28'})]),
   'dom/nodes/DOMImplementation-createDocument.html': Object.freeze({path:'dom/nodes/Document-createElementNS.js',sha256:'afe9bf9bc08be2a708b029c3b943375e6306a915616bfb97b9d79838f0ac9b80'}),
   'dom/nodes/Document-createAttribute.html': Object.freeze([Object.freeze({path:'dom/nodes/attributes.js',sha256:'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf'}),Object.freeze({path:'dom/nodes/productions.js',sha256:'f500dd3b80c32680931b640c769597912feb2a8f733090967c1962ada4e686e5'})]),
   'dom/nodes/case.html': Object.freeze({path:'dom/nodes/case.js',sha256:'aebd0b1c5a3fef10bf3e96a9e1b2585d6c60df28344cd04410a3661e30299c4a'}),
