@@ -212,6 +212,7 @@ pub struct SnapshotSource {
 
 pub(crate) struct WillChangeCertificate {
     pub(crate) chain: Vec<(SourceId, ComputedStyle)>,
+    pub(crate) siblings: Vec<(SourceId, SourceId, ComputedStyle)>,
 }
 
 pub struct LayoutSnapshot {

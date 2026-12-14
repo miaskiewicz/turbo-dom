@@ -118,7 +118,13 @@ fn will_change_certificates(
             if ancestry_units > MAX_ANCESTRY_UNITS {
                 return None;
             }
-            certificates.insert(id, WillChangeCertificate { chain });
+            certificates.insert(
+                id,
+                WillChangeCertificate {
+                    chain,
+                    siblings: Vec::new(),
+                },
+            );
         }
         let safe_parent = element.style.has_cascade_provenance()
             && element.style.get("-internal-top-layer").is_none()
@@ -180,13 +186,16 @@ fn grid_certificates(
                 Vec::<(SourceId, ComputedStyle)>::new(),
                 false,
                 true,
+                nodes.len() > 1,
             )
         })
         .collect();
     let mut out = std::collections::BTreeMap::new();
     let mut seen = 0usize;
     let mut units = 0usize;
-    while let Some((node, path, ancestors, unsafe_ancestor, complete)) = pending.pop() {
+    while let Some((node, path, ancestors, unsafe_ancestor, complete, unsafe_multi_ancestor)) =
+        pending.pop()
+    {
         seen += 1;
         if seen > MAX_NODES {
             return None;
@@ -213,7 +222,7 @@ fn grid_certificates(
                     let mut chain = ancestors.clone(); chain.push((id, element.style.clone())); chain.push((owner_id, owner.style.clone()));
                     units = units.checked_add(chain.len())?;
                     if units > MAX_ANCESTRY_UNITS { return None; }
-                    out.insert(owner_id, WillChangeCertificate { chain: chain.clone() });
+                    out.insert(owner_id, WillChangeCertificate { chain: chain.clone(), siblings: Vec::new() });
                     for (index, node) in owner.children.iter().enumerate() {
                         let StyledNode::Element(child) = node else { return None };
                         let mut child_path = owner_path.clone(); child_path.push(index);
@@ -222,8 +231,92 @@ fn grid_certificates(
                         let mut child_chain = chain.clone(); child_chain.push((child_id, child.style.clone()));
                         units = units.checked_add(child_chain.len())?;
                         if units > MAX_ANCESTRY_UNITS { return None; }
-                        out.insert(child_id, WillChangeCertificate { chain: child_chain });
+                        out.insert(child_id, WillChangeCertificate { chain: child_chain, siblings: Vec::new() });
                     }
+                }
+            }
+        }
+        if display == Display::Flex && safe_multi_row_parent(element) {
+            if unsafe_ancestor
+                || unsafe_multi_ancestor
+                || !complete
+                || ancestors
+                    .iter()
+                    .any(|(_, style)| !safe_multi_row_ancestor(style))
+            {
+                return None;
+            }
+            let parent_id = id?;
+            let mut siblings = Vec::new();
+            for (index, node) in element.children.iter().enumerate() {
+                let StyledNode::Element(child) = node else {
+                    return None;
+                };
+                let mut child_path = path.clone();
+                child_path.push(index);
+                let child_id = *ids.get(child_path.as_slice())?;
+                if child
+                    .source
+                    .is_none_or(|source| child_id.0 as u32 != source.raw())
+                {
+                    return None;
+                }
+                siblings.push((child_id, parent_id, child.style.clone()));
+            }
+            for (index, node) in element.children.iter().enumerate() {
+                let StyledNode::Element(child) = node else {
+                    return None;
+                };
+                let mut child_path = path.clone();
+                child_path.push(index);
+                let child_id = *ids.get(child_path.as_slice())?;
+                if child
+                    .source
+                    .is_none_or(|source| child_id.0 as u32 != source.raw())
+                {
+                    return None;
+                }
+                let mut chain = ancestors.clone();
+                chain.push((parent_id, element.style.clone()));
+                chain.push((child_id, child.style.clone()));
+                units = units.checked_add(chain.len().checked_add(siblings.len())?)?;
+                if units > MAX_ANCESTRY_UNITS {
+                    return None;
+                }
+                out.insert(
+                    child_id,
+                    WillChangeCertificate {
+                        chain: chain.clone(),
+                        siblings: siblings.clone(),
+                    },
+                );
+                for (subindex, descendant) in child.children.iter().enumerate() {
+                    let StyledNode::Element(descendant) = descendant else {
+                        return None;
+                    };
+                    let mut descendant_path = child_path.clone();
+                    descendant_path.push(subindex);
+                    let descendant_id = *ids.get(descendant_path.as_slice())?;
+                    if descendant
+                        .source
+                        .is_none_or(|source| descendant_id.0 as u32 != source.raw())
+                    {
+                        return None;
+                    }
+                    let mut descendant_chain = chain.clone();
+                    descendant_chain.push((descendant_id, descendant.style.clone()));
+                    units =
+                        units.checked_add(descendant_chain.len().checked_add(siblings.len())?)?;
+                    if units > MAX_ANCESTRY_UNITS {
+                        return None;
+                    }
+                    out.insert(
+                        descendant_id,
+                        WillChangeCertificate {
+                            chain: descendant_chain,
+                            siblings: siblings.clone(),
+                        },
+                    );
                 }
             }
         }
@@ -246,6 +339,14 @@ fn grid_certificates(
         if units > MAX_ANCESTRY_UNITS {
             return None;
         }
+        let visible_children = element
+            .children
+            .iter()
+            .filter(|child| match child {
+                StyledNode::Element(child) => display_of(&child.style) != Display::None,
+                StyledNode::Text(_) => true,
+            })
+            .count();
         for (index, child) in element.children.iter().enumerate() {
             let mut child_path = path.clone();
             child_path.push(index);
@@ -255,6 +356,7 @@ fn grid_certificates(
                 next.clone(),
                 unsafe_ancestor || !safe_parent,
                 complete,
+                unsafe_multi_ancestor || visible_children > 1,
             ));
         }
     }
@@ -377,6 +479,9 @@ fn validate_nodes(
                 allow_grid: scope.allow_grid,
                 parent_flex_or_grid: flex_here,
                 parent_simple_flex: (display != Display::Grid || scope.allow_grid)
+                    && (display != Display::Flex
+                        || element.children.len() <= 1
+                        || scope.allow_grid)
                     && simple_flex_parent(element, display, scope.allow_auto),
                 parent_grid: display == Display::Grid,
                 parent_column: matches!(display, Display::Flex | Display::InlineFlex)
@@ -437,7 +542,186 @@ fn simple_flex_parent(
             && safe_column_parent(&element.style)
             && matches!(direction, "column" | "column-reverse")))
         && wrap == "nowrap"
-        && matches!(element.children.as_slice(), [StyledNode::Element(_)])
+        && (matches!(element.children.as_slice(), [StyledNode::Element(_)])
+            || (no_generated_content && safe_multi_row_parent(element)))
+}
+
+fn safe_multi_row_ancestor(style: &ComputedStyle) -> bool {
+    if !safe_grid_ancestor(style)
+        || style.get("-internal-relative-inset-variable").is_some()
+        || !initial_or(style, "transform", &["none"])
+    {
+        return false;
+    }
+    let aligned = |value: &str| {
+        if !css_whitespace_only(value) {
+            return false;
+        }
+        if value.trim().eq_ignore_ascii_case("auto") {
+            return true;
+        }
+        matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.is_finite() && v.abs() <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0)
+            && finite_css_signed_length(value, false)
+    };
+    if ["left", "right", "top", "bottom"]
+        .into_iter()
+        .any(|name| style.get(name).is_some_and(|v| !aligned(v)))
+    {
+        return false;
+    }
+    !style.iter().any(|(name, value)| {
+        (name.starts_with("margin") || name.starts_with("padding") || name.starts_with("border"))
+            && !["0", "0px", "none"]
+                .iter()
+                .any(|v| value.trim().eq_ignore_ascii_case(v))
+    })
+}
+
+fn multi_row_aligned_translate(style: &ComputedStyle) -> bool {
+    let Some(value) = style.get("transform") else {
+        return false;
+    };
+    let Some((name, args, rest)) = function(value.trim()) else {
+        return false;
+    };
+    name.eq_ignore_ascii_case("translate") && rest.trim().is_empty() && args.split(',').all(|value| {
+        finite_css_signed_length(value, false)
+            && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.is_finite() && v.abs() <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0)
+    })
+}
+
+// Only equal-sized literal block items with one transformed fixed owner enter
+// the multi-item path. The live witness binds all siblings to the capture.
+pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    if !(2..=8).contains(&element.children.len())
+        || !style.has_cascade_provenance()
+        || !safe_column_parent(style)
+        || !initial_or(style, "flex-direction", &["row"])
+        || !initial_or(style, "writing-mode", &["horizontal-tb"])
+        || style.get("flex-flow").is_some()
+        || style.get("justify-content").is_some()
+        || style.get("align-items").is_some()
+        || !initial_or(style, "transform-style", &["flat"])
+        || !initial_or(style, "visibility", &["visible"])
+        || [
+            "opacity",
+            "z-index",
+            "isolation",
+            "mix-blend-mode",
+            "content",
+        ]
+        .into_iter()
+        .any(|name| style.get(name).is_some())
+    {
+        return false;
+    }
+    let aligned = |n: f32| n <= 1_000_000.0 && (f64::from(n) * 64.0).fract() == 0.0;
+    let Some(parent_width) = style.get("width").and_then(grid_literal_px) else {
+        return false;
+    };
+    let Some(parent_height) = style.get("height").and_then(grid_literal_px) else {
+        return false;
+    };
+    if !aligned(parent_width) || !aligned(parent_height) {
+        return false;
+    }
+    let mut size = None;
+    let mut owners = 0;
+    for node in &element.children {
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        if !matches!(&child.tag, crate::Tag::Html(name) if name == "div")
+            || child.style.get("-internal-column-flex-variable").is_some()
+            || ["flex", "flex-grow", "flex-shrink", "flex-basis"]
+                .into_iter()
+                .any(|name| child.style.get(name).is_some())
+        {
+            return false;
+        }
+        let Some(w) = child.style.get("width").and_then(grid_literal_px) else {
+            return false;
+        };
+        let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
+            return false;
+        };
+        if !aligned(w)
+            || !aligned(h)
+            || !initial_or(&child.style, "visibility", &["visible"])
+            || child.style.get("content").is_some()
+        {
+            return false;
+        }
+        if size.is_some_and(|s| s != (w, h)) {
+            return false;
+        }
+        size = Some((w, h));
+        if child.children.is_empty() {
+            if !initial_or(&child.style, "transform", &["none"]) {
+                return false;
+            }
+            let mut probe = child.clone();
+            probe
+                .style
+                .set("transform", "translate(0px,0px)".to_string());
+            if !safe_grid_item(&probe) {
+                return false;
+            }
+        } else {
+            if !safe_grid_item(child)
+                || !simple_flex_item(child)
+                || !multi_row_aligned_translate(&child.style)
+            {
+                return false;
+            }
+            owners += 1;
+        }
+    }
+    let Some((item_width, _)) = size else {
+        return false;
+    };
+    let used_width =
+        f64::from(item_width).min(f64::from(parent_width) / element.children.len() as f64);
+    if owners != 1 || (used_width * 64.0).fract() != 0.0 {
+        return false;
+    }
+    let Some((_, item_height)) = size else {
+        return false;
+    };
+    for node in &element.children {
+        let StyledNode::Element(owner) = node else {
+            return false;
+        };
+        for node in &owner.children {
+            let StyledNode::Element(child) = node else {
+                return false;
+            };
+            for (name, basis) in [
+                ("left", used_width),
+                ("width", used_width),
+                ("top", f64::from(item_height)),
+                ("height", f64::from(item_height)),
+            ] {
+                let Some(value) = child
+                    .style
+                    .get(name)
+                    .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+                else {
+                    return false;
+                };
+                let used = match value {
+                    crate::layout::value::LengthPct::Px(v) => f64::from(v),
+                    crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
+                    _ => return false,
+                };
+                if !used.is_finite() || used.abs() > 1_000_000.0 || (used * 64.0).fract() != 0.0 {
+                    return false;
+                }
+            }
+        }
+    }
+    true
 }
 
 // A single explicit track with one definite item avoids implicit placement and sizing.

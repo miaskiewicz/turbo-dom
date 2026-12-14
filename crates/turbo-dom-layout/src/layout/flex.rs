@@ -1405,11 +1405,24 @@ fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, no_generated
             } else {
                 style.min_size.height = Dimension::auto();
             }
-        } else if has_only_out_of_flow_content(item) {
+        } else if has_only_out_of_flow_content(item)
+            || (no_generated_content && is_empty_flow_content(item))
+        {
             style.min_size.width = Dimension::length(0.0);
         } else {
             style.min_size.width = Dimension::auto();
         }
+    }
+}
+
+fn is_empty_flow_content(item: &LayoutBox) -> bool {
+    if item.is_replaced() || item.style.get("aspect-ratio").is_some() {
+        return false;
+    }
+    match &item.kind {
+        BoxKind::Block(kids) => kids.is_empty(),
+        BoxKind::Lines(items) => items.is_empty(),
+        _ => false,
     }
 }
 

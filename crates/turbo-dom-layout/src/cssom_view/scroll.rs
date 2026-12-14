@@ -845,6 +845,17 @@ pub(super) fn verify_will_change_chain(
             }
             parent = Some(*source);
         }
+        for (source, expected_parent, expected) in &certificate.siblings {
+            let entry = styles
+                .get(source)
+                .ok_or("native flex sibling evidence missing")?;
+            if entry.parent != Some(*expected_parent)
+                || !entry.style.has_cascade_provenance()
+                || !entry.style.iter().eq(expected.iter())
+            {
+                return Err("native flex sibling evidence changed".into());
+            }
+        }
     }
     Ok(())
 }
