@@ -70,3 +70,21 @@ test('async tests are unsupported, never DOM failures', async () => {
     await assert.rejects(executeGenerated(pinnedPlan(root), fakeEnv), /async WPT unsupported/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('host abort route rejects a mismatched constructor provider', async () => {
+  const { executeGenerated } = await import('./nodes-generated-worker.mjs');
+  const { HOST_ABORT_SOURCE } = await import('./cohorts/npm-window-events.mjs');
+  await assert.rejects(executeGenerated({file:HOST_ABORT_SOURCE}, () => ({window:{},reset(){}})), /host abort provider unavailable/);
+});
+
+test('host abort route rejects altered source even with matching preflight hashes', () => {
+  const root=mkdtempSync(join(tmpdir(),'wpt-host-abort-'));
+  try {
+    mkdirSync(join(root,'dom/abort'),{recursive:true});
+    mkdirSync(join(root,'resources'),{recursive:true});
+    const source='dom/abort/event.any.js',files={[source]:'tampered','resources/testharness.js':'harness','resources/testharnessreport.js':'report'};
+    for (const [name,text] of Object.entries(files)) writeFileSync(join(root,name),text);
+    const expected=Object.fromEntries(Object.entries(files).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')]));
+    assert.throws(()=>generatedPlan(root,source,'/dom/abort/event.any.html',expected),/unreviewed host abort source/);
+  } finally {rmSync(root,{recursive:true,force:true})}
+});

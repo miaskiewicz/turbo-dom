@@ -674,7 +674,7 @@ const STATIC_BASE = {
   MutationObserver, DOMParser, XMLSerializer, CSSStyleSheet,
   URL: TURBO_URL, URLSearchParams: typeof URLSearchParams !== 'undefined' ? URLSearchParams : undefined,
   Blob: BlobBase, File: TURBO_FILE, FileReader,
-  AbortController: globalThis.AbortController, AbortSignal: globalThis.AbortSignal,
+  AbortController: globalThis.AbortController, AbortSignal: globalThis.AbortSignal, DOMException: globalThis.DOMException,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
   fetch: hostFetch ? turboFetch : undefined,
   Headers: globalThis.Headers, Request: globalThis.Request, Response: globalThis.Response,

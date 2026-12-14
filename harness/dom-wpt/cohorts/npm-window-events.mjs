@@ -16,7 +16,10 @@ export const EVENT_WINDOW_BLOBS = Object.freeze({
   'dom/events/Event-dispatch-target-removed.html':'b5c3166a0ec16ffc4a482e83f416f3ad01ef4acd7b46f045c5486bfbed08d189',
 });
 export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
-export function expectsWindowHost(engine, file) { return engine === 'npm' && Object.hasOwn(EVENT_WINDOW_BLOBS, file); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || row.windowHost?.model === WINDOW_HOST_MODEL; }
+export const HOST_ABORT_SOURCE = 'dom/abort/event.any.js';
+export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
+export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
+export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || file === HOST_ABORT_SOURCE); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER)); }
 
 export const CASES = Object.freeze([]);

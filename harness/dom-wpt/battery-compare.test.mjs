@@ -102,3 +102,14 @@ test('precreated load event requires evidence and stays provisional', () => {
   candidate.reports[0].loadHost={model:'precreated-synthetic-load-event'};
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'precreated-load-needs-confirmation');}
 });
+
+test('Node host AbortSignal results require provider evidence and stay provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/abort/event.any.js';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/abort/event.any.html';}
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  candidate.reports[0].windowHost.abortProvider='node-host-abort-constructors';
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
+  candidate.reports[0].results[0].status=1;
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
+});
