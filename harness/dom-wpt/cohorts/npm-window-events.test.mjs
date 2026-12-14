@@ -12,7 +12,7 @@ import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
   const cases=EVENTS.filter(x=>Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
-  assert.equal(cases.length,17);
+  assert.equal(cases.length,18);
   for(const entry of cases) {
     const url='/'+entry.path;
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
