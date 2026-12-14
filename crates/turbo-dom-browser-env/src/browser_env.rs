@@ -2550,16 +2550,7 @@ fn el_split_text(
     if !checked_character_offset(scope, h, off) {
         return;
     }
-    let units = character_units(h);
-    let Some(new_h) = with_tree_mut(|tree| {
-        tree.set_text_content_utf16(h, &units[..off]);
-        let next = tree.create_text_node_utf16(&units[off..]);
-        if let Some(parent) = tree.parent(h) {
-            let reference = tree.next_sibling(h);
-            tree.insert_before(parent, next, reference);
-        }
-        next
-    }) else {
+    let Some(new_h) = with_tree_mut(|tree| tree.split_text_utf16(h, off)) else {
         return;
     };
     range_live::splitting(scope, h, new_h, off);

@@ -310,3 +310,23 @@ fn parse_xml_document_units_reports_well_formedness() {
     }
     reset();
 }
+
+#[test]
+fn cdata_split_preserves_type_units_and_mutation_records() {
+    let probe = include_str!("cdata_split_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("cdata_split_chrome158.json")).unwrap();
+    assert_eq!(control["browserVersion"], "158.0.8127.88");
+    assert_eq!(
+        control["chromeSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let digest = sha2::Sha256::digest(probe.as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(control["sourceSha256"], hex, "recapture changed Chrome probe");
+    let collector = include_str!("../../../harness/dom-wpt/oracles/cdata-split-chrome.mjs");
+    let digest = sha2::Sha256::digest(collector.as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(control["collectorSha256"], hex, "recapture changed Chrome collector");
+    assert_eq!(run(probe), control["result"]);
+}

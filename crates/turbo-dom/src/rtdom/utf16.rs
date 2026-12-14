@@ -447,7 +447,11 @@ impl Tree {
         let units = self.node_value_utf16(node).unwrap_or_default();
         let offset = offset.min(units.len());
         self.set_text_content_utf16(node, &units[..offset]);
-        let tail = self.create_text_node_utf16(&units[offset..]);
+        let tail = if self.node_type(node) == NodeType::CDataSection {
+            self.create_cdata_section_utf16(&units[offset..])
+        } else {
+            self.create_text_node_utf16(&units[offset..])
+        };
         if let Some(parent) = self.parent(node) {
             let reference = self.next_sibling(node);
             self.insert_before(parent, tail, reference);
@@ -511,6 +515,35 @@ impl PartialEq<&str> for DomString {
 #[cfg(test)]
 mod payload_tests {
     use super::*;
+    #[test]
+    fn cdata_split_keeps_type_units_and_mutation_records() {
+        let mut tree = Tree::parse("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let original = tree.create_cdata_section_utf16(&[65, 0xd83d, 0xde00, 66]);
+        tree.append_child(root, original);
+        tree.start_recording();
+        let tail = tree.split_text_utf16(original, 2);
+        assert_eq!(tree.node_type(original), NodeType::CDataSection);
+        assert_eq!(tree.node_type(tail), NodeType::CDataSection);
+        assert_eq!(tree.node_value_utf16(original), Some(vec![65, 0xd83d]));
+        assert_eq!(tree.node_value_utf16(tail), Some(vec![0xde00, 66]));
+        assert_eq!(tree.children(root), [original, tail]);
+        let events = tree.take_mutation_events_utf16();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].event.record.target(), original);
+        assert_eq!(events[0].old_value, Some(vec![65, 0xd83d, 0xde00, 66]));
+        assert_eq!(events[1].event.record.target(), root);
+        assert_eq!(events[1].event.record.added(), [tail]);
+        let detached = tree.create_cdata_section_utf16(&[0xd800, 66]);
+        let detached_tail = tree.split_text_utf16(detached, 0);
+        assert_eq!(tree.node_type(detached_tail), NodeType::CDataSection);
+        assert_eq!(tree.node_value_utf16(detached_tail), Some(vec![0xd800, 66]));
+        assert!(tree.parent(detached_tail).is_none());
+        let text = tree.create_text_node_utf16(&[65, 66]);
+        let text_tail = tree.split_text_utf16(text, 1);
+        assert_eq!(tree.node_type(text_tail), NodeType::Text);
+    }
+
     #[test]
     fn ordinary_payload_preserves_compact_layout_and_clone_identity() {
         assert_eq!(
