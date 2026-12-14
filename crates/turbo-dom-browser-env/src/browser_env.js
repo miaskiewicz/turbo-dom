@@ -3936,6 +3936,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleInterface('CSSRule');cssRuleInterface('CSSStyleRule',g.CSSRule.prototype);cssRuleInterface('CSSImportRule',g.CSSRule.prototype);cssRuleInterface('CSSNestedDeclarations',g.CSSRule.prototype);
   // Every CSSOM setter and mutating method drops reused computed styles (turbo-test#125).
   function cssInvalidating(fn){return function(){try{return cssApply(fn,this,arguments);}finally{invalidateComputedStyles();}};}
+  var cssForwardSet=Reflect.set;
+  function cssForwardStyle(receiver,value){cssForwardSet(receiver.style,'cssText',value);}
   function cssRuleMember(owner,name,get,set){var descriptor={enumerable:true,configurable:true,get:__ns.makeNativeFunction(get,'get '+name,0)};if(set)descriptor.set=__ns.makeNativeFunction(cssInvalidating(set),'set '+name,1);$O.defineProperty(g[owner].prototype,name,descriptor);}
   $c.forEach(['type','parentRule','parentStyleSheet'],function(name){cssRuleMember('CSSRule',name,function(){return cssRuleRecord(this)[name];});});
   // A style rule with nested cssRules (CSS Nesting, turbo-dom#358) serializes multi-line
@@ -3986,7 +3988,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   __ns.readCssRuleText=function(rule){return cssRuleText(cssRuleRecord(rule));};
   cssRuleMember('CSSRule','cssText',function(){return cssRuleText(cssRuleRecord(this));},function(value){cssRuleRecord(this);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');String(value);});
   cssRuleMember('CSSStyleRule','selectorText',function(){return cssRuleRecord(this,1).selectorText;},function(value){var record=cssRuleRecord(this,1);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');var parsed=parseCssRules(String(value)+' {}',record.parentStyleSheet,record.parentRule);if(parsed.length===1&&cssRuleRecord(parsed[0]).type===1)record.selectorText=cssRuleRecord(parsed[0],1).selectorText;});
-  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){cssRuleRecord(this,1).style.cssText=value;});
+  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){cssRuleRecord(this,1);cssForwardStyle(this,value);});
   cssRuleMember('CSSImportRule','href',function(){return cssRuleRecord(this,3).href;});
   cssRuleMember('CSSImportRule','media',function(){return cssRuleRecord(this,3).media;},function(value){cssRuleRecord(this,3).media.mediaText=value;});
   cssRuleMember('CSSImportRule','styleSheet',function(){return cssRuleRecord(this,3).styleSheet;});
@@ -4078,7 +4080,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   });
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
   function nestedDeclarationsRecord(rule){var record=cssRuleRecord(rule);if(record.kind!=='nested-declarations')throw new TypeError('Illegal invocation');return record;}
-  cssRuleMember('CSSNestedDeclarations','style',function(){return nestedDeclarationsRecord(this).style;},function(value){nestedDeclarationsRecord(this).style.cssText=value;});
+  cssRuleMember('CSSNestedDeclarations','style',function(){return nestedDeclarationsRecord(this).style;},function(value){nestedDeclarationsRecord(this);cssForwardStyle(this,value);});
   // --- CSS at-rule interface members (gap/cssom-atrules) ---
   // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`; a `<percentage>` key has its number
   // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
@@ -4119,7 +4121,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssMethod(g.CSSKeyframesRule.prototype,'deleteRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key){detachCssRule(list[i]);$c.splice(list,i,1);return;}});
   cssMethod(g.CSSKeyframesRule.prototype,'findRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'findRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key)return list[i];return null;});
   cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){var raw=cssString(value),key=keyframeKeyText(raw);if(key===null)throw new __ns.DOMException("Failed to set the 'keyText' property on 'CSSKeyframeRule': The key '"+raw+"' is invalid and cannot be parsed",'SyntaxError');atRuleRecord(this,'keyframe').keyText=key;});
-  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=value;});
+  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe');cssForwardStyle(this,value);});
   cssRuleMember('CSSFontFaceRule','style',function(){return atRuleRecord(this,'font-face').style;});
   cssRuleMember('CSSNamespaceRule','namespaceURI',function(){return atRuleRecord(this,'namespace').namespaceURI;});
   cssRuleMember('CSSNamespaceRule','prefix',function(){return atRuleRecord(this,'namespace').prefix;});
@@ -4128,9 +4130,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleMember('CSSPropertyRule','inherits',function(){return atRuleRecord(this,'property').inherits;});
   cssRuleMember('CSSPropertyRule','initialValue',function(){return atRuleRecord(this,'property').initialValue;});
   cssRuleMember('CSSMarginRule','name',function(){return atRuleRecord(this,'margin').marginName;});
-  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin').style.cssText=value;});
+  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin');cssForwardStyle(this,value);});
   cssRuleMember('CSSPageRule','selectorText',function(){return atRuleRecord(this,'page').selectorText;},function(value){atRuleRecord(this,'page').selectorText=cssString(value);});
-  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=value;});
+  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page');cssForwardStyle(this,value);});
   // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
   var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
   function counterStyleSet(record,name,value){

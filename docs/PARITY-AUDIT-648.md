@@ -130,3 +130,18 @@ initializer. CompositionEvent and shared UI event numeric fields use Web IDL
 number conversion, including rejection of boxed BigInt values. The DOM startup
 snapshot test exercises these constructor rules and dispatch across two
 rehydrated realms. These controls do not replace the deferred surf host audit.
+
+## DOM forwarding and ImageData follow-up
+
+Pinned Chrome 158 controls cover shadowed `style` targets for CSSStyleRule,
+CSSNestedDeclarations, CSSKeyframeRule, CSSPageRule and CSSMarginRule. Their
+setters validate the receiver, then look up its current `style` property and
+forward the raw value to `cssText`. The control also checks invalid receivers,
+throwing getters and proxies, readonly targets and a poisoned `Reflect.set`.
+CSSFontFaceRule has no style setter in the same Chrome control.
+
+Separate fresh-instance checks cover both ImageData pixel formats: the unorm8
+instance has a configurable own `data` value; float16 inherits its getter. For
+both, an own shadow does not change the prototype getter's backing data, and
+deleting the shadow exposes that data again. The existing Chrome-156 profile
+remains unchanged.

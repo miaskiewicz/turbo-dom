@@ -63,5 +63,7 @@
   "scripts/clipboard-dictionary-chrome-control.mjs": "4c92b7a2a753a21fd01e80f3797ea7697ada630a24380bdba3a372a87a9d9a2e",
   "scripts/composition-number-chrome-control.mjs": "802b4f2a793e411c5cc73d5648505ca5f964b008f3b9acbeaede6d4d93346f32",
   "scripts/event-constructor-chrome-control.mjs": "198a2e98ee4de2ee2898c10d5ef61a64f53edb3c8e9cd861d6764d82cd48b149",
-  "scripts/message-dictionary-chrome-control.mjs": "54567dd42a851148c3017a2b20ace5fe701d9839e13ee6139d3b071138d9c565"
+  "scripts/message-dictionary-chrome-control.mjs": "54567dd42a851148c3017a2b20ace5fe701d9839e13ee6139d3b071138d9c565",
+  "scripts/css-style-forwarding-shadow-chrome-control.mjs": "57d3057797cfe4416e6b8033cba03ac0df8d3d7139a9160229ab89e7517eb6bf",
+  "scripts/image-data-own-property-chrome-control.mjs": "040692f6a3406a757c9980bfa44549aef502750ca8a35c9861bb3aea97f4fc6e"
 }

@@ -1,0 +1,132 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "dc9b3959978468587197873e1dc5435814430924d1f004c5852b97fe131692e2",
+  "result": [
+    {
+      "type": "CSSStyleRule",
+      "invalid": [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "seen": [
+        "get",
+        "shadow-object",
+        "get",
+        "shadow-symbol"
+      ],
+      "targets": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "ok",
+        "ok",
+        "ok",
+        "Error"
+      ],
+      "getterError": "RangeError"
+    },
+    {
+      "type": "CSSNestedDeclarations",
+      "invalid": [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "seen": [
+        "get",
+        "shadow-object",
+        "get",
+        "shadow-symbol"
+      ],
+      "targets": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "ok",
+        "ok",
+        "ok",
+        "Error"
+      ],
+      "getterError": "RangeError"
+    },
+    {
+      "type": "CSSKeyframeRule",
+      "invalid": [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "seen": [
+        "get",
+        "shadow-object",
+        "get",
+        "shadow-symbol"
+      ],
+      "targets": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "ok",
+        "ok",
+        "ok",
+        "Error"
+      ],
+      "getterError": "RangeError"
+    },
+    {
+      "type": "CSSPageRule",
+      "invalid": [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "seen": [
+        "get",
+        "shadow-object",
+        "get",
+        "shadow-symbol"
+      ],
+      "targets": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "ok",
+        "ok",
+        "ok",
+        "Error"
+      ],
+      "getterError": "RangeError"
+    },
+    {
+      "type": "CSSMarginRule",
+      "invalid": [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "seen": [
+        "get",
+        "shadow-object",
+        "get",
+        "shadow-symbol"
+      ],
+      "targets": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "ok",
+        "ok",
+        "ok",
+        "Error"
+      ],
+      "getterError": "RangeError"
+    }
+  ]
+}
