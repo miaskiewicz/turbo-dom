@@ -211,3 +211,26 @@ fn float_curve_bounds_reject_multiple_contours() {
     assert!(float_curve_bounds(&parse("M0 0")).is_none());
     assert_eq!(enclosing_extent(-1.0, 1.0), 2.0);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn conic_bounds_admission_and_work_are_bounded() {
+    assert!(arc_box([0.0, 0.0], [20.0, 10.0], 10.0, 8.0, 30.0, false, true).is_some());
+    for (start, end, rx, ry, angle) in [
+        ([0.0, 0.0], [0.00001, 0.0], 1.0, 1.0, 0.0),
+        ([0.0, 0.0], [20.0, 10.0], 0.000001, 1.0, 0.0),
+        ([0.0, 0.0], [20.0, 10.0], 1.0, 102.0, 0.0),
+        ([0.0, 0.0], [20.0, 10.0], 1.0, 1.0, 721.0),
+        ([0.0, 0.0], [101.0, 10.0], 1.0, 1.0, 0.0),
+        ([0.0, 0.0], [f32::NAN, 1.0], 1.0, 1.0, 0.0),
+    ] {
+        assert!(arc_box(start, end, rx, ry, angle, false, true).is_none());
+    }
+    let source = format!("M0 0 {}", "A1 1 0 0 1 1 0 ".repeat(4097));
+    for op in [4, 5] {
+        let mut query = stroke_query("");
+        query.is_path = true;
+        query.op = op;
+        assert_eq!(measure(&source, query), [-1.0]);
+    }
+}

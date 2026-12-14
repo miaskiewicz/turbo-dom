@@ -143,6 +143,185 @@ fn measurement_arc(
     Some(result)
 }
 
+// Arc bounds use rational quadratic segments with bounded f32 arithmetic.
+// This follows the SVG endpoint-to-center construction and the pinned Skia
+// tight-bounds model; see SkPathBuilder.cpp and SkGeometry.cpp at
+// https://skia.googlesource.com/skia/+/3279352fdf1fbbd01a6dd024a52d3f178a6d5f07/
+fn arc_box(
+    start: [f32; 2],
+    end: [f32; 2],
+    mut rx: f32,
+    mut ry: f32,
+    degrees: f32,
+    large: bool,
+    sweep: bool,
+) -> Option<[f32; 4]> {
+    rx = rx.abs();
+    ry = ry.abs();
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        || start
+            .iter()
+            .chain(end.iter())
+            .any(|x| !x.is_finite() || x.abs() > 100.0)
+        || !degrees.is_finite()
+        || degrees.abs() > 720.0
+        || !rx.is_finite()
+        || !ry.is_finite()
+        || !(0.00009..=101.0).contains(&rx)
+        || !(0.00009..=101.0).contains(&ry)
+    {
+        return None;
+    }
+    let separation = (start[0] - end[0]).hypot(start[1] - end[1]);
+    if !separation.is_finite() || separation < 0.001 {
+        return None;
+    }
+    let theta = (degrees * (std::f32::consts::PI / 180.0)) as f64;
+    let snap = |v: f32| if v.abs() < 1.0 / 65536.0 { 0.0 } else { v };
+    let sn = snap(theta.sin() as f32);
+    let cs = snap(theta.cos() as f32);
+    let hx = (start[0] - end[0]) * 0.5;
+    let hy = (start[1] - end[1]) * 0.5;
+    let px = cs * hx + sn * hy;
+    let py = -sn * hx + cs * hy;
+    let correction = (px * px) / (rx * rx) + (py * py) / (ry * ry);
+    if !correction.is_finite() {
+        return None;
+    }
+    if correction > 1.0 {
+        let t = correction.sqrt();
+        rx *= t;
+        ry *= t;
+    }
+    let invx = 1.0 / rx;
+    let invy = 1.0 / ry;
+    let (a, b) = (
+        [
+            cs * invx * start[0] + sn * invx * start[1],
+            -sn * invy * start[0] + cs * invy * start[1],
+        ],
+        [
+            cs * invx * end[0] + sn * invx * end[1],
+            -sn * invy * end[0] + cs * invy * end[1],
+        ],
+    );
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    let distance = dx * dx + dy * dy;
+    if distance == 0.0 || !distance.is_finite() {
+        return None;
+    }
+    let mut factor = (1.0 / distance - 0.25).max(0.0).sqrt();
+    if large == sweep {
+        factor = -factor;
+    }
+    let center = [
+        (a[0] + b[0]) * 0.5 - dy * factor,
+        (a[1] + b[1]) * 0.5 + dx * factor,
+    ];
+    let first = ((a[1] - center[1]) as f64).atan2((a[0] - center[0]) as f64) as f32;
+    let last = ((b[1] - center[1]) as f64).atan2((b[0] - center[0]) as f64) as f32;
+    let mut arc = last - first;
+    if arc < 0.0 && sweep {
+        arc += std::f32::consts::TAU
+    } else if arc > 0.0 && !sweep {
+        arc -= std::f32::consts::TAU
+    }
+    if !arc.is_finite() || arc.abs() < 0.00001 {
+        return None;
+    }
+    let count = (arc.abs() / (2.0 * std::f32::consts::PI / 3.0)).ceil() as usize;
+    if count == 0 || count > 3 {
+        return None;
+    }
+    let delta = arc / count as f32;
+    let t = (delta * 0.5).tan();
+    let w = (0.5 + (delta as f64).cos() as f32 * 0.5).sqrt();
+    if !t.is_finite() || !w.is_finite() || w <= 0.0 || center.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    let map = |p: [f32; 2]| -> [f32; 2] {
+        [
+            cs * rx * p[0] - sn * ry * p[1],
+            sn * rx * p[0] + cs * ry * p[1],
+        ]
+    };
+    let mut low = start;
+    let mut high = start;
+    let mut current = start;
+    let mut angle = first;
+    for i in 0..count {
+        let next = angle + delta;
+        let s = snap((next as f64).sin() as f32);
+        let c = snap((next as f64).cos() as f32);
+        let tip = [c + center[0], s + center[1]];
+        let control = map([tip[0] + t * s, tip[1] - t * c]);
+        let finish = if i + 1 == count { end } else { map(tip) };
+        if control.iter().chain(finish.iter()).any(|v| !v.is_finite()) {
+            return None;
+        }
+        let mut roots = Vec::new();
+        for axis in 0..2 {
+            let p20 = finish[axis] - current[axis];
+            let p10 = control[axis] - current[axis];
+            let qa = w * p20 - p20;
+            let qb = p20 - 2.0 * (w * p10);
+            let qc = w * p10;
+            if qa == 0.0 {
+                if qb != 0.0 {
+                    let r = -qc / qb;
+                    if r > 0.0 && r < 1.0 {
+                        roots.push(r);
+                    }
+                }
+            } else {
+                let disc = (qb as f64) * (qb as f64) - 4.0 * (qa as f64) * (qc as f64);
+                if disc >= 0.0 {
+                    let rt = disc.sqrt() as f32;
+                    let q = if qb < 0.0 {
+                        -(qb - rt) * 0.5
+                    } else {
+                        -(qb + rt) * 0.5
+                    };
+                    for r in [q / qa, qc / q] {
+                        if r > 0.0 && r < 1.0 {
+                            roots.push(r);
+                        }
+                    }
+                }
+            }
+        }
+        for p in [current, finish] {
+            for k in 0..2 {
+                low[k] = low[k].min(p[k]);
+                high[k] = high[k].max(p[k]);
+            }
+        }
+        for r in roots {
+            let denom_b = 2.0 * (w - 1.0);
+            let den = ((-denom_b * r + denom_b) * r) + 1.0;
+            for k in 0..2 {
+                let p1w = control[k] * w;
+                let a = finish[k] - 2.0 * p1w + current[k];
+                let b = 2.0 * (p1w - current[k]);
+                let x = ((a * r + b) * r + current[k]) / den;
+                if !x.is_finite() {
+                    return None;
+                }
+                low[k] = low[k].min(x);
+                high[k] = high[k].max(x);
+            }
+        }
+        current = finish;
+        angle = next;
+    }
+    let bounds = [low[0], low[1], high[0], high[1]];
+    if bounds.iter().any(|v| !v.is_finite() || v.abs() > 2048.0) {
+        return None;
+    }
+    Some(bounds)
+}
+
 fn parse(source: &str) -> BezPath {
     parse_with_float_inputs(source, false).unwrap_or_default()
 }
@@ -155,6 +334,15 @@ fn parse_with_float_mode(
     source: &str,
     float_inputs: bool,
     convert_quadratic: bool,
+) -> Option<BezPath> {
+    parse_with_arc_bounds(source, float_inputs, convert_quadratic, None)
+}
+
+fn parse_with_arc_bounds(
+    source: &str,
+    float_inputs: bool,
+    convert_quadratic: bool,
+    mut arc_bounds: Option<&mut Vec<(usize, kurbo::Rect)>>,
 ) -> Option<BezPath> {
     use svgtypes::PathSegment::*;
     let mut path = BezPath::new();
@@ -262,6 +450,26 @@ fn parse_with_float_mode(
             } => {
                 let target = position(x, y, abs);
                 if float_inputs && (rx as f32 == 0.0 || ry as f32 == 0.0 || current == target) {
+                    (PathEl::LineTo(target), 0)
+                } else if float_inputs && arc_bounds.is_some() {
+                    let b = arc_box(
+                        [current.x as f32, current.y as f32],
+                        [target.x as f32, target.y as f32],
+                        rx as f32,
+                        ry as f32,
+                        x_axis_rotation as f32,
+                        large_arc,
+                        sweep,
+                    )?;
+                    arc_bounds.as_deref_mut()?.push((
+                        path.elements().len(),
+                        kurbo::Rect::new(
+                            f64::from(b[0]),
+                            f64::from(b[1]),
+                            f64::from(b[2]),
+                            f64::from(b[3]),
+                        ),
+                    ));
                     (PathEl::LineTo(target), 0)
                 } else if float_inputs {
                     let curves = measurement_arc(
@@ -797,17 +1005,26 @@ fn float_quad_bounds(start: Point, control: Point, end: Point) -> kurbo::Rect {
     )
 }
 
+#[cfg(test)]
 fn float_curve_bounds(path: &BezPath) -> Option<kurbo::Rect> {
-    let mut elements = path.iter();
-    let PathEl::MoveTo(mut start) = elements.next()? else {
+    float_curve_bounds_with_arcs(path, &[])
+}
+
+fn float_curve_bounds_with_arcs(
+    path: &BezPath,
+    arc_bounds: &[(usize, kurbo::Rect)],
+) -> Option<kurbo::Rect> {
+    let mut elements = path.iter().enumerate();
+    let (_, PathEl::MoveTo(mut start)) = elements.next()? else {
         return None;
     };
     let mut current = start;
     let mut bounds = kurbo::Rect::from_points(start, start);
     let mut drawn = false;
     let mut contour_drawn = false;
-    for element in elements {
-        let (piece, end) = match element {
+    let mut arc_index = 0;
+    for (index, element) in elements {
+        let (mut piece, end) = match element {
             PathEl::MoveTo(point) => {
                 if !drawn {
                     bounds = kurbo::Rect::from_points(point, point);
@@ -824,6 +1041,12 @@ fn float_curve_bounds(path: &BezPath) -> Option<kurbo::Rect> {
             }
             PathEl::ClosePath => (kurbo::Rect::from_points(current, start), start),
         };
+        if let Some((arc_position, arc_box)) = arc_bounds.get(arc_index) {
+            if *arc_position == index {
+                piece = *arc_box;
+                arc_index += 1;
+            }
+        }
         bounds = kurbo::Rect::new(
             bounds.x0.min(piece.x0),
             bounds.y0.min(piece.y0),
@@ -874,7 +1097,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     } = query;
     if cfg!(all(target_os = "macos", target_arch = "aarch64"))
         && is_path
-        && (op == 0 || op == 1)
+        && (op == 0 || op == 1 || op == 4 || op == 5)
         && source.bytes().any(|b| b == b'A' || b == b'a')
     {
         let mut arcs = 0_usize;
@@ -897,19 +1120,29 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     let bounding = op == 4 || op == 5;
     let candidate = if is_path
         && (measurement || bounding)
-        && (!has_arc || (measurement && cfg!(all(target_os = "macos", target_arch = "aarch64"))))
+        && (!has_arc || cfg!(all(target_os = "macos", target_arch = "aarch64")))
     {
         normalize_path_numbers(source).and_then(|normalized| {
-            let path = parse_with_float_mode(&normalized, true, measurement)?;
+            let mut arc_boxes = Vec::new();
+            let path = parse_with_arc_bounds(
+                &normalized,
+                true,
+                measurement,
+                if bounding && has_arc {
+                    Some(&mut arc_boxes)
+                } else {
+                    None
+                },
+            )?;
             (certified_path_curves(&normalized, &path, bounding)
-                && (!bounding || float_curve_bounds(&path).is_some()))
-            .then_some(path)
+                && (!bounding || float_curve_bounds_with_arcs(&path, &arc_boxes).is_some()))
+            .then_some((path, arc_boxes))
         })
     } else {
         None
     };
     let use_cubic = candidate.is_some();
-    let path = candidate.unwrap_or_else(|| parse(source));
+    let (path, arc_boxes) = candidate.unwrap_or_else(|| (parse(source), Vec::new()));
     let point = Point::new(x, y);
     match op {
         0 if use_cubic => {
@@ -960,7 +1193,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         }
         4 => {
             let bounds = if use_cubic {
-                float_curve_bounds(&path).unwrap()
+                float_curve_bounds_with_arcs(&path, &arc_boxes).unwrap()
             } else {
                 path.bounding_box()
             };
@@ -978,7 +1211,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         5 => {
             let mut bounds = path.segments().next().map(|_| {
                 if use_cubic {
-                    float_curve_bounds(&path).unwrap()
+                    float_curve_bounds_with_arcs(&path, &arc_boxes).unwrap()
                 } else {
                     path.bounding_box()
                 }

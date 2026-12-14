@@ -1955,3 +1955,30 @@ fn svg_multicontour_bbox_matches_pinned_chrome_realms() {
     assert!(diffs.is_empty(), "bbox mismatch cases: {diffs:?}");
 }
 
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn svg_arc_bbox_measured_against_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_arc_bbox_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_arc_bbox_probe.js"))),
+        control["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_arc_bbox_probe.js"));
+    let actual = actual.as_array().unwrap();
+    let expected = control["result"].as_array().unwrap();
+    assert_eq!(actual.len(), expected.len());
+    for (index, (got, want)) in actual.iter().zip(expected).enumerate() {
+        assert_eq!(got[0], want[0]);
+        for component in 1..5 {
+            let difference =
+                (got[component].as_f64().unwrap() - want[component].as_f64().unwrap()).abs();
+            assert!(
+                difference <= 0.02,
+                "arc case {index}, component {component}, difference {difference}: {got} vs {want}"
+            );
+        }
+    }
+}
