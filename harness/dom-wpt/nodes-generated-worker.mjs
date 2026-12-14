@@ -1,3 +1,4 @@
+import { XML_CLONE_SOURCE, XML_CLONE_MODEL, validXmlCloneResources } from './cohorts/npm-xml-clone.mjs';
 import { SIGNAL_GUARD_SOURCE,SIGNAL_GUARD,guardSignal } from './signal-listener-guard.mjs';
 import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from './constructible-listener-guard.mjs';
 import { LEGACY_ACTIVATION_SOURCE, LEGACY_ACTIVATION_BLOB, validLegacyResources, LEGACY_SENTINEL, consumeLegacySentinel } from './legacy-activation-sentinel.mjs';
@@ -35,6 +36,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
     throw new UnsupportedGenerated('generated test not reviewed for npm adapter');
   validateGeneratedUrl(file, variant);
   const {frozen,observed} = snapshotResources(rootArg, file, expected);
+  if (file === XML_CLONE_SOURCE && !validXmlCloneResources(observed)) throw new UnsupportedGenerated('unreviewed XML clone resources');
   if (ABORT_PROOF_SOURCES.includes(file) && !validAbortProofResources(file,variant,frozen)) throw new UnsupportedGenerated('unreviewed abort proof resources');
   const read = path => { const bytes=frozen.get('/'+path); if (!bytes) throw new UnsupportedGenerated('helper absent from preflight resource closure'); return bytes.toString('utf8'); };
   const source = read(file);
@@ -78,12 +80,12 @@ export function generatedPlan(rootArg, file, variant, expected) {
   }
   const guardedSource=file===CONSTRUCTIBLE_SOURCE ? guardConstructible(source,observed) : file===SIGNAL_GUARD_SOURCE ? guardSignal(source,observed) : source;
   const plan={ file, source:guardedSource, scripts, harness: read('resources/testharness.js'), resources:observed };
-  if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE].includes(file)) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
+  if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE].includes(file)) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
   return plan;
 }
 
 export async function executeGenerated(plan, create = createEnvironment, { timeoutMs = 8000 } = {}) {
-  if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE].includes(plan.file) && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified guarded plan');
+  if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE].includes(plan.file) && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified guarded plan');
   if (plan.file === LEGACY_ACTIVATION_SOURCE && (!validLegacyResources(plan.resources) || gitBlobHash(plan.source) !== LEGACY_ACTIVATION_BLOB || plan.scripts.length || createHash('sha256').update(plan.harness).digest('hex') !== plan.resources['resources/testharness.js'])) throw new UnsupportedGenerated('unverified legacy activation plan');
   const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   try {
@@ -95,6 +97,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
       try { sandbox[key] = env.window[key]; } catch {}
     }
     const context = vm.createContext(sandbox);
+    if (plan.file === XML_CLONE_SOURCE && (typeof env.window.DOMParser !== 'function' || context.DOMParser !== env.window.DOMParser)) throw new UnsupportedGenerated('runtime DOMParser unavailable');
     context.self = context.window = context.parent = context.top = context.globalThis = context;
     context.setTimeout = setTimeout;
     context.clearTimeout = clearTimeout;
@@ -153,7 +156,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file) || NPM_OBSERVER_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
 
   } finally { env.reset?.(); }
 }
@@ -169,7 +172,7 @@ async function main() {
     return;
   }
   const result = await executeGenerated(plan);
-  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,...NPM_OBSERVER_ASYNC, TOUCH_SOURCE, EVENT_CTOR_SOURCE, SIGNAL_SOURCE, HANDLE_LOOKUP_SOURCE, LEGACY_ACTIVATION_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
+  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,...NPM_OBSERVER_ASYNC, XML_CLONE_SOURCE, TOUCH_SOURCE, EVENT_CTOR_SOURCE, SIGNAL_SOURCE, HANDLE_LOOKUP_SOURCE, LEGACY_ACTIVATION_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
     // The abort fixtures may schedule real timers. After completion or timeout,
     // exit so the testharness watchdog and pending timers cannot hold the worker.
     await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));

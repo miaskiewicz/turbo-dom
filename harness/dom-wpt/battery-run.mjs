@@ -40,7 +40,7 @@ export function preflightOpaqueOffset(row, authored, checkedSource) {
 // This changes only the scanner input, not the executed source.
 export function preflightInertXmlBase(row, engine, authored, checkedSource) {
   const file='dom/nodes/Document-cloneNode-base-url-xml.window.js';
-  if (!['browserEnv','chrome'].includes(engine) || row.source !== file || row.url !== `/${file.replace(/\.js$/, '.html')}` || gitBlobHash(authored) !== '2102982b7048f397b09cda5567bf29343b99f50f') return checkedSource;
+  if (!['npm','browserEnv','chrome'].includes(engine) || row.source !== file || row.url !== `/${file.replace(/\.js$/, '.html')}` || gitBlobHash(authored) !== '2102982b7048f397b09cda5567bf29343b99f50f') return checkedSource;
   return checkedSource.replace(/<base\b/g, '<span');
 }
 export function unsupportedCapability(source, { allowAsync = false } = {}) {

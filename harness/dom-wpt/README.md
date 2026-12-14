@@ -489,3 +489,8 @@ fixture and harness closure are pinned; all native results remain provisional.
 The fixture creates detached nodes and does not inspect the report document.
 A source-built local probe produced 135 IDs matching pinned Chrome 158: 132
 passed and three failed. This is host evidence, not final release certification.
+
+The npm XML base clone fixture uses its runtime DOMParser in a split Window
+host. The exact source and harness closure are pinned. Its results remain
+provisional. Chrome 158 fails the XHTML shallow-clone subtest, so that paired
+result is uncomparable; the local npm run also fails the non-HTML base subtest.

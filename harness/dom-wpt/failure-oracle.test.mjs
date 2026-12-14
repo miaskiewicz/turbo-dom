@@ -244,3 +244,8 @@ test('native cloneNode failures require classic host evidence', () => {
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
   assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'classic-host-needs-confirmation');
 });
+
+test('npm XML clone failures need runtime DOMParser evidence',async()=>{
+ const {XML_CLONE_SOURCE:file,XML_CLONE_MODEL:model}=await import('./cohorts/npm-xml-clone.mjs');const [a,b]=pair();a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file.replace(/\.js$/,'.html');report.reports[0].resources={[file]:'a'.repeat(64)};}
+ assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+});

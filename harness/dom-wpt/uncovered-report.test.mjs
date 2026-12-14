@@ -456,3 +456,9 @@ test('native cloneNode outcomes remain uncovered', async () => {
   const run=native=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected).records.find(r=>r.engine==='browserEnv');
   for(const status of [0,1]){const results=[{name:'a',status}];assert.equal(run({...item,results}).category,'runtime-unverified');assert.equal(run({...item,results,classicHost:{model:'preparsed-document-output-suppressed'}}).category,'runtime-classic-host-needs-confirmation');}
 });
+
+test('npm XML clone results remain uncovered',async()=>{
+ const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');const {XML_CLONE_SOURCE:source,XML_CLONE_MODEL:model}=await import('./cohorts/npm-xml-clone.mjs');const url='/'+source.replace(/\.js$/,'.html'),resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+ const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));const check=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected).records.find(row=>row.engine==='npm');
+ for(const status of [0,1]){const results=[{name:'a',status}];assert.equal(check({...item,results}).category,'runtime-unverified');assert.equal(check({...item,results,windowHost:{model}}).category,'runtime-window-host-needs-confirmation');}
+});

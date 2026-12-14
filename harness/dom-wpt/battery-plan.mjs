@@ -1,3 +1,4 @@
+import { XML_CLONE_SOURCE } from './cohorts/npm-xml-clone.mjs';
 import { SIGNAL_GUARD_SOURCE } from './signal-listener-guard.mjs';
 import { THIS_SOURCE } from './npm-listener-this-guard.mjs';
 
@@ -31,6 +32,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (engine==='npm' && route?.args?.[0]===XML_CLONE_SOURCE) return 'runtime-domparser-split-window';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CLASSLIST_SOURCE) return 'classlist-observer-proof';
   if (engine==='browserEnv' && route?.args?.[0]===WINDOW_ERROR_SOURCE) return 'nested-window-error-proof';
   if (engine==='browserEnv' && route?.args?.[0]===TOUCH_SOURCE) return 'native-touch-feature';

@@ -345,10 +345,10 @@ test('inert XML base scanner exception is exact and engine scoped', {skip:!proce
   const file='dom/nodes/Document-cloneNode-base-url-xml.window.js', row={source:file,url:'/'+file.replace(/\.js$/,'.html')};
   const source=readFileSync(`${process.env.WPT_TEST_ROOT}/${file}`,'utf8');
   assert.ok(unsupportedCapability(source));
-  for(const engine of ['browserEnv','chrome']) assert.equal(unsupportedCapability(preflightInertXmlBase(row,engine,source,source)),null);
-  assert.equal(preflightInertXmlBase(row,'npm',source,source),source);
-  assert.equal(preflightInertXmlBase({...row,url:row.url+'?x'},'chrome',source,source),source);
-  assert.equal(preflightInertXmlBase(row,'chrome',source+' ',source),source);
+  for(const engine of ['npm','browserEnv','chrome']) assert.equal(unsupportedCapability(preflightInertXmlBase(row,engine,source,source)),null);
+  assert.equal(preflightInertXmlBase(row,'other',source,source),source);
+  for(const engine of ['npm','chrome']) assert.equal(preflightInertXmlBase({...row,url:row.url+'?x'},engine,source,source),source);
+  for(const engine of ['npm','chrome']) assert.equal(preflightInertXmlBase(row,engine,source+' ',source),source);
 });
 
 test('pinned XML base fixture preflights only for reviewed engines', {skip:!process.env.WPT_TEST_ROOT}, async () => {
@@ -358,8 +358,7 @@ test('pinned XML base fixture preflights only for reviewed engines', {skip:!proc
   const row={source:file,url:'/'+file.replace(/\.js$/,'.html'),type:'testharness'};
   const files=loadOfficialManifest(new URL('./official-dom-manifest.json',import.meta.url).pathname,process.env.WPT_TEST_ROOT);
   const tracked=new Set(files.map(item=>item.path));
-  for(const engine of ['browserEnv','chrome']) assert.equal(preflightResource(process.env.WPT_TEST_ROOT,row,engine,tracked).status,'ready');
-  assert.equal(preflightResource(process.env.WPT_TEST_ROOT,row,'npm',tracked).status,'unsupported');
+  for(const engine of ['npm','browserEnv','chrome']) assert.equal(preflightResource(process.env.WPT_TEST_ROOT,row,engine,tracked).status,'ready');
 });
 
 
