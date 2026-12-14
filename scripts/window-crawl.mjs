@@ -455,7 +455,11 @@ export function constructWindowSpecimens(g = globalThis) {
 		try {
 			return { status: "ok", value: fn() };
 		} catch (error) {
-			return { status: "error", name: String(error.name) };
+			try {
+				return { status: "error", name: String(error.name) };
+			} catch {
+				return { status: "error", name: "UnknownError" };
+			}
 		}
 	};
 	const cases = [

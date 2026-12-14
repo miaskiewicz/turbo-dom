@@ -438,6 +438,19 @@ test("constructed specimen errors and behavior remain explicit", () => {
 	assert.equal(result.nodes[0].keys.includes("clipboardEvent"), true);
 });
 
+test("constructed specimens retain uninspectable thrown values", () => {
+	const hostile = Object.defineProperty({}, "name", { get() { throw null; } });
+	const specimens = constructWindowSpecimens({
+		CompositionEvent: class { constructor() { throw null; } },
+		ClipboardEvent: class { constructor() { throw hostile; } },
+		ImageData: class { get width() { throw undefined; } },
+	});
+	assert.deepEqual(specimens.compositionEvent, { status: "error", name: "UnknownError" });
+	assert.deepEqual(specimens.clipboardEvent, { status: "error", name: "UnknownError" });
+	assert.deepEqual(specimens.imageData.behavior, { status: "error", name: "UnknownError" });
+	assert.doesNotThrow(() => JSON.stringify(snapshot(specimens)));
+});
+
 test("constructed behavior changes are compared", () => {
 	const make = (detail) => ({
 		CompositionEvent: class {
