@@ -420,3 +420,7 @@ and runtime realms. Exact source and MutationObserver presence are checked.
 
 Native event subclass tests suppress reporter drawing to finish. Outcomes stay
 provisional until the pre-parsed host is checked against the browser.
+
+The npm at-target event fixture uses the runtime MessageChannel polyfill. The
+worker verifies that provider against a fresh runtime and records it. All npm
+outcomes stay provisional; Chrome failures remain uncomparable.
