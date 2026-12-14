@@ -4,6 +4,7 @@ use super::{length_pct_from_parts, parse_raw, raw_to_px, LengthPct, RawLength};
 
 // Chrome's behavior for extreme angles differs from ordinary f64 reduction.
 // Keep unverified magnitudes out of the supported calculated-angle path.
+// Dimensionless transform calculations use the same conservative bound.
 const MAX_CALCULATED_ANGLE: f64 = 1_000_000_000.0;
 
 #[derive(Clone, Copy)]
@@ -139,6 +140,9 @@ impl Parser<'_> {
         {
             self.offset += 1;
         }
+        if self.offset > start && bytes[self.offset - 1] == b'.' {
+            return None;
+        }
         self.exponent();
         let number_end = self.offset;
         while bytes
@@ -223,16 +227,29 @@ fn angle_token(token: &str) -> Option<f64> {
 }
 
 pub(super) fn parse(source: &str, font_size: f32) -> Option<LengthPct> {
-    let value = parse_value(source, font_size, false)?;
+    let value = parse_value(source, font_size, false, false)?;
     Some(length_pct_from_parts(value.pct, value.px))
 }
 
 pub(super) fn angle(source: &str) -> Option<f64> {
-    let value = parse_value(source, 0.0, true)?.wide;
+    let value = parse_value(source, 0.0, true, false)?.wide;
     value.is_finite().then_some(value)
 }
 
-fn parse_value(source: &str, font_size: f32, angle: bool) -> Option<Value> {
+pub(super) fn number(source: &str) -> Option<f64> {
+    // Wide arithmetic applies the same bounds; the final value must be unitless.
+    // An angle unit may be parsed as an intermediate but cannot form a number.
+    parse_value(source, 0.0, true, true).map(|value| value.wide)
+}
+
+fn parse_value(source: &str, font_size: f32, angle: bool, number: bool) -> Option<Value> {
+    // Rust accepts more whitespace than CSS.
+    if source
+        .chars()
+        .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+    {
+        return None;
+    }
     let source = source.trim();
     if !source.get(..5)?.eq_ignore_ascii_case("calc(") {
         return None;
@@ -245,7 +262,7 @@ fn parse_value(source: &str, font_size: f32, angle: bool) -> Option<Value> {
     };
     let value = parser.atom(0)?;
     parser.whitespace();
-    if parser.offset != source.len() || value.number {
+    if parser.offset != source.len() || value.number != number {
         return None;
     }
     if !value.pct.is_finite() || !value.px.is_finite() {
@@ -268,6 +285,16 @@ mod tests {
         );
         assert_eq!(parse("calc(1e+2px / 2)", 16.0), Some(LengthPct::Px(50.0)));
         assert_eq!(parse("CaLc(2em * -2)", 10.0), Some(LengthPct::Px(-40.0)));
+    }
+
+    #[test]
+    fn calc_uses_css_whitespace() {
+        assert_eq!(number("calc(1\x0c + 1)"), Some(2.0));
+        assert_eq!(number("calc(1\x0b + 1)"), None);
+        assert_eq!(angle("calc(1deg\x0b + 1deg)"), None);
+        assert_eq!(number("calc(1. + 1)"), None);
+        assert_eq!(number("calc(1.e2)"), None);
+        assert_eq!(number("calc(.5 + 1)"), Some(1.5));
     }
 
     #[test]

@@ -1922,7 +1922,14 @@ struct TransformAcc {
 /// Unrecognized functions (`translate3d` z, `perspective`, `matrix3d`, …) are
 /// ignored and return `false`.
 fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32) -> bool {
-    let n = |i: usize| args.get(i).and_then(|a| a.trim().parse::<f32>().ok());
+    let n = |i: usize| {
+        args.get(i).and_then(|a| {
+            a.trim()
+                .parse::<f32>()
+                .ok()
+                .or_else(|| parse_calculated_number(a).map(|value| value as f32))
+        })
+    };
     match name {
         "translatex" => acc.tx = len_or_zero(args.first(), fs),
         "translatey" => acc.ty = len_or_zero(args.first(), fs),
@@ -1958,7 +1965,7 @@ fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32
             acc.linear = mul_linear(acc.linear, [1.0, t, 0.0, 1.0]);
         }
         "matrix" if args.len() == 6 => {
-            let m: Vec<f32> = args.iter().filter_map(|a| a.trim().parse().ok()).collect();
+            let m: Vec<f32> = (0..args.len()).filter_map(n).collect();
             if m.len() == 6 {
                 acc.linear = mul_linear(acc.linear, [m[0], m[1], m[2], m[3]]);
                 acc.tx = LengthPct::Px(m[4]);
@@ -1997,6 +2004,11 @@ fn len_or_zero(tok: Option<&&str>, fs: f32) -> LengthPct {
         }
         _ => LengthPct::Px(0.0),
     }
+}
+
+/// A calculated dimensionless CSS number.
+pub(crate) fn parse_calculated_number(value: &str) -> Option<f64> {
+    calc::number(value)
 }
 
 /// A calculated CSS angle in degrees.

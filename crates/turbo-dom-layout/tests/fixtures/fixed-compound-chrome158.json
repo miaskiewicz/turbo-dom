@@ -11,7 +11,7 @@
     "--use-mock-keychain",
     "--password-store=basic"
   ],
-  "probeSha256": "c5ff03b117b778932f2d9ee7d782a7676e54d4ad2507ee0305c071c4a7ee4d3c",
+  "probeSha256": "88e6c7b0b9e18515a44e1cc78924fe38afd3b43ec7c957238c16e8b66816f589",
   "cases": [
     {
       "transform": "rotate(100grad) translateX(10px)",
@@ -245,6 +245,60 @@
         37,
         32662478961770496,
         10
+      ]
+    },
+    {
+      "transform": "scale(calc(1 + 1),calc(1 / 2))",
+      "rect": [
+        50,
+        33.5,
+        40,
+        5
+      ]
+    },
+    {
+      "transform": "matrix(calc(1 + 1),0,0,calc(1 / 2),calc(3 + 2),4)",
+      "rect": [
+        55,
+        37.5,
+        40,
+        5
+      ]
+    },
+    {
+      "transform": "rotate(90deg) scale(calc(1 + 1)) translate(calc(2px + 3px),10px)",
+      "rect": [
+        -14,
+        50,
+        20,
+        40
+      ]
+    },
+    {
+      "transform": "scale(calc(1e20))",
+      "rect": [
+        500000010020438700000,
+        699999978844242000000,
+        1.9999998993442663e+21,
+        1.0000000904096215e+21
+      ]
+    },
+    {
+      "transform": "scale(calc(0))",
+      "rect": [
+        40,
+        30,
+        0,
+        0
+      ]
+    },
+    {
+      "transform": "scale(calc(1 - 3),calc(1 / 2))",
+      "rect": [
+        -10,
+        33.5,
+        40,
+        5
       ]
     }
   ]
