@@ -948,13 +948,15 @@
 						"NotSupportedError",
 					);
 				if (name === "g") descend = true;
-				else if (name === "rect") {
+				else if (
+					name === "rect" || name === "circle" || name === "ellipse" || name === "line"
+				) {
 					const box = query(node, name, 4),
 						x = fround(box[0]),
 						y = fround(box[1]),
 						w = fround(box[2]),
 						h = fround(box[3]);
-					if (w > 0 && h > 0) {
+					if (name === "line" || (w > 0 && h > 0)) {
 						const r = fround(x + w),
 							b = fround(y + h);
 						if (!finite(x) || !finite(y) || !finite(r) || !finite(b))
