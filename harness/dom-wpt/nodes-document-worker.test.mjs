@@ -11,6 +11,7 @@ import { NODE_MOVE_BEFORE_CASES } from './cohorts/nodes-move-before.mjs';
 import { CLASS_DOCUMENT_CASES } from './cohorts/class-document.mjs';
 import { LISTS_DOCUMENT_CASES } from './cohorts/lists-extra.mjs';
 import { OBSERVER_DOCUMENT_CASES } from './cohorts/observer-overlap.mjs';
+import { NATIVE_NODE_EXTRA } from './cohorts/native-node-extra.mjs';
 import { NODE_DOCUMENT_CASES, SELECTOR_NODE_DOCUMENT_CASES, makeDocumentProbe } from './nodes-document-worker.mjs';
 import { CASES as SELECTOR_CASES } from './cohorts/selectors.mjs';
 import { dispatch } from './dispatch.mjs';
@@ -57,7 +58,7 @@ test('unreviewed or async fixture is reported unsupported', () => {
 test('node and attribute fixture selection covers authored and constructed DOM', () => {
   const reviewed = CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html'));
   assert.ok(reviewed.length >= 35);
-  assert.deepEqual(NODE_DOCUMENT_CASES, [...new Set([...NODE_CORE_DOCUMENT_CASES, ...NODE_MOVE_BEFORE_CASES, ...CLASS_DOCUMENT_CASES, ...LISTS_DOCUMENT_CASES, ...OBSERVER_DOCUMENT_CASES, ...reviewed.map(row => row.path), ...SELECTOR_NODE_DOCUMENT_CASES])]);
+  assert.deepEqual(NODE_DOCUMENT_CASES, [...new Set([...NODE_CORE_DOCUMENT_CASES, ...NODE_MOVE_BEFORE_CASES, ...CLASS_DOCUMENT_CASES, ...LISTS_DOCUMENT_CASES, ...OBSERVER_DOCUMENT_CASES, ...NATIVE_NODE_EXTRA, ...reviewed.map(row => row.path), ...SELECTOR_NODE_DOCUMENT_CASES])]);
   for (const path of SELECTOR_NODE_DOCUMENT_CASES) {
     const selectorCase = SELECTOR_CASES.find(row => row.path === path);
     assert.equal(selectorCase?.support.browserEnv, 'reviewed', path);

@@ -13,6 +13,7 @@ import { NODE_MOVE_BEFORE_CASES } from './cohorts/nodes-move-before.mjs';
 import { CLASS_DOCUMENT_CASES } from './cohorts/class-document.mjs';
 import { LISTS_DOCUMENT_CASES } from './cohorts/lists-extra.mjs';
 import { OBSERVER_DOCUMENT_CASES } from './cohorts/observer-overlap.mjs';
+import { NATIVE_NODE_EXTRA } from './cohorts/native-node-extra.mjs';
 
 // These selector-cohort cases use a static document or build nodes inside
 // synchronous test() callbacks, or use one synchronous single-page test.
@@ -39,6 +40,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
   ...CLASS_DOCUMENT_CASES,
   ...LISTS_DOCUMENT_CASES,
   ...OBSERVER_DOCUMENT_CASES,
+  ...NATIVE_NODE_EXTRA,
   ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path),
   ...SELECTOR_NODE_DOCUMENT_CASES,
 ])]);
