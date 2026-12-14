@@ -1051,7 +1051,8 @@ pub(crate) fn supported_will_change_owner(
                 .get("-internal-individual-transform-variable")
                 .is_none()
                 && initial_or(style, "will-change", &["auto"])
-                && literal_individual_identity(style)))
+                && (literal_individual_identity(style)
+                    || individual_translate_px(style).is_some())))
 }
 
 // A definite containment box has a known padding-box frame. Other owner types
@@ -1593,6 +1594,40 @@ fn individual_identity_value(property: &str, value: &str) -> bool {
         "scale" => first == "1" && second.is_none_or(|v| v == "1"),
         _ => false,
     }
+}
+
+// Only finite literal pixel translations enter the certified owner path.
+pub(crate) fn individual_translate_px(style: &ComputedStyle) -> Option<[f32; 2]> {
+    let value = style.get("translate")?;
+    if !css_whitespace_only(value) {
+        return None;
+    }
+    let mut parts = value.split_ascii_whitespace();
+    let parse = |value: &str| {
+        if !finite_css_signed_length(value, false) {
+            return None;
+        }
+        let lower = value.to_ascii_lowercase();
+        let n = lower
+            .strip_suffix("px")
+            .unwrap_or(&lower)
+            .parse::<f32>()
+            .ok()?;
+        (n.abs() <= 1_000_000.0).then_some(n)
+    };
+    let x = parse(parts.next()?)?;
+    let y = parts.next().map_or(Some(0.0), parse)?;
+    if parts.next().is_some() {
+        return None;
+    }
+    for name in ["rotate", "scale"] {
+        if style.get(name).is_some_and(|value| {
+            !individual_initial_value(value) && !individual_identity_value(name, value)
+        }) {
+            return None;
+        }
+    }
+    Some([x, y])
 }
 
 fn individual_initial_value(value: &str) -> bool {

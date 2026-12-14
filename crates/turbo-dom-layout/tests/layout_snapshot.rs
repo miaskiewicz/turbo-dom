@@ -3562,3 +3562,58 @@ fn standalone_identity_forms_match_chrome158() {
         );
     }
 }
+
+#[test]
+fn individual_translation_rejects_unproven_profiles_with_source_ids() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "translate:1%",
+        "translate:1px 2px 3px",
+        "translate:1.px",
+        "translate:1e100px",
+        "translate:1000001px",
+        "translate:1px\u{a0}",
+        "--t:1px;translate:var(--t)",
+        "rotate:1deg",
+        "scale:2",
+        "transform:translate(1px)",
+        "position:relative",
+        "display:inline",
+        "padding:1px",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;translate:1px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}

@@ -1830,6 +1830,7 @@ fn build_inline_pieces(
                         0.0,
                         live_fixed_owner(b, ctx),
                         ctx.planar_static_safe,
+                        ctx.live_geometry && ctx.will_change_owner_enabled,
                     ),
                 ));
             }
@@ -2994,6 +2995,7 @@ fn content_kind(
     bbh: f32,
     live_fixed_owner: bool,
     planar_static_safe: bool,
+    individual_live: bool,
 ) -> FragmentContent {
     match &lb.kind {
         BoxKind::Marker(k) => FragmentContent::Marker(*k),
@@ -3021,6 +3023,7 @@ fn content_kind(
                 bbh,
                 live_fixed_owner,
                 planar_static_safe,
+                individual_live,
             ),
         },
     }
@@ -3028,10 +3031,16 @@ fn content_kind(
 
 fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
     ctx.live_geometry
-        && (crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
-            || (ctx.planar_live_enabled
-                && crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style)))
-        && fixed_descendant_cached(lb, ctx)
+        && ((ctx.will_change_owner_enabled
+            && crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                .is_some()
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, false,
+            ))
+            || ((crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+                || (ctx.planar_live_enabled
+                    && crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style)))
+                && fixed_descendant_cached(lb, ctx)))
 }
 
 fn fixed_descendant_cached(lb: &LayoutBox, ctx: &Ctx) -> bool {
@@ -3100,7 +3109,25 @@ fn used_transform(
     h: f32,
     live: bool,
     planar_static_safe: bool,
+    individual_live: bool,
 ) -> Option<Transform2D> {
+    if individual_live
+        && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+            style,
+            super::value::display_of(style),
+            false,
+        )
+    {
+        if let Some([x, y]) =
+            crate::layout_snapshot::fixed_containing::individual_translate_px(style)
+        {
+            return Some(Transform2D {
+                matrix: [1.0, 0.0, 0.0, 1.0, x, y],
+                origin_x: 0.0,
+                origin_y: 0.0,
+            });
+        }
+    }
     if (live
         && (crate::layout_snapshot::fixed_containing::exact_compound_2d(style)
             || crate::layout_snapshot::fixed_containing::exact_planar_3d(style)))
@@ -3151,6 +3178,7 @@ fn transformed_image(
         image.height,
         live,
         planar_static_safe,
+        false,
     ) else {
         return image;
     };
@@ -3595,6 +3623,7 @@ fn layout_box_sized_impl(
         bbh,
         live_fixed_owner(lb, ctx),
         ctx.planar_static_safe,
+        ctx.live_geometry && ctx.will_change_owner_enabled,
     );
     prepend_background_layers(
         lb,
@@ -3619,7 +3648,14 @@ fn layout_box_sized_impl(
             .then_some(bs.z_index)
             .flatten(),
         is_positioned: bs.position != Position::Static,
-        establishes_stacking_context: super::paint::style_context(&lb.style, bs.position),
+        establishes_stacking_context: super::paint::style_context(&lb.style, bs.position)
+            || (ctx.live_geometry
+                && ctx.will_change_owner_enabled
+                && crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                    .is_some()
+                && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                    &lb.style, lb.display, false,
+                )),
         clip: super::value::clip_region_with_inset(
             &lb.style,
             bbw,
@@ -4053,6 +4089,7 @@ fn replaced_image_box(
             fragment.height,
             live_fixed_owner(lb, ctx),
             ctx.planar_static_safe,
+            ctx.live_geometry && ctx.will_change_owner_enabled,
         );
         return Some(fragment);
     }
@@ -4168,6 +4205,7 @@ fn viewport_fragment(
             height,
             live_fixed_owner(lb, ctx),
             ctx.planar_static_safe,
+            ctx.live_geometry && ctx.will_change_owner_enabled,
         ),
     );
     fragment.break_meta = break_meta_of(style);
@@ -4175,7 +4213,14 @@ fn viewport_fragment(
         .then_some(style.z_index)
         .flatten();
     fragment.is_positioned = style.position != Position::Static;
-    fragment.establishes_stacking_context = super::paint::style_context(&lb.style, style.position);
+    fragment.establishes_stacking_context = super::paint::style_context(&lb.style, style.position)
+        || (ctx.live_geometry
+            && ctx.will_change_owner_enabled
+            && crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                .is_some()
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, false,
+            ));
     fragment.opacity = style.opacity;
     fragment
 }
@@ -4234,12 +4279,25 @@ fn image_fragment(lb: &LayoutBox, bx: f32, by: f32, sized: &SizedImage, bs: &Box
 fn record_metrics(lb: &LayoutBox, bs: &BoxStyle, width: f32, height: f32, ctx: &mut Ctx) {
     if let Some(transforms) = &mut ctx.native_transforms {
         let border = bs.border.widths();
-        if let Some(transform) = super::value::native_transform(
-            &lb.style,
-            bs,
-            width + bs.padding.horizontal() + border.horizontal(),
-            height + bs.padding.vertical() + border.vertical(),
-        ) {
+        let individual = ctx.will_change_owner_enabled
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, false,
+            );
+        let individual = individual
+            .then(|| crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style))
+            .flatten()
+            .map(|[x, y]| super::value::NativeTransform {
+                matrix: [1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y)],
+                origin: [0.0, 0.0],
+            });
+        if let Some(transform) = individual.or_else(|| {
+            super::value::native_transform(
+                &lb.style,
+                bs,
+                width + bs.padding.horizontal() + border.horizontal(),
+                height + bs.padding.vertical() + border.vertical(),
+            )
+        }) {
             transforms.insert(lb.node_id, transform);
         }
     }
@@ -4281,6 +4339,7 @@ fn live_image_fragment(
         height,
         crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
             && has_fixed_descendant(lb),
+        false,
         false,
     );
     let image = image_fragment(
