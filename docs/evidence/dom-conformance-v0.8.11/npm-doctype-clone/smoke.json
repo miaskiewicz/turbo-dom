@@ -1,0 +1,167 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+      "trackedDiffSha256": "1188784110682db591bc92f0f754b6e8fbbe27105d2cff58fa8a97592a41fdd8",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "8d8cca4835e22acabec03b534a88f1e00c3ae492",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 3,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/Node-cloneNode-document-with-doctype.html",
+        "results": [
+          {
+            "name": "Created with the createDocument/createDocumentType",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Created with the createHTMLDocument",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Created with DOMParser",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/nodes/Node-cloneNode-document-with-doctype.html": "85184ec3ba652cfedb4575bf701259f4f6006b2840d5656cd220a0267f6719f5",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "variant": "/dom/nodes/Node-cloneNode-document-with-doctype.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+      "trackedDiffSha256": "1188784110682db591bc92f0f754b6e8fbbe27105d2cff58fa8a97592a41fdd8",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "8d8cca4835e22acabec03b534a88f1e00c3ae492",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 3,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/Node-cloneNode-document-with-doctype.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Node-cloneNode-document-with-doctype.html": "85184ec3ba652cfedb4575bf701259f4f6006b2840d5656cd220a0267f6719f5",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "Created with the createDocument/createDocumentType",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Created with the createHTMLDocument",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Created with DOMParser",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Node-cloneNode-document-with-doctype.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  }
+}
