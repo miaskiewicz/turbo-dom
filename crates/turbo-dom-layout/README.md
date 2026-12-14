@@ -327,9 +327,10 @@ absolute or percentage radii, side keywords, and two-coordinate centers; lengths
 above 1,000,000 CSS pixels are unsupported. A rounded shape combined with legacy
 `clip`, reference-box variants, and other shapes remain unsupported. Supported
 calculated lengths follow the native length parser's subset.
-Static raster screenshots also accept one axis-aligned elliptical quarter, half,
-or three-quarter arc in a `path()` clip, including 90-degree rotations within ±360 degrees, when its integer radii are at most 64px and its endpoints are
-integer coordinates within 512px. This is a bounded chord approximation with less
+Static raster screenshots also accept axis-aligned elliptical quarter, half,
+and three-quarter arcs in a `path()` clip, including 90-degree rotations within
+±360 degrees. Their integer radii must be at most 64px, endpoints must be integer
+coordinates within 512px, and the complete path is limited to 256 points. This is a bounded chord approximation with less
 than 1/128px geometric error under the admitted transform and scale limits;
 antialiased edge pixels can differ. The capture rejects transforms, zoom,
 scale above 1, and unsupported origins. SVG, retained scenes, optimized region

@@ -1705,8 +1705,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 let rotation = x_axis_rotation.rem_euclid(180.0);
                 let (rx, ry) = if rotation == 90.0 { (ry, rx) } else { (rx, ry) };
                 if rx != 0.0 && ry != 0.0 && end != current {
-                    if approximate_arc
-                        || zoom != 1.0
+                    if zoom != 1.0
                         || rx < 1.0
                         || rx > 64.0
                         || ry < 1.0
@@ -1731,7 +1730,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                         (
                             [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0],
                             2.0,
-                            128,
+                            112,
                         )
                     } else {
                         let first = [current[0], end[1]];
@@ -1743,15 +1742,15 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                             [end[0], current[1]]
                         };
                         if large_arc {
-                            (center, 3.0, 192)
+                            (center, 3.0, 168)
                         } else {
-                            (center, 1.0, 64)
+                            (center, 1.0, 56)
                         }
                     };
                     let angle = (current[1] - center[1]).atan2(current[0] - center[0]);
                     let direction = if sweep { 1.0 } else { -1.0 };
-                    // Each chord spans at most pi/128 radians, for a deviation
-                    // under 0.00482px. Bounds leave over 0.002px for rounding.
+                    // Each chord spans at most pi/112 radians, for a deviation
+                    // under 0.00630px. Bounds leave over 0.001px for rounding.
                     for i in 1..segments {
                         if points.len() >= 255 {
                             return None;
@@ -4623,9 +4622,9 @@ mod clip_tests {
                     .resolve(200.0, 200.0, 1.0)
                     .unwrap();
             assert!(shape.approximate_arc);
-            assert_eq!(shape.points.len(), 129);
-            assert!((shape.points[64][0] - middle[0]).abs() < 0.0001);
-            assert!((shape.points[64][1] - middle[1]).abs() < 0.0001);
+            assert_eq!(shape.points.len(), 113);
+            assert!((shape.points[56][0] - middle[0]).abs() < 0.0001);
+            assert!((shape.points[56][1] - middle[1]).abs() < 0.0001);
         }
         assert!(super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 Z\"", 2.0).is_none());
         assert!(super::path_clip_spec("\"M0 50 A50 65 0 0 1 100 50 Z\"", 1.0).is_none());
@@ -4634,10 +4633,10 @@ mod clip_tests {
     #[test]
     fn bounded_quarter_arc_flags_select_the_expected_center() {
         for (large, sweep, middle, count) in [
-            (0, 1, [35.355_34, 14.644_66], 65),
-            (0, 0, [14.644_66, 35.355_34], 65),
-            (1, 1, [85.355_34, -35.355_34], 193),
-            (1, 0, [-35.355_34, 85.355_34], 193),
+            (0, 1, [35.355_34, 14.644_66], 57),
+            (0, 0, [14.644_66, 35.355_34], 57),
+            (1, 1, [85.355_34, -35.355_34], 169),
+            (1, 0, [-35.355_34, 85.355_34], 169),
         ] {
             let shape =
                 super::path_clip_spec(&format!("\"M0 0 A50 50 0 {large} {sweep} 50 50 Z\""), 1.0)
@@ -4654,8 +4653,8 @@ mod clip_tests {
     #[test]
     fn bounded_elliptical_arc_uses_both_radii() {
         for (large, middle, count) in [
-            (0, [35.355_34, 8.786_797], 65),
-            (1, [85.355_34, -21.213_203], 193),
+            (0, [35.355_34, 8.786_797], 57),
+            (1, [85.355_34, -21.213_203], 169),
         ] {
             let shape = super::path_clip_spec(&format!("\"M0 0 A50 30 0 {large} 1 50 30 Z\""), 1.0)
                 .unwrap()
@@ -4670,8 +4669,8 @@ mod clip_tests {
             .unwrap()
             .resolve(200.0, 200.0, 1.0)
             .unwrap();
-        assert!((vertical.points[64][0] - 100.0).abs() < 0.0001);
-        assert!((vertical.points[64][1] - 30.0).abs() < 0.0001);
+        assert!((vertical.points[56][0] - 100.0).abs() < 0.0001);
+        assert!((vertical.points[56][1] - 30.0).abs() < 0.0001);
     }
 
     #[test]
@@ -4697,6 +4696,27 @@ mod clip_tests {
         }
         assert!(super::path_clip_spec("\"M0 30 A50 30 45 0 1 100 30 Z\"", 1.0).is_none());
         assert!(super::path_clip_spec("\"M0 30 A30 50 450 0 1 100 30 Z\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn bounded_multiple_arcs_share_the_point_budget() {
+        let two = super::path_clip_spec("\"M0 0 A50 30 0 0 1 50 30 A50 30 0 0 1 100 0 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        assert_eq!(two.points.len(), 113);
+        assert!(two.approximate_arc);
+        let circle =
+            super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 A50 50 0 0 1 0 50 Z\"", 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+        assert_eq!(circle.points.len(), 225);
+        assert!(super::path_clip_spec(
+            "\"M0 50 A50 50 0 0 1 100 50 A50 50 0 0 1 0 50 A50 50 0 0 1 100 50 Z\"",
+            1.0
+        )
+        .is_none());
     }
 
     #[test]
