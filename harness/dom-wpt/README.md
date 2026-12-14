@@ -524,3 +524,9 @@ Pass `--build-provenance PATH` with JSON containing `sourceCommit`,
 records these as caller-supplied claims, not proof linking binaries to source.
 The runner hashes root and `native-css` native addons and all supplied probe
 binaries; the build record and release procedure must establish their origin.
+
+The two exact processing-instruction attribute fixtures use suppressed reporter
+output in browser-env, with pinned source and harness hashes and an assertion
+delivery sentinel. Their results require provisional classic-host evidence; old
+reports without that evidence are rejected. This adaptation does not implement
+processing-instruction attributes or turn failing subtests into passes.
