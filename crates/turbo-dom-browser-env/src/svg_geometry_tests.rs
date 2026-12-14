@@ -39,6 +39,49 @@ fn stroke_query(dashes: &str) -> Query<'_> {
 }
 
 #[test]
+fn group_path_bounds_distinguish_empty_moves_and_segments() {
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(measure("", query), [0.0, 0.0, 0.0, 0.0, 0.0]);
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(measure("Z", query), [0.0, 0.0, 0.0, 0.0, 0.0]);
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(
+        measure(&format!("M1 2 {}", "Z ".repeat(100_000)), query),
+        [1.0, 2.0, 0.0, 0.0, 1.0]
+    );
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(
+        measure("M100 100 M200 200", query),
+        [200.0, 200.0, 0.0, 0.0, 1.0]
+    );
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(
+        measure("M1 2 Z M100 200", query),
+        [1.0, 2.0, 99.0, 198.0, 1.0]
+    );
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(
+        measure("M1 2 L2 2 M100 200 Z M300 400", query),
+        [1.0, 2.0, 99.0, 198.0, 1.0]
+    );
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(
+        measure("M100 100 L110 100 M200 200", query),
+        [100.0, 100.0, 10.0, 0.0, 1.0]
+    );
+    let mut query = stroke_query("");
+    query.op = 5;
+    assert_eq!(measure(&" ".repeat(1_000_001), query), [-1.0]);
+}
+
+#[test]
 fn dash_queries_bound_work_and_reject_invalid_patterns() {
     assert_eq!(measure("M0 0 H10", stroke_query("1e-10 1e-10")), [-1.0]);
     for dashes in ["-1 2", "1e300 2", "0 0", "1e-300 1e-300"] {

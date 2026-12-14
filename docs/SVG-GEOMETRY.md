@@ -57,9 +57,12 @@ integral sizes from 0 to 512px and coordinates within ±100000 (on a 1/64-pixel 
 for sizes of at least 3px; otherwise integral), scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
 faces, styles, scripts, hit testing and selection remain unsupported.
 
-Connected `g.getBBox()` unions untransformed group subtrees containing rectangles,
-circles, ellipses and lines. It skips hidden descendants and zero-sized filled shapes. Other descendants, transforms and subtrees over 1,024 elements or 64 levels
-throw `NotSupportedError`.
+Connected `g.getBBox()` unions untransformed group subtrees containing basic shapes,
+paths, polylines and polygons. It skips hidden descendants and zero-sized rectangles,
+circles and ellipses; degenerate lines and paths may contribute a point. Other
+descendants, transforms, subtrees over 1,024 elements or 64 levels,
+and groups exceeding one million UTF-16 path-source units throw `NotSupportedError`.
+The curve tolerances below also apply to group bounds.
 
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine

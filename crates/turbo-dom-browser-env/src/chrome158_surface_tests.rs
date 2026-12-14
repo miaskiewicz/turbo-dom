@@ -1523,6 +1523,27 @@ fn svg_group_shapes_match_pinned_chrome_realms() {
 }
 
 #[test]
+fn svg_group_paths_match_pinned_chrome_realms() {
+    use sha2::Digest;
+    let control: serde_json::Value=serde_json::from_str(include_str!("svg_group_paths_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(include_bytes!("svg_group_paths_probe.js"))),control["probeSha256"]);
+    let mut actual=surface_probe_result(include_str!("svg_group_paths_probe.js"));
+    let mut expected=control["result"].clone();
+    let arc_actual=actual.as_object_mut().unwrap().remove("arc").unwrap();
+    let arc_expected=expected.as_object_mut().unwrap().remove("arc").unwrap();
+    assert_eq!(actual,expected);
+    for (got,want) in arc_actual.as_array().unwrap().iter().zip(arc_expected.as_array().unwrap()) {
+        assert!((got.as_f64().unwrap()-want.as_f64().unwrap()).abs() <= 0.02);
+    }
+}
+
+#[test]
+fn svg_group_paths_enforce_aggregate_work_budget() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);for(let i=0;i<2;i++){const p=document.createElementNS(n,'path');p.setAttribute('d','M0 0'+' '.repeat(510000));g.appendChild(p)}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
+    assert_eq!(actual,serde_json::json!("NotSupportedError"));
+}
+
+#[test]
 fn svg_group_rect_bounds_match_chrome158() {
     let actual=surface_probe_result(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect'),nested=document.createElementNS(ns,'g'),r2=document.createElementNS(ns,'rect');document.body.appendChild(svg);svg.appendChild(g);g.append(r,nested);nested.appendChild(r2);
@@ -1570,7 +1591,7 @@ fn svg_group_bbox_declines_unproven_subtrees() {
       const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('width','10');r.setAttribute('height','20');
       const read=()=>{try{const b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}},out=[];
       r.style.transform='scale(2)';out.push(read());r.style.transform='';r.style.zoom='2';out.push(read());r.style.zoom='';r.style.display='contents';out.push(read());r.style.display='';r.style.contentVisibility='hidden';out.push(read());r.style.contentVisibility='';g.style.contentVisibility='hidden';out.push(read());g.style.contentVisibility='';s.style.contentVisibility='hidden';out.push(read());s.style.contentVisibility='';
-      const foreign=document.createElement('div');g.appendChild(foreign);out.push(read());foreign.remove();const circle=document.createElementNS(n,'path');g.appendChild(circle);out.push(read());circle.remove();r.remove();out.push(read());document.body.appendChild(g);out.push(read());return JSON.stringify(out);
+      const foreign=document.createElement('div');g.appendChild(foreign);out.push(read());foreign.remove();const circle=document.createElementNS(n,'image');g.appendChild(circle);out.push(read());circle.remove();r.remove();out.push(read());document.body.appendChild(g);out.push(read());return JSON.stringify(out);
     })()"#);
     for value in &actual.as_array().unwrap()[..8] {
         assert!(value == "NotSupportedError" || value.as_array().is_some_and(|box_| box_.len() == 4));
