@@ -36,7 +36,7 @@ function serializeAttrs(node, out) {
 }
 // An element: its tag, attributes and children. Only HTML elements can be void or
 // <template>, keyed on the local name.
-function serializeElement(node, out) {
+function serializeElement(node, out, xml) {
   const html = node.__ns === '';
   const local = node.localName;
   const tag = elementTag(node, html);
@@ -45,15 +45,18 @@ function serializeElement(node, out) {
   out.push('>');
   if (html && VOID.has(local)) return;
   const kidsHost = html && local === 'template' && node.content ? node.content : node;
-  serializeChildren(kidsHost, out);
+  serializeChildren(kidsHost, out, xml);
   out.push(`</${tag}>`);
 }
 
-function serializeNode(node, out) {
+function serializeNode(node, out, xml) {
   switch (node.nodeType) {
     case 1: // element
-      serializeElement(node, out);
+      serializeElement(node, out, xml);
       break;
+    case 4:
+      if (xml) { out.push(`<![CDATA[${node.data}]]>`); break; }
+      // HTML serializes CDATA as text.
     case 3: { // text
       // raw text keys on the parent's prefix-free local name (Chrome 156: <h:script> escapes)
       const parent = node.parentNode, parentTag = parent && parent.__prefix === undefined && parent.localName;
@@ -67,27 +70,27 @@ function serializeNode(node, out) {
       out.push(`<!DOCTYPE ${node.name}>`);
       break;
     case 11: // fragment
-      serializeChildren(node, out);
+      serializeChildren(node, out, xml);
       break;
   }
 }
 
-function serializeChildren(node, out) {
-  for (const c of node.childNodes) serializeNode(c, out);
+function serializeChildren(node, out, xml) {
+  for (const c of node.childNodes) serializeNode(c, out, xml);
 }
 
-export function serializeInner(node) {
+export function serializeInner(node, xml = false) {
   const out = [];
   if (node.nodeType === 1 && node.localName === 'template' && node.content) {
-    serializeChildren(node.content, out);
+    serializeChildren(node.content, out, xml);
   } else {
-    serializeChildren(node, out);
+    serializeChildren(node, out, xml);
   }
   return out.join('');
 }
 
-export function serializeOuter(node) {
+export function serializeOuter(node, xml = false) {
   const out = [];
-  serializeNode(node, out);
+  serializeNode(node, out, xml);
   return out.join('');
 }
