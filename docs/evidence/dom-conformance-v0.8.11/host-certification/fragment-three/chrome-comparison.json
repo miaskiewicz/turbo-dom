@@ -1,0 +1,80 @@
+{
+  "constructor": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Sets the owner document to the current global object associated document",
+        0
+      ],
+      [
+        "Create a valid document DocumentFragment",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "getElementById": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "The method must exist",
+        0
+      ],
+      [
+        "It must return null when there are no matches",
+        0
+      ],
+      [
+        "It must return the first element when there are matches",
+        0
+      ],
+      [
+        "Empty string ID values",
+        0
+      ],
+      [
+        "It must return the first element when there are matches, using a template",
+        0
+      ],
+      [
+        "It must work when called on a ShadowRoot",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "querySelectorAll-after-modification": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "querySelectorAll should still work on DocumentFragments after they are modified",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}
