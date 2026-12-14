@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout } from './npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
   const cases=EVENTS.filter(x=>Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
-  assert.equal(cases.length,22);
+  assert.equal(cases.length,23);
   for(const entry of cases) {
     const url='/'+entry.path;
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
@@ -81,4 +81,12 @@ test('real VM execution timeouts are never forwarded as WPT assertions', async (
   assert.deepEqual(report.results,prior);
   assert.equal(report.windowHost.errorForwarding,'synthetic-error-event');
   assert.equal(shouldForwardSingleTestError('dom/events/Event-stopImmediatePropagation.html',new Error('assertion')),true);
+});
+
+test('window path sentinel rejects swallowed listener throws', async () => {
+  const {createEnvironment} = await import('../../../src/runtime/index.mjs');
+  const env=createEnvironment('<!doctype html>');
+  assert.equal(listenerThrowReachesHost(env),true);
+  const swallow={window:{Event:class {},addEventListener(){},removeEventListener(){},dispatchEvent(){}}};
+  assert.equal(listenerThrowReachesHost(swallow),false);
 });
