@@ -362,6 +362,7 @@ export class Node extends EventTarget {
     };
   }
   static ELEMENT_NODE = ELEMENT_NODE;
+  static { Object.defineProperty(this, 'ATTRIBUTE_NODE', {value:2, enumerable:true}); }
   static TEXT_NODE = TEXT_NODE;
   static CDATA_SECTION_NODE = CDATA_SECTION_NODE;
   static PROCESSING_INSTRUCTION_NODE = PROCESSING_INSTRUCTION_NODE;
@@ -614,6 +615,7 @@ Object.assign(Node.prototype, {
   DOCUMENT_POSITION_FOLLOWING: 4, DOCUMENT_POSITION_CONTAINS: 8,
   DOCUMENT_POSITION_CONTAINED_BY: 16, DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: 32,
 });
+Object.defineProperty(Node.prototype, 'ATTRIBUTE_NODE', {writable:false, configurable:false});
 
 // Viable next sibling (DOM spec): the first following sibling that is NOT itself
 // one of the nodes being inserted. Anchoring after()/replaceWith() on the raw

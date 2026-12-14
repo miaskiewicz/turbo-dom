@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Attr, Document, MutationObserver } from '../src/runtime/dom.mjs';
+import { Attr, Document, MutationObserver, Node } from '../src/runtime/dom.mjs';
 import { createEnvironment } from '../src/runtime/index.mjs';
 
 test('namespaced attribute identity, clone, mutation and prefix match Chrome 158', () => {
@@ -35,6 +35,8 @@ test('Attr ownership follows adoption and names fold in HTML', () => {
   const {document, reset} = createEnvironment('<!doctype html><body><template><div id="x"></div></template><i id="y"></i></body>');
   const element = document.getElementById('y'), attr = element.getAttributeNode('ID');
   assert.ok(attr instanceof Attr); assert.equal(attr.name, 'id');
+  assert.equal(Node.ATTRIBUTE_NODE, 2); assert.equal(attr.ATTRIBUTE_NODE, 2);
+  for (const owner of [Node, Node.prototype]) assert.deepEqual(Object.getOwnPropertyDescriptor(owner, 'ATTRIBUTE_NODE'), {value:2, writable:false, enumerable:true, configurable:false});
   const other = new Document(); other.adoptNode(element);
   assert.equal(attr.ownerDocument, other); assert.equal(attr.ownerElement, element);
   const template = document.querySelector('template'), child = template.content.firstChild;
