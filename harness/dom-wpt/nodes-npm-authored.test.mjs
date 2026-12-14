@@ -48,3 +48,8 @@ test('reviewed helper bytes are required and checked', {skip:!process.env.TURBO_
     writeFileSync(join(root,helper),'changed');assert.equal(reviewed(root,file),false);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+
+test('npm name validation fixture is pinned for report suppression', () => {
+  assert.equal(NODE_NPM_AUTHORED_BLOBS['dom/nodes/name-validation.html'], 'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627');
+});

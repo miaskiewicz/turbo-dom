@@ -369,6 +369,6 @@ The native `dom/interface-objects.html` adapter creates its synthetic load event
 before the fixture deletes the `Event` global. Its results are provisional and
 need confirmation in a browser host; they do not count as confirmed parity.
 
-The native name-validation fixture disables WPT report drawing for speed. Its
+The native and npm name-validation hosts disable WPT report drawing for speed. Its
 exact source does not inspect the report or document tree. The result records
 `outputSuppressed`; original tests and resource bytes remain unchanged.
