@@ -66,5 +66,6 @@
   "scripts/message-dictionary-chrome-control.mjs": "54567dd42a851148c3017a2b20ace5fe701d9839e13ee6139d3b071138d9c565",
   "scripts/css-style-forwarding-shadow-chrome-control.mjs": "57d3057797cfe4416e6b8033cba03ac0df8d3d7139a9160229ab89e7517eb6bf",
   "scripts/image-data-own-property-chrome-control.mjs": "040692f6a3406a757c9980bfa44549aef502750ca8a35c9861bb3aea97f4fc6e",
-  "scripts/image-data-realms-648-chrome-control.mjs": "e7223f6db4842fd195d22f6312d82e93773f5f55787ed5af106d64c6addd46b4"
+  "scripts/image-data-realms-648-chrome-control.mjs": "e7223f6db4842fd195d22f6312d82e93773f5f55787ed5af106d64c6addd46b4",
+  "scripts/image-data-float-realms-648-chrome-control.mjs": "80e268af6a4569635c1e3d2fc3046e5e057bb2a9319664e63dcea52271c1182b"
 }

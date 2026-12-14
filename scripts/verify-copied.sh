@@ -572,7 +572,7 @@ OWNED="$OWNED key_order_deep_chrome158.json key_order_deep_chrome158_probe.js"
 # d899b7a5 and b27f2715, respectively.
 OWNED="$OWNED clipboard_event_chrome158.json clipboard_event_probe.js legacy_event_tests.rs"
 OWNED="$OWNED composition_dictionary_chrome158.json composition_dictionary_probe.js composition_event_chrome158_v2.json composition_event_probe.js"
-OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js css_style_forwarding_shadow_chrome158.json css_style_forwarding_shadow_probe.js image_data_own_property_chrome158.json image_data_own_property_probe.js image_data_realms_648_chrome158.json image_data_realms_648_probe.js"
+OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js css_style_forwarding_shadow_chrome158.json css_style_forwarding_shadow_probe.js image_data_own_property_chrome158.json image_data_own_property_probe.js image_data_realms_648_chrome158.json image_data_realms_648_probe.js image_data_float_realms_648_chrome158.json image_data_float_realms_648_probe.js"
 # Crate-authored ImageData shape and specimen controls (#656); 68e9f619,
 # 52825d16 and 69c62c5d.
 OWNED="$OWNED image_data_constructor_chrome158.json image_data_constructor_probe.js image_data_getter_chrome158.json image_data_getter_probe.js image_data_specimen_chrome158.json image_data_specimen_probe.js"
