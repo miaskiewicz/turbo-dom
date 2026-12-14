@@ -1080,3 +1080,433 @@ fn native_context_triggers_follow_chrome_stacking_control() {
         assert!(position(3) < position(4), "{property}");
     }
 }
+
+#[test]
+fn native_clip_chain_includes_promoted_and_own_clips() {
+    use turbo_dom_layout::layout_snapshot::{
+        LayerCaptureIdentity, NativeLayerClipChainError, NativeLayerClipKind, NativeLayerClipOrigin,
+    };
+    let mut root = node(&[
+        ("position", "relative"),
+        ("width", "100px"),
+        ("height", "100px"),
+    ]);
+    let mut parent = node(&[
+        ("position", "absolute"),
+        ("width", "20px"),
+        ("height", "10px"),
+        ("overflow", "hidden"),
+        ("clip", "rect(1px,18px,9px,2px)"),
+    ]);
+    if let StyledNode::Element(element) = &mut parent {
+        element.children.push(node(&[
+            ("position", "absolute"),
+            ("z-index", "999"),
+            ("clip", "rect(0px,5px,5px,0px)"),
+        ]));
+    }
+    if let StyledNode::Element(element) = &mut root {
+        element.children.push(parent);
+        element
+            .children
+            .push(node(&[("position", "absolute"), ("z-index", "2")]));
+    }
+    let identities = [
+        SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        },
+        SourceIdentity {
+            id: SourceId(2),
+            path: vec![0, 0],
+        },
+        SourceIdentity {
+            id: SourceId(3),
+            path: vec![0, 0, 0],
+        },
+        SourceIdentity {
+            id: SourceId(4),
+            path: vec![0, 1],
+        },
+    ];
+    let mut transformed_root = root.clone();
+    if let StyledNode::Element(element) = &mut transformed_root {
+        element.style = ComputedStyle::from_pairs([
+            ("display", "block"),
+            ("position", "relative"),
+            ("width", "100px"),
+            ("height", "100px"),
+            ("transform", "translate(5px,7px)"),
+        ]);
+    }
+    let snapshot = paint_capture(&[root], &identities);
+    let capture = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 7,
+            frame_id: 8,
+            document_id: 9,
+            revision: 10,
+        },
+        100,
+    );
+    let owner = capture
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(2))
+        .unwrap()
+        .fragment_id;
+    let target = capture
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(3))
+        .unwrap()
+        .fragment_id;
+    let owner_chain = capture.native_rect_clip_chain(owner).unwrap();
+    assert!(owner_chain
+        .clips
+        .iter()
+        .any(|clip| clip.owner_fragment_id == owner && clip.kind == NativeLayerClipKind::SelfClip));
+    assert!(!owner_chain
+        .clips
+        .iter()
+        .any(|clip| clip.owner_fragment_id == owner
+            && clip.kind == NativeLayerClipKind::DescendantOverflow));
+    let chain = capture.native_rect_clip_chain(target).unwrap();
+    assert_eq!(chain.identity, capture.identity);
+    assert_eq!(
+        chain
+            .clips
+            .iter()
+            .map(|clip| (clip.owner_fragment_id, clip.kind, clip.origin))
+            .collect::<Vec<_>>(),
+        vec![
+            (
+                owner,
+                NativeLayerClipKind::SelfClip,
+                NativeLayerClipOrigin::ReplayedForPromotion
+            ),
+            (
+                owner,
+                NativeLayerClipKind::DescendantOverflow,
+                NativeLayerClipOrigin::ReplayedForPromotion
+            ),
+            (
+                target,
+                NativeLayerClipKind::SelfClip,
+                NativeLayerClipOrigin::PaintAncestry
+            ),
+        ]
+    );
+    assert!(!chain.native_raster_clip_placement_established);
+    assert!(!chain.css_clip_paths_complete);
+    assert!(!chain.frame_clips_included);
+    assert!(!chain.pixel_visibility_established);
+    #[cfg(feature = "serde")]
+    {
+        use sha2::{Digest, Sha256};
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("fixtures/layer-clip-chain-chrome158.json")).unwrap();
+        let hash = format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-clip-chain-chrome-control.mjs"
+            ))
+        );
+        assert_eq!(control["probeSha256"], hash);
+        for (index, point) in [[3.0f32, 3.0f32], [7.0, 3.0], [1.0, 3.0]]
+            .into_iter()
+            .enumerate()
+        {
+            let admitted = chain.clips.iter().all(|entry| {
+                let [x, y, width, height] = entry.clip.rect;
+                let [ox, oy] = entry.owner_border_origin;
+                point[0] >= ox + x
+                    && point[0] < ox + x + width
+                    && point[1] >= oy + y
+                    && point[1] < oy + y + height
+            });
+            assert_eq!(admitted, control["hits"][index][0] == "target");
+        }
+    }
+    let mut replay_truncated = capture.clone();
+    replay_truncated
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == target)
+        .unwrap()
+        .replayed_clips_truncated = true;
+    assert_eq!(
+        replay_truncated.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::CaptureUnavailable)
+    );
+    #[cfg(feature = "serde")]
+    {
+        use sha2::{Digest, Sha256};
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "fixtures/layer-transformed-clip-v2-chrome158.json"
+        ))
+        .unwrap();
+        let hash = format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-transformed-clip-v2-chrome-control.mjs"
+            ))
+        );
+        assert_eq!(control["probeSha256"], hash);
+        let outside_control: serde_json::Value = serde_json::from_str(include_str!(
+            "fixtures/layer-transformed-clip-chrome158.json"
+        ))
+        .unwrap();
+        let outside_hash = format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-transformed-clip-chrome-control.mjs"
+            ))
+        );
+        assert_eq!(outside_control["probeSha256"], outside_hash);
+        assert!(outside_control["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|hits| hits[0] == "BODY"));
+        let transformed = paint_capture(&[transformed_root], &identities)
+            .capture_layer_stack(capture.identity.clone(), 100);
+        let target = transformed
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(3))
+            .unwrap()
+            .fragment_id;
+        let chain = transformed.native_rect_clip_chain(target).unwrap();
+        assert!(chain
+            .clips
+            .iter()
+            .all(|clip| clip.owner_layout_transform == [1.0, 0.0, 0.0, 1.0, 5.0, 7.0]));
+        for (index, point) in [[8.0f32, 10.0f32], [12.0, 10.0], [6.0, 10.0]]
+            .into_iter()
+            .enumerate()
+        {
+            let admitted = chain.clips.iter().all(|entry| {
+                let [x, y, width, height] = entry.clip.rect;
+                let [ox, oy] = entry.owner_border_origin;
+                let [_, _, _, _, tx, ty] = entry.owner_layout_transform;
+                point[0] >= ox + x + tx
+                    && point[0] < ox + x + width + tx
+                    && point[1] >= oy + y + ty
+                    && point[1] < oy + y + height + ty
+            });
+            assert_eq!(admitted, control["hits"][index][0] == "target");
+        }
+    }
+    let mut partial = capture.clone();
+    partial.items_truncated = true;
+    assert_eq!(
+        partial.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::CaptureUnavailable)
+    );
+    assert_eq!(
+        capture.native_rect_clip_chain(usize::MAX),
+        Err(NativeLayerClipChainError::TargetUnavailable)
+    );
+    let mut false_ancestor = capture.clone();
+    let root_id = false_ancestor
+        .items
+        .iter()
+        .find(|item| item.paint_parent.is_none())
+        .unwrap()
+        .fragment_id;
+    false_ancestor
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == target)
+        .unwrap()
+        .replayed_clip_fragments = vec![target];
+    assert_eq!(
+        false_ancestor.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidReferences)
+    );
+    let mut duplicate_replay = capture.clone();
+    duplicate_replay
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == target)
+        .unwrap()
+        .replayed_clip_fragments = vec![owner, owner];
+    assert_eq!(
+        duplicate_replay.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidReferences)
+    );
+    let mut layout_cycle = capture.clone();
+    layout_cycle
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == owner)
+        .unwrap()
+        .layout_parent = Some(owner);
+    assert_eq!(
+        layout_cycle.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidReferences)
+    );
+    let mut empty_replay = capture.clone();
+    let replay = empty_replay
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == owner)
+        .unwrap();
+    replay.self_clip = None;
+    replay.descendant_overflow_clip = None;
+    assert_eq!(
+        empty_replay.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidReferences)
+    );
+    let mut cyclic = capture.clone();
+    cyclic
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == target)
+        .unwrap()
+        .paint_parent = Some(target);
+    assert_eq!(
+        cyclic.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidReferences)
+    );
+    let mut multiple_roots = capture.clone();
+    multiple_roots
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == target)
+        .unwrap()
+        .paint_parent = None;
+    assert_ne!(root_id, target);
+    assert_eq!(
+        multiple_roots.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidReferences)
+    );
+    let mut invalid = capture.clone();
+    invalid
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == owner)
+        .unwrap()
+        .self_clip
+        .as_mut()
+        .unwrap()
+        .rect[0] = f32::NAN;
+    assert_eq!(
+        invalid.native_rect_clip_chain(target),
+        Err(NativeLayerClipChainError::InvalidGeometry)
+    );
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn fractional_scaled_clip_chain_labels_layout_transform_without_claiming_raster() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_layout::layout_snapshot::{
+        snapshot_html_styled_tree_with_native_text, LayerCaptureIdentity, NativeTextOptions,
+    };
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/layer-fractional-clip-chrome158.json"
+    ))
+    .unwrap();
+    let hash = format!(
+        "{:x}",
+        Sha256::digest(include_bytes!(
+            "../../../scripts/layer-fractional-clip-chrome-control.mjs"
+        ))
+    );
+    assert_eq!(control["probeSha256"], hash);
+    assert_eq!(control["hits"][0][0], "target");
+    assert_eq!(control["hits"][1][0], "parent");
+    let mut root = node(&[
+        ("position", "absolute"),
+        ("left", ".3px"),
+        ("top", ".3px"),
+        ("width", "40px"),
+        ("height", "40px"),
+        ("transform", "scale(2)"),
+        ("transform-origin", "0px 0px"),
+    ]);
+    let mut parent = node(&[
+        ("position", "absolute"),
+        ("width", "20px"),
+        ("height", "10px"),
+        ("overflow", "hidden"),
+        ("clip", "rect(1px,18px,9px,2px)"),
+    ]);
+    if let StyledNode::Element(element) = &mut parent {
+        element.children.push(node(&[
+            ("position", "absolute"),
+            ("z-index", "999"),
+            ("clip", "rect(0px,5px,5px,0px)"),
+        ]));
+    }
+    if let StyledNode::Element(element) = &mut root {
+        element.children.push(parent);
+    }
+    let ids = [
+        SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        },
+        SourceIdentity {
+            id: SourceId(2),
+            path: vec![0, 0],
+        },
+        SourceIdentity {
+            id: SourceId(3),
+            path: vec![0, 0, 0],
+        },
+    ];
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let options = NativeTextOptions {
+        original_text: &[],
+        svg_viewports: &[],
+        layout_scale: 1.0,
+    };
+    let snapshot = snapshot_html_styled_tree_with_native_text(
+        &[root],
+        &ids,
+        &options,
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let capture = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        },
+        100,
+    );
+    let target = capture
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(3))
+        .unwrap()
+        .fragment_id;
+    let chain = capture.native_rect_clip_chain(target).unwrap();
+    assert!(!chain.native_raster_clip_placement_established);
+    let entry = chain.clips.first().unwrap();
+    let hit = snapshot
+        .native_hit_transform(entry.owner_fragment_id)
+        .unwrap();
+    let layout = entry.owner_layout_transform;
+    assert!(
+        (hit[4] - f64::from(layout[4])).abs() > 0.01
+            || (hit[5] - f64::from(layout[5])).abs() > 0.01,
+        "hit={hit:?} layout={layout:?}"
+    );
+}

@@ -299,6 +299,14 @@ clips affect the box and subtree. These shapes are native paint inputs, not a
 complete clip chain or proof of clipped pixels; the capability remains marked
 unavailable for full clip geometry and visibility.
 
+`LayerStackSnapshot::native_rect_clip_chain(fragment_id)` returns native
+rounded-rectangle clip inputs in paint application order, including clip-only
+ancestors replayed for promoted items. It requires a complete native schedule
+and rejects malformed references and over-budget chains. Entry matrices are
+layout transforms; native raster placement can differ at fractional origins.
+CSS clip paths, frame clips, native raster placement and pixel visibility remain
+explicitly unavailable. Callers must use unmodified producer output.
+
 `LayerStackSnapshot::box_overlap_candidates(fragment_id, max_candidates)` lists
 later captured native paint items whose transformed fragment bounds overlap the
 target's bounds. It scans at most 10,000 captured items and returns at most 512
