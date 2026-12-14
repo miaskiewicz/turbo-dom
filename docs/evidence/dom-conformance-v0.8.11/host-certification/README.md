@@ -72,3 +72,9 @@ build npm and browser-env from the same clean final source, record commands and
 binary hashes, regenerate preflight with the frozen digest, and run exactly the
 same 401 pairs in all three hosts. This matrix records gaps; it does not grant
 certification to an adapter or product.
+
+For the final run, supply the refreshed full preflight with `--common-selection`
+and this directory's `frozen-common-5afb.json` with `--frozen-selection`. The
+runner rejects changed or missing pairs before executing a battery. The guard
+does not certify resource contents or host semantics; those still require the
+fresh preflight and controls above.

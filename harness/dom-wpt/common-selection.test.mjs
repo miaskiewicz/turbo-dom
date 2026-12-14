@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectCommonPlan, sameCommonSelection, sameSelectedReports, selectedListDigest } from './common-selection.mjs';
+import { selectCommonPlan, sameCommonSelection, sameSelectedReports, selectedListDigest, validateFrozenSelection } from './common-selection.mjs';
 const identity={revision:'r',implementation:'i',trackedDiffSha256:'d'};
 const support={npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'};
 const rows=[{source:'dom/a.html',url:'/dom/a.html',type:'testharness',support},{source:'dom/b.html',url:'/dom/b.html',type:'testharness',support}];
@@ -32,4 +32,15 @@ test('selected reports must include the complete same set', () => {
   const substituted={selection,reports:[a.reports[0],{file:'dom/c',variant:'/c'}]};
   assert.equal(sameSelectedReports(a,substituted),false);
   assert.equal(sameSelectedReports(substituted,substituted),false);
+});
+
+
+test('frozen selection binds exact variants across refreshed plans', () => {
+  const frozen={wptRevision:'r',count:2,variants:rows,selectionSha256:selectedListDigest(rows)};
+  assert.equal(validateFrozenSelection(frozen,[...rows].reverse(),'r'),frozen.selectionSha256);
+  assert.throws(()=>validateFrozenSelection(frozen,rows.slice(0,1),'r'),/differ/);
+  assert.throws(()=>validateFrozenSelection(frozen,[rows[0],{...rows[1],url:'/dom/c.html'}],'r'),/differ/);
+  assert.throws(()=>validateFrozenSelection({...frozen,variants:[rows[0],rows[0]]},rows,'r'),/entries/);
+  assert.throws(()=>validateFrozenSelection({...frozen,selectionSha256:'0'.repeat(64)},rows,'r'),/entries/);
+  assert.throws(()=>validateFrozenSelection(frozen,rows,'other'),/invalid frozen/);
 });

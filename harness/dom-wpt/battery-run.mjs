@@ -1,6 +1,6 @@
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
-import { selectCommonPlan, selectedListDigest } from './common-selection.mjs';
+import { selectCommonPlan, selectedListDigest, validateFrozenSelection } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
@@ -264,6 +264,9 @@ async function cli(args) {
   let variants = plan(files, cohorts).filter(row => row.source.startsWith(scope + '/'));
     const only = get('--only');
   const selectionPath = get('--common-selection');
+  const frozenPath = get('--frozen-selection');
+  if (args.includes('--frozen-selection') && (!frozenPath || frozenPath.startsWith('--'))) throw new Error('frozen selection requires a path');
+  if (frozenPath && !selectionPath) throw new Error('frozen selection requires --common-selection');
   if (selectionPath && (scope !== 'dom' || only || engine === 'native')) throw new Error('common selection requires DOM WPT and cannot be combined with --only or native core');
   if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
@@ -308,6 +311,7 @@ async function cli(args) {
       const route = dispatch(row, host, available, nodesDocuments);
       return route && existsSync(join(local, route.script)) ? route : null;
     }, {revision:WPT_REVISION, implementation, trackedDiffSha256:sourceState.trackedDiffSha256});
+    if (frozenPath) validateFrozenSelection(JSON.parse(readFileSync(frozenPath,'utf8')), variants, WPT_REVISION);
     selectionEvidence = {sha256:selectedListDigest(variants), planSha256:createHash('sha256').update(bytes).digest('hex'), variants:variants.length};
   }
   const reports = [];

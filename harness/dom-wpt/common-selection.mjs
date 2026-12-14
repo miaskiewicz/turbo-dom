@@ -29,6 +29,19 @@ export function selectedListDigest(rows, report = false) {
   return createHash('sha256').update(JSON.stringify(pairs)).digest('hex');
 }
 
+// A refreshed preflight must retain the user's frozen source/URL set.
+export function validateFrozenSelection(frozen, selected, revision) {
+  if (!frozen || frozen.wptRevision !== revision || !Array.isArray(frozen.variants) ||
+      !Number.isInteger(frozen.count) || frozen.count !== frozen.variants.length || !frozen.count ||
+      !/^[a-f0-9]{64}$/.test(frozen.selectionSha256 ?? '')) throw new Error('invalid frozen WPT selection');
+  const keys = frozen.variants.map(row => typeof row.source === 'string' && typeof row.url === 'string' ? `${row.source}\0${row.url}` : null);
+  if (keys.includes(null) || new Set(keys).size !== keys.length || selectedListDigest(frozen.variants) !== frozen.selectionSha256)
+    throw new Error('invalid frozen WPT selection entries');
+  if (selected.length !== frozen.count || selectedListDigest(selected) !== frozen.selectionSha256)
+    throw new Error('selected WPT variants differ from frozen selection');
+  return frozen.selectionSha256;
+}
+
 // Old standalone reports have no selection; once one is selected all must match.
 export function sameCommonSelection(a, b) {
   if (!a && !b) return true;

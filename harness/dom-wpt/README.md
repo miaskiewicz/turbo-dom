@@ -494,3 +494,9 @@ The npm XML base clone fixture uses its runtime DOMParser in a split Window
 host. The exact source and harness closure are pinned. Its results remain
 provisional. Chrome 158 fails the XHTML shallow-clone subtest, so that paired
 result is uncomparable; the local npm run also fails the non-HTML base subtest.
+
+To keep a previously frozen source/URL set, pass its inventory with
+`--frozen-selection PATH` alongside the newly generated `--common-selection`
+plan. The runner verifies the frozen inventory's revision, unique pairs and
+list digest, then rejects a refreshed selection that adds, drops or changes a
+pair. A held or failed-preflight case must be fixed before the full frozen run.
