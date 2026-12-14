@@ -22,7 +22,7 @@ test('DOMContentLoaded fixture is source-pinned and provisional', async () => {
   const {dispatch}=await import('./dispatch.mjs');
   const file=DOMCONTENT_SOURCE,url='/'+file;
   const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],CASES);
-  assert.equal(dispatch(row,'npm',{}),null);
+  assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
   const route=dispatch(row,'browserEnv',{documentProbe:'/probe'});
   assert.equal(route.script,'events-synchronous-async-worker.mjs');
   assert.equal(provisionalHost('browserEnv',route),'synthetic-dom-content-loaded');

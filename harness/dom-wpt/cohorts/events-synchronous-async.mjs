@@ -16,7 +16,7 @@ export const CASES = Object.freeze(Object.keys(EVENT_SYNC_BLOBS).map(path => Obj
   reason: 'Exact synchronous event fixture and its authored markup were reviewed.',
   variants: Object.freeze([Object.freeze({
     url: `/${path}`,
-    support: Object.freeze({ npm: path === DOMCONTENT_SOURCE ? 'unsupported' : 'reviewed', browserEnv:'reviewed', chrome:'reviewed' }),
-    reason: path === DOMCONTENT_SOURCE ? 'Native dispatches synthetic DOMContentLoaded; results remain provisional.' : path.endsWith('Event-stopImmediatePropagation.html') ? 'npm forwards uncaught single-test errors through a synthetic event; results remain provisional.' : path.endsWith('Event-initEvent.html') ? 'npm uses a split Window and VM exception realm; results remain provisional.' : 'Pinned source uses synchronous dispatch; npm excludes cases with exception-realm uncertainty.',
+    support: Object.freeze({ npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed' }),
+    reason: path === DOMCONTENT_SOURCE ? 'Native and npm dispatch synthetic DOMContentLoaded; results remain provisional.' : path.endsWith('Event-stopImmediatePropagation.html') ? 'npm forwards uncaught single-test errors through a synthetic event; results remain provisional.' : path.endsWith('Event-initEvent.html') ? 'npm uses a split Window and VM exception realm; results remain provisional.' : 'Pinned source uses synchronous dispatch; npm excludes cases with exception-realm uncertainty.',
   })]),
 })));

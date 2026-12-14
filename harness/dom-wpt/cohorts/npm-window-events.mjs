@@ -1,8 +1,10 @@
 // A real npm Window is exposed to reviewed event fixtures inside a separate VM
 // global. This host is provisional: top-level `this` is not that Window.
+import { DOMCONTENT_SOURCE } from './events-synchronous-async.mjs';
 export const INIT_EVENT_SOURCE = 'dom/events/Event-initEvent.html';
 export const EVENT_WINDOW_BLOBS = Object.freeze({
   [INIT_EVENT_SOURCE]:'053c70ec17a994c038eb91f11952258a9198aa823fd9af0b439aad3b457287c2',
+  [DOMCONTENT_SOURCE]:'eab3c16fe04011aab013c4454f80bd56b7117e4d6e01c3b182dd18a2386b0bbf',
   'dom/events/Event-stopImmediatePropagation.html':'ac5c519602c7ce47d2827c2a06d448c934e73daf3af807287b471782df371bff',
   'dom/events/window-composed-path.html':'7c3e2ffb7330aa1dc73808cedcbfbbf39853d80906f84785dcc1d64a3ad2c734',
   'dom/events/Event-dispatch-order-at-target.html':'bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68',
@@ -54,6 +56,6 @@ export const HOST_ABORT_SOURCE = 'dom/abort/event.any.js';
 export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
 export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
 export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || file === HOST_ABORT_SOURCE || file === TOUCH_SOURCE); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== INIT_EVENT_SOURCE || row.windowHost?.exceptionRealm === 'vm-runtime-split') && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean')); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== INIT_EVENT_SOURCE || row.windowHost?.exceptionRealm === 'vm-runtime-split') && (row.file !== DOMCONTENT_SOURCE || row.windowHost?.domContentLoaded === 'synthetic-after-scripts') && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean')); }
 
 export const CASES = Object.freeze([]);
