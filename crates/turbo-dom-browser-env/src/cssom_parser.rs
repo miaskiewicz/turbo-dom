@@ -327,6 +327,7 @@ struct CssParser {
     keyframes: bool,
     font_face: bool,
     raw_descriptors: bool,
+    counter_style: bool,
     /// Nested inside a style rule's body (turbo-dom#358): the group at-rules that admit
     /// nested rules (`@media`, `@supports`, `@container`, `@scope`, `@starting-style`,
     /// `@layer`) also admit bare declarations (CSSNestedDeclarations). Set on the parser
@@ -670,6 +671,10 @@ impl<'i> DeclarationParser<'i> for CssParser {
         _: &ParserState,
     ) -> Result<String, ParseError<'i, ()>> {
         let start = input.position();
+        if self.counter_style {
+            while input.next_including_whitespace_and_comments().is_ok() {}
+            return Ok(format!("{}:{};", name.to_ascii_lowercase(), input.slice_from(start)));
+        }
         if let Some(early) = parse_value_early(self.raw_descriptors, self.font_face, &name, input)?
         {
             return Ok(early);
@@ -1054,6 +1059,7 @@ impl<'i> AtRuleParser<'i> for CssParser {
         ) {
             let mut declarations = CssParser {
                 font_face: name == "font-face",
+                counter_style: name == "counter-style",
                 page: name == "page",
                 ..Default::default()
             };

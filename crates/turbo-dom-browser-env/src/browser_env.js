@@ -3785,6 +3785,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var c=text[i], next=i+1<text.length?text[i+1]:undefined;
       if (state.comment) { if(c==='*'&&next==='/'){state.comment=false;i++;} continue; }
       if (state.quote) { cssPartsQuoteStep(state,c); continue; }
+      if (c==='\\' && next!==undefined) { i++; continue; }
       var enter=cssPartsEnterState(state,c,next);
       if(enter>=0){i+=enter;continue;}
       depth+=cssPartsDepth(c);
@@ -4146,7 +4147,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     return '@counter-style '+record.counterNameText+' {'+(parts.length?' '+$c.join(parts,' ')+' ':' ')+'}';
   }
   function counterStyleSet(record,name,value){
-    var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);
+    var d=record.descriptors;var index=$c.indexOf(d.order,name);
     var current=cssNativeParse(d.map.system||'symbolic','counter-system');
     if(typeof current!=='string')return;
     var system=$c.split(current,' ')[0];
@@ -4319,9 +4320,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   }
   function parseCounterStyleDescriptors(body){
     var map={__proto__:null},order=[];$O.setPrototypeOf(order,null);
-    $c.forEach(cssParts($c.trim(body),';'),function(part){
-      part=$c.trim(part);var index=$c.indexOf(part,':');if(index<1)return;
-      var name=$c.toLowerCase($c.trim($c.slice(part,0,index))),text=$c.trim($c.slice(part,index+1)),parsed;
+    $c.forEach(cssParts(body,';'),function(part){
+      var index=$c.indexOf(part,':');if(index<1)return;
+      var name=$c.toLowerCase($c.replace($c.slice(part,0,index),/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g,'')),text=$c.slice(part,index+1),parsed;
       if(name==='system')parsed=cssNativeParse(text,'counter-system');
       else if(name==='symbols')parsed=cssNativeParse(text,'counter-symbols');
       else if($c.includes(['additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],name))parsed=cssNativeParse(name+'\u0000'+text,'counter-descriptor');

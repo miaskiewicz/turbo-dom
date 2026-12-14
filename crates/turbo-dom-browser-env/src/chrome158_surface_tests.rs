@@ -856,6 +856,18 @@ fn counter_symbols_setter_validates_grammar_and_system() {
 }
 
 #[test]
+fn counter_descriptor_whitespace_matches_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value=serde_json::from_str(include_str!("counter_descriptor_whitespace_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(include_bytes!("counter_descriptor_whitespace_probe.js"))),expected["probeSha256"]);
+    assert_eq!(expected["browser"],"158.0.8127.88");
+    assert_eq!(expected["result"].as_array().unwrap().len(),24);
+    let actual=surface_probe_result(include_str!("counter_descriptor_whitespace_probe.js"));
+    let differences=super::interface_parity_tests::mismatches("counterDescriptorWhitespace",&actual,&expected["result"]);
+    assert!(differences.is_empty(),"{}",differences.join("\n"));
+}
+
+#[test]
 fn counter_css_text_tracks_validated_live_descriptors() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
