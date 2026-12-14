@@ -178,6 +178,66 @@ fn measure(
         word_spacing: spacing_px(&attributes.word_spacing, face, font.size),
         shaping: shaping(&attributes.kerning, &attributes.rendering),
     };
+    // Keep complex shaping on its existing path. Printable ASCII can be split at
+    // CSS unicode-range boundaries without breaking bidi or combining clusters.
+    if !text.is_empty()
+        && text.len() <= 8192
+        && text.bytes().all(|byte| (b'!'..=b'~').contains(&byte))
+        && text.chars().any(|ch| !face.covers_unicode_range(ch))
+    {
+        let mut runs: Vec<(usize, &FontFace)> = Vec::new();
+        for (offset, ch) in text.char_indices() {
+            let selected = if face.covers_unicode_range(ch) {
+                face
+            } else {
+                registry
+                    .resolve_glyph(&families, font.weight, font.italic, ch)
+                    .unwrap_or(face)
+            };
+            if runs
+                .last()
+                .is_none_or(|(_, previous)| !std::ptr::eq(*previous, selected))
+            {
+                runs.push((offset, selected));
+                if runs.len() > 256 {
+                    return face.canvas_text_metrics_with(text, font.size, options);
+                }
+            }
+        }
+        let mut result = face.canvas_text_metrics_with("", font.size, options);
+        let mut ink: Option<(f32, f32, f32, f32)> = None;
+        for (index, (start, selected)) in runs.iter().enumerate() {
+            let end = runs
+                .get(index + 1)
+                .map_or(text.len(), |(offset, _)| *offset);
+            let part = selected.canvas_text_metrics_with(&text[*start..end], font.size, options);
+            if part.ink_left != 0.0
+                || part.ink_right != 0.0
+                || part.ink_ascent != 0.0
+                || part.ink_descent != 0.0
+            {
+                let left = result.width as f32 - part.ink_left;
+                let right = result.width as f32 + part.ink_right;
+                ink = Some(match ink {
+                    Some((l, r, a, d)) => (
+                        l.min(left),
+                        r.max(right),
+                        a.max(part.ink_ascent),
+                        d.max(part.ink_descent),
+                    ),
+                    None => (left, right, part.ink_ascent, part.ink_descent),
+                });
+            }
+            result.width += part.width;
+        }
+        if let Some((left, right, ascent, descent)) = ink {
+            result.ink_left = -left;
+            result.ink_right = right;
+            result.ink_ascent = ascent;
+            result.ink_descent = descent;
+        }
+        return result;
+    }
     face.canvas_text_metrics_with(text, font.size, options)
 }
 
