@@ -131,11 +131,8 @@ test('npm-only listener hold keeps native guard and Chrome route',async()=>{
 
 test('combined plan admits guarded detached activation for all engines', async()=>{const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const file='dom/events/Event-dispatch-detached-input-and-change.html',cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-document-worker.mjs');assert.ok(dispatch(row,'npm',{}));});
 
-test('observable passive hold rejects both local generated routes and old evidence', async()=>{
- const {heldListener}=await import('../listener-held.mjs');const {validWindowHost}=await import('./npm-window-events.mjs');const {generatedMetadata}=await import('../browser-env-generated.mjs');const {generatedPlan}=await import('../nodes-generated-worker.mjs');
- const file='dom/observable/tentative/observable-event-target.window.js',url='/'+file.replace(/\.js$/,'.html');
- for(const engine of ['npm','browserEnv']){assert.equal(heldListener(engine,file),true);assert.equal(validWindowHost(engine,{file}),false);}
- assert.equal(heldListener('chrome',file),false);
- assert.throws(()=>generatedMetadata('',file,url),/listener delivery unverified/);
- assert.throws(()=>generatedPlan('/missing',file,url,{}),/listener delivery unverified/);
+
+test('observable passive guard restores only the frozen Window variant', async()=>{
+ const {heldListener}=await import('../listener-held.mjs');const {validWindowHost}=await import('./npm-window-events.mjs');const {OBSERVABLE_PASSIVE_SOURCE:file,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('../observable-passive-guard.mjs');const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const url='/'+file.replace(/\.js$/,'.html'),cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],cohorts);
+ assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});for(const engine of ['npm','browserEnv']){assert.equal(heldListener(engine,file),false);assert.equal(validWindowHost(engine,{file}),false);assert.equal(validWindowHost(engine,{file,windowHost:{model:'observable-passive-guard',assertion}}),true);assert.ok(dispatch(row,engine,{documentProbe:'probe',probe:'probe'}));}
 });
