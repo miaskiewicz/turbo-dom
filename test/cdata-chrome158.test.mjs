@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Document, CDATASection, Text, XMLSerializer } from '../src/runtime/dom.mjs';
+import { Document, Node, CDATASection, Text, XMLSerializer } from '../src/runtime/dom.mjs';
 import { createEnvironment } from '../src/runtime/index.mjs';
 
 test('CDATASection matches Chrome 158 construction and data checks', () => {
@@ -11,6 +11,7 @@ test('CDATASection matches Chrome 158 construction and data checks', () => {
   assert.equal(cdata.ownerDocument, doc);
   assert.equal(cdata.nodeName, '#cdata-section');
   assert.equal(cdata.nodeType, 4);
+  assert.equal(Node.CDATA_SECTION_NODE, 4);
   assert.throws(() => new CDATASection(), TypeError);
   assert.throws(() => doc.createCDATASection(), TypeError);
   assert.throws(() => doc.createCDATASection(Symbol()), TypeError);
@@ -48,4 +49,23 @@ test('CDATA text participates in ranges, cloning, splitting and traversal', () =
   assert.equal(walker.nextNode(), cdata);
   assert.equal(cdata.splitText(2).nodeName, '#cdata-section');
   assert.equal(root.textContent, 'aabcdz');
+});
+
+test('CDATASection participates in default slots like Text', () => {
+  const xml = new Document();
+  const html = createEnvironment('<html><body></body></html>');
+  for (const mode of ['open', 'closed']) {
+    const host = html.document.createElement('div');
+    const shadow = host.attachShadow({ mode });
+    const slot = html.document.createElement('slot');
+    shadow.appendChild(slot);
+    const cdata = xml.createCDATASection('x');
+    host.appendChild(cdata);
+    assert.deepEqual(slot.assignedNodes(), [cdata]);
+    assert.equal(cdata.assignedSlot, mode === 'open' ? slot : null);
+    host.removeChild(cdata);
+    slot.appendChild(cdata);
+    assert.deepEqual(slot.assignedNodes({ flatten: true }), [cdata]);
+    assert.equal(cdata.assignedSlot, null);
+  }
 });

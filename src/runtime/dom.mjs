@@ -350,6 +350,7 @@ export class Node extends EventTarget {
   }
   static ELEMENT_NODE = ELEMENT_NODE;
   static TEXT_NODE = TEXT_NODE;
+  static CDATA_SECTION_NODE = CDATA_SECTION_NODE;
   static COMMENT_NODE = COMMENT_NODE;
   static DOCUMENT_NODE = DOCUMENT_NODE;
   static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
@@ -635,6 +636,11 @@ export class CharacterData extends Node {
 export class Text extends CharacterData {
   get nodeType() { return TEXT_NODE; }
   get nodeName() { return '#text'; }
+  get assignedSlot() {
+    const host = this.parentNode;
+    if (!host || !host.__shadow || host.__shadow.mode === 'closed') return null;
+    return findSlot(host.__shadow, '');
+  }
   get wholeText() {
     let s = this._data, n = this.previousSibling;
     while (n && isTextNode(n)) { s = n.data + s; n = n.previousSibling; }
@@ -1352,7 +1358,7 @@ export class Element extends Node {
     const slotName = this.getAttribute('name') || '';
     const out = collectAssigned(root.host.__children(), slotName);
     if (out.length === 0 && options && options.flatten) {
-      return this.__children().filter((n) => n.nodeType === ELEMENT_NODE || n.nodeType === TEXT_NODE);
+      return this.__children().filter((n) => n.nodeType === ELEMENT_NODE || isTextNode(n));
     }
     return out;
   }
@@ -2005,7 +2011,7 @@ function collectAssigned(kids, slotName) {
   const out = [];
   for (const c of kids) {
     if (c.nodeType === ELEMENT_NODE) { if ((c.getAttribute('slot') || '') === slotName) out.push(c); }
-    else if (c.nodeType === TEXT_NODE && slotName === '') out.push(c);
+    else if (isTextNode(c) && slotName === '') out.push(c);
   }
   return out;
 }
