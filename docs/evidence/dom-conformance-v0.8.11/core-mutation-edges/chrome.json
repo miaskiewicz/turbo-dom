@@ -5,9 +5,9 @@
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "platform": "darwin",
   "architecture": "arm64",
-  "sourceSha256": "092f65f11fb34f265f1a9fd6da91a871583fdc7d9d305cbe03bd7f478ee810ad",
+  "sourceSha256": "0a89e59dfa93114bab39b5071e293f3902bdbb368a935aecacaecbafac0ba437",
   "collectorSha256": "837e13c1181660d020db5175ac8360c6e6acfcc60367798ee3727a7dee3d3103",
-  "nativeProbeSha256": "39611f1f9c875a3869b70f9cdd80e849b98263957117cad189ee47dfdcdc7ffa",
+  "nativeProbeSha256": "4db8a05a36de89c817d09652abdfdf58253afb8c6279fc1692977eaef08403cc",
   "launchArgs": [
     "--headless",
     "--disable-gpu",
@@ -141,6 +141,236 @@
           55296,
           65,
           88
+        ]
+      }
+    },
+    {
+      "id": "dom-child-fragments-duplicates",
+      "status": "ok",
+      "actual": {
+        "fragment_first": {
+          "order": [
+            "b",
+            "a",
+            "x"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true
+        },
+        "node_first": {
+          "order": [
+            "a",
+            "b",
+            "x"
+          ],
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true
+        },
+        "replace": {
+          "order": [
+            "b",
+            "a"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ],
+          "c_detached": true
+        }
+      },
+      "expected": {
+        "fragment_first": {
+          "order": [
+            "b",
+            "a",
+            "x"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true
+        },
+        "node_first": {
+          "order": [
+            "a",
+            "b",
+            "x"
+          ],
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true
+        },
+        "replace": {
+          "order": [
+            "b",
+            "a"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ],
+          "c_detached": true
+        }
+      }
+    },
+    {
+      "id": "dom-child-duplicate-records",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "a",
+          "x"
+        ],
+        "added": [
+          "b",
+          "a"
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "a",
+          "x"
+        ],
+        "added": [
+          "b",
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "dom-child-before-viable",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-child-after-viable",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-child-replace-self-moves",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-child-detached-noop",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
         ]
       }
     },
