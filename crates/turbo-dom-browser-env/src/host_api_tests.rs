@@ -1861,3 +1861,71 @@ fn canvas_host_private_pixels_and_size_resist_array_prototype_poisoning() {
     );
     assert_eq!(answer, "[0,true,2,1,true,1,true,9]");
 }
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn native_top_layer_membership_is_bounded_and_fail_closed() {
+    use crate::host_internals as host;
+    with_page(
+        "<!doctype html><dialog id=d></dialog><div id=p popover=manual></div>",
+        |scope| {
+            let document = object(scope, "document");
+            let dialog = object(scope, "document.querySelector('#d')");
+            let popover = object(scope, "document.querySelector('#p')");
+            let forged = object(scope, "new Proxy(document, {get(){throw Error('trap')}})");
+            assert!(host::top_layer_membership(scope, forged, 100).is_none());
+            assert!(host::top_layer_membership(scope, dialog, 100).is_none());
+            let before = host::top_layer_membership(scope, document, 100).unwrap();
+            assert!(before.modal_dialogs.is_empty());
+            assert!(before.popovers.is_empty());
+            assert!(
+                !before.membership_complete
+                    && !before.cross_kind_order_available
+                    && !before.paint_order_available
+                    && !before.backdrop_evidence_available
+            );
+            eval(scope, "document.querySelector('#d').showModal();document.querySelector('#p').showPopover()");
+            let dialog_id = host::handle_of(scope, dialog).unwrap();
+            let popover_id = host::handle_of(scope, popover).unwrap();
+            let current = host::top_layer_membership(scope, document, 100).unwrap();
+            assert_eq!(current.modal_dialogs, vec![dialog_id]);
+            assert_eq!(current.popovers, vec![popover_id]);
+            assert!(!current.truncated);
+            let limited = host::top_layer_membership(scope, document, 1).unwrap();
+            assert_eq!(limited.modal_dialogs, vec![dialog_id]);
+            assert!(limited.popovers.is_empty());
+            assert!(limited.truncated);
+            eval(
+                scope,
+                "document.querySelector('#p').remove();document.querySelector('#d').close()",
+            );
+            let after = host::top_layer_membership(scope, document, 100).unwrap();
+            assert!(after.modal_dialogs.is_empty());
+            assert!(after.popovers.is_empty());
+            eval(scope, "globalThis.other = document.implementation.createHTMLDocument('other'); document.querySelector('#d').showModal(); other.adoptNode(document.querySelector('#d'))");
+            assert!(host::top_layer_membership(scope, document, 100)
+                .unwrap()
+                .modal_dialogs
+                .is_empty());
+            let other = object(scope, "other");
+            assert!(host::top_layer_membership(scope, other, 100).is_none());
+            DOM.with(|state| state.borrow_mut().as_mut().unwrap().browsing_context = false);
+            assert!(host::top_layer_membership(scope, document, 100).is_none());
+        },
+    );
+}
+
+#[test]
+fn native_top_layer_membership_bounds_ancestry_work() {
+    use crate::host_internals as host;
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope, "let p = document.body; for (let i=0;i<60;i++) {let d=document.createElement('div'); p.appendChild(d); p=d;} for(let i=0;i<200;i++){let e=document.createElement('div'); e.setAttribute('popover','manual'); p.appendChild(e); e.showPopover();}");
+        let document = object(scope, "document");
+        assert!(host::top_layer_membership(scope, document, 200).is_none());
+        assert!(
+            host::top_layer_membership(scope, document, 1)
+                .unwrap()
+                .truncated
+        );
+    });
+}
