@@ -548,15 +548,15 @@ fn clip_rect_excludes(
     if !contains(clip, matrix, translation, point) {
         return Ok(true);
     }
-    let Some(radius) = crate::layout::value::clip_region_with_inset(
+    let Some(radii) = crate::layout::value::clip_region_with_inset(
         &style.style,
         border.rect.width,
         border.rect.height,
         style.zoom,
         style.style.has_html_clip_reference(),
     )
-    .and_then(|clip| clip.radii.as_uniform())
-    .filter(|radius| *radius > 0.0) else {
+    .map(|clip| clip.radii)
+    .filter(crate::layout::fragment::BorderRadii::is_rounded) else {
         return Ok(false);
     };
     let [a, b, c, d, e, f] = matrix;
@@ -566,22 +566,46 @@ fn clip_rect_excludes(
     let x = (d * x - c * y) / determinant - f64::from(clip.x);
     let y =
         (-b * (point[0] + f64::from(translation[0]) - e) + a * y) / determinant - f64::from(clip.y);
-    let r = f64::from(radius);
-    let dx = if x < r {
-        r - x
-    } else if x > f64::from(clip.width) - r {
-        x - (f64::from(clip.width) - r)
-    } else {
-        0.0
-    };
-    let dy = if y < r {
-        r - y
-    } else if y > f64::from(clip.height) - r {
-        y - (f64::from(clip.height) - r)
-    } else {
-        0.0
-    };
-    Ok(dx > 0.0 && dy > 0.0 && dx * dx + dy * dy > r * r)
+    let width = f64::from(clip.width);
+    let height = f64::from(clip.height);
+    let corners = [
+        (
+            radii.top_left,
+            f64::from(radii.top_left.h),
+            f64::from(radii.top_left.v),
+            x < f64::from(radii.top_left.h),
+            y < f64::from(radii.top_left.v),
+        ),
+        (
+            radii.top_right,
+            width - f64::from(radii.top_right.h),
+            f64::from(radii.top_right.v),
+            x > width - f64::from(radii.top_right.h),
+            y < f64::from(radii.top_right.v),
+        ),
+        (
+            radii.bottom_right,
+            width - f64::from(radii.bottom_right.h),
+            height - f64::from(radii.bottom_right.v),
+            x > width - f64::from(radii.bottom_right.h),
+            y > height - f64::from(radii.bottom_right.v),
+        ),
+        (
+            radii.bottom_left,
+            f64::from(radii.bottom_left.h),
+            height - f64::from(radii.bottom_left.v),
+            x < f64::from(radii.bottom_left.h),
+            y > height - f64::from(radii.bottom_left.v),
+        ),
+    ];
+    for (radius, cx, cy, inside_x, inside_y) in corners {
+        if inside_x && inside_y && radius.h > 0.0 && radius.v > 0.0 {
+            let dx = (x - cx) / f64::from(radius.h);
+            let dy = (y - cy) / f64::from(radius.v);
+            return Ok(dx * dx + dy * dy > 1.0);
+        }
+    }
+    Ok(false)
 }
 
 /// The region an absolutely positioned box's `clip: rect(top, right, bottom, left)`
@@ -795,6 +819,78 @@ mod tests {
 mod clip_tests {
     use super::*;
     use crate::live::testing;
+
+    #[test]
+    fn percentage_inset_radius_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10px round 40% / 25%)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (35.0, 37.0, false),
+            (78.0, 37.0, true),
+            (35.0, 56.0, false),
+            (143.0, 37.0, false),
+            (100.0, 50.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn zoomed_fitted_ellipses_match_chrome158_hit() {
+        // The layout test helper has no host zoom application. Supply its
+        // equivalent pre-scaled geometry and the host's effective zoom.
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:30px;top:30px;width:150px;height:120px;padding:7.5px 15px;border:7.5px solid red;transform:translate(6px,9px);clip-path:inset(10px round 100px 20px 10px 80px / 20px 100px 30px 60px)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        styles.get_mut(&source).unwrap().zoom = 1.5;
+        for (x, y, expected) in [
+            (52.0, 55.0, false),
+            (145.0, 55.0, true),
+            (53.0, 80.0, true),
+            (215.0, 55.0, false),
+            (200.0, 100.0, true),
+            (100.0, 100.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn zero_axis_inset_radius_matches_chrome158_hit() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10px round 40px / 0px)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (35.0, 37.0, true),
+            (33.0, 37.0, false),
+            (143.0, 37.0, true),
+            (144.0, 37.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn elliptical_inset_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10px round 40px 10px 20px 30px / 10px 20px 30px 40px)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (35.0, 37.0, false),
+            (74.0, 37.0, true),
+            (35.0, 46.0, true),
+            (143.0, 37.0, false),
+            (134.0, 37.0, true),
+            (143.0, 56.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
 
     #[test]
     fn scaled_fitted_round_clip_hit_matches_chrome158() {
