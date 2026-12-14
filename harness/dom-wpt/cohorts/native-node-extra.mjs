@@ -1,5 +1,6 @@
 // Synchronous authored node fixtures reviewed for the native document host.
 export const NATIVE_NODE_EXTRA = Object.freeze([
+  'dom/nodes/name-validation.html',
   'dom/nodes/Node-baseURI.html',
   'dom/nodes/Node-replaceChild.html',
 ]);

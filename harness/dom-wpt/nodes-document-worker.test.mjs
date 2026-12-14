@@ -102,3 +102,17 @@ test('native document probe timeout is distinguished from other errors', async (
   assert.equal(documentProbeTimedOut({error:{code:'ENOENT'}}), false);
   assert.equal(documentProbeTimedOut({status:1}), false);
 });
+
+
+test('native document probe can suppress report drawing for reviewed tests', () => {
+  assert.match(makeDocumentProbe([], false), /explicit_done:true, output:false/);
+  assert.match(makeDocumentProbe([]), /explicit_done:true, output:true/);
+});
+
+
+test('name validation suppression requires reviewed fixture bytes', async () => {
+  const { validNameValidation } = await import('./nodes-document-worker.mjs');
+  const file = 'dom/nodes/name-validation.html';
+  assert.equal(validNameValidation(file, {[file]:'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627'}), true);
+  assert.equal(validNameValidation(file, {[file]:'wrong'}), false);
+});
