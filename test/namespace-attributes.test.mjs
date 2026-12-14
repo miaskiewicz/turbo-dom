@@ -74,3 +74,29 @@ test('Attr value accessors and cloning', () => {
   const copy = attr.cloneNode(); assert.equal(copy.name, 'p:x'); assert.equal(copy.namespaceURI, 'urn:a');
   assert.throws(() => new Attr(), TypeError);
 });
+
+test('class and id reflection ignore same-named namespaced attributes', () => {
+  const doc = new Document(), el = doc.createElement('x'); doc.appendChild(el);
+  el.setAttributeNS('urn:a', 'class', 'a'); el.setAttributeNS('urn:a', 'id', 'b');
+  assert.equal(el.getAttribute('class'), 'a');
+  assert.deepEqual([el.className, el.classList.value, el.id], ['', '', '']);
+  assert.equal(doc.getElementById('b'), null);
+  el.classList.add('c'); el.id = 'd';
+  assert.equal(el.getAttributeNS('urn:a', 'class'), 'a');
+  assert.equal(el.getAttributeNS(null, 'class'), 'c');
+  assert.equal(el.getAttributeNS('urn:a', 'id'), 'b');
+  assert.equal(doc.getElementById('d'), el);
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+  svg.setAttributeNS('urn:a', 'class', 'a'); assert.equal(svg.className.baseVal, '');
+  svg.className.baseVal = 'c'; assert.equal(svg.getAttributeNS(null, 'class'), 'c');
+});
+
+test('parsed ID and class reads stay lazy and skip prefixed attributes', () => {
+  const {document, reset} = createEnvironment('<body><svg><g xlink:class="a" class="b" id="x"></g><use xlink:href="#a" href="#b"></use></svg></body>');
+  const el = document.getElementById('x'); assert.equal(el.__attrs, undefined);
+  assert.equal(el.getAttributeNS(null, 'class'), 'b'); assert.equal(el.__attrs, undefined);
+  const empty = document.createElement('x'); assert.equal(empty.getAttributeNS(null, 'id'), null);
+  const use = document.querySelector('use'); assert.ok(use.__attrIdx >= 0);
+  assert.equal(use.ownerDocument.__buf.attrGetPlain(use.__attrIdx, 'href'), '#b');
+  reset();
+});
