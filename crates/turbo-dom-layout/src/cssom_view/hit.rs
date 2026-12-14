@@ -1192,6 +1192,28 @@ mod clip_tests {
     }
 
     #[test]
+    fn certified_zero_arc_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 0 A0 20 0 0 1 130 0 L0 100 Z&quot;)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        let entry = styles.get_mut(&source).unwrap();
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&entry.style, 1.0);
+        entry.zoom = 1.0;
+        for (x, y, expected) in [
+            (30.0, 30.0, true),
+            (140.0, 30.0, false),
+            (140.0, 90.0, false),
+            (30.0, 90.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
     fn certified_path_holes_match_chrome158_hit() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(evenodd, &quot;M0 0 H130 V100 H0 Z M30 25 H100 V75 H30 Z&quot;)'></div>";
         let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));

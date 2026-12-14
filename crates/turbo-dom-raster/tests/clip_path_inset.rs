@@ -1629,3 +1629,101 @@ fn smooth_paths_match_chrome158() {
         );
     }
 }
+
+#[test]
+fn zero_radius_arc_clip_matches_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-zero-arc-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "23c5abe2eb20eff2a84e3ffd3b0338e7f0560c89fdc655ce9481cf734f9cab38"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
+    fn certify(
+        nodes: &mut [turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+    ) {
+        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            ids.push(SourceIdentity {
+                id: SourceId(ids.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children, path, ids);
+            }
+            path.pop();
+        }
+    }
+    certify(&mut styled, &mut Vec::new(), &mut identities);
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let decoded = turbo_dom_raster::PaintImages::default();
+    let resolver = turbo_dom_raster::PaintImageResolver(&decoded);
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+        width: 400.0,
+        height: 400.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let scene = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &styled,
+        &identities,
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    let png = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .png()
+        .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .svg()
+        .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut svg_image = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut svg_image.as_mut(),
+    );
+    for (x, y, red) in [
+        (30, 30, true),
+        (140, 30, false),
+        (140, 90, false),
+        (30, 90, true),
+    ] {
+        let p = image.pixel(x, y).unwrap();
+        let svg = svg_image.pixel(x, y).unwrap();
+        assert_eq!(
+            [svg.red(), svg.green(), svg.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "SVG {x},{y}"
+        );
+        assert_eq!(
+            [p.red(), p.green(), p.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}

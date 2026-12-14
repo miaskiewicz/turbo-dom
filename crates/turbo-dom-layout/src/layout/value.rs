@@ -1660,6 +1660,33 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 next_quadratic = Some(q);
                 end
             }
+            PathSegment::EllipticalArc {
+                abs,
+                rx,
+                ry,
+                x_axis_rotation,
+                x,
+                y,
+                ..
+            } => {
+                if !rx.is_finite()
+                    || !ry.is_finite()
+                    || !x_axis_rotation.is_finite()
+                    || rx < 0.0
+                    || ry < 0.0
+                {
+                    return None;
+                }
+                let end = if abs {
+                    [x, y]
+                } else {
+                    [current[0] + x, current[1] + y]
+                };
+                if rx != 0.0 && ry != 0.0 && end != current {
+                    return None;
+                }
+                end
+            }
             PathSegment::MoveTo { abs, x, y } | PathSegment::LineTo { abs, x, y } => {
                 if abs {
                     [x, y]
@@ -1673,7 +1700,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
             PathSegment::VerticalLineTo { abs, y } => {
                 [current[0], if abs { y } else { current[1] + y }]
             }
-            _ => return None,
+            PathSegment::ClosePath { .. } => return None,
         };
         if point
             .iter()
@@ -4430,6 +4457,30 @@ mod clip_tests {
                 .unwrap();
             assert_eq!(a, b, "{smooth}");
         }
+    }
+
+    #[test]
+    fn degenerate_arcs_match_lines_and_nontrivial_arcs_remain_unsupported() {
+        let pairs = [
+            ("M0 0 A0 20 0 0 1 130 0 L0 100 Z", "M0 0 L130 0 L0 100 Z"),
+            ("M0 0 a20 0 30 1 0 130 0 L0 100 Z", "M0 0 L130 0 L0 100 Z"),
+            (
+                "M0 0 A20 20 0 0 1 0 0 L130 0 L0 100 Z",
+                "M0 0 L0 0 L130 0 L0 100 Z",
+            ),
+        ];
+        for (arc, line) in pairs {
+            let a = super::path_clip_spec(&format!("\"{arc}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            let b = super::path_clip_spec(&format!("\"{line}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            assert_eq!(a, b, "{arc}");
+        }
+        assert!(super::path_clip_spec("\"M0 0 A20 20 0 0 1 30 30\"", 1.0).is_none());
     }
 
     #[test]
