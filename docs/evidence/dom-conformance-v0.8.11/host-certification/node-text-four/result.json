@@ -1,0 +1,574 @@
+{
+  "Node-isSameNode": {
+    "fixture": "274cb59d9a6a382f98bbb98dce4cbebffa4a591cfd6366b09f8f4d12dcc70afc",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on reference",
+              1
+            ],
+            [
+              "elements should be compared on reference (namespaced element)",
+              1
+            ],
+            [
+              "elements should be compared on reference (namespaced attribute)",
+              1
+            ],
+            [
+              "processing instructions should be compared on reference",
+              1
+            ],
+            [
+              "text nodes should be compared on reference",
+              1
+            ],
+            [
+              "comments should be compared on reference",
+              1
+            ],
+            [
+              "document fragments should be compared on reference",
+              1
+            ],
+            [
+              "documents should be compared on reference",
+              1
+            ],
+            [
+              "attributes should be compared on reference",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on reference",
+              1
+            ],
+            [
+              "elements should be compared on reference (namespaced element)",
+              1
+            ],
+            [
+              "elements should be compared on reference (namespaced attribute)",
+              1
+            ],
+            [
+              "processing instructions should be compared on reference",
+              1
+            ],
+            [
+              "text nodes should be compared on reference",
+              1
+            ],
+            [
+              "comments should be compared on reference",
+              1
+            ],
+            [
+              "document fragments should be compared on reference",
+              1
+            ],
+            [
+              "documents should be compared on reference",
+              1
+            ],
+            [
+              "attributes should be compared on reference",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on reference",
+              0
+            ],
+            [
+              "elements should be compared on reference (namespaced element)",
+              0
+            ],
+            [
+              "elements should be compared on reference (namespaced attribute)",
+              0
+            ],
+            [
+              "processing instructions should be compared on reference",
+              0
+            ],
+            [
+              "text nodes should be compared on reference",
+              0
+            ],
+            [
+              "comments should be compared on reference",
+              0
+            ],
+            [
+              "document fragments should be compared on reference",
+              0
+            ],
+            [
+              "documents should be compared on reference",
+              0
+            ],
+            [
+              "attributes should be compared on reference",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on reference",
+              1
+            ],
+            [
+              "elements should be compared on reference (namespaced element)",
+              1
+            ],
+            [
+              "elements should be compared on reference (namespaced attribute)",
+              1
+            ],
+            [
+              "processing instructions should be compared on reference",
+              1
+            ],
+            [
+              "text nodes should be compared on reference",
+              1
+            ],
+            [
+              "comments should be compared on reference",
+              1
+            ],
+            [
+              "document fragments should be compared on reference",
+              1
+            ],
+            [
+              "documents should be compared on reference",
+              1
+            ],
+            [
+              "attributes should be compared on reference",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Node-isEqualNode": {
+    "fixture": "cbdff6673c14954ee159e60fd92d49371ddc3a4b7ece0b0fc4801b09cc1e34d1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on name, public ID, and system ID",
+              1
+            ],
+            [
+              "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+              1
+            ],
+            [
+              "elements should be compared on attribute namespace, local name, and value",
+              1
+            ],
+            [
+              "processing instructions should be compared on target and data",
+              1
+            ],
+            [
+              "text nodes should be compared on data",
+              1
+            ],
+            [
+              "comments should be compared on data",
+              1
+            ],
+            [
+              "document fragments should not be compared based on properties",
+              1
+            ],
+            [
+              "documents should not be compared based on properties",
+              1
+            ],
+            [
+              "node equality testing should test descendant equality too",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on name, public ID, and system ID",
+              1
+            ],
+            [
+              "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+              1
+            ],
+            [
+              "elements should be compared on attribute namespace, local name, and value",
+              1
+            ],
+            [
+              "processing instructions should be compared on target and data",
+              1
+            ],
+            [
+              "text nodes should be compared on data",
+              1
+            ],
+            [
+              "comments should be compared on data",
+              1
+            ],
+            [
+              "document fragments should not be compared based on properties",
+              1
+            ],
+            [
+              "documents should not be compared based on properties",
+              1
+            ],
+            [
+              "node equality testing should test descendant equality too",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on name, public ID, and system ID",
+              0
+            ],
+            [
+              "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+              0
+            ],
+            [
+              "elements should be compared on attribute namespace, local name, and value",
+              0
+            ],
+            [
+              "processing instructions should be compared on target and data",
+              0
+            ],
+            [
+              "text nodes should be compared on data",
+              0
+            ],
+            [
+              "comments should be compared on data",
+              0
+            ],
+            [
+              "document fragments should not be compared based on properties",
+              0
+            ],
+            [
+              "documents should not be compared based on properties",
+              0
+            ],
+            [
+              "node equality testing should test descendant equality too",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "doctypes should be compared on name, public ID, and system ID",
+              1
+            ],
+            [
+              "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+              1
+            ],
+            [
+              "elements should be compared on attribute namespace, local name, and value",
+              1
+            ],
+            [
+              "processing instructions should be compared on target and data",
+              1
+            ],
+            [
+              "text nodes should be compared on data",
+              1
+            ],
+            [
+              "comments should be compared on data",
+              1
+            ],
+            [
+              "document fragments should not be compared based on properties",
+              1
+            ],
+            [
+              "documents should not be compared based on properties",
+              1
+            ],
+            [
+              "node equality testing should test descendant equality too",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Text-wholeText": {
+    "fixture": "0a49cd6ceb2f9f7339ae23a5f2a497420096d1939abd56b6225cadbf5d33bbe5",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "wholeText returns text of all Text nodes logically adjacent to the node, in document order.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "wholeText returns text of all Text nodes logically adjacent to the node, in document order.",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "wholeText returns text of all Text nodes logically adjacent to the node, in document order.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "wholeText returns text of all Text nodes logically adjacent to the node, in document order.",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Text-splitText": {
+    "fixture": "040479b8e39b51835ced5da30aa7a1c65af4b0348c5151e734d0131917467bf5",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Split text after end of data",
+              0
+            ],
+            [
+              "Split empty text",
+              0
+            ],
+            [
+              "Split text at beginning",
+              0
+            ],
+            [
+              "Split text at end",
+              0
+            ],
+            [
+              "Split root",
+              0
+            ],
+            [
+              "Split child",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Split text after end of data",
+              1
+            ],
+            [
+              "Split empty text",
+              1
+            ],
+            [
+              "Split text at beginning",
+              1
+            ],
+            [
+              "Split text at end",
+              1
+            ],
+            [
+              "Split root",
+              1
+            ],
+            [
+              "Split child",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Split text after end of data",
+              0
+            ],
+            [
+              "Split empty text",
+              0
+            ],
+            [
+              "Split text at beginning",
+              0
+            ],
+            [
+              "Split text at end",
+              0
+            ],
+            [
+              "Split root",
+              0
+            ],
+            [
+              "Split child",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Split text after end of data",
+              1
+            ],
+            [
+              "Split empty text",
+              1
+            ],
+            [
+              "Split text at beginning",
+              1
+            ],
+            [
+              "Split text at end",
+              1
+            ],
+            [
+              "Split root",
+              1
+            ],
+            [
+              "Split child",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

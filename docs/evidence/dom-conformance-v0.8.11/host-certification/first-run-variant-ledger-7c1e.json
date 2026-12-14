@@ -11269,6 +11269,7 @@
     {
       "source": "dom/nodes/Node-isEqualNode.html",
       "variant": "/dom/nodes/Node-isEqualNode.html",
+      "auditEvidence": "node-text-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -11316,6 +11317,7 @@
     {
       "source": "dom/nodes/Node-isSameNode.html",
       "variant": "/dom/nodes/Node-isSameNode.html",
+      "auditEvidence": "node-text-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -14641,6 +14643,7 @@
     {
       "source": "dom/nodes/querySelector-empty-id.html",
       "variant": "/dom/nodes/querySelector-empty-id.html",
+      "auditEvidence": "selector-extra-four/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -14687,6 +14690,7 @@
     {
       "source": "dom/nodes/querySelector-id-nth-child.html",
       "variant": "/dom/nodes/querySelector-id-nth-child.html",
+      "auditEvidence": "selector-extra-four/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -14735,6 +14739,7 @@
     {
       "source": "dom/nodes/querySelector-mixed-case.html",
       "variant": "/dom/nodes/querySelector-mixed-case.html",
+      "auditEvidence": "selector-extra-four/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -14873,6 +14878,7 @@
     {
       "source": "dom/nodes/svg-template-querySelector.html",
       "variant": "/dom/nodes/svg-template-querySelector.html",
+      "auditEvidence": "selector-extra-four/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -14919,6 +14925,7 @@
     {
       "source": "dom/nodes/Text-splitText.html",
       "variant": "/dom/nodes/Text-splitText.html",
+      "auditEvidence": "node-text-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -14965,6 +14972,7 @@
     {
       "source": "dom/nodes/Text-wholeText.html",
       "variant": "/dom/nodes/Text-wholeText.html",
+      "auditEvidence": "node-text-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
