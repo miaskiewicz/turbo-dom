@@ -191,3 +191,15 @@ test('selected batteries must share the same plan hash', () => {
   chrome.selection = {...candidate.selection};
   assert.throws(() => compareBattery(candidate, chrome), /selection mismatch/);
 });
+
+
+test('generated title and realm evidence gate both engines', () => {
+  for(const engine of ['npm','browserEnv']) {
+    const [candidate,chrome]=pair(),file='dom/events/Event-constructors.any.js';
+    candidate.engine=engine;
+    for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/events/Event-constructors.any.html';}
+    assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+    candidate.reports[0].windowHost={model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:engine==='browserEnv'};
+    for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+  }
+});
