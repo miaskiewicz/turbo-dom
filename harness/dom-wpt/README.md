@@ -474,3 +474,7 @@ The XML `Node-contains` fixture conditionally tests document fragments. The npm
 and native hosts record whether `createContextualFragment` exists before its
 scripts run. Old reports and reports that lack this evidence remain unverified;
 passing results from these adapted hosts are provisional.
+
+The local `abort/event.any.js` and `abort/AbortSignal.any.js` routes are held.
+Their listener-only assertions can pass when callbacks never run. Saved local
+results remain unverified until delivery and assertion reporting are proven.

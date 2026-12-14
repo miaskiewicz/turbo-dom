@@ -17,7 +17,7 @@ test('event and abort inventory is unique and explicit for each engine', () => {
 test('unmodeled generated and frame tests never become reviewed', () => {
   const find = path => CASES.find(item => item.path === path);
   const generated = find('dom/abort/event.any.js');
-  assert.deepEqual(Object.values(generated.support), ['unreviewed', 'unreviewed', 'unreviewed']);
+  assert.deepEqual(generated.support, {npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});
   assert.deepEqual(find('dom/abort/reason-constructor.html').support,
     { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unreviewed' });
   for (const path of ['dom/events/EventListener-addEventListener.sub.window.js']) {
@@ -35,8 +35,8 @@ test('only reviewed generated Window variants are admitted', () => {
   const event = find('dom/abort/event.any.js');
   assert.deepEqual(event.variants[0], {
     url: '/dom/abort/event.any.html',
-    support: { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' },
-    reason: 'Synchronous abort events use Node host constructors; npm results remain provisional.',
+    support: { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' },
+    reason: 'Listener delivery is not verified on local hosts.',
   });
   for (const item of CASES) {
     for (const variant of item.variants ?? []) {

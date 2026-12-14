@@ -105,8 +105,8 @@ test('precreated load event requires evidence and stays provisional', () => {
 });
 
 test('Node host AbortSignal results require provider evidence and stay provisional', () => {
-  const [candidate,chrome]=pair(),file='dom/abort/event.any.js';
-  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/abort/event.any.html';}
+  const [candidate,chrome]=pair(),file='dom/abort/timeout.any.js';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/abort/timeout.any.html';}
   candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
   candidate.reports[0].windowHost.abortProvider='node-host-abort-constructors';

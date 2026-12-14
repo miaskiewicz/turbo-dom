@@ -1,3 +1,4 @@
+import { heldListener } from './listener-held.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Bounded virtual-timer adapter for exact, reviewed generated Window tests.
 // This models ordered timer tasks and microtask checkpoints, not wall-clock time,
@@ -46,6 +47,7 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false} = {}) {
 
 function cli([rootArg, file, variant, executable, expectedArg]) {
   if (!rootArg || !file || !variant || !executable) throw new Error('usage: browser-env-async.mjs WPT_ROOT SOURCE VARIANT_URL ASYNC_PROBE');
+  if (heldListener('browserEnv',file)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'listener delivery unverified',results:[],complete:null})); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
   catch (error) {

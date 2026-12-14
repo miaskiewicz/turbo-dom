@@ -82,10 +82,10 @@ test('host abort route rejects altered source even with matching preflight hashe
   try {
     mkdirSync(join(root,'dom/abort'),{recursive:true});
     mkdirSync(join(root,'resources'),{recursive:true});
-    const source='dom/abort/event.any.js',files={[source]:'tampered','resources/testharness.js':'harness','resources/testharnessreport.js':'report'};
+    const source='dom/abort/timeout.any.js',files={[source]:'tampered','resources/testharness.js':'harness','resources/testharnessreport.js':'report'};
     for (const [name,text] of Object.entries(files)) writeFileSync(join(root,name),text);
     const expected=Object.fromEntries(Object.entries(files).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')]));
-    assert.throws(()=>generatedPlan(root,source,'/dom/abort/event.any.html',expected),/unreviewed host abort source/);
+    assert.throws(()=>generatedPlan(root,source,'/dom/abort/timeout.any.html',expected),/unreviewed async abort source/);
   } finally {rmSync(root,{recursive:true,force:true})}
 });
 
@@ -123,7 +123,7 @@ test('async abort routes reject unreviewed bytes and providers', async () => {
       if(file.endsWith('abort-signal-any.any.js')) files['dom/abort/resources/abort-signal-any-tests.js']='tampered';
       for(const [name,text] of Object.entries(files))writeFileSync(join(root,name),text);
       const expected=Object.fromEntries(Object.entries(files).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')]));
-      assert.throws(()=>generatedPlan(root,file,'/'+file.replace(/\.js$/,'.html'),expected),/unreviewed async abort source/);
+      assert.throws(()=>generatedPlan(root,file,'/'+file.replace(/\.js$/,'.html'),expected),file.endsWith('/AbortSignal.any.js')?/listener delivery unverified/:/unreviewed async abort source/);
     } finally {rmSync(root,{recursive:true,force:true})}
   }
 });

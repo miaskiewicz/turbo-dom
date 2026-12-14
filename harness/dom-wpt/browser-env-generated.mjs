@@ -95,6 +95,7 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
 
 function cli([rootArg, file, variant, executable, expectedArg]) {
   if (!rootArg || !file || !variant || !executable) throw new Error('usage: browser-env-generated.mjs WPT_ROOT SOURCE VARIANT_URL PROBE');
+  if (heldListener('browserEnv',file)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'listener delivery unverified',results:[],complete:null})); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
   catch (error) {
