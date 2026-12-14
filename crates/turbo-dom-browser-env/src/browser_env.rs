@@ -7365,6 +7365,7 @@ struct RetainedEventEntry<'s> {
     adjusted: Option<v8::Local<'s, v8::Object>>,
     related: Option<v8::Local<'s, v8::Object>>,
     closed_scope: Option<usize>,
+    in_shadow_tree: bool,
 }
 struct ClosedEventScope {
     parent: Option<usize>,
@@ -7375,13 +7376,26 @@ struct RetainedEventPath<'s> {
     scopes: Vec<ClosedEventScope>,
     clear: bool,
 }
+// Memoize physical tree roots across one retained event path. This avoids walking
+// the same deep ancestor chain for each listener target.
+fn cached_event_tree_root(tree: &Tree, node: Handle, roots: &mut HashMap<Handle, Handle>) -> Handle {
+    let mut current = node;
+    let mut visited = Vec::new();
+    let root = loop {
+        if let Some(root) = roots.get(&current) { break *root; }
+        visited.push(current);
+        match tree.parent(current) { Some(parent) => current = parent, None => break current }
+    };
+    for node in visited { roots.insert(node, root); }
+    root
+}
 fn closed_event_scope(
-    node: Handle,
+    first: Handle,
     cache: &mut HashMap<Handle, Option<usize>>,
     scopes: &mut Vec<ClosedEventScope>,
+    roots: &mut HashMap<Handle, Handle>,
 ) -> Option<usize> {
     with_tree(|tree| {
-        let first = shadow_html::tree_root(tree, node);
         let mut root = first;
         let mut lineage = Vec::new();
         let mut parent = loop {
@@ -7402,7 +7416,7 @@ fn closed_event_scope(
             let host = tree
                 .shadow_host(root)
                 .expect("a genuine shadow root retains its host");
-            root = shadow_html::tree_root(tree, host);
+            root = cached_event_tree_root(tree, host, roots);
         };
         for (root, closed) in lineage.into_iter().rev() {
             if closed {
@@ -7445,6 +7459,7 @@ fn retain_event_path<'s>(
     // No DOM traversal or visibility matrix survives into callbacks.
     let mut scopes = Vec::new();
     let mut cache = HashMap::new();
+    let mut roots = HashMap::new();
     let nodes = entries
         .iter()
         .map(|entry| {
@@ -7465,18 +7480,16 @@ fn retain_event_path<'s>(
                     wrap(scope, handle)
                 }
             });
-            let closed_scope = if shadow {
-                entry
-                    .node
-                    .and_then(|node| closed_event_scope(node, &mut cache, &mut scopes))
-            } else {
-                None
-            };
+            let root = if shadow {
+                entry.node.and_then(|node| with_tree(|tree| cached_event_tree_root(tree, node, &mut roots)))
+            } else { None };
+            let closed_scope = root.and_then(|root| closed_event_scope(root, &mut cache, &mut scopes, &mut roots));
             RetainedEventEntry {
                 node,
                 adjusted,
                 related,
                 closed_scope,
+                in_shadow_tree: root.is_some_and(|root| with_tree(|tree| tree.is_shadow_root(root)).unwrap_or(false)),
             }
         })
         .collect::<Vec<_>>();
@@ -7798,6 +7811,7 @@ fn el_dispatch_event<'s>(
                     callback.into(),
                     cur_node.into(),
                     &[event],
+                    !retained.entries[index].in_shadow_tree,
                 );
                 let passive = v8::Boolean::new(scope, false);
                 set_prop(scope, record, "passive", passive.into());

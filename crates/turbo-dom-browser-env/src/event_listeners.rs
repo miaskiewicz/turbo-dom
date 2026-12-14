@@ -80,6 +80,16 @@ fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv
     let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
         return;
     };
+    if operation == "windowEvent" {
+        if let Some(context) = object.get_creation_context(scope) {
+            if let Some(state) = context.get_slot::<CurrentEvent>() {
+                if let Some(value) = state.0.borrow().last() {
+                    rv.set(v8::Local::new(scope, value).into());
+                }
+            }
+        }
+        return;
+    }
     if operation == "targetChanged" {
         event_brands::notify_native_event_target(scope, object);
         return;
@@ -202,7 +212,7 @@ fn call_operation<'s>(
             .filter_map(|index| list.get_index(scope, index))
             .collect();
     }
-    if let Called::Returned(value) = call_listener(scope, event, args.get(2), args.get(3), &values)
+    if let Called::Returned(value) = call_listener(scope, event, args.get(2), args.get(3), &values, true)
     {
         rv.set(value);
     }
@@ -216,6 +226,13 @@ pub(super) enum Called<'s> {
     Threw,
     /// Execution is terminating: the termination was handed back to the caller.
     Terminated,
+}
+
+#[derive(Default)]
+struct CurrentEvent(std::cell::RefCell<Vec<v8::Global<v8::Object>>>);
+struct CurrentEventGuard(std::rc::Rc<CurrentEvent>);
+impl Drop for CurrentEventGuard {
+    fn drop(&mut self) { self.0.0.borrow_mut().pop(); }
 }
 
 /// DOM "inner invoke" for one listener of `event`: call `callback` (a function, with
@@ -234,10 +251,21 @@ pub(super) fn call_listener<'s>(
     callback: v8::Local<v8::Value>,
     receiver: v8::Local<v8::Value>,
     args: &[v8::Local<v8::Value>],
+    expose_window_event: bool,
 ) -> Called<'s> {
     let Ok(object) = v8::Local::<v8::Object>::try_from(callback) else {
         return Called::Threw;
     };
+    let context = object.get_creation_context(scope).unwrap_or_else(|| scope.get_current_context());
+    let _current_event = if expose_window_event {
+        let state = context.get_slot::<CurrentEvent>().unwrap_or_else(|| {
+            let state = std::rc::Rc::new(CurrentEvent::default());
+            context.set_slot(state.clone());
+            state
+        });
+        state.0.borrow_mut().push(v8::Global::new(scope, event));
+        Some(CurrentEventGuard(state))
+    } else { None };
     let (result, caught) = {
         v8::tc_scope!(let scope, scope);
         let result = if let Ok(function) = v8::Local::<v8::Function>::try_from(callback) {
@@ -266,6 +294,7 @@ pub(super) fn call_listener<'s>(
         });
         (result, caught)
     };
+    drop(_current_event);
     let Some((exception, message)) = caught else {
         return result.map_or(Called::Threw, Called::Returned);
     };
@@ -1071,6 +1100,106 @@ mod tests {
         fixture(
             r#"(()=>{const targets=[document.createElement('div'),new EventTarget(),window];for(const target of targets){let n=0;target.addEventListener('',()=>n++);const fresh=document.createEvent('Event');let uninitialized=false;try{target.dispatchEvent(fresh)}catch(e){uninitialized=e.name==='InvalidStateError'}if(!uninitialized)throw Error('fresh event dispatched');fresh.initEvent('',false,false);if(!target.dispatchEvent(fresh)||!target.dispatchEvent(new Event(''))||n!==2)throw Error('empty event lost');}return true})()"#,
         );
+    }
+    #[test]
+    fn window_event_tracks_listener_realm_and_restores_nested_dispatch() {
+        fixture(r#"(()=>{
+          const bus=new EventTarget(), outer=new Event('outer'), inner=new Event('inner'), seen=[];
+          bus.addEventListener('inner', e=>seen.push(window.event===e));
+          bus.addEventListener('outer', {get handleEvent(){
+            seen.push(window.event===outer);bus.dispatchEvent(inner);seen.push(window.event===outer);
+            return e=>seen.push(window.event===e);
+          }});
+          bus.dispatchEvent(outer);seen.push(window.event===undefined);
+          const host=document.createElement('div'), root=host.attachShadow({mode:'open'}), node=document.createElement('i');
+          root.append(node);document.body.append(host);
+          node.addEventListener('shadow',()=>seen.push(window.event===undefined));
+          host.addEventListener('shadow',e=>seen.push(window.event===e));
+          node.dispatchEvent(new Event('shadow',{bubbles:true,composed:true}));
+          const boom=new Event('boom');bus.addEventListener('boom',{get handleEvent(){seen.push(window.event===boom);throw Error('test')}});
+          bus.dispatchEvent(boom);seen.push(window.event===undefined);
+          window.event=42;bus.dispatchEvent(inner);seen.push(window.event===42);
+          if(seen.join()!=='true,true,true,true,true,true,true,true,true,false,true')throw Error('window.event '+seen);
+          return true;
+        })()"#);
+    }
+    #[test]
+    fn window_event_is_set_in_the_listener_realm() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_checked(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, "globalThis.rows=[];globalThis.listener={get handleEvent(){rows.push(window.event);return e=>rows.push(window.event===e)}}");
+        }
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        let global = parent.global(scope);
+        let other = child.global(scope);
+        set_prop(scope, global, "other", other.into());
+        set_prop(scope, other, "foreignParent", global.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::run_js_checked(scope, "globalThis.foreignGetter=function(){rows.push([window.event,foreignParent.event]);return e=>rows.push([window.event,foreignParent.event===e])}");
+        }
+        crate::browser_env::run_js_checked(scope, r#"const bus=new EventTarget(), outer=new Event('outer');
+            bus.addEventListener('outer',other.listener);bus.dispatchEvent(outer);
+            if(other.rows[0]!==outer||other.rows[1]!==true||other.event!==undefined||window.event!==undefined)throw Error('wrong realm');
+            const object={};Object.defineProperty(object,'handleEvent',{get:other.foreignGetter});
+            const e=new Event('second');bus.addEventListener('second',object);bus.dispatchEvent(e);
+            if(other.rows[2][0]!==undefined||other.rows[2][1]!==e||other.rows[3][0]!==undefined||other.rows[3][1]!==true)throw Error('getter realm');"#);
+        reset();
+    }
+    #[test]
+    fn window_event_restores_when_listener_terminates() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        fn stop(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            scope.terminate_execution();
+        }
+        let global = context.global(scope);
+        bind_method(scope, global, "stopExecutionForTest", stop);
+        crate::browser_env::run_js_checked(scope, "globalThis.bus=new EventTarget();bus.addEventListener('stop',()=>stopExecutionForTest());");
+        let source = v8::String::new(scope, "bus.dispatchEvent(new Event('stop'))").unwrap();
+        let script = v8::Script::compile(scope, source, None).unwrap();
+        assert!(script.run(scope).is_none());
+        if scope.is_execution_terminating() { scope.cancel_terminate_execution(); }
+        assert!(eval_value(scope, "window.event === undefined").is_true());
+        reset();
+    }
+    #[test]
+    fn window_event_deep_shadow_path_caches_tree_roots() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        let value = eval_value(scope, "(()=>{const h=document.createElement('div');document.body.append(h);const root=h.attachShadow({mode:'open'});let n=root;for(let i=0;i<1000;i++){const c=document.createElement('i');n.append(c);n=c}let ok=false;n.addEventListener('deep',()=>{ok=window.event===undefined});n.dispatchEvent(new Event('deep',{bubbles:true,composed:true}));if(!ok)throw Error('shadow event');return n})()");
+        let node = v8::Local::<v8::Object>::try_from(value).unwrap();
+        let handle = handle_of(scope, node).unwrap();
+        with_tree(|tree| {
+            let mut roots = HashMap::new();
+            let root = cached_event_tree_root(tree, handle, &mut roots);
+            assert!(tree.is_shadow_root(root));
+            assert_eq!(roots.len(), 1001);
+            let mut current = handle;
+            while let Some(parent) = tree.parent(current) {
+                assert_eq!(cached_event_tree_root(tree, current, &mut roots), root);
+                current = parent;
+            }
+            assert_eq!(roots.len(), 1001);
+        }).unwrap();
+        reset();
     }
     #[test]
     fn window_listener_failure_preserves_event_state() {

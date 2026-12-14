@@ -3,6 +3,10 @@
   const g=globalThis,ns=__tsNs,native=g.__windowListenerNative;delete g.__windowListenerNative;
   const make=ns.makeNativeFunction,apply=Reflect.apply,create=Object.create,StringValue=String,ErrorType=TypeError,define=Object.defineProperty,getPrototype=Object.getPrototypeOf,setPrototype=Object.setPrototypeOf,objectFreeze=Object.freeze;
   const Exception=__tsNs.DOMException;
+  // Legacy window.event follows the listener's realm and is replaceable by assignment.
+  define(g,'event',{configurable:true,enumerable:true,
+    get:make(function(){if(this!==g)throw new ErrorType('Illegal invocation');return native('windowEvent',g)},'get event',0),
+    set:make(function(value){if(this!==g)throw new ErrorType('Illegal invocation');define(g,'event',{value,writable:true,configurable:true,enumerable:true})},'set event',1)});
   const oldHost=g.__captureHostEventDispatch,BaseTarget=g.EventTarget,NodeConstructor=g.Node,EventType=g.Event,document=g.document;
   const ownIndex=(value,index,item)=>define(value,index,{__proto__:null,value:item,writable:true,configurable:true,enumerable:true});
   const push=(value,item)=>{ownIndex(value,value.length,item);return value.length;};
