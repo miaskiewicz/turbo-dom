@@ -396,6 +396,23 @@ impl FontRegistry {
         self.faces.iter().chain(self.bundled.iter())
     }
 
+    pub(crate) fn has_web_font_bytes(&self, bytes: &[u8]) -> bool {
+        self.all().any(|face| {
+            face.is_web_font()
+                && face.svg_text_metrics_certified()
+                && face.index() == 0
+                && face.data() == bytes
+        })
+    }
+
+    pub(crate) fn has_single_family_face(&self, family: &str) -> bool {
+        self.all()
+            .filter(|face| family_matches(face, family))
+            .take(2)
+            .count()
+            == 1
+    }
+
     /// The closest face of family `name`. A family declared by `@font-face` faces is served
     /// by them alone: Chrome never matches an installed face of the same name against it, even
     /// for a weight or style only the installed family has (miaskiewicz/turbo-dom#304,

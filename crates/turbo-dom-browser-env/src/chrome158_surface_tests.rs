@@ -1502,7 +1502,7 @@ fn svg_text_geometry_host_query_routes_typed_results() {
       const a=text.getStartPositionOfChar(1), b=text.getExtentOfChar(2), box=text.getBBox();let missing;try{text.getSubStringLength(1)}catch(e){missing=e.name}
       text.selectSubString(1,2);
       return JSON.stringify([text.getNumberOfChars(),text.getComputedTextLength(),text.getSubStringLength(1,2),[a.x,a.y],[b.x,b.y,b.width,b.height],[box.x,box.y,box.width,box.height],text.getCharNumAtPosition({x:3,y:4}),missing,globalThis.__selection]);
-    })()"#, r#"__tsNs.layoutSVGTextQuery=(el,op,args)=>{switch(op){case 'getNumberOfChars':return 3;case 'getComputedTextLength':return 20;case 'getSubStringLength':return args[0]+args[1];case 'getStartPositionOfChar':return [args[0],4];case 'getExtentOfChar':return [args[0],3,4,5];case 'getBBox':return [7,8,9,10];case 'getCharNumAtPosition':return args[0]+args[1];case 'selectSubString':globalThis.__selection=[args[0],args[1]];return;}};"#);
+    })()"#, r#"__tsNs.layoutSVGTextQuery=(el,op,args)=>{switch(op){case 'getNumberOfChars':return 3;case 'getComputedTextLength':return 20;case 'getSubStringLength':return args[0]+args[1];case 'getStartPositionOfChar':return [args[0],4];case 'getExtentOfChar':return [args[0],3,4,5];case 'getBBox':return [7,8,9,10];case 'getCharNumAtPosition':return args[0]+args[1];case 'selectSubString':globalThis.__selection=[args[0],args[1]];return true;}};"#);
     assert_eq!(actual,serde_json::json!([3,20,3,[1,4],[2,3,4,5],[7,8,9,10],7,"TypeError",[1,2]]));
 }
 

@@ -34,13 +34,18 @@ must account for display state and hidden viewport ancestors. Without that seam
 An embedder may set `layoutSVGTextQuery(element, operation, arguments)` on the
 engine namespace. It returns a number for count, length, rotation and hit-index
 queries; `[x, y]` for character positions; `[x, y, width, height]` for character
-extents and `getBBox`; and performs `selectSubString` for that operation. Index
+extents and `getBBox`; and performs `selectSubString` and returns a non-undefined value for that operation. Index
 arguments are already converted to unsigned 32-bit integers; `getCharNumAtPosition`
 receives `[x, y]`. The host must apply SVG text shaping, layout, selection and
-range errors. Without this seam text methods
+range errors. The host can return `undefined` when an operation is not certified;
+the binding then uses its no-host behavior. Without this seam text methods
 retain the existing no-layout stubs, with out-of-range errors for empty or
 unrendered text. Simple rendered alphanumeric text without child elements also
-reports its character count. The current Surf host does not supply the seam.
+reports its character count. The paired Surf host serves source-mapped lengths,
+positions and bounds only for the pinned Liberation Serif web font with default
+descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
+integral sizes up to 512px and coordinates within ±100000, scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
+faces, styles, scripts, hit testing and selection remain unsupported.
 
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine

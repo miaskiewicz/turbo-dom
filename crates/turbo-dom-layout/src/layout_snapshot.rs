@@ -212,6 +212,7 @@ pub struct LayoutSnapshot {
     html_layout_scale: Option<f32>,
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
+    svg_text_simple: BTreeMap<SourceId, crate::svg_text_sources::SvgTextSimpleGeometry>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -220,6 +221,22 @@ pub struct LayoutSnapshot {
 }
 
 impl LayoutSnapshot {
+    /// Certified simple SVG text geometry captured from the live styled tree.
+    #[must_use]
+    pub fn svg_text_simple(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::svg_text_sources::SvgTextSimpleGeometry> {
+        self.svg_text_simple.get(&source)
+    }
+
+    pub(crate) fn set_svg_text_simple(
+        &mut self,
+        values: BTreeMap<SourceId, crate::svg_text_sources::SvgTextSimpleGeometry>,
+    ) {
+        self.svg_text_simple = values;
+    }
+
     /// Paint evidence captured from the complete styled forest before layout.
     /// Incomplete source provenance cannot certify component isolation.
     #[must_use]
@@ -791,6 +808,7 @@ fn capture_styled_with_plan(
         html_layout_scale: font_layout_scale,
         unsupported_svg_sources,
         svg_without_css_box: std::collections::BTreeSet::new(),
+        svg_text_simple: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         sticky,
