@@ -1,0 +1,403 @@
+//! Message ports backed by a host task scheduler and V8 structured clone.
+//!
+//! Transfer lists with entries are unsupported. Hosts must capture their task
+//! scheduler to deliver queued messages. The 4 MiB limit bounds queued serialized
+//! bytes after V8 serialization; it does not bound temporary serialization memory.
+use super::*;
+
+struct CloneDelegate;
+impl v8::ValueSerializerImpl for CloneDelegate {
+    fn throw_data_clone_error<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        message: v8::Local<'s, v8::String>,
+    ) {
+        let text = message.to_rust_string_lossy(scope);
+        let error = new_dom_exception(scope, "DataCloneError", &text)
+            .map(Into::into)
+            .unwrap_or_else(|| v8::Exception::error(scope, message));
+        scope.throw_exception(error);
+    }
+    fn has_custom_host_object(&self, _isolate: &v8::Isolate) -> bool {
+        true
+    }
+    fn is_host_object<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        object: v8::Local<'s, v8::Object>,
+    ) -> Option<bool> {
+        let name = v8::String::new(scope, "turbo-dom.MessagePort.record").unwrap();
+        let key = v8::Private::for_api(scope, Some(name));
+        Some(
+            object
+                .get_private(scope, key)
+                .is_some_and(|v| v.is_object())
+                || handle_of(scope, object).is_some()
+                || is_native_event_target(scope, object)
+                || is_native_event(scope, object),
+        )
+    }
+    fn write_host_object<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        _object: v8::Local<'s, v8::Object>,
+        _serializer: &dyn v8::ValueSerializerHelper,
+    ) -> Option<bool> {
+        let message = v8::String::new(scope, "Object cannot be cloned").unwrap();
+        self.throw_data_clone_error(scope, message);
+        None
+    }
+}
+struct CloneReader;
+impl v8::ValueDeserializerImpl for CloneReader {}
+fn clone_value<'a, 'i>(
+    scope: &mut v8::PinScope<'a, 'i>,
+    args: v8::FunctionCallbackArguments<'a>,
+    mut result: v8::ReturnValue<'a>,
+) {
+    use v8::{ValueDeserializerHelper, ValueSerializerHelper};
+    let context = scope.get_current_context();
+    let bytes = {
+        let serializer = v8::ValueSerializer::new(scope, Box::new(CloneDelegate));
+        serializer.write_header();
+        match serializer.write_value(context, args.get(0)) {
+            Some(true) => serializer.release(),
+            _ => return,
+        }
+    };
+    // This bounds queued bytes, not temporary memory used by V8 serialization.
+    if bytes.len() > 4 * 1024 * 1024 {
+        let message = v8::String::new(scope, "Message exceeds the serialized byte budget").unwrap();
+        let error = v8::Exception::range_error(scope, message);
+        scope.throw_exception(error);
+        return;
+    }
+    let byte_length = bytes.len() as u32;
+    let destination = v8::Local::<v8::Object>::try_from(args.get(1))
+        .ok()
+        .and_then(|port| port.get_creation_context(scope))
+        .unwrap_or(context);
+    let scope = &mut v8::ContextScope::new(scope, destination);
+    let reader = v8::ValueDeserializer::new(scope, Box::new(CloneReader), &bytes);
+    if reader.read_header(destination) == Some(true) {
+        if let Some(value) = reader.read_value(destination) {
+            let packet = v8::Object::new(scope);
+            let value_key = v8::String::new(scope, "value").unwrap();
+            let bytes_key = v8::String::new(scope, "bytes").unwrap();
+            let bytes = v8::Integer::new_from_unsigned(scope, byte_length);
+            packet.create_data_property(scope, value_key.into(), value);
+            packet.create_data_property(scope, bytes_key.into(), bytes.into());
+            result.set(packet.into());
+        }
+    }
+}
+
+fn schedule(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut result: v8::ReturnValue,
+) {
+    if let Ok(callback) = v8::Local::<v8::Function>::try_from(args.get(0)) {
+        result.set_bool(html_popover::schedule_after(scope, callback, 0));
+    }
+}
+fn dispatch(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _result: v8::ReturnValue,
+) {
+    if let (Ok(event), Ok(target)) = (
+        v8::Local::<v8::Object>::try_from(args.get(0)),
+        v8::Local::<v8::Object>::try_from(args.get(1)),
+    ) {
+        dispatch_host_event(scope, event, target);
+    }
+}
+fn record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut result: v8::ReturnValue,
+) {
+    let Ok(port) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.MessagePort.record").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        port.set_private(scope, key, args.get(1));
+    } else if let Some(value) = port.get_private(scope, key).filter(|v| v.is_object()) {
+        result.set(value);
+    }
+}
+pub(super) fn install(scope: &mut v8::PinScope) {
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "__messageChannelSchedule", schedule);
+    bind_method(scope, global, "__messageChannelDispatch", dispatch);
+    bind_method(scope, global, "__messageChannelRecord", record);
+    bind_method(scope, global, "__messageChannelClone", clone_value);
+    run_js(scope, include_str!("message_channel.js"));
+}
+
+pub(super) fn resume(scope: &mut v8::PinScope) {
+    let Some(namespace) = engine_namespace(scope) else {
+        return;
+    };
+    let name = v8::String::new(scope, "resumeMessagePorts").unwrap();
+    let Some(callback) = namespace
+        .get(scope, name.into())
+        .and_then(|v| v8::Local::<v8::Function>::try_from(v).ok())
+    else {
+        return;
+    };
+    let receiver = v8::undefined(scope);
+    callback.call(scope, receiver.into(), &[]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn eval(scope: &mut v8::PinScope, source: &str) -> String {
+        let source = v8::String::new(scope, source).unwrap();
+        v8::tc_scope!(let catch, scope);
+        let script = v8::Script::compile(catch, source, None).unwrap();
+        script
+            .run(catch)
+            .unwrap_or_else(|| panic!("{}", catch.exception().unwrap().to_rust_string_lossy(catch)))
+            .to_rust_string_lossy(catch)
+    }
+
+    #[test]
+    fn message_ports_queue_clone_start_close_and_resume_host_tasks() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{
+          globalThis.ch=new MessageChannel();globalThis.rows=[];
+          ch.port1.addEventListener('message',e=>rows.push([e.data.n,e.isTrusted]));
+          const value={n:1};ch.port2.postMessage(value);value.n=9;ch.port1.start();
+          let illegal,clone;try{new MessagePort()}catch(e){illegal=e.name}
+          try{ch.port2.postMessage(()=>{})}catch(e){clone=e.name}
+          return JSON.stringify([rows,illegal,clone,Object.prototype.toString.call(ch.port1),ch.port1 instanceof EventTarget,typeof ch.port1.onmessageerror]);
+        })()"#
+            ),
+            r#"[[],"TypeError","DataCloneError","[object MessagePort]",true,"object"]"#
+        );
+        run_js(
+            scope,
+            "globalThis.tasks=[];globalThis.setTimeout=fn=>{tasks.push(fn);return tasks.length}",
+        );
+        capture_popover_scheduler(scope);
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{
+          const before=tasks.length;tasks.shift()();
+          ch.port1.onmessage=e=>rows.push(['handler',e.data]);
+          ch.port2.postMessage(3);tasks.shift()();
+          ch.port1.close();ch.port2.postMessage(4);
+          return JSON.stringify([before,rows,tasks.length]);
+        })()"#
+            ),
+            r#"[1,[[1,true],[null,true],["handler",3]],0]"#
+        );
+        reset();
+    }
+}
+
+#[cfg(test)]
+mod clone_tests {
+    use super::*;
+    #[test]
+    fn rejects_platform_objects_and_unsupported_transfer_without_detaching() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        let code = v8::String::new(scope, r#"(()=>{
+          const c=new MessageChannel(),out=[];
+          for(const value of [c.port1,{port:c.port1},document.body,new EventTarget(),new MessageChannel(),new Event('x')]){
+            try{c.port2.postMessage(value);out.push('ok')}catch(e){out.push([e.name,e instanceof DOMException])}
+          }
+          const b=new ArrayBuffer(4);try{c.port2.postMessage(b,[b])}catch(e){out.push([e.name,b.byteLength])}
+          for(const options of [null,{},[],new Set(),42,'x'])try{c.port2.postMessage(1,options);out.push('ok')}catch(e){out.push(e.name)}
+          return JSON.stringify(out);
+        })()"#).unwrap();
+        let result = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
+        assert_eq!(
+            result,
+            r#"[["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["NotSupportedError",4],"ok","ok","ok","ok","TypeError","TypeError"]"#
+        );
+        reset();
+    }
+}
+
+pub(super) fn retire(scope: &mut v8::PinScope) {
+    let Some(namespace) = engine_namespace(scope) else {
+        return;
+    };
+    let name = v8::String::new(scope, "retireMessagePorts").unwrap();
+    let Some(callback) = namespace
+        .get(scope, name.into())
+        .and_then(|v| v8::Local::<v8::Function>::try_from(v).ok())
+    else {
+        return;
+    };
+    let receiver = v8::undefined(scope);
+    callback.call(scope, receiver.into(), &[]);
+}
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::*;
+    fn eval(scope: &mut v8::PinScope, source: &str) -> String {
+        let source = v8::String::new(scope, source).unwrap();
+        v8::tc_scope!(let catch, scope);
+        v8::Script::compile(catch, source, None)
+            .unwrap()
+            .run(catch)
+            .unwrap_or_else(|| panic!("{}", catch.exception().unwrap().to_rust_string_lossy(catch)))
+            .to_rust_string_lossy(catch)
+    }
+    #[test]
+    fn closed_options_poisoned_prototypes_and_retired_tasks() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(
+            scope,
+            "globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f);return tasks.length}",
+        );
+        capture_popover_scheduler(scope);
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{
+          const c=new MessageChannel(),closed=new MessageChannel();closed.port1.close();let marker;
+          try{closed.port1.postMessage(1,{get transfer(){throw Error('marker')}})}catch(e){marker=e.message}
+          const b=new ArrayBuffer(4);closed.port1.postMessage(()=>{});closed.port1.postMessage(b,[b]);
+          globalThis.delivered=[];c.port1.onmessage=e=>delivered.push(e.data.x);
+          const names=['origin','ports','lastEventId','source','value','bytes'];for(const name of names)Object.defineProperty(Object.prototype,name,{__proto__:null,configurable:true,get(){throw Error('poison '+name)}});
+          try{c.port2.postMessage({x:7});tasks.shift()()}finally{for(const name of names)delete Object.prototype[name]}
+          globalThis.later=new MessageChannel();later.port1.onmessage=e=>delivered.push(e.data);later.port2.postMessage('late');
+          return JSON.stringify([marker,b.byteLength,delivered,tasks.length]);
+        })()"#
+            ),
+            r#"["marker",4,[7],1]"#
+        );
+        clear_context_capabilities(scope);
+        assert_eq!(
+            eval(scope, "tasks.shift()();JSON.stringify(delivered)"),
+            "[7]"
+        );
+        reset();
+    }
+    #[test]
+    fn clone_preserves_thrown_values_and_closes_long_transfer_iterators() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{const c=new MessageChannel(),thrown={get name(){throw Error('wrong')}};let same=false,closed=false,error;try{c.port1.postMessage({get value(){throw thrown}})}catch(e){same=e===thrown}const items={[Symbol.iterator](){return {next(){return {value:{},done:false}},return(){closed=true;return {done:true}}}}};try{c.port1.postMessage(0,items)}catch(e){error=e.name}return JSON.stringify([same,closed,error])})()"#
+            ),
+            r#"[true,true,"RangeError"]"#
+        );
+        reset();
+    }
+    #[test]
+    fn queue_budget_rejects_without_detaching_inputs() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{const c=new MessageChannel(),b=new ArrayBuffer(4194304);let large,count;try{c.port1.postMessage(b)}catch(e){large=e.name}for(let i=0;i<4096;i++)c.port1.postMessage(i);try{c.port1.postMessage(1)}catch(e){count=e.name}return JSON.stringify([large,b.byteLength,count])})()"#
+            ),
+            r#"["RangeError",4194304,"RangeError"]"#
+        );
+        reset();
+    }
+}
+
+#[cfg(test)]
+mod realm_tests {
+    use super::*;
+    fn eval(scope: &mut v8::PinScope, source: &str) -> String {
+        let source = v8::String::new(scope, source).unwrap();
+        v8::tc_scope!(let catch,scope);
+        v8::Script::compile(catch, source, None)
+            .unwrap()
+            .run(catch)
+            .unwrap_or_else(|| panic!("{}", catch.exception().unwrap().to_rust_string_lossy(catch)))
+            .to_rust_string_lossy(catch)
+    }
+    #[test]
+    fn borrowed_methods_use_port_realm_scheduler_and_cloned_values() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f)};globalThis.p=new MessageChannel();globalThis.rows=[];p.port1.addEventListener('message',e=>rows.push(e.data));p.port2.postMessage('parent')");
+        capture_popover_scheduler(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let (start, send) = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(scope, "<!doctype html><body>");
+            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f)};globalThis.c=new MessageChannel();globalThis.rows=[];c.port1.onmessage=e=>rows.push([e.data.n,Object.getPrototypeOf(e.data)===Object.prototype,e.isTrusted]);globalThis.foreignStart=MessagePort.prototype.start;globalThis.foreignSend=c.port2");
+            capture_popover_scheduler(scope);
+            let global = child.global(scope);
+            let k = v8::String::new(scope, "foreignStart").unwrap();
+            let start = global.get(scope, k.into()).unwrap();
+            let k = v8::String::new(scope, "foreignSend").unwrap();
+            let send = global.get(scope, k.into()).unwrap();
+            (v8::Global::new(scope, start), v8::Global::new(scope, send))
+        };
+        let global = parent.global(scope);
+        let k = v8::String::new(scope, "foreignStart").unwrap();
+        let v = v8::Local::new(scope, &start);
+        global.set(scope, k.into(), v);
+        let k = v8::String::new(scope, "foreignSend").unwrap();
+        let v = v8::Local::new(scope, &send);
+        global.set(scope, k.into(), v);
+        assert_eq!(eval(scope,"foreignStart.call(p.port1);MessagePort.prototype.postMessage.call(foreignSend,{n:5});JSON.stringify([tasks.length,rows])"),"[1,[]]");
+        assert_eq!(
+            eval(scope, "tasks.shift()();JSON.stringify(rows)"),
+            "[\"parent\"]"
+        );
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            assert_eq!(
+                eval(scope, "tasks.shift()();JSON.stringify(rows)"),
+                "[[5,true,true]]"
+            );
+        }
+        reset();
+    }
+}
