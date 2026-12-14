@@ -229,6 +229,7 @@ fn measure(
         });
         let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
         let mut fallbacks = std::collections::HashMap::new();
+        let mut arabic_face: Option<&FontFace> = None;
         for (offset, ch) in text.char_indices() {
             let selected = if ch == ' ' && !face.has_glyph(ch) {
                 box_face
@@ -241,6 +242,14 @@ fn measure(
                         .unwrap_or(face)
                 })
             };
+            if bidi && is_canvas_arabic(ch) {
+                if !selected.has_glyph(ch)
+                    || arabic_face.is_some_and(|prior| !std::ptr::eq(prior, selected))
+                {
+                    return with_box(face.canvas_text_metrics_with(text, font.size, options));
+                }
+                arabic_face = Some(selected);
+            }
             let script = (mixed || bidi).then(|| {
                 if bidi && ch.is_ascii_digit() {
                     unicode_script::Script::Latin
@@ -414,18 +423,23 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
-// Strong Latin and Hebrew letters, ASCII digits and spaces; no marks or other neutrals.
+// Keep Arabic joining runs in one face. Exclude marks and joining controls.
+fn is_canvas_arabic(ch: char) -> bool {
+    ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
+}
+
+// Strong Latin, Hebrew and Arabic letters, ASCII digits and spaces.
 fn can_split_bidi(text: &str) -> bool {
+    let hebrew = |ch| ('\u{05d0}'..='\u{05ea}').contains(&ch);
     text.len() <= 8192
-        && text.chars().all(|ch| {
-            ch == ' ' || ch.is_ascii_alphanumeric() || ('\u{05d0}'..='\u{05ea}').contains(&ch)
-        })
         && text
+            .chars()
+            .all(|ch| ch == ' ' || ch.is_ascii_alphanumeric() || hebrew(ch) || is_canvas_arabic(ch))
+        && text.chars().any(|ch| hebrew(ch) || is_canvas_arabic(ch))
+        && (text
             .chars()
             .any(|ch| ch.is_ascii_alphanumeric() || ch == ' ')
-        && text
-            .chars()
-            .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            || (text.chars().any(hebrew) && text.chars().any(is_canvas_arabic)))
 }
 
 // Strong Hebrew letters form one RTL embedding in either paragraph direction.
@@ -504,6 +518,8 @@ mod tests {
         assert!(super::can_split_bidi("A אב"));
         assert!(super::can_split_bidi("A 123אב"));
         assert!(super::can_split_bidi("אב 123"));
+        assert!(super::can_split_bidi("سلام W"));
+        assert!(!super::can_split_bidi("س\u{064e} W"));
         assert!(super::can_split_bidi("אב "));
         assert!(!super::can_split_bidi("אב"));
         assert!(!super::can_split_bidi("A.אב"));
