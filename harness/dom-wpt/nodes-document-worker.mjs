@@ -84,6 +84,7 @@ const allowed = new Set(NODE_DOCUMENT_CASES);
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
+export function documentProbeTimedOut(run) { return run.error?.code === 'ETIMEDOUT'; }
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: nodes-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the node document adapter'); return; }
@@ -117,6 +118,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     writeFileSync(probe, makeDocumentProbe(scripts));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
     process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
