@@ -591,7 +591,7 @@ fn multi_row_aligned_translate(style: &ComputedStyle) -> bool {
     })
 }
 
-// Only equal-sized literal block items with one transformed fixed owner enter
+// Only literal block items with one transformed fixed owner enter
 // the multi-item path. The live witness binds all siblings to the capture.
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
@@ -627,7 +627,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     if !aligned(parent_width) || !aligned(parent_height) {
         return false;
     }
-    let mut size = None;
+    let mut sizes = Vec::with_capacity(element.children.len());
     let mut owners = 0;
     for node in &element.children {
         let StyledNode::Element(child) = node else {
@@ -654,10 +654,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         {
             return false;
         }
-        if size.is_some_and(|s| s != (w, h)) {
-            return false;
-        }
-        size = Some((w, h));
+        sizes.push((w, h));
         if child.children.is_empty() {
             if !initial_or(&child.style, "transform", &["none"]) {
                 return false;
@@ -679,21 +676,19 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
             owners += 1;
         }
     }
-    let Some((item_width, _)) = size else {
-        return false;
-    };
-    let used_width =
-        f64::from(item_width).min(f64::from(parent_width) / element.children.len() as f64);
-    if owners != 1 || (used_width * 64.0).fract() != 0.0 {
+    if owners != 1 {
         return false;
     }
-    let Some((_, item_height)) = size else {
-        return false;
-    };
-    for node in &element.children {
+    let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
+    let ratio = (f64::from(parent_width) / total_width).min(1.0);
+    for (node, (item_width, item_height)) in element.children.iter().zip(sizes) {
         let StyledNode::Element(owner) = node else {
             return false;
         };
+        let used_width = f64::from(item_width) * ratio;
+        if (used_width * 64.0).fract() != 0.0 {
+            return false;
+        }
         for node in &owner.children {
             let StyledNode::Element(child) = node else {
                 return false;
