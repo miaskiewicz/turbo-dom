@@ -222,12 +222,14 @@ impl FontFace {
         if options.shaping != CanvasShaping::NoKerning {
             return self.shape(text).to_vec();
         }
-        let mut buffer = rustybuzz::UnicodeBuffer::new();
-        buffer.push_str(text);
-        let no_kern =
-            rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"kern"), 0, ..);
-        let shaped = rustybuzz::shape(&self.faces.borrow_dependent().rb, &[no_kern], buffer);
-        let mut glyphs = super::collect_glyphs(&shaped);
+        let mut glyphs = self.no_kern_glyphs(text);
+        if options.letter_spacing == 0.0
+            && options.word_spacing == 0.0
+            && self.hebrew_marks_visual_order(text, &glyphs) == Some(true)
+        {
+            glyphs.reverse();
+            return glyphs;
+        }
         if !text.is_empty()
             && text
                 .chars()
@@ -250,6 +252,64 @@ impl FontFace {
             glyphs.reverse();
         }
         glyphs
+    }
+
+    fn no_kern_glyphs(&self, text: &str) -> Vec<super::ShapedGlyph> {
+        let mut buffer = rustybuzz::UnicodeBuffer::new();
+        buffer.push_str(text);
+        let no_kern =
+            rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"kern"), 0, ..);
+        let shaped = rustybuzz::shape(&self.faces.borrow_dependent().rb, &[no_kern], buffer);
+        super::collect_glyphs(&shaped)
+    }
+
+    fn hebrew_marks_visual_order(&self, text: &str, glyphs: &[super::ShapedGlyph]) -> Option<bool> {
+        if text.len() > 8192
+            || !text
+                .chars()
+                .next()
+                .is_some_and(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            || !text
+                .chars()
+                .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch))
+            || !text.chars().all(|ch| {
+                ('\u{05d0}'..='\u{05ea}').contains(&ch) || ('\u{05b0}'..='\u{05bd}').contains(&ch)
+            })
+        {
+            return None;
+        }
+        let normal = self.shape(text);
+        if glyphs.len() != normal.len() {
+            return None;
+        }
+        let same = |a: &super::ShapedGlyph, b: &super::ShapedGlyph| {
+            a.glyph_id == b.glyph_id
+                && a.cluster == b.cluster
+                && a.x_offset == b.x_offset
+                && a.y_offset == b.y_offset
+        };
+        if glyphs.iter().zip(normal.iter()).all(|(a, b)| same(a, b)) {
+            Some(false)
+        } else if glyphs
+            .iter()
+            .rev()
+            .zip(normal.iter())
+            .all(|(a, b)| same(a, b))
+        {
+            Some(true)
+        } else {
+            None
+        }
+    }
+
+    /// Whether Hebrew marks retain normal glyph order and offsets when kerning is disabled.
+    #[must_use]
+    pub fn canvas_hebrew_marks_no_kern_safe(&self, text: &str) -> bool {
+        if text.len() > 8192 {
+            return false;
+        }
+        self.hebrew_marks_visual_order(text, &self.no_kern_glyphs(text))
+            .is_some()
     }
 
     /// The glyph's outline box at pen position `pen`, or `None` for a glyph without ink.
@@ -376,6 +436,27 @@ mod tests {
             ..CanvasTextOptions::default()
         };
         assert_eq!(width(&inter(), "a b  c", words), 56.421_875);
+    }
+
+    #[test]
+    fn hebrew_no_kern_reversal_requires_matching_offsets() {
+        let face = serif();
+        let text = "בְּג";
+        let mut glyphs = face.no_kern_glyphs(text);
+        assert_eq!(face.hebrew_marks_visual_order(text, &glyphs), Some(true));
+        glyphs[0].x_offset += 1;
+        assert_eq!(face.hebrew_marks_visual_order(text, &glyphs), None);
+        assert!(!face.canvas_hebrew_marks_no_kern_safe("בג"));
+        let noto_path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/fonts/noto-sans-hebrew/NotoSansHebrew-Regular.ttf"
+        );
+        let noto =
+            FontFace::from_bytes(std::fs::read(noto_path).unwrap(), "Noto", 400, false).unwrap();
+        assert_eq!(
+            noto.hebrew_marks_visual_order(text, &noto.no_kern_glyphs(text)),
+            Some(false)
+        );
     }
 
     #[test]

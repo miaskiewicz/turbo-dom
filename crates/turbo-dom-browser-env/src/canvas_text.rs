@@ -207,7 +207,8 @@ fn measure(
     let hebrew = matches!(direction, "ltr" | "rtl") && can_split_hebrew(text);
     let bidi = matches!(direction, "ltr" | "rtl")
         && (!text.chars().any(is_canvas_hebrew_mark)
-            || options.shaping != CanvasShaping::NoKerning)
+            || options.shaping != CanvasShaping::NoKerning
+            || (options.letter_spacing == 0.0 && options.word_spacing == 0.0))
         && (options.word_spacing == 0.0 || !text.contains(' '))
         && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
             || options.shaping != CanvasShaping::WholeRun)
@@ -296,6 +297,22 @@ fn measure(
             }) {
                 runs.push((offset, selected, script));
                 if runs.len() > 256 {
+                    return with_box(face.canvas_text_metrics_with(text, font.size, options));
+                }
+            }
+        }
+        if bidi
+            && options.shaping == CanvasShaping::NoKerning
+            && text.chars().any(is_canvas_hebrew_mark)
+        {
+            for (index, (start, selected, _)) in runs.iter().enumerate() {
+                let end = runs
+                    .get(index + 1)
+                    .map_or(text.len(), |(offset, _, _)| *offset);
+                let part = &text[*start..end];
+                if part.chars().any(is_canvas_hebrew_mark)
+                    && !selected.canvas_hebrew_marks_no_kern_safe(part)
+                {
                     return with_box(face.canvas_text_metrics_with(text, font.size, options));
                 }
             }
