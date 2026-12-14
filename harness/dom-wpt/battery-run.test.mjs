@@ -477,3 +477,9 @@ test('init event results require assertion evidence on both hosts', async () => 
   assert.equal(workerBudget({script:'events-synchronous-async-worker.mjs'},{source:file}),30000);
  }
 });
+
+test('phase sentinel cases get bounded two-probe budgets',async()=>{
+ const {workerBudget}=await import('./battery-run.mjs');
+ for(const source of ['dom/events/Event-cancelBubble.html','dom/events/EventListenerOptions-capture.html']){assert.equal(workerBudget({script:'events-document-worker.mjs'},{source}),30000);assert.equal(workerBudget({script:'worker.mjs'},{source}),15000);}
+ assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:'dom/other.html'}),15000);
+});
