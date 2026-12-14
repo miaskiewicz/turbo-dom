@@ -159,6 +159,7 @@ fn measure(
     fonts: Option<&FontRegistry>,
     text: &str,
     font: &str,
+    direction: &str,
     attributes: &TextAttributes,
 ) -> CanvasTextMetrics {
     let font = parse_font(font).unwrap_or_else(default_font);
@@ -199,8 +200,11 @@ fn measure(
         }
         metrics
     };
-    if can_split_canvas_text(text) && text.chars().any(|ch| !face.has_glyph(ch)) {
-        let mut runs: Vec<(usize, &FontFace)> = Vec::new();
+    let single_script = can_split_canvas_text(text);
+    let mixed = direction == "ltr" && !single_script && can_split_mixed_ltr(text);
+    if (single_script || mixed) && text.chars().any(|ch| !face.has_glyph(ch)) {
+        use unicode_script::UnicodeScript;
+        let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
         let mut fallbacks = std::collections::HashMap::new();
         for (offset, ch) in text.char_indices() {
             let selected = if ch == ' ' && !face.has_glyph(ch) {
@@ -214,11 +218,11 @@ fn measure(
                         .unwrap_or(face)
                 })
             };
-            if runs
-                .last()
-                .is_none_or(|(_, previous)| !std::ptr::eq(*previous, selected))
-            {
-                runs.push((offset, selected));
+            let script = mixed.then(|| ch.script());
+            if runs.last().is_none_or(|(_, previous, prior_script)| {
+                !std::ptr::eq(*previous, selected) || *prior_script != script
+            }) {
+                runs.push((offset, selected, script));
                 if runs.len() > 256 {
                     return with_box(face.canvas_text_metrics_with(text, font.size, options));
                 }
@@ -226,10 +230,10 @@ fn measure(
         }
         let mut result = face.canvas_text_metrics_with("", font.size, options);
         let mut ink: Option<(f32, f32, f32, f32)> = None;
-        for (index, (start, selected)) in runs.iter().enumerate() {
+        for (index, (start, selected, _)) in runs.iter().enumerate() {
             let end = runs
                 .get(index + 1)
-                .map_or(text.len(), |(offset, _)| *offset);
+                .map_or(text.len(), |(offset, _, _)| *offset);
             let part = selected.canvas_text_metrics_with(&text[*start..end], font.size, options);
             if part.ink_left != 0.0
                 || part.ink_right != 0.0
@@ -343,6 +347,24 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
+// The mixed-script path admits only strong LTR letters; neutral characters
+// and combining marks remain on the existing path.
+fn can_split_mixed_ltr(text: &str) -> bool {
+    use unicode_bidi::{bidi_class, BidiClass};
+    use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
+    use unicode_script::{Script, UnicodeScript};
+    !text.is_empty()
+        && text.len() <= 8192
+        && text.chars().all(|ch| {
+            ch.general_category_group() == GeneralCategoryGroup::Letter
+                && bidi_class(ch) == BidiClass::L
+                && matches!(
+                    ch.script(),
+                    Script::Latin | Script::Greek | Script::Cyrillic
+                )
+        })
+}
+
 /// `__canvasMeasureTextNative(text, font, textAlign, textBaseline, direction,
 /// letterSpacing, wordSpacing, fontKerning, textRendering)`: the
 /// `TextMetrics` fields ([`fields`]) as an array.
@@ -369,6 +391,7 @@ pub(super) fn measure_text_native(
         fonts.as_deref().map(|fonts| &fonts.0),
         &text,
         &font,
+        &direction,
         &attributes,
     );
     let values = fields(&metrics, &align, &baseline, &direction)
@@ -382,6 +405,10 @@ mod tests {
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
+        assert!(super::can_split_mixed_ltr("αЖW"));
+        assert!(!super::can_split_mixed_ltr("α ЖW"));
+        assert!(!super::can_split_mixed_ltr("αЖ\u{0301}"));
+        assert!(!super::can_split_mixed_ltr("αЖع"));
         assert!(super::can_split_canvas_text("ʰᴀW"));
         assert!(super::can_split_canvas_text("A\u{10780}"));
         assert!(!super::can_split_canvas_text("A😀"));
@@ -444,8 +471,8 @@ mod tests {
         let fonts = FontRegistry::new();
         let attributes = TextAttributes::default();
         assert_eq!(
-            measure(Some(&fonts), "Wave", "bogus", &attributes),
-            measure(None, "Wave", "10px sans-serif", &attributes)
+            measure(Some(&fonts), "Wave", "bogus", "ltr", &attributes),
+            measure(None, "Wave", "10px sans-serif", "ltr", &attributes)
         );
     }
 
