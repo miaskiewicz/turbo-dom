@@ -13,6 +13,11 @@
 		getAttrNS = Element.prototype.getAttributeNS;
 	const brand = ns.domAccessor("nodeType", false, "SVGElement");
 	const nodeType = ns.domAccessor("nodeType", false, "Node");
+	const firstNode = ns.domAccessor("firstChild", false, "Node"),
+		nextNode = ns.domAccessor("nextSibling", false, "Node");
+	const nodeRoot = Node.prototype.getRootNode,
+		isShadow = ns.domAccessor("__isShadowRoot", false, "Node"),
+		shadowHost = ns.domAccessor("host", false, "Node");
 	const local = ns.domAccessor("localName", false, "Element");
 	const namespace = ns.domAccessor("namespaceURI", false, "Element");
 	const parent = ns.domAccessor("parentElement", false, "Node");
@@ -39,7 +44,15 @@
 		/^[\t\n\f\r ]*((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(ms|min|h|s)?[\t\n\f\r ]*$/;
 	const exec = RegExp.prototype.exec,
 		split = String.prototype.split;
-	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
+	let Observer,
+		observe,
+		take,
+		removedNodes,
+		item,
+		weakSet,
+		weakGet,
+		shadowRootNative,
+		observeShadowInternal;
 	const roots = create(null),
 		tracker = create(null);
 	roots.length = 0;
@@ -199,6 +212,7 @@
 	});
 	method("getCurrentTime", 0, function () {
 		const state = checkedRoot(this);
+		if (!coveredShadowPath(this)) return unsupported();
 		if (
 			state.clockUnsupported ||
 			(state.capacityUnsupported && !state.paused) ||
@@ -293,6 +307,30 @@
 						state.animationPresent = true;
 						state.dirty = true;
 						if (!state.paused) deferFrame();
+					}
+				}
+			}
+			if (shadowRootNative) {
+				const shadow = shadowRootNative(node);
+				if (shadow) {
+					if (!observeShadow(shadow)) return false;
+					for (
+						let child = apply(firstNode, shadow, []);
+						child;
+						child = apply(nextNode, child, [])
+					) {
+						if (budget.remaining <= 0) {
+							trackingOverflow = true;
+							return false;
+						}
+						budget.remaining--;
+						if (apply(nodeType, child, []) === 1) {
+							if (stack.length >= 256) {
+								trackingOverflow = true;
+								return false;
+							}
+							stack[stack.length++] = child;
+						}
 					}
 				}
 			}
@@ -487,13 +525,75 @@
 			document,
 			{ __proto__: null, childList: true, attributes: true, subtree: true },
 		]);
+		shared.observeShadow = function (shadow) {
+			return observeShadowInternal(observer, shadow);
+		};
 		shared.drain = function () {
 			consume(shared, apply(take, observer, []));
 		};
 		define(record, "svgSmilObserver", { value: shared, configurable: true });
 		return shared;
 	}
+	function observeShadow(shadow) {
+		try {
+			const document = apply(ownerDocument, shadow, []),
+				shared = documentObserver(document);
+			let record = getRecord(shadow);
+			if (record && record.svgSmilObserved === shared) return true;
+			if (!shared.observeShadow(shadow)) {
+				trackingOverflow = true;
+				return false;
+			}
+			if (!record) {
+				record = create(null);
+				setRecord(shadow, record);
+			}
+			define(record, "svgSmilObserved", { value: shared, configurable: true });
+			return true;
+		} catch (error) {
+			trackingOverflow = true;
+			return false;
+		}
+	}
+	ns.smilObserveShadow = observeShadow;
+	function coveredShadowPath(node) {
+		let treeRoot = apply(nodeRoot, node, []),
+			depth = 0;
+		while (treeRoot && apply(isShadow, treeRoot, [])) {
+			if (depth++ >= 512) return false;
+			const document = apply(ownerDocument, treeRoot, []),
+				docRecord = getRecord(document),
+				shadowRecord = getRecord(treeRoot);
+			if (
+				!docRecord ||
+				!shadowRecord ||
+				!docRecord.svgSmilObserver ||
+				shadowRecord.svgSmilObserved !== docRecord.svgSmilObserver
+			)
+				return false;
+			const host = apply(shadowHost, treeRoot, []);
+			if (!host) return false;
+			treeRoot = apply(nodeRoot, host, []);
+		}
+		return true;
+	}
+	function ensureShadowPath(node) {
+		let treeRoot = apply(nodeRoot, node, []),
+			depth = 0;
+		while (treeRoot && apply(isShadow, treeRoot, [])) {
+			if (depth++ >= 512 || !observeShadow(treeRoot)) return false;
+			const host = apply(shadowHost, treeRoot, []);
+			if (!host) return false;
+			treeRoot = apply(nodeRoot, host, []);
+		}
+		return true;
+	}
 	function activate(root, state, budget) {
+		if (!coveredShadowPath(root) && !ensureShadowPath(root)) {
+			state.generation++;
+			state.samplingUnsupported = true;
+			return;
+		}
 		if (!Observer) {
 			state.generation++;
 			return;
@@ -522,6 +622,21 @@
 				previous: ancestors,
 			};
 			ancestor = apply(parent, ancestor, []);
+		}
+		let treeRoot = apply(nodeRoot, root, []);
+		while (!ancestor && treeRoot && apply(isShadow, treeRoot, [])) {
+			ancestor = apply(shadowHost, treeRoot, []);
+			while (ancestor && depth++ < 512) {
+				ancestors = {
+					__proto__: null,
+					node: new WeakRefValue(ancestor),
+					previous: ancestors,
+				};
+				ancestor = apply(parent, ancestor, []);
+			}
+			if (ancestor) break;
+			const host = apply(shadowHost, treeRoot, []);
+			treeRoot = host ? apply(nodeRoot, host, []) : null;
 		}
 		if (ancestor) {
 			state.generation++;
@@ -677,6 +792,10 @@
 	define(ns, "initSmilObserver", {
 		configurable: true,
 		value: function () {
+			shadowRootNative = ns.smilShadowRoot;
+			observeShadowInternal = ns.observeSmilShadow;
+			delete ns.smilShadowRoot;
+			delete ns.observeSmilShadow;
 			Observer = MutationObserver;
 			observe = Observer.prototype.observe;
 			take = Observer.prototype.takeRecords;
@@ -856,6 +975,11 @@
 		const root = svgRoot(element);
 		if (!root) return null;
 		const timeline = rootState(root);
+		if (!coveredShadowPath(root))
+			throw new Exception(
+				"SVG shadow animation tracking is unavailable",
+				"NotSupportedError",
+			);
 		if (
 			timeline.samplingUnsupported ||
 			(timeline.shared &&

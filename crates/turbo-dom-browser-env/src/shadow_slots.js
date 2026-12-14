@@ -15,6 +15,7 @@
     setAttribute = Element.prototype.setAttribute;
   const StringValue = String,
     TypeErrorValue = TypeError;
+  ns.smilShadowRoot = function(element) { apply(elementBrand,element,[]);return native("smilShadowRoot",element); };
   const string = (value) => {
     if (typeof value === "symbol") throw new TypeErrorValue("Cannot convert a Symbol to a string");
     return StringValue(value);

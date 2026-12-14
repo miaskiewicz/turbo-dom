@@ -832,7 +832,8 @@
       configurable: true,
     });
   }
-  const attach = Element.prototype.attachShadow;
+  const attach = Element.prototype.attachShadow, observeSmilShadow=ns.smilObserveShadow;
+  delete ns.smilObserveShadow;
   const shadowReading = "Failed to execute 'attachShadow' on 'Element': Failed to read the ";
   function shadowRootMode(rawMode) {
     if (rawMode === undefined)
@@ -874,6 +875,7 @@
         if (selected === undefined) selected = registryFor(this);
         associate(shadow, selected);
         if (selected) push(state(selected).roots, new WeakRefValue(shadow));
+        if (observeSmilShadow) observeSmilShadow(shadow);
         return shadow;
       },
       "attachShadow",

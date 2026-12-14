@@ -511,20 +511,35 @@ fn static_svg_does_not_keep_requesting_frames() {
 }
 
 #[test]
-fn untracked_shadow_svg_clock_does_not_report_a_fake_live_time() {
+fn imperative_connected_shadow_smil_matches_chrome_frame_contract() {
+    let probe = include_str!("svg_smil_live_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_smil_live_chrome158.json")).unwrap();
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(
+        control["result"]["shadowModes"],
+        serde_json::json!([true, true])
+    );
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
-    v8::scope!(let scope, isolate);
+    v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     install_independent_html(scope, "<!doctype html><body></body>");
-    let code = r#"(() => {
-      const host=document.createElement('div');document.body.appendChild(host);
-      const shadow=host.attachShadow({mode:'closed'}),root=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      const rect=document.createElementNS('http://www.w3.org/2000/svg','rect'),anim=document.createElementNS('http://www.w3.org/2000/svg','animate');
-      anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');rect.appendChild(anim);root.appendChild(rect);shadow.appendChild(root);
-      let clock=false,value=false;try{root.getCurrentTime();}catch(e){clock=e.name==='NotSupportedError';}try{rect.x.animVal.value;}catch(e){value=e.name==='NotSupportedError';}return clock && value;
-    })()"#;
+    run_engine_script(scope,r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      globalThis.hosts=[];globalThis.roots=[];globalThis.rects=[];const n='http://www.w3.org/2000/svg';
+      for(const mode of ['open','closed']) {const host=document.createElement('div');document.body.appendChild(host);const shadow=host.attachShadow({mode});
+        const root=document.createElementNS(n,'svg'),rect=document.createElementNS(n,'rect'),a=document.createElementNS(n,'animate');rect.setAttribute('x','5');
+        for(const [k,v] of Object.entries({attributeName:'x',from:'10',to:'110',dur:'20s',fill:'freeze'}))a.setAttribute(k,v);
+        rect.appendChild(a);root.appendChild(rect);shadow.appendChild(root);hosts.push(host);roots.push(root);rects.push(rect);}
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code="step();step();const advanced=roots.every((r,i)=>r.getCurrentTime()>0 && rects[i].x.animVal.value>10);for(const h of hosts){h.remove();document.body.appendChild(h);}const reattached=rects.every(r=>r.x.animVal.value===5);step();advanced && reattached && rects.every(r=>r.x.animVal.value>10)";
     let source = v8::String::new(scope, code).unwrap();
     assert!(v8::Script::compile(scope, source, None)
         .unwrap()
@@ -965,4 +980,264 @@ fn snapshot_smil_observers_restore_across_contexts_without_duplicates() {
         assert_eq!(mutation_observers::live_observer_count(scope), 2);
     }
     reset();
+}
+
+#[test]
+fn shadow_smil_discovers_detached_host_and_nested_closed_roots() {
+    let probe = include_str!("svg_smil_live_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_smil_live_chrome158.json")).unwrap();
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(control["result"]["nestedDetached"], true);
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope,r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      const n='http://www.w3.org/2000/svg';globalThis.outer=document.createElement('div');const a=outer.attachShadow({mode:'closed'}),inner=document.createElement('div');a.appendChild(inner);const b=inner.attachShadow({mode:'closed'});
+      globalThis.svg=document.createElementNS(n,'svg');globalThis.rect=document.createElementNS(n,'rect');const anim=document.createElementNS(n,'animate');rect.setAttribute('x','5');
+      for(const [k,v] of Object.entries({attributeName:'x',from:'10',to:'110',dur:'20s',fill:'freeze'}))anim.setAttribute(k,v);
+      rect.appendChild(anim);svg.appendChild(rect);b.appendChild(svg);document.body.appendChild(outer);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code="step();step();const active=svg.getCurrentTime()>0 && rect.x.animVal.value>10;outer.remove();document.body.appendChild(outer);const reset=rect.x.animVal.value===5;step();active && reset && rect.x.animVal.value>10";
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_observer_limit_fails_closed() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const n='http://www.w3.org/2000/svg',started=document.createElementNS(n,'svg'),startedRect=document.createElementNS(n,'rect'),startedAnim=document.createElementNS(n,'animate');
+      startedAnim.setAttribute('attributeName','x');startedAnim.setAttribute('from','10');startedAnim.setAttribute('to','110');startedAnim.setAttribute('dur','2s');startedRect.appendChild(startedAnim);started.appendChild(startedRect);document.body.appendChild(started);started.pauseAnimations();started.setCurrentTime(1);if(startedRect.x.animVal.value!==60)return false;
+      let host,shadow;for(let i=0;i<1024;i++){host=document.createElement('div');document.body.appendChild(host);shadow=host.attachShadow({mode:'closed'});}
+      const root=document.createElementNS(n,'svg'),rect=document.createElementNS(n,'rect'),anim=document.createElementNS(n,'animate');
+      anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');rect.appendChild(anim);root.appendChild(rect);shadow.appendChild(root);host.remove();document.body.appendChild(host);
+      shadow.appendChild(started);let startedClock=false,startedValue=false;try{started.getCurrentTime();}catch(e){startedClock=e.name==='NotSupportedError';}try{startedRect.x.animVal.value;}catch(e){startedValue=e.name==='NotSupportedError';}
+      let clock=false,value=false;try{root.getCurrentTime();}catch(e){clock=e.name==='NotSupportedError';}try{rect.x.animVal.value;}catch(e){value=e.name==='NotSupportedError';}return clock && value && startedClock && startedValue;
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_cross_document_adoption_matches_chrome() {
+    let probe = include_str!("svg_smil_live_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_smil_live_chrome158.json")).unwrap();
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const n='http://www.w3.org/2000/svg',f=document.createElement('iframe');document.body.appendChild(f);const d=f.contentDocument,h=d.createElement('div');d.body.appendChild(h);
+      const sh=h.attachShadow({mode:'closed'}),root=d.createElementNS(n,'svg'),rect=d.createElementNS(n,'rect'),anim=d.createElementNS(n,'animate');rect.setAttribute('x','5');
+      for(const [k,v] of Object.entries({attributeName:'x',from:'10',to:'110',dur:'2s',fill:'freeze'}))anim.setAttribute(k,v);
+      rect.appendChild(anim);root.appendChild(rect);sh.appendChild(root);root.pauseAnimations();root.setCurrentTime(1);const before=[root.getCurrentTime(),rect.x.animVal.value];
+      document.adoptNode(h);document.body.appendChild(h);const after=[root.getCurrentTime(),rect.x.animVal.value];root.setCurrentTime(1);return JSON.stringify([before,after,[root.getCurrentTime(),rect.x.animVal.value]]);
+    })()"#;
+    v8::tc_scope!(let scope,scope);
+    let source = v8::String::new(scope, code).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    assert_eq!(actual, control["result"]["shadowAdoption"]);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_discovers_connected_declarative_tree() {
+    let probe = include_str!("svg_smil_live_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_smil_live_chrome158.json")).unwrap();
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(control["result"]["declarative"], true);
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope,r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      const container=document.createElement('div');document.body.appendChild(container);
+      container.setHTMLUnsafe('<div id="host"><template shadowrootmode="open"><svg><rect x="5"><animate attributeName="x" from="10" to="110" dur="20s"/></rect></svg></template></div>');
+      globalThis.svg=container.firstElementChild.shadowRoot.firstElementChild;globalThis.rect=svg.firstElementChild;
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(
+        scope,
+        "(step(),step(),svg.getCurrentTime()>0 && rect.x.animVal.value>10)",
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_discovers_cloned_shadow_tree() {
+    let probe = include_str!("svg_smil_live_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_smil_live_chrome158.json")).unwrap();
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(control["result"]["cloned"], true);
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope,r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      const n='http://www.w3.org/2000/svg',host=document.createElement('div'),shadow=host.attachShadow({mode:'open',clonable:true}),root=document.createElementNS(n,'svg'),rect=document.createElementNS(n,'rect'),anim=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');for(const [k,v] of Object.entries({attributeName:'x',from:'10',to:'110',dur:'20s'}))anim.setAttribute(k,v);
+      rect.appendChild(anim);root.appendChild(rect);shadow.appendChild(root);const clone=host.cloneNode(true);document.body.appendChild(clone);globalThis.svg=clone.shadowRoot.firstElementChild;globalThis.rect=svg.firstElementChild;
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(
+        scope,
+        "(step(),step(),svg.getCurrentTime()>0 && rect.x.animVal.value>10)",
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_discovers_document_write_declarative_tree() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const frame=document.createElement('iframe');document.body.appendChild(frame);const doc=frame.contentDocument;
+      doc.open();doc.write('<!doctype html><body><div id="host"><template shadowrootmode="open"><svg><rect x="5"><animate attributeName="x" from="10" to="110" dur="2s"></animate></rect></svg></template></div></body>');doc.close();
+      const root=doc.getElementById('host').shadowRoot.firstElementChild,rect=root.firstElementChild;root.pauseAnimations();root.setCurrentTime(1);return rect.x.animVal.value===60;
+    })()"#;
+    v8::tc_scope!(let scope,scope);
+    let source = v8::String::new(scope, code).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    assert!(result.is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_discovers_initial_declarative_tree() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope,"<!doctype html><body><div id=host><template shadowrootmode=open><svg><rect x=5><animate attributeName=x from=10 to=110 dur=2s></animate></rect></svg></template></div></body>");
+    let code="(()=>{const root=document.getElementById('host').shadowRoot.firstElementChild,rect=root.firstElementChild;root.pauseAnimations();root.setCurrentTime(1);return rect.x.animVal.value===60;})()";
+    v8::tc_scope!(let scope,scope);
+    let source = v8::String::new(scope, code).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    assert!(result.is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn shadow_smil_imperative_contract_survives_snapshot_rehydration() {
+    tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    imperative_connected_shadow_smil_matches_chrome_frame_contract();
+}
+
+#[test]
+fn shadow_smil_initial_declarative_seek_survives_snapshot() {
+    tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    shadow_smil_discovers_initial_declarative_tree();
 }

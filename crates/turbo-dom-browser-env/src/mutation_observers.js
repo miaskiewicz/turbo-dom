@@ -133,6 +133,13 @@
     },event=>captureChildList(observer,value,event),event=>{if(!value.smilImmediate)addTransients(observer,value,event,[value.registrations,value.transients]);});
   },'MutationObserver',1,true,true);
   ns.setSmilMutationObserver=(observer,callback)=>{state(observer).smilImmediate=callback;};
+  ns.observeSmilShadow=(observer,target)=>{
+    const value=state(observer),rows=value.registrations;
+    if(rows.length>=1024){const keep=[];for(let i=0;i<rows.length;i++)if(read(rows[i].target))append(keep,rows[i]);value.registrations=keep;}
+    if(value.registrations.length>=1024)return false;
+    const option={__proto__:null,attributeFilter:undefined,attributeOldValue:false,attributes:true,characterData:false,characterDataOldValue:false,childList:true,subtree:true};
+    append(value.registrations,{__proto__:null,target:new WeakRefValue(target),options:option});native('anchor',observer,target,true);native('recordTree',target);return true;
+  };
   const prototype=MutationObserver.prototype;
   function method(name,length,fn){define(prototype,name,{__proto__:null,value:make(fn,name,length),writable:true,enumerable:true,configurable:true});}
   method('observe',1,function(target,init){
