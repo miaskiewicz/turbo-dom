@@ -438,3 +438,7 @@ remain provisional.
 
 The npm window composed-path and stopImmediatePropagation hosts first verify
 that listener throws reach the test harness. They reject the run if they do not.
+
+The npm TouchEvent createEvent fixture records whether ontouchstart is exposed.
+Chrome and native use the absent branch; npm outcomes remain provisional when
+its feature branch differs.

@@ -262,3 +262,17 @@ test('single-test error forwarding requires evidence and stays uncovered', async
   assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window'}}).records[0].category,'runtime-unverified');
   for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'},results:[{name:'a',status}]}).records[0].category,'runtime-window-host-needs-confirmation');
 });
+
+
+test('touch feature branch stays uncovered and needs evidence', async () => {
+  const { applyRuntimeReports } = await import('./uncovered-report.mjs');
+  const { WPT_REVISION } = await import('./official-manifest.mjs');
+  const source='dom/nodes/Document-createEvent-touchevent.window.js',url='/dom/nodes/Document-createEvent-touchevent.window.html',resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  const run=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected);
+  assert.equal(run(item).records[0].category,'runtime-unverified');
+  assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window'}}).records[0].category,'runtime-unverified');
+  for(const touchFeature of [true,false]) for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',touchFeature},results:[{name:'a',status}]}).records[0].category,'runtime-window-host-needs-confirmation');
+});

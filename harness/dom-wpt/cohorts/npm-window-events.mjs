@@ -46,10 +46,12 @@ export function listenerThrowReachesHost(env, target = env.window) {
   finally { try { target.removeEventListener(type, listener); } catch {} }
 }
 export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
+export const TOUCH_SOURCE = 'dom/nodes/Document-createEvent-touchevent.window.js';
+export const TOUCH_BLOB = '6523ac5a023fc46cfbd87fb87dcadbd1b59eb55c';
 export const HOST_ABORT_SOURCE = 'dom/abort/event.any.js';
 export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
 export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
-export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || file === HOST_ABORT_SOURCE); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER)); }
+export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || file === HOST_ABORT_SOURCE || file === TOUCH_SOURCE); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean')); }
 
 export const CASES = Object.freeze([]);
