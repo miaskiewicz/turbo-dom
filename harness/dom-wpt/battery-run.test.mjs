@@ -325,3 +325,14 @@ test('pinned OpaqueRange offset source alone passes its preflight exception', as
   assert.equal(preflightOpaqueOffset(row,authored+' ',authored),authored);
   assert.equal(preflightOpaqueOffset({...row,url:row.url+'?x=1'},authored,authored),authored);
 });
+
+test('precreated load totals stay provisional even without evidence', async () => {
+  const { prepareBatteryReport, summarizeBatteryReports }=await import('./battery-run.mjs');
+  const source='dom/interface-objects.html',row={source,url:'/'+source,type:'testharness'};
+  const result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+  const missing=prepareBatteryReport(result,'browserEnv',row,result.resources);
+  assert.equal(missing.outcome,'harness-error');assert.equal(missing.reason,'missing precreated load-event evidence');
+  assert.deepEqual(missing.results,result.results);
+  const totals=summarizeBatteryReports([row],[missing],'browserEnv');
+  assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,1);assert.equal(totals.loadHostFail,1);
+});

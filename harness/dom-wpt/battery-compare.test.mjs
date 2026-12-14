@@ -94,3 +94,11 @@ test('npm classic passes and failures need host evidence', () => {
   a.reports[0].results[0].status=1;
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');
 });
+
+test('precreated load event requires evidence and stays provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/interface-objects.html'; candidate.engine='browserEnv';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing precreated load-event evidence');
+  candidate.reports[0].loadHost={model:'precreated-synthetic-load-event'};
+  for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'precreated-load-needs-confirmation');}
+});

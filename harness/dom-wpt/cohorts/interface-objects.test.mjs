@@ -9,7 +9,15 @@ test('interface fixture uses only its reviewed Window hosts', () => {
   const worker=dispatch(normal,'npm',{});
   assert.equal(worker.script,'npm-window-event-worker.mjs');
   assert.equal(provisionalHost('npm',worker),'split-window');
-  assert.equal(dispatch(normal,'browserEnv',{documentProbe:'/probe'}),null);
+  assert.equal(dispatch(normal,'browserEnv',{documentProbe:'/probe'}).script,'events-document-worker.mjs');
   assert.equal(dispatch(normal,'chrome',{chrome:'/chrome',playwright:'/playwright'}).script,'chrome-worker.mjs');
   for(const engine of ['npm','browserEnv','chrome']) assert.equal(dispatch(query,engine,{documentProbe:'/probe',chrome:'/chrome',playwright:'/playwright'}),null);
+});
+
+test('native interface fixture uses a provisional precreated load event', () => {
+  const url='/'+INTERFACE_OBJECTS;
+  const [normal]=plan([{path:INTERFACE_OBJECTS,type:'testharness',variants:[{url}]}],CASES);
+  const route=dispatch(normal,'browserEnv',{documentProbe:'/probe'});
+  assert.equal(route.script,'events-document-worker.mjs');
+  assert.equal(provisionalHost('browserEnv',route),'precreated-load-event');
 });

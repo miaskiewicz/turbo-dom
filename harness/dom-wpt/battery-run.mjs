@@ -1,3 +1,4 @@
+import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
@@ -60,6 +61,7 @@ export function batteryOutcome(result) {
 }
 export function checkedBatteryOutcome(result, engine, source) {
   const outcome = batteryOutcome(result);
+  if (outcome === 'complete' && !validPrecreatedLoad(engine, { ...result, file:source })) return 'harness-error';
   if (outcome === 'complete' && !validWindowHost(engine, { ...result, file:source })) return 'harness-error';
   if (outcome === 'complete' && !validVirtualClock(engine, { ...result, file:source })) return 'harness-error';
   return outcome;
@@ -71,6 +73,7 @@ export function workerRequiresResources(script) {
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
   let outcome = checkedBatteryOutcome(result, engine, row.source);
+  const missingLoad = !validPrecreatedLoad(engine, { ...result, file:row.source });
   const missingClock = !validVirtualClock(engine, { ...result, file:row.source });
   const expectedVirtual = expectsVirtualClock(engine, row.source);
   const observed = result.resources;
@@ -85,11 +88,12 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
     ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : classic ? 'classic worker resource mismatch' : 'worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
-    ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}) };
+    ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}),
+    ...(missingLoad && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing precreated load-event evidence'} : {}) };
 }
 
 export function summarizeBatteryReports(variants, reports, engine) {
-  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, windowHostPass: 0, windowHostFail: 0, classicHostPass: 0, classicHostFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
+  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, windowHostPass: 0, windowHostFail: 0, loadHostPass: 0, loadHostFail: 0, classicHostPass: 0, classicHostFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
   for (const report of reports) {
     if (report.outcome === 'complete') totals.complete++;
     else if (report.outcome === 'unsupported') totals.unsupported++;
@@ -97,8 +101,8 @@ export function summarizeBatteryReports(variants, reports, engine) {
     else if (report.outcome === 'incomplete') totals.incompleteVariants++;
     else totals.harnessError++;
     for (const result of report.results) {
-      if (result.status === 0) { if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (expectsClassicHost(engine, report.file)) totals.classicHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
-      else if (result.status === 1) { if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (expectsClassicHost(engine, report.file)) totals.classicHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
+      if (result.status === 0) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostPass++; else if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (expectsClassicHost(engine, report.file)) totals.classicHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
+      else if (result.status === 1) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostFail++; else if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (expectsClassicHost(engine, report.file)) totals.classicHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
       else if (result.status === 2) totals.timeoutSubtests++;
       else if (result.status === 3) totals.notRunSubtests++;
       else if (result.status === 4) totals.preconditionSkipped++;
@@ -290,7 +294,7 @@ async function cli(args) {
   const totals = summarizeBatteryReports(variants, reports, engine);
   console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine,
     implementation, node: process.version,
-    binaryHashes, binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock and split-Window outcomes, which remain provisional and need browser-host confirmation.', totals, reports }, null, 2));
+    binaryHashes, binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.', totals, reports }, null, 2));
   if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

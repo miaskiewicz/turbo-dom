@@ -87,3 +87,12 @@ test('npm classic failures retain provisional totals and evidence', () => {
   assert.equal(missing.attribution,'classic-host-evidence-missing');
   assert.equal(missing.controlState,'candidate-incomplete');
 });
+
+test('precreated load failures require evidence and stay provisional', () => {
+  const [a,b]=pair(),file='dom/interface-objects.html';
+  for(const battery of [a,b]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  a.totals={fail:0,loadHostFail:1};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-evidence-missing');
+  a.reports[0].loadHost={model:'precreated-synthetic-load-event'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-needs-confirmation');
+});

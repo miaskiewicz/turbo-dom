@@ -1,3 +1,4 @@
+import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 // Describe the plan's uncovered variants; this is not an execution report.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -70,6 +71,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
     evidence[engine] = { implementation:battery.implementation, sourceState:battery.sourceState, binaryHashes:battery.binaryHashes };
   }
   function valid(engine, key, item) {
+    if (item && !validPrecreatedLoad(engine, item)) return false;
     if (item && !validWindowHost(engine, item)) return false;
     if (item && !validVirtualClock(engine, item)) return false;
     if (!item || item.outcome !== 'complete' || batteryOutcome(item) !== 'complete') return false;
@@ -93,14 +95,15 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
       const chromeNames = control.results.map(result => result.name).sort();
       complete = JSON.stringify(names) === JSON.stringify(chromeNames);
     }
+    const precreatedLoad = expectsPrecreatedLoad(engine, row.source);
     const splitWindow = expectsWindowHost(engine, row.source);
     const classic = expectsClassicHost(engine, row.source);
     const staged = engine === 'browserEnv' && (item?.frameHost?.frames?.some(frame => frame.replaced) || item?.frameHost?.namedGlobals?.length);
     const virtual = engine !== 'chrome' && item?.clock === 'virtual';
-    if (complete && !staged && !classic && !virtual && !splitWindow) continue;
-    const outcome = splitWindow && complete ? 'window-host-needs-confirmation' : classic && complete ? 'classic-host-needs-confirmation' : staged && complete ? 'staged-frame-needs-confirmation' : virtual && complete ? 'virtual-clock-needs-confirmation' : item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
+    if (complete && !staged && !classic && !virtual && !splitWindow && !precreatedLoad) continue;
+    const outcome = precreatedLoad && complete ? 'precreated-load-needs-confirmation' : splitWindow && complete ? 'window-host-needs-confirmation' : classic && complete ? 'classic-host-needs-confirmation' : staged && complete ? 'staged-frame-needs-confirmation' : virtual && complete ? 'virtual-clock-needs-confirmation' : item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
     records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
-      category:`runtime-${outcome}`, windowHost:item?.windowHost ?? null, frameHost:item?.frameHost ?? null, classicHost:item?.classicHost ?? null, clock:item?.clock ?? null, resources:item?.resources ?? {}, reasons:[splitWindow && complete ? 'Separate VM global and real Window require confirmation.' : classic && complete ? 'Preparsed document and suppressed harness output require confirmation.' : staged && complete ? 'Staged frame replacement or named-global shim requires confirmation.' : virtual && complete ? 'Virtual timer and task behavior requires confirmation in a browser host.' : item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
+      category:`runtime-${outcome}`, loadHost:item?.loadHost ?? null, windowHost:item?.windowHost ?? null, frameHost:item?.frameHost ?? null, classicHost:item?.classicHost ?? null, clock:item?.clock ?? null, resources:item?.resources ?? {}, reasons:[precreatedLoad && complete ? 'Synthetic load event was pre-created before the fixture.' : splitWindow && complete ? 'Separate VM global and real Window require confirmation.' : classic && complete ? 'Preparsed document and suppressed harness output require confirmation.' : staged && complete ? 'Staged frame replacement or named-global shim requires confirmation.' : virtual && complete ? 'Virtual timer and task behavior requires confirmation in a browser host.' : item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
       note:'The actual battery did not verify coverage for this exact variant and engine.' });
   }
   report.kind = 'uncovered WPT variants from actual battery reports';

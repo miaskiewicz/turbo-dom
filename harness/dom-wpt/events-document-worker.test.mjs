@@ -82,3 +82,17 @@ test('synthetic event dispatch runs in native authored document', { skip: !proce
     assert.equal(output.complete.status, 0);
   } finally { rmSync(root, { recursive:true, force:true }); }
 });
+
+test('interface fixture retains its native load event after Event is deleted', {skip:!process.env.WPT_ROOT || !process.env.WPT_DOCUMENT_PROBE}, async () => {
+  const {createHash}=await import('node:crypto');
+  const {readFileSync}=await import('node:fs');
+  const root=process.env.WPT_ROOT,file='dom/interface-objects.html';
+  const resources=Object.fromEntries([file,'resources/testharness.js','resources/testharnessreport.js'].map(path=>[path,createHash('sha256').update(readFileSync(`${root}/${path}`)).digest('hex')]));
+  const run=spawnSync(process.execPath,[worker,root,file,process.env.WPT_DOCUMENT_PROBE,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
+  assert.equal(run.status,0,run.stderr);
+  const result=JSON.parse(run.stdout);
+  assert.equal(result.complete.status,0);
+  assert.equal(result.results.length,23);
+  assert.deepEqual(result.loadHost,{model:'precreated-synthetic-load-event'});
+  assert.deepEqual(result.resources,resources);
+});

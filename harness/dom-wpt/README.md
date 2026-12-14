@@ -362,3 +362,7 @@ before launching Chrome, and serves only those frozen bytes.
 The exact `dom/historical-mutation-events.html` fixture runs in pinned Chrome
 and in the native authored-document virtual-task host. Native outcomes remain
 provisional because timer semantics are virtual; npm remains unsupported.
+
+The native `dom/interface-objects.html` adapter creates its synthetic load event
+before the fixture deletes the `Event` global. Its results are provisional and
+need confirmation in a browser host; they do not count as confirmed parity.
