@@ -4990,3 +4990,180 @@ fn multi_grid_content_rejects_unproven_profiles() {
     check("width:20px;height:20px", "text");
     check("width:20px;height:20px", "<div></div>");
 }
+
+#[test]
+fn host_evidence_many_grid_tracks_matches_chrome() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use sha2::{Digest, Sha256};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-many-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-many-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 20);
+    for case in oracle["cases"].as_array().unwrap() {
+        let tracks = case["tracks"].as_array().unwrap();
+        let widths: Vec<_> = tracks.iter().map(|w| w.as_u64().unwrap()).collect();
+        let owner = case["ownerIndex"].as_u64().unwrap() as usize;
+        let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s{i} style='width:{w}px;height:80px'></div>")}).collect();
+        let columns = widths
+            .iter()
+            .map(|w| format!("{w}px"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{columns}'>{items}</div></div></body>",widths.iter().sum::<u64>());
+        let tree = Tree::parse(&html);
+        let children = light_children(&tree);
+        let capture = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 240.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 240.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (i, name) in ["g", "p", "f", "u"].into_iter().enumerate() {
+            let rect = metrics::element_geometry(&snapshot, id(name))
+                .unwrap()
+                .bounds;
+            for (key, offsets) in [
+                ("initial", BTreeMap::new()),
+                (
+                    "scrolled",
+                    BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+                ),
+            ] {
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                let got = [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ];
+                let want = case[key][i].as_array().unwrap();
+                for (a, b) in got.into_iter().zip(want) {
+                    assert!(
+                        (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                        "{name} {key}: {case}"
+                    );
+                }
+            }
+        }
+        let r = case["initial"][2].as_array().unwrap();
+        let point = [
+            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+        ];
+        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+        assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+        if widths == [40, 40, 40] && owner == 0 && case["left"] == "5px" {
+            let mut reordered = children.clone();
+            reordered
+                .get_mut(&tree.get_element_by_id("g").unwrap())
+                .unwrap()
+                .swap(0, 2);
+            let fresh_capture = capture_light(&tree, &reordered);
+            let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+            let fresh_style = LiveStyle {
+                tree: live(&tree, &fresh_provider),
+                origins: &origins,
+                scope_depth: &|_| Ok(0),
+                inline_override: &|_| None,
+                inline_declarations: &|text| Ok(parse_declarations(text)),
+            };
+            let (fresh_snapshot, fresh_styles) =
+                snapshot_with_stacking_contexts_no_generated_content(
+                    &fresh_style,
+                    &fresh_capture,
+                    &LiveOptions { layout_scale: 1.0 },
+                    &[],
+                    |nodes| Ok(super::testing::collect(nodes)),
+                    &inputs,
+                    &mut Diagnostics::default(),
+                )
+                .unwrap();
+            assert_ne!(
+                metrics::element_geometry(&snapshot, id("f"))
+                    .unwrap()
+                    .bounds,
+                metrics::element_geometry(&fresh_snapshot, id("f"))
+                    .unwrap()
+                    .bounds
+            );
+            assert!(scroll::scroll_translation(
+                &snapshot,
+                &fresh_styles,
+                id("f"),
+                &BTreeMap::new()
+            )
+            .is_err());
+            assert!(
+                hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn many_grid_tracks_reject_unproven_profiles() {
+    let item = "<div style='width:40px;height:80px'></div>";
+    let owner = "<div style='width:40px;height:80px;transform:translate(1px,0)'><div style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div>";
+    let check = |columns: &str, width: usize, siblings: &str| {
+        let html = format!("<!doctype html><body><div style='display:grid;width:{width}px;grid-template-columns:{columns}'>{owner}{siblings}</div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{html}");
+    };
+    check("40px 40px 40px 40px 40px", 200, &item.repeat(4));
+    check("40px 40px 40px", 160, &item.repeat(3));
+    check("40px 40.5px 39.5px", 120, &item.repeat(2));
+    let content = "<div style='width:40px;height:80px'><div style='width:10px;height:10px'></div></div>";
+    check("40px 40px 40px", 120, &format!("{item}{content}"));
+    check("40px 40px 40px", 120, &content.repeat(2));
+    let bad = "<div style='width:40px;height:80px;grid-column:3'></div>";
+    check("40px 40px 40px", 120, &format!("{item}{bad}"));
+}

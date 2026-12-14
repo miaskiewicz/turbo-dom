@@ -946,7 +946,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
 // owner. The live certificate binds every sibling and descendant to this layout.
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
-    if element.children.len() != 2 || !style.has_cascade_provenance() {
+    if !(2..=4).contains(&element.children.len()) || !style.has_cascade_provenance() {
         return false;
     }
     let Some(width) = style.get("width").and_then(grid_literal_px) else {
@@ -991,6 +991,9 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         }
         height = Some(h);
         if initial_or(&child.style, "transform", &["none"]) {
+            if element.children.len() > 2 && !child.children.is_empty() {
+                return false;
+            }
             if child.children.len() > 1
                 || !child.children.iter().all(|node| {
                     let StyledNode::Element(leaf) = node else {
