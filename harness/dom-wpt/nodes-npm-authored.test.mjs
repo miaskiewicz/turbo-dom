@@ -48,3 +48,18 @@ test('reviewed helper bytes are required and checked', {skip:!process.env.TURBO_
     writeFileSync(join(root,helper),'changed');assert.equal(reviewed(root,file),false);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+
+test('each pinned helper is required for multi-helper fixtures', {skip:!process.env.TURBO_DOM_WPT_DIR},()=>{
+  const sourceRoot=process.env.TURBO_DOM_WPT_DIR, root=mkdtempSync(join(tmpdir(),'npm-multi-helper-pin-'));
+  const file='dom/nodes/Document-createAttribute.html', helpers=NODE_NPM_AUTHORED_HELPERS[file];
+  try {
+    mkdirSync(join(root,'dom/nodes'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
+    for (const name of [file,...helpers.map(helper=>helper.path),'resources/testharness.js','resources/testharnessreport.js']) copyFileSync(join(sourceRoot,name),join(root,name));
+    assert.equal(reviewed(root,file),true);
+    for (const helper of helpers) {
+      writeFileSync(join(root,helper.path),'changed');assert.equal(reviewed(root,file),false);
+      copyFileSync(join(sourceRoot,helper.path),join(root,helper.path));
+    }
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

@@ -18,9 +18,10 @@ function resource(root, name) {
 export function reviewed(rootArg, file) {
   try {
     const root = realpathSync(rootArg), expected = NODE_NPM_AUTHORED_BLOBS[file];
-    const helper = NODE_NPM_AUTHORED_HELPERS[file];
+    const entry = NODE_NPM_AUTHORED_HELPERS[file];
+    const helpers = entry ? (Array.isArray(entry) ? entry : [entry]) : [];
     return !!expected && digest(resource(root,file)) === expected &&
-      (!helper || digest(resource(root,helper.path)) === helper.sha256) &&
+      helpers.every(helper => digest(resource(root,helper.path)) === helper.sha256) &&
       Object.entries(HARNESS_BLOBS).every(([name, hash]) => digest(resource(root,name)) === hash);
   } catch { return false; }
 }

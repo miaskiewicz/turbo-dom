@@ -1,0 +1,501 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n M harness/dom-wpt/nodes-npm-authored-worker.mjs\n M harness/dom-wpt/nodes-npm-authored.test.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+      "trackedDiffSha256": "116e3652d8257d7419f5cf8491dd0fa21ed98fad1e7c77415b203392632e6095",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "70d17abafaf195ea25a9a9cb0c8932d210a8eb44",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 0,
+      "fail": 36,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/Document-createAttribute.html",
+        "results": [
+          {
+            "name": "HTML document.createAttribute(\"\") should throw",
+            "status": 1,
+            "message": "assert_throws_dom: function \"function() {\n      document.createAttribute(name, \"test\");\n    }\" did not throw"
+          },
+          {
+            "name": "XML document.createAttribute(\"\") should throw",
+            "status": 1,
+            "message": "assert_throws_dom: function \"function() {\n      xml_document.createAttribute(name, \"test\");\n    }\" did not throw"
+          },
+          {
+            "name": "HTML document.createAttribute(\"x\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"x\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"X\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"X\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\":\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\":\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"a:0\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"a:0\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"invalid^Name\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"invalid^Name\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"\\\\\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"\\\\\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"'\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"'\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"\\\"\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"\\\"\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"0\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"0\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"0:a\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"0:a\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\":a\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\":a\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"x:y:x\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"x:y:x\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"~\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"~\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"title\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"title\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(\"TITLE\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(\"TITLE\")",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(null)",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(null)",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "HTML document.createAttribute(undefined)",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          },
+          {
+            "name": "XML document.createAttribute(undefined)",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"\" but got (undefined) undefined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/nodes/Document-createAttribute.html": "bcf1e33813119383e76b42ef3e8736e9a68aca40caab72fb36d3c9baf82bb9b5",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/nodes/attributes.js": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf",
+          "dom/nodes/productions.js": "f500dd3b80c32680931b640c769597912feb2a8f733090967c1962ada4e686e5"
+        },
+        "variant": "/dom/nodes/Document-createAttribute.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n M harness/dom-wpt/nodes-npm-authored-worker.mjs\n M harness/dom-wpt/nodes-npm-authored.test.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+      "trackedDiffSha256": "116e3652d8257d7419f5cf8491dd0fa21ed98fad1e7c77415b203392632e6095",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "70d17abafaf195ea25a9a9cb0c8932d210a8eb44",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 36,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/Document-createAttribute.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Document-createAttribute.html": "bcf1e33813119383e76b42ef3e8736e9a68aca40caab72fb36d3c9baf82bb9b5",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/nodes/attributes.js": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf",
+          "dom/nodes/productions.js": "f500dd3b80c32680931b640c769597912feb2a8f733090967c1962ada4e686e5"
+        },
+        "results": [
+          {
+            "name": "HTML document.createAttribute(\"\") should throw",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"\") should throw",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"x\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"x\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"X\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"X\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\":\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\":\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"a:0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"a:0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"invalid^Name\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"invalid^Name\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"\\\\\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"\\\\\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"'\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"'\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"\\\"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"\\\"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"0:a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"0:a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\":a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\":a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"x:y:x\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"x:y:x\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"~\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"~\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"title\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"title\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(\"TITLE\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(\"TITLE\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTML document.createAttribute(undefined)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "XML document.createAttribute(undefined)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Document-createAttribute.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  }
+}
