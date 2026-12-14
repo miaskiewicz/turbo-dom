@@ -1359,6 +1359,39 @@ fn canvas_pattern_cross_realm_brand_and_pixel_origin() {
 }
 
 #[test]
+fn canvas_pattern_converts_repetition_before_source_state_checks() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let global=scope.get_current_context().global(scope);
+        for (name,state) in [("emptyOffscreen",CanvasImageSourceState::EmptyOffscreenCanvas),("closedFrame",CanvasImageSourceState::ClosedVideoFrame),("closedBitmap",CanvasImageSourceState::DetachedImageBitmap)] {
+            let object=v8::Object::new(scope);set_canvas_image_source_state(scope,object,state);
+            let key=v8::String::new(scope,name).unwrap();global.set(scope,key.into(),object.into());
+        }
+        let answer=json(scope,r#"(()=>{
+          const ctx=document.createElement('canvas').getContext('2d'),zero=document.createElement('canvas');zero.width=0;
+          const out=[];for(const image of [zero,emptyOffscreen,closedFrame,closedBitmap,{}])for(const rep of ['bad',Symbol('x'),{toString(){throw Error('marker')}}]){
+            try{ctx.createPattern(image,rep);out.push('ok')}catch(e){out.push(e.message==='marker'?'marker':e.name)}
+          }return out;
+        })()"#);
+        assert_eq!(answer,r#"["InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","TypeError","TypeError","TypeError"]"#);
+    });
+}
+
+#[test]
+fn canvas_pattern_rechecks_source_after_repetition_conversion() {
+    let answer=canvas_host_probe(r#"(()=>{
+      const host=__canvasRestoreHost,ctx=document.createElement('canvas').getContext('2d'),out=[];
+      for(const [initial,closed] of [['image-bitmap','detached-image-bitmap'],['offscreen-canvas','empty-offscreen-canvas'],['video-frame','closed-video-frame']]){
+        const source={};host.setImageSourceState(source,initial);
+        try{ctx.createPattern(source,{toString(){host.setImageSourceState(source,closed);return 'repeat'}});out.push('ok')}catch(e){out.push(e.name)}
+      }
+      const source=document.createElement('canvas');source.width=1;
+      try{ctx.createPattern(source,{toString(){source.width=0;return 'repeat'}});out.push('ok')}catch(e){out.push(e.name)}
+      return out;
+    })()"#);
+    assert_eq!(answer,r#"["InvalidStateError","InvalidStateError","InvalidStateError","InvalidStateError"]"#);
+}
+
+#[test]
 fn canvas_pattern_checks_image_readiness_and_canvas_size() {
     with_page("<!doctype html><body></body>", |scope| {
         let document = object(scope, "document");
