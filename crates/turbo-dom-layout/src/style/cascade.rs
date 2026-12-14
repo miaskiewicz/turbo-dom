@@ -18,6 +18,7 @@ use turbo_dom::Handle;
 pub struct ComputedStyle {
     map: Arc<BTreeMap<String, String>>,
     presentation_context: bool,
+    native_top_layer_order: Option<usize>,
 }
 
 impl ComputedStyle {
@@ -27,6 +28,27 @@ impl ComputedStyle {
     pub fn with_stacking_context(mut self) -> Self {
         self.presentation_context = true;
         self
+    }
+
+    /// Mark a native top-layer entry with its host-certified back-to-front rank.
+    /// This metadata is not inherited and cannot be supplied by CSS.
+    #[must_use]
+    pub fn with_native_top_layer_order(mut self, rank: usize) -> Self {
+        self.native_top_layer_order = Some(rank);
+        self.set("-internal-top-layer", "native".to_string());
+        self
+    }
+
+    /// The host-certified top-layer rank, if present.
+    #[must_use]
+    pub fn native_top_layer_order(&self) -> Option<usize> {
+        self.native_top_layer_order
+    }
+
+    pub(crate) fn clear_native_top_layer_order(&mut self) {
+        if self.native_top_layer_order.take().is_some() {
+            self.remove("-internal-top-layer");
+        }
     }
 
     /// Whether canonical presentation supplied a stacking-context certificate.
@@ -44,6 +66,7 @@ impl ComputedStyle {
     pub(crate) fn same_storage(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.map, &other.map)
             && self.presentation_context == other.presentation_context
+            && self.native_top_layer_order == other.native_top_layer_order
     }
 
     /// The computed value of a property, if set.
@@ -129,6 +152,7 @@ impl ComputedStyle {
         ComputedStyle {
             map: Arc::new(map),
             presentation_context: false,
+            native_top_layer_order: None,
         }
     }
 }
@@ -1321,6 +1345,7 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
     ComputedStyle {
         map: Arc::new(map),
         presentation_context: false,
+        native_top_layer_order: None,
     }
 }
 
