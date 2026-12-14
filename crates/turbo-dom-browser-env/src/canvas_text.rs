@@ -326,8 +326,7 @@ fn can_split_canvas_text(text: &str) -> bool {
         if matches!(ch, ' '..='@' | '['..='`' | '{'..='~') {
             continue;
         }
-        if u32::from(ch) > 0xffff
-            || ch.general_category_group() != GeneralCategoryGroup::Letter
+        if ch.general_category_group() != GeneralCategoryGroup::Letter
             || bidi_class(ch) != BidiClass::L
         {
             return false;
@@ -384,7 +383,9 @@ mod tests {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
         assert!(super::can_split_canvas_text("ʰᴀW"));
-        assert!(!super::can_split_canvas_text("A\u{10780}"));
+        assert!(super::can_split_canvas_text("A\u{10780}"));
+        assert!(!super::can_split_canvas_text("A😀"));
+        assert!(!super::can_split_canvas_text("A\u{1e900}"));
         assert!(!super::can_split_canvas_text("αЖ"));
         assert!(!super::can_split_canvas_text("αϢ"));
         assert!(!super::can_split_canvas_text("Ϣ"));
