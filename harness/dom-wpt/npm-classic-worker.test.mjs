@@ -44,3 +44,12 @@ test('script timeout preserves already observed failures', async () => {
   assert.equal(result.complete,null);
   assert.deepEqual(result.results,[{name:'before timeout',status:1,message:null}]);
 });
+
+test('new mutation routes keep native host unreviewed', async () => {
+  const { CASES } = await import('./cohorts/range-classic.mjs');
+  for (const name of ['appendData','deleteData','insertData','replaceData']) {
+    const path = `dom/ranges/Range-mutations-${name}.html`;
+    const row = CASES.find(entry => entry.path === path);
+    assert.deepEqual(row.support, {npm:'reviewed',browserEnv:'unreviewed',chrome:'reviewed'});
+  }
+});
