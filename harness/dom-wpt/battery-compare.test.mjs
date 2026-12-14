@@ -203,3 +203,12 @@ test('generated title and realm evidence gate both engines', () => {
     for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
   }
 });
+
+
+test('signal listener evidence gates provisional npm results', () => {
+  const [candidate,chrome]=pair(),file='dom/events/AddEventListenerOptions-signal.any.js';candidate.engine='npm';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/events/AddEventListenerOptions-signal.any.html';}
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
+  for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+});

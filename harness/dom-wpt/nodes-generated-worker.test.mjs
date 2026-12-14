@@ -172,3 +172,22 @@ test('event constructor title evidence is mandatory and source-scoped', async ()
     assert.equal(validWindowHost(engine,{...row,windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE}}),false);
   }
 });
+
+
+test('signal listener route needs provider, realm and listener evidence', async () => {
+  const {SIGNAL_SOURCE,HOST_ABORT_PROVIDER,validWindowHost}=await import('./cohorts/npm-window-events.mjs');
+  const host={model:'split-vm-global-real-window',abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm:'none'};
+  assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:host}),true);
+  for(const key of ['abortProvider','listenerThrowProbe','signalErrorRealm']) {const changed={...host};delete changed[key];assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:changed}),false);}
+  const root=mkdtempSync(join(tmpdir(),'wpt-signal-'));
+  try {const files={[SIGNAL_SOURCE]:'changed','resources/testharness.js':'harness','resources/testharnessreport.js':'report'}; const expected={};for(const [path,value] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),value);expected[path]=createHash('sha256').update(value).digest('hex');}assert.throws(()=>generatedPlan(root,SIGNAL_SOURCE,'/dom/events/AddEventListenerOptions-signal.any.html',expected),/unreviewed signal listener source/);} finally {rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('signal route refuses wrong provider and swallowed listener throws', async () => {
+  const {SIGNAL_SOURCE}=await import('./cohorts/npm-window-events.mjs');
+  await assert.rejects(executeGenerated({file:SIGNAL_SOURCE},()=>({window:{},reset(){}})),/host abort provider unavailable/);
+  const {createEnvironment}=await import('../../src/runtime/index.mjs');
+  const create=(html)=>{const env=createEnvironment(html);env.window.EventTarget=class {addEventListener(){} removeEventListener(){} dispatchEvent(){}};return env};
+  await assert.rejects(executeGenerated({file:SIGNAL_SOURCE},create),/listener throws do not reach host/);
+});
