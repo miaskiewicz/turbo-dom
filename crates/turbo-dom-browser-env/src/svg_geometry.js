@@ -22,6 +22,7 @@
 		join = Array.prototype.join;
 	const attr = Element.prototype.getAttribute,
 		attrNS = Element.prototype.getAttributeNS;
+	ns.svgXmlSpace = (element) => apply(attrNS, element, ["http://www.w3.org/XML/1998/namespace", "space"]);
 	const brand = ns.domAccessor("nodeType", false, "SVGElement");
 	const localName = ns.domAccessor("localName", false, "Element");
 	const namespaceOf = ns.domAccessor("namespaceURI", false, "Element");
@@ -627,16 +628,10 @@
 			apply(attrNS, element, ["http://www.w3.org/XML/1998/namespace", "space"]) !== null;
 	}
 	function simpleTextCollapsesSpaces(element) {
-		if (hasExplicitXmlSpace(element)) return false;
-		if (apply(property, styles(element), ["white-space-collapse"]) !== "collapse") return false;
-		let node = element, depth = 0;
-		while (node && ++depth <= 512) {
-			const value = apply(property, styles(node), ["white-space-collapse"]);
-			if (value !== "" && value !== "collapse") return false;
-			node = apply(parent, node, []);
-		}
-		return node === null;
+		return !hasExplicitXmlSpace(element) &&
+			apply(property, styles(element), ["white-space-collapse"]) === "collapse";
 	}
+
 	function textQuery(element, operation, args) {
 		const provider = textGeometryProvider(element);
 		if (typeof provider !== "function") return undefined;

@@ -1470,6 +1470,22 @@ fn svg_text_preformatted_count_declines_parent_only_pre() {
 }
 
 #[test]
+fn svg_text_ua_whitespace_matches_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);svg.style.whiteSpace='pre';text.textContent='a  b';const read=()=>{const c=getComputedStyle(text);return [c.getPropertyValue('white-space-collapse'),c.getPropertyValue('text-wrap-mode'),text.getNumberOfChars()]};const normal=read();text.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');const xml=read();text.style.whiteSpace='normal';const override=read();return JSON.stringify([normal,xml.slice(0,2),override.slice(0,2)]);
+    })()"#);
+    assert_eq!(actual,serde_json::json!([["collapse","nowrap",3],["preserve","nowrap"],["collapse","wrap"]]));
+}
+
+#[test]
+fn svg_text_ua_whitespace_tracks_siblings_and_mutation() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const n='http://www.w3.org/2000/svg',x='http://www.w3.org/XML/1998/namespace',svg=document.createElementNS(n,'svg'),a=document.createElementNS(n,'text'),b=document.createElementNS(n,'text');document.body.appendChild(svg);svg.append(a,b);b.setAttributeNS(x,'other:space','preserve');const read=e=>getComputedStyle(e).getPropertyValue('white-space-collapse');const out=[read(a),read(b),read(b),read(a)];b.removeAttributeNS(x,'space');a.setAttributeNS(x,'xml:space','preserve');out.push(read(b),read(a));return JSON.stringify(out);
+    })()"#);
+    assert_eq!(actual,serde_json::json!(["collapse","preserve","preserve","collapse","collapse","preserve"]));
+}
+
+#[test]
 fn svg_screen_ctm_uses_adopted_document_provider() {
     let actual=surface_probe_with_engine(r#"(async()=>{
       const frame=document.createElement('iframe');document.body.appendChild(frame);
