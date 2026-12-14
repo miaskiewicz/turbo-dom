@@ -314,7 +314,11 @@ fn supported_2d(style: &ComputedStyle) -> bool {
 // Restrict this path to functions both layout and the native affine evaluator
 // understand. The length parser validates supported nested CSS math.
 fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
-    let mut remaining = style.get("transform")?.trim();
+    let value = style.get("transform")?;
+    if !css_whitespace_only(value) {
+        return None;
+    }
+    let mut remaining = value.trim();
     let mut count = 0;
     while !remaining.is_empty() {
         let (name, args, tail) = function(remaining)?;
@@ -565,6 +569,9 @@ fn unparsed_transform_math(value: &str) -> bool {
 // Validate the supported transform grammar rather than treating malformed CSS as
 // an identity transform. A valid identity function still establishes a CB.
 fn valid_transform(value: &str) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
     let mut remaining = value.trim();
     let mut found = false;
     while !remaining.is_empty() {
@@ -628,11 +635,14 @@ const FUNCTIONS: &[(&str, usize, usize, &[Argument])] = &[
     ("matrix3d", 16, 16, &[number]),
 ];
 
-fn valid_function(name: &str, arguments: &str) -> bool {
-    if arguments
+fn css_whitespace_only(value: &str) -> bool {
+    !value
         .chars()
         .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
-    {
+}
+
+fn valid_function(name: &str, arguments: &str) -> bool {
+    if !css_whitespace_only(arguments) {
         return false;
     }
     let Some((_, min, max, kinds)) = FUNCTIONS.iter().find(|f| f.0.eq_ignore_ascii_case(name))
@@ -737,6 +747,8 @@ mod tests {
             "rotate(foo)",
             "rotate(1)",
             "scale(NaN)",
+            "\u{a0}scale(calc(1 + 1))",
+            "scale(calc(1 + 1))\x0b",
             "scale(1,2,3)",
             "matrix(1,0,0)",
         ] {
