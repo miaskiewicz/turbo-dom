@@ -227,6 +227,34 @@ pub fn snapshot<T>(
     )
 }
 
+/// Capture live layout with paint-source metadata from the same styled forest.
+/// The host must independently own and validate all paint resources and retain
+/// the same document epoch. Metadata does not prove browser or pixel parity.
+///
+/// # Errors
+/// Returns the same styling and snapshot errors as [`snapshot`].
+pub fn snapshot_with_paint<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        &[],
+        None,
+        post_cascade,
+        inputs,
+        diagnostics,
+        false,
+        true,
+    )
+}
+
 /// Lay out with per-element context evidence from the host's same canonical
 /// presentation sample. IDs must name elements in this exact composed capture;
 /// the caller preserves native owner/world identity and must not reenter guest JS.
@@ -253,6 +281,7 @@ pub fn snapshot_with_stacking_contexts<T>(
         post_cascade,
         inputs,
         diagnostics,
+        false,
         false,
     )
 }
@@ -290,6 +319,7 @@ pub fn snapshot_with_layer_positions<T>(
         inputs,
         diagnostics,
         false,
+        false,
     )
 }
 
@@ -320,6 +350,7 @@ pub fn snapshot_with_layer_positions_no_generated_content<T>(
         inputs,
         diagnostics,
         true,
+        false,
     )
 }
 
@@ -353,6 +384,7 @@ pub fn snapshot_with_stacking_contexts_no_generated_content<T>(
         inputs,
         diagnostics,
         true,
+        false,
     )
 }
 
@@ -367,6 +399,7 @@ fn snapshot_with_optional_layers<T>(
     inputs: &SnapshotInputs,
     diagnostics: &mut Diagnostics,
     no_generated_content: bool,
+    capture_paint: bool,
 ) -> Result<(LayoutSnapshot, T), LiveError> {
     let contexts = validated_contexts(style, capture, context_sources)?;
     let mut styled = if let Some(layers) = layers {
@@ -394,6 +427,9 @@ fn snapshot_with_optional_layers<T>(
         diagnostics,
         no_generated_content,
     )?;
+    if capture_paint {
+        snapshot.capture_paint_metadata(&styled, &capture.identities, inputs.width);
+    }
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
     snapshot.set_svg_text_simple(svg_text::collect(
         style,
