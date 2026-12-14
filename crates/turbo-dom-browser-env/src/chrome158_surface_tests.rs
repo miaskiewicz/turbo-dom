@@ -1982,3 +1982,16 @@ fn svg_arc_bbox_measured_against_pinned_chrome() {
         }
     }
 }
+
+#[test]
+fn svg_group_affine_shapes_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_affine_shapes_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_affine_shapes_probe.js"))),
+        control["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_group_affine_shapes_probe.js"));
+    assert_eq!(actual, control["result"]);
+}

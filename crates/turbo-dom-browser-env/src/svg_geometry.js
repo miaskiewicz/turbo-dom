@@ -1112,26 +1112,11 @@
 					const monomial =
 						(matrix[1] === 0 && matrix[2] === 0) ||
 						(matrix[0] === 0 && matrix[3] === 0);
-					if (!monomial) {
-						if (transformedStates[level - 1])
-							throw new Exception(
-								"SVG group geometry unavailable",
-								"NotSupportedError",
-							);
-						const rx = apply(property, style, ["rx"]),
-							ry = apply(property, style, ["ry"]);
-						if (
-							name !== "rect" ||
-							read(node, "rx") ||
-							read(node, "ry") ||
-							(rx && rx !== "auto" && rx !== "0px" && rx !== "0") ||
-							(ry && ry !== "auto" && ry !== "0px" && ry !== "0")
-						)
-							throw new Exception(
-								"SVG group geometry unavailable",
-								"NotSupportedError",
-							);
-					}
+					if (!monomial && transformedStates[level - 1])
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
 					const pathLike =
 						name === "path" || name === "polyline" || name === "polygon";
 					const box = query(node, name, pathLike ? 5 : 4, 0, 0, groupWork),
