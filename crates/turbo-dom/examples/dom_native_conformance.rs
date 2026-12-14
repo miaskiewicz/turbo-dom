@@ -768,6 +768,20 @@ fn adjacent_html_utf16_records() -> Value {
     json!({"count":events.len(),"children":children.len(),"text":children.first().map(|&n|t.text_content_utf16(n)),"batch":events.first().is_some_and(|e|e.record.target()==root&&e.record.added()==&children[..children.len().min(2)]&&e.previous_sibling.is_none()&&e.next_sibling==Some(end)),"tail":children.last()==Some(&end)})
 }
 
+fn sibling_parent_boundaries() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i>text<!--note--><b id=b></b></main><aside></aside>");
+    let root=t.query_selector("main").unwrap(); let aside=t.query_selector("aside").unwrap();
+    let a=t.get_element_by_id("a").unwrap(); let b=t.get_element_by_id("b").unwrap();
+    let text=t.next_sibling(a).unwrap(); let comment=t.next_sibling(text).unwrap();
+    let initial=[t.first_child(root)==Some(a),t.last_child(root)==Some(b),t.previous_sibling(a).is_none(),t.next_sibling(b).is_none(),t.previous_sibling(comment)==Some(text),t.next_sibling(comment)==Some(b)];
+    t.remove_child(root,a); t.remove_child(root,b);
+    let detached=[t.parent(a).is_none(),t.previous_sibling(a).is_none(),t.next_sibling(a).is_none(),t.parent(b).is_none(),t.previous_sibling(b).is_none(),t.next_sibling(b).is_none()];
+    let remaining=[t.first_child(root)==Some(text),t.last_child(root)==Some(comment),t.previous_sibling(text).is_none(),t.next_sibling(comment).is_none(),t.next_sibling(text)==Some(comment),t.previous_sibling(comment)==Some(text)];
+    t.append_child(aside,b); t.insert_before(aside,a,Some(b));
+    let moved=[t.parent(a)==Some(aside),t.parent(b)==Some(aside),t.first_child(aside)==Some(a),t.last_child(aside)==Some(b),t.next_sibling(a)==Some(b),t.previous_sibling(b)==Some(a)];
+    json!({"initial":initial,"detached":detached,"remaining":remaining,"moved":moved})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -826,6 +840,7 @@ fn main() {
         Case{id:"dom-character-text-content-identity",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"values":["new text","new comment"],"root_text":"new text","identities":true,"parents":[true,true]}),run:character_text_content_identity},
         Case{id:"dom-element-namespace-move",spec:"https://dom.spec.whatwg.org/#dom-document-createelementns",expected:json!({"before":[[null,"MiXeD",null,"MiXeD","MiXeD"],["http://www.w3.org/1999/xhtml","MiXeD","p","p:MiXeD","P:MIXED"],["http://www.w3.org/2000/svg","MiXeD","s","s:MiXeD","s:MiXeD"],["urn:custom","MiXeD","c","c:MiXeD","c:MiXeD"]],"after":[[null,"MiXeD",null,"MiXeD","MiXeD"],["http://www.w3.org/1999/xhtml","MiXeD","p","p:MiXeD","P:MIXED"],["http://www.w3.org/2000/svg","MiXeD","s","s:MiXeD","s:MiXeD"],["urn:custom","MiXeD","c","c:MiXeD","c:MiXeD"]],"parents":[true,true,true,true],"main_empty":true}),run:element_namespace_move},
         Case{id:"dom-element-namespace-lone-units",spec:"https://dom.spec.whatwg.org/#dom-document-createelementns",expected:json!({"namespace":[117,114,110,58,55296],"local":[78,111,100,101],"prefix":[112],"qualified":[112,58,78,111,100,101],"tag":[112,58,78,111,100,101],"attached":true}),run:element_namespace_lone_units},
+        Case{id:"dom-sibling-parent-boundaries",spec:"https://dom.spec.whatwg.org/#concept-tree",expected:json!({"initial":[true,true,true,true,true,true],"detached":[true,true,true,true,true,true],"remaining":[true,true,true,true,true,true],"moved":[true,true,true,true,true,true]}),run:sibling_parent_boundaries},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -885,6 +900,7 @@ fn main() {
         "Character node textContent preserves identity",
         "Element namespace metadata across moves",
         "Element namespace lone-surrogate units",
+        "Sibling and parent boundaries across removal and moves",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
