@@ -30,7 +30,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [x] Fix #665: DocumentFragment ownerDocument.
 - [x] Fix #664: viewport-height flex footer.
 - [x] Fix #663: forced-colors media queries.
-- [ ] Fix #662: logical sizes and insets.
+- [x] Fix #662: logical sizes and insets (turbo-dom controls pass; Surf consumer check remains in the release candidate checklist).
 - [ ] Fix #661: transformed fixed containing blocks.
 - [x] Fix #660: prefers-color-scheme media queries.
 - [ ] Assess #659, #658, #656, #650, #648 and #640 for V8 fork needs.
