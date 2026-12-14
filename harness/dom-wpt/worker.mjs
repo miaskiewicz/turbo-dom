@@ -1,4 +1,4 @@
-import { heldNodeListIteration } from './nodelist-iteration-hold.mjs';
+import { NODELIST_ITERABLE_SOURCE, NODELIST_PROOF_EVIDENCE, validNodeListResources, guardNodeListScript, NODELIST_SENTINEL, consumeNodeListSentinel } from './nodelist-iteration-proof.mjs';
 import { expectsRangeLoad, rangeLoadHost, validRangeResources } from './range-load-evidence.mjs';
 import { THIS_SOURCE,THIS_GUARD,validThisResources,npmThisSentinel } from './npm-listener-this-guard.mjs';
 import { CAPTURE_SOURCE,CAPTURE_GUARD,guardCapture,npmCaptureSentinel } from './capture-listener-guard.mjs';
@@ -31,7 +31,6 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
-if(heldNodeListIteration('npm',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'NodeList iteration delivery unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;
@@ -68,6 +67,11 @@ if (!same) {
   await new Promise(() => {});
 }
 if (!validRangeResources(file,resources)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'unreviewed Range source or resource closure',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
+if(file===NODELIST_ITERABLE_SOURCE) {
+  let valid=false;
+  try { const inline=scripts.filter(x=>x.name===file);if(validNodeListResources(resources) && inline.length===1) {inline[0].script=guardNodeListScript(inline[0].script);valid=true;} } catch {}
+  if(!valid) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'NodeList fixture or harness changed',results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{}); }
+}
 if(file===CAPTURE_SOURCE) { try { const inline=scripts.filter(x=>x.name===file);if(inline.length!==1)throw Error('capture inline script count');inline[0].script=guardCapture(source,inline[0].script,resources);if(!npmCaptureSentinel(scripts.find(x=>x.name==='resources/testharness.js')?.script ?? ''))throw Error('capture assertion sentinel failed'); } catch(error) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:error.message,results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{});} }
 if(file===DETACHED_SOURCE && (!validDetachedResources(resources) || !npmDetachedSentinel(source,scripts.find(x=>x.name==='resources/testharness.js')?.script ?? ''))) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'attached input activation guard failed',results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{});}
 if(file===CANCEL_SOURCE) { try { const inline=scripts.filter(x=>x.name===file);if(inline.length!==1)throw Error('cancelBubble inline script count');inline[0].script=guardCancelBubble(source,inline[0].script,resources);if(!npmCancelSentinel(scripts.find(x=>x.name==='resources/testharness.js')?.script ?? ''))throw Error('cancelBubble assertion sentinel failed'); } catch(error) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:error.message,results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{});} }
@@ -132,7 +136,7 @@ for (const {name, script} of scripts) {
   }
   try {
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
-    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS || variant) context.setup({ output: false });
+    if (file===NODELIST_ITERABLE_SOURCE || OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS || variant) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
@@ -141,9 +145,14 @@ for (const {name, script} of scripts) {
     await reportFailure('harness-error','WPT callback setup failed',name);
   }
 }
+if(file===NODELIST_ITERABLE_SOURCE) {
+  const before=results.length;let passed=false;
+  try { vm.runInContext(NODELIST_SENTINEL,context,{filename:'nodelist-sentinel.js',timeout:5000});passed=consumeNodeListSentinel(results,before); } catch {}
+  if(!passed) { results.splice(before);await reportFailure('harness-error','NodeList assertion sentinel failed'); }
+}
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 try { env.window.dispatchEvent(new env.window.Event('load')); }
 catch { await reportFailure('harness-error','authored host load dispatch failed'); }
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([NODELIST_ITERABLE_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});

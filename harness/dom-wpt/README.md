@@ -500,3 +500,10 @@ To keep a previously frozen source/URL set, pass its inventory with
 plan. The runner verifies the frozen inventory's revision, unique pairs and
 list digest, then rejects a refreshed selection that adds, drops or changes a
 pair. A held or failed-preflight case must be fixed before the full frozen run.
+
+The exact `NodeList-Iterable.html` local routes use a source-pinned loop-count
+guard and a captured WPT assertion sentinel. The guard checks the loop in the
+original fixture, since an empty iterator can otherwise make that subtest pass
+without executing its assertions. Both local outcomes remain provisional and
+saved results without this evidence are rejected. Reporter output is suppressed
+to prevent the sentinel from changing the fixture's paragraph collection.

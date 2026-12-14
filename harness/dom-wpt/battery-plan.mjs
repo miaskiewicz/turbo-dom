@@ -1,5 +1,6 @@
 import {OBSERVABLE_MAP_SOURCE} from './observable-map-guard.mjs';
 import {OBSERVABLE_PASSIVE_SOURCE} from './observable-passive-guard.mjs';
+import { NODELIST_ITERABLE_SOURCE } from './nodelist-iteration-proof.mjs';
 import { expectsRangeLoad } from './range-load-evidence.mjs';
 import { XML_CLONE_SOURCE } from './cohorts/npm-xml-clone.mjs';
 import { SIGNAL_GUARD_SOURCE } from './signal-listener-guard.mjs';
@@ -35,6 +36,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===NODELIST_ITERABLE_SOURCE) return 'guarded-nodelist-iteration';
   if (engine==='npm' && route?.args?.[0]===XML_CLONE_SOURCE) return 'runtime-domparser-split-window';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CLASSLIST_SOURCE) return 'classlist-observer-proof';
   if (engine==='browserEnv' && route?.args?.[0]===WINDOW_ERROR_SOURCE) return 'nested-window-error-proof';
