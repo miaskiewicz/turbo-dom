@@ -358,3 +358,7 @@ The Chrome HTML worker requires the final preflight resource map as a JSON
 argument. Use `battery-run.mjs --execute --only` for a single variant; the
 battery supplies this map. The worker snapshots and verifies the closure
 before launching Chrome, and serves only those frozen bytes.
+
+The exact `dom/historical-mutation-events.html` fixture runs in pinned Chrome
+and in the native authored-document virtual-task host. Native outcomes remain
+provisional because timer semantics are virtual; npm remains unsupported.

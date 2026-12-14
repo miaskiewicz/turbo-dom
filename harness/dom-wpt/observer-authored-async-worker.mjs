@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { makeAsyncProbe } from './browser-env-async.mjs';
-import { isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
+import { HISTORICAL_MUTATION, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
 import { validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 function within(root, item) {
@@ -33,7 +33,7 @@ function cli([rootArg,file,variant,executable]) {
     } else if(!isObserverHelper(file,variant,source,path,bytes)) return unsupported(file,variant,'observer helper not reviewed');
     scripts.push(bytes.toString('utf8'));
   }
-  if(scripts.length!==3 || !resources['resources/testharness.js'] || !resources['resources/testharnessreport.js']) return unsupported(file,variant,'unexpected observer script structure');
+  if(scripts.length!==(file===HISTORICAL_MUTATION?2:3) || !resources['resources/testharness.js'] || !resources['resources/testharnessreport.js']) return unsupported(file,variant,'unexpected observer script structure');
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-observer-'));
   try {
     const probe=join(dir,'probe.js'), html=join(dir,'fixture.html');

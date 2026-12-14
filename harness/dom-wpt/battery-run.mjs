@@ -1,5 +1,5 @@
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
-import { isObserverHelper } from './cohorts/observer-authored-async.mjs';
+import { HISTORICAL_MUTATION, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -159,7 +159,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
     checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
   }
-  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || (['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION && isObserverAuthored(row.source,row.url,bytes)) || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
