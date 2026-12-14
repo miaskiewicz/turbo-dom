@@ -12,15 +12,15 @@ test('authored observer routes require exact fixture and virtual evidence', () =
     assert.equal(isObserverHelper(row.path,url,Buffer.from('changed'),OBSERVER_HELPER,Buffer.from('changed')),false);
     const [normal,query]=plan([{path:row.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}], CASES);
     const route=dispatch(normal,'browserEnv',{asyncProbe:'/probe'});
-    assert.equal(route.script,'observer-authored-async-worker.mjs');
-    assert.equal(provisionalHost('browserEnv',route),'virtual-clock');
+    if(row.path===TAKE_RECORDS) assert.equal(route,null);
+    else { assert.equal(route.script,'observer-authored-async-worker.mjs'); assert.equal(provisionalHost('browserEnv',route),'virtual-clock'); }
     assert.equal(dispatch(query,'browserEnv',{asyncProbe:'/probe'}),null);
     if(row.path===TAKE_RECORDS) assert.equal(dispatch(normal,'npm',{}),null);
     else if(row.path===HISTORICAL_MUTATION) { const npm=dispatch(normal,'npm',{});assert.equal(npm.script,'npm-window-event-worker.mjs');assert.equal(provisionalHost('npm',npm),'split-window');assert.equal(dispatch(query,'npm',{}),null); }
     else assert.equal(dispatch(normal,'npm',{}),null);
     assert.equal(expectsVirtualClock('browserEnv',row.path),true);
     assert.equal(validVirtualClock('browserEnv',{file:row.path}),false);
-    assert.equal(validVirtualClock('browserEnv',{file:row.path,clock:'virtual'}),true);
+    assert.equal(validVirtualClock('browserEnv',{file:row.path,clock:'virtual'}),row.path!==TAKE_RECORDS);
   }
   assert.equal(unsupportedCapability('async_test(()=>{})'),'asynchronous behavior');
 });
@@ -101,4 +101,11 @@ test('npm observer worker rejects changed bytes even with changed expected hashe
       assert.notEqual(run.status,0);assert.match(run.stderr,/unreviewed takeRecords/);assert.equal(run.stdout,'');writeFileSync(path,original);
     }
   } finally {rmSync(root,{recursive:true,force:true})}
+});
+
+test('native takeRecords old virtual results are rejected', async () => {
+  const {checkedBatteryOutcome}=await import('../battery-run.mjs');
+  const old={file:TAKE_RECORDS,clock:'virtual',results:[{name:'a',status:0}],complete:{status:0}};
+  assert.equal(checkedBatteryOutcome(old,'browserEnv',TAKE_RECORDS),'harness-error');
+  assert.equal(validVirtualClock('browserEnv',old),false);
 });

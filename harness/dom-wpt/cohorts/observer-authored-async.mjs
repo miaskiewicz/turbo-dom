@@ -18,6 +18,6 @@ export function isObserverHelper(file, variant, bytes, helperPath, helperBytes) 
   return isObserverAuthored(file,variant,bytes) && helperPath === OBSERVER_HELPER && sha(helperBytes) === OBSERVER_HELPER_SHA;
 }
 export const CASES = Object.freeze(Object.keys(OBSERVER_AUTHORED_BLOBS).map(path => ({
-  path, support:{npm:path===TAKE_RECORDS?'unsupported':path===HISTORICAL_MUTATION?'reviewed':'unreviewed',browserEnv:'reviewed',chrome:[HISTORICAL_MUTATION,TAKE_RECORDS].includes(path)?'reviewed':'unreviewed'},
-  reason:path===HISTORICAL_MUTATION ? 'Pinned historical mutation event fixture; native virtual-clock and npm split-Window results remain provisional.' : path===TAKE_RECORDS ? 'npm cannot yet run a microtask checkpoint between parser scripts; native remains provisional.' : 'Pinned observer fixture uses authored targets and callbacks at microtask checkpoints; native virtual-clock results remain provisional.',
+  path, support:{npm:path===TAKE_RECORDS?'unsupported':path===HISTORICAL_MUTATION?'reviewed':'unreviewed',browserEnv:path===TAKE_RECORDS?'unsupported':'reviewed',chrome:[HISTORICAL_MUTATION,TAKE_RECORDS].includes(path)?'reviewed':'unreviewed'},
+  reason:path===TAKE_RECORDS ? 'npm and native hosts lack an inter-script microtask checkpoint; both results are held.' : path===HISTORICAL_MUTATION ? 'Pinned historical mutation event fixture; native virtual-clock and npm split-Window results remain provisional.' : 'Pinned observer fixture uses authored targets and callbacks at microtask checkpoints; native virtual-clock results remain provisional.',
 })));
