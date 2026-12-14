@@ -13,12 +13,21 @@ use crate::tag::{Attr, Tag};
 use turbo_dom::rtdom::query::Specificity;
 use turbo_dom::Handle;
 
+/// UA backdrop known from the host's certified native top-layer entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NativeTopLayerBackdrop {
+    Transparent,
+    ModalDialog,
+    Fullscreen,
+}
+
 /// Computed property values for one element.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ComputedStyle {
     map: Arc<BTreeMap<String, String>>,
     presentation_context: bool,
     native_top_layer_order: Option<usize>,
+    native_top_layer_backdrop: Option<NativeTopLayerBackdrop>,
 }
 
 impl ComputedStyle {
@@ -35,8 +44,27 @@ impl ComputedStyle {
     #[must_use]
     pub fn with_native_top_layer_order(mut self, rank: usize) -> Self {
         self.native_top_layer_order = Some(rank);
+        self.native_top_layer_backdrop = None;
         self.set("-internal-top-layer", "native".to_string());
         self
+    }
+
+    /// Set a host-certified UA backdrop along with its top-layer rank.
+    #[must_use]
+    pub fn with_native_top_layer_backdrop(
+        mut self,
+        rank: usize,
+        backdrop: NativeTopLayerBackdrop,
+    ) -> Self {
+        self = self.with_native_top_layer_order(rank);
+        self.native_top_layer_backdrop = Some(backdrop);
+        self
+    }
+
+    /// The host-certified UA backdrop, if present.
+    #[must_use]
+    pub fn native_top_layer_backdrop(&self) -> Option<NativeTopLayerBackdrop> {
+        self.native_top_layer_backdrop
     }
 
     /// The host-certified top-layer rank, if present.
@@ -47,6 +75,7 @@ impl ComputedStyle {
 
     pub(crate) fn clear_native_top_layer_order(&mut self) {
         if self.native_top_layer_order.take().is_some() {
+            self.native_top_layer_backdrop = None;
             self.remove("-internal-top-layer");
         }
     }
@@ -67,6 +96,7 @@ impl ComputedStyle {
         Arc::ptr_eq(&self.map, &other.map)
             && self.presentation_context == other.presentation_context
             && self.native_top_layer_order == other.native_top_layer_order
+            && self.native_top_layer_backdrop == other.native_top_layer_backdrop
     }
 
     /// The computed value of a property, if set.
@@ -153,6 +183,7 @@ impl ComputedStyle {
             map: Arc::new(map),
             presentation_context: false,
             native_top_layer_order: None,
+            native_top_layer_backdrop: None,
         }
     }
 }
@@ -1346,6 +1377,7 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
         map: Arc::new(map),
         presentation_context: false,
         native_top_layer_order: None,
+        native_top_layer_backdrop: None,
     }
 }
 

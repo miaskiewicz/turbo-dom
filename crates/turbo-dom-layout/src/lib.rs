@@ -26,9 +26,9 @@ pub mod layout_snapshot;
 pub mod live;
 pub mod perf;
 pub mod style;
-pub mod svg_text_sources;
 #[cfg(feature = "svg-rasterize")]
 pub mod svg;
+pub mod svg_text_sources;
 pub mod tag;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
@@ -58,8 +58,8 @@ pub use layout::{
 pub use style::{
     build_cascade, build_cascade_with_width, document_root_font_px, root_font_px, root_font_scope,
     set_media_viewport_height, set_media_viewport_width, style_input, with_media_environment,
-    Cascade, ColorScheme, ComputedStyle, MediaEnvironment, RootFontScope, Roots, StyleInput,
-    StyleOptions, StyledElement, StyledNode, StyledText, TreeView,
+    Cascade, ColorScheme, ComputedStyle, MediaEnvironment, NativeTopLayerBackdrop, RootFontScope,
+    Roots, StyleInput, StyleOptions, StyledElement, StyledNode, StyledText, TreeView,
 };
 pub use tag::{Attr, MarkerClassifier, MarkerKind, Tag};
 pub use text::{
