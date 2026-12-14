@@ -2810,13 +2810,22 @@ impl Tree {
     /// `insertAdjacentElement(position, element)` — position is beforebegin | afterbegin | beforeend
     /// | afterend (case-insensitive). Returns true if inserted.
     pub fn insert_adjacent_element(&mut self, h: Handle, position: &str, el: Handle) -> bool {
+        if !self.is_live(h)
+            || !self.is_live(el)
+            || self.node_type(h) != NodeType::Element
+            || self.node_type(el) != NodeType::Element
+        {
+            return false;
+        }
         let position = position.to_ascii_lowercase();
         // The node `el` goes into: `h`'s parent for beforebegin/afterend, else `h`.
         let target = match position.as_str() {
             "beforebegin" | "afterend" => self.parent(h),
             _ => Some(h),
         };
-        if target.is_some_and(|t| self.is_inclusive_ancestor(el, t)) {
+        if target.is_some_and(|t| {
+            self.node_type(t) == NodeType::Document || self.is_inclusive_ancestor(el, t)
+        }) {
             return false;
         }
         match position.as_str() {
@@ -4382,6 +4391,29 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("template"))
             .unwrap();
         assert_eq!(tree.text_content(tpl), "");
+    }
+
+    #[test]
+    fn adjacent_element_rejects_invalid_receivers_and_document_parent() {
+        let mut tree = t("<main><i id=x></i></main>");
+        let root = tree.query_selector("main").unwrap();
+        let html = tree.query_selector("html").unwrap();
+        let x = tree.get_element_by_id("x").unwrap();
+        let el = tree.create_element("b");
+        let text = tree.create_text_node("text");
+        let invalid = Handle::from_raw(u32::MAX);
+        tree.start_recording();
+        assert!(!tree.insert_adjacent_element(html, "beforebegin", el));
+        assert!(!tree.insert_adjacent_element(html, "afterend", html));
+        assert!(!tree.insert_adjacent_element(x, "beforebegin", text));
+        assert!(!tree.insert_adjacent_element(text, "beforeend", el));
+        assert!(!tree.insert_adjacent_element(invalid, "beforeend", el));
+        assert!(!tree.insert_adjacent_element(x, "beforeend", invalid));
+        assert_eq!(tree.children(root), [x]);
+        assert_eq!(tree.parent(html), Some(tree.root()));
+        assert!(tree.parent(el).is_none());
+        assert!(tree.parent(text).is_none());
+        assert!(tree.take_mutation_events().is_empty());
     }
 
     #[test]

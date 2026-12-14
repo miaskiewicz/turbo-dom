@@ -770,16 +770,88 @@ fn adjacent_html_utf16_records() -> Value {
 
 fn sibling_parent_boundaries() -> Value {
     let mut t = Tree::parse("<main><i id=a></i>text<!--note--><b id=b></b></main><aside></aside>");
-    let root=t.query_selector("main").unwrap(); let aside=t.query_selector("aside").unwrap();
-    let a=t.get_element_by_id("a").unwrap(); let b=t.get_element_by_id("b").unwrap();
-    let text=t.next_sibling(a).unwrap(); let comment=t.next_sibling(text).unwrap();
-    let initial=[t.first_child(root)==Some(a),t.last_child(root)==Some(b),t.previous_sibling(a).is_none(),t.next_sibling(b).is_none(),t.previous_sibling(comment)==Some(text),t.next_sibling(comment)==Some(b)];
-    t.remove_child(root,a); t.remove_child(root,b);
-    let detached=[t.parent(a).is_none(),t.previous_sibling(a).is_none(),t.next_sibling(a).is_none(),t.parent(b).is_none(),t.previous_sibling(b).is_none(),t.next_sibling(b).is_none()];
-    let remaining=[t.first_child(root)==Some(text),t.last_child(root)==Some(comment),t.previous_sibling(text).is_none(),t.next_sibling(comment).is_none(),t.next_sibling(text)==Some(comment),t.previous_sibling(comment)==Some(text)];
-    t.append_child(aside,b); t.insert_before(aside,a,Some(b));
-    let moved=[t.parent(a)==Some(aside),t.parent(b)==Some(aside),t.first_child(aside)==Some(a),t.last_child(aside)==Some(b),t.next_sibling(a)==Some(b),t.previous_sibling(b)==Some(a)];
+    let root = t.query_selector("main").unwrap();
+    let aside = t.query_selector("aside").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let text = t.next_sibling(a).unwrap();
+    let comment = t.next_sibling(text).unwrap();
+    let initial = [
+        t.first_child(root) == Some(a),
+        t.last_child(root) == Some(b),
+        t.previous_sibling(a).is_none(),
+        t.next_sibling(b).is_none(),
+        t.previous_sibling(comment) == Some(text),
+        t.next_sibling(comment) == Some(b),
+    ];
+    t.remove_child(root, a);
+    t.remove_child(root, b);
+    let detached = [
+        t.parent(a).is_none(),
+        t.previous_sibling(a).is_none(),
+        t.next_sibling(a).is_none(),
+        t.parent(b).is_none(),
+        t.previous_sibling(b).is_none(),
+        t.next_sibling(b).is_none(),
+    ];
+    let remaining = [
+        t.first_child(root) == Some(text),
+        t.last_child(root) == Some(comment),
+        t.previous_sibling(text).is_none(),
+        t.next_sibling(comment).is_none(),
+        t.next_sibling(text) == Some(comment),
+        t.previous_sibling(comment) == Some(text),
+    ];
+    t.append_child(aside, b);
+    t.insert_before(aside, a, Some(b));
+    let moved = [
+        t.parent(a) == Some(aside),
+        t.parent(b) == Some(aside),
+        t.first_child(aside) == Some(a),
+        t.last_child(aside) == Some(b),
+        t.next_sibling(a) == Some(b),
+        t.previous_sibling(b) == Some(a),
+    ];
     json!({"initial":initial,"detached":detached,"remaining":remaining,"moved":moved})
+}
+
+fn adjacent_element_positions() -> Value {
+    let mut t = Tree::parse("<main><section id=target><i id=old></i></section></main>");
+    let root = t.query_selector("main").unwrap();
+    let target = t.get_element_by_id("target").unwrap();
+    let mut placed = Vec::new();
+    for (pos, id) in [
+        ("BEFOREBEGIN", "before"),
+        ("afterbegin", "start"),
+        ("beforeend", "end"),
+        ("AFTEREND", "after"),
+    ] {
+        let el = t.create_element("b");
+        t.set_attribute(el, "id", id);
+        placed.push(t.insert_adjacent_element(target, pos, el));
+    }
+    let bad = t.create_element("b");
+    let text = t.create_text_node("x");
+    let detached = t.create_element("i");
+    let html = t.query_selector("html").unwrap();
+    let rejected = [
+        !t.insert_adjacent_element(target, "invalid", bad),
+        !t.insert_adjacent_element(detached, "beforebegin", bad),
+        !t.insert_adjacent_element(target, "beforeend", text),
+        !t.insert_adjacent_element(html, "beforebegin", bad),
+    ];
+    json!({"outer":ids(&t,&t.children(root)),"inner":ids(&t,&t.children(target)),"placed":placed,"rejected":rejected,"unmoved":[t.parent(bad).is_none(),t.parent(text).is_none(),t.parent(html)==Some(t.root())]})
+}
+fn adjacent_element_move_records() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><i id=target></i><i id=b></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let target = t.get_element_by_id("target").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    t.start_recording();
+    let placed = t.insert_adjacent_element(target, "afterend", a);
+    let events = t.take_mutation_events();
+    json!({"placed":placed,"order":ids(&t,&t.children(root)),"count":events.len(),"removed":events.first().is_some_and(|e|e.record.target()==root&&e.record.removed()==[a]&&e.previous_sibling.is_none()&&e.next_sibling==Some(target)),"added":events.get(1).is_some_and(|e|e.record.target()==root&&e.record.added()==[a]&&e.previous_sibling==Some(target)&&e.next_sibling==Some(b))})
 }
 
 fn main() {
@@ -805,6 +877,8 @@ fn main() {
         Case{id:"dom-mutation-record-order",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"count":2,"remove_target":true,"removed":true,"previous":true,"next":true,"insert_target":true,"added":true}),run:mutation_records},
         Case{id:"dom-insertion-matrix",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"sequences":64,"failures":[]}),run:insertion_matrix},
         Case{id:"html-escaping-matrix",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"values":10,"failures":[]}),run:escaping_matrix},
+        Case{id:"html-adjacent-element-positions",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacentelement",expected:json!({"outer":["before","target","after"],"inner":["start","old","end"],"placed":[true,true,true,true],"rejected":[true,true,true,true],"unmoved":[true,true,true]}),run:adjacent_element_positions},
+        Case{id:"html-adjacent-element-move-records",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacentelement",expected:json!({"placed":true,"order":["target","a","b"],"count":2,"removed":true,"added":true}),run:adjacent_element_move_records},
         Case{id:"html-adjacent-positions",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"outer":["before","target","after"],"inner":["start","old","end"],"invalid_absent":true,"document_stable":true}),run:adjacent_html_positions},
         Case{id:"html-adjacent-utf16-records",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"count":1,"children":3,"text":[55296],"batch":true,"tail":true}),run:adjacent_html_utf16_records},
         Case{id:"dom-split-text-record-order",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"head":[65,55357],"tail":[56832,66],"adjacent":true,"count":2,"character_first":true,"insert_second":true}),run:split_text_record_order},
@@ -865,6 +939,8 @@ fn main() {
         "Removal and insertion mutation records",
         "Sixty-four insertion sequences and identity checks",
         "Ten text and attribute escaping controls",
+        "Adjacent element positions and refusal",
+        "Adjacent element move mutation records",
         "Adjacent HTML insertion positions",
         "Adjacent HTML UTF-16 mutation batch",
         "Split inside surrogate pair records",
