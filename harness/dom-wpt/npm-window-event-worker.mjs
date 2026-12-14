@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
-import { EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, historicalTimeout, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
 const [rootArg, file] = process.argv.slice(2), root = realpathSync(rootArg);
@@ -25,6 +25,7 @@ if ((file===WINDOW_PATH_SOURCE || file===SINGLE_ERROR_SOURCE) && !listenerThrowR
 const context=vm.createContext(sandbox), results=[];
 context.window=env.window; context.self=env.window; context.parent=env.window; context.top=env.window; context.globalThis=env.window;
 Object.assign(context,{setTimeout,clearTimeout,setInterval,clearInterval,console});
+const namedGlobals=stageNamedGlobals(file,context,env.window,env.document);
 vm.runInContext(harness,context,{filename:'testharness.js',timeout:5000});
 for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in context)) { try { context[key]=env.window[key]; } catch {} }
 if (!vm.runInContext('window === document.defaultView && self === window && globalThis === window',context)) throw Error('window identity check failed');
@@ -50,5 +51,5 @@ for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 if (file===DOMCONTENT_SOURCE) env.document.dispatchEvent(new env.window.Event('DOMContentLoaded',{bubbles:true}));
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
-process.stdout.write(JSON.stringify({file,results,complete,...historicalTimeout(file,complete),windowHost:{model:WINDOW_HOST_MODEL,...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
+process.stdout.write(JSON.stringify({file,results,complete,...historicalTimeout(file,complete),windowHost:{model:WINDOW_HOST_MODEL,...(namedGlobals ? {namedGlobals} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
 await new Promise(() => {});

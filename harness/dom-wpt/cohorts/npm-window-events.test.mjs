@@ -138,3 +138,32 @@ test('historical mutation deadline reports timeout without dropping results', as
   assert.equal(report.outcome,'timeout');assert.deepEqual(report.results,results);
   assert.deepEqual(historicalTimeout(file,{status:0}),{});
 });
+
+test('reviewed move fixtures stage only their unique stable named nodes', async () => {
+  const {stageNamedGlobals,NAMED_WINDOW_IDS}=await import('./npm-window-events.mjs');
+  const {createEnvironment}=await import('../../../src/runtime/index.mjs');
+  const env=createEnvironment('<body><div id=dest></div><div id=target><span id=inner></span></div></body>');
+  try {
+    const file='dom/nodes/moveBefore/moveBefore-dir.html', context={};
+    const names=stageNamedGlobals(file,context,env.window,env.document);
+    assert.deepEqual(names,NAMED_WINDOW_IDS[file]);
+    const target=context.target;context.dest.appendChild(target);
+    assert.equal(context.target,target);assert.equal(context.inner,target.firstChild);
+    assert.throws(()=>stageNamedGlobals(file,{}, {target:1},env.document),/cannot be staged/);
+    env.document.body.appendChild(env.document.createElement('span')).id='target';
+    assert.throws(()=>stageNamedGlobals(file,{}, {},env.document),/cannot be staged/);
+    assert.equal(stageNamedGlobals('dom/nodes/moveBefore/nonce.html',{}, {},env.document),undefined);
+  } finally {env.reset?.()}
+});
+
+test('move fixture evidence must name each staged ID', async () => {
+  const {NAMED_WINDOW_IDS}=await import('./npm-window-events.mjs');
+  for(const [file,names] of Object.entries(NAMED_WINDOW_IDS)) {
+    const host={model:'split-vm-global-real-window'};
+    assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
+    host.namedGlobals=names.slice(1);
+    assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
+    host.namedGlobals=[...names];
+    assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
+  }
+});
