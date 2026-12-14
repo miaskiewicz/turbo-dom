@@ -212,3 +212,12 @@ test('signal listener evidence gates provisional npm results', () => {
   candidate.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
   for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
+
+
+test('handleEvent lookup results need host evidence', () => {
+  const [candidate,chrome]=pair(),file='dom/events/event-global-set-before-handleEvent-lookup.window.js';candidate.engine='npm';
+  for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/dom/events/event-global-set-before-handleEvent-lookup.window.html';}
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
+  for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+});

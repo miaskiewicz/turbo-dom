@@ -124,3 +124,11 @@ test('signal listener failures require host evidence', () => {
   a.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
+
+
+test('handleEvent lookup failure needs host evidence', () => {
+  const [a,b]=pair(),file='dom/events/event-global-set-before-handleEvent-lookup.window.js';a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+  a.reports[0].windowHost={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+});
