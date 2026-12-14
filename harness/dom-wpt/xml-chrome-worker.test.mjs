@@ -16,3 +16,26 @@ test('XML worker rejects foreign paths and variants', () => {
   assert.throws(() => validateXmlPath('css/test.xml', '/css/test.xml'));
   assert.throws(() => validateXmlPath('dom/case.html', '/dom/case.html'));
 });
+
+test('XML Chrome worker rejects changed inputs before browser launch', async () => {
+  const {createHash}=await import('node:crypto');
+  const {mkdtempSync,mkdirSync,rmSync,writeFileSync}=await import('node:fs');
+  const {join,dirname}=await import('node:path');
+  const {tmpdir}=await import('node:os');
+  const {spawnSync}=await import('node:child_process');
+  const root=mkdtempSync(join(tmpdir(),'wpt-xml-chrome-input-'));
+  try {
+    const file='dom/nodes/test.xhtml';
+    const inputs={[file]:'<html/>','resources/testharness.js':'','resources/testharnessreport.js':'','dom/nodes/helper.js':''};
+    for(const [name,value] of Object.entries(inputs)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),value)}
+    const expected=Object.fromEntries(Object.entries(inputs).map(([name,value])=>[name,createHash('sha256').update(value).digest('hex')]));
+    const worker=new URL('./xml-chrome-worker.mjs',import.meta.url);
+    for(const name of Object.keys(inputs)){
+      writeFileSync(join(root,name),inputs[name]+' ');
+      const run=spawnSync(process.execPath,[worker.pathname,root,file,'/'+file,'unused','/unused',JSON.stringify(expected)],{encoding:'utf8',timeout:3000});
+      assert.equal(run.status,0,run.stderr);
+      const result=JSON.parse(run.stdout);assert.equal(result.outcome,'harness-error');assert.equal(result.resourceMismatch,true);assert.deepEqual(result.results,[]);
+      writeFileSync(join(root,name),inputs[name]);
+    }
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
