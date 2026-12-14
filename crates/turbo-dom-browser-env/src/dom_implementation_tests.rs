@@ -51,7 +51,7 @@ fn independent_factories_and_constructors_match_authored_chrome155_control() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -77,7 +77,7 @@ fn raw_parsed_html_without_interface_metadata_keeps_name_getters_exception_free(
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><html><body></body></html>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><html><body></body></html>");
     let doc = parse_html_document(
         scope,
         "<!doctype html><html><body><div id=x data-value=v>text</div></body></html>",
@@ -105,7 +105,7 @@ fn xml_element_case_namespaces_and_receivers_match_authored_chrome155_control() 
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -131,7 +131,7 @@ fn text_and_fragment_constructors_use_native_factories_and_preserve_subclass_sem
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -171,13 +171,13 @@ fn borrowed_text_and_fragment_constructors_keep_their_creation_document() {
     let parent = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>parent</body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>parent</body>");
     }
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>child</body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>child</body>");
     }
     let scope = &mut v8::ContextScope::new(scope, parent);
     let global = parent.global(scope);

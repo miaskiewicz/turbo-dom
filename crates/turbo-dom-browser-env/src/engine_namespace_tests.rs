@@ -8,7 +8,7 @@ fn with_page(body: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p id=p></p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p id=p></p>");
     body(scope);
     reset();
 }
@@ -132,7 +132,7 @@ fn embedder_window_template_keeps_its_interface_and_gets_the_chain() {
     );
     let scope = &mut v8::ContextScope::new(scope, context);
     page(scope, "globalThis.__embedderWindow = Window; return ''");
-    install_with_html(scope, "<!doctype html>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html>");
     assert_eq!(
         page(
             scope,

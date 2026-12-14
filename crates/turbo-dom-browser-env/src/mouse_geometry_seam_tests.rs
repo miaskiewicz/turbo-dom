@@ -140,8 +140,8 @@ fn host_seam_matches_chrome158_including_transforms() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body></body>");
-    run_js(scope, INSTALL_SEAM);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, INSTALL_SEAM);
     set_global(scope, "__controlJSON", CONTROL);
     set_global(
         scope,
@@ -226,8 +226,8 @@ fn guest_override_cannot_change_or_run_during_read() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body></body>");
-    run_js(scope, INSTALL_SEAM);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, INSTALL_SEAM);
     set_global(scope, "__controlJSON", CONTROL);
     v8::tc_scope!(let scope, scope);
     let actual = page!(
@@ -272,8 +272,8 @@ fn unowned_and_unsupported_targets_fall_back_without_inventing() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body></body>");
-    run_js(scope, INSTALL_SEAM);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, INSTALL_SEAM);
     v8::tc_scope!(let scope, scope);
     let actual = page!(
         scope,
@@ -326,8 +326,8 @@ fn throwing_seam_is_caught_and_falls_back() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body></body>");
-    run_js(
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(
         scope,
         "__tsNs.mouseEventGeometry = function(){ throw new Error('seam boom'); };",
     );
@@ -362,7 +362,7 @@ fn without_host_seam_the_legacy_rect_seam_is_used() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let actual = page!(
         scope,

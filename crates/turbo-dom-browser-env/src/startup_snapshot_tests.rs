@@ -132,7 +132,7 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                     .expect("the blob holds the window context");
             let scope = &mut v8::ContextScope::new(scope, context);
             let before = ENGINE_SCRIPTS_RUN.with(std::cell::Cell::get);
-            install_with_html(scope, page);
+            crate::browser_env::install_with_html_checked(scope, page);
             assert_eq!(
                 ENGINE_SCRIPTS_RUN.with(std::cell::Cell::get),
                 before,
@@ -259,7 +259,7 @@ fn saved_blob_bytes_install_with_the_recorded_reference_table() {
             v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default())
                 .expect("the saved blob holds the window context");
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<b id=b>saved</b>");
+        crate::browser_env::install_with_html_checked(scope, "<b id=b>saved</b>");
         let code = v8::String::new(scope, "document.getElementById('b').textContent").unwrap();
         let text = v8::Script::compile(scope, code, None)
             .unwrap()
@@ -333,7 +333,7 @@ fn record_key_snapshot_data_is_consumed_once_and_local_survives_clear() {
 #[test]
 fn host_text_decoder_survives_snapshot_install() {
     fn prelude(scope: &mut v8::PinScope) {
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.hostDecoder = class TextDecoder {}; globalThis.TextDecoder = hostDecoder;",
         );
@@ -346,7 +346,7 @@ fn host_text_decoder_survives_snapshot_install() {
         v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default()).unwrap();
     let scope = &mut v8::ContextScope::new(scope, context);
     set_snapshot_install(true);
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let code = v8::String::new(scope, "TextDecoder === hostDecoder").unwrap();
     assert!(v8::Script::compile(scope, code, None)
         .unwrap()
@@ -375,7 +375,7 @@ fn host_capability_brand_survives_snapshot_and_crosses_into_fallback_realm() {
         v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default()).unwrap();
     {
         let scope = &mut v8::ContextScope::new(scope, host);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     }
     let fallback = v8::Context::new(scope, Default::default());
     fallback.set_security_token(host.get_security_token(scope));
@@ -386,7 +386,7 @@ fn host_capability_brand_survives_snapshot_and_crosses_into_fallback_realm() {
             .unwrap()
             .run(scope)
             .unwrap();
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
         let key = v8::String::new(scope, "host").unwrap();
         fallback
             .global(scope)

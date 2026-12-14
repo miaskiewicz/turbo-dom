@@ -226,11 +226,11 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<!doctype html><body>main</body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>main</body>");
         let foreign = v8::Context::new(scope, Default::default());
         let foreign_range = {
             let child_scope = &mut v8::ContextScope::new(scope, foreign);
-            super::super::install_independent_html(
+            crate::browser_env::install_independent_html_checked(
                 child_scope,
                 "<!doctype html><body>foreign</body>",
             );
@@ -262,9 +262,9 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         if let Some(setup) = refresh {
-            run_js(scope, setup);
+            crate::browser_env::run_js_checked(scope, setup);
             capture_window_event_interfaces(scope);
         }
         let source = v8::String::new(scope, source).unwrap();
@@ -324,7 +324,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         // The standalone binding lacks DOMImplementation; inject a genuine
         // independently parsed document for the control's cross-tree queries.
         let foreign = parse_html_document(scope, "<!doctype html><body></body>", false);

@@ -795,14 +795,14 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         // In-process isolation is live during an installed native binding call: a `false`
         // replacement for the body would disable every isolation hop (dom_isolation's
         // `thread_available` reads this), and the whole setup below would never see a
         // positive subscription count.
         assert!(isolation_available());
         assert_eq!(subscription_count(), 0);
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__c=new AbortController();document.body.addEventListener('x',()=>{},{signal:__c.signal});",
         );
@@ -835,7 +835,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         assert!(context.get_slot::<WindowPhases>().is_some());
         assert!(context.get_slot::<ListenerParser>().is_some());
         assert!(context.get_slot::<SignalReader>().is_some());
@@ -866,7 +866,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         // Install a recorder in place of the WindowInterfaces updater captured by
         // event_listeners.js. The recorder stashes the values object on globalThis so the
         // test can inspect what `capture_window_event_interfaces` produced for AbortSignal
@@ -921,8 +921,8 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
-        run_js(
+        crate::browser_env::install_checked(scope);
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.liveNode=document.createElement('div');document.body.append(liveNode);\
              globalThis.deadNode=document.createElement('p');document.body.append(deadNode);\
@@ -994,8 +994,8 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
-        run_js(scope, "globalThis.reports=0;addEventListener('error',()=>reports++);globalThis.quiet=new EventTarget();quiet.addEventListener('x',()=>{});globalThis.loud=new EventTarget();loud.addEventListener('x',()=>{throw new Error('loud')});loud.addEventListener('x',()=>{});globalThis.nested=new EventTarget();nested.addEventListener('x',()=>loud.dispatchEvent(new Event('x')));globalThis.node=document.createElement('div');document.body.append(node);node.onclick=()=>{throw 1};globalThis.inner=document.createElement('p');document.body.append(inner);addEventListener('up',()=>{throw 2});globalThis.object=new EventTarget();object.addEventListener('x',{handleEvent(){throw 3}});globalThis.reused=new Event('x');");
+        crate::browser_env::install_checked(scope);
+        crate::browser_env::run_js_checked(scope, "globalThis.reports=0;addEventListener('error',()=>reports++);globalThis.quiet=new EventTarget();quiet.addEventListener('x',()=>{});globalThis.loud=new EventTarget();loud.addEventListener('x',()=>{throw new Error('loud')});loud.addEventListener('x',()=>{});globalThis.nested=new EventTarget();nested.addEventListener('x',()=>loud.dispatchEvent(new Event('x')));globalThis.node=document.createElement('div');document.body.append(node);node.onclick=()=>{throw 1};globalThis.inner=document.createElement('p');document.body.append(inner);addEventListener('up',()=>{throw 2});globalThis.object=new EventTarget();object.addEventListener('x',{handleEvent(){throw 3}});globalThis.reused=new Event('x');");
         let cases: [(&str, &str, bool); 8] = [
             ("quiet", "new Event('x')", false),
             ("loud", "new Event('x')", true),
@@ -1042,14 +1042,14 @@ mod tests {
         v8::scope!(let scope, isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        super::super::install(scope);
-        run_js(scope, "globalThis.hits=[];addEventListener('foreign',event=>hits.push('parent'));window.onerror=function(message,source,line,column,error){hits.push([message,source,line,column,error===child.failure,arguments.length]);return true};");
+        crate::browser_env::install_checked(scope);
+        crate::browser_env::run_js_checked(scope, "globalThis.hits=[];addEventListener('foreign',event=>hits.push('parent'));window.onerror=function(message,source,line,column,error){hits.push([message,source,line,column,error===child.failure,arguments.length]);return true};");
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body><span id=target></span>");
-            run_js(scope, "globalThis.hits=[];globalThis.node=document.getElementById('target');globalThis.eventTarget=new EventTarget();globalThis.targetHits=[];eventTarget.addEventListener('generic',function(event){targetHits.push([this===eventTarget,event.eventPhase])});globalThis.failure=new Error('foreign');globalThis.errorEvent=new ErrorEvent('error',{message:'foreign',filename:'child.js',lineno:9,colno:3,error:failure,cancelable:true});addEventListener('foreign',function(event){hits.push([event.currentTarget===window,event.target===node,event.composedPath().at(-1)===window])},true);Object.defineProperty(document,'defaultView',{value:{}});Object.defineProperty(ErrorEvent.prototype,'message',{get(){throw new Error('guest getter')}});");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><span id=target></span>");
+            crate::browser_env::run_js_checked(scope, "globalThis.hits=[];globalThis.node=document.getElementById('target');globalThis.eventTarget=new EventTarget();globalThis.targetHits=[];eventTarget.addEventListener('generic',function(event){targetHits.push([this===eventTarget,event.eventPhase])});globalThis.failure=new Error('foreign');globalThis.errorEvent=new ErrorEvent('error',{message:'foreign',filename:'child.js',lineno:9,colno:3,error:failure,cancelable:true});addEventListener('foreign',function(event){hits.push([event.currentTarget===window,event.target===node,event.composedPath().at(-1)===window])},true);Object.defineProperty(document,'defaultView',{value:{}});Object.defineProperty(ErrorEvent.prototype,'message',{get(){throw new Error('guest getter')}});");
         }
         let scope = &mut v8::ContextScope::new(scope, parent);
         let global = parent.global(scope);
@@ -1085,18 +1085,18 @@ mod tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         let replacement="globalThis.HostException=class DOMException extends globalThis.DOMException {};globalThis.DOMException=HostException";
-        run_js(scope, replacement);
+        crate::browser_env::run_js_checked(scope, replacement);
         capture_window_event_interfaces(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope, replacement);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, replacement);
             capture_window_event_interfaces(scope);
-            run_js(scope,"globalThis.controller=new AbortController();globalThis.DOMException=function(){throw new Error('guest exception constructor')};controller.abort();");
+            crate::browser_env::run_js_checked(scope,"globalThis.controller=new AbortController();globalThis.DOMException=function(){throw new Error('guest exception constructor')};controller.abort();");
         }
         let scope = &mut v8::ContextScope::new(scope, parent);
         let global = parent.global(scope);
@@ -1152,7 +1152,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         let inert = parse_html_document(scope, "<!doctype html><body><div></div>", false);
         let global = context.global(scope);
         set_prop(scope, global, "inert", inert.into());

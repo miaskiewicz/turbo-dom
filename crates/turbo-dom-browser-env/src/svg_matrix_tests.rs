@@ -7,7 +7,7 @@ fn matches_chrome(probe: &str, control: &str) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -80,7 +80,7 @@ fn svg_matrix_factory_fails_closed_without_owner_service() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');const desc=Object.getOwnPropertyDescriptor(__testNs,'svgLengthFactory');delete __testNs.svgLengthFactory;let name;try{svg.createSVGMatrix()}catch(e){name=e.name}finally{Object.defineProperty(__testNs,'svgLengthFactory',desc)}return name==='TypeError'})()"#;
     let source = v8::String::new(scope, code).unwrap();
     assert!(v8::Script::compile(scope, source, None)

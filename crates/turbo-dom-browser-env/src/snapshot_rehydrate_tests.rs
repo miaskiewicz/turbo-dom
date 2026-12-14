@@ -89,7 +89,7 @@ fn a_rehydrated_snapshot_context_behaves_like_an_installed_one() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, PAGE);
+        crate::browser_env::install_with_html_checked(scope, PAGE);
         let result = smoke(scope);
         reset();
         result
@@ -186,12 +186,12 @@ fn a_second_snapshot_context_in_one_isolate_rehydrates() {
     let first = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, first);
-        install_with_html(scope, PAGE);
+        crate::browser_env::install_with_html_checked(scope, PAGE);
     }
     let second = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, second);
-        install_independent_html(scope, PAGE);
+        crate::browser_env::install_independent_html_checked(scope, PAGE);
         assert_eq!(smoke(scope), expected());
     }
     {
@@ -323,7 +323,7 @@ fn the_snapshot_path_installs_a_plain_context_as_usual() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, PAGE);
+    crate::browser_env::install_with_html_checked(scope, PAGE);
     assert_eq!(smoke(scope), expected());
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
@@ -339,13 +339,13 @@ fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
     let parent = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, PAGE);
+        crate::browser_env::install_with_html_checked(scope, PAGE);
     }
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, PAGE);
+        crate::browser_env::install_independent_html_checked(scope, PAGE);
     }
     let scope = &mut v8::ContextScope::new(scope, parent);
     let key = v8::String::new(scope, "child").unwrap();
@@ -429,12 +429,12 @@ fn snapshot_restores_private_view_transition_evidence() {
         crate::host_internals::has_active_view_transition(scope, doc),
         Some(false)
     );
-    run_js(scope,"globalThis.vt=document.getElementById('a').startViewTransition(()=>{});vt.ready.catch(()=>{})");
+    crate::browser_env::run_js_checked(scope,"globalThis.vt=document.getElementById('a').startViewTransition(()=>{});vt.ready.catch(()=>{})");
     assert_eq!(
         crate::host_internals::has_active_view_transition(scope, doc),
         Some(true)
     );
-    run_js(scope, "vt.skipTransition()");
+    crate::browser_env::run_js_checked(scope, "vt.skipTransition()");
     assert_eq!(
         crate::host_internals::has_active_view_transition(scope, doc),
         Some(false)

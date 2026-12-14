@@ -222,12 +222,12 @@ fn native_document_census() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html>");
     assert_eq!(native_document_count_for_testing(), 1);
     {
         let child = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<p>child</p>");
+        crate::browser_env::install_independent_html_checked(scope, "<p>child</p>");
     }
     assert_eq!(native_document_count_for_testing(), 2);
     assert_eq!(sweep_collected_documents(), 0);
@@ -254,12 +254,12 @@ fn retired_frame_weak_context_handles_are_pruned_after_gc() {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let main_scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(main_scope, "<!doctype html>");
+        crate::browser_env::install_with_html_checked(main_scope, "<!doctype html>");
         for _ in 0..N {
             v8::scope!(let child_scope, main_scope);
             let child = v8::Context::new(child_scope, Default::default());
             let scope = &mut v8::ContextScope::new(child_scope, child);
-            install_independent_html(scope, "<p>retired</p>");
+            crate::browser_env::install_independent_html_checked(scope, "<p>retired</p>");
             let document =
                 v8::Script::compile(scope, v8::String::new(scope, "document").unwrap(), None)
                     .unwrap()
@@ -476,7 +476,7 @@ fn form_host_callbacks_without_a_document() {
     let callback = v8::Local::<v8::Function>::try_from(value).unwrap();
     assert!(!install_form_submission_handler(scope, callback));
     assert!(!install_form_value_reader(scope, callback));
-    install_with_html(scope, "<!doctype html><form></form>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><form></form>");
     assert!(install_form_submission_handler(scope, callback));
     assert!(install_form_value_reader(scope, callback));
     reset();
@@ -509,7 +509,7 @@ fn light_membership_and_composed_containment() {
         let child = v8::Context::new(scope, Default::default());
         let foreign = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<p>child</p>");
+            crate::browser_env::install_independent_html_checked(scope, "<p>child</p>");
             let code = v8::String::new(scope, "document.body").unwrap();
             let value = v8::Script::compile(scope, code, None)
                 .unwrap()
@@ -947,7 +947,7 @@ fn cached_own_box_enters_foreign_owner_and_refuses_retired_contexts() {
             let child = v8::Context::new(scope, Default::default());
             let held = {
                 let scope = &mut v8::ContextScope::new(scope, child);
-                crate::browser_env::install_independent_html(
+                crate::browser_env::install_independent_html_checked(
                     scope,
                     "<!doctype html><style id=child>/* child */</style>",
                 );
@@ -1086,7 +1086,7 @@ fn document_checkpoint_is_owned_by_exact_native_realm_and_refuses_retirement() {
         let child = v8::Context::new(scope, Default::default());
         let held = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><p>child</p>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><p>child</p>");
             let document = object(scope, "document");
             assert_ne!(document_checkpoint(scope, document), Some(saved));
             v8::Global::new(scope, document)
@@ -1210,7 +1210,7 @@ fn active_view_transition_evidence_rejects_foreign_and_retired_documents() {
         let child = v8::Context::new(scope, Default::default());
         let held = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><p>child</p>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><p>child</p>");
             let document = object(scope, "document");
             v8::Global::new(scope, document)
         };
@@ -2390,7 +2390,7 @@ fn frame_removal_hook_uses_current_document_after_adoption() {
         child.set_security_token(parent.get_security_token(scope));
         {
             let child_scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(child_scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(child_scope, "<!doctype html><body></body>");
             set_frame_removal_handler(child, Some(record_child_owner));
         }
         let key = v8::String::new(scope, "childWindowForTest").unwrap();

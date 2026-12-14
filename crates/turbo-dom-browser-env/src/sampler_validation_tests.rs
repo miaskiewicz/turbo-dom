@@ -49,7 +49,7 @@ fn with_scene(
     } else {
         html.replace("letter-spacing:inherit", "letter-spacing:normal")
     };
-    install_with_html(scope, &html);
+    crate::browser_env::install_with_html_checked(scope, &html);
     run_engine_script(scope,"__tsNs.installAnimationHost({now:()=>1000,frame(){},task(){}});globalThis.__providers=0;__tsNs.layoutUsedSize=()=>{__providers++;throw Error('geometry requested')};").unwrap();
     let mut kept = Vec::new();
     for _ in 0..retained {
@@ -57,7 +57,7 @@ fn with_scene(
         child.set_security_token(context.get_security_token(scope));
         {
             let inner = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(inner, "<!doctype html><body><p>retained</p></body>");
+            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body><p>retained</p></body>");
         }
         if kept.is_empty() {
             let key = v8::String::new(scope, "__foreignWindow").unwrap();

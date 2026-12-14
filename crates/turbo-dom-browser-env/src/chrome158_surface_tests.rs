@@ -66,7 +66,7 @@ fn parity_review_one_terminated_constructor_stops_parser_and_recovers() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "parityTerminate", parity_terminate);
@@ -81,7 +81,7 @@ fn parity_review_one_terminated_constructor_stops_parser_and_recovers() {
         .run(scope)
         .unwrap()
         .is_true());
-    run_js(scope, "globalThis.recovered='pending';(async()=>{const h=document.createElement('div'),w=h.streamAppendHTMLUnsafe().getWriter();await w.write('<i>ok</i>');await w.close();recovered=h.innerHTML;})();");
+    crate::browser_env::run_js_checked(scope, "globalThis.recovered='pending';(async()=>{const h=document.createElement('div'),w=h.streamAppendHTMLUnsafe().getWriter();await w.write('<i>ok</i>');await w.close();recovered=h.innerHTML;})();");
     scope.perform_microtask_checkpoint();
     let key = v8::String::new(scope, "recovered").unwrap();
     assert_eq!(
@@ -101,13 +101,13 @@ fn parity_review_one_retired_stream_roots_do_not_pin_new_tree_handles() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
-    run_js(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();retiredWriter.write('<b>old');");
+    crate::browser_env::run_js_checked(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();retiredWriter.write('<b>old');");
     scope.perform_microtask_checkpoint();
     reset();
-    install_independent_html(scope, "<!doctype html><body><p>new</p></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><p>new</p></body>");
     collect_native_storage(
         scope,
         turbo_dom_parser::rtdom::tree::CollectionBudget {
@@ -118,7 +118,7 @@ fn parity_review_one_retired_stream_roots_do_not_pin_new_tree_handles() {
         64,
     )
     .unwrap();
-    run_js(scope, "globalThis.retiredError='pending';retiredWriter.write('late').catch(e=>retiredError=e.name);");
+    crate::browser_env::run_js_checked(scope, "globalThis.retiredError='pending';retiredWriter.write('late').catch(e=>retiredError=e.name);");
     scope.perform_microtask_checkpoint();
     let global = scope.get_current_context().global(scope);
     let key = v8::String::new(scope, "retiredError").unwrap();
@@ -146,12 +146,12 @@ fn surface_probe_with_engine(probe: &str, engine: &str) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
     if !engine.is_empty() {
-        run_js(scope, engine);
+        crate::browser_env::run_js_checked(scope, engine);
     }
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "parityCollect", parity_collect);
@@ -226,10 +226,10 @@ fn parity_backfill_aborted_stream_keeps_written_nodes() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
-    run_js(scope, "globalThis.abortResult='pending';(async()=>{const w=document.body.streamAppendHTMLUnsafe().getWriter();await w.write('<b>kept</b>');await w.abort();abortResult=document.body.innerHTML;})()");
+    crate::browser_env::run_js_checked(scope, "globalThis.abortResult='pending';(async()=>{const w=document.body.streamAppendHTMLUnsafe().getWriter();await w.write('<b>kept</b>');await w.abort();abortResult=document.body.innerHTML;})()");
     scope.perform_microtask_checkpoint();
     let key = v8::String::new(scope, "abortResult").unwrap();
     let global = scope.get_current_context().global(scope);
@@ -251,12 +251,12 @@ fn parity_backfill_stream_rejects_retired_native_owner() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
-    run_js(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();globalThis.retiredResult='pending'");
+    crate::browser_env::run_js_checked(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();globalThis.retiredResult='pending'");
     reset();
-    run_js(scope, "retiredWriter.write('<b>late</b>').then(()=>retiredResult='accepted',e=>retiredResult=e.name)");
+    crate::browser_env::run_js_checked(scope, "retiredWriter.write('<b>late</b>').then(()=>retiredResult='accepted',e=>retiredResult=e.name)");
     scope.perform_microtask_checkpoint();
     let key = v8::String::new(scope, "retiredResult").unwrap();
     let global = scope.get_current_context().global(scope);
@@ -278,7 +278,7 @@ fn chrome158_surface_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     // Supply the embedder-provided interfaces, then opt into the Chrome-158 surface.
     let standins = v8::String::new(scope, EMBEDDER_STANDINS).unwrap();
@@ -400,11 +400,14 @@ fn parity_review_two_completed_streams_release_registry_records() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
-    run_js(scope, "globalThis.keptStreams=[];(async()=>{for(let i=0;i<64;i++){const w=document.body.streamAppendHTMLUnsafe().getWriter();keptStreams.push(w);if(i%2)await w.abort();else{await w.write('<i>x</i>');await w.close();}}})();");
+    crate::browser_env::run_js_checked(scope, "globalThis.keptStreams=[];globalThis.keptStreamsDone=false;(async()=>{for(let i=0;i<64;i++){const w=document.body.streamAppendHTMLUnsafe().getWriter();keptStreams.push(w);if(i%2)await w.abort();else{await w.write('<i>x</i>');await w.close();}}keptStreamsDone=true;})();");
     scope.perform_microtask_checkpoint();
+    let completed = v8::String::new(scope, "keptStreamsDone").unwrap();
+    let global = scope.get_current_context().global(scope);
+    assert!(global.get(scope, completed.into()).unwrap().is_true());
     assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
     branch_coverage::save(scope);
     reset();
@@ -421,10 +424,10 @@ fn parity_review_two_abandoned_streams_release_registry_records() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "for(let i=0;i<32;i++)document.body.streamAppendHTMLUnsafe();",
     );
@@ -442,10 +445,10 @@ fn parity_review_two_rejected_chunk_conversion_releases_parser() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
-    run_js(scope, "globalThis.badWriters=[];globalThis.chunkErrors=[];(async()=>{for(const value of [Symbol(),{toString(){throw new RangeError('guest')}}]){const w=document.body.streamAppendHTMLUnsafe().getWriter();badWriters.push(w);try{await w.write(value)}catch(e){chunkErrors.push(e.name)}}const h=document.createElement('div'),anchor=document.createElement('b');h.append(anchor);const w=anchor.streamBeforeHTMLUnsafe().getWriter();badWriters.push(w);anchor.remove();try{await w.write('late')}catch(e){chunkErrors.push(e.name)}})();");
+    crate::browser_env::run_js_checked(scope, "globalThis.badWriters=[];globalThis.chunkErrors=[];(async()=>{for(const value of [Symbol(),{toString(){throw new RangeError('guest')}}]){const w=document.body.streamAppendHTMLUnsafe().getWriter();badWriters.push(w);try{await w.write(value)}catch(e){chunkErrors.push(e.name)}}const h=document.createElement('div'),anchor=document.createElement('b');h.append(anchor);const w=anchor.streamBeforeHTMLUnsafe().getWriter();badWriters.push(w);anchor.remove();try{await w.write('late')}catch(e){chunkErrors.push(e.name)}})();");
     scope.perform_microtask_checkpoint();
     let key = v8::String::new(scope, "chunkErrors").unwrap();
     let global = scope.get_current_context().global(scope);
@@ -468,8 +471,8 @@ fn parity_docs_inventory_prototype_order_uses_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
-    run_js(scope, EMBEDDER_STANDINS);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
     let control: serde_json::Value =
         serde_json::from_str(include_str!("key_order_deep_chrome158.json")).unwrap();
@@ -579,7 +582,7 @@ fn layout_fallback_frame_clock_and_cancellation() {
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
             layout_eval(scope, &format!("globalThis.clock=1000;Date.now=()=>clock;globalThis.performance={performance};globalThis.tasks=[];globalThis.cleared=[];globalThis.setTimeout=(cb,delay)=>{{tasks.push({{cb,delay,id:tasks.length+1}});return tasks.length;}};globalThis.clearTimeout=id=>{{cleared.push(id);tasks[id-1].cancelled=true;}}; 'ready'"));
-            install_independent_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
             let actual = layout_eval(
                 scope,
                 r#"(()=>{
@@ -612,7 +615,7 @@ fn layout_fallback_host_frames_and_metric_overrides_are_preserved() {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         layout_eval(scope, "globalThis.requestAnimationFrame=globalThis.hostFrame=()=>71;globalThis.cancelAnimationFrame=globalThis.hostCancel=()=>73;'ready'");
-        install_independent_html(scope, "<!doctype html><body><textarea></textarea>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><textarea></textarea>");
         let actual = layout_eval(
             scope,
             r#"(()=>{
@@ -805,9 +808,9 @@ fn counter_system_setter_keeps_the_algorithm() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const sheetStyle = document.createElement('style');
@@ -834,9 +837,9 @@ fn counter_symbols_setter_validates_grammar_and_system() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const style = document.createElement('style'); document.head.append(style);
@@ -874,9 +877,9 @@ fn counter_css_text_tracks_validated_live_descriptors() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope,scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const style=document.createElement('style');document.head.append(style);
@@ -913,9 +916,9 @@ fn counter_descriptors_validate_css_grammar() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const style = document.createElement('style'); document.head.append(style);
@@ -961,9 +964,9 @@ fn counter_calculated_integers_match_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const style = document.createElement('style'); document.head.append(style);
@@ -994,9 +997,9 @@ fn counter_symbol_descriptors_respect_rule_validity() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const style = document.createElement('style'); document.head.append(style);
@@ -1023,9 +1026,9 @@ fn counter_initial_descriptors_ignore_invalid_duplicates() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       for (const [body, system, symbols, prefix] of [

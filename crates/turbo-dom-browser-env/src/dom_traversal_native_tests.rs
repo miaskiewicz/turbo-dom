@@ -8,11 +8,11 @@ fn malformed_and_foreign_registry_entries_do_not_break_removal() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body><i id=a></i><b id=b></b>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><i id=a></i><b id=b></b>");
     let foreign = v8::Context::new(scope, Default::default());
     let foreign_document = {
         let foreign_scope = &mut v8::ContextScope::new(scope, foreign);
-        install_independent_html(foreign_scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(foreign_scope, "<!doctype html><body>");
         let global = foreign.global(foreign_scope);
         get_prop(foreign_scope, global, "document").unwrap()
     };

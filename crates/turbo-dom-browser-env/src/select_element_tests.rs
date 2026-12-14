@@ -14,7 +14,7 @@ fn select_element_members_match_chrome156_control() {
     let cases_bytes = include_bytes!("select_element_cases.json");
     let probe = include_str!("select_element_probe.js");
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -58,7 +58,7 @@ fn select_indexed_interceptor_leaves_other_nodes_ordinary() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     v8::tc_scope!(let scope,scope);
     let source = concat!(
         "return ",
@@ -89,7 +89,7 @@ fn run_option_probe() -> (serde_json::Value, serde_json::Value) {
     let cases_bytes = include_bytes!("option_factory_cases.json");
     let probe = include_str!("option_factory_probe.js");
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)

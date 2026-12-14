@@ -280,7 +280,7 @@ fn dispatch_skips_collected_callbacks_and_drops_listeners_of_aborted_signals() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p id=p>x</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p id=p>x</p>");
     let run = |scope: &mut v8::PinScope, source: &str| -> String {
         let code = v8::String::new(scope, source).unwrap();
         v8::Script::compile(scope, code, None)
@@ -345,7 +345,7 @@ fn every_captured_node_intrinsic_is_a_function_after_install() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p>x</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p>x</p>");
     let value =
         crate::browser_env::run_engine_script(scope, "return __tsNs.completeNodeIntrinsics()")
             .unwrap()

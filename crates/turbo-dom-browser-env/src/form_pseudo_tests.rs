@@ -9,7 +9,7 @@ fn native_cascade_validity_requires_canonical_binding_projection() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><style>#target{width:20px}#host:has(input:invalid) #target{width:80px!important}</style><div id=host><input id=input type=checkbox><div id=target></div></div>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><style>#target{width:20px}#host:has(input:invalid) #target{width:80px!important}</style><div id=host><input id=input type=checkbox><div id=target></div></div>");
     let source = v8::String::new(scope, "(()=>{const input=document.getElementById('input'),target=document.getElementById('target');input.setCustomValidity('bad');return JSON.stringify([input.validity.valid,input.matches(':invalid'),document.querySelector('input:invalid')===input,getComputedStyle(target).width]);})()").unwrap();
     let result = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -41,7 +41,7 @@ fn form_pseudo_classes_match_chrome156_control() {
     let cases_bytes = include_bytes!("form_pseudo_cases.json");
     let probe = include_str!("form_pseudo_probe.js");
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -98,7 +98,7 @@ fn form_pseudo_classifier_ignores_guest_prototypes() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><form><input id=a type=checkbox checked><input id=b type=radio name=r><input id=c required></form>",
     );
@@ -179,7 +179,7 @@ fn subject_local_matches_and_closest_agree_with_query_selector_all() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, SUBJECT_LOCAL_PAGE);
+    crate::browser_env::install_independent_html_checked(scope, SUBJECT_LOCAL_PAGE);
     assert_eq!(run_page_script(scope, SUBJECT_LOCAL_PROBE), "[]");
     reset();
 }
@@ -195,7 +195,7 @@ fn matches_classifies_only_the_subjects_ancestors() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let inputs = "<input>".repeat(300);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         &format!(
             "<!doctype html><body><form>{inputs}<div><button id=x>go</button></div></form></body>"

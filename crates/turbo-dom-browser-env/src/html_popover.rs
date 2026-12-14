@@ -893,18 +893,18 @@ mod tests {
         v8::scope!(let scope, isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body><div id=popup popover=manual>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><div id=popup popover=manual>");
         let timers = "globalThis.tasks=[];globalThis.events=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};document.body.replaceChildren();const popup=document.createElement('div');popup.id='popup';popup.popover='manual';document.body.append(popup);popup.ontoggle=event=>events.push([event.oldState,event.newState,event.isTrusted]);";
-        run_js(scope, timers);
+        crate::browser_env::run_js_checked(scope, timers);
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body><div id=popup popover=manual>");
-            run_js(scope, timers);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><div id=popup popover=manual>");
+            crate::browser_env::run_js_checked(scope, timers);
             capture_popover_scheduler(scope);
-            run_js(scope, "globalThis.setTimeout=()=>{throw new Error('guest timer replacement')};document.getElementById('popup').showPopover();");
+            crate::browser_env::run_js_checked(scope, "globalThis.setTimeout=()=>{throw new Error('guest timer replacement')};document.getElementById('popup').showPopover();");
         }
         let global = parent.global(scope);
         let scope = &mut v8::ContextScope::new(scope, parent);
@@ -945,17 +945,17 @@ mod tests {
         v8::scope!(let scope, isolate);
         let doc_a = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, doc_a);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let timers = "globalThis.tasks=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};";
-        run_js(scope, timers);
+        crate::browser_env::run_js_checked(scope, timers);
         capture_popover_scheduler(scope);
         let doc_a_id = doc_a.get_slot::<DomContextId>().map_or(0, |id| id.0);
         let doc_b = v8::Context::new(scope, Default::default());
         doc_b.set_security_token(doc_a.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, doc_b);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope, timers);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, timers);
             capture_popover_scheduler(scope);
             let src = v8::String::new(scope, "(function noop(){})").unwrap();
             let fn_value = v8::Script::compile(scope, src, None)
@@ -993,11 +993,11 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};globalThis.drain=()=>{let limit=100;while(tasks.length&&limit--)tasks.shift()();if(tasks.length)throw new Error('non-quiescent lifecycle queue')};");
+        crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};globalThis.drain=()=>{let limit=100;while(tasks.length&&limit--)tasks.shift()();if(tasks.length)throw new Error('non-quiescent lifecycle queue')};");
         capture_popover_scheduler(scope);
         let target = parse_html_document(
             scope,

@@ -8,7 +8,7 @@ fn with_presented_batch(html: &str, test: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     run_engine_script(
         scope,
         "__tsNs.installAnimationHost({now:()=>1000,frame(){},task(){}});",
@@ -410,7 +410,7 @@ fn run_in_mode(
     if let Some((family, size)) = fonts {
         assert!(set_computed_font_defaults(context, family, size));
     }
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     set_media_mode(scope, mode);
     let global = scope.get_current_context().global(scope);
     let key = v8::String::new(scope, "document").unwrap();
@@ -1296,13 +1296,13 @@ fn computed_font_context_follows_actual_owner_preferences_adoption_and_retiremen
     assert!(!set_computed_font_defaults(parent, "", 16.0));
     assert!(!set_computed_font_defaults(parent, "monospace", f64::NAN));
     assert!(!set_computed_font_defaults(parent, "monospace", 0.0));
-    install_with_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
         assert!(set_computed_font_defaults(child, "monospace", 18.0));
-        install_independent_html(
+        crate::browser_env::install_independent_html_checked(
             scope,
             "<!doctype html><body><span id=leaf style='font-size:10px'>child</span></body>",
         );
@@ -1934,7 +1934,7 @@ fn computed_style_reuse_follows_cssom_edits_in_another_realm() {
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><head><style id=s>.target {width:47px;color:red}</style></head><body><div class=target id=target></div></body>",
     );
@@ -1942,7 +1942,7 @@ fn computed_style_reuse_follows_cssom_edits_in_another_realm() {
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(
+        crate::browser_env::install_independent_html_checked(
             scope,
             "<!DOCTYPE html><html><head></head><body></body></html>",
         );
@@ -2443,7 +2443,7 @@ fn computed_font_shared_host_override_rejections_keep_the_original_native_contex
     ] {
         assert!(!set_computed_font_defaults(context, family, size));
     }
-    install_with_html(scope, "<!doctype html><body><div id=x style='font-family:initial;font-size:inherit'></div></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><div id=x style='font-family:initial;font-size:inherit'></div></body>");
     let source = v8::String::new(scope, "JSON.stringify((()=>{const style=getComputedStyle(document.getElementById('x'));return[style.fontFamily,style.fontSize,typeof globalThis.__computedFontContext]})())").unwrap();
     let result = v8::Script::compile(scope, source, None)
         .and_then(|script| script.run(scope))

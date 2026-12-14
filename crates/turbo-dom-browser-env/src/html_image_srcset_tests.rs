@@ -51,7 +51,7 @@ fn probe(setup: &str) -> serde_json::Value {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let cases: serde_json::Value = serde_json::from_slice(CASES).unwrap();
-    install_independent_html(scope, cases["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases["html"].as_str().unwrap());
     let id = context.get_slot::<DomContextId>().unwrap().0;
     let document = {
         let _dom = DomScope::enter(id);

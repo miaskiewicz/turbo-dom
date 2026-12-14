@@ -87,7 +87,7 @@ fn init_script_runs_before_parser_inline_scripts() {
 
     // Document whose inline script reads the sentinel at parse-time. If the init
     // script ran AFTER the inline parser script, __seen would be `undefined`.
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head><script>globalThis.__seen = globalThis.__initSentinel;</script></head><body></body></html>",
     );
@@ -115,7 +115,7 @@ fn init_scripts_run_in_registration_order_and_survive_across_installs() {
     add_init_script("globalThis.__trace = (globalThis.__trace || '') + 'a';");
     add_init_script("globalThis.__trace = (globalThis.__trace || '') + 'b';");
 
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head><script>globalThis.__trace = (globalThis.__trace || '') + 'parser';</script></head><body></body></html>",
     );
@@ -147,7 +147,7 @@ fn reset_clears_init_scripts_like_other_per_thread_state() {
 
     add_init_script("globalThis.__shouldNotLeak = 'leaked';");
     reset();
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head><script>\
          globalThis.__after = typeof globalThis.__shouldNotLeak;\
@@ -189,7 +189,7 @@ fn init_script_exceptions_are_reported_and_isolated_from_later_scripts() {
     add_init_script("throw new Error('init2-boom');");
     add_init_script("globalThis.__initThird = 'ran';");
 
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head><script>\
          globalThis.__inlineSentinel = String(globalThis.__initThird);\

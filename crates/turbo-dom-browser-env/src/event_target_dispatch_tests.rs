@@ -35,7 +35,7 @@ fn run_chain() -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let source = r#"(() => {
       const request = new EventTarget(), tx = new EventTarget(), db = new EventTarget();
       const levels = [['request', request], ['tx', tx], ['db', db]];
@@ -129,7 +129,7 @@ fn retained_abort_callback_requires_engine_task_scope_for_host_delivery() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let global = context.global(scope);
     bind_method(scope, global, "__engineScope", engine_task_scope_binding);
     let source = v8::String::new(
@@ -214,7 +214,7 @@ fn collect_path_reaches_ancestors_beyond_the_old_100_hop_cap() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     // Build a chain of 150 EventTargets A0 -> A1 -> ... -> A149, attach a bubble
     // listener to the deepest ancestor, dispatch a bubbling Event on A0. Chrome
     // 156 fires the A149 listener; the pre-fix 100-hop cap stops the walk at
@@ -269,7 +269,7 @@ fn per_level_composed_path_is_frozen_per_invocation() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     // A -> B -> C parent chain. Listener on A (AT_TARGET) stashes composedPath into a
     // closure; listener on C (bubble) re-reads the stashed array and its own composedPath
     // and asserts: stashed is frozen, stashed is still [A], attempting to push to either
@@ -356,7 +356,7 @@ fn microtask_may_re_dispatch_the_same_event_without_invalid_state_error() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     // One non-Node EventTarget with one listener. Listener queues a
@@ -456,7 +456,7 @@ fn nested_dispatch_inside_host_listener_defers_microtasks_to_outer_drain() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -525,7 +525,7 @@ fn page_script_dispatch_does_not_checkpoint_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let source = r#"(() => {
       const target = new EventTarget();
       const trace = [];
@@ -590,7 +590,7 @@ fn microtask_re_dispatch_preserves_outer_stop_propagation() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -715,7 +715,7 @@ fn nested_re_dispatch_sees_fresh_stop_propagation_state() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -905,7 +905,7 @@ fn microtask_re_dispatch_preserves_outer_default_prevented() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -997,7 +997,7 @@ fn microtask_re_dispatch_preserves_outer_own_default_prevented() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1078,7 +1078,7 @@ fn trusted_flag_survives_nested_re_dispatch_from_microtask() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1185,7 +1185,7 @@ fn nested_re_dispatch_on_different_target_preserves_outer_event_target() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1265,7 +1265,7 @@ fn collect_path_fires_at_9999_hops_and_throws_at_10001_hops() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     super::crate_surface::run_engine_script(
         scope,
         "globalThis.__testSetParent = __tsNs.setEventTargetParent;",
@@ -1334,7 +1334,7 @@ fn microtask_continuation_sees_post_dispatch_sentinel_fields() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     // turbo-dom#484: outer dispatch via `__hostDispatchTarget` so the per-listener
@@ -1453,7 +1453,7 @@ fn ancestor_capture_stop_propagation_suppresses_target_at_target() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1583,7 +1583,7 @@ fn engine_task_scope_checkpoints_microtasks_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1665,7 +1665,7 @@ fn engine_task_scope_decrements_on_exit() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1725,7 +1725,7 @@ fn engine_task_scope_decrements_on_throw() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1802,7 +1802,7 @@ fn abort_signal_timeout_polyfill_drains_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1876,7 +1876,7 @@ fn abort_signal_any_polyfill_drains_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1946,7 +1946,7 @@ fn abort_signal_timeout_polyfill_installs_through_install_with_html() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     // End-to-end: install a FIFO setTimeout (mirroring surf's wrapped timer
     // runner) that wraps every callback in `__engineTaskScope` on drain, then
     // register two listeners on an `AbortSignal.timeout(0)` signal and assert
@@ -2027,7 +2027,7 @@ fn abort_signal_timeout_polyfill_routes_through_global_set_timeout() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let source = v8::String::new(
         scope,
         r#"(() => {

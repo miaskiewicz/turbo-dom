@@ -64,7 +64,7 @@ fn a_full_install_runs_the_bootstrap_once() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let before = scripts_run();
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     assert_eq!(scripts_run() - before, bootstrap);
     reset();
 }
@@ -81,7 +81,7 @@ fn the_split_install_path_attaches_the_parsed_document() {
     let expected = {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, page);
+        crate::browser_env::install_with_html_checked(scope, page);
         let expected = eval(scope, probe);
         reset();
         expected
@@ -91,7 +91,7 @@ fn the_split_install_path_attaches_the_parsed_document() {
     let scope = &mut v8::ContextScope::new(scope, context);
     ATTACH_PATH_FOR_TEST.with(|on| on.set(true));
     let before = scripts_run();
-    install_with_html(scope, page);
+    crate::browser_env::install_with_html_checked(scope, page);
     ATTACH_PATH_FOR_TEST.with(|on| on.set(false));
     let installed = scripts_run() - before;
     assert_eq!(eval(scope, probe), expected);

@@ -204,7 +204,7 @@ fn replaced_document_preserves_traversal_and_equality_on_all_native_node_kinds()
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     for _ in 0..3 {
-        install_independent_html(scope, "<!doctype html><body><div></div></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><div></div></body>");
         let code = v8::String::new(scope, r#"(()=>{
           const host=document.querySelector('div'),root=host.attachShadow({mode:'open'});
           root.innerHTML='<b>shadow</b>tail';
@@ -240,7 +240,7 @@ fn first_native_wrapping_does_not_call_page_modified_projection_intrinsics() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body></body>");
     let code = v8::String::new(scope, r#"(()=>{
       const originals=[Function.prototype.call,Object.setPrototypeOf,Object.prototype.hasOwnProperty,
         WeakSet.prototype.has,WeakSet.prototype.add,Array.prototype.forEach,String.prototype.toUpperCase,String.prototype.slice];
@@ -278,7 +278,7 @@ fn parser_created_controls_use_private_projectors_despite_page_constructor_gette
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<body><input id='latent-input' value='native'></body>",
     );
@@ -359,7 +359,7 @@ fn html_namespace_local_names_and_foreign_control_brands_match_chrome() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let probe = include_str!("element_interface_probe.js");
     let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
     let source = v8::String::new(scope, &source).unwrap();
@@ -417,7 +417,7 @@ fn canvas_paint_bookkeeping_does_not_call_page_replaced_weakset_members() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = v8::String::new(
         scope,
         r#"(()=>{
@@ -463,7 +463,7 @@ fn every_weakset_bookkeeping_site_uses_captured_intrinsics() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><select id='s'><option id='o1'>a</option><option id='o2'>b</option></select></body>",
     );
@@ -536,7 +536,7 @@ fn sibling_bootstrap_files_use_captured_intrinsics_under_prototype_poison() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = v8::String::new(
         scope,
         r#"(()=>{
@@ -605,7 +605,7 @@ fn every_species_getter_used_by_iframe_install_is_captured_at_bootstrap() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     super::crate_surface::run_engine_script(
         scope,
         "globalThis.__capturedSpecies = {

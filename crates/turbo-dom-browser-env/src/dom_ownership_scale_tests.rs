@@ -52,7 +52,7 @@ fn visits_building(rows: usize) -> usize {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install(scope);
+        crate::browser_env::install_checked(scope);
         reset_work();
         let left = eval(
             scope,
@@ -106,7 +106,7 @@ fn with_page(f: impl FnOnce(&mut v8::PinScope)) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install(scope);
+        crate::browser_env::install_checked(scope);
         let global = context.global(scope);
         bind_method(scope, global, "__gc", gc);
         f(scope);

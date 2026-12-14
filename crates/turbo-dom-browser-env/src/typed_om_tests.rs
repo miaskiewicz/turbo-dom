@@ -11,7 +11,7 @@ fn run_probe(html: &str, probe: &str) -> serde_json::Value {
     // Pin the UA font to the macOS Chrome 156 control's capture ("Times"/16px), as
     // css_live_tests does, so computed font-family is identical on every host.
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)

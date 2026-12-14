@@ -26,7 +26,7 @@ fn observers_shape_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, include_str!("observers_probe.js")).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -67,11 +67,11 @@ fn observers_fire_once_contract() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body><div id=t></div></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><div id=t></div></body>");
     v8::tc_scope!(let scope, scope);
     // Set up both observers and record what the callback receives. No layout runs, so the
     // geometry is honest zeros; the callback must fire exactly once per observe.
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
         globalThis.__obs = { ro: 0, io: 0, roSame: false, ioSame: false,
@@ -104,7 +104,7 @@ fn observers_fire_once_contract() {
     );
     scope.perform_microtask_checkpoint();
     // Post-delivery disconnect / unobserve are honest no-ops that must not throw.
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"globalThis.__ro.unobserve(globalThis.__el); globalThis.__ro.disconnect();
            globalThis.__io.unobserve(globalThis.__el); globalThis.__io.disconnect();"#,
@@ -167,12 +167,12 @@ fn observers_disconnect_cancels_pending_callback() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><div id=a></div><div id=b></div></body>",
     );
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
         globalThis.__c = { roDisc: 0, ioDisc: 0, roUnobs: 0, ioReobserved: 0 };
@@ -231,9 +231,9 @@ fn intersection_observer_options_survive_patched_builtins() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
         globalThis.__hits = [];
@@ -287,9 +287,9 @@ fn intersection_observer_margin_saturates_like_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"
       const pairs = [

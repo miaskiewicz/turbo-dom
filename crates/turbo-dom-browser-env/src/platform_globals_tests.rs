@@ -21,7 +21,7 @@ fn platform_globals_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, include_str!("platform_globals_probe.js")).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -100,7 +100,7 @@ fn text_decoder_legacy_encodings_and_streaming() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, r#"(() => {
       const a=new TextDecoder('utf-16le');
@@ -127,7 +127,7 @@ fn text_decoder_659_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, include_str!("text_decoder_659_probe.js")).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -157,7 +157,7 @@ fn text_decoder_input_brands_and_option_types() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(
         scope,
@@ -193,8 +193,8 @@ fn text_decoder_missing_stream_state_throws_instead_of_panicking() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
-    run_js(scope, "globalThis.savedDecoder=new TextDecoder('shift_jis'); savedDecoder.decode(Uint8Array.of(130),{stream:true});");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    crate::browser_env::run_js_checked(scope, "globalThis.savedDecoder=new TextDecoder('shift_jis'); savedDecoder.decode(Uint8Array.of(130),{stream:true});");
     text_codecs::clear_registry_for_test(scope);
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, "(() => { try { savedDecoder.decode(Uint8Array.of(160),{stream:true}); return false } catch(e) { return e.name==='TypeError' && e.message==='TextDecoder stream state is unavailable' && savedDecoder.decode(Uint8Array.of(65))==='A' && new TextDecoder('windows-1252').decode(Uint8Array.of(128))==='€' } })()").unwrap();

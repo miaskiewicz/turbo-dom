@@ -402,7 +402,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert_eq!(
             eval(
                 scope,
@@ -417,7 +417,7 @@ mod tests {
             ),
             r#"[[],"TypeError","DataCloneError","[object MessagePort]",true,"object"]"#
         );
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.tasks=[];globalThis.setTimeout=fn=>{tasks.push(fn);return tasks.length}",
         );
@@ -449,7 +449,7 @@ mod clone_tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let code = v8::String::new(scope, r#"(()=>{
           const c=new MessageChannel(),out=[];
           for(const value of [c.port1,{port:c.port1},document.body,new EventTarget(),new MessageChannel(),new Event('x')]){
@@ -477,8 +477,8 @@ mod clone_tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f)",
         );
@@ -508,8 +508,8 @@ mod clone_tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f)",
         );
@@ -541,8 +541,8 @@ mod clone_tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f)",
         );
@@ -607,8 +607,8 @@ mod lifecycle_tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f);return tasks.length}",
         );
@@ -643,7 +643,7 @@ mod lifecycle_tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert_eq!(
             eval(
                 scope,
@@ -660,7 +660,7 @@ mod lifecycle_tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert_eq!(
             eval(
                 scope,
@@ -691,15 +691,15 @@ mod realm_tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();globalThis.old=[];p.port1.onmessage=e=>old.push(e.data);globalThis.nested=new MessageChannel();p.port2.postMessage(nested.port1,[nested.port1]);nested.port2.postMessage('inner');globalThis.buffer=new ArrayBuffer(4)");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();globalThis.old=[];p.port1.onmessage=e=>old.push(e.data);globalThis.nested=new MessageChannel();p.port2.postMessage(nested.port1,[nested.port1]);nested.port2.postMessage('inner');globalThis.buffer=new ArrayBuffer(4)");
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let send = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{const port=e.ports[0];out.push([port instanceof MessagePort,e.data===port]);port.onmessage=e=>{const nested=e.ports[0];out.push([nested instanceof MessagePort,e.data===nested]);nested.onmessage=e=>out.push(e.data)}};");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{const port=e.ports[0];out.push([port instanceof MessagePort,e.data===port]);port.onmessage=e=>{const nested=e.ports[0];out.push([nested instanceof MessagePort,e.data===nested]);nested.onmessage=e=>out.push(e.data)}};");
             capture_popover_scheduler(scope);
             let g = child.global(scope);
             let k = v8::String::new(scope, "c").unwrap();
@@ -745,14 +745,14 @@ mod realm_tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.p=new MessageChannel();globalThis.pair=new MessageChannel();p.port2.postMessage({a:pair.port1,b:pair.port2},[pair.port1,pair.port2])");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope,"globalThis.p=new MessageChannel();globalThis.pair=new MessageChannel();p.port2.postMessage({a:pair.port1,b:pair.port2},[pair.port1,pair.port2])");
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let send = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{e.ports[0].onmessage=e=>{out.push([e.data.a===e.ports[0],e.data.b===e.ports[1],e.ports[0] instanceof MessagePort]);e.ports[0].onmessage=e=>out.push(e.data);e.ports[1].postMessage('pair')}}");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{e.ports[0].onmessage=e=>{out.push([e.data.a===e.ports[0],e.data.b===e.ports[1],e.ports[0] instanceof MessagePort]);e.ports[0].onmessage=e=>out.push(e.data);e.ports[1].postMessage('pair')}}");
             capture_popover_scheduler(scope);
             let g = child.global(scope);
             let k = v8::String::new(scope, "c").unwrap();
@@ -785,14 +785,14 @@ mod realm_tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.chain=Array.from({length:35},()=>new MessageChannel());for(let i=33;i>=0;i--)chain[i].port2.postMessage(chain[i+1].port1,[chain[i+1].port1]);globalThis.buffer=new ArrayBuffer(4);globalThis.local=new MessageChannel()");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope,"globalThis.chain=Array.from({length:35},()=>new MessageChannel());for(let i=33;i>=0;i--)chain[i].port2.postMessage(chain[i+1].port1,[chain[i+1].port1]);globalThis.buffer=new ArrayBuffer(4);globalThis.local=new MessageChannel()");
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let send = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope, "globalThis.c=new MessageChannel()");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, "globalThis.c=new MessageChannel()");
             let g = child.global(scope);
             let k = v8::String::new(scope, "c").unwrap();
             let c = g.get(scope, k.into()).unwrap().to_object(scope).unwrap();
@@ -814,15 +814,15 @@ mod realm_tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();const b=new ArrayBuffer(4),o={u:new Uint8Array(b),v:new DataView(b),date:new Date(17)};o.u[0]=42;o.self=o;p.port2.postMessage(o);let error;try{p.port2.postMessage(new SharedArrayBuffer(2))}catch(e){error=e.name}globalThis.sabError=error");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();const b=new ArrayBuffer(4),o={u:new Uint8Array(b),v:new DataView(b),date:new Date(17)};o.u[0]=42;o.self=o;p.port2.postMessage(o);let error;try{p.port2.postMessage(new SharedArrayBuffer(2))}catch(e){error=e.name}globalThis.sabError=error");
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let send = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{e.ports[0].onmessage=e=>{const x=e.data;out.push([Object.getPrototypeOf(x)===Object.prototype,x.self===x,x.u instanceof Uint8Array,x.v instanceof DataView,x.u.buffer===x.v.buffer,x.u[0],x.date instanceof Date,x.date.getTime()])}}");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{e.ports[0].onmessage=e=>{const x=e.data;out.push([Object.getPrototypeOf(x)===Object.prototype,x.self===x,x.u instanceof Uint8Array,x.v instanceof DataView,x.u.buffer===x.v.buffer,x.u[0],x.date instanceof Date,x.date.getTime()])}}");
             capture_popover_scheduler(scope);
             let g = child.global(scope);
             let k = v8::String::new(scope, "c").unwrap();
@@ -858,14 +858,14 @@ mod realm_tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.a=new MessageChannel();globalThis.b=new MessageChannel();globalThis.buf=new ArrayBuffer(4);a.port2.postMessage(new Uint8Array(2200000));b.port2.postMessage(new Uint8Array(2200000));globalThis.local=new MessageChannel()");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope,"globalThis.a=new MessageChannel();globalThis.b=new MessageChannel();globalThis.buf=new ArrayBuffer(4);a.port2.postMessage(new Uint8Array(2200000));b.port2.postMessage(new Uint8Array(2200000));globalThis.local=new MessageChannel()");
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let send = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope, "globalThis.c=new MessageChannel()");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, "globalThis.c=new MessageChannel()");
             let g = child.global(scope);
             let k = v8::String::new(scope, "c").unwrap();
             let c = g.get(scope, k.into()).unwrap().to_object(scope).unwrap();
@@ -887,15 +887,15 @@ mod realm_tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f)};globalThis.p=new MessageChannel();globalThis.rows=[];p.port1.addEventListener('message',e=>rows.push(e.data));p.port2.postMessage('parent')");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f)};globalThis.p=new MessageChannel();globalThis.rows=[];p.port1.addEventListener('message',e=>rows.push(e.data));p.port2.postMessage('parent')");
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let (start, send) = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f)};globalThis.c=new MessageChannel();globalThis.rows=[];c.port1.onmessage=e=>rows.push([e.data.n,Object.getPrototypeOf(e.data)===Object.prototype,e.isTrusted]);globalThis.foreignStart=MessagePort.prototype.start;globalThis.foreignSend=c.port2");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>{tasks.push(f)};globalThis.c=new MessageChannel();globalThis.rows=[];c.port1.onmessage=e=>rows.push([e.data.n,Object.getPrototypeOf(e.data)===Object.prototype,e.isTrusted]);globalThis.foreignStart=MessagePort.prototype.start;globalThis.foreignSend=c.port2");
             capture_popover_scheduler(scope);
             let global = child.global(scope);
             let k = v8::String::new(scope, "foreignStart").unwrap();

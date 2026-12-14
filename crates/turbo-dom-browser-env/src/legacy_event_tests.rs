@@ -7,7 +7,7 @@ fn evaluate(probe: &str) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -171,12 +171,12 @@ fn message_event_ports_accept_foreign_realms() {
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install(scope);
+    crate::browser_env::install_checked(scope);
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     }
     let key = v8::String::new(scope, "child").unwrap();
     parent
@@ -224,12 +224,12 @@ fn legacy_event_brands_work_across_realms() {
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install(scope);
+    crate::browser_env::install_checked(scope);
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     }
     let key = v8::String::new(scope, "child").unwrap();
     parent
@@ -360,11 +360,11 @@ fn host_input_capabilities_is_preserved_and_brands_composition_values() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"(() => {const states=new WeakMap();class HostCapabilities {constructor(){states.set(this,true)}get firesTouchEvents(){if(!states.has(this))throw new TypeError('brand');return states.get(this)}};globalThis.InputDeviceCapabilities=HostCapabilities;globalThis.original=HostCapabilities})()"#,
     );
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let source = v8::String::new(scope, r#"(() => {const value=new InputDeviceCapabilities();let rejected=false;try{new CompositionEvent('x',{sourceCapabilities:{}})}catch(e){rejected=e.name==='TypeError'};return JSON.stringify([InputDeviceCapabilities===original,new CompositionEvent('x',{sourceCapabilities:value}).sourceCapabilities===value,rejected])})()"#).unwrap();
     let result = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -396,16 +396,16 @@ fn fallback_realm_accepts_genuine_foreign_host_capability() {
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             r#"(() => {const states=new WeakMap();globalThis.hostReads=0;class HostBase {constructor(){states.set(this,true)}get firesTouchEvents(){hostReads++;if(!states.has(this))throw new TypeError('brand');return states.get(this)}};class HostCapabilities extends HostBase {};globalThis.InputDeviceCapabilities=HostCapabilities})()"#,
         );
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     }
     let key = v8::String::new(scope, "child").unwrap();
     parent
@@ -434,11 +434,11 @@ fn invalid_host_capability_prototype_walk_fails_closed() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"(() => {function Host(){};Host.prototype=new Proxy({}, {getPrototypeOf(){throw new Error('hostile prototype')}});globalThis.InputDeviceCapabilities=Host})()"#,
     );
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let source = v8::String::new(scope, r#"(() => {try{new UIEvent('x',{sourceCapabilities:new InputDeviceCapabilities()});return 'accepted'}catch(e){return e.name}})()"#).unwrap();
     let result = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -456,11 +456,11 @@ fn host_capability_non_getter_shadow_is_not_bypassed() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"(() => {class Base {get firesTouchEvents(){return true}};class Host extends Base {};Object.defineProperty(Host.prototype,'firesTouchEvents',{value:true});globalThis.InputDeviceCapabilities=Host})()"#,
     );
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let source = v8::String::new(scope, r#"(() => {try{new UIEvent('x',{sourceCapabilities:new InputDeviceCapabilities()});return 'accepted'}catch(e){return e.name}})()"#).unwrap();
     let result = v8::Script::compile(scope, source, None)
         .unwrap()

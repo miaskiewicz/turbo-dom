@@ -21,7 +21,7 @@ fn canvas_objects_match_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     // The probe returns a plain object (the collector wraps it in JSON.stringify for CDP, which
     // only ships JSON-serializable values); offline we stringify it the same way before parsing.

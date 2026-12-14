@@ -164,7 +164,7 @@ fn run_probe() -> (serde_json::Value, serde_json::Value) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -278,7 +278,7 @@ fn light_dismiss_ignores_untrusted_and_other_events() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><div id=out></div><div id=p popover>p</div>",
     );
@@ -355,7 +355,7 @@ fn activation_host_answers_from_the_window_flags() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let code = v8::String::new(
         scope,
         "globalThis.__transient = true; globalThis.__history = true; document",

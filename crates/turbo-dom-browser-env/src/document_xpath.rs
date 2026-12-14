@@ -338,7 +338,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         with_tree_mut(prepare).unwrap();
         let parsed = parse_html_document(scope, "<!doctype html><body><section id=scope><p data-key=one>alpha</p><p data-key=two>beta<b>nested</b></p></section><p>outside</p>", false);
         let global = context.global(scope);
@@ -458,13 +458,13 @@ mod tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body><p>child</p>");
-            run_js(scope,"globalThis.expression=document.createExpression('//p');globalThis.result=expression.evaluate(document,7);globalThis.evaluator=new XPathEvaluator();");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><p>child</p>");
+            crate::browser_env::run_js_checked(scope,"globalThis.expression=document.createExpression('//p');globalThis.result=expression.evaluate(document,7);globalThis.evaluator=new XPathEvaluator();");
         }
         let global = parent.global(scope);
         let child_global = child.global(scope);
@@ -527,7 +527,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let global = context.global(scope);
         bind_method(scope, global, "hostXPathRead", dispatch);
         let source = v8::String::new(scope, r#"(()=>{

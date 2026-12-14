@@ -29,7 +29,7 @@ fn mark_worker_context_skips_dom_install() {
     assert_eq!(mark_worker_context(scope, worker_context), Ok(()));
     {
         let scope = &mut v8::ContextScope::new(scope, worker_context);
-        install_with_html(scope, "<!doctype html><p></p>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><p></p>");
         // Each name is probed individually so a leak of any one of them fails loudly.
         for name in [
             "window",
@@ -70,7 +70,7 @@ fn mark_worker_context_skips_dom_install() {
     let page_context = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, page_context);
-        install_with_html(scope, "<!doctype html><p></p>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><p></p>");
         assert_eq!(eval(scope, "typeof window"), "object");
         assert_eq!(eval(scope, "typeof document"), "object");
         assert_eq!(eval(scope, "typeof Element"), "function");
@@ -94,7 +94,7 @@ fn an_installed_context_is_not_a_worker_context() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p></p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p></p>");
     assert_eq!(
         mark_worker_context(scope, context),
         Err(WindowAlreadyInstalled)

@@ -12754,6 +12754,12 @@ thread_local! {
 }
 
 #[cfg(test)]
+thread_local! {
+    static CHECKED_BOOTSTRAP_ERRORS: std::cell::RefCell<Option<usize>> = const { std::cell::RefCell::new(None) };
+    static INJECT_BOOTSTRAP_ERROR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
 #[path = "branch_coverage.rs"]
 mod branch_coverage;
 
@@ -12762,6 +12768,12 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
     let instrumented = branch_coverage::instrumented(src);
     #[cfg(test)]
     let src = instrumented.as_deref().unwrap_or(src);
+    #[cfg(test)]
+    let src = if INJECT_BOOTSTRAP_ERROR.with(|flag| flag.replace(false)) {
+        "throw new Error('injected bootstrap error')"
+    } else {
+        src
+    };
     #[cfg(test)]
     TERMINATE_AT_RUN_JS.with(|at| match at.get() {
         Some(0) => {
@@ -12773,15 +12785,25 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
     });
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
-    crate_surface::run_engine_script_cached(tc, src);
+    let result = crate_surface::run_engine_script_cached(tc, src);
     if tc.has_terminated() {
         SETUP_TERMINATED.with(|t| t.set(true));
+    }
+    #[cfg(test)]
+    if result.is_none() || tc.has_caught() || tc.has_terminated() {
+        CHECKED_BOOTSTRAP_ERRORS.with(|errors| {
+            if let Some(count) = errors.borrow_mut().as_mut() {
+                *count += 1;
+            }
+        });
     }
     #[cfg(test)]
     {
         let exception = tc.exception();
         branch_coverage::check_private_install(tc, exception);
     }
+    #[cfg(not(test))]
+    let _ = result;
     if tc.has_caught() && log_enabled() {
         let msg = tc
             .exception()
@@ -12789,6 +12811,114 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
             .unwrap_or_default();
         eprintln!("[rust-dom] bootstrap threw: {msg}");
     }
+}
+
+// Only opted-in tests change behavior; production setup stays best-effort.
+#[cfg(test)]
+fn with_checked_bootstrap(f: impl FnOnce()) {
+    struct Restore(Option<usize>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CHECKED_BOOTSTRAP_ERRORS.with(|v| *v.borrow_mut() = self.0);
+        }
+    }
+    let previous = CHECKED_BOOTSTRAP_ERRORS.with(|v| v.borrow_mut().replace(0));
+    let _restore = Restore(previous);
+    f();
+    let count = CHECKED_BOOTSTRAP_ERRORS.with(|v| v.borrow().unwrap_or(0));
+    assert_eq!(count, 0, "bootstrap scripts threw {count} exception(s)");
+}
+
+#[cfg(test)]
+fn install_checked(scope: &mut v8::PinScope) {
+    with_checked_bootstrap(|| install(scope));
+}
+
+#[cfg(test)]
+fn install_with_html_checked(scope: &mut v8::PinScope, html: &str) {
+    with_checked_bootstrap(|| install_with_html(scope, html));
+}
+
+#[cfg(test)]
+fn install_independent_html_checked(scope: &mut v8::PinScope, html: &str) {
+    with_checked_bootstrap(|| install_independent_html(scope, html));
+}
+
+#[cfg(test)]
+#[test]
+fn checked_bootstrap_rejects_an_injected_install_error() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    INJECT_BOOTSTRAP_ERROR.with(|flag| flag.set(true));
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        install_with_html_checked(scope, "<!doctype html><body></body>");
+    }));
+    assert!(failed.is_err(), "injected bootstrap error was not detected");
+    assert!(CHECKED_BOOTSTRAP_ERRORS.with(|errors| errors.borrow().is_none()));
+    reset();
+}
+
+#[cfg(test)]
+#[test]
+fn checked_bootstrap_rejects_unexpected_termination() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    TERMINATE_AT_RUN_JS.with(|at| at.set(Some(0)));
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        install_with_html_checked(scope, "<!doctype html><body></body>");
+    }));
+    scope.cancel_terminate_execution();
+    assert!(
+        failed.is_err(),
+        "unexpected bootstrap termination was not detected"
+    );
+    assert!(CHECKED_BOOTSTRAP_ERRORS.with(|errors| errors.borrow().is_none()));
+    reset();
+}
+
+// Test scripts must not turn a JavaScript exception into a passing Rust test.
+// Async callers must separately check completion and rejection.
+#[cfg(test)]
+fn run_js_checked(scope: &mut v8::PinScope, src: &str) {
+    let instrumented = branch_coverage::instrumented(src);
+    let src = instrumented.as_deref().unwrap_or(src);
+    let tc = std::pin::pin!(v8::TryCatch::new(scope));
+    let tc = &mut tc.init();
+    let result = crate_surface::run_engine_script_cached(tc, src);
+    let exception = tc.exception();
+    branch_coverage::check_private_install(tc, exception);
+    if result.is_none() || tc.has_caught() || tc.has_terminated() {
+        let msg = tc
+            .exception()
+            .map(|e| e.to_rust_string_lossy(tc))
+            .unwrap_or_else(|| "script failed without an exception".to_string());
+        panic!("test JavaScript failed: {msg}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn checked_test_script_rejects_javascript_errors() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html(scope, "<!doctype html><body></body>");
+    for source in ["throw new Error('test sentinel')", "let = ;"] {
+        let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_js_checked(scope, source);
+        }));
+        assert!(failed.is_err(), "script unexpectedly passed: {source}");
+    }
+    run_js_checked(scope, "globalThis.checkedHelperRecovered = true");
+    reset();
 }
 
 /// JS enrichment shims layered over the native rtdom binding — browser globals/constructors

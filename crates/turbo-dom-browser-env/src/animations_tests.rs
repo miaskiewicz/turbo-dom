@@ -74,7 +74,7 @@ fn run_policy_probe(
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     if let Some(enabled) = switches.transitions {
         set_css_transitions(scope, enabled);
     }
@@ -87,8 +87,8 @@ fn run_policy_probe(
             AnimationPresentation::Disabled
         ));
     }
-    run_js(scope, &format!("globalThis.__frozenTimeline = {frozen};"));
-    run_js(scope, LOOP);
+    crate::browser_env::run_js_checked(scope, &format!("globalThis.__frozenTimeline = {frozen};"));
+    crate::browser_env::run_js_checked(scope, LOOP);
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, probe).unwrap();
     let value = v8::Script::compile(scope, source, None)
@@ -324,7 +324,7 @@ fn animations_without_frame_host_are_inactive() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body><div id=t></div>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><div id=t></div>");
     let value = eval(
         scope,
         "const a=document.getElementById('t').animate({opacity:[0,1]},100);JSON.stringify([document.timeline.currentTime,a.pending,a.playState,a.currentTime,a.startTime,getComputedStyle(document.getElementById('t')).opacity])",

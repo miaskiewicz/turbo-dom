@@ -436,7 +436,7 @@ mod tests {
         }
         let global = context.global(scope);
         bind_method(scope, global, "__terminateRange", terminate);
-        run_js(scope, "document.open();document.write('<body><p>a</p>');globalThis.heldRange=document.createRange();heldRange.selectNodeContents(document.body);document.write('<p>b');document.close();");
+        crate::browser_env::run_js_checked(scope, "document.open();document.write('<body><p>a</p>');globalThis.heldRange=document.createRange();heldRange.selectNodeContents(document.body);document.write('<p>b');document.close();");
         {
             v8::tc_scope!(let scope, scope);
             let code = v8::String::new(
@@ -452,7 +452,7 @@ mod tests {
             scope.cancel_terminate_execution();
             scope.reset();
         }
-        run_js(scope, "delete globalThis.heldRange;(()=>{const r=document.createRange();r.selectNodeContents(document.body);r.setStart(document.body,1);if(r.startOffset!==1)throw Error('range recovery');})()");
+        crate::browser_env::run_js_checked(scope, "delete globalThis.heldRange;(()=>{const r=document.createRange();r.selectNodeContents(document.body);r.setStart(document.body,1);if(r.startOffset!==1)throw Error('range recovery');})()");
         scope.low_memory_notification();
         scope.low_memory_notification();
         let records = scope.get_slot::<Rc<Records>>().unwrap();
@@ -473,7 +473,7 @@ mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         install_with_html(scope, "<!doctype html><body></body>");
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "(()=>{for(let i=0;i<100;i++)document.createRange();})()",
         );

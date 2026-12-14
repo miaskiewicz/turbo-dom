@@ -13,16 +13,16 @@ fn run_probe(probe: &str, prelude: &str) -> serde_json::Value {
     // Pin the UA font to the macOS Chrome 156 control capture ("Times"/16px) so the
     // caret/text model's computed-font-dependent values match on every host.
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));globalThis.queueMicrotask??=callback=>{Promise.resolve().then(callback)};",
     );
     capture_popover_scheduler(scope);
-    run_js(scope, prelude);
+    crate::browser_env::run_js_checked(scope, prelude);
     let source = format!(
         "Promise.resolve({}).then(JSON.stringify)",
         probe.trim().trim_end_matches(';')
@@ -220,7 +220,7 @@ fn with_control_doc(html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     v8::tc_scope!(let scope, scope);
     let document = {
         let global = scope.get_current_context().global(scope);
@@ -494,14 +494,14 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body>\
          <input id=q value='hello world'><textarea id=t>hello world</textarea></body></html>",
     );
     // FIFO task queue standing in for the scheduler, then capture it so `Native('schedule')` routes
     // the async `select` / `selectionchange` tasks into `__tasks` for draining.
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
     );
@@ -644,7 +644,7 @@ fn run_input_steps(steps: &serde_json::Value) -> serde_json::Value {
     // Pin the UA font to the macOS Chrome 156 control capture ("Times"/16px) so the
     // caret/text model's computed-font-dependent values match on every host.
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -784,7 +784,7 @@ fn editing_and_delete_report_unreachable_after_context_teardown() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(scope, "<!doctype html><body><input></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><input></body>");
     let document = {
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "document").unwrap();

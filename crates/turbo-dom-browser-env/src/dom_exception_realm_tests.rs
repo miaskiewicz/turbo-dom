@@ -59,7 +59,7 @@ fn probe(host: bool) -> serde_json::Value {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let cases: serde_json::Value = serde_json::from_slice(CASES).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     if host {
         let constructor = eval(scope, HOST_EXCEPTION);
         let constructor = v8::Local::<v8::Function>::try_from(constructor).unwrap();

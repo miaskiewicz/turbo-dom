@@ -6,7 +6,7 @@ fn created_document_has_genuine_stream_methods() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let source=v8::String::new(scope,"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument('');return ['open','write','writeln','close'].map(k=>typeof d[k]);})())").unwrap();
     let actual = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -23,7 +23,7 @@ fn created_and_iframe_streams_match_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     eprintln!("V8 runtime: {}", v8::V8::get_version());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, include_str!("document_stream_probe.js")).unwrap();
@@ -102,7 +102,7 @@ fn run(source: &str) -> String {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let result = evaluate(scope, source);
     reset();
     result
@@ -190,7 +190,7 @@ fn trusted_html_keeps_brand_and_mixed_input_enforces_policy_once() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = v8::String::new(
         scope,
         "(op,...args)=>{if(op==='sink'){sinkCalls.push(args);return false;}return true;}",
@@ -231,7 +231,7 @@ fn host_replacement_retires_open_parser_without_changing_owner() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     evaluate(scope,"globalThis.hostState='loading';Object.defineProperty(document,'readyState',{get(){return hostState},configurable:true});'ok'");
     let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     let root = with_tree(Tree::root).unwrap();
@@ -255,7 +255,7 @@ fn paused_parser_pins_detached_native_nodes_across_storage_collection() {
         v8::scope!(let scope,&mut isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         evaluate(scope,"globalThis.streamDoc=document.implementation.createHTMLDocument('');streamDoc.open();streamDoc.write('<main id=detached>one');streamDoc.body.firstChild.remove();'ok'");
         let key = v8::String::new(scope, "streamDoc").unwrap();
         let doc = context.global(scope).get(scope, key.into()).unwrap();
@@ -318,7 +318,7 @@ fn installed_nested_context_uses_the_same_guest_stream() {
         },
     );
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_independent_html(scope, "<!doctype html><body>parent</body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
     assert!(auxiliary_contexts::install(
         scope,
         parent,
@@ -329,7 +329,7 @@ fn installed_nested_context_uses_the_same_guest_stream() {
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>old</body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>old</body>");
     }
     assert!(auxiliary_contexts::install_nested(
         scope,
@@ -406,7 +406,7 @@ fn close_mutation_consumer_cannot_discard_a_reentrant_stream() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     evaluate(
         scope,
         "document.open();document.write('<p>old<!--pending');'ok'",
@@ -447,7 +447,7 @@ fn registered_readiness_checks_descriptors_without_author_accessors() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>keep</body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>keep</body>");
     evaluate(scope,"globalThis.calls=0;Object.defineProperty(document,'readyState',{get(){calls++;return 'host'},configurable:false});'ok'");
     let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     let root = with_tree(Tree::root).unwrap();
@@ -466,12 +466,12 @@ fn injected_native_frame_window_keeps_its_genuine_document() {
     v8::scope!(let scope,isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_independent_html(scope, "<!doctype html><body>parent</body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>original</body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>original</body>");
     }
     let ns = crate_surface::engine_namespace(scope).unwrap();
     let name = v8::String::new(scope, "testNS").unwrap();
@@ -577,7 +577,7 @@ fn host_stream_entrypoints_reject_non_document_nodes() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>original</body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>original</body>");
     let source = v8::String::new(scope, "document.body").unwrap();
     let body = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -619,7 +619,7 @@ fn open_rejects_reentrant_host_insertion_without_losing_new_content() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>original</body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>original</body>");
     let callback=v8::String::new(scope,"(()=>{let once=false;return ()=>{if(!once&&!document.documentElement){once=true;document.appendChild(document.createElement('replacement'));}}})()").unwrap();
     let callback = v8::Script::compile(scope, callback, None)
         .unwrap()
@@ -644,7 +644,7 @@ fn implicit_adoption_rechecks_parser_roots_after_fragment_notifications() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     evaluate(scope,"globalThis.donor=document;globalThis.destination=document.implementation.createHTMLDocument('');donor.open();donor.write('<main id=active>one');globalThis.active=donor.getElementById('active');globalThis.fragment=donor.createDocumentFragment();globalThis.box=donor.createElement('section');fragment.appendChild(box);'ok'");
     let source = v8::String::new(scope, "donor").unwrap();
     let doc = v8::Script::compile(scope, source, None)
@@ -673,7 +673,7 @@ fn parser_ranges_survive_native_registry_persistence_and_rehydration() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     assert_eq!(
         evaluate(
             scope,
@@ -718,7 +718,7 @@ fn stream_close_events_do_not_read_inherited_event_options() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let probe = include_str!("../tests/oracles/stream-event-init-round1/probe.js");
     let expected: serde_json::Value = serde_json::from_str(include_str!(
         "../tests/oracles/stream-event-init-round1/chrome158.json"
@@ -749,7 +749,7 @@ fn adversarial_lifecycle_captured_intrinsics_preserve_focus_and_range() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><input id=a><input id=b><p id=p>one</p></body>",
     );

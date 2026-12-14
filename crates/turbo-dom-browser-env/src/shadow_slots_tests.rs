@@ -6,7 +6,7 @@ fn native_named_manual_flattened_slots_and_notification_order_match_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><head></head><body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><head></head><body></body>");
     let probe = include_str!("shadow_slots_probe.js")
         .trim()
         .trim_end_matches(';');
@@ -44,7 +44,7 @@ fn replacing_manual_assignment_releases_the_old_slot_edge_after_notification() {
         v8::scope!(let scope, &mut isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<body></body>");
         let code=v8::String::new(scope,r#"(()=>{const host=document.createElement('div');document.body.append(host);const child=document.createElement('b');host.append(child);const root=host.attachShadow({mode:'open',slotAssignment:'manual'});const slot=document.createElement('slot');root.append(slot);slot.assign(child);slot.assign();slot.remove();globalThis.retainedChild=child;return slot;})()"#).unwrap();
         let slot = v8::Local::<v8::Object>::try_from(
             v8::Script::compile(scope, code, None)
@@ -89,7 +89,7 @@ fn deep_shadow_fallback_distribution_uses_an_iterative_native_walk() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
     let code=v8::String::new(scope,"globalThis.host=document.createElement('div');globalThis.root=host.attachShadow({mode:'open'});globalThis.slot=document.createElement('slot');root.append(slot);").unwrap();
     v8::Script::compile(scope, code, None)
         .unwrap()
@@ -127,7 +127,7 @@ fn host_composed_projection_uses_private_manual_edges_and_closed_shadow_roots() 
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
     fn children<'s>(
         scope: &mut v8::PinScope<'s, '_>,
         args: v8::FunctionCallbackArguments<'s>,

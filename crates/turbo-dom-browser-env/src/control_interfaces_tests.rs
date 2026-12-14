@@ -45,7 +45,7 @@ pub(crate) fn observe_against_control(
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     if let Some(base) = cases[0]["documentBase"].as_str() {
         let id = scope
             .get_current_context()

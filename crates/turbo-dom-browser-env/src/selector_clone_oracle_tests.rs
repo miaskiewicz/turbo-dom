@@ -73,7 +73,7 @@ fn selector_argument_clone_avoidance_preserves_all_six_chrome_contracts() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<body></body>");
         let code = format!("JSON.stringify({})", PROBE.trim().trim_end_matches(';'));
         let code = v8::String::new(scope, &code).unwrap();
         let text = {

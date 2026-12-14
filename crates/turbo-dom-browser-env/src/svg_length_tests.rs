@@ -11,7 +11,7 @@ fn matches_chrome_with_host(probe: &str, control: &str, setup: &str) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     if !setup.is_empty() {
         run_engine_script(scope, setup).unwrap();
     }
@@ -83,7 +83,7 @@ fn private_creation_factory_keeps_identity_and_fails_closed_when_missing() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const factory = __testNs.svgLengthFactory;
       const first = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -153,7 +153,7 @@ fn relative_lengths_use_the_current_document_host_across_adoption() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(
         scope,
         "__tsNs.svgViewportBasis=()=>400; __tsNs.layoutUsedSize=()=>[1,1,1,1,20];",
@@ -192,7 +192,7 @@ fn unavailable_relative_bases_fail_closed() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const a=fn=>{try {fn();return 'no error'} catch(e){return e.name}};
       const root=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -268,7 +268,7 @@ fn relative_length_deep_style_context_fails_closed() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, "__tsNs.svgViewportBasis=()=>100;").unwrap();
     let code = r#"(() => {
       const ns='http://www.w3.org/2000/svg', root=document.createElementNS(ns,'svg');
@@ -312,7 +312,7 @@ fn smil_matches_chrome(probe: &str, fixture: &str) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, &source).unwrap();
@@ -362,7 +362,7 @@ fn paused_smil_removals_survive_observer_delivery_and_detached_edits() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       const n='http://www.w3.org/2000/svg';
       globalThis.root=document.createElementNS(n,'svg');
@@ -406,7 +406,7 @@ fn paused_smil_repeat_duration_overflow_fails_closed() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const n='http://www.w3.org/2000/svg', root=document.createElementNS(n,'svg');
       const rect=document.createElementNS(n,'rect'), anim=document.createElementNS(n,'animate');
@@ -457,7 +457,7 @@ fn smil_live_clock_advances_and_pauses_with_trusted_frame_host() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0, pending=null;
       __tsNs.installAnimationHost({now:()=>now,frame:handler=>{pending=handler;},task:()=>{}});
@@ -492,7 +492,7 @@ fn static_svg_does_not_keep_requesting_frames() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let pending=null; __tsNs.installAnimationHost({now:()=>100,frame:h=>{pending=h;},task:()=>{}});
       globalThis.runFrame=()=>{const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -528,7 +528,7 @@ fn imperative_connected_shadow_smil_matches_chrome_frame_contract() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope,r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -557,7 +557,7 @@ fn live_smil_frame_budget_is_shared_and_rotates_between_roots() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -596,7 +596,7 @@ fn live_smil_insertion_scan_budget_is_shared_across_fragment_children() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const n='http://www.w3.org/2000/svg',fragment=document.createDocumentFragment(),roots=[];
       for(let i=0;i<257;i++){const root=document.createElementNS(n,'svg');roots.push(root);fragment.appendChild(root);}
@@ -620,7 +620,7 @@ fn live_smil_unscanned_animation_fails_closed_until_next_frame() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -653,7 +653,7 @@ fn smil_registration_does_not_call_host_during_dom_mutation() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let mutating=true;globalThis.reentered=false;
       __tsNs.installAnimationHost({now:()=>{if(mutating)reentered=true;return 0;},frame:()=>{if(mutating)reentered=true;},task:()=>{}});
@@ -677,7 +677,7 @@ fn smil_removed_node_overflow_invalidates_until_explicit_rescan() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const n='http://www.w3.org/2000/svg',root=document.createElementNS(n,'svg'),rect=document.createElementNS(n,'rect'),group=document.createElementNS(n,'g'),anim=document.createElementNS(n,'animate');
       rect.setAttribute('x','5');anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');rect.appendChild(anim);
@@ -702,7 +702,7 @@ fn finished_live_smil_stops_frames_and_timing_change_restarts_it() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -730,7 +730,7 @@ fn frame_budget_deferral_keeps_unseen_animation_eligible_for_rescan() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
@@ -758,7 +758,7 @@ fn invalid_smil_host_clock_stops_frame_requests() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let pending=null;__tsNs.installAnimationHost({now:()=>NaN,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
@@ -784,7 +784,7 @@ fn detached_finite_smil_stops_and_rescans_when_reattached() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
@@ -815,7 +815,7 @@ fn wide_smil_subtree_overflow_schedules_affected_root_rescan() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -846,7 +846,7 @@ fn discarded_paused_svg_roots_do_not_exhaust_live_clock_capacity() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       const n='http://www.w3.org/2000/svg';
       for(let i=0;i<1024;i++){const root=document.createElementNS(n,'svg');document.body.appendChild(root);root.pauseAnimations();root.remove();}
@@ -873,7 +873,7 @@ fn finished_live_smil_end_time_stops_and_extension_restarts_frames() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope, r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
@@ -931,7 +931,7 @@ fn snapshot_smil_observers_restore_across_contexts_without_duplicates() {
         let context = v8::Local::new(scope, context);
         let scope = &mut v8::ContextScope::new(scope, context);
         v8::scope!(let scope, scope);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         run_engine_script(scope, setup).unwrap();
     }
     {
@@ -997,7 +997,7 @@ fn shadow_smil_discovers_detached_host_and_nested_closed_roots() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope,r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -1025,7 +1025,7 @@ fn shadow_smil_observer_limit_fails_closed() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const n='http://www.w3.org/2000/svg',started=document.createElementNS(n,'svg'),startedRect=document.createElementNS(n,'rect'),startedAnim=document.createElementNS(n,'animate');
       startedAnim.setAttribute('attributeName','x');startedAnim.setAttribute('from','10');startedAnim.setAttribute('to','110');startedAnim.setAttribute('dur','2s');startedRect.appendChild(startedAnim);started.appendChild(startedRect);document.body.appendChild(started);started.pauseAnimations();started.setCurrentTime(1);if(startedRect.x.animVal.value!==60)return false;
@@ -1059,7 +1059,7 @@ fn shadow_smil_cross_document_adoption_matches_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const n='http://www.w3.org/2000/svg',f=document.createElement('iframe');document.body.appendChild(f);const d=f.contentDocument,h=d.createElement('div');d.body.appendChild(h);
       const sh=h.attachShadow({mode:'closed'}),root=d.createElementNS(n,'svg'),rect=d.createElementNS(n,'rect'),anim=d.createElementNS(n,'animate');rect.setAttribute('x','5');
@@ -1099,7 +1099,7 @@ fn shadow_smil_discovers_connected_declarative_tree() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope,r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -1137,7 +1137,7 @@ fn shadow_smil_discovers_cloned_shadow_tree() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     run_engine_script(scope,r#"(() => {
       let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
       globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
@@ -1167,7 +1167,7 @@ fn shadow_smil_discovers_document_write_declarative_tree() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = r#"(() => {
       const frame=document.createElement('iframe');document.body.appendChild(frame);const doc=frame.contentDocument;
       doc.open();doc.write('<!doctype html><body><div id="host"><template shadowrootmode="open"><svg><rect x="5"><animate attributeName="x" from="10" to="110" dur="2s"></animate></rect></svg></template></div></body>');doc.close();
@@ -1195,7 +1195,7 @@ fn shadow_smil_discovers_initial_declarative_tree() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope,"<!doctype html><body><div id=host><template shadowrootmode=open><svg><rect x=5><animate attributeName=x from=10 to=110 dur=2s></animate></rect></svg></template></div></body>");
+    crate::browser_env::install_independent_html_checked(scope,"<!doctype html><body><div id=host><template shadowrootmode=open><svg><rect x=5><animate attributeName=x from=10 to=110 dur=2s></animate></rect></svg></template></div></body>");
     let code="(()=>{const root=document.getElementById('host').shadowRoot.firstElementChild,rect=root.firstElementChild;root.pauseAnimations();root.setCurrentTime(1);return rect.x.animVal.value===60;})()";
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, code).unwrap();

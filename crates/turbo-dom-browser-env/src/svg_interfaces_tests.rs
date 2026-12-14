@@ -74,7 +74,7 @@ fn interface_globals_match_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let actual = run_probe(scope);
     let expected = &control()["result"];
     for (name, value) in expected["globals"].as_object().unwrap() {
@@ -100,7 +100,7 @@ fn element_identity_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let actual = run_probe(scope);
     let expected = &control()["result"];
     for (tag, expected_element) in expected["elements"].as_object().unwrap() {
@@ -129,7 +129,7 @@ fn svg_interface_geometry_value_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let actual = run_probe(scope);
     let expected = &control()["result"];
     for (tag, element) in expected["elements"].as_object().unwrap() {
@@ -154,7 +154,7 @@ fn svg_intermediate_members_match_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let actual = run_probe(scope);
     let expected = &control()["result"];
     for (name, want) in expected["intermediateProtoNames"].as_object().unwrap() {
@@ -189,7 +189,7 @@ fn svg_value_stub_identity_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let actual = run_probe(scope);
     let expected = &control()["result"];
     assert_eq!(

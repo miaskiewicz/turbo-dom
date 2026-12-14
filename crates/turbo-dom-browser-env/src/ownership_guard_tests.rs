@@ -183,12 +183,12 @@ fn document_state_stays_at_one_address_across_owner_switches() {
         let main = v8::Context::new(scope, Default::default());
         let child = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<body id=main>main");
+        crate::browser_env::install_with_html_checked(scope, "<body id=main>main");
         let main_id = DOM_ID.with(std::cell::Cell::get);
         let address = with_dom_state(main_id, |state| std::ptr::from_ref(state) as usize).unwrap();
         let child_id = {
             let child_scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(child_scope, "<body id=child>child");
+            crate::browser_env::install_independent_html_checked(child_scope, "<body id=child>child");
             child.get_slot::<DomContextId>().unwrap().0
         };
         for _ in 0..16 {

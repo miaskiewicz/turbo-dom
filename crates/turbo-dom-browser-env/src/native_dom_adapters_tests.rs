@@ -23,7 +23,7 @@ fn evaluate_with(prelude: &str, source: &str) -> String {
         .unwrap()
         .run(scope)
         .unwrap();
-    install(scope);
+    crate::browser_env::install_checked(scope);
     let code = v8::String::new(scope, source).unwrap();
     let result = v8::Script::compile(scope, code, None)
         .and_then(|script| script.run(scope))

@@ -26,7 +26,7 @@ fn run_focus_steps(steps: &serde_json::Value) -> serde_json::Value {
     assert!(crate::browser_env::set_computed_font_defaults(
         context, "Times", 16.0
     ));
-    crate::browser_env::install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -115,7 +115,7 @@ fn with_focus_doc(
     assert!(crate::browser_env::set_computed_font_defaults(
         context, "Times", 16.0
     ));
-    crate::browser_env::install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     {
         v8::tc_scope!(let tc, scope);
         let source = v8::String::new(tc, setup).unwrap();
