@@ -36,7 +36,8 @@
 		/^[\t\n\f\r ]*[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?[\t\n\f\r ]*$/;
 	const durationPattern =
 		/^[\t\n\f\r ]*((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(ms|min|h|s)?[\t\n\f\r ]*$/;
-	const exec = RegExp.prototype.exec;
+	const exec = RegExp.prototype.exec,
+		split = String.prototype.split;
 	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
 	const beginPattern =
 		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(ms|min|h|s)?[\t\n\f\r ]*$/;
@@ -391,6 +392,64 @@
 		}
 		return null;
 	}
+	function numericFrames(values, progress, mode) {
+		let parts;
+		if (values.values !== null) {
+			if (values.values.length > 8192) return null;
+			parts = apply(split, values.values, [";"]);
+		} else {
+			if (values.from === null || values.to === null) return null;
+			parts = [values.from, values.to];
+		}
+		if (parts.length < 2 || parts.length > 64) return null;
+		const numbers = create(null),
+			count = parts.length;
+		for (let i = 0; i < count; i++) {
+			if (!apply(exec, numberPattern, [parts[i]])) return null;
+			const number = fround(+parts[i]);
+			if (!finite(number)) return null;
+			numbers[i] = number;
+		}
+		let times = null;
+		if (values.keyTimes !== null) {
+			if (values.keyTimes.length > 8192) return null;
+			const raw = apply(split, values.keyTimes, [";"]);
+			if (raw.length !== count) return null;
+			times = create(null);
+			for (let i = 0; i < count; i++) {
+				if (!apply(exec, numberPattern, [raw[i]])) return null;
+				const time = fround(+raw[i]);
+				if (
+					!finite(time) ||
+					time < 0 ||
+					time > 1 ||
+					(i > 0 && time <= times[i - 1])
+				)
+					return null;
+				times[i] = time;
+			}
+			if (times[0] !== 0 || times[count - 1] !== 1) return null;
+		}
+		if (progress >= 1) return numbers[count - 1];
+		const discrete = mode === "discrete";
+		let index = 0;
+		while (
+			index + 1 < count &&
+			progress >=
+				(times
+					? times[index + 1]
+					: fround((index + 1) / (discrete ? count : count - 1)))
+		)
+			index++;
+		if (discrete || index === count - 1) return numbers[index];
+		const start = times ? times[index] : fround(index / (count - 1)),
+			end = times ? times[index + 1] : fround((index + 1) / (count - 1));
+		const fraction = fround(fround(progress - start) / fround(end - start));
+		return fround(
+			numbers[index] +
+				fround(fround(numbers[index + 1] - numbers[index]) * fraction),
+		);
+	}
 	function sample(element, name) {
 		if (
 			!known(name) ||
@@ -420,8 +479,6 @@
 					values.href !== null ||
 					values.xlink !== null ||
 					values.end !== null ||
-					values.values !== null ||
-					values.keyTimes !== null ||
 					values.keySplines !== null ||
 					values.additive !== null ||
 					values.accumulate !== null
@@ -431,7 +488,7 @@
 					type = values.attributeType,
 					fill = values.fill;
 				if (
-					(mode !== null && mode !== "linear") ||
+					(mode !== null && mode !== "linear" && mode !== "discrete") ||
 					(type !== null &&
 						type !== "auto" &&
 						type !== "CSS" &&
@@ -439,22 +496,9 @@
 					(fill !== null && fill !== "remove" && fill !== "freeze")
 				)
 					return null;
-				const a = values.from,
-					b = values.to,
-					duration = values.dur;
+				const duration = values.dur;
 				const micros = duration === null ? null : clockMicros(duration, false);
-				if (
-					a === null ||
-					b === null ||
-					!apply(exec, numberPattern, [a]) ||
-					!apply(exec, numberPattern, [b]) ||
-					micros === null
-				)
-					return null;
-				const start = fround(+a),
-					end = fround(+b);
-				if (!finite(start) || !finite(end) || !finite(micros) || micros <= 0)
-					return null;
+				if (micros === null || !finite(micros) || micros <= 0) return null;
 				if (micros > 9007199254740991) return null;
 				const begin =
 					values.begin === null ? 0 : clockMicros(values.begin, true);
@@ -522,8 +566,8 @@
 				const progress = finalWholeIteration
 					? 1
 					: fround((position % micros) / micros);
-				const value = fround(start + fround(fround(end - start) * progress));
-				if (!finite(value)) return null;
+				const value = numericFrames(values, progress, mode);
+				if (value === null || !finite(value)) return null;
 				result = toString(value);
 			}
 			child = apply(next, child, []);

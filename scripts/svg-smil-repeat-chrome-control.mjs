@@ -17,7 +17,7 @@ const probe = readFileSync(
 );
 if (
 	createHash("sha256").update(probe).digest("hex") !==
-	"8217f119f003d320a1c1376c0d7bc4ec24739370b8883a4cfe78d46bf7536141"
+	"2658e9fab2a79ee96a829fc5a340b94e94ba7066a2687aa91031df01b198a778"
 )
 	throw new Error("SMIL probe differs from reviewed source");
 const browser = await chromium.launch({
