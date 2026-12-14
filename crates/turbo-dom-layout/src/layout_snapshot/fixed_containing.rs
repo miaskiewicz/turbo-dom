@@ -2189,7 +2189,7 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
         return false;
     }
     let mut in_flow_block = false;
-    let mut saw_fixed = false;
+    let mut saw_fixed_without_explicit_top = false;
     for child in &element.children {
         let StyledNode::Element(child) = child else {
             return false;
@@ -2210,10 +2210,13 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
         }
         let position = child.style.get("position").unwrap_or("static").trim();
         if position.eq_ignore_ascii_case("fixed") {
-            saw_fixed = true;
+            saw_fixed_without_explicit_top |= !child.style.get("top").is_some_and(|value| {
+                css_whitespace_only(value)
+                    && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v) | crate::layout::value::LengthPct::Pct(v)) if v.is_finite())
+            });
             continue;
         }
-        if saw_fixed || position.eq_ignore_ascii_case("absolute") {
+        if saw_fixed_without_explicit_top || position.eq_ignore_ascii_case("absolute") {
             return false;
         }
         let height = child.style.get("height").is_some_and(finite_nonnegative_px);
