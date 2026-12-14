@@ -48,3 +48,17 @@ test('document probe timeout preserves resource evidence', () => {
   assert.equal(row.complete, null);
   assert.throws(() => documentProbeResult({error:{code:'ENOENT',message:'missing'}}, 'dom/test.html', resources), /missing/);
 });
+
+
+test('single-test top-level assertion errors never become passes', async () => {
+  const vm=await import('node:vm');const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');
+  const harness='globalThis.setup=()=>{};globalThis.add_result_callback=()=>{};globalThis.add_completion_callback=()=>{};';
+  await assert.rejects(vm.runInNewContext(makeGeneratedProbe([harness,`throw new Error('assertion failed')`]),{}),/assertion failed/);
+  assert.throws(()=>documentProbeResult({status:1,stderr:'assertion failed'},'file',{}),/assertion failed/);
+});
+
+test('removed-elements image exception is source pinned', async () => {
+  const {REMOVED_IMAGE_SOURCE,removedImageSource}=await import('./cohorts/inert-image-node.mjs');
+  assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,Buffer.from('changed')),false);
+  assert.equal(removedImageSource('dom/other.html',Buffer.from('changed')),false);
+});

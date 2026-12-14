@@ -132,3 +132,9 @@ test('handleEvent lookup failure needs host evidence', () => {
   a.reports[0].windowHost={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
+
+
+test('inert image failure requires host evidence', () => {
+  for(const engine of ['npm','browserEnv']){const [a,b]=pair(),file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html';a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
+    assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'inert-image-document',imageHost:'unavailable'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+});

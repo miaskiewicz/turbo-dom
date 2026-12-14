@@ -29,7 +29,7 @@ test('reviewed and unavailable examples remain clearly distinguished', () => {
 
 test('XML controls require the XML Chrome worker', () => {
   const row = CASES.find(entry => entry.path === 'dom/nodes/getElementsByClassName-10.xml');
-  assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' });
+  assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' });
 });
 
 
@@ -54,4 +54,9 @@ test('reviewed CSS cases are absent from generic unreviewed inventory', async ()
   for (const row of css) assert.ok(!generic.has(row.path), row.path);
   const missing = CASES.find(row => row.path === 'dom/collections/HTMLCollection-detached-root-gc.html');
   assert.equal(missing.support.chrome, 'unreviewed');
+});
+
+test('removed-elements selector uses the native document probe', () => {
+  const row=CASES.find(entry=>entry.path==='dom/nodes/ParentNode-querySelectorAll-removed-elements.html');
+  assert.equal(row.support.browserEnv,'reviewed');
 });

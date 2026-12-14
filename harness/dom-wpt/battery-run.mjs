@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
-import { inertImageSource } from './cohorts/inert-image-node.mjs';
+import { inertImageSource, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
@@ -172,7 +172,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
   const authored = bytes.toString('utf8');
-  const preflightSource = inertImageSource(row.source, bytes) ? authored.replace(/<img\b[^>]*>/gi, '') : authored;
+  const preflightSource = (inertImageSource(row.source, bytes) || (row.url === `/${row.source}` && removedImageSource(row.source, bytes))) ? authored.replace(/<img\b[^>]*>/gi, '') : authored;
   const chromeNodeAsync = ['chrome','browserEnv'].includes(engine) && chromeAsyncNode(row.source, row.url, authored);
   if (chromeNodeAsync && !['/resources/testharness.js','/resources/testharnessreport.js'].every(path => validChromeAsyncHelper(path, readFileSync(resolve(root, '.' + path))))) throw new UnsupportedCapability('reviewed observer async helper changed');
   let exactFrame = false;
