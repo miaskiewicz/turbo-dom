@@ -3033,7 +3033,7 @@ fn used_transform(
     live: bool,
 ) -> Option<Transform2D> {
     if (live && crate::layout_snapshot::fixed_containing::exact_compound_2d(style))
-        || crate::layout_snapshot::fixed_containing::exact_calculated_compound(style)
+        || crate::layout_snapshot::fixed_containing::exact_calculated_2d(style)
     {
         let t = super::value::native_transform(style, bs, w, h)?;
         let matrix = t.matrix.map(|value| value as f32);

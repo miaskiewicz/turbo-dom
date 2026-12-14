@@ -345,13 +345,13 @@ pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
     exact_2d_functions(style).is_some_and(|count| count > 1)
 }
 
-pub(crate) fn exact_calculated_compound(style: &ComputedStyle) -> bool {
+pub(crate) fn exact_calculated_2d(style: &ComputedStyle) -> bool {
     style.get("transform").is_some_and(|value| {
         value
             .as_bytes()
             .windows(5)
             .any(|part| part.eq_ignore_ascii_case(b"calc("))
-    }) && exact_compound_2d(style)
+    }) && exact_2d_functions(style).is_some()
 }
 
 pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) -> bool {
@@ -667,6 +667,9 @@ fn perspective(value: &str) -> bool {
 }
 
 fn angle(value: &str) -> bool {
+    if crate::layout::value::parse_calculated_angle(value).is_some() {
+        return true;
+    }
     if value.parse::<f32>().is_ok_and(|v| v == 0.0) {
         return true;
     }

@@ -1999,9 +1999,17 @@ fn len_or_zero(tok: Option<&&str>, fs: f32) -> LengthPct {
     }
 }
 
+/// A calculated CSS angle in degrees.
+pub(crate) fn parse_calculated_angle(value: &str) -> Option<f64> {
+    calc::angle(value)
+}
+
 /// A CSS `<angle>` → degrees (`deg`/`rad`/`grad`/`turn`, bare number = deg).
 fn parse_angle(tok: Option<&&str>) -> Option<f32> {
     let t = tok?.trim();
+    if t.get(..5).is_some_and(|s| s.eq_ignore_ascii_case("calc(")) {
+        return parse_calculated_angle(t).map(|angle| angle.rem_euclid(360.0) as f32);
+    }
     for (unit, factor) in [("deg", 1.0), ("grad", 0.9), ("turn", 360.0)] {
         if let Some(num) = t.strip_suffix(unit) {
             return num.trim().parse::<f32>().ok().map(|v| v * factor);

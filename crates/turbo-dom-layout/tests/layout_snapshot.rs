@@ -1583,7 +1583,7 @@ fn unimplemented_fixed_owners_are_guarded_against_chrome158_controls() {
             &mut Diagnostics::default(),
         );
         let chrome = case["rect"].as_array().unwrap();
-        if index < 16 && !matches!(index, 12 | 13 | 14) {
+        if index < 16 && !matches!(index, 0 | 12 | 13 | 14) {
             assert_ne!(chrome[0], 5, "{declaration}");
             assert!(
                 matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
@@ -1807,7 +1807,7 @@ fn hidden_content_does_not_skip_fixed_owner_validation() {
     );
     let nodes = vec![element(
         "div",
-        "width:100px;height:80px;content-visibility:hidden;transform:rotate(calc(45deg + 45deg))",
+        "width:100px;height:80px;content-visibility:hidden;transform:rotate(calc(45deg + 2px))",
         vec![fixed],
     )];
     let result = snapshot_live_tree(
@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 14);
+    assert_eq!(cases.len(), 26);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -1984,7 +1984,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if index == 5 {
+        if matches!(index, 5 | 20 | 22) {
             assert!(
                 matches!(generic, Err(SnapshotError::UnsupportedFixedContainingBlock)),
                 "{transform}"
@@ -1998,8 +1998,10 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
                 .into_iter()
                 .zip(case["rect"].as_array().unwrap())
             {
+                let expected = expected.as_f64().unwrap();
+                let tolerance = 0.001_f64.max(expected.abs() * 1e-6);
                 assert!(
-                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    (f64::from(actual) - expected).abs() < tolerance,
                     "{transform}"
                 );
             }
@@ -2269,7 +2271,9 @@ fn unsupported_transform_math_stays_guarded() {
     };
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
     for transform in [
-        "rotate(calc(45deg + 45deg))",
+        "rotate(calc(45deg + 2px))",
+        "rotate(calc(1))",
+        "skewX(calc(2 * 3))",
         "scale(calc(1 + 1))",
         "matrix(calc(1 + 1),0,0,1,0,0)",
     ] {

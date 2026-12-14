@@ -2,18 +2,24 @@
 //! and non-finite results invalidate the entire declaration.
 use super::{length_pct_from_parts, parse_raw, raw_to_px, LengthPct, RawLength};
 
+// Chrome's behavior for extreme angles differs from ordinary f64 reduction.
+// Keep unverified magnitudes out of the supported calculated-angle path.
+const MAX_CALCULATED_ANGLE: f64 = 1_000_000_000.0;
+
 #[derive(Clone, Copy)]
 struct Value {
     pct: f32,
     px: f32,
+    wide: f64,
     number: bool,
 }
 
 impl Value {
-    fn scale(self, factor: f32) -> Self {
+    fn scale(self, factor: f32, wide_factor: f64) -> Self {
         Self {
             pct: self.pct * factor,
             px: self.px * factor,
+            wide: self.wide * wide_factor,
             ..self
         }
     }
@@ -25,12 +31,13 @@ impl Value {
                 Some(Self {
                     pct: self.pct + sign * rhs.pct,
                     px: self.px + sign * rhs.px,
+                    wide: self.wide + f64::from(sign) * rhs.wide,
                     ..self
                 })
             }
-            b'*' if rhs.number => Some(self.scale(rhs.px)),
-            b'*' if self.number => Some(rhs.scale(self.px)),
-            b'/' if rhs.number && rhs.px != 0.0 => Some(self.scale(1.0 / rhs.px)),
+            b'*' if rhs.number => Some(self.scale(rhs.px, rhs.wide)),
+            b'*' if self.number => Some(rhs.scale(self.px, self.wide)),
+            b'/' if rhs.number && rhs.px != 0.0 => Some(self.scale(1.0 / rhs.px, 1.0 / rhs.wide)),
             _ => None,
         }
     }
@@ -40,6 +47,7 @@ struct Parser<'a> {
     source: &'a str,
     offset: usize,
     font_size: f32,
+    angle: bool,
 }
 
 impl Parser<'_> {
@@ -77,6 +85,9 @@ impl Parser<'_> {
             self.offset += 1;
             let rhs = self.expression(precedence + 1, depth)?;
             value = value.combine(rhs, op)?;
+            if self.angle && (!value.wide.is_finite() || value.wide.abs() > MAX_CALCULATED_ANGLE) {
+                return None;
+            }
         }
         Some(value)
     }
@@ -138,10 +149,32 @@ impl Parser<'_> {
         }
         let token = &self.source[start..self.offset];
         if self.offset == number_end {
+            let px: f32 = token.parse().ok()?;
+            let wide = if self.angle {
+                token.parse::<f64>().ok()?
+            } else {
+                f64::from(px)
+            };
+            if self.angle && (!wide.is_finite() || wide.abs() > MAX_CALCULATED_ANGLE) {
+                return None;
+            }
             return Some(Value {
                 pct: 0.0,
-                px: token.parse().ok()?,
+                px,
+                wide,
                 number: true,
+            });
+        }
+        if self.angle {
+            let degrees = angle_token(token)?;
+            if !degrees.is_finite() || degrees.abs() > MAX_CALCULATED_ANGLE {
+                return None;
+            }
+            return Some(Value {
+                pct: 0.0,
+                px: degrees as f32,
+                wide: degrees,
+                number: false,
             });
         }
         let (pct, px) = match parse_raw(token)? {
@@ -151,6 +184,7 @@ impl Parser<'_> {
         Some(Value {
             pct,
             px,
+            wide: f64::from(px),
             number: false,
         })
     }
@@ -174,7 +208,31 @@ impl Parser<'_> {
     }
 }
 
+fn angle_token(token: &str) -> Option<f64> {
+    for (unit, factor) in [
+        ("deg", 1.0),
+        ("grad", 0.9),
+        ("turn", 360.0),
+        ("rad", 180.0 / std::f64::consts::PI),
+    ] {
+        if let Some(number) = token.strip_suffix(unit) {
+            return number.parse::<f64>().ok().map(|value| value * factor);
+        }
+    }
+    None
+}
+
 pub(super) fn parse(source: &str, font_size: f32) -> Option<LengthPct> {
+    let value = parse_value(source, font_size, false)?;
+    Some(length_pct_from_parts(value.pct, value.px))
+}
+
+pub(super) fn angle(source: &str) -> Option<f64> {
+    let value = parse_value(source, 0.0, true)?.wide;
+    value.is_finite().then_some(value)
+}
+
+fn parse_value(source: &str, font_size: f32, angle: bool) -> Option<Value> {
     let source = source.trim();
     if !source.get(..5)?.eq_ignore_ascii_case("calc(") {
         return None;
@@ -183,6 +241,7 @@ pub(super) fn parse(source: &str, font_size: f32) -> Option<LengthPct> {
         source,
         offset: 0,
         font_size,
+        angle,
     };
     let value = parser.atom(0)?;
     parser.whitespace();
@@ -192,7 +251,7 @@ pub(super) fn parse(source: &str, font_size: f32) -> Option<LengthPct> {
     if !value.pct.is_finite() || !value.px.is_finite() {
         return None;
     }
-    Some(length_pct_from_parts(value.pct, value.px))
+    Some(value)
 }
 
 #[cfg(test)]
