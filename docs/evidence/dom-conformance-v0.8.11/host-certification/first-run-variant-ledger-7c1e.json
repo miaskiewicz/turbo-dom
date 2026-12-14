@@ -9793,6 +9793,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-32.html",
       "variant": "/dom/nodes/getElementsByClassName-32.html",
+      "auditEvidence": "classname-extra/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -9839,6 +9840,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-empty-set.html",
       "variant": "/dom/nodes/getElementsByClassName-empty-set.html",
+      "auditEvidence": "classname-extra/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -9885,6 +9887,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-whitespace-class-names.html",
       "variant": "/dom/nodes/getElementsByClassName-whitespace-class-names.html",
+      "auditEvidence": "classname-extra/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
