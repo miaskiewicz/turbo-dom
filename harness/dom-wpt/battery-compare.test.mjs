@@ -171,5 +171,6 @@ test('single-test error forwarding needs evidence and remains provisional', () =
   candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
   candidate.reports[0].windowHost.errorForwarding='synthetic-error-event';
+  candidate.reports[0].windowHost.listenerThrowProbe='passed';
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });

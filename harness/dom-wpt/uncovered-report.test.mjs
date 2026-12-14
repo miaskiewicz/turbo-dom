@@ -260,5 +260,5 @@ test('single-test error forwarding requires evidence and stays uncovered', async
   const run=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected);
   assert.equal(run(item).records[0].category,'runtime-unverified');
   assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window'}}).records[0].category,'runtime-unverified');
-  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',errorForwarding:'synthetic-error-event'},results:[{name:'a',status}]}).records[0].category,'runtime-window-host-needs-confirmation');
+  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'},results:[{name:'a',status}]}).records[0].category,'runtime-window-host-needs-confirmation');
 });

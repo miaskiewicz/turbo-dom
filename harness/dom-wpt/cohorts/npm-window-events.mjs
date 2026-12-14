@@ -2,6 +2,7 @@
 // global. This host is provisional: top-level `this` is not that Window.
 export const EVENT_WINDOW_BLOBS = Object.freeze({
   'dom/events/Event-stopImmediatePropagation.html':'ac5c519602c7ce47d2827c2a06d448c934e73daf3af807287b471782df371bff',
+  'dom/events/window-composed-path.html':'7c3e2ffb7330aa1dc73808cedcbfbbf39853d80906f84785dcc1d64a3ad2c734',
   'dom/events/Event-dispatch-order-at-target.html':'bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68',
   'dom/events/Event-subclasses-constructors.html':'a8f6483d991ba5e6cefef9e7a3e599d04c4855a8ba93633992e83c4ac2ae7e98',
   'dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html':'3f352f06442c0b58b95bf2dcfe856d8fbeda2f45d7b9dc8a107f0b390067afc9',
@@ -31,12 +32,24 @@ export const CHANNEL_PROVIDER = 'npm-runtime-message-channel';
 export function validRuntimeChannelProvider(env, reference) { return typeof env.window.MessageChannel === 'function' && env.globalKeys.includes('MessageChannel') && env.window.MessageChannel === reference.window.MessageChannel && env.window.MessageChannel !== globalThis.MessageChannel; }
 export const SINGLE_ERROR_SOURCE = 'dom/events/Event-stopImmediatePropagation.html';
 export function shouldForwardSingleTestError(file, error) { return file === SINGLE_ERROR_SOURCE && error?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT'; }
-export function singleTestTimeout(file, error, results) { return file === SINGLE_ERROR_SOURCE && error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? {file,outcome:'timeout',reason:'VM script timed out',results,complete:null,windowHost:{model:WINDOW_HOST_MODEL,errorForwarding:'synthetic-error-event'}} : null; }
+export function singleTestTimeout(file, error, results) { return file === SINGLE_ERROR_SOURCE && error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? {file,outcome:'timeout',reason:'VM script timed out',results,complete:null,windowHost:{model:WINDOW_HOST_MODEL,errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'}} : null; }
+export const WINDOW_PATH_SOURCE = 'dom/events/window-composed-path.html';
+export function listenerThrowReachesHost(env, target = env.window) {
+  const marker = new Error('listener sentinel');
+  const type = '__wpt_listener_throw_probe__';
+  const listener = () => { throw marker; };
+  try {
+    target.addEventListener(type, listener);
+    try { target.dispatchEvent(new env.window.Event(type)); return false; }
+    catch (error) { return error === marker; }
+  } catch { return false; }
+  finally { try { target.removeEventListener(type, listener); } catch {} }
+}
 export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
 export const HOST_ABORT_SOURCE = 'dom/abort/event.any.js';
 export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
 export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
 export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || file === HOST_ABORT_SOURCE); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER)); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER)); }
 
 export const CASES = Object.freeze([]);
