@@ -1,0 +1,51 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "99a6d8344acb7cef15dee4d2a2cdb9a388467e25681f9de41a76933650a98c49",
+  "result": {
+    "result": [
+      {
+        "error": "TypeError"
+      },
+      {
+        "error": "TypeError"
+      },
+      {
+        "error": "TypeError"
+      },
+      {
+        "value": 4
+      },
+      {
+        "value": -4
+      }
+    ],
+    "calls": 1,
+    "shared": [
+      {
+        "reads": [
+          "valueOf"
+        ],
+        "error": "RangeError"
+      },
+      {
+        "reads": [
+          "valueOf"
+        ],
+        "error": "RangeError"
+      },
+      {
+        "reads": [
+          "valueOf"
+        ],
+        "error": "RangeError"
+      },
+      {
+        "reads": [
+          "valueOf"
+        ],
+        "error": "RangeError"
+      }
+    ]
+  }
+}

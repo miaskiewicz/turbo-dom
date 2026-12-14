@@ -2799,7 +2799,7 @@
     // UI input interfaces keep Web-IDL state private; arbitrary dictionary keys
     // never become instance properties and inherited getters retain their brand.
     var preparedUIInitializers=new WeakMap(), uiStates=new WeakMap(), mouseStates=new WeakMap(), keyStates=new WeakMap(), inputStates=new WeakMap(), focusStates=new WeakMap(), pointerStates=new WeakMap(), wheelStates=new WeakMap();
-    var numberValue=function(value,fallback=0){if(value===undefined)return fallback;if(typeof value==='bigint')throw new TypeError('Cannot convert a BigInt to a number');return Number(value);};
+    var numberValue=function(value,fallback=0){if(value===undefined)return fallback;return +value;};
     var intValue=function(value){return numberValue(value)>>0;};
     var shortValue=function(value){return (intValue(value)<<16)>>16;};
     var stringValue=function(value,fallback=''){return value===undefined?fallback:eventString(value);};
