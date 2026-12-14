@@ -639,6 +639,51 @@ fn selector_static_order() -> Value {
     json!({"before":before,"after":after,"snapshot_after":ids(&t,&old),"snapshot_identity":[old[0]==a,old[1]==b,old[2]==c],"removed_detached":t.parent(b).is_none()})
 }
 
+fn nested_text_content() -> Value {
+    let mut t = Tree::parse("<main>before<span>inner<!--skip--><b>end</b></span>after</main>");
+    let root = t.query_selector("main").unwrap();
+    let span = t.query_selector("span").unwrap();
+    let first = t.first_child(root).unwrap();
+    let comment = t
+        .children(span)
+        .into_iter()
+        .find(|&node| t.node_type_id(node) == 8)
+        .unwrap();
+    let instruction = t.create_processing_instruction("pi", "ignored");
+    t.append_child(span, instruction);
+    json!({"root_text":t.text_content(root),"span_text":t.text_content(span),"values":[t.node_value(root),t.node_value(first),t.node_value(comment),t.node_value(instruction)]})
+}
+
+fn template_text_content() -> Value {
+    let t = Tree::parse("<main>one<template id=t><b>hidden</b></template>two</main>");
+    let root = t.query_selector("main").unwrap();
+    let template = t.get_element_by_id("t").unwrap();
+    json!({"root_text":t.text_content(root),"template_text":t.text_content(template)})
+}
+
+fn replace_text_content() -> Value {
+    let mut t = Tree::parse("<main><i id=a><em id=b>x</em></i><b id=c></b></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.set_text_content(root, "new<&");
+    let children = t.children(root);
+    json!({"text":t.text_content(root),"children":children.len(),"first_type":children.first().map(|&n|t.node_type_id(n)),"detached":[t.parent(a).is_none(),t.parent(c).is_none()],"nested_identity":t.parent(b)==Some(a),"lookups_absent":[t.get_element_by_id("a").is_none(),t.get_element_by_id("b").is_none(),t.get_element_by_id("c").is_none()]})
+}
+
+fn character_text_content_identity() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let text = t.create_text_node("old");
+    let comment = t.create_comment("old comment");
+    t.append_child(root, text);
+    t.append_child(root, comment);
+    t.set_text_content(text, "new text");
+    t.set_text_content(comment, "new comment");
+    json!({"values":[t.node_value(text),t.node_value(comment)],"root_text":t.text_content(root),"identities":t.children(root)==[text,comment],"parents":[t.parent(text)==Some(root),t.parent(comment)==Some(root)]})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -689,6 +734,10 @@ fn main() {
         Case{id:"dom-attr-empty-namespace",spec:"https://dom.spec.whatwg.org/#dom-element-setattributens",expected:json!({"same":true,"value":"two","removed":true,"detached":true,"detached_value":"two"}),run:attribute_empty_namespace},
         Case{id:"dom-detached-scope-selectors",spec:"https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",expected:json!({"before":["a","b"],"document_after":["outside"],"detached":["a","b"],"matches":true,"closest":true,"reordered":["b","a"],"root_excluded":true}),run:detached_scope_selectors},
         Case{id:"dom-selector-static-order",spec:"https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",expected:json!({"before":["a","b","c"],"after":["c","a"],"snapshot_after":["a","b","c"],"snapshot_identity":[true,true,true],"removed_detached":true}),run:selector_static_order},
+        Case{id:"dom-nested-text-content",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"root_text":"beforeinnerendafter","span_text":"innerend","values":[null,"before","skip","ignored"]}),run:nested_text_content},
+        Case{id:"dom-template-text-content",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"root_text":"onetwo","template_text":""}),run:template_text_content},
+        Case{id:"dom-replace-text-content",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"text":"new<&","children":1,"first_type":3,"detached":[true,true],"nested_identity":true,"lookups_absent":[true,true,true]}),run:replace_text_content},
+        Case{id:"dom-character-text-content-identity",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"values":["new text","new comment"],"root_text":"new text","identities":true,"parents":[true,true]}),run:character_text_content_identity},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -740,6 +789,10 @@ fn main() {
         "Empty namespace normalizes to null",
         "Detached scoped selector results and reordering",
         "Selector result order and static identity",
+        "Nested text excludes comment and processing instruction",
+        "Template content is separate from textContent",
+        "Nonempty textContent replaces and detaches children",
+        "Character node textContent preserves identity",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
