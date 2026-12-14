@@ -68,6 +68,20 @@ pub enum LayerContextReason {
     Opacity,
     Transform,
     NativeContextFlag,
+    FixedPosition,
+    StickyPosition,
+    Isolation,
+    Containment,
+    Filter,
+    BackdropFilter,
+    Perspective,
+    ClipPath,
+    MaskImage,
+    BlendMode,
+    WillChange,
+    PresentedStyle,
+    NativeInFlowZIndex,
+    IndividualIdentityTransform,
 }
 
 /// One native rounded clip in the fragment's untransformed border-box frame.
@@ -95,6 +109,8 @@ pub struct LayerItem {
     pub context_id: usize,
     pub creates_context: bool,
     pub context_reasons: Vec<LayerContextReason>,
+    /// Whether detailed native box-style predicates were joined unambiguously.
+    pub native_style_context_reasons_available: bool,
     pub native_positioned: bool,
     pub own_opacity: f32,
     /// Product of native ancestor group opacities; not pixel visibility proof.
@@ -220,6 +236,12 @@ impl LayoutSnapshot {
         let total_items = stack.items.len();
         let mut native = Vec::with_capacity(total_items);
         native_fragments(self.galley(), 1.0, &mut native);
+        let mut border_counts = std::collections::BTreeMap::<u32, usize>::new();
+        for fragment in self.fragments() {
+            if fragment.kind == GeometryKind::BorderBox {
+                *border_counts.entry(fragment.layout_node_id.0).or_default() += 1;
+            }
+        }
         let items: Vec<_> = stack
             .items
             .into_iter()
@@ -246,8 +268,52 @@ impl LayoutSnapshot {
                 ) {
                     context_reasons.push(LayerContextReason::Transform);
                 }
+                let native_style_context_reasons_available = fragment.kind
+                    == GeometryKind::BorderBox
+                    && border_counts.get(&fragment.layout_node_id.0) == Some(&1)
+                    && self
+                        .native_context_reasons
+                        .get(&fragment.layout_node_id.0)
+                        .is_some_and(|bits| {
+                            (bits & (1 << 12) != 0) == native_fragment.is_positioned
+                        });
                 if native_fragment.establishes_stacking_context {
                     context_reasons.push(LayerContextReason::NativeContextFlag);
+                    if !native_fragment.is_positioned && native_fragment.z_index.is_some() {
+                        context_reasons.push(LayerContextReason::NativeInFlowZIndex);
+                    }
+                    if native_style_context_reasons_available {
+                        use crate::layout::paint::{
+                            CONTEXT_BACKDROP_FILTER, CONTEXT_BLEND, CONTEXT_CLIP_PATH,
+                            CONTEXT_CONTAINMENT, CONTEXT_FILTER, CONTEXT_FIXED,
+                            CONTEXT_INDIVIDUAL_IDENTITY, CONTEXT_ISOLATION, CONTEXT_MASK_IMAGE,
+                            CONTEXT_PERSPECTIVE, CONTEXT_PRESENTATION, CONTEXT_STICKY,
+                            CONTEXT_WILL_CHANGE,
+                        };
+                        let bits = self.native_context_reasons[&fragment.layout_node_id.0];
+                        for (bit, reason) in [
+                            (CONTEXT_FIXED, LayerContextReason::FixedPosition),
+                            (CONTEXT_STICKY, LayerContextReason::StickyPosition),
+                            (CONTEXT_ISOLATION, LayerContextReason::Isolation),
+                            (CONTEXT_CONTAINMENT, LayerContextReason::Containment),
+                            (CONTEXT_FILTER, LayerContextReason::Filter),
+                            (CONTEXT_BACKDROP_FILTER, LayerContextReason::BackdropFilter),
+                            (CONTEXT_PERSPECTIVE, LayerContextReason::Perspective),
+                            (CONTEXT_CLIP_PATH, LayerContextReason::ClipPath),
+                            (CONTEXT_MASK_IMAGE, LayerContextReason::MaskImage),
+                            (CONTEXT_BLEND, LayerContextReason::BlendMode),
+                            (CONTEXT_WILL_CHANGE, LayerContextReason::WillChange),
+                            (CONTEXT_PRESENTATION, LayerContextReason::PresentedStyle),
+                            (
+                                CONTEXT_INDIVIDUAL_IDENTITY,
+                                LayerContextReason::IndividualIdentityTransform,
+                            ),
+                        ] {
+                            if bits & bit != 0 {
+                                context_reasons.push(reason);
+                            }
+                        }
+                    }
                 }
                 let kind = match fragment.kind {
                     GeometryKind::BorderBox => LayerFragmentKind::BorderBox,
@@ -273,6 +339,7 @@ impl LayoutSnapshot {
                     context_id: item.context,
                     creates_context: item.creates_context,
                     context_reasons,
+                    native_style_context_reasons_available,
                     native_positioned: native_fragment.is_positioned,
                     own_opacity: native_fragment.opacity,
                     effective_group_opacity,
@@ -316,6 +383,257 @@ impl LayoutSnapshot {
 #[cfg(test)]
 mod budget_tests {
     use super::*;
+    #[test]
+    fn captures_native_style_context_causes_and_refuses_missing_provenance() {
+        use crate::live::testing;
+        let html = "<!doctype html><body><div id=f style='position:fixed;width:10px;height:10px'></div><div id=s style='position:sticky;top:0;width:10px;height:10px'></div><div id=i style='isolation:isolate;contain:paint;filter:blur(1px);will-change:transform;width:10px;height:10px'></div><div id=n style='width:10px;height:10px'></div></body>";
+        let (tree, mut snapshot, _) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let identity = LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        };
+        let capture = snapshot.capture_layer_stack(identity.clone(), 10_000);
+        let find = |name| {
+            let id = testing::id(&tree, name).0;
+            capture
+                .items
+                .iter()
+                .find(|item| {
+                    item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox
+                })
+                .unwrap()
+        };
+        assert!(find("#f")
+            .context_reasons
+            .contains(&LayerContextReason::FixedPosition));
+        assert!(find("#s")
+            .context_reasons
+            .contains(&LayerContextReason::StickyPosition));
+        for reason in [
+            LayerContextReason::Isolation,
+            LayerContextReason::Containment,
+            LayerContextReason::Filter,
+            LayerContextReason::WillChange,
+        ] {
+            assert!(find("#i").context_reasons.contains(&reason), "{reason:?}");
+        }
+        assert!(!find("#n").creates_context);
+        let node = find("#i").layout_node_id;
+        assert!(find("#i").native_style_context_reasons_available);
+        let duplicate = snapshot
+            .fragments
+            .iter()
+            .find(|fragment| {
+                fragment.layout_node_id.0 == node && fragment.kind == GeometryKind::BorderBox
+            })
+            .unwrap()
+            .clone();
+        snapshot.fragments.push(duplicate);
+        let ambiguous = snapshot.capture_layer_stack(identity.clone(), 10_000);
+        assert!(
+            !ambiguous
+                .items
+                .iter()
+                .find(
+                    |item| item.layout_node_id == node && item.kind == LayerFragmentKind::BorderBox
+                )
+                .unwrap()
+                .native_style_context_reasons_available
+        );
+        snapshot.fragments.pop();
+        *snapshot.native_context_reasons.get_mut(&node).unwrap() ^= 1 << 12;
+        let mismatch = snapshot.capture_layer_stack(identity.clone(), 10_000);
+        assert!(
+            !mismatch
+                .items
+                .iter()
+                .find(
+                    |item| item.layout_node_id == node && item.kind == LayerFragmentKind::BorderBox
+                )
+                .unwrap()
+                .native_style_context_reasons_available
+        );
+        snapshot.native_context_reasons.remove(&node);
+        let capture = snapshot.capture_layer_stack(identity, 10_000);
+        let item = capture
+            .items
+            .iter()
+            .find(|item| item.layout_node_id == node && item.kind == LayerFragmentKind::BorderBox)
+            .unwrap();
+        assert!(!item.native_style_context_reasons_available);
+        assert!(item
+            .context_reasons
+            .contains(&LayerContextReason::NativeContextFlag));
+        assert!(!item
+            .context_reasons
+            .contains(&LayerContextReason::Isolation));
+    }
+
+    #[test]
+    fn literal_individual_identity_keeps_fixed_owner_context() {
+        use crate::live::testing;
+        let html = "<!doctype html><body style='margin:0'><div id=o style='display:block;position:relative;left:5px;width:100px;height:80px;translate:0px'><div id=c style='position:fixed;left:7px;top:9px;width:10px;height:10px'></div></div></body>";
+        let (tree, snapshot, _) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        let id = testing::id(&tree, "#o").0;
+        let item = capture
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox)
+            .unwrap();
+        assert!(item.creates_context);
+        assert!(item
+            .context_reasons
+            .contains(&LayerContextReason::IndividualIdentityTransform));
+    }
+
+    #[test]
+    fn isolation_keeps_high_child_below_cover_like_chrome158() {
+        use crate::live::testing;
+        let html = "<!doctype html><body style='margin:0'><div id=i style='position:absolute;isolation:isolate;width:100px;height:100px'><div id=child style='position:absolute;z-index:999;width:100px;height:100px;background:red'></div></div><div id=cover style='position:absolute;z-index:1;width:100px;height:100px;background:blue'></div></body>";
+        let (tree, snapshot, _) = testing::layout(html, "", (128.0, 256.0), Some(1.0));
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        let index = |selector| {
+            let id = testing::id(&tree, selector).0;
+            capture
+                .items
+                .iter()
+                .position(|item| {
+                    item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox
+                })
+                .unwrap()
+        };
+        assert!(capture.items[index("#i")]
+            .context_reasons
+            .contains(&LayerContextReason::Isolation));
+        assert!(index("#child") < index("#cover"));
+    }
+
+    #[test]
+    fn in_flow_flex_and_grid_z_index_have_native_reasons() {
+        use crate::live::testing;
+        let html = "<!doctype html><body><div style='display:flex'><div id=f style='z-index:2;width:20px;height:20px'></div></div><div style='display:grid'><div id=g style='z-index:3;width:20px;height:20px'></div></div><div id=n style='opacity:.5;isolation:isolate;z-index:9;width:20px;height:20px'></div></body>";
+        let (tree, snapshot, _) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        for selector in ["#f", "#g"] {
+            let id = testing::id(&tree, selector).0;
+            let item = capture
+                .items
+                .iter()
+                .find(|item| {
+                    item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox
+                })
+                .unwrap();
+            assert!(!item.native_positioned);
+            assert!(
+                item.context_reasons
+                    .contains(&LayerContextReason::NativeInFlowZIndex),
+                "{selector}: {:?}",
+                item.context_reasons
+            );
+        }
+        let id = testing::id(&tree, "#n").0;
+        let item = capture
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox)
+            .unwrap();
+        assert!(!item
+            .context_reasons
+            .contains(&LayerContextReason::NativeInFlowZIndex));
+        assert_eq!(item.native_z_index, None);
+    }
+
+    #[test]
+    fn top_layer_box_keeps_post_boxgen_context_provenance() {
+        fn mark(
+            nodes: &mut [crate::StyledNode],
+            target: turbo_dom::Handle,
+            path: &mut Vec<usize>,
+        ) -> Option<Vec<usize>> {
+            for (index, node) in nodes.iter_mut().enumerate() {
+                path.push(index);
+                if let crate::StyledNode::Element(element) = node {
+                    if element.source == Some(target) {
+                        element.style = element.style.clone().with_native_top_layer_order(0);
+                        return Some(path.clone());
+                    }
+                    if let Some(found) = mark(&mut element.children, target, path) {
+                        return Some(found);
+                    }
+                }
+                path.pop();
+            }
+            None
+        }
+        let tree = crate::parse_html_tree("<body><div style='transform:scale(2)'><dialog id=a style='isolation:isolate;width:20px;height:20px'></dialog></div></body>");
+        let target = tree.query_selector("#a").unwrap();
+        let mut styled = crate::style_html_tree(&tree, "", 300.0, &crate::HtmlOptions::default());
+        let path = mark(&mut styled, target, &mut Vec::new()).unwrap();
+        let fonts = crate::FontRegistry::new();
+        let images = crate::layout::ImageCtx::none();
+        let inputs = super::super::SnapshotInputs {
+            width: 300.0,
+            height: 300.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let snapshot = super::super::snapshot_styled_tree(
+            &styled,
+            &[super::super::SourceIdentity {
+                id: super::super::SourceId(55),
+                path,
+            }],
+            &inputs,
+            &mut crate::Diagnostics::default(),
+        )
+        .unwrap();
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        let item = capture
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(55) && item.kind == LayerFragmentKind::BorderBox)
+            .unwrap();
+        assert!(item.native_style_context_reasons_available);
+        assert!(item
+            .context_reasons
+            .contains(&LayerContextReason::Isolation));
+    }
+
     #[test]
     fn bounds_fragment_count_and_depth_before_paint_work() {
         assert!(within_work_budget(3, [None, Some(0), Some(1)].into_iter()));

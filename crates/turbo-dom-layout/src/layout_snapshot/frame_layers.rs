@@ -178,7 +178,7 @@ pub fn coordinate_frame_layers(
                 || layer.items.iter().any(|item| {
                     item.source_ancestors.len() > 64
                         || item.replayed_clip_fragments.len() > 64
-                        || item.context_reasons.len() > 5
+                        || item.context_reasons.len() > 19
                 })
             {
                 return Err(FrameLayerError::ItemBudget);
@@ -229,6 +229,27 @@ pub fn coordinate_frame_layers(
                     || item.replayed_clip_fragments.iter().any(|id| !valid(*id))
                     || (item.creates_context != (item.context_id == item.fragment_id))
                     || (item.creates_context == item.context_reasons.is_empty())
+                    || (item.context_reasons.iter().any(|reason| {
+                        matches!(
+                            reason,
+                            LayerContextReason::FixedPosition
+                                | LayerContextReason::StickyPosition
+                                | LayerContextReason::Isolation
+                                | LayerContextReason::Containment
+                                | LayerContextReason::Filter
+                                | LayerContextReason::BackdropFilter
+                                | LayerContextReason::Perspective
+                                | LayerContextReason::ClipPath
+                                | LayerContextReason::MaskImage
+                                | LayerContextReason::BlendMode
+                                | LayerContextReason::WillChange
+                                | LayerContextReason::PresentedStyle
+                                | LayerContextReason::IndividualIdentityTransform
+                        )
+                    }) && (!item.native_style_context_reasons_available
+                        || !item
+                            .context_reasons
+                            .contains(&LayerContextReason::NativeContextFlag)))
                     || (item.paint_parent.is_none()
                         != item.context_reasons.contains(&LayerContextReason::Root))
                     || (item
@@ -237,6 +258,14 @@ pub fn coordinate_frame_layers(
                         != (item.native_positioned && item.native_z_index.is_some()))
                     || (item.context_reasons.contains(&LayerContextReason::Opacity)
                         != (item.own_opacity < 1.0))
+                    || (item
+                        .context_reasons
+                        .contains(&LayerContextReason::NativeInFlowZIndex)
+                        && (item.native_positioned
+                            || item.native_z_index.is_none()
+                            || !item
+                                .context_reasons
+                                .contains(&LayerContextReason::NativeContextFlag)))
                     || (!item.creates_context && item.paint_parent.is_none())
                     || item
                         .context_reasons
@@ -979,6 +1008,7 @@ mod tests {
             context_id: 1,
             creates_context: false,
             context_reasons: vec![],
+            native_style_context_reasons_available: false,
             native_positioned: false,
             own_opacity: 1.0,
             effective_group_opacity: 1.0,
@@ -1116,7 +1146,7 @@ mod tests {
         ));
         if let FrameLayerContent::Captured(ref mut layer) = frame.content {
             layer.items = vec![root, child];
-            layer.items[1].context_reasons = vec![super::super::LayerContextReason::Opacity; 6];
+            layer.items[1].context_reasons = vec![super::super::LayerContextReason::Opacity; 20];
         }
         assert!(matches!(
             coordinate_frame_layers(7, vec![frame], FrameLayerScope::RootWithFrames),

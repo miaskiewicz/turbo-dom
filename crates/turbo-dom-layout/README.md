@@ -241,6 +241,15 @@ cannot validate them. IDs scoped to one capture must not be used after navigatio
 or mutation without host validation. At most 10,000 participants and 64 ancestors
 per participant are returned; truncation is explicit. Parent or context IDs can
 refer to omitted records.
+Detailed native context reasons come from the exact post-box-generation styles
+used by the native predicate. They cover fixed/sticky positioning, isolation,
+containment, filter, backdrop filter, perspective, clip path, mask image, blend
+mode, will-change, supported individual-transform identities, and presented-style
+evidence. In-flow native z-index is
+reported separately. This describes this engine's context decisions, not a
+browser-complete CSS trigger audit. Detailed reasons are unavailable when the
+box tree exceeds 10,000 nodes, a node ID is duplicated, or a border-fragment
+join is missing, ambiguous or disagrees about positioning.
 
 The producer does not collect frame trees, HTML/text, root-frame mappings, complete
 clip chains, hit tests, top-layer state, or visibility/occlusion proof. These capability gaps

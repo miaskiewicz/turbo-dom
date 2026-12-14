@@ -214,6 +214,7 @@ pub struct LayoutSnapshot {
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
     cubic_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
+    native_context_reasons: BTreeMap<u32, u16>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -860,6 +861,42 @@ fn cubic_hit_style_proofs(
     out
 }
 
+// Preserve the exact post-boxgen styles that feed the native context predicate.
+// A missing/ambiguous/over-budget tree leaves detailed reasons unavailable.
+fn native_context_reasons(root: &crate::layout::boxgen::LayoutBox) -> BTreeMap<u32, u16> {
+    use crate::layout::boxgen::BoxKind;
+    let mut out = BTreeMap::new();
+    let mut pending = vec![root];
+    let mut visited = 0usize;
+    while let Some(node) = pending.pop() {
+        visited += 1;
+        if visited > 10_000 {
+            return BTreeMap::new();
+        }
+        let position = crate::layout::value::position_of(&node.style);
+        let flags = crate::layout::paint::style_context_reasons(&node.style, position)
+            | if position == crate::layout::value::Position::Static {
+                0
+            } else {
+                1 << 12
+            };
+        if out.insert(node.node_id.0, flags).is_some() {
+            return BTreeMap::new();
+        }
+        if let BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) = &node.kind
+        {
+            if children.len() > 10_000usize.saturating_sub(visited + pending.len()) {
+                return BTreeMap::new();
+            }
+            pending.extend(children);
+        }
+    }
+    out
+}
+
 fn capture_styled_with_plan(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
@@ -902,6 +939,7 @@ fn capture_styled_with_plan(
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
     let (tree, mut records, next_id, auto_refinement_nodes) =
         boxgen::build_sourced_tree(styled, build_sources);
+    let native_context_reasons = native_context_reasons(&tree);
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
     let policy = block::TextLayoutPolicy {
@@ -971,6 +1009,7 @@ fn capture_styled_with_plan(
         } else {
             BTreeMap::new()
         },
+        native_context_reasons,
         galley,
         fragments,
         paint_order,
