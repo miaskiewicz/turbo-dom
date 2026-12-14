@@ -594,3 +594,5 @@ pub fn register_document_stream_readiness<'s>(
 ) -> Result<(), &'static str> {
     crate::browser_env::document_stream::register_readiness(scope, document)
 }
+
+pub use super::event_listeners::{set_window_unload_allowed, WindowUnloadAllowed};
