@@ -990,11 +990,42 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
             return false;
         }
         height = Some(h);
-        if child.children.is_empty() {
-            if !initial_or(&child.style, "transform", &["none"]) {
+        if initial_or(&child.style, "transform", &["none"]) {
+            if child.children.len() > 1
+                || !child.children.iter().all(|node| {
+                    let StyledNode::Element(leaf) = node else {
+                        return false;
+                    };
+                    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
+                        || !leaf.children.is_empty()
+                        || ["width", "height"].into_iter().any(|name| {
+                            !leaf
+                                .style
+                                .get(name)
+                                .and_then(grid_literal_px)
+                                .is_some_and(|v| v <= 4096.0 && v.fract() == 0.0)
+                        })
+                        || !leaf
+                            .style
+                            .get("width")
+                            .and_then(grid_literal_px)
+                            .is_some_and(|width| width <= w)
+                        || !initial_or(&leaf.style, "transform", &["none"])
+                        || leaf.style.get("overflow").is_some()
+                    {
+                        return false;
+                    }
+                    let mut probe = leaf.clone();
+                    probe
+                        .style
+                        .set("transform", "translate(0px,0px)".to_string());
+                    safe_grid_item(&probe)
+                })
+            {
                 return false;
             }
             let mut probe = child.clone();
+            probe.children.clear();
             probe
                 .style
                 .set("transform", "translate(0px,0px)".to_string());
