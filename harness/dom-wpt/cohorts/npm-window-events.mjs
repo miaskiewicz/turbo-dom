@@ -32,24 +32,24 @@ export const CHANNEL_PROVIDER = 'npm-runtime-message-channel';
 export function validRuntimeChannelProvider(env, reference) { return typeof env.window.MessageChannel === 'function' && env.globalKeys.includes('MessageChannel') && env.window.MessageChannel === reference.window.MessageChannel && env.window.MessageChannel !== globalThis.MessageChannel; }
 export const SINGLE_ERROR_SOURCE = 'dom/events/Event-stopImmediatePropagation.html';
 export function shouldForwardSingleTestError(file, error) { return file === SINGLE_ERROR_SOURCE && error?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT'; }
-export function singleTestTimeout(file, error, results) { return file === SINGLE_ERROR_SOURCE && error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? {file,outcome:'timeout',reason:'VM script timed out',results,complete:null,windowHost:{model:WINDOW_HOST_MODEL,errorForwarding:'synthetic-error-event'}} : null; }
+export function singleTestTimeout(file, error, results) { return file === SINGLE_ERROR_SOURCE && error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? {file,outcome:'timeout',reason:'VM script timed out',results,complete:null,windowHost:{model:WINDOW_HOST_MODEL,errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'}} : null; }
 export const WINDOW_PATH_SOURCE = 'dom/events/window-composed-path.html';
-export function listenerThrowReachesHost(env) {
+export function listenerThrowReachesHost(env, target = env.window) {
   const marker = new Error('listener sentinel');
   const type = '__wpt_listener_throw_probe__';
   const listener = () => { throw marker; };
   try {
-    env.window.addEventListener(type, listener);
-    try { env.window.dispatchEvent(new env.window.Event(type)); return false; }
+    target.addEventListener(type, listener);
+    try { target.dispatchEvent(new env.window.Event(type)); return false; }
     catch (error) { return error === marker; }
   } catch { return false; }
-  finally { try { env.window.removeEventListener(type, listener); } catch {} }
+  finally { try { target.removeEventListener(type, listener); } catch {} }
 }
 export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
 export const HOST_ABORT_SOURCE = 'dom/abort/event.any.js';
 export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
 export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
 export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || file === HOST_ABORT_SOURCE); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER)); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== HOST_ABORT_SOURCE || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER)); }
 
 export const CASES = Object.freeze([]);

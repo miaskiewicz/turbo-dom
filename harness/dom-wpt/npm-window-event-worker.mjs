@@ -20,7 +20,7 @@ if (file===CHANNEL_SOURCE) {
   reference.reset?.();
   if (!valid) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'reviewed runtime MessageChannel unavailable',results:[],complete:null}), () => process.exit(0)); await new Promise(() => {}); }
 }
-if (file===WINDOW_PATH_SOURCE && !listenerThrowReachesHost(env)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion forwarding unavailable',results:[],complete:null}), () => process.exit(0)); await new Promise(() => {}); }
+if ((file===WINDOW_PATH_SOURCE || file===SINGLE_ERROR_SOURCE) && !listenerThrowReachesHost(env, file===SINGLE_ERROR_SOURCE ? env.document.createElement('div') : env.window)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion forwarding unavailable',results:[],complete:null}), () => process.exit(0)); await new Promise(() => {}); }
 const context=vm.createContext(sandbox), results=[];
 context.window=env.window; context.self=env.window; context.parent=env.window; context.top=env.window; context.globalThis=env.window;
 Object.assign(context,{setTimeout,clearTimeout,setInterval,clearInterval,console});
@@ -47,5 +47,5 @@ for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 }
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
-process.stdout.write(JSON.stringify({file,results,complete,windowHost:{model:WINDOW_HOST_MODEL,...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}));
+process.stdout.write(JSON.stringify({file,results,complete,windowHost:{model:WINDOW_HOST_MODEL,...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}));
 process.exit(0);

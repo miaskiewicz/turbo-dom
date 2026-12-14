@@ -435,3 +435,6 @@ process only; it does not prove that descendant processes have exited.
 The npm stopImmediatePropagation fixture forwards a thrown single-test error
 through a synthetic error event. Its results require this host evidence and
 remain provisional.
+
+The npm window composed-path and stopImmediatePropagation hosts first verify
+that listener throws reach the test harness. They reject the run if they do not.
