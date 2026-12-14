@@ -1030,10 +1030,6 @@
 					}
 					if (
 						!local ||
-						!(
-							(local[1] === 0 && local[2] === 0) ||
-							(local[0] === 0 && local[3] === 0)
-						) ||
 						!integer(local[0]) ||
 						!integer(local[1]) ||
 						!integer(local[2]) ||
@@ -1046,6 +1042,17 @@
 							"NotSupportedError",
 						);
 				}
+				if (
+					name === "g" &&
+					!(
+						(local[1] === 0 && local[2] === 0) ||
+						(local[0] === 0 && local[3] === 0)
+					)
+				)
+					throw new Exception(
+						"SVG group geometry unavailable",
+						"NotSupportedError",
+					);
 				const prior = matrices[level - 1];
 				const factors = [
 					local[0],
@@ -1074,16 +1081,6 @@
 							"NotSupportedError",
 						);
 				const matrix = matrixProduct(prior, local);
-				if (
-					!(
-						(matrix[1] === 0 && matrix[2] === 0) ||
-						(matrix[0] === 0 && matrix[3] === 0)
-					)
-				)
-					throw new Exception(
-						"SVG group geometry unavailable",
-						"NotSupportedError",
-					);
 				for (let i = 0; i < 6; i++)
 					if (!integer(matrix[i]) || abs(matrix[i]) > 8388608)
 						throw new Exception(
@@ -1111,6 +1108,29 @@
 					name === "polyline" ||
 					name === "polygon"
 				) {
+					const monomial =
+						(matrix[1] === 0 && matrix[2] === 0) ||
+						(matrix[0] === 0 && matrix[3] === 0);
+					if (!monomial) {
+						if (transformedStates[level - 1])
+							throw new Exception(
+								"SVG group geometry unavailable",
+								"NotSupportedError",
+							);
+						const rx = apply(property, style, ["rx"]),
+							ry = apply(property, style, ["ry"]);
+						if (
+							name !== "rect" ||
+							read(node, "rx") ||
+							read(node, "ry") ||
+							(rx && rx !== "auto" && rx !== "0px" && rx !== "0") ||
+							(ry && ry !== "auto" && ry !== "0px" && ry !== "0")
+						)
+							throw new Exception(
+								"SVG group geometry unavailable",
+								"NotSupportedError",
+							);
+					}
 					const pathLike =
 						name === "path" || name === "polyline" || name === "polygon";
 					const box = query(node, name, pathLike ? 5 : 4, 0, 0, groupWork),
@@ -1154,11 +1174,40 @@
 						const xa = fround(matrix[0] * x + matrix[2] * y + matrix[4]),
 							xb = fround(matrix[0] * x2 + matrix[2] * y2 + matrix[4]),
 							ya = fround(matrix[1] * x + matrix[3] * y + matrix[5]),
-							yb = fround(matrix[1] * x2 + matrix[3] * y2 + matrix[5]),
-							l = min(xa, xb),
+							yb = fround(matrix[1] * x2 + matrix[3] * y2 + matrix[5]);
+						let l = min(xa, xb),
 							t = min(ya, yb),
 							r = max(xa, xb),
 							b = max(ya, yb);
+						if (!monomial) {
+							const sums = [
+								matrix[0] * x + matrix[2] * y,
+								matrix[0] * x2 + matrix[2] * y,
+								matrix[0] * x + matrix[2] * y2,
+								matrix[0] * x2 + matrix[2] * y2,
+								matrix[1] * x + matrix[3] * y,
+								matrix[1] * x2 + matrix[3] * y,
+								matrix[1] * x + matrix[3] * y2,
+								matrix[1] * x2 + matrix[3] * y2,
+							];
+							for (let i = 0; i < sums.length; i++)
+								if (
+									abs(sums[i]) > 8388608 ||
+									abs(sums[i] + matrix[i < 4 ? 4 : 5]) > 8388608
+								)
+									throw new Exception(
+										"SVG group geometry unavailable",
+										"NotSupportedError",
+									);
+							const xc = fround(sums[1] + matrix[4]),
+								xd = fround(sums[2] + matrix[4]),
+								yc = fround(sums[5] + matrix[5]),
+								yd = fround(sums[6] + matrix[5]);
+							l = min(l, xc, xd);
+							r = max(r, xc, xd);
+							t = min(t, yc, yd);
+							b = max(b, yc, yd);
+						}
 						if (!finite(l) || !finite(t) || !finite(r) || !finite(b))
 							throw new Exception(
 								"SVG group geometry unavailable",

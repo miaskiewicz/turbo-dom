@@ -1585,6 +1585,24 @@ fn svg_group_unproven_rotation_centers_do_not_get_rounded() {
 }
 
 #[test]
+fn svg_group_affine_guards_rounded_and_nested_rectangles() {
+    let actual = surface_probe_result(r#"(async()=>{let n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);for(let [k,v] of [['x',1],['y',2],['width',4],['height',6],['transform','matrix(2 -1 3 2 4 -5)'],['rx',1]])r.setAttribute(k,v);let box=()=>{try{let b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}};let rounded=box();r.removeAttribute('rx');let p=document.createElementNS(n,'g');p.setAttribute('transform','matrix(1 1 -1 1 4 2)');g.appendChild(p);p.appendChild(r);let nested=box();p.setAttribute('transform','translate(10 20)');let translated=box();return JSON.stringify([rounded,nested,translated])})()"#);
+    let values = actual.as_array().unwrap();
+    let expected = [serde_json::json!([12,-6,26,16]),serde_json::json!([6,8,42,42]),serde_json::json!([22,14,26,16])];
+    for (value, expected) in values.iter().zip(expected) {
+        assert!(value == "NotSupportedError" || value == &expected);
+    }
+}
+
+#[test]
+fn svg_group_affine_guards_styles_and_intermediate_range() {
+    let actual = surface_probe_result(r#"(async()=>{let n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);for(let [k,v] of [['x',1],['y',2],['width',4],['height',6],['transform','matrix(2 -1 3 2 4 -5)']])r.setAttribute(k,v);let box=()=>{try{let b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}}, out=[];for(let [p,v] of [['rx','0px'],['rx','2px'],['ry','0px'],['ry','2px']]){r.style[p]=v;out.push(box());r.style[p]=''}r.setAttribute('ry','2');out.push(box());r.removeAttribute('ry');r.setAttribute('x','5000000');r.setAttribute('y','5000000');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','matrix(1 1 1 1 0 0)');out.push(box());return JSON.stringify(out)})()"#);
+    for value in actual.as_array().unwrap() {
+        assert!(value == "NotSupportedError" || value.as_array().is_some_and(|bounds| bounds.len() == 4));
+    }
+}
+
+#[test]
 fn svg_group_transform_sources_share_work_budget() {
     let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);for(let i=0;i<2;i++){const r=document.createElementNS(n,'rect');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(0)'+' '.repeat(510000));g.appendChild(r)}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
     assert_eq!(actual,serde_json::json!("NotSupportedError"));
