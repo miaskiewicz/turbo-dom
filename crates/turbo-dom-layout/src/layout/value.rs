@@ -1034,6 +1034,10 @@ pub(crate) fn clip_region_with_inset(
     match (legacy, inset) {
         (None, clip) | (clip, None) => clip,
         (Some(a), Some(b)) => {
+            // A rounded inset intersected with legacy clip needs two independent masks.
+            if b.radii.is_rounded() {
+                return Some(a);
+            }
             let x = a.x.max(b.x);
             let y = a.y.max(b.y);
             Some(super::fragment::ClipRect {
@@ -1047,8 +1051,8 @@ pub(crate) fn clip_region_with_inset(
     }
 }
 
-// Rectangular border-box inset only. Rounded, reference-box and other shapes
-// remain unsupported and are not represented by this native clip.
+// Border-box inset with an optional single absolute circular corner radius.
+// Other rounded forms, reference boxes and shapes remain unsupported.
 fn inset_clip_region(
     style: &ComputedStyle,
     width: f32,
@@ -1061,10 +1065,24 @@ fn inset_clip_region(
     if inner.len() > 1024 {
         return None;
     }
-    let offsets: Vec<_> = inner
-        .split(css_space)
-        .filter(|edge| !edge.is_empty())
-        .take(5)
+    let mut parts = inner.split(css_space).filter(|edge| !edge.is_empty());
+    let mut offset_tokens = Vec::new();
+    let mut round = None;
+    while let Some(part) = parts.next() {
+        if part.eq_ignore_ascii_case("round") {
+            round = Some(parts.next()?);
+            if parts.next().is_some() {
+                return None;
+            }
+            break;
+        }
+        if offset_tokens.len() == 4 {
+            return None;
+        }
+        offset_tokens.push(part);
+    }
+    let offsets: Vec<_> = offset_tokens
+        .into_iter()
         .map(|edge| {
             let mut input = cssparser::ParserInput::new(edge);
             let mut parser = cssparser::Parser::new(&mut input);
@@ -1101,12 +1119,36 @@ fn inset_clip_region(
         resolve(edges[2], height)?,
         resolve(edges[3], width)?,
     ];
+    let w = (width - left - right).max(0.0);
+    let h = (height - top - bottom).max(0.0);
+    if !w.is_finite() || !h.is_finite() {
+        return None;
+    }
+    let radius = if let Some(value) = round {
+        let mut input = cssparser::ParserInput::new(value);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let token = parser.next().ok()?.clone();
+        parser.expect_exhausted().ok()?;
+        match token {
+            cssparser::Token::Number { value: 0.0, .. } => 0.0,
+            cssparser::Token::Dimension { .. } => match parse_length_pct(value, font_px(style))? {
+                LengthPct::Px(px) if px.is_finite() && px >= 0.0 => px * scale,
+                _ => return None,
+            },
+            _ => return None,
+        }
+    } else {
+        0.0
+    };
+    if !radius.is_finite() {
+        return None;
+    }
     Some(super::fragment::ClipRect {
         x: left,
         y: top,
-        width: (width - left - right).max(0.0),
-        height: (height - top - bottom).max(0.0),
-        radii: super::fragment::BorderRadii::ZERO,
+        width: w,
+        height: h,
+        radii: super::fragment::BorderRadii::uniform(radius).fit(w, h),
     })
 }
 
@@ -3626,7 +3668,12 @@ mod clip_tests {
             rect(40.0, 10.0, 40.0, 40.0)
         );
         assert_eq!(region("inset(90px)"), rect(90.0, 90.0, 0.0, 0.0));
-        assert_eq!(region("inset(10px round 5px)"), None);
+        assert_eq!(
+            region("inset(10px round 5px)").unwrap().radii.as_uniform(),
+            Some(5.0)
+        );
+        assert_eq!(region("inset(10px round 5%)"), None);
+        assert_eq!(region("inset(10px round -5px)"), None);
         assert_eq!(region("inset(auto)"), None);
         assert!(!style(&[("clip-path", "inset(5px)")]).has_html_clip_reference());
         assert_eq!(region("inset(5)"), None);
