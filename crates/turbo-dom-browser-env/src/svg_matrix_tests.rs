@@ -91,3 +91,33 @@ fn svg_matrix_factory_fails_closed_without_owner_service() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn recovered_install_keeps_svg_matrix_and_media_constants() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, "globalThis.savedMatrix=document.createElementNS('http://www.w3.org/2000/svg','svg').createSVGMatrix();");
+    let foreign = v8::Context::new(scope, Default::default());
+    foreign.set_security_token(context.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, foreign);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+        crate::browser_env::run_js_checked(scope, "globalThis.foreignMatrix=document.createElementNS('http://www.w3.org/2000/svg','svg').createSVGMatrix();");
+    }
+    let key = v8::String::new(scope, "foreign").unwrap();
+    context.global(scope).set(scope, key.into(), foreign.global(scope).into());
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(scope, r#"(() => {
+      const fresh=document.createElementNS('http://www.w3.org/2000/svg','svg').createSVGMatrix();
+      if (!(fresh instanceof SVGMatrix) || fresh.multiply(savedMatrix).a !== 1 || savedMatrix.multiply(fresh).a !== 1 || fresh.multiply(foreign.foreignMatrix).a !== 1 || foreign.foreignMatrix.multiply(fresh).a !== 1) throw Error('matrix recovery');
+      for (const object of [HTMLMediaElement, HTMLMediaElement.prototype]) {
+        const descriptor=Object.getOwnPropertyDescriptor(object,'NETWORK_EMPTY');
+        if (!descriptor || descriptor.value !== 0 || descriptor.writable || descriptor.configurable || !descriptor.enumerable) throw Error('media recovery');
+      }
+    })();"#);
+    reset();
+}

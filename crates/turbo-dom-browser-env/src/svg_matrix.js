@@ -5,7 +5,7 @@
   const getRecord=globalThis.__getCollectionRecord, setRecord=globalThis.__setCollectionRecord;
   const creationService=globalThis.__getSVGLengthCreationService;
   delete globalThis.__getSVGLengthCreationService;
-  const apply=Reflect.apply, define=Object.defineProperty, create=Object.create, own=Object.hasOwn;
+  const apply=Reflect.apply, define=Object.defineProperty, getDescriptor=Object.getOwnPropertyDescriptor, create=Object.create, own=Object.hasOwn;
   const finite=Number.isFinite, sin=Math.sin, cos=Math.cos, tan=Math.tan, atan2=Math.atan2, pi=Math.PI;
   const ErrorType=TypeError, Exception=ns.DOMException;
   const brand=ns.domAccessor('nodeType',false,'SVGElement'), local=ns.domAccessor('localName',false,'Element');
@@ -35,7 +35,9 @@
   method('skewY',1,function(value){state(this);required(arguments,1);return matrix(this,[1,tan(number(value)*pi/180),0,1,0,0]);});
   method('translate',2,function(x,y){state(this);required(arguments,2);const a=number(x),b=number(y);return matrix(this,[1,0,0,1,a,b]);});
   define(ns.svgLengthFactory,'matrix',{value:()=>fresh([1,0,0,1,0,0])});
-  define(ns,'makeSVGMatrix',{value:()=>fresh([1,0,0,1,0,0])});
+  const previousFactory=getDescriptor(ns,'makeSVGMatrix');
+  if(!previousFactory) define(ns,'makeSVGMatrix',{value:()=>fresh([1,0,0,1,0,0])});
+  else if(!own(previousFactory,'value') || typeof previousFactory.value!=='function' || previousFactory.configurable || previousFactory.writable || previousFactory.enumerable) throw new ErrorType('Invalid SVG matrix factory');
   define(SVGSVGElement.prototype,'createSVGMatrix',{configurable:true,enumerable:true,writable:true,value:make(function(){
     apply(brand,this,[]);if(apply(local,this,[])!=='svg')throw new ErrorType('Illegal invocation');
     const factory=creationService(this);if(typeof factory!=='function')throw new ErrorType('SVG matrix owner realm unavailable');
