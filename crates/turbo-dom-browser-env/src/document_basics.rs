@@ -269,28 +269,46 @@ pub fn adopt<'s>(
             .map(|handle| wrap(scope, handle));
         (parent, focus_removal_begin(scope, source_handle, true))
     };
-    let (source_id, source_handle, source) = if removed_focus.is_some() {
-        let _source = DomScope::for_object(scope, node);
-        let owner = dom_id_of(scope, node);
-        let handle = handle_of(scope, node).ok_or("Illegal invocation")?;
-        let parent = source_parent
-            .filter(|&parent| dom_id_of(scope, parent) == owner)
-            .and_then(|parent| handle_of(scope, parent));
-        if with_tree(|tree| tree.parent(handle)).flatten() != parent
-            || (source_parent.is_some() && parent.is_none())
-        {
-            if let Some(focus) = removed_focus {
-                focus_removal_end(scope, focus);
+    #[cfg(feature = "host-internals")]
+    let host_removal = match frame_removal::before_removal_checked(scope, node, true, removed_focus)
+    {
+        Ok(called) => called,
+        Err(()) => return Err(frame_removal::HOST_REMOVAL_ABORTED),
+    };
+    #[cfg(not(feature = "host-internals"))]
+    let host_removal = false;
+    let (source_id, source_handle, source) = if removed_focus.is_some() || host_removal {
+        let revalidated = (|| {
+            let _source = DomScope::for_object(scope, node);
+            let owner = dom_id_of(scope, node);
+            let handle = handle_of(scope, node).ok_or("Illegal invocation")?;
+            let parent = source_parent
+                .filter(|&parent| dom_id_of(scope, parent) == owner)
+                .and_then(|parent| handle_of(scope, parent));
+            if with_tree(|tree| tree.parent(handle)).flatten() != parent
+                || (source_parent.is_some() && parent.is_none())
+            {
+                return Err("NotFoundError");
             }
-            throw_dom_error(scope, "NotFoundError", "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
-            return Err("NotFoundError");
+            if owner != target_id {
+                document_stream::check_adoption(handle)?;
+            }
+            let source =
+                with_tree_mut(|tree| capture(tree, handle)).ok_or("Node tree unavailable")??;
+            Ok((owner, handle, source))
+        })();
+        match revalidated {
+            Ok(value) => value,
+            Err(error) => {
+                if let Some(focus) = removed_focus {
+                    focus_removal_end(scope, focus);
+                }
+                if error == "NotFoundError" && !scope.is_execution_terminating() {
+                    throw_dom_error(scope, "NotFoundError", "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a lifecycle event handler?");
+                }
+                return Err(error);
+            }
         }
-        if owner != target_id {
-            document_stream::check_adoption(handle)?;
-        }
-        let source =
-            with_tree_mut(|tree| capture(tree, handle)).ok_or("Node tree unavailable")??;
-        (owner, handle, source)
     } else {
         (source_id, source_handle, source)
     };
@@ -875,6 +893,8 @@ pub fn dispatch<'s>(
             };
             match adopt(scope, node, source) {
                 Ok(node) => rv.set(node.into()),
+                #[cfg(feature = "host-internals")]
+                Err(frame_removal::HOST_REMOVAL_ABORTED) => return,
                 // DOM adopt: a shadow root is a HierarchyRequestError (turbo-dom#137).
                 Err(error @ document_stream::ADOPTION_UNSUPPORTED) => {
                     throw_dom_error(scope, "NotSupportedError", error)

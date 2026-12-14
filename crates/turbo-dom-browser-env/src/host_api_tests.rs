@@ -2340,3 +2340,129 @@ fn frame_removal_host_error_aborts_common_mutators() {
         );
     }
 }
+
+#[test]
+fn frame_removal_hook_runs_before_adoption_and_revalidates() {
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().clear());
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(record_frame_removal),
+            );
+            assert_eq!(json(scope, "(()=>{const target=document.implementation.createHTMLDocument('');const f=document.querySelector('#frame');return target.adoptNode(f)===f&&f.ownerDocument===target&&!f.isConnected})()"), "true");
+            assert_eq!(
+                FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+                vec![(true, true)]
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reenter_frame_removal),
+            );
+            assert_eq!(json(scope, "(()=>{const target=document.implementation.createHTMLDocument('');try{target.adoptNode(document.querySelector('#frame'));return 'none'}catch(e){return e.name}})()"), "\"NotFoundError\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+}
+
+#[test]
+fn frame_removal_host_error_aborts_adoption() {
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reject_frame_removal),
+            );
+            assert_eq!(json(scope, "(()=>{const target=document.implementation.createHTMLDocument('');try{target.adoptNode(document.querySelector('#frame'));return 'none'}catch(e){return e.message}})()"), "\"frame scan failed\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#frame').parentNode.id"),
+                "\"root\""
+            );
+        },
+    );
+}
+
+fn no_frame_interest<'s, 'i>(_scope: &mut v8::PinScope<'s, 'i>) -> bool {
+    false
+}
+
+#[test]
+fn frame_removal_interest_skips_unneeded_callbacks() {
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            use crate::browser_env::host_internals::{
+                set_frame_removal_handler, set_frame_removal_interest,
+            };
+            let context = scope.get_current_context();
+            set_frame_removal_handler(context, Some(reject_frame_removal));
+            set_frame_removal_interest(context, Some(no_frame_interest));
+            assert_eq!(json(scope, "(()=>{document.querySelector('#frame').remove();return !document.querySelector('#frame')})()"), "true");
+            set_frame_removal_interest(context, None);
+            set_frame_removal_handler(context, None);
+        },
+    );
+}
+
+#[test]
+fn frame_adoption_host_error_finishes_focusout_before_retry() {
+    with_page(
+        "<!doctype html><body><div id=root><input id=input><iframe id=frame></iframe></div></body>",
+        |scope| {
+            eval(scope, "globalThis.focusLog=[];const input=document.querySelector('#input');input.addEventListener('blur',()=>focusLog.push('blur'));input.addEventListener('focusout',()=>focusLog.push('focusout'));input.focus();globalThis.target=document.implementation.createHTMLDocument('');");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reject_frame_removal),
+            );
+            assert_eq!(json(scope,"(()=>{try{target.adoptNode(document.querySelector('#root'));return 'none'}catch(e){return e.message}})()"),"\"frame scan failed\"");
+            assert_eq!(json(scope, "focusLog"), "[\"blur\",\"focusout\"]");
+            assert_eq!(
+                json(scope, "document.querySelector('#root').isConnected"),
+                "true"
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(json(scope,"(()=>{document.querySelector('#input').focus();target.adoptNode(document.querySelector('#root'));return focusLog})()"),"[\"blur\",\"focusout\",\"blur\",\"focusout\"]");
+        },
+    );
+}
+
+#[test]
+fn frame_adoption_termination_stops_mutation_and_allows_retry() {
+    with_page(
+        "<!doctype html><body><div id=root><input id=input><iframe id=frame></iframe></div></body>",
+        |scope| {
+            eval(scope, "globalThis.focusLog=[];const input=document.querySelector('#input');input.addEventListener('blur',()=>focusLog.push('blur'));input.addEventListener('focusout',()=>focusLog.push('focusout'));input.focus();globalThis.target=document.implementation.createHTMLDocument('');");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(terminate_frame_removal),
+            );
+            let source =
+                v8::String::new(scope, "target.adoptNode(document.querySelector('#root'))")
+                    .unwrap();
+            let script = v8::Script::compile(scope, source, None).unwrap();
+            assert!(script.run(scope).is_none());
+            scope.cancel_terminate_execution();
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#root').isConnected"),
+                "true"
+            );
+            assert_eq!(json(scope, "focusLog"), "[\"blur\"]");
+            assert_eq!(json(scope,"(()=>{document.querySelector('#input').focus();target.adoptNode(document.querySelector('#root'));return focusLog})()"),"[\"blur\",\"blur\",\"focusout\"]");
+        },
+    );
+}

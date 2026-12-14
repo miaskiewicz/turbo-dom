@@ -1323,6 +1323,10 @@ fn insert_inputs_mode<'s>(
                     with_tree(|tree| tree.root()).expect("installed destination"),
                 );
                 if let Err(error) = document_basics::adopt(scope, document, node.object) {
+                    #[cfg(feature = "host-internals")]
+                    if error == frame_removal::HOST_REMOVAL_ABORTED {
+                        return false;
+                    }
                     let name = if error == document_stream::ADOPTION_UNSUPPORTED {
                         "NotSupportedError"
                     } else {
