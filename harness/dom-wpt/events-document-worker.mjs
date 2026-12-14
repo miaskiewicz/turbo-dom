@@ -19,7 +19,7 @@ import { EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET } from './cohorts/event
 // remain outside this adapter.
 export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, INTERFACE_OBJECTS, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
-export function validReviewedEvent(file, resources) { return ![INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
+export function validReviewedEvent(file, resources) { return ![INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
@@ -54,7 +54,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    let code=makeGeneratedProbe(scripts);
+    let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html'});
     if(file===INTERFACE_OBJECTS) {
       const marker="done();dispatchEvent(new Event('load'));";
       if(!code.startsWith('(async()=>{') || !code.includes(marker)) throw Error('load event probe shape changed');
@@ -65,7 +65,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file==='dom/events/Event-subclasses-constructors.html' ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

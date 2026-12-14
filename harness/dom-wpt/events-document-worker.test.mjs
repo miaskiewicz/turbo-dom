@@ -132,3 +132,11 @@ test('platform listener fixture requires exact reviewed bytes', async () => {
   assert.equal(validReviewedEvent(file, {[file]:'154c5d4765e20ed038833b12a3edacecfbd118343d1f6f2d5f7b3daa7a2b6efe'}), true);
   assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
 });
+
+
+test('native event subclass host requires reviewed bytes', async () => {
+  const { validReviewedEvent } = await import('./events-document-worker.mjs');
+  const file='dom/events/Event-subclasses-constructors.html';
+  assert.equal(validReviewedEvent(file, {[file]:'a8f6483d991ba5e6cefef9e7a3e599d04c4855a8ba93633992e83c4ac2ae7e98'}), true);
+  assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
+});

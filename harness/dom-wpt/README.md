@@ -417,3 +417,6 @@ the VM and runtime realms. Exact source and helper bytes are pinned.
 
 The npm classList fixture stays provisional: its TypeError checks cross VM
 and runtime realms. Exact source and MutationObserver presence are checked.
+
+Native event subclass tests suppress reporter drawing to finish. Outcomes stay
+provisional until the pre-parsed host is checked against the browser.
