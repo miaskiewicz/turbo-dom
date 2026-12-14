@@ -21,11 +21,133 @@ fn quadratic_as_cubic(start: Point, control: Point, end: Point) -> PathEl {
     PathEl::CurveTo(blend(start, control), blend(end, control), end)
 }
 
-fn parse(source: &str) -> BezPath {
-    parse_with_float_inputs(source, false)
+// Convert bounded endpoint arcs to float cubic controls for path measurement.
+// The construction follows the SVG endpoint-to-center geometry.
+fn measurement_arc(
+    start: Point,
+    end: Point,
+    rx: f32,
+    ry: f32,
+    degrees: f32,
+    large: bool,
+    sweep: bool,
+) -> Option<Vec<[Point; 3]>> {
+    // The verified arc trig behavior is specific to the macOS ARM64 control.
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return None;
+    }
+    let (mut rx, mut ry) = (rx.abs(), ry.abs());
+    if rx == 0.0 || ry == 0.0 || start == end {
+        return Some(Vec::new());
+    }
+    let angle = f64::from(degrees) * (std::f64::consts::PI / 180.0);
+    let (sin, cos) = angle.sin_cos();
+    let half_x = (start.x as f32 - end.x as f32) * 0.5;
+    let half_y = (start.y as f32 - end.y as f32) * 0.5;
+    let local_x = (cos * f64::from(half_x) + sin * f64::from(half_y)) as f32;
+    let local_y = (-sin * f64::from(half_x) + cos * f64::from(half_y)) as f32;
+    let denominator_x = rx * rx;
+    let denominator_y = ry * ry;
+    if denominator_x == 0.0 || denominator_y == 0.0 {
+        return Some(Vec::new());
+    }
+    let correction = (local_x * local_x) / denominator_x + (local_y * local_y) / denominator_y;
+    if !correction.is_finite() {
+        return Some(Vec::new());
+    }
+    if correction > 1.0 {
+        let factor = correction.sqrt();
+        rx *= factor;
+        ry *= factor;
+    }
+    if !rx.is_finite() || !ry.is_finite() {
+        return Some(Vec::new());
+    }
+    let inverse_x = 1.0_f32 / rx;
+    let inverse_y = 1.0_f32 / ry;
+    if !inverse_x.is_finite() || !inverse_y.is_finite() {
+        return Some(Vec::new());
+    }
+    let to_unit = |p: Point| -> [f32; 2] {
+        [
+            ((cos * f64::from(inverse_x)) * p.x + (sin * f64::from(inverse_x)) * p.y) as f32,
+            ((-sin * f64::from(inverse_y)) * p.x + (cos * f64::from(inverse_y)) * p.y) as f32,
+        ]
+    };
+    let a = to_unit(start);
+    let b = to_unit(end);
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    let span = f64::from(dx) * f64::from(dx) + f64::from(dy) * f64::from(dy);
+    if span == 0.0 || !span.is_finite() {
+        return Some(Vec::new());
+    }
+    let mut offset = (1.0_f64 / span - 0.25).max(0.0).sqrt() as f32;
+    if large == sweep {
+        offset = -offset;
+    }
+    let center = [
+        (a[0] + b[0]) * 0.5 - dy * offset,
+        (a[1] + b[1]) * 0.5 + dx * offset,
+    ];
+    #[cfg(target_vendor = "apple")]
+    let angle_of = |x: f32, y: f32| f64::from(y).atan2(f64::from(x)) as f32;
+    #[cfg(not(target_vendor = "apple"))]
+    let angle_of = |x: f32, y: f32| y.atan2(x);
+    let first = angle_of(a[0] - center[0], a[1] - center[1]);
+    let last = angle_of(b[0] - center[0], b[1] - center[1]);
+    let mut rotation = last - first;
+    if rotation < 0.0 && sweep {
+        rotation += std::f32::consts::TAU;
+    } else if rotation > 0.0 && !sweep {
+        rotation -= std::f32::consts::TAU;
+    }
+    let count = (rotation.abs() / (std::f32::consts::FRAC_PI_2 + 0.001)).ceil() as usize;
+    if count == 0 || count > 4 {
+        return None;
+    }
+    let from_unit = |p: [f32; 2]| -> Point {
+        Point::new(
+            f64::from(
+                (cos * f64::from(rx) * f64::from(p[0]) - sin * f64::from(ry) * f64::from(p[1]))
+                    as f32,
+            ),
+            f64::from(
+                (sin * f64::from(rx) * f64::from(p[0]) + cos * f64::from(ry) * f64::from(p[1]))
+                    as f32,
+            ),
+        )
+    };
+    let mut result = Vec::with_capacity(count);
+    for i in 0..count {
+        let a = first + (i as f32) * rotation / (count as f32);
+        let b = first + ((i + 1) as f32) * rotation / (count as f32);
+        let tangent = (4.0_f32 / 3.0) * (0.25 * (b - a)).tan();
+        if !tangent.is_finite() {
+            return None;
+        }
+        let (sa, ca) = (f64::from(a).sin() as f32, f64::from(a).cos() as f32);
+        let (sb, cb) = (f64::from(b).sin() as f32, f64::from(b).cos() as f32);
+        let control_a = [
+            (ca - tangent * sa) + center[0],
+            (sa + tangent * ca) + center[1],
+        ];
+        let tip = [cb + center[0], sb + center[1]];
+        let control_b = [tip[0] + tangent * sb, tip[1] - tangent * cb];
+        let curves = [from_unit(control_a), from_unit(control_b), from_unit(tip)];
+        if curves.iter().any(|p| !p.is_finite()) {
+            return None;
+        }
+        result.push(curves);
+    }
+    Some(result)
 }
 
-fn parse_with_float_inputs(source: &str, float_inputs: bool) -> BezPath {
+fn parse(source: &str) -> BezPath {
+    parse_with_float_inputs(source, false).unwrap_or_default()
+}
+
+fn parse_with_float_inputs(source: &str, float_inputs: bool) -> Option<BezPath> {
     use svgtypes::PathSegment::*;
     let mut path = BezPath::new();
     let mut current = Point::ZERO;
@@ -131,29 +253,50 @@ fn parse_with_float_inputs(source: &str, float_inputs: bool) -> BezPath {
                 y,
             } => {
                 let target = position(x, y, abs);
-                let radii = kurbo::Vec2::new(f64::from(rx as f32), f64::from(ry as f32));
-                let rotation = f64::from(x_axis_rotation as f32);
-                if !target.is_finite() || !radii.is_finite() || !rotation.is_finite() {
-                    break;
-                }
-                let arc = kurbo::SvgArc {
-                    from: current,
-                    to: target,
-                    radii,
-                    x_rotation: rotation.to_radians(),
-                    large_arc,
-                    sweep,
-                };
-                if let Some(arc) = kurbo::Arc::from_svg_arc(&arc) {
-                    // Relative tolerance bounds subdivision even at huge radii.
-                    arc.to_cubic_beziers((rx.abs().max(ry.abs()) * 1e-5).max(0.1), |a, b, p| {
-                        path.curve_to(a, b, p)
-                    });
+                if float_inputs && (rx as f32 == 0.0 || ry as f32 == 0.0 || current == target) {
+                    (PathEl::LineTo(target), 0)
+                } else if float_inputs {
+                    let curves = measurement_arc(
+                        current,
+                        target,
+                        rx as f32,
+                        ry as f32,
+                        x_axis_rotation as f32,
+                        large_arc,
+                        sweep,
+                    )?;
+                    for [a, b, p] in curves {
+                        path.curve_to(a, b, p);
+                    }
                     current = target;
                     previous = 0;
                     continue;
+                } else {
+                    let radii = kurbo::Vec2::new(f64::from(rx as f32), f64::from(ry as f32));
+                    let rotation = f64::from(x_axis_rotation as f32);
+                    if !target.is_finite() || !radii.is_finite() || !rotation.is_finite() {
+                        break;
+                    }
+                    let arc = kurbo::SvgArc {
+                        from: current,
+                        to: target,
+                        radii,
+                        x_rotation: rotation.to_radians(),
+                        large_arc,
+                        sweep,
+                    };
+                    if let Some(arc) = kurbo::Arc::from_svg_arc(&arc) {
+                        // Relative tolerance bounds subdivision even at huge radii.
+                        arc.to_cubic_beziers(
+                            (rx.abs().max(ry.abs()) * 1e-5).max(0.1),
+                            |a, b, p| path.curve_to(a, b, p),
+                        );
+                        current = target;
+                        previous = 0;
+                        continue;
+                    }
+                    (PathEl::LineTo(target), 0)
                 }
-                (PathEl::LineTo(target), 0)
             }
             ClosePath { .. } => (PathEl::ClosePath, 0),
         };
@@ -174,7 +317,7 @@ fn parse_with_float_inputs(source: &str, float_inputs: bool) -> BezPath {
         previous = kind;
         path.push(element);
     }
-    path
+    Some(path)
 }
 
 /// Decode the CSS `d: path("...")` string using CSS Syntax, including CSS
@@ -217,8 +360,7 @@ fn on_edge(path: &BezPath, point: Point) -> bool {
         .any(|segment| segment.nearest(point, 1e-7).distance_sq <= 1e-12)
 }
 
-// A bounded adaptive control-polygon estimate for absolute cubic paths.
-// This uses float coordinates and accumulation to match the browser controls.
+// Traverse normalized paths with bounded float control-polygon subdivision.
 fn cubic_path_walk(path: &BezPath, target: Option<f32>) -> Option<(f32, Option<[f32; 2]>)> {
     use kurbo::PathSeg;
     fn point(p: Point) -> [f32; 2] {
@@ -237,7 +379,11 @@ fn cubic_path_walk(path: &BezPath, target: Option<f32>) -> Option<(f32, Option<[
         let angle = (f64::from(dy).atan2(f64::from(dx))) as f32;
         #[cfg(not(target_vendor = "apple"))]
         let angle = dy.atan2(dx);
-        [b[0] + offset * angle.cos(), b[1] + offset * angle.sin()]
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        let (sin, cos) = (f64::from(angle).sin() as f32, f64::from(angle).cos() as f32);
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        let (sin, cos) = (angle.sin(), angle.cos());
+        [b[0] + offset * cos, b[1] + offset * sin]
     }
     if target == Some(0.0) {
         if let Some(PathEl::MoveTo(start)) = path.iter().next() {
@@ -326,13 +472,19 @@ fn cubic_path_length(path: &BezPath) -> Option<f32> {
 
 // Parse bounded decimal inputs with float arithmetic before path normalization.
 // Unsupported syntax stays on the existing parser.
-fn normalize_cubic_decimals(source: &str) -> Option<String> {
+fn normalize_path_numbers(source: &str) -> Option<String> {
     if source.len() > 1_000_000 {
+        return None;
+    }
+    // Validate original syntax before adding separators, especially arc flags.
+    if svgtypes::PathParser::from(source).any(|segment| segment.is_err()) {
         return None;
     }
     let input = source.as_bytes();
     let mut output = String::with_capacity(input.len());
     let mut i = 0;
+    let mut command = 0_u8;
+    let mut slot = 0_usize;
     while i < input.len() {
         let b = input[i];
         if matches!(
@@ -352,6 +504,8 @@ fn normalize_cubic_decimals(source: &str) -> Option<String> {
                 | b'q'
                 | b'T'
                 | b't'
+                | b'A'
+                | b'a'
                 | b'Z'
                 | b'z'
                 | b','
@@ -365,7 +519,32 @@ fn normalize_cubic_decimals(source: &str) -> Option<String> {
             if output.len() > 2_000_000 {
                 return None;
             }
+            if b.is_ascii_alphabetic() {
+                command = b.to_ascii_uppercase();
+                slot = 0;
+            }
             i += 1;
+            continue;
+        }
+        let parameters = match command {
+            b'M' | b'L' | b'T' => 2,
+            b'H' | b'V' => 1,
+            b'C' => 6,
+            b'S' | b'Q' => 4,
+            b'A' => 7,
+            _ => return None,
+        };
+        if command == b'A' && (slot == 3 || slot == 4) {
+            if b != b'0' && b != b'1' {
+                return None;
+            }
+            output.push(b as char);
+            output.push(' ');
+            i += 1;
+            slot = (slot + 1) % parameters;
+            if output.len() > 2_000_000 {
+                return None;
+            }
             continue;
         }
         let negative = b == b'-';
@@ -435,6 +614,7 @@ fn normalize_cubic_decimals(source: &str) -> Option<String> {
         }
         output.push_str(&number.to_string());
         output.push(' ');
+        slot = (slot + 1) % parameters;
         if output.len() > 2_000_000 {
             return None;
         }
@@ -442,7 +622,7 @@ fn normalize_cubic_decimals(source: &str) -> Option<String> {
     Some(output)
 }
 
-fn certified_cubic(source: &str, path: &BezPath) -> bool {
+fn certified_path_curves(source: &str, path: &BezPath) -> bool {
     use svgtypes::PathSegment::*;
     fn safe(values: &[f64]) -> bool {
         values.iter().all(|v| v.is_finite() && v.abs() <= 100_000.0)
@@ -478,8 +658,18 @@ fn certified_cubic(source: &str, path: &BezPath) -> bool {
                 has_cubic = true;
                 safe(&[x, y])
             }
+            EllipticalArc {
+                rx,
+                ry,
+                x_axis_rotation,
+                x,
+                y,
+                ..
+            } => {
+                has_cubic = true;
+                safe(&[rx, ry, x_axis_rotation, x, y])
+            }
             ClosePath { .. } => true,
-            _ => false,
         };
         if !valid {
             return false;
@@ -526,11 +716,34 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         offset,
         path_length,
     } = query;
+    if cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        && is_path
+        && (op == 0 || op == 1)
+        && source.bytes().any(|b| b == b'A' || b == b'a')
+    {
+        let mut arcs = 0_usize;
+        for item in svgtypes::PathParser::from(source) {
+            match item {
+                Ok(svgtypes::PathSegment::EllipticalArc { .. }) => {
+                    arcs += 1;
+                    if arcs > 4096 {
+                        return vec![-1.0];
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+    }
     let width = f64::from(width as f32).max(0.0).min(f64::from(f32::MAX));
-    let candidate = if is_path && (op == 0 || op == 1) {
-        normalize_cubic_decimals(source).and_then(|normalized| {
-            let path = parse_with_float_inputs(&normalized, true);
-            certified_cubic(&normalized, &path).then_some(path)
+    let has_arc = source.bytes().any(|b| b == b'A' || b == b'a');
+    let candidate = if is_path
+        && (op == 0 || op == 1)
+        && (cfg!(all(target_os = "macos", target_arch = "aarch64")) || !has_arc)
+    {
+        normalize_path_numbers(source).and_then(|normalized| {
+            let path = parse_with_float_inputs(&normalized, true)?;
+            certified_path_curves(&normalized, &path).then_some(path)
         })
     } else {
         None

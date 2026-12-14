@@ -1613,6 +1613,17 @@ fn svg_cubic_lengths_match_pinned_chrome_realms() {
 }
 
 #[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn svg_arcs_match_pinned_chrome_realms() {
+    use sha2::Digest;
+    let control: serde_json::Value = serde_json::from_str(include_str!("svg_arc_curve_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_arc_curve_probe.js"))), control["probeSha256"]);
+    let actual = surface_probe_result(include_str!("svg_arc_curve_probe.js"));
+    let diffs: Vec<_> = actual.as_array().unwrap().iter().zip(control["result"].as_array().unwrap()).enumerate().filter(|(_, (a,b))| a!=b).map(|(i,(a,b))|(i, a[1].clone(), b[1].clone(), a[2].clone(), b[2].clone())).collect();
+    assert!(diffs.is_empty(), "arc mismatch cases: {diffs:?}");
+}
+
+#[test]
 fn svg_group_transform_sources_share_work_budget() {
     let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);for(let i=0;i<2;i++){const r=document.createElementNS(n,'rect');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(0)'+' '.repeat(510000));g.appendChild(r)}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
     assert_eq!(actual,serde_json::json!("NotSupportedError"));

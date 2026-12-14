@@ -137,22 +137,26 @@ fn css_path_decodes_css_strings_and_rejects_non_path_values() {
 #[test]
 fn cubic_length_admission_and_work_are_bounded() {
     let good = "M0 0 C0 100 100 100 100 0";
-    assert!(certified_cubic(good, &parse(good)));
-    assert!(normalize_cubic_decimals("M0 0 C1e-2 0 1 1 2 0").is_some());
-    assert!(normalize_cubic_decimals("M0 0 C1e-1000 0 1 1 2 0").is_none());
+    assert!(certified_path_curves(good, &parse(good)));
+    assert!(normalize_path_numbers("M0 0 C1e-2 0 1 1 2 0").is_some());
+    assert!(normalize_path_numbers("M0 0 C1e-1000 0 1 1 2 0").is_none());
     for input in [
         "M0 0 C1e 0 1 1 2 0",
         "M0 0 C1e- 0 1 1 2 0",
         "M0 0 C1. 0 1 1 2 0",
     ] {
-        assert!(normalize_cubic_decimals(input).is_none());
+        assert!(normalize_path_numbers(input).is_none());
     }
-    assert!(normalize_cubic_decimals(&"0".repeat(1_000_001)).is_none());
-    assert!(normalize_cubic_decimals(&"1e-40 ".repeat(60_000)).is_none());
+    assert!(normalize_path_numbers(&"0".repeat(1_000_001)).is_none());
+    assert!(normalize_path_numbers(&"1e-40 ".repeat(60_000)).is_none());
+    assert!(normalize_path_numbers("M0 0 A50 50 0 01100 0").is_some());
     let relative = "m0 0 c0 100 100 100 100 0 s100 -100 100 0";
-    assert!(certified_cubic(relative, &parse(relative)));
-    for input in ["M0 0 Q1 1 2 0 C0 1 1 1 2 0", "M0 0 C0 100001 1 1 2 0"] {
-        assert!(!certified_cubic(input, &parse(input)));
+    assert!(certified_path_curves(relative, &parse(relative)));
+    let quadratic = normalize_path_numbers("M0 0 Q1 1 2 0").unwrap();
+    let normalized = parse_with_float_inputs(&quadratic, true).unwrap();
+    assert!(certified_path_curves(&quadratic, &normalized));
+    for input in ["M0 0 C0 100001 1 1 2 0"] {
+        assert!(!certified_path_curves(input, &parse(input)));
     }
     let mut source = String::from("M0 0");
     for _ in 0..2000 {
@@ -160,4 +164,27 @@ fn cubic_length_admission_and_work_are_bounded() {
     }
     assert!(source.len() < 1_000_000);
     assert!(cubic_path_length(&parse(&source)).is_none());
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn arc_query_count_is_bounded_before_decomposition() {
+    let mut source = String::from("M0 0");
+    for _ in 0..4097 {
+        source.push_str(" A1 1 0 0 1 1 0");
+    }
+    let mut query = stroke_query("");
+    query.op = 0;
+    query.is_path = true;
+    assert_eq!(measure(&source, query), vec![-1.0]);
+}
+
+#[test]
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+fn arc_query_uses_prior_measurement_on_unverified_platforms() {
+    let source = "M0 0 A50 50 0 0 1 100 0";
+    let mut query = stroke_query("");
+    query.op = 0;
+    query.is_path = true;
+    assert_eq!(measure(source, query), vec![parse(source).perimeter(1e-6)]);
 }
