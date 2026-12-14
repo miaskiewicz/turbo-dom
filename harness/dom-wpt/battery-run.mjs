@@ -44,12 +44,16 @@ export function batteryOutcome(result) {
   if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';
   return resultOutcome(result);
 }
-function trackedResource(root, name) {
+function trackedResource(root, name, revision = WPT_REVISION) {
   const path = realpathSync(resolve(root, name));
   if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
   const key = relative(root, path).split(sep).join('/');
   execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', key], { stdio: 'ignore' });
-  return [key, createHash('sha256').update(readFileSync(path)).digest('hex')];
+  const expected = execFileSync('git', ['-C', root, 'rev-parse', '--verify', `${revision}:${key}`], { encoding:'utf8' }).trim();
+  const bytes = readFileSync(path);
+  const actual = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+  if (actual !== expected) throw new Error(`WPT resource differs from pinned revision: ${key}`);
+  return [key, createHash('sha256').update(bytes).digest('hex')];
 }
 export function isReviewedAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
@@ -67,7 +71,7 @@ export function hasTrackedServerHeaders(row, trackedFiles) {
   const inherited = dirs.map((_, i) => `${dirs.slice(0, i + 1).join('/')}/__dir__.headers`);
   return [row.source + '.headers', variant + '.headers', '__dir__.headers', ...inherited].some(path => trackedFiles.has(path));
 }
-function resourcesFor(root, row, engine, hasTrackedHeaders) {
+function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVISION) {
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
   let exactAbort = false;
@@ -89,18 +93,18 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
   }
   const danger = unsupportedCapability(checkedSource, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
-  const [name, hash] = trackedResource(root, row.source);
+  const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
   if (/\.(?:any|window)\.js$/.test(row.source)) {
     for (const item of ['resources/testharness.js', 'resources/testharnessreport.js']) {
-      const [key, value] = trackedResource(root, item); resources[key] = value;
+      const [key, value] = trackedResource(root, item, revision); resources[key] = value;
     }
     const source = readFileSync(resolve(root, row.source), 'utf8');
     for (const match of source.matchAll(/^\/\/\s*META:\s*script\s*=\s*(.*?)\s*$/gm)) {
       const src = match[1];
       if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported META resource URL');
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
-      const [key, value] = trackedResource(root, item);
+      const [key, value] = trackedResource(root, item, revision);
       const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: exactAbort && key === ABORT_HELPER });
       if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       resources[key] = value;
@@ -113,7 +117,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
       const src = match[1] ?? match[2] ?? match[3];
       if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported script resource URL');
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
-      const [key, value] = trackedResource(root, item);
+      const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
         const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
@@ -124,9 +128,9 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
   return resources;
 }
 
-export function preflightResource(root, row, engine, trackedFiles) {
+export function preflightResource(root, row, engine, trackedFiles, revision = WPT_REVISION) {
   try {
-    const resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles));
+    const resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles), revision);
     return { status: 'ready', resources };
   } catch (error) {
     return { status: error instanceof UnsupportedCapability ? 'unsupported' : 'error', reason: error.message };

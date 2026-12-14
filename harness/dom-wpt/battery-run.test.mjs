@@ -172,3 +172,26 @@ test('only exact reviewed src-less image fixture passes preflight', {skip:!proce
   assert.notEqual(preflightResource(process.env.WPT_ROOT,{...row,url:row.url+'?x'},'chrome',new Set()).status,'ready');
   assert.equal(unsupportedCapability('<img src="https://example.test/a">'),'external, base or nested browsing resource');
 });
+
+test('preflight rejects modified tracked fixture or helper bytes', async () => {
+  const { preflightResource } = await import('./battery-run.mjs');
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { execFileSync } = await import('node:child_process');
+  const root=mkdtempSync(join(tmpdir(),'wpt-pinned-resource-'));
+  const git=(...args)=>execFileSync('git',['-C',root,...args],{stdio:'ignore'});
+  try {
+    mkdirSync(join(root,'dom'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
+    const fixture=join(root,'dom/a.html'),helper=join(root,'dom/helper.js');
+    const html='<script src="/resources/testharness.js"></script><script src="helper.js"></script>';
+    writeFileSync(fixture,html);writeFileSync(helper,'var helper=1;');writeFileSync(join(root,'resources/testharness.js'),'harness');
+    git('init','-q');git('add','.');git('-c','user.name=Test','-c','user.email=test@example.test','commit','-qm','fixture');
+    const row={source:'dom/a.html',url:'/dom/a.html'}, realRoot=realpathSync(root);
+    const initial=preflightResource(realRoot,row,'chrome',new Set(),'HEAD');assert.equal(initial.status,'ready',initial.reason);
+    writeFileSync(helper,'var helper=2;');
+    assert.match(preflightResource(realRoot,row,'chrome',new Set(),'HEAD').reason,/differs from pinned revision/);
+    writeFileSync(helper,'var helper=1;');writeFileSync(fixture,html+' ');
+    assert.match(preflightResource(realRoot,row,'chrome',new Set(),'HEAD').reason,/differs from pinned revision/);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

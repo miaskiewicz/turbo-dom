@@ -315,3 +315,9 @@ presentation, while Chrome may write status text into `#log`. Their native
 results therefore record `classicHost` and remain
 `classic-host-needs-confirmation` for both passes and failures. They are not
 counted as confirmed parity or covered in the runtime uncovered inventory.
+
+Battery resource preflight verifies every tracked fixture and helper's Git blob
+against the pinned WPT revision before a route runs. Direct worker commands do
+not provide that checkout gate. This is not an immutable snapshot: concurrent
+changes after preflight can still affect later reads, so keep the checkout clean
+and untouched during a run.
