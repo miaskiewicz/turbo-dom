@@ -1,4 +1,5 @@
 import { CONSTRUCTIBLE_SOURCE } from './constructible-listener-guard.mjs';
+import { LEGACY_ACTIVATION_SOURCE } from './legacy-activation-sentinel.mjs';
 import { EVENT_CTOR_SOURCE, REMOVED_IMAGE_SOURCE, WHEEL_HANDLER_SOURCE, CUSTOM_EVENT_SOURCE, LISTENER_THIS_SOURCE, SRC_ELEMENT_EVIDENCE_SOURCE } from './cohorts/npm-window-events.mjs';
 import { expectsClassicHost } from './cohorts/range-classic.mjs';
 import { INIT_GUARD_SOURCES } from './cohorts/init-event-sentinel.mjs';
@@ -20,6 +21,7 @@ const ENGINES = ['npm', 'browserEnv', 'chrome'];
 export function provisionalHost(engine, route) {
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CONSTRUCTIBLE_SOURCE) return 'constructible-listener-guard';
   if (engine === 'browserEnv' && INIT_GUARD_SOURCES.includes(route?.args?.[0])) return 'init-event-assertion-probe';
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === LEGACY_ACTIVATION_SOURCE) return 'legacy-activation-sentinel';
   if (engine === 'browserEnv' && route?.args?.[0] === LISTENER_THIS_SOURCE) return 'listener-assertion-probe';
   if (engine === 'browserEnv' && route?.args?.[0] === CUSTOM_EVENT_SOURCE) return 'custom-event-sentinel';
   if (engine === 'browserEnv' && route?.args?.[0] === WHEEL_HANDLER_SOURCE) return 'inline-handler-sentinel';

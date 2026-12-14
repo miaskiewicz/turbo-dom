@@ -478,3 +478,4 @@ passing results from these adapted hosts are provisional.
 The local `abort/event.any.js` and `abort/AbortSignal.any.js` routes are held.
 Their listener-only assertions can pass when callbacks never run. Saved local
 results remain unverified until delivery and assertion reporting are proven.
+The pinned `legacy-pre-activation-behavior.window.js` local routes require a radio change listener sentinel. It must record the exact WPT assertion failure before the fixture runs. Old results lack this proof; both local outcomes remain provisional.

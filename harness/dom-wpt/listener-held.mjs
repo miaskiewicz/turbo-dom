@@ -7,7 +7,6 @@ export const HELD_LISTENER_SOURCES=Object.freeze([
   'dom/events/Event-dispatch-bubble-canceled.html',
   'dom/events/Event-dispatch-propagation-stopped.html',
   'dom/events/EventListenerOptions-capture.html',
-  'dom/events/legacy-pre-activation-behavior.window.js',
 ]);
 export const HELD_NPM_LISTENER_SOURCES=Object.freeze(['dom/events/EventTarget-this-of-listener.html']);
 export const heldListener=(engine,file)=>(['npm','browserEnv'].includes(engine) && HELD_LISTENER_SOURCES.includes(file)) || (engine==='npm' && HELD_NPM_LISTENER_SOURCES.includes(file));

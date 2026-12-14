@@ -56,7 +56,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/label-default-action.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.browserEnv, 'reviewed');
-  assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'unsupported');
+  assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/remove-all-listeners.html').support.npm, 'reviewed');

@@ -288,7 +288,7 @@ const browserOnlyDocument = new Set([
 // A source can have Window and worker variants. Admit only the exact Window
 // URL after reviewing the source, rather than inheriting support to workers.
 const generatedWindow = new Map([
-  ['dom/events/legacy-pre-activation-behavior.window.js', { npm: true, note: 'Synchronous constructed radio event; no parser-time or Window identity dependency.' }],
+  ['dom/events/legacy-pre-activation-behavior.window.js', { npm: true, note: 'Radio activation requires a captured WPT listener assertion; local outcomes remain provisional.' }],
   ['dom/abort/AbortSignal.any.js', { npm: true, note: 'Chrome uses a real 2-second timer; browser-env uses bounded virtual time.' }],
   ['dom/abort/timeout.any.js', { npm: true, note: 'Chrome tests real timeout ordering and DOMException; browser-env uses bounded virtual time.' }],
   ['dom/events/AddEventListenerOptions-passive.any.js', { npm: true, note: 'Exact pinned source completes its async_test during synchronous dispatch; npm uses a source-specific adapter.' }],

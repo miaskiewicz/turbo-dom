@@ -1,4 +1,5 @@
 import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from './constructible-listener-guard.mjs';
+import { LEGACY_ACTIVATION_SOURCE, LEGACY_ACTIVATION_BLOB, validLegacyResources, LEGACY_SENTINEL, LEGACY_SENTINEL_NAME, LEGACY_SENTINEL_MESSAGE } from './legacy-activation-sentinel.mjs';
 import { heldListener } from './listener-held.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, CUSTOM_EVENT_SENTINEL } from './cohorts/npm-window-events.mjs';
@@ -37,7 +38,7 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -77,6 +78,14 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
         setup({explicit_done:true${output ? '' : ',output:false'}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
+        if (${legacyActivationSentinel}) {
+          const before=__wptResults.length;
+          (0,eval)(${JSON.stringify(LEGACY_SENTINEL)});
+          const row=__wptResults[before];
+          if (__wptResults.length!==before+1 || row?.name!==${JSON.stringify(LEGACY_SENTINEL_NAME)} || row.status!==1 || row.message!==${JSON.stringify(LEGACY_SENTINEL_MESSAGE)}) throw new Error('legacy activation sentinel failed');
+          __wptResults.pop();
+          windowHost={model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'native-window'};
+        }
         if (${customEventSentinel}) {
           const before=__wptResults.length;
           (0,eval)(${JSON.stringify(CUSTOM_EVENT_SENTINEL)});
@@ -104,6 +113,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   }
   const {frozen,observed} = snapshot;
   const source = frozen.get('/'+file).toString('utf8');
+  if (file === LEGACY_ACTIVATION_SOURCE && (gitBlobHash(source) !== LEGACY_ACTIVATION_BLOB || !validLegacyResources(observed))) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed legacy activation source',results:[]})); return; }
   if (file === EVENT_CTOR_SOURCE && gitBlobHash(source) !== EVENT_CTOR_BLOB) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed event constructor source',results:[]})); return; }
   let metadata;
   try { metadata = generatedMetadata(source, file, variant); }
@@ -124,7 +134,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-window-'));
   try {
     const probeFile = join(dir, 'probe.js');
-    writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE}));
+    writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE,legacyActivationSentinel:file === LEGACY_ACTIVATION_SOURCE}));
     const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
