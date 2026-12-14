@@ -1448,8 +1448,8 @@ fn svg_text_collapsed_spaces_declines_preserve_mode() {
     })()"#);
     assert_ne!(actual[0],serde_json::json!(3));
     assert_ne!(actual[1],serde_json::json!(3));
-    assert_ne!(actual[2],serde_json::json!(3));
-    assert_ne!(actual[3],serde_json::json!(3));
+    assert_eq!(actual[2],serde_json::json!(4));
+    assert_eq!(actual[3],serde_json::json!(4));
 }
 
 #[test]

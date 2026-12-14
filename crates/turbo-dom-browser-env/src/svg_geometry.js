@@ -730,9 +730,11 @@
 							if (
 								display !== "contents" && source.length <= 1_000_000 &&
 								apply(property, styles(this), ["text-transform"]) === "none" &&
-								simpleTextSecurityNone(this) && !hasExplicitXmlSpace(this) &&
-								(apply(property, ns.makeInlineStyleDeclaration(this), ["white-space"]) !== "" ||
-									apply(property, ns.makeInlineStyleDeclaration(this), ["white-space-collapse"]) !== "") &&
+								simpleTextSecurityNone(this) &&
+								(ns.svgXmlSpace(this) === "preserve" ||
+									(!hasExplicitXmlSpace(this) &&
+										(apply(property, ns.makeInlineStyleDeclaration(this), ["white-space"]) !== "" ||
+											apply(property, ns.makeInlineStyleDeclaration(this), ["white-space-collapse"]) !== ""))) &&
 								apply(property, styles(this), ["white-space-collapse"]) === "preserve" &&
 								apply(property, styles(this), ["text-wrap-mode"]) === "nowrap" &&
 								!apply(exec, /[^\S ]|[\u0000-\u001f\u007f-\u009f]/, [source])
