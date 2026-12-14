@@ -50,6 +50,6 @@ test('mutation routes retain their reviewed host status', async () => {
   for (const name of ['appendData','deleteData','insertData','replaceData']) {
     const path = `dom/ranges/Range-mutations-${name}.html`;
     const row = CASES.find(entry => entry.path === path);
-    assert.deepEqual(row.support, {npm:'reviewed',browserEnv:['appendData','insertData'].includes(name)?'reviewed':'unreviewed',chrome:'reviewed'});
+    assert.deepEqual(row.support, {npm:'reviewed',browserEnv:['appendData','deleteData','insertData'].includes(name)?'reviewed':'unreviewed',chrome:'reviewed'});
   }
 });
