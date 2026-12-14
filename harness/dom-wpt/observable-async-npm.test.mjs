@@ -35,3 +35,11 @@ test('npm route is scoped to reviewed Window blobs',options,async()=>{
   const bytes=readFileSync(join(wpt,source));assert.equal(isReviewedAsync(row,'npm',bytes),true);
   assert.equal(isReviewedAsync(row,'npm',Buffer.concat([bytes,Buffer.from(' ')])),false);
 });
+
+test('virtual timer budget and uncaught task errors remain incomplete',options,async()=>{
+  const budget=await executeObservable(plan(`promise_test(()=>new Promise(()=>{for(let i=0;i<1001;i++)setTimeout(()=>{},0)}),'budget');`));
+  assert.equal(budget.complete,null);
+  const error=await executeObservable(plan(`test(()=>assert_true(false),'observed');promise_test(()=>new Promise(()=>setTimeout(()=>{throw Error('task')},0)),'pending');`));
+  assert.equal(error.outcome,'harness-error');assert.equal(error.complete,null);
+  assert.deepEqual(error.results.map(({name,status})=>[name,status]),[['observed',1]]);
+});
