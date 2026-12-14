@@ -9,11 +9,12 @@ import { documentScripts } from './browser-env-document.mjs';
 import { makeGeneratedProbe } from './browser-env-generated.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { CASES } from './cohorts/events.mjs';
+import { EVENT_PATH_REMOVED } from './cohorts/event-path-removed.mjs';
 
 // The source's test scripts run after its authored DOM. Files depending on
 // parser-time lifecycle, asynchronous callbacks, or host-only MessageChannel
 // remain outside this adapter.
-export const EVENT_DOCUMENT_CASES = Object.freeze(CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path));
+export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
 function within(root, item) {
   const path = realpathSync(resolve(root, item));
