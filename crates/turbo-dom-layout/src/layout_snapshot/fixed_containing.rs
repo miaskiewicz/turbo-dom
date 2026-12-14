@@ -989,9 +989,18 @@ pub(crate) fn supported_will_change_owner(
         && style
             .get("display")
             .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
-        && style
-            .get("position")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style.get("position").is_none_or(|v| {
+            css_whitespace_only(v)
+                && (v.trim().eq_ignore_ascii_case("static")
+                    || (v.trim().eq_ignore_ascii_case("relative")
+                        && relative_inline_insets_safe(style)
+                        && ["left", "right", "top", "bottom"].into_iter().all(|name| {
+                            style.get(name).is_none_or(|value| {
+                                value.trim().eq_ignore_ascii_case("auto")
+                                    || matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(n)) if n.is_finite() && n.abs() <= 1_000_000.0 && (f64::from(n) * 64.0).fract() == 0.0)
+                            })
+                        })))
+        })
         && style
             .get("float")
             .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
