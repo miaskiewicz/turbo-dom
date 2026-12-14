@@ -736,8 +736,8 @@ export class DocumentType extends Node {
 // ------------------------------------------------------------ Element ----
 class ClassList {
   constructor(el) { this.__el = el; }
-  __list() { return (this.__el.getAttribute('class') || '').split(/\s+/).filter(Boolean); }
-  __set(list) { this.__el.setAttribute('class', list.join(' ')); }
+  __list() { return (this.__el.getAttributeNS(null, 'class') || '').split(/\s+/).filter(Boolean); }
+  __set(list) { this.__el.setAttributeNS(null, 'class', list.join(' ')); }
   contains(c) { return this.__list().includes(c); }
   add(...cs) { const l = this.__list(); for (const c of cs) if (!l.includes(c)) l.push(c); this.__set(l); }
   remove(...cs) { this.__set(this.__list().filter((c) => !cs.includes(c))); }
@@ -749,7 +749,7 @@ class ClassList {
   replace(a, b) { const l = this.__list(); const i = l.indexOf(a); if (i === -1) return false; l[i] = b; this.__set(l); return true; }
   get length() { return this.__list().length; }
   item(i) { return this.__list()[i] ?? null; }
-  get value() { return this.__el.getAttribute('class') || ''; }
+  get value() { return this.__el.getAttributeNS(null, 'class') || ''; }
   toString() { return this.value; }
   [Symbol.iterator]() { return this.__list()[Symbol.iterator](); }
 }
@@ -945,8 +945,8 @@ export class Element extends Node {
       }, a))));
   }
 
-  get id() { return this.getAttribute('id') || ''; }
-  set id(v) { this.setAttribute('id', v); }
+  get id() { return this.getAttributeNS(null, 'id') || ''; }
+  set id(v) { this.setAttributeNS(null, 'id', v); }
 
   // label / form-control association (used by RTL getByLabelText)
   get htmlFor() { return this.getAttribute('for') || ''; }
@@ -960,8 +960,8 @@ export class Element extends Node {
     collectAssociatedLabels(this, out);
     return out;
   }
-  get className() { return this.getAttribute('class') || ''; }
-  set className(v) { this.setAttribute('class', v); }
+  get className() { return this.getAttributeNS(null, 'class') || ''; }
+  set className(v) { this.setAttributeNS(null, 'class', v); }
   get classList() { return new ClassList(this); }
 
   get dataset() {
@@ -1356,6 +1356,10 @@ export class Element extends Node {
   // Attribute rows store local name, prefix and namespace separately.
   getAttributeNS(ns, name) {
     ns = normalizeAttributeNamespace(ns); name = `${name}`;
+    if (ns === null && (name === 'id' || name === 'class') && this.__attrs === undefined) {
+      const buffer = this.ownerDocument?.__buf;
+      return this.__attrIdx >= 0 && buffer ? buffer.attrGetPlain(this.__attrIdx, name) : null;
+    }
     const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => attributeNamespace(x) === ns && x.name === name);
     return a ? a.value : null;
   }
@@ -1510,7 +1514,7 @@ export class SVGElement extends Element {
   // className is a readonly SVGAnimatedString in the spec; we still allow assigning a
   // string (common habit) by writing the class attribute, but reads return the wrapper.
   get className() { return new SVGAnimatedString(this, 'class'); }
-  set className(v) { this.setAttribute('class', String(v)); }
+  set className(v) { this.setAttributeNS(null, 'class', String(v)); }
 
   get viewBox() { return new SVGAnimatedRect(this, 'viewBox'); }
 
@@ -1592,7 +1596,7 @@ export class ShadowRoot extends DocumentFragment {
       for (let i = 0; i < kids.length; i++) {
         const c = kids[i];
         if (c.nodeType !== ELEMENT_NODE) continue;
-        if (c.getAttribute('id') === id) { found = c; return; }
+        if (c.getAttributeNS(null, 'id') === id) { found = c; return; }
         visit(c);
         if (found) return;
       }
@@ -3392,7 +3396,7 @@ export class Document extends Node {
       for (let i = 0; i < kids.length; i++) {
         const c = kids[i];
         if (c.nodeType !== ELEMENT_NODE) continue;
-        if (c.getAttribute('id') === id) { found = c; return; }
+        if (c.getAttributeNS(null, 'id') === id) { found = c; return; }
         visit(c);
         if (found) return;
       }

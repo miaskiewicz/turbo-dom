@@ -134,6 +134,16 @@ export class Buffer {
   // Read a single attr value / presence straight from the columns — no array,
   // no {name,value,prefix} objects. The hot read path (selectors hammer
   // getAttribute('class')/('id')) never materializes the attr list.
+  attrGetPlain(i, name) {
+    const start = this.soa.attrStart[i];
+    if (start < 0) return null;
+    const {attrCount, attrNameId, attrNames, attrValueId, attrValues, attrPrefixId, attrPrefixes} = this.soa;
+    for (let k = 0; k < attrCount[i]; k++) {
+      const at = start + k;
+      if (attrNames[attrNameId[at]] === name && !attrPrefixes[attrPrefixId[at]]) return attrValues[attrValueId[at]];
+    }
+    return null;
+  }
   attrGet(i, name) {
     const start = this.soa.attrStart[i];
     if (start < 0) return null;
