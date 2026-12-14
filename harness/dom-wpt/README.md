@@ -424,3 +424,10 @@ provisional until the pre-parsed host is checked against the browser.
 The npm at-target event fixture uses the runtime MessageChannel polyfill. The
 worker verifies that provider against a fresh runtime and records it. All npm
 outcomes stay provisional; Chrome failures remain uncomparable.
+
+The separate `surf-frame-worker.mjs` runs one pinned iframe fixture as provisional
+Surf evidence. It does not contribute to standalone browser-env totals. It records
+the binary hash, the appended harness capture, the permissive unload policy and
+the empty favicon response. Results stay incomplete until the Surf build and
+frame lifecycle are independently verified. Cleanup waits for the direct Surf
+process only; it does not prove that descendant processes have exited.
