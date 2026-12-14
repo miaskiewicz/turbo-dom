@@ -774,7 +774,6 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     }
     let mut sizes = Vec::with_capacity(element.children.len());
     let mut owners = 0;
-    let mut contentful_sibling = false;
     for node in &element.children {
         let StyledNode::Element(child) = node else {
             return false;
@@ -831,9 +830,16 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
             {
                 return false;
             }
-            contentful_sibling |= !child.children.is_empty();
             let mut probe = child.clone();
             probe.children.clear();
+            if !wrap
+                && !child.children.is_empty()
+                && probe.style.get("min-width").is_some_and(|value| {
+                    css_whitespace_only(value) && matches!(value.trim(), "0" | "0px")
+                })
+            {
+                probe.style.remove("min-width");
+            }
             probe
                 .style
                 .set("transform", "translate(0px,0px)".to_string());
@@ -854,11 +860,11 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         return false;
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
-    let ratio = if wrap { 1.0 } else { (available / total_width).min(1.0) };
-    if contentful_sibling && ratio < 1.0 {
-        return false;
-    }
-
+    let ratio = if wrap {
+        1.0
+    } else {
+        (available / total_width).min(1.0)
+    };
     let free = (available - total_width).max(0.0);
     let main_step = if wrap {
         0.0
@@ -893,6 +899,16 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
             return false;
         }
         if initial_or(&owner.style, "transform", &["none"]) {
+            // The default automatic minimum needs content measurement. The
+            // explicit zero minimum makes shrink independent of leaf width.
+            if ratio < 1.0
+                && !owner.children.is_empty()
+                && !owner.style.get("min-width").is_some_and(|value| {
+                    css_whitespace_only(value) && matches!(value.trim(), "0" | "0px")
+                })
+            {
+                return false;
+            }
             continue;
         }
         for node in &owner.children {
