@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { executeClassic, classicPlan } from './npm-classic-worker.mjs';
+import { executeClassic, classicPlan, checkClassicHelper } from './npm-classic-worker.mjs';
 
 const harness = `
 let resultCallback, completionCallback;
@@ -29,4 +29,16 @@ test('top-level errors retain earlier failures as harness errors', async () => {
 test('classic plan rejects unreviewed sources and variants', () => {
   assert.throws(() => classicPlan('/private/tmp', 'other.html', '/other.html'), /unreviewed/);
   assert.throws(() => classicPlan('/private/tmp', 'dom/ranges/Range-collapse.html', '/dom/ranges/Range-collapse.html?x'), /unreviewed/);
+});
+
+test('changed classic and mutation helper bytes are rejected', () => {
+  assert.throws(() => checkClassicHelper('dom/common.js','tampered',true), /unreviewed classic helper/);
+  assert.throws(() => checkClassicHelper('dom/ranges/Range-mutations.js','tampered',true), /unreviewed mutation helper/);
+  assert.throws(() => checkClassicHelper('dom/ranges/Range-mutations.js','tampered',false), /unreviewed mutation helper/);
+});
+test('script timeout preserves already observed failures', async () => {
+  const result = await executeClassic(plan(`emit('before timeout', 1); while (true) {}`), undefined, 10);
+  assert.equal(result.outcome,'timeout');
+  assert.equal(result.complete,null);
+  assert.deepEqual(result.results,[{name:'before timeout',status:1,message:null}]);
 });

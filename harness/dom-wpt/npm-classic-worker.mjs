@@ -13,6 +13,10 @@ import { gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { CLASSIC_NPM_BLOBS } from './cohorts/range-classic.mjs';
 const MUTATION_BLOB = '23c013ac6a1d7a1563739afe50f151af49b4ffa6';
 const COMMON_BLOB = '97d7da542bc74d6a4c0b60eb84b529d0435908be';
+export function checkClassicHelper(item, content, mutation) {
+  if (item === 'dom/common.js' && gitBlobHash(content) !== COMMON_BLOB) throw new UnsupportedGeneratedTest('unreviewed classic helper bytes');
+  if (item === 'dom/ranges/Range-mutations.js' && (!mutation || gitBlobHash(content) !== MUTATION_BLOB)) throw new UnsupportedGeneratedTest('unreviewed mutation helper bytes');
+}
 export function classicPlan(rootArg, file, variant) {
   if (!Object.hasOwn(CLASSIC_NPM_BLOBS, file) || variant !== `/${file}`) throw new UnsupportedGeneratedTest('unreviewed classic variant');
   const root = realpathSync(rootArg), resources = {};
@@ -33,14 +37,13 @@ export function classicPlan(rootArg, file, variant) {
     const content = read(item);
     if (item === 'resources/testharnessreport.js') continue;
     if (item !== 'resources/testharness.js' && item !== 'dom/common.js' && !(mutation && item === 'dom/ranges/Range-mutations.js')) throw new UnsupportedGeneratedTest('unreviewed classic helper');
-    if (item === 'dom/common.js' && gitBlobHash(content) !== COMMON_BLOB) throw new UnsupportedGeneratedTest('unreviewed classic helper bytes');
-    if (item === 'dom/ranges/Range-mutations.js' && gitBlobHash(content) !== MUTATION_BLOB) throw new UnsupportedGeneratedTest('unreviewed mutation helper bytes');
+    checkClassicHelper(item, content, mutation);
     scripts.push({name:item, source:content});
   }
   if (scripts.length !== (mutation ? 4 : 3) || scripts[0].name !== 'resources/testharness.js' || scripts[1].name !== 'dom/common.js' || (mutation && scripts[2].name !== 'dom/ranges/Range-mutations.js')) throw new UnsupportedGeneratedTest('unexpected classic scripts');
   return {file, variant, html, scripts, resources};
 }
-export async function executeClassic(plan, create = createEnvironment) {
+export async function executeClassic(plan, create = createEnvironment, timeout = 5000) {
   const env = create(plan.html), results = [];
   let complete = null;
   const evidence = {model:'preparsed-document-output-suppressed'};
@@ -52,11 +55,11 @@ export async function executeClassic(plan, create = createEnvironment) {
     context.setTimeout = setTimeout; context.clearTimeout = clearTimeout;
     context.setInterval = setInterval; context.clearInterval = clearInterval;
     try {
-      vm.runInContext(plan.scripts[0].source, context, {filename:plan.scripts[0].name, timeout:5000});
+      vm.runInContext(plan.scripts[0].source, context, {filename:plan.scripts[0].name, timeout});
       context.setup({explicit_done:true, output:false});
       context.add_result_callback(t => results.push({name:t.name,status:t.status,message:t.message}));
       context.add_completion_callback((_,s) => { complete = {status:s.status,message:s.message}; });
-      for (const script of plan.scripts.slice(1)) vm.runInContext(script.source, context, {filename:script.name, timeout:5000});
+      for (const script of plan.scripts.slice(1)) vm.runInContext(script.source, context, {filename:script.name, timeout});
       context.done();
       env.window.dispatchEvent(new env.window.Event('load'));
     } catch (error) {
