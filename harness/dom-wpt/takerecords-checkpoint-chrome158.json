@@ -1,0 +1,11 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collectorSha256": "eec57e98cd005fff3b13e281ae3a5fb710ffe051299987e627343039b1fe0ad8",
+  "result": [
+    "outer",
+    "inner",
+    "second-script",
+    "timer"
+  ]
+}

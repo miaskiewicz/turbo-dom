@@ -87,7 +87,7 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
 export const CLASSIC_ADAPTED_CASES = RANGE_CLASSIC_CASES;
 export function validClassicEvidence(host, source, engine) {
   // Old npm takeRecords runs skipped parser-script microtask checkpoints.
-  if (engine === 'npm' && source === TAKE_RECORDS) return false;
+  if (engine === 'npm' && source === TAKE_RECORDS) return host?.model === 'preparsed-document-output-suppressed' && host?.scriptCheckpoint === 'node-drained-between-classic-scripts' && host?.brokenObserver === 'detected';
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
   if (engine === 'browserEnv' && source === 'dom/events/Event-dispatch-order-at-target.html')
     return host.messageChannelProvider === 'native-paired-ports' && ['unsupported','arraybuffer-only'].includes(host.transfer) && host.queueBudget === 'post-serialization';
