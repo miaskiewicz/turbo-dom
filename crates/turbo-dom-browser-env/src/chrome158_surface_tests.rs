@@ -2155,3 +2155,14 @@ fn svg_oval_measure_matches_pinned_chrome() {
     let differences:Vec<_>=actual.iter().zip(expected).enumerate().filter(|(_, (a,b))|a!=b).take(4).collect();
     assert!(differences.is_empty(),"oval measures: {differences:?}");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn svg_rounded_measure_matches_pinned_chrome() {
+    use sha2::Digest;
+    let want: serde_json::Value=serde_json::from_str(include_str!("svg_rounded_measure_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_rounded_measure_probe.js"))), want["probeSha256"]);
+    let actual=surface_probe_result(include_str!("svg_rounded_measure_probe.js"));let actual=actual.as_array().unwrap();let expected=want["result"].as_array().unwrap();assert_eq!(actual.len(), expected.len());
+    let differences:Vec<_>=actual.iter().zip(expected).enumerate().filter(|(_, (a,b))|a!=b).take(4).collect();
+    assert!(differences.is_empty(),"rounded measures: {differences:?}");
+}

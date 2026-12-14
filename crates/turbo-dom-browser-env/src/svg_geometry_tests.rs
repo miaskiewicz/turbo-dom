@@ -26,6 +26,7 @@ fn stroke_query(dashes: &str) -> Query<'_> {
     Query {
         is_path: false,
         is_oval: false,
+        is_rounded: false,
         op: 3,
         x: 5.0,
         y: 0.0,
@@ -268,4 +269,31 @@ fn oval_measure_profile_rejects_unproven_inputs() {
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 fn oval_measure_declines_unverified_platforms() {
     assert!(oval_measure("M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0Z", 3.0).is_none());
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn rounded_measure_profile_rejects_unproven_inputs() {
+    let good = "M2 0H18A2 1 0 0 1 20 1V11A2 1 0 0 1 18 12H2A2 1 0 0 1 0 11V1A2 1 0 0 1 2 0Z";
+    assert!(rounded_rect_measure(good, 3.0).is_some());
+    for input in [
+        "M2 0H18A2 1 0 0 1 20 1V11A2 1 0 0 1 18 12H2A2 1 0 0 1 0 11V1A2 1 0 0 1 2 0",
+        "M2 0H18A2 1 0 0 1 20 1V11A3 1 0 0 1 18 12H2A2 1 0 0 1 0 11V1A2 1 0 0 1 2 0Z",
+        "M2 0H18A2 1 0 0 1 20 1V11A2 1 0 0 1 18 12H2A2 1 0 0 1 0 11V1A2 1 0 0 1 3 0Z",
+        "M2.001 0H18A2 1 0 0 1 20 1V11A2 1 0 0 1 18 12H2A2 1 0 0 1 0 11V1A2 1 0 0 1 2.001 0Z",
+    ] {
+        assert!(rounded_rect_measure(input, 3.0).is_none(), "{input}");
+    }
+    assert!(rounded_rect_measure(good, f64::NAN).is_none());
+    assert!(conic_path_measure(&[], 0.0).is_none());
+}
+
+#[test]
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+fn rounded_measure_declines_unverified_platforms() {
+    assert!(rounded_rect_measure(
+        "M2 0H18A2 1 0 0 1 20 1V11A2 1 0 0 1 18 12H2A2 1 0 0 1 0 11V1A2 1 0 0 1 2 0Z",
+        3.0
+    )
+    .is_none());
 }

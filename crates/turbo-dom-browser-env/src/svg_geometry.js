@@ -556,6 +556,7 @@
 			data.cssPath,
 			tag === "path",
 			tag === "circle" || tag === "ellipse",
+			tag === "rect",
 		);
 		if (result.length === 1 && result[0] === -1)
 			throw new Exception(

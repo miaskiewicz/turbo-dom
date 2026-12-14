@@ -1152,15 +1152,32 @@ fn oval_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
         [cx - rx, cy - ry],
         [cx + rx, cy - ry],
     ];
+    let segments = [
+        (pts[0], controls[0], pts[1], true),
+        (pts[1], controls[1], pts[2], true),
+        (pts[2], controls[2], pts[3], true),
+        (pts[3], controls[3], pts[4], true),
+    ];
+    conic_path_measure(&segments, target)
+}
+
+type ShapeSegment = ([f32; 2], [f32; 2], [f32; 2], bool);
+fn conic_path_measure(segments: &[ShapeSegment], target: f64) -> Option<(f32, [f32; 2])> {
     let weight = std::f32::consts::FRAC_1_SQRT_2;
     let eval = |curve: usize, t: f32| {
+        if !segments[curve].3 {
+            return [
+                segments[curve].0[0] + (segments[curve].2[0] - segments[curve].0[0]) * t,
+                segments[curve].0[1] + (segments[curve].2[1] - segments[curve].0[1]) * t,
+            ];
+        }
         let d = 2.0 * (weight - 1.0);
         let denominator = (-d * t + d) * t + 1.0;
         let mut p = [0.0; 2];
         for k in 0..2 {
-            let p0 = pts[curve][k];
-            let p1 = controls[curve][k] * weight;
-            let p2 = pts[curve + 1][k];
+            let p0 = segments[curve].0[k];
+            let p1 = segments[curve].1[k] * weight;
+            let p2 = segments[curve].2[k];
             let a = p2 - 2.0 * p1 + p0;
             let b = 2.0 * (p1 - p0);
             p[k] = ((a * t + b) * t + p0) / denominator;
@@ -1178,8 +1195,8 @@ fn oval_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
     let mut leaves = Vec::new();
     let mut length = 0.0_f32;
     const MAX: u32 = 0x3fffffff;
-    for curve in 0..4 {
-        let mut stack = vec![(0u32, MAX, pts[curve], pts[curve + 1], 0u8)];
+    for curve in 0..segments.len() {
+        let mut stack = vec![(0u32, MAX, segments[curve].0, segments[curve].2, 0u8)];
         while let Some((lo, hi, a, b, depth)) = stack.pop() {
             let mid = (lo + hi) >> 1;
             let t = mid as f32 / (MAX as f32);
@@ -1190,7 +1207,7 @@ fn oval_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
             let delta = (p[0] - (a[0] + b[0]) * 0.5)
                 .abs()
                 .max((p[1] - (a[1] + b[1]) * 0.5).abs());
-            if depth < 8 && hi - lo > 1024 && delta > 0.5 {
+            if segments[curve].3 && depth < 8 && hi - lo > 1024 && delta > 0.5 {
                 stack.push((mid, hi, p, b, depth + 1));
                 stack.push((lo, mid, a, p, depth + 1));
             } else {
@@ -1218,10 +1235,205 @@ fn oval_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
     Some((length, p))
 }
 
+fn rounded_rect_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
+    use svgtypes::PathSegment::*;
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) || !target.is_finite() {
+        return None;
+    }
+    let mut it = svgtypes::PathParser::from(source);
+    let MoveTo {
+        abs: true,
+        x: start_x,
+        y: top,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let HorizontalLineTo {
+        abs: true,
+        x: top_right,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let EllipticalArc {
+        abs: true,
+        rx,
+        ry,
+        x_axis_rotation: 0.0,
+        large_arc: false,
+        sweep: true,
+        x: right,
+        y: right_top,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let VerticalLineTo {
+        abs: true,
+        y: right_bottom,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let EllipticalArc {
+        abs: true,
+        rx: rx2,
+        ry: ry2,
+        x_axis_rotation: 0.0,
+        large_arc: false,
+        sweep: true,
+        x: bottom_right,
+        y: bottom,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let HorizontalLineTo {
+        abs: true,
+        x: bottom_left,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let EllipticalArc {
+        abs: true,
+        rx: rx3,
+        ry: ry3,
+        x_axis_rotation: 0.0,
+        large_arc: false,
+        sweep: true,
+        x: left,
+        y: left_bottom,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let VerticalLineTo {
+        abs: true,
+        y: left_top,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let EllipticalArc {
+        abs: true,
+        rx: rx4,
+        ry: ry4,
+        x_axis_rotation: 0.0,
+        large_arc: false,
+        sweep: true,
+        x: end_x,
+        y: end_y,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    if !matches!(it.next()?.ok()?, ClosePath { .. }) || it.next().is_some() {
+        return None;
+    }
+    let [start_x, top, top_right, rx, ry, right, right_top, right_bottom, bottom_right, bottom, bottom_left, left, left_bottom, left_top, end_x, end_y, rx2, ry2, rx3, ry3, rx4, ry4] =
+        [
+            start_x,
+            top,
+            top_right,
+            rx,
+            ry,
+            right,
+            right_top,
+            right_bottom,
+            bottom_right,
+            bottom,
+            bottom_left,
+            left,
+            left_bottom,
+            left_top,
+            end_x,
+            end_y,
+            rx2,
+            ry2,
+            rx3,
+            ry3,
+            rx4,
+            ry4,
+        ]
+        .map(|v| v as f32);
+    let values = [
+        start_x,
+        top,
+        top_right,
+        rx,
+        ry,
+        right,
+        right_top,
+        right_bottom,
+        bottom_right,
+        bottom,
+        bottom_left,
+        left,
+        left_bottom,
+        left_top,
+        end_x,
+        end_y,
+        rx2,
+        ry2,
+        rx3,
+        ry3,
+        rx4,
+        ry4,
+    ];
+    if values
+        .iter()
+        .any(|v| !v.is_finite() || v.abs() > 100.0 || (v * 64.0).fract() != 0.0)
+        || rx <= 0.0
+        || ry <= 0.0
+        || rx != rx2
+        || rx != rx3
+        || rx != rx4
+        || ry != ry2
+        || ry != ry3
+        || ry != ry4
+        || right - left < 2.0 * rx
+        || bottom - top < 2.0 * ry
+        || start_x != left + rx
+        || top_right != right - rx
+        || right_top != top + ry
+        || right_bottom != bottom - ry
+        || bottom_right != right - rx
+        || bottom_left != left + rx
+        || left_bottom != bottom - ry
+        || left_top != top + ry
+        || end_x != start_x
+        || end_y != top
+    {
+        return None;
+    }
+    let p0 = [start_x, top];
+    let p1 = [top_right, top];
+    let p2 = [right, right_top];
+    let p3 = [right, right_bottom];
+    let p4 = [bottom_right, bottom];
+    let p5 = [bottom_left, bottom];
+    let p6 = [left, left_bottom];
+    let p7 = [left, left_top];
+    let segments = [
+        (p0, p1, p1, false),
+        (p1, [right, top], p2, true),
+        (p2, p3, p3, false),
+        (p3, [right, bottom], p4, true),
+        (p4, p5, p5, false),
+        (p5, [left, bottom], p6, true),
+        (p6, p7, p7, false),
+        (p7, [left, top], p0, true),
+    ];
+    conic_path_measure(&segments, target)
+}
+
 struct Query<'a> {
     op: i32,
     is_path: bool,
     is_oval: bool,
+    is_rounded: bool,
     x: f64,
     y: f64,
     width: f64,
@@ -1241,6 +1453,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         op,
         is_path,
         is_oval,
+        is_rounded,
         x,
         y,
         width,
@@ -1271,8 +1484,13 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             }
         }
     }
-    if is_oval && (op == 0 || op == 1) {
-        if let Some((length, point)) = oval_measure(source, x) {
+    if (is_oval || is_rounded) && (op == 0 || op == 1) {
+        let result = if is_oval {
+            oval_measure(source, x)
+        } else {
+            rounded_rect_measure(source, x)
+        };
+        if let Some((length, point)) = result {
             return if op == 0 {
                 vec![f64::from(length)]
             } else {
@@ -1544,6 +1762,7 @@ pub(super) fn query(
             op,
             is_path: args.get(13).is_true(),
             is_oval: args.get(14).is_true(),
+            is_rounded: args.get(15).is_true(),
             x,
             y,
             width,
