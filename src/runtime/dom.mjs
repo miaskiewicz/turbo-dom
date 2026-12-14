@@ -153,6 +153,12 @@ function assertNotAncestor(parent, node) {
     if (n === node) throw domError('HierarchyRequestError', 'The new child element contains the parent.');
   }
 }
+// A DocumentType can only be inserted into a Document. Both checks use
+// private brands, so page-overridden nodeType getters cannot affect this rule.
+function assertDoctypeParent(parent, node) {
+  if (isDocumentType(node) && !isRuntimeDocument(parent))
+    throw domError('HierarchyRequestError', 'A doctype requires a document parent.');
+}
 // Does inserting `node` into `parent` run inside a [CEReactions] scope (a custom element
 // registry on either document, and not already in one)?
 function insertNeedsReactions(parent, node) {
@@ -452,6 +458,7 @@ export class Node extends EventTarget {
     // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
     assertNotAncestor(this, node);
     if (ref && ref.parentNode !== this) throw new Error('NotFoundError: ref is not a child');
+    assertDoctypeParent(this, node);
     if (ref === node) ref = node.nextSibling;
     if (node.nodeType === DOCUMENT_FRAGMENT_NODE) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }
     if (node.parentNode) node.parentNode.removeChild(node);
@@ -484,6 +491,7 @@ export class Node extends EventTarget {
     if ((this.ownerDocument.__ceRegistry !== undefined || newNode.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
     assertNotAncestor(this, newNode);
     if (oldNode.parentNode !== this) throw new Error('NotFoundError: node is not a child');
+    assertDoctypeParent(this, newNode);
     let ref = oldNode.nextSibling;
     if (ref === newNode) ref = newNode.nextSibling;
     this.removeChild(oldNode);
@@ -549,7 +557,7 @@ export class Node extends EventTarget {
   replaceChildren(...nodes) {
     nodes = convertNodeArguments(nodes);
     if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
-    for (const n of nodes) assertNotAncestor(this, n);
+    for (const n of nodes) { assertNotAncestor(this, n); assertDoctypeParent(this, n); }
     const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));
     if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
     const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
@@ -2320,7 +2328,7 @@ function resolveBefore(parent, ref, afterRef) {
   return ref === null ? parent.firstChild : ref.nextSibling;
 }
 function insertBatch(parent, nodes, ref, replaced, afterRef = false) {
-  for (const n of nodes) assertNotAncestor(parent, n);
+  for (const n of nodes) { assertNotAncestor(parent, n); assertDoctypeParent(parent, n); }
   const flat = detachForInsert(nodes);
   const before = resolveBefore(parent, ref, afterRef);
   const gone = replaced.filter((c) => c.parentNode === parent);
