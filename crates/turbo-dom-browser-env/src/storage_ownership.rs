@@ -269,6 +269,7 @@ fn sweep_scalars(state: &mut DomState) {
     state.popover.sweep_storage(&state.tree);
     state.dialog.sweep_storage(&state.tree);
     state.activation.sweep_storage(&state.tree);
+    state.reconcile_top_layer();
     state.view_transitions.sweep_storage(&state.tree);
     STYLE.with(|styles| {
         styles

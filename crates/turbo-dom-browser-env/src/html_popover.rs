@@ -316,13 +316,10 @@ fn hide_from<'s>(
         return;
     }
     DOM.with(|dom| {
-        dom.borrow_mut()
-            .as_mut()
-            // invariant: natives run under the DomScope of an installed DOM
-            .unwrap()
-            .popover
-            .open
-            .retain(|entry| entry.node != node)
+        let mut dom = dom.borrow_mut();
+        let dom = dom.as_mut().unwrap();
+        dom.popover.open.retain(|entry| entry.node != node);
+        dom.reconcile_top_layer();
     });
     bump_style_state();
     user_activation_gates::popover_hidden(node);
@@ -405,10 +402,13 @@ fn show_steps<'s>(
     }
     DOM.with(|dom| {
         // invariant: natives run under the DomScope of an installed DOM
-        dom.borrow_mut().as_mut().unwrap().popover.open.push(Entry {
+        let mut dom = dom.borrow_mut();
+        let dom = dom.as_mut().unwrap();
+        dom.popover.open.push(Entry {
             node,
             mode: mode.clone(),
-        })
+        });
+        dom.reconcile_top_layer();
     });
     bump_style_state();
     if mode != "manual" {

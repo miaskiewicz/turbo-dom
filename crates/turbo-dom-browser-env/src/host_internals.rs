@@ -364,6 +364,14 @@ pub fn has_active_view_transition(
     })
 }
 
+/// Kind of native top-layer lifecycle entry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeTopLayerKind {
+    ModalDialog,
+    Popover,
+    Fullscreen,
+}
+
 /// Native top-layer membership from separate producer stacks. Cross-kind order,
 /// backdrops and complete top-layer membership are not established.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -371,6 +379,8 @@ pub struct NativeTopLayerMembership {
     pub modal_dialogs: Vec<Handle>,
     pub popovers: Vec<Handle>,
     pub fullscreen: Vec<Handle>,
+    /// Back-to-front order among tracked kinds, when the sequence is certified.
+    pub tracked_order: Option<Vec<(Handle, NativeTopLayerKind)>>,
     pub truncated: bool,
     pub membership_complete: bool,
     pub cross_kind_order_available: bool,
@@ -442,13 +452,36 @@ pub fn top_layer_membership(
         let modal_dialogs = copy(&mut dialogs.iter().copied())?;
         let popovers = copy(&mut popovers)?;
         let fullscreen = copy(&mut fullscreen.iter().copied())?;
+        let truncated = total > max_entries.min(1024);
+        let tracked_order = if state.top_layer_order_reliable && !truncated {
+            Some(
+                state
+                    .top_layer_order
+                    .iter()
+                    .map(|(node, kind)| {
+                        (
+                            *node,
+                            match kind {
+                                0 => NativeTopLayerKind::ModalDialog,
+                                1 => NativeTopLayerKind::Popover,
+                                _ => NativeTopLayerKind::Fullscreen,
+                            },
+                        )
+                    })
+                    .collect(),
+            )
+        } else {
+            None
+        };
+        let cross_kind_order_available = tracked_order.is_some();
         Some(NativeTopLayerMembership {
             modal_dialogs,
             popovers,
             fullscreen,
-            truncated: total > max_entries.min(1024),
+            tracked_order,
+            truncated,
             membership_complete: false,
-            cross_kind_order_available: false,
+            cross_kind_order_available,
             backdrop_evidence_available: false,
             paint_order_available: false,
         })

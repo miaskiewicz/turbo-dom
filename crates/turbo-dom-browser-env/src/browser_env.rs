@@ -563,6 +563,9 @@ struct DomState {
     cache: rustc_hash::FxHashMap<Handle, v8::Weak<v8::Object>>,
     checked_radios: HashMap<Handle, Option<Handle>>,
     dialog: html_dialog::State,
+    top_layer_order: Vec<(Handle, u8)>,
+    top_layer_order_reliable: bool,
+    top_layer_work_remaining: usize,
     /// shared element object template (internal_field_count = 2).
     el_template: v8::Global<v8::ObjectTemplate>,
     shadow_modes: HashMap<Handle, String>,
@@ -593,6 +596,60 @@ struct DomState {
     /// [`reset`]. Wrappers carry it next to their DOM id (see [`owner_tag`]), so a wrapper
     /// that outlives its tree never resolves against a later tree under the same id.
     serial: u64,
+}
+
+impl DomState {
+    // Reconcile after each native top-layer lifecycle mutation. When multiple
+    // new entries or overlapping reasons appear together, ordering is unknown.
+    fn reconcile_top_layer(&mut self) {
+        let count = self
+            .dialog
+            .host_modal_nodes()
+            .len()
+            .saturating_add(self.popover.host_open_nodes().len())
+            .saturating_add(self.tree.fullscreen_stack().len());
+        if count == 0 {
+            self.top_layer_order.clear();
+            self.top_layer_order_reliable = true;
+            self.top_layer_work_remaining = 65_536;
+            return;
+        }
+        if !self.top_layer_order_reliable {
+            return;
+        }
+        if count > 1024 || count > self.top_layer_work_remaining {
+            self.top_layer_order.clear();
+            self.top_layer_order_reliable = false;
+            return;
+        }
+        self.top_layer_work_remaining -= count;
+        let current: Vec<(Handle, u8)> = self
+            .dialog
+            .host_modal_nodes()
+            .iter()
+            .copied()
+            .map(|h| (h, 0))
+            .chain(self.popover.host_open_nodes().map(|h| (h, 1)))
+            .chain(self.tree.fullscreen_stack().iter().copied().map(|h| (h, 2)))
+            .collect();
+        let current_set: std::collections::HashSet<_> = current.iter().copied().collect();
+        self.top_layer_order
+            .retain(|entry| current_set.contains(entry));
+        let old: std::collections::HashSet<_> = self.top_layer_order.iter().copied().collect();
+        let added: Vec<_> = current
+            .iter()
+            .copied()
+            .filter(|entry| !old.contains(entry))
+            .collect();
+        if added.len() > 1 {
+            self.top_layer_order_reliable = false;
+        }
+        self.top_layer_order.extend(added);
+        let nodes: std::collections::HashSet<_> = current.iter().map(|(h, _)| *h).collect();
+        if nodes.len() != current.len() {
+            self.top_layer_order_reliable = false;
+        }
+    }
 }
 
 thread_local! {
@@ -1110,6 +1167,9 @@ fn parse_html_tree_with<'s>(
             cache: rustc_hash::FxHashMap::default(),
             checked_radios: Default::default(),
             dialog: Default::default(),
+            top_layer_order: Vec::new(),
+            top_layer_order_reliable: true,
+            top_layer_work_remaining: 65_536,
             el_template: template,
             shadow_modes: HashMap::new(),
             basics_state: None,
@@ -11987,6 +12047,9 @@ fn window_dom_state(
         cache: rustc_hash::FxHashMap::default(),
         checked_radios: Default::default(),
         dialog: Default::default(),
+        top_layer_order: Vec::new(),
+        top_layer_order_reliable: true,
+        top_layer_work_remaining: 65_536,
         el_template,
         // Declarative roots get their modes once the binding can wrap them.
         shadow_modes: HashMap::new(),
