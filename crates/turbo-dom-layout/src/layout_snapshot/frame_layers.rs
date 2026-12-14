@@ -675,14 +675,14 @@ impl HostFrameLayerSnapshot {
         if quad.iter().flatten().any(|value| !value.is_finite()) {
             return Err(FrameProjectionError::NonFinite);
         }
-        if !self.layers.frames.iter().any(|frame| {
+        if !(self.layers.frames.iter().any(|frame| {
             frame.frame_id == frame_id && matches!(frame.content, FrameLayerContent::Captured(_))
-        }) && !(allow_ancestor
+        }) || (allow_ancestor
             && self
                 .layers
                 .ancestors
                 .iter()
-                .any(|frame| frame.frame_id == frame_id))
+                .any(|frame| frame.frame_id == frame_id)))
         {
             return Err(FrameProjectionError::FrameNotCaptured(frame_id));
         }
