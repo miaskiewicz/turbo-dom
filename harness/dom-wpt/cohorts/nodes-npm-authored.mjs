@@ -2,6 +2,7 @@
 // Each source and its testharness resources must match the pinned WPT revision.
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/DOMImplementation-createHTMLDocument.html':'4494f6f78f81e836eae1b8d7f7fee4fd77845a9d958a293aa33f5cb04ea7c16f',
+  'dom/nodes/Node-baseURI.html':'280e1fe8a3718084f8d574046e662ea4f0ce0a7c3bcb11592c212e8e32fac878',
   'dom/nodes/Document-createTreeWalker.html':'12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d',
   'dom/nodes/DOMImplementation-createDocument.html':'fe6561433c7e7d748c2c5df2ffe2c07f52740158d931ebf9c1e9808f53813916',
   'dom/nodes/DOMImplementation-createDocumentType.html':'291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98',
