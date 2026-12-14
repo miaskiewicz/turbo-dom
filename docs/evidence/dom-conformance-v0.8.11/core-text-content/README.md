@@ -6,8 +6,10 @@ content isolation, nonempty replacement and detached subtree identity, and
 text/comment node identity when their textContent changes.
 
 The 51-case Rust probe and pinned Chrome 158.0.8127.88 agree on all observed
-values. The Rust probe was built offline from commit `2e03dba8`; its executable
-SHA-256 was `a8a9ab134218229c290878a979ba9e2e0b42d3da6140f578659aa3ebcbc52e12`.
+values. The Rust probe was built offline from commit `2e03dba8`, with tracked files clean
+and one untracked handoff file. Ignored build artifacts were not inventoried.
+The command was `cargo build --offline -p turbo-dom --example dom_native_conformance
+--target-dir /private/tmp/codex-native-core-text`. Its executable SHA-256 was `a8a9ab134218229c290878a979ba9e2e0b42d3da6140f578659aa3ebcbc52e12`.
 The Chrome report records the probe, collector and native source hashes. This
 binary is not a verified final release build; repeat the comparison after the
 final release source and build are fixed.
