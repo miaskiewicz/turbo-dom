@@ -2037,3 +2037,258 @@ fn standalone_individual_percent_under_transformed_ancestor_matches_chrome() {
         serde_json::json!(["f", ""])
     );
 }
+
+#[test]
+fn standalone_individual_scale_owner_matches_chrome_geometry_scroll_hit_and_clip() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-scale-owner-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/individual-scale-owner-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["initialHits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scrolledHits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scroll"], serde_json::json!([20, 10]));
+    let html = "<style>body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#p{width:100px;height:80px;overflow:hidden;translate:0px;rotate:0deg;scale:-1.5 0.5}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}#z{position:fixed;left:0;top:250px;width:5px;height:10px}</style><div id=w><div id=p><div id=fill></div><div id=f></div><div id=a></div><div id=z></div></div></div>";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        "body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#p{width:100px;height:80px;overflow:hidden;translate:0px;rotate:0deg;scale:-1.5 0.5}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}#z{position:fixed;left:0;top:250px;width:5px;height:10px}",
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let owner = id("p");
+    let extent = scroll::scroll_metrics(&snapshot, &styles, owner).unwrap();
+    assert_eq!([extent.width, extent.height], [110, 260]);
+    assert_eq!(oracle["scrollExtent"], serde_json::json!([110, 260]));
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 10.0])]);
+    for (index, name) in ["p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let initial = [rect.x, rect.y, rect.width, rect.height];
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        let scrolled = [
+            rect.x - shift[0],
+            rect.y - shift[1],
+            rect.width,
+            rect.height,
+        ];
+        for (actual, key) in [(initial, "initial"), (scrolled, "scrolled")] {
+            let expected: Vec<f32> = oracle[key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, y) in [(BTreeMap::new(), 65.0), (offsets, 40.0)] {
+        let inside = hit::elements_at_point(&snapshot, &styles, &offsets, [20.0, y]).unwrap();
+        let outside = hit::elements_at_point(&snapshot, &styles, &offsets, [5.0, y]).unwrap();
+        assert_eq!(inside.first(), Some(&id("f")));
+        assert!(!outside.contains(&id("f")));
+    }
+}
+
+#[test]
+fn standalone_individual_scale_rejects_stale_or_missing_source_styles() {
+    let html =
+        "<body><div id=p><div id=owner><div id=f></div></div></div><div id=other></div></body>";
+    let css = "body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;height:100px}#owner{display:block;width:100px;height:80px;translate:0px;rotate:0deg;scale:-1.5 0.5}#f{position:fixed;left:5px;top:7px;width:20px;height:10px}#other{display:block;width:99px;height:80px}";
+    let (tree, snapshot, mut styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let owner = id("owner");
+    let fixed = id("f");
+    let root = source_id(testing::DOCUMENT, tree.query_selector("html").unwrap());
+    let check = |styles: &scroll::SourceStyles| {
+        assert!(scroll::scroll_translation(&snapshot, styles, fixed, &BTreeMap::new()).is_err());
+        assert!(scroll::scroll_metrics(&snapshot, styles, owner).is_err());
+        assert!(scroll::viewport_metrics(&snapshot, styles, root, [200.0, 200.0]).is_err());
+        assert!(hit::elements_at_point(&snapshot, styles, &BTreeMap::new(), [50.0, 40.0]).is_err());
+    };
+    let old_style = styles.get(&owner).unwrap().style.clone();
+    let replacement = styles.get(&id("other")).unwrap().style.clone();
+    styles.get_mut(&owner).unwrap().style = replacement;
+    check(&styles);
+    styles.get_mut(&owner).unwrap().style = old_style.clone();
+    styles
+        .get_mut(&owner)
+        .unwrap()
+        .style
+        .set("width", "99px".into());
+    check(&styles);
+    styles.get_mut(&owner).unwrap().style = old_style;
+    let old_parent = styles.get(&owner).unwrap().parent;
+    styles.get_mut(&owner).unwrap().parent = None;
+    check(&styles);
+    styles.get_mut(&owner).unwrap().parent = old_parent;
+    let saved = styles.remove(&owner).unwrap();
+    check(&styles);
+    styles.insert(owner, saved);
+    let saved = styles.remove(&id("p")).unwrap();
+    check(&styles);
+    styles.insert(id("p"), saved);
+}
+
+#[test]
+fn standalone_individual_scale_under_transformed_ancestor_matches_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-scale-owner-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/individual-scale-owner-chrome-control.mjs"
+            ))
+        )
+    );
+    let html = "<body><div id=w><div id=p><div id=fill></div><div id=f></div><div id=a></div><div id=z></div></div></div></body>";
+    let css = "body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(5px,7px)}#p{width:100px;height:80px;overflow:hidden;translate:0px;rotate:0deg;scale:-1.5 0.5}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}#z{position:fixed;left:0;top:250px;width:5px;height:10px}";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let extent = scroll::scroll_metrics(&snapshot, &styles, id("p")).unwrap();
+    assert_eq!([extent.width, extent.height], [110, 260]);
+    assert_eq!(
+        oracle["nested"]["scrollExtent"],
+        serde_json::json!([110, 260])
+    );
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("p"), [0.0, 10.0])]);
+    for (index, name) in ["w", "p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        for (actual, key) in [
+            ([rect.x, rect.y, rect.width, rect.height], "initial"),
+            (
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+                "scrolled",
+            ),
+        ] {
+            let expected: Vec<f32> = oracle["nested"][key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, y) in [(BTreeMap::new(), 72.0), (offsets, 47.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snapshot, &styles, &offsets, [25.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snapshot, &styles, &offsets, [10.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    assert_eq!(
+        oracle["nested"]["initialHits"],
+        serde_json::json!(["f", ""])
+    );
+    assert_eq!(
+        oracle["nested"]["scrolledHits"],
+        serde_json::json!(["f", ""])
+    );
+}
+
+#[test]
+fn standalone_individual_scale_stacking_matches_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-scale-owner-chrome158.json"
+    ))
+    .unwrap();
+    let css = "body{margin:0}#p{display:block;width:100px;height:80px;translate:0px;rotate:0deg;scale:-1.5 0.5}#f{position:fixed;left:5px;top:7px;width:20px;height:10px;z-index:10}#overlay{position:absolute;left:127.5px;top:53.5px;width:30px;height:5px;z-index:1}";
+    let html = "<body><div id=p><div id=f></div></div><div id=overlay></div></body>";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let overlay = source_id(
+        testing::DOCUMENT,
+        tree.get_element_by_id("overlay").unwrap(),
+    );
+    assert_eq!(oracle["stacking"], "overlay");
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [135.0, 55.0])
+            .unwrap()
+            .first(),
+        Some(&overlay)
+    );
+}
+
+#[test]
+fn individual_scale_under_unproven_ancestor_preserves_legacy_absolute_owner() {
+    let html =
+        "<body><div id=p><div id=spacer></div><div id=owner><div id=a></div></div></div></body>";
+    let css = "body{margin:0}#p{position:fixed;left:40px;top:30px;width:100px;height:100px}#spacer{height:20px}#owner{width:100px;height:80px;overflow:hidden;scale:-1.5 0.5}#a{position:absolute;left:5px;top:7px;width:20px;height:10px}";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let rect = metrics::element_geometry(&snapshot, id("a"))
+        .unwrap()
+        .bounds;
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [45.0, 37.0, 20.0, 10.0]
+    );
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("owner"), [0.0, 10.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, id("a"), &offsets).unwrap(),
+        [0.0, 0.0]
+    );
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [50.0, 40.0])
+            .unwrap()
+            .first(),
+        Some(&id("a"))
+    );
+}

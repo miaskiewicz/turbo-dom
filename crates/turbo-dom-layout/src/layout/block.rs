@@ -3032,8 +3032,10 @@ fn content_kind(
 fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
     ctx.live_geometry
         && ((ctx.will_change_owner_enabled
-            && crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+            && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
                 .is_some()
+                || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                    .is_some())
             && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
                 &lb.style, lb.display, false,
             ))
@@ -3118,6 +3120,13 @@ fn used_transform(
             false,
         )
     {
+        if let Some([x, y]) = crate::layout_snapshot::fixed_containing::individual_scale(style) {
+            return Some(Transform2D {
+                matrix: [x, 0.0, 0.0, y, 0.0, 0.0],
+                origin_x: w / 2.0,
+                origin_y: h / 2.0,
+            });
+        }
         if let Some([x, y]) =
             crate::layout_snapshot::fixed_containing::individual_translate_px(style)
         {
@@ -3651,8 +3660,10 @@ fn layout_box_sized_impl(
         establishes_stacking_context: super::paint::style_context(&lb.style, bs.position)
             || (ctx.live_geometry
                 && ctx.will_change_owner_enabled
-                && crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
                     .is_some()
+                    || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                        .is_some())
                 && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
                     &lb.style, lb.display, false,
                 )),
@@ -4216,8 +4227,10 @@ fn viewport_fragment(
     fragment.establishes_stacking_context = super::paint::style_context(&lb.style, style.position)
         || (ctx.live_geometry
             && ctx.will_change_owner_enabled
-            && crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+            && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
                 .is_some()
+                || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                    .is_some())
             && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
                 &lb.style, lb.display, false,
             ));
@@ -4284,12 +4297,24 @@ fn record_metrics(lb: &LayoutBox, bs: &BoxStyle, width: f32, height: f32, ctx: &
                 &lb.style, lb.display, false,
             );
         let individual = individual
-            .then(|| crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style))
-            .flatten()
-            .map(|[x, y]| super::value::NativeTransform {
-                matrix: [1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y)],
-                origin: [0.0, 0.0],
-            });
+            .then(|| {
+                crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                    .map(|[x, y]| super::value::NativeTransform {
+                        matrix: [f64::from(x), 0.0, 0.0, f64::from(y), 0.0, 0.0],
+                        origin: [
+                            f64::from(width + bs.padding.horizontal() + border.horizontal()) / 2.0,
+                            f64::from(height + bs.padding.vertical() + border.vertical()) / 2.0,
+                        ],
+                    })
+                    .or_else(|| {
+                        crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                            .map(|[x, y]| super::value::NativeTransform {
+                                matrix: [1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y)],
+                                origin: [0.0, 0.0],
+                            })
+                    })
+            })
+            .flatten();
         if let Some(transform) = individual.or_else(|| {
             super::value::native_transform(
                 &lb.style,

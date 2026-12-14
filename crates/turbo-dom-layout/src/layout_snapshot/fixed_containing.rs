@@ -1052,7 +1052,8 @@ pub(crate) fn supported_will_change_owner(
                 .is_none()
                 && initial_or(style, "will-change", &["auto"])
                 && (literal_individual_identity(style)
-                    || individual_translate_px(style).is_some())))
+                    || individual_translate_px(style).is_some()
+                    || individual_scale(style).is_some())))
 }
 
 // A definite containment box has a known padding-box frame. Other owner types
@@ -1658,6 +1659,52 @@ pub(crate) fn individual_translate_px(style: &ComputedStyle) -> Option<[f32; 2]>
         }) {
             return None;
         }
+    }
+    Some([x, y])
+}
+
+// Scale admission excludes singular matrices and unproved origin/reference boxes.
+pub(crate) fn individual_scale(style: &ComputedStyle) -> Option<[f32; 2]> {
+    if style.get("transform-origin").is_some() || style.get("transform-box").is_some() {
+        return None;
+    }
+    for name in ["translate", "rotate"] {
+        if style
+            .get(name)
+            .is_some_and(|v| !individual_initial_value(v) && !individual_identity_value(name, v))
+        {
+            return None;
+        }
+    }
+    for name in ["width", "height"] {
+        let value = style.get(name)?;
+        if !finite_css_number(value, true) {
+            return None;
+        }
+        let crate::layout::value::LengthPct::Px(size) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
+        else {
+            return None;
+        };
+        if size > 1_000_000.0 || (f64::from(size) * 64.0).fract() != 0.0 {
+            return None;
+        }
+    }
+    let value = style.get("scale")?;
+    if !css_whitespace_only(value) {
+        return None;
+    }
+    let mut parts = value.split_ascii_whitespace();
+    let parse = |value: &str| {
+        if value.split(['e', 'E']).next()?.ends_with('.') {
+            return None;
+        }
+        let n = value.parse::<f32>().ok()?;
+        (n.is_finite() && (0.125..=8.0).contains(&n.abs())).then_some(n)
+    };
+    let x = parse(parts.next()?)?;
+    let y = parts.next().map_or(Some(x), parse)?;
+    if parts.next().is_some() {
+        return None;
     }
     Some([x, y])
 }
