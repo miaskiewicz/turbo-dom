@@ -1433,6 +1433,24 @@ fn svg_text_unicode_count_declines_unresolved_text_transforms() {
 }
 
 #[test]
+fn svg_text_collapsed_spaces_match_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);
+      return JSON.stringify(['a   b','漢  字','a  😀'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
+    })()"#);
+    assert_eq!(actual,serde_json::json!([3,3,4]));
+}
+
+#[test]
+fn svg_text_collapsed_spaces_declines_preserve_mode() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);text.textContent='a  b';svg.style.setProperty('white-space-collapse','preserve');const longhand=text.getNumberOfChars();svg.style.removeProperty('white-space-collapse');svg.style.whiteSpace='pre';return JSON.stringify([longhand,text.getNumberOfChars()]);
+    })()"#);
+    assert_ne!(actual[0],serde_json::json!(3));
+    assert_ne!(actual[1],serde_json::json!(3));
+}
+
+#[test]
 fn svg_screen_ctm_uses_adopted_document_provider() {
     let actual=surface_probe_with_engine(r#"(async()=>{
       const frame=document.createElement('iframe');document.body.appendChild(frame);

@@ -621,6 +621,16 @@
 		}
 		return node === null;
 	}
+	function simpleTextCollapsesSpaces(element) {
+		if (apply(property, styles(element), ["white-space-collapse"]) !== "collapse") return false;
+		let node = element, depth = 0;
+		while (node && ++depth <= 512) {
+			const value = apply(property, styles(node), ["white-space-collapse"]);
+			if (value !== "" && value !== "collapse") return false;
+			node = apply(parent, node, []);
+		}
+		return node === null;
+	}
 	function textQuery(element, operation, args) {
 		const provider = textGeometryProvider(element);
 		if (typeof provider !== "function") return undefined;
@@ -716,6 +726,17 @@
 										apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+(?: [^\s\u0000-\u001f\u007f-\u009f]+)*$/, [source])))
 							)
 								return source.length;
+							if (
+								display !== "contents" && source.length <= 1_000_000 &&
+								apply(property, styles(this), ["text-transform"]) === "none" &&
+								simpleTextSecurityNone(this) && simpleTextCollapsesSpaces(this) &&
+								apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+(?: +[^\s\u0000-\u001f\u007f-\u009f]+)+$/, [source])
+							) {
+								let count = source.length;
+								for (let i = 1; i < source.length; i++)
+									if (source[i] === " " && source[i - 1] === " ") count--;
+								return count;
+							}
 						}
 						if (
 							required &&
