@@ -320,8 +320,11 @@ rounded-rectangle clip inputs in paint application order, including clip-only
 ancestors replayed for promoted items. It requires a complete native schedule
 and rejects malformed references and over-budget chains. Entry matrices are
 layout transforms; native raster placement can differ at fractional origins.
-CSS clip paths, frame clips, native raster placement and pixel visibility remain
-explicitly unavailable. Callers must use unmodified producer output.
+For HTML boxes with trusted namespace provenance, simple rectangular
+`clip-path: inset(...)` values feed the native clip; rounded insets and other
+shapes remain unsupported. Complete CSS clip paths, frame clips, native raster
+placement and pixel visibility remain unavailable. Callers must use unmodified
+producer output.
 
 `LayerStackSnapshot::box_overlap_candidates(fragment_id, max_candidates)` lists
 later captured native paint items whose transformed fragment bounds overlap the

@@ -1632,6 +1632,7 @@ fn grid_style(table: &ComputedStyle) -> ComputedStyle {
     // grid must not introduce a second one around its cells.
     style.clear_stacking_context();
     style.clear_native_top_layer_order();
+    style.clear_html_clip_reference();
     for property in [
         "margin",
         "margin-top",
@@ -2661,6 +2662,15 @@ mod tests {
             children,
             source: None,
         })
+    }
+
+    #[test]
+    fn anonymous_table_grid_loses_html_clip_certificate() {
+        let mut style = ComputedStyle::from_pairs([("clip-path", "inset(5px)")]);
+        style.certify_html_clip_reference();
+        assert!(style.has_html_clip_reference());
+        assert!(!grid_style(&style).has_html_clip_reference());
+        assert!(!style.inherited_only().has_html_clip_reference());
     }
 
     const FULLSCREEN: &[(&str, &str)] = &[("position", "fixed"), (TOP_LAYER, "fullscreen")];

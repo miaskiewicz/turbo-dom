@@ -26,11 +26,24 @@ pub enum NativeTopLayerBackdrop {
 pub struct ComputedStyle {
     map: Arc<BTreeMap<String, String>>,
     presentation_context: bool,
+    html_clip_reference: bool,
     native_top_layer_order: Option<usize>,
     native_top_layer_backdrop: Option<NativeTopLayerBackdrop>,
 }
 
 impl ComputedStyle {
+    pub(crate) fn certify_html_clip_reference(&mut self) {
+        self.html_clip_reference = true;
+    }
+
+    pub(crate) fn has_html_clip_reference(&self) -> bool {
+        self.html_clip_reference
+    }
+
+    pub(crate) fn clear_html_clip_reference(&mut self) {
+        self.html_clip_reference = false;
+    }
+
     /// Mark a context established by certified native presentation evidence, even
     /// when the sampled value is opaque/identity. This flag is not inherited.
     #[must_use]
@@ -182,6 +195,7 @@ impl ComputedStyle {
         ComputedStyle {
             map: Arc::new(map),
             presentation_context: false,
+            html_clip_reference: false,
             native_top_layer_order: None,
             native_top_layer_backdrop: None,
         }
@@ -1376,6 +1390,7 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
     ComputedStyle {
         map: Arc::new(map),
         presentation_context: false,
+        html_clip_reference: false,
         native_top_layer_order: None,
         native_top_layer_backdrop: None,
     }
