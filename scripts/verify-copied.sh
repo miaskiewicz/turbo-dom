@@ -578,6 +578,24 @@ OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js css_st
 OWNED="$OWNED image_data_constructor_chrome158.json image_data_constructor_probe.js image_data_getter_chrome158.json image_data_getter_probe.js image_data_specimen_chrome158.json image_data_specimen_probe.js"
 # Crate-authored SVG CSS path and pathLength controls (#650); 89db40c0, c733fffc.
 OWNED="$OWNED svg_css_path_chrome158_v3.json svg_css_path_probe.js svg_path_length_chrome158.json svg_path_length_probe.js"
+# Release-authored constructor conversion controls (#648); absent from the pinned runner tree
+# (a32c11d7, b48eb96b, 2c564ae5, 57869761).
+OWNED="$OWNED clipboard_dictionary_chrome158.json clipboard_dictionary_probe.js composition_number_chrome158.json composition_number_probe.js"
+OWNED="$OWNED event_constructor_chrome158.json event_constructor_probe.js message_dictionary_chrome158.json message_dictionary_probe.js"
+# Release-authored frame and event controls, absent from the pinned runner tree
+# (acc2939b, 94223d64, 1da193c2, b78110ce).
+OWNED="$OWNED frame_removal.rs input_capabilities_chrome158.json input_capabilities_probe.js"
+OWNED="$OWNED top_layer_order_chrome158.json top_layer_order_probe.js ui_capabilities_chrome158.json ui_capabilities_probe.js"
+# Release-authored SVG geometry controls (#650), added after the original move
+# (3b47dfdc, 82d16c34, 34ea4915, 3be3e963, f9e7ccb7, a4148208,
+# 1d2f64a5, 21f3df02, f3ebba23, 78e9ac28, 9d0b290d, 74f623f6, 572ed72a).
+OWNED="$OWNED svg_css_path_chrome158_v4.json svg_dash_units_chrome158.json svg_dash_units_chrome158_v2.json svg_dash_units_probe.js"
+OWNED="$OWNED svg_group_bbox_chrome158.json svg_group_bbox_probe.js svg_group_paths_chrome158.json svg_group_paths_probe.js"
+OWNED="$OWNED svg_group_shapes_chrome158.json svg_group_shapes_probe.js svg_group_transforms_chrome158.json svg_group_transforms_probe.js"
+OWNED="$OWNED svg_host_viewport_chrome158.json svg_host_viewport_chrome158_v2.json svg_host_viewport_chrome158_v3.json svg_host_viewport_chrome158_v4.json svg_host_viewport_probe.js"
+OWNED="$OWNED svg_invalid_viewbox_chrome158.json svg_invalid_viewbox_chrome158_v2.json svg_invalid_viewbox_chrome158_v3.json svg_invalid_viewbox_probe.js"
+OWNED="$OWNED svg_length_cy_chrome158.json svg_length_cy_probe.js svg_length_paint_chrome158.json svg_length_paint_probe.js"
+
 # Crate-authored decoder implementation and controls (#659); 7ac01e80, 8cdaf07f.
 OWNED="$OWNED text_codecs.rs text_decoder_659_chrome158.json text_decoder_659_probe.js text_decoder_host_capture.js"
 
