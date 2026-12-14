@@ -22,11 +22,11 @@ export async function verifyObserverHost(create,harness) {
     if(typeof context.setup!=='function'||typeof context.done!=='function'||typeof context.add_result_callback!=='function'||typeof context.add_completion_callback!=='function')return false;
     context.setup({explicit_done:true,output:false});
     const results=[];let complete=null;
-    context.add_result_callback(t=>results.push({name:t.name,status:t.status}));
+    context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
     context.add_completion_callback((_,s)=>{complete={status:s.status}});
-    vm.runInContext(`async_test(t=>{const target=document.createElement('div');const observer=new MutationObserver(t.unreached_func('sentinel'));observer.observe(target,{attributes:true});target.setAttribute('data-sentinel','');t.step_timeout(()=>t.done(),0)},'observer sentinel')`,context,{timeout:5000});
+    vm.runInContext(`globalThis.observerSentinelCalled=false;async_test(t=>{const target=document.createElement('div');const observer=new MutationObserver(()=>{globalThis.observerSentinelCalled=true;t.unreached_func('sentinel')()});observer.observe(target,{attributes:true});target.setAttribute('data-sentinel','');t.step_timeout(()=>t.done(),0)},'observer sentinel')`,context,{timeout:5000});
     context.done();env.window.dispatchEvent(new env.window.Event('load'));
     const deadline=Date.now()+1000;while(!complete&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
-    return complete?.status===0 && results.length===1 && results[0].name==='observer sentinel' && results[0].status===1;
+    return complete?.status===0 && results.length===1 && results[0].name==='observer sentinel' && results[0].status===1 && results[0].message==='assert_unreached: sentinel Reached unreachable code' && context.observerSentinelCalled===true;
   } catch {return false;} finally {env.reset?.();}
 }

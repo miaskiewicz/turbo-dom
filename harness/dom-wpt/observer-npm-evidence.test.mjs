@@ -27,6 +27,8 @@ test('observer sentinel records assertion and rejects an inert observer', {skip:
   assert.equal(await verifyObserverHost(createEnvironment,harness),true);
   const inert=html=>{const env=createEnvironment(html);env.window.MutationObserver=class {observe(){} disconnect(){} takeRecords(){return []}};return env};
   assert.equal(await verifyObserverHost(inert,harness),false);
+  const broken=html=>{const env=createEnvironment(html);env.window.MutationObserver=class {observe(){throw new Error('setup failed')} disconnect(){} takeRecords(){return []}};return env};
+  assert.equal(await verifyObserverHost(broken,harness),false);
 });
 test('observer source and harness changes fail even with refreshed hashes', {skip:!root},()=>{
   for(const file of NPM_OBSERVER_ASYNC){
@@ -54,7 +56,9 @@ test('full cohort plan holds npm observer variants', async()=>{
   const cohorts=await readCohorts(new URL('./cohorts',import.meta.url).pathname);
   for(const path of NPM_OBSERVER_ASYNC){
     const url='/'+path.replace(/\.js$/,'.html');
-    const [row]=plan([{path,variants:[{url,type:'testharness'}]}],cohorts);
+    const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);
     assert.equal(row.support.npm,'unsupported');
+    assert.equal(row.support.browserEnv,'reviewed');
+    assert.equal(row.support.chrome,'reviewed');
   }
 });
