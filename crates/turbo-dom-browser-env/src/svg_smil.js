@@ -359,8 +359,8 @@
 		if (event.type === "attributes") {
 			const target = event.target;
 			if (
-				apply(namespace, target, []) === svgNS &&
-				apply(local, target, []) === "animate"
+				apply(local, target, []) === "animate" &&
+				apply(namespace, target, []) === svgNS
 			) {
 				const root = svgRoot(target);
 				if (root) {
@@ -1141,7 +1141,7 @@
 	define(ns, "smilGeometryPairs", {
 		configurable: true,
 		value: function (element) {
-			if (apply(namespace, element, []) !== svgNS || !apply(first, element, []))
+			if (!apply(first, element, []) || apply(namespace, element, []) !== svgNS)
 				return null;
 			const tag = apply(local, element, []),
 				names = own(geometry, tag) ? geometry[tag] : null;
