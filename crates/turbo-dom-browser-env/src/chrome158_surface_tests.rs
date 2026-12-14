@@ -1498,6 +1498,15 @@ fn svg_text_xml_preserve_line_breaks_match_chrome158() {
 }
 
 #[test]
+fn svg_text_wrapped_preserved_spaces_match_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);
+      return JSON.stringify(['pre-wrap','break-spaces'].map(mode=>{text.style.whiteSpace=mode;return ['  ','\t','\n',' \n ',' a  b ','a\fb','a\r\nb','漢  😀'].map(value=>{text.textContent=value;return text.getNumberOfChars()})}));
+    })()"#);
+    assert_eq!(actual,serde_json::json!([[0,0,0,0,6,2,4,5],[0,0,0,0,6,2,4,5]]));
+}
+
+#[test]
 fn svg_screen_ctm_uses_adopted_document_provider() {
     let actual=surface_probe_with_engine(r#"(async()=>{
       const frame=document.createElement('iframe');document.body.appendChild(frame);

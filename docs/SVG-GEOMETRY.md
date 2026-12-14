@@ -49,7 +49,8 @@ text security are inactive. ASCII whitespace runs collapse and leading/trailing
 whitespace is removed when the computed white-space mode supports it and the text
 has no explicit `xml:space`. Inline
 preformatted text and own `xml:space="preserve"` preserve ASCII spaces, tabs,
-and line breaks; form feeds are omitted in preserved mode. The paired Surf host serves source-mapped lengths,
+and line breaks; form feeds are omitted in preserved mode. Inline `pre-wrap` and
+`break-spaces` preserve whitespace when the text contains a non-whitespace character. The paired Surf host serves source-mapped lengths,
 positions and bounds only for the pinned Liberation Serif web font with default
 descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
 integral sizes up to 512px and coordinates within ±100000, scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
