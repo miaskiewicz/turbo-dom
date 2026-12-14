@@ -294,7 +294,7 @@ const generatedWindow = new Map([
   ['dom/events/AddEventListenerOptions-passive.any.js', { npm: true, note: 'Exact pinned source completes its async_test during synchronous dispatch; npm uses a source-specific adapter.' }],
   ['dom/abort/abort-signal-any.any.js', { npm: true, note: 'Exact pinned source and helper use a bounded timer; browser-env uses virtual time.' }],
   ['dom/events/AddEventListenerOptions-once.any.js', { npm: true, note: 'Synchronous once-listener, nested dispatch and removal cases.' }],
-  ['dom/events/AddEventListenerOptions-signal.any.js', { npm: false, note: 'Signal listener checks include TypeError assertions across npm VM and host realms.' }],
+  ['dom/events/AddEventListenerOptions-signal.any.js', { npm: true, note: 'Node AbortSignal and VM exception realm are observed; npm outcomes remain provisional.' }],
   ['dom/events/EventTarget-removeEventListener.any.js', { npm: true, note: 'Synchronous null-listener removal on the global event target.' }],
   ['dom/events/Event-dispatch-listener-order.window.js', { npm: true, note: 'Synchronous detached tree and closed-shadow event ordering.' }],
   ['dom/events/event-global-set-before-handleEvent-lookup.window.js', { npm: false, note: 'Requires the actual Window event getter; npm VM uses a separate context.' }],
