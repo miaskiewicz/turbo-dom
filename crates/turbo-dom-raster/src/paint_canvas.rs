@@ -89,6 +89,18 @@ pub(crate) fn replay_rgba(
     let mut backend = SkiaCanvas { pm };
     canvas_ops::run(ops, &mut backend, fonts);
     let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
+    // Chrome and the software backend can round exact half ties differently.
+    if largest_tile > 0
+        && pixels.iter().any(|pixel| {
+            let alpha = u32::from(pixel[3]);
+            alpha != 0
+                && pixel[..3]
+                    .iter()
+                    .any(|channel| (2 * u32::from(*channel) * 255) % (2 * alpha) == alpha)
+        })
+    {
+        return Err("canvas pattern readback half tie is unsupported".into());
+    }
     Ok(pixels.iter().flat_map(|&px| unpremultiply(px)).collect())
 }
 
@@ -508,6 +520,38 @@ mod tests {
             }
             assert_eq!(got, expected, "{repeat}");
         }
+    }
+
+    #[test]
+    fn patterned_readback_rejects_ambiguous_half_ties() {
+        for rgba in [[24, 0, 0, 6], [0, 24, 0, 6], [0, 0, 24, 6]] {
+            let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":rgba,"repetition":"repeat","transform":[1,0,0,1,0,0],"smoothing":false}});
+            let log = serde_json::json!([[
+                "fillRect",
+                [0, 0, 1, 1],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                1,
+                "source-over"
+            ]])
+            .to_string();
+            assert!(
+                crate::canvas_ops_rgba(1, 1, &log)
+                    .unwrap_err()
+                    .contains("readback half tie")
+            );
+            assert!(
+                crate::canvas_ops_png(1, 1, &log)
+                    .unwrap_err()
+                    .contains("readback half tie")
+            );
+        }
+        let clear = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,0],"repetition":"repeat","transform":[1,0,0,1,0,0],"smoothing":false}});
+        let log = serde_json::json!([["fillRect", [0, 0, 1, 1], clear]]).to_string();
+        assert_eq!(crate::canvas_ops_rgba(1, 1, &log).unwrap(), [0, 0, 0, 0]);
     }
 
     #[test]

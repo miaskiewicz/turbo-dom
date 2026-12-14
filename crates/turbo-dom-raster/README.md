@@ -190,7 +190,9 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
   ±1,048,576 pixels, including operations later reset. Lossy, scaled, rotated, fractional
   and larger transforms return an error, except positive integer pattern scales through 16 and right-angle pattern
   rotations with smoothing disabled. Pattern draws with fractional global alpha
-  also return an error because blending can differ from Chrome. Pattern sources are capped at 4 MiB,
+  also return an error because blending can differ from Chrome. Pattern logs also
+  reject output with ambiguous straight-alpha rounding, including unrelated pixels.
+  Pattern sources are capped at 4 MiB,
   logs at 16 MiB of pattern data, and tile and mask work at 64 million pixels each.
   Other pattern sampling remains unsupported. Colours go
   through turbo-dom's `rtdom::color::parse_color`. `measure_text` measures a text run (width, height) with the bundled or system faces;
