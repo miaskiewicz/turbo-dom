@@ -119,3 +119,19 @@ test('abort helper async exception is Chrome worker only', {skip: !process.env.W
   assert.equal(dispatch(planned,'npm',{}),null);
   assert.equal(dispatch(planned,'browserEnv',{asyncProbe:'/p'}),null);
 });
+
+test('global-error Observable cases run only as exact Chrome workers', {skip: !process.env.WPT_ROOT}, async () => {
+  const { CASES }=await import('./cohorts/dedicated-workers.mjs');
+  const { plan }=await import('./battery-plan.mjs');
+  const { dispatch }=await import('./dispatch.mjs');
+  for(const name of ['finally','inspect','constructor']) {
+    const file=`dom/observable/tentative/observable-${name}.any.js`,url=`/${file.replace(/\.js$/,'.worker.html')}`;
+    const source=readFileSync(`${process.env.WPT_ROOT}/${file}`,'utf8');
+    assert.ok(dedicatedWorker(file,url,source));
+    assert.throws(()=>dedicatedWorker(file,url,source+' '));
+    const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],CASES);
+    assert.equal(dispatch(row,'chrome',{chrome:'/c',playwright:'/p'}).script,'dedicated-worker.mjs');
+    assert.equal(dispatch(row,'npm',{}),null);
+    assert.equal(dispatch(row,'browserEnv',{asyncProbe:'/p'}),null);
+  }
+});
