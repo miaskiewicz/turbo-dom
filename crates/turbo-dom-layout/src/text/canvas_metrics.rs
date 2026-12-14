@@ -122,7 +122,7 @@ impl FontFace {
             let arabic_only = segment.chars().next().is_some_and(|ch| {
                 ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
             }) && segment.chars().all(|ch| {
-                ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{0652}').contains(&ch)
+                ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{065f}').contains(&ch)
             });
             let segment_options = if arabic_only {
                 CanvasTextOptions {
