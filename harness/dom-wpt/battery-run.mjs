@@ -1,4 +1,5 @@
 import { isShadowQuery } from './range-shadow-query.mjs';
+import { selectCommonPlan, selectedListDigest } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
@@ -244,6 +245,8 @@ async function cli(args) {
   if (!['dom', 'domxpath', 'css/selectors'].includes(scope)) throw new Error('unsupported suite scope');
   let variants = plan(files, cohorts).filter(row => row.source.startsWith(scope + '/'));
     const only = get('--only');
+  const selectionPath = get('--common-selection');
+  if (selectionPath && (scope !== 'dom' || only || engine === 'native')) throw new Error('common selection requires DOM WPT and cannot be combined with --only or native core');
   if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
   for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe'],['asyncProbe','--async-probe'],['classicProbe','--classic-probe']]) {
@@ -279,6 +282,16 @@ async function cli(args) {
     const module = await import(new URL('./nodes-document-worker.mjs', import.meta.url));
     nodesDocuments = module.DOCUMENT_CASES ?? module.NODE_DOCUMENT_CASES ?? [];
   }
+  let selectionEvidence;
+  if (selectionPath) {
+    const bytes = readFileSync(selectionPath), selection = JSON.parse(bytes.toString('utf8'));
+    const available = {chrome:'configured',playwright:'configured',probe:'configured',documentProbe:'configured',asyncProbe:'configured',classicProbe:'configured'};
+    variants = selectCommonPlan(selection, variants, (row, host) => {
+      const route = dispatch(row, host, available, nodesDocuments);
+      return route && existsSync(join(local, route.script)) ? route : null;
+    }, {revision:WPT_REVISION, implementation, trackedDiffSha256:sourceState.trackedDiffSha256});
+    selectionEvidence = {sha256:selectedListDigest(variants), planSha256:createHash('sha256').update(bytes).digest('hex'), variants:variants.length};
+  }
   const reports = [];
   for (const row of variants) {
     const worker = dispatch(row, engine, tools, nodesDocuments);
@@ -305,7 +318,7 @@ async function cli(args) {
   const totals = summarizeBatteryReports(variants, reports, engine);
   console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine,
     implementation, node: process.version,
-    binaryHashes, binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.', totals, reports }, null, 2));
+    binaryHashes, ...(selectionEvidence ? {selection:selectionEvidence} : {}), binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.', totals, reports }, null, 2));
   if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

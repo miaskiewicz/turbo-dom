@@ -444,3 +444,9 @@ Chrome and native use the absent branch; npm outcomes remain provisional when
 its feature branch differs.
 
 The native shadow-removal Range query route pre-parses the fixture, supplies a synthetic `document.location` and dispatches `load` after scripts. Both query variants are exact pinned inputs. Its results are provisional classic-host evidence and do not establish native navigation, location or parser timing.
+
+Generate a shared DOM list with `battery-plan.mjs --wpt PATH --preflight --full`
+and save its JSON. Pass the same file to each WPT battery with
+`--common-selection PATH`. Only variants ready on all three hosts are selected.
+The runner rejects stale plans and records the file hash; comparison and coverage
+reports reject mismatched hashes. Preflight readiness still does not prove execution.

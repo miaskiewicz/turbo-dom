@@ -85,3 +85,37 @@ test('all checked-in cohort modules load as cohorts', async () => {
   const rows = await readCohorts(directory);
   assert.ok(rows.some(row => row.path === 'dom/ranges/Range-collapse.html'));
 });
+
+
+test('source-scoped adapted hosts stay provisional in planner counts', async () => {
+  const { provisionalHost } = await import('./battery-plan.mjs');
+  for (const file of [
+    'dom/nodes/Element-classlist.html',
+    'dom/nodes/Node-insertBefore.html',
+    'dom/nodes/Document-createTreeWalker.html',
+    'dom/nodes/DOMImplementation-createDocument.html',
+    'dom/nodes/DOMImplementation-createHTMLDocument.html',
+  ]) assert.equal(provisionalHost('npm', {script:'nodes-npm-authored-worker.mjs',args:[file]}), 'preparsed-classic-document', file);
+  for (const file of ['dom/nodes/case.html', 'dom/nodes/DOMImplementation-createDocument.html', 'dom/nodes/DOMImplementation-createHTMLDocument.html', 'dom/events/Event-subclasses-constructors.html'])
+    assert.equal(provisionalHost('browserEnv', {script:'nodes-document-worker.mjs',args:[file]}), 'preparsed-classic-document', file);
+  assert.equal(provisionalHost('npm', {script:'nodes-npm-authored-worker.mjs',args:['dom/nodes/Node-baseURI.html']}), null);
+  assert.equal(provisionalHost('chrome', {script:'chrome-worker.mjs',args:['dom/nodes/Element-classlist.html']}), null);
+});
+
+
+test('common selection uses identical variants and all-host preflight', async () => {
+  const { commonSelection } = await import('./battery-plan.mjs');
+  const support = {npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'};
+  const rows = [
+    {source:'dom/a.html',url:'/dom/a.html',type:'testharness',support},
+    {source:'dom/b.html',url:'/dom/b.html',type:'testharness',support},
+    {source:'dom/c.html',url:'/dom/c.html',type:'testharness',support:{...support,npm:'unsupported'}},
+  ];
+  const route = (row, engine) => ({script:engine === 'npm' && row.source === 'dom/a.html' ? 'npm-window-event-worker.mjs' : 'worker.mjs',args:[row.source]});
+  const checks = rows.flatMap(row => ['npm','browserEnv','chrome'].map(engine => ({source:row.source,variant:row.url,engine,status:row.source === 'dom/b.html' && engine === 'browserEnv' ? 'unsupported' : 'ready'})));
+  const common = commonSelection(rows,route,checks);
+  assert.deepEqual(common.map(row => row.url), ['/dom/a.html','/dom/b.html']);
+  assert.equal(common[0].provisional.npm, 'split-window');
+  assert.equal(common[1].preflight.browserEnv, 'unsupported');
+  assert.equal(common.filter(row => Object.values(row.preflight).every(status => status === 'ready')).length, 1);
+});

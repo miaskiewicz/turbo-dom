@@ -1,13 +1,15 @@
+import { expectsClassicHost } from './cohorts/range-classic.mjs';
 import { DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { COHORT } from './cohort.mjs';
 import { dispatch } from './dispatch.mjs';
-import { loadOfficialManifest } from './official-manifest.mjs';
+import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
+import { createHash } from 'node:crypto';
 import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
@@ -15,6 +17,7 @@ const ENGINES = ['npm', 'browserEnv', 'chrome'];
 export function provisionalHost(engine, route) {
   if (engine === 'npm' && ['node-host-abort','touch-feature'].includes(route?.provisional)) return 'split-window';
   if (engine === 'npm' && route?.script === 'npm-window-event-worker.mjs') return 'split-window';
+  if (route && expectsClassicHost(engine, route.args?.[0])) return 'preparsed-classic-document';
   if (engine === 'npm' && route?.script === 'npm-classic-worker.mjs') return 'preparsed-classic-document';
   if (engine === 'npm' && route?.script === 'observable-async-npm.mjs') return 'virtual-clock';
   if (engine !== 'browserEnv' || !route) return null;
@@ -25,6 +28,19 @@ export function provisionalHost(engine, route) {
   if (route.script === 'ranges-classic-worker.mjs') return 'preparsed-classic-document';
   if (route.script === 'observer-authored-async-worker.mjs' || route.script === 'browser-env-async.mjs' || route.script === 'abort-any-window.mjs') return 'virtual-clock';
   return null;
+}
+
+// Common DOM variants are selected by exact source and URL across all hosts.
+// Resource preflight does not prove adapter admission or execution.
+export function commonSelection(rows, routeFor, preflightResults = null) {
+  const checks = preflightResults && new Map(preflightResults.map(item => [`${item.engine}\0${item.source}\0${item.variant}`, item]));
+  return rows.filter(row => row.type === 'testharness' && row.source.startsWith('dom/')).flatMap(row => {
+    const routes = Object.fromEntries(ENGINES.map(engine => [engine, row.support[engine] === 'reviewed' ? routeFor(row, engine) : null]));
+    if (ENGINES.some(engine => !routes[engine])) return [];
+    const provisional = Object.fromEntries(ENGINES.map(engine => [engine, provisionalHost(engine, routes[engine])]));
+    const preflight = checks && Object.fromEntries(ENGINES.map(engine => [engine, checks.get(`${engine}\0${row.source}\0${row.url}`)?.status ?? 'not-checked']));
+    return [{source:row.source, url:row.url, provisional, ...(checks ? {preflight} : {})}];
+  });
 }
 
 export function collectApprovals(cohorts) {
@@ -99,6 +115,13 @@ export async function readCohorts(directory) {
 async function cli(args) {
   const index = args.indexOf('--wpt');
   if (index < 0 || !args[index + 1]) throw new Error('Usage: node harness/dom-wpt/battery-plan.mjs --wpt /path/to/wpt [--full]');
+  const local = fileURLToPath(new URL('.', import.meta.url));
+  const repo = resolve(local, '../..');
+  const identity = () => ({
+    implementation:execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], {encoding:'utf8'}).trim(),
+    trackedDiffSha256:createHash('sha256').update(execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], {maxBuffer:64*1024*1024})).digest('hex')
+  });
+  const initialIdentity = identity();
   const root = realpathSync(args[index + 1]);
   const path = fileURLToPath(new URL('./official-dom-manifest.json', import.meta.url));
   const files = loadOfficialManifest(path, root);
@@ -109,7 +132,6 @@ async function cli(args) {
   const runPreflight = preflight ? preflightResource : null;
   const preflightResults = [];
   const counts = {};
-  const local = fileURLToPath(new URL('.', import.meta.url));
   const nodeDocPath = join(local, 'nodes-document-worker.mjs');
   let nodeDocs = [];
   if (existsSync(nodeDocPath)) {
@@ -132,6 +154,18 @@ async function cli(args) {
       }
     }
   }
-  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: preflight ? 'Resource preflight checks tracked resources and known host limitations; adapter-specific admission, configured binaries and execution are not proven. No-known-adaptation is not a trusted execution or parity count.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
+  const common = commonSelection(variants, (row, engine) => {
+    const route = dispatch(row, engine, availableTools, nodeDocs);
+    return route && existsSync(join(local, route.script)) ? route : null;
+  }, preflight ? preflightResults : null);
+  const knownProvisional = row => Object.values(row.provisional).some(Boolean);
+  counts.dom.common = { reviewedRouted:common.length, provisional:common.filter(knownProvisional).length, noKnownAdaptation:common.filter(row => !knownProvisional(row)).length };
+  if (preflight) {
+    const ready = common.filter(row => ENGINES.every(engine => row.preflight[engine] === 'ready'));
+    counts.dom.common.preflight = {ready:ready.length, provisional:ready.filter(knownProvisional).length, noKnownAdaptation:ready.filter(row => !knownProvisional(row)).length};
+  }
+  const { implementation, trackedDiffSha256 } = identity();
+  if (implementation !== initialIdentity.implementation || trackedDiffSha256 !== initialIdentity.trackedDiffSha256) throw new Error('Implementation changed during planning');
+  console.log(JSON.stringify({ revision:WPT_REVISION, implementation, trackedDiffSha256, preflight, kind: 'WPT execution plan; no tests executed', note: preflight ? 'Resource preflight checks tracked resources and known host limitations; adapter-specific admission, configured binaries and execution are not proven. No-known-adaptation is not a trusted execution or parity count.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, commonVariants:common, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

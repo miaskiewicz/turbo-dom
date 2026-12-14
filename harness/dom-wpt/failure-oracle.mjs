@@ -1,4 +1,5 @@
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
+import { sameSelectedReports } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { validVirtualClock } from './virtual-clock-evidence.mjs';
@@ -24,6 +25,7 @@ export function failureOracle(candidate, chrome) {
       candidate.revision !== chrome.revision || candidate.scope !== chrome.scope ||
       chrome.binaryHashes?.chrome !== CHROME_SHA256 || !Array.isArray(candidate.reports) || !Array.isArray(chrome.reports) ||
       !Number.isInteger(candidate.totals?.fail)) throw new Error('incompatible candidate or pinned Chrome report');
+  if (!sameSelectedReports(candidate, chrome)) throw new Error('common WPT selection mismatch');
   const controls = new Map();
   for (const row of chrome.reports) {
     if (controls.has(row.variant)) throw new Error(`duplicate Chrome variant: ${row.variant}`);
