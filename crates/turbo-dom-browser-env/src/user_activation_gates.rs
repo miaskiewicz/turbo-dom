@@ -100,6 +100,10 @@ pub(super) struct State {
     open_picker: Option<Handle>,
 }
 impl State {
+    pub(super) fn host_has_open_picker(&self) -> bool {
+        self.open_picker.is_some()
+    }
+
     pub(super) fn sweep_storage(&mut self, tree: &Tree) {
         self.fullscreen.retain(|entry| tree.is_live(entry.node));
         self.details.retain(|node, _| tree.is_live(*node));
