@@ -896,11 +896,13 @@
 			matrices = create(null),
 			transformedStates = create(null),
 			invertibleStates = create(null),
+			affineStates = create(null),
 			localMatrices = create(null);
 		groupWork.used = 0;
 		matrices[0] = [1, 0, 0, 1, 0, 0];
 		transformedStates[0] = false;
 		invertibleStates[0] = true;
+		affineStates[0] = false;
 		let node = apply(firstElement, root, []),
 			level = 1,
 			visited = 0,
@@ -1046,17 +1048,15 @@
 							"NotSupportedError",
 						);
 				}
-				if (
-					name === "g" &&
-					!(
-						(local[1] === 0 && local[2] === 0) ||
-						(local[0] === 0 && local[3] === 0)
-					)
-				)
-					throw new Exception(
-						"SVG group geometry unavailable",
-						"NotSupportedError",
-					);
+				const localMonomial =
+					(local[1] === 0 && local[2] === 0) ||
+					(local[0] === 0 && local[3] === 0);
+				const affineChain = affineStates[level - 1] || !localMonomial;
+				if (name === "g" && affineChain) {
+					const child = apply(firstElement, node, []);
+					if (!child || apply(nextElement, child, []))
+						throw new Exception("SVG group geometry unavailable", "NotSupportedError");
+				}
 				const prior = matrices[level - 1];
 				const factors = [
 					local[0],
@@ -1107,6 +1107,7 @@
 						invertibleStates[level - 1] &&
 						local[0] * local[3] - local[1] * local[2] !== 0;
 					localMatrices[level] = local;
+					affineStates[level] = affineChain;
 				} else if (
 					name === "rect" ||
 					name === "circle" ||
@@ -1119,7 +1120,7 @@
 					const monomial =
 						(matrix[1] === 0 && matrix[2] === 0) ||
 						(matrix[0] === 0 && matrix[3] === 0);
-					if (!monomial && !invertibleStates[level - 1])
+					if ((!monomial || affineStates[level - 1]) && !invertibleStates[level - 1])
 						throw new Exception(
 							"SVG group geometry unavailable",
 							"NotSupportedError",
@@ -1135,7 +1136,7 @@
 						const x2 = fround(x + w),
 							y2 = fround(y + h);
 						if (transformed) {
-							if (!monomial && transformedStates[level - 1]) {
+							if ((!monomial && transformedStates[level - 1]) || affineStates[level - 1]) {
 								let bound = max(abs(x), abs(y), abs(x2), abs(y2));
 								for (let depth = level; depth > 0; depth--) {
 									const step = depth === level ? local : localMatrices[depth];
@@ -1176,42 +1177,60 @@
 										"NotSupportedError",
 									);
 						}
-						const xa = fround(matrix[0] * x + matrix[2] * y + matrix[4]),
-							xb = fround(matrix[0] * x2 + matrix[2] * y2 + matrix[4]),
-							ya = fround(matrix[1] * x + matrix[3] * y + matrix[5]),
-							yb = fround(matrix[1] * x2 + matrix[3] * y2 + matrix[5]);
-						let l = min(xa, xb),
-							t = min(ya, yb),
-							r = max(xa, xb),
+						let l, t, r, b;
+						if (affineStates[level - 1]) {
+							l = x; t = y; r = x2; b = y2;
+							for (let depth = level; depth > 0; depth--) {
+								const step = depth === level ? local : localMatrices[depth];
+								const x0 = fround(step[0] * l + step[2] * t + step[4]);
+								const x1 = fround(step[0] * r + step[2] * t + step[4]);
+								const x2 = fround(step[0] * l + step[2] * b + step[4]);
+								const x3 = fround(step[0] * r + step[2] * b + step[4]);
+								const y0 = fround(step[1] * l + step[3] * t + step[5]);
+								const y1 = fround(step[1] * r + step[3] * t + step[5]);
+								const y2 = fround(step[1] * l + step[3] * b + step[5]);
+								const y3 = fround(step[1] * r + step[3] * b + step[5]);
+								l = min(x0, x1, x2, x3); r = max(x0, x1, x2, x3);
+								t = min(y0, y1, y2, y3); b = max(y0, y1, y2, y3);
+							}
+						} else {
+							const xa = fround(matrix[0] * x + matrix[2] * y + matrix[4]),
+								xb = fround(matrix[0] * x2 + matrix[2] * y2 + matrix[4]),
+								ya = fround(matrix[1] * x + matrix[3] * y + matrix[5]),
+								yb = fround(matrix[1] * x2 + matrix[3] * y2 + matrix[5]);
+							l = min(xa, xb);
+							t = min(ya, yb);
+							r = max(xa, xb);
 							b = max(ya, yb);
-						if (!monomial) {
-							const sums = [
-								matrix[0] * x + matrix[2] * y,
-								matrix[0] * x2 + matrix[2] * y,
-								matrix[0] * x + matrix[2] * y2,
-								matrix[0] * x2 + matrix[2] * y2,
-								matrix[1] * x + matrix[3] * y,
-								matrix[1] * x2 + matrix[3] * y,
-								matrix[1] * x + matrix[3] * y2,
-								matrix[1] * x2 + matrix[3] * y2,
-							];
-							for (let i = 0; i < sums.length; i++)
-								if (
-									abs(sums[i]) > 8388608 ||
-									abs(sums[i] + matrix[i < 4 ? 4 : 5]) > 8388608
-								)
-									throw new Exception(
-										"SVG group geometry unavailable",
-										"NotSupportedError",
-									);
-							const xc = fround(sums[1] + matrix[4]),
-								xd = fround(sums[2] + matrix[4]),
-								yc = fround(sums[5] + matrix[5]),
-								yd = fround(sums[6] + matrix[5]);
-							l = min(l, xc, xd);
-							r = max(r, xc, xd);
-							t = min(t, yc, yd);
-							b = max(b, yc, yd);
+							if (!monomial) {
+								const sums = [
+									matrix[0] * x + matrix[2] * y,
+									matrix[0] * x2 + matrix[2] * y,
+									matrix[0] * x + matrix[2] * y2,
+									matrix[0] * x2 + matrix[2] * y2,
+									matrix[1] * x + matrix[3] * y,
+									matrix[1] * x2 + matrix[3] * y,
+									matrix[1] * x + matrix[3] * y2,
+									matrix[1] * x2 + matrix[3] * y2,
+								];
+								for (let i = 0; i < sums.length; i++)
+									if (
+										abs(sums[i]) > 8388608 ||
+										abs(sums[i] + matrix[i < 4 ? 4 : 5]) > 8388608
+									)
+										throw new Exception(
+											"SVG group geometry unavailable",
+											"NotSupportedError",
+										);
+								const xc = fround(sums[1] + matrix[4]),
+									xd = fround(sums[2] + matrix[4]),
+									yc = fround(sums[5] + matrix[5]),
+									yd = fround(sums[6] + matrix[5]);
+								l = min(l, xc, xd);
+								r = max(r, xc, xd);
+								t = min(t, yc, yd);
+								b = max(b, yc, yd);
+							}
 						}
 						if (!finite(l) || !finite(t) || !finite(r) || !finite(b))
 							throw new Exception(
