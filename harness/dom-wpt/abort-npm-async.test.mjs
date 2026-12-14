@@ -6,11 +6,17 @@ import { HOST_ABORT_ASYNC, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, validWindowHo
 import { dispatch } from './dispatch.mjs';
 import { isReviewedAsync, preflightResource } from './battery-run.mjs';
 import { provisionalHost } from './battery-plan.mjs';
+import { heldListener } from './listener-held.mjs';
 const support={npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'};
 test('exact abort Window routes use provisional host evidence',()=>{
   for(const source of HOST_ABORT_ASYNC){
     const row={source,url:'/'+source.replace(/\.js$/,'.html'),support};
     const route=dispatch(row,'npm',{});
+    if (heldListener('npm',source)) {
+      assert.equal(route,null);
+      assert.equal(validWindowHost('npm',{file:source,windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}}),false);
+      continue;
+    }
     assert.equal(route.script,'nodes-generated-worker.mjs');assert.equal(provisionalHost('npm',route),'split-window');
     assert.equal(validWindowHost('npm',{file:source,windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}}),true);
     assert.equal(validWindowHost('npm',{file:source,windowHost:{model:WINDOW_HOST_MODEL}}),false);
