@@ -89,12 +89,12 @@ test('combined cohorts route guarded srcElement hosts', async () => {
   assert.ok(dispatch(row,'npm',{}));assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-document-worker.mjs');
 });
 
-test('combined plan holds window error listener on local engines', async()=>{
+test('combined plan guards native window error listener and holds npm', async()=>{
  const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');
  const file='dom/events/window-event-restored-after-throwing-onerror.html',cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
  const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);
- assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});
- assert.equal(dispatch(row,'npm',{}),null);assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}),null);
+ assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'});
+ assert.equal(dispatch(row,'npm',{}),null);assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-document-worker.mjs');
 });
 
 test('direct npm window worker holds missed-listener fixture', async()=>{

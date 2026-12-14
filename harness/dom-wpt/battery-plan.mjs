@@ -23,11 +23,13 @@ import { createHash } from 'node:crypto';
 import { WINDOW_PATH_SOURCE } from './window-path-guard.mjs';
 import { NPM_TAGNAME } from './cohorts/npm-tagname.mjs';
 import { TOUCH_SOURCE } from './cohorts/npm-window-events.mjs';
+import { WINDOW_ERROR_SOURCE } from './window-error-guard.mjs';
 import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (engine==='browserEnv' && route?.args?.[0]===WINDOW_ERROR_SOURCE) return 'nested-window-error-proof';
   if (engine==='browserEnv' && route?.args?.[0]===TOUCH_SOURCE) return 'native-touch-feature';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===NPM_TAGNAME) return 'tagname-domparser-presence';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===SIGNAL_GUARD_SOURCE) return 'signal-listener-guard';

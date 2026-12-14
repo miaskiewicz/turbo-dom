@@ -311,7 +311,7 @@ const generatedWindow = new Map([
 const unsafeSources = new Map([
   ...HELD_LISTENER_SOURCES.map(path=>[path,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'}]),
   ...HELD_NPM_LISTENER_SOURCES.map(path=>[path,{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'}]),
-  ['dom/events/window-event-restored-after-throwing-onerror.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' }],
+  ['dom/events/window-event-restored-after-throwing-onerror.html', { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' }],
   ['dom/abort/reason-constructor.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unreviewed' }],
   ['dom/events/EventListener-addEventListener.sub.window.js', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' }],
 ]);

@@ -1,0 +1,7 @@
+export const WINDOW_ERROR_SOURCE='dom/events/window-event-restored-after-throwing-onerror.html';
+export const WINDOW_ERROR_MODEL='native-nested-window-error-v1';
+export const WINDOW_ERROR_NAME='__wpt_nested_window_error_guard';
+export const WINDOW_ERROR_MESSAGE='assert_unreached: nested window error sentinel Reached unreachable code';
+export const WINDOW_ERROR_SENTINEL=`setup({allow_uncaught_exception:true});test(t=>{let count=0;window.onerror=()=>{if(++count===1)throw new Error('onerror throws')};window.addEventListener('outer',t.step_func(()=>{window.dispatchEvent(new ErrorEvent('error',{error:new Error('boom')}));assert_true(count>=1);assert_unreached('nested window error sentinel')}));window.dispatchEvent(new Event('outer'))},'__wpt_nested_window_error_guard');`;
+export function validWindowErrorSentinel(result){return result.complete?.status===0 && result.results?.length===1 && result.results[0].name===WINDOW_ERROR_NAME && result.results[0].status===1 && result.results[0].message===WINDOW_ERROR_MESSAGE;}
+export function validWindowErrorResources(resources){const expected={[WINDOW_ERROR_SOURCE]:'30bf27ef66f64e8a518abb41e192a60ea83e3b2f05cb7674e625b3254a8859eb','resources/testharness.js':'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa','resources/testharnessreport.js':'3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae'};return JSON.stringify(Object.keys(resources).sort())===JSON.stringify(Object.keys(expected).sort())&&Object.entries(expected).every(([key,hash])=>resources[key]===hash);}
