@@ -2422,15 +2422,15 @@ pub(crate) fn build_box_tree_with(
 }
 
 /// Geometry uses the identical tree once, with source identities out of band.
-pub(crate) fn build_sourced_tree(
-    styled: &[StyledNode],
-    sources: BuildSources,
-) -> (
+type SourcedTree = (
     LayoutBox,
     std::collections::HashMap<NodeId, SourceRecord>,
     u32,
     std::collections::HashSet<NodeId>,
-) {
+    std::collections::HashMap<NodeId, f32>,
+);
+
+pub(crate) fn build_sourced_tree(styled: &[StyledNode], sources: BuildSources) -> SourcedTree {
     let mut ids = Ids::new(Some(sources), BuildOptions::default());
     ids.document_roots = html_document_roots(styled);
     let root = build_root(styled, &mut ids);
@@ -2440,6 +2440,7 @@ pub(crate) fn build_sourced_tree(
         sources.records,
         ids.next,
         sources.auto_refinement_nodes,
+        sources.auto_min_nodes,
     )
 }
 
@@ -3098,6 +3099,7 @@ mod tests {
                     &crate::ImageCtx::none(),
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
+                        auto_min_nodes: std::collections::HashMap::new(),
                         planar_live_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
@@ -3246,6 +3248,7 @@ mod tests {
                     &crate::ImageCtx::none(),
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
+                        auto_min_nodes: std::collections::HashMap::new(),
                         planar_live_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,

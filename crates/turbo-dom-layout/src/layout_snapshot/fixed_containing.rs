@@ -906,6 +906,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
                 && !owner.style.get("min-width").is_some_and(|value| {
                     css_whitespace_only(value) && matches!(value.trim(), "0" | "0px")
                 })
+                && auto_min_single_leaf(owner).is_none_or(|min| f64::from(min) > used_width)
             {
                 return false;
             }
@@ -1078,6 +1079,89 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         }
     }
     owners == 1
+}
+
+// The enclosing multi-flex guard proves the item and leaf have definite,
+// frame-free block sizes. One leaf's width is its min-content contribution.
+fn auto_min_single_leaf(element: &crate::style::StyledElement) -> Option<f32> {
+    if element.style.get("min-width").is_some() || element.children.len() != 1 {
+        return None;
+    }
+    let StyledNode::Element(leaf) = &element.children[0] else {
+        return None;
+    };
+    leaf.style.get("width").and_then(grid_literal_px)
+}
+
+pub(super) fn auto_min_keys(
+    nodes: &[StyledNode],
+    sources: &super::sources::BuildSources,
+    accepted: &std::collections::HashSet<(SourceId, SourceId)>,
+    out: &mut std::collections::HashMap<usize, f32>,
+) {
+    for node in nodes {
+        if let StyledNode::Element(element) = node {
+            let shrinking = element
+                .style
+                .get("width")
+                .and_then(grid_literal_px)
+                .is_some_and(|width| {
+                    let gap = element
+                        .style
+                        .get("column-gap")
+                        .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE))
+                        .and_then(|value| match value {
+                            crate::layout::value::LengthPct::Px(px) => Some(px),
+                            _ => None,
+                        })
+                        .unwrap_or(0.0);
+                    let total: f64 = element
+                        .children
+                        .iter()
+                        .filter_map(|node| match node {
+                            StyledNode::Element(child) => {
+                                child.style.get("width").and_then(grid_literal_px)
+                            }
+                            StyledNode::Text(_) => None,
+                        })
+                        .map(f64::from)
+                        .sum();
+                    total + f64::from(gap) * element.children.len().saturating_sub(1) as f64
+                        > f64::from(width)
+                });
+            if shrinking
+                && initial_or(&element.style, "flex-wrap", &["nowrap"])
+                && safe_multi_row_parent(element)
+            {
+                for child in &element.children {
+                    if let StyledNode::Element(child) = child {
+                        if initial_or(&child.style, "transform", &["none"]) {
+                            if let (
+                                Some(width),
+                                Some(parent),
+                                Some(child_id),
+                                [StyledNode::Element(leaf)],
+                            ) = (
+                                auto_min_single_leaf(child),
+                                sources.element_id(element),
+                                sources.element_id(child),
+                                child.children.as_slice(),
+                            ) {
+                                if sources
+                                    .element_id(leaf)
+                                    .is_some_and(|leaf_id| accepted.contains(&(leaf_id, child_id)))
+                                    && accepted.contains(&(child_id, parent))
+                                {
+                                    out.insert(std::ptr::from_ref(child) as usize, width);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            auto_min_keys(&element.children, sources, accepted, out);
+        }
+    }
 }
 
 // A single explicit track with one definite item avoids implicit placement and sizing.

@@ -5167,3 +5167,102 @@ fn many_grid_tracks_reject_unproven_profiles() {
     let bad = "<div style='width:40px;height:80px;grid-column:3'></div>";
     check("40px 40px 40px", 120, &format!("{item}{bad}"));
 }
+
+#[test]
+fn multi_flex_content_auto_min_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-chrome158.json"
+    ))
+    .unwrap();
+    use sha2::{Digest, Sha256};
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_rejects_unproven_mixed_paths() {
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div id=fixed-owner style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div><div style='display:flex;width:60px;height:80px'><div id=absolute-owner style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:absolute;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div></body>";
+    // Multiple visible sibling paths lack a shared source proof and fail closed.
+    assert!(grid_snapshot_with_proof(html).is_err());
+}
+
+fn grid_snapshot_without_proof(html: &str) -> Result<LayoutSnapshot, LiveError> {
+    let tree = Tree::parse(html);
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .map(|(snapshot, ())| snapshot)
+}
+
+#[test]
+fn multi_flex_auto_min_requires_generated_content_proof() {
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div></body>";
+    assert!(grid_snapshot_without_proof(html).is_err());
+    assert!(grid_snapshot_with_proof(html).is_ok());
+}

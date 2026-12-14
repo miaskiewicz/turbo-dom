@@ -1868,6 +1868,7 @@ mod tests {
         };
         let mut diagnostics = crate::Diagnostics::default();
         let mut ctx = Ctx {
+            auto_min_nodes: std::collections::HashMap::new(),
             fonts: &fonts,
             images: &images,
             diags: &mut diagnostics,

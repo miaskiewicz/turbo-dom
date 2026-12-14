@@ -37,6 +37,7 @@ use super::ImageCtx;
 /// Shared layout inputs threaded through the recursion. Shared with `flex.rs`.
 #[derive(Clone, Default)]
 pub(crate) struct TextLayoutPolicy {
+    pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
     pub(crate) no_generated_content: bool,
     pub(crate) planar_live_enabled: bool,
     pub(crate) will_change_owner_enabled: bool,
@@ -46,6 +47,7 @@ pub(crate) struct TextLayoutPolicy {
 }
 
 pub(crate) struct Ctx<'a> {
+    pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
     /// The writing mode of the logical space being laid out (see [`super::writing`]).
     pub(crate) writing: super::writing::WritingMode,
     pub(crate) fonts: &'a FontRegistry,
@@ -4657,6 +4659,7 @@ fn layout_tree_policy(
             no_generated_content,
             planar_live_enabled,
             will_change_owner_enabled,
+            auto_min_nodes,
             start: text_start,
             original_units,
         },
@@ -4664,6 +4667,7 @@ fn layout_tree_policy(
         viewport_flow,
     ) = policy;
     let mut ctx = Ctx {
+        auto_min_nodes,
         fonts,
         images,
         diags,

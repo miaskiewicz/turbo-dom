@@ -656,6 +656,7 @@ fn measure_orthogonal_extent(lb: &super::boxgen::LayoutBox, fonts: &crate::FontR
     };
     let (html_font_metrics, html_font_scale) = lb.html_layout_policy_pair();
     let mut ctx = Ctx {
+        auto_min_nodes: std::collections::HashMap::new(),
         fonts,
         images: &images,
         diags: &mut diags,

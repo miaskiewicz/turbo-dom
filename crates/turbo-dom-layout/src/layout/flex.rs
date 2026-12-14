@@ -1163,6 +1163,7 @@ fn measure_item(
             }
             let mut sd = Diagnostics::default();
             let mut mctx = Ctx {
+                auto_min_nodes: std::collections::HashMap::new(),
                 fonts,
                 // The real resolver, so a replaced `<img>` reaches its intrinsic size in
                 // the scratch layout (an empty resolver measured every image to 0).
@@ -1274,6 +1275,7 @@ fn build_leaves(
     images: &ImageCtx,
     fonts: &FontRegistry,
     no_generated_content: bool,
+    auto_min_nodes: &std::collections::HashMap<crate::NodeId, f32>,
 ) -> Vec<TaffyId> {
     items
         .iter()
@@ -1287,6 +1289,9 @@ fn build_leaves(
             row_content_basis(&mut original, it, (fs, column, width), fonts, images);
             let mut style = frames::style(original, &bs, edges);
             auto_min_main(&mut style, it, column, no_generated_content);
+            if let Some(width) = auto_min_nodes.get(&it.node_id) {
+                style.min_size.width = Dimension::length(*width);
+            }
             tree.new_leaf_with_context(style, i)
         })
         .collect()
@@ -2238,6 +2243,7 @@ pub(crate) fn layout_flex(
         ctx.images,
         ctx.fonts,
         ctx.no_generated_content,
+        &ctx.auto_min_nodes,
     );
     let root = tree.new_with_children(
         container_style(container, cw, fs, ctx.cb_h_known.then_some(ctx.cb_h)),

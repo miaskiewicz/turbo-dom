@@ -993,12 +993,33 @@ fn capture_styled_with_plan(
     if no_generated_content {
         fixed_containing::auto_refinement_keys(styled, &mut build_sources.auto_refinement_keys);
     }
+    if no_generated_content && grid_live_evidence {
+        let accepted: std::collections::HashSet<_> = grid_owner_evidence
+            .values()
+            .filter(|certificate| {
+                certificate.chain.last().is_some_and(|(_, style)| {
+                    style
+                        .get("position")
+                        .is_some_and(|value| value.trim() == "fixed")
+                })
+            })
+            .flat_map(|certificate| {
+                certificate
+                    .siblings
+                    .iter()
+                    .map(|(id, parent, _)| (*id, *parent))
+            })
+            .collect();
+        let mut keys = std::collections::HashMap::new();
+        fixed_containing::auto_min_keys(styled, &build_sources, &accepted, &mut keys);
+        build_sources.auto_min_keys = keys;
+    }
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
     let text_sources = std::mem::take(&mut build_sources.text_sources);
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
-    let (tree, mut records, next_id, auto_refinement_nodes) =
+    let (tree, mut records, next_id, auto_refinement_nodes, auto_min_nodes) =
         boxgen::build_sourced_tree(styled, build_sources);
     let native_context_reasons = native_context_reasons(&tree);
     let native_units =
@@ -1007,6 +1028,7 @@ fn capture_styled_with_plan(
         no_generated_content,
         planar_live_enabled,
         will_change_owner_enabled,
+        auto_min_nodes,
         start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
         original_units: native_units,
     };
