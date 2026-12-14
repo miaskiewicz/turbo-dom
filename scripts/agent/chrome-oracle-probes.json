@@ -67,5 +67,8 @@
   "scripts/css-style-forwarding-shadow-chrome-control.mjs": "57d3057797cfe4416e6b8033cba03ac0df8d3d7139a9160229ab89e7517eb6bf",
   "scripts/image-data-own-property-chrome-control.mjs": "040692f6a3406a757c9980bfa44549aef502750ca8a35c9861bb3aea97f4fc6e",
   "scripts/image-data-realms-648-chrome-control.mjs": "e7223f6db4842fd195d22f6312d82e93773f5f55787ed5af106d64c6addd46b4",
-  "scripts/image-data-float-realms-648-chrome-control.mjs": "80e268af6a4569635c1e3d2fc3046e5e057bb2a9319664e63dcea52271c1182b"
+  "scripts/image-data-float-realms-648-chrome-control.mjs": "80e268af6a4569635c1e3d2fc3046e5e057bb2a9319664e63dcea52271c1182b",
+  "scripts/svg-smil-seek-chrome-control.mjs": "6902cf0a1fd3776a844184cd42b76989601659687ee0134aa1817a872851f421",
+  "scripts/svg-smil-realms-chrome-control.mjs": "c69df8094c01df7981398145693402b50bad2587f845aa47d1a20d2e1e88f594",
+  "scripts/svg-smil-lifecycle-chrome-control.mjs": "177c7d3b7b766e4a38971448f6f5b75cccb9d0d9740cfae7b337463e88e04cd9"
 }

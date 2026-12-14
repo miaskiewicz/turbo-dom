@@ -47,7 +47,8 @@
     mask: {x:'-10%',y:'-10%',width:'120%',height:'120%'},
   };
   function current(s) {
-    const value=apply(getAttr,s.owner,[s.name]), tag=apply(local,s.owner,[]);
+    const sample=s.readonly && typeof ns.smilLengthSample==='function' ? ns.smilLengthSample(s.owner,s.name) : null;
+    const value=sample === null ? apply(getAttr,s.owner,[s.name]) : sample, tag=apply(local,s.owner,[]);
     const fallback=own(defaults,tag) && own(defaults[tag],s.name) ? defaults[tag][s.name] : null;
     return (value === null ? null : parse(value)) || parse(fallback);
   }

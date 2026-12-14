@@ -12418,6 +12418,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     run_js(scope, include_str!("element_relations.js"));
     // Capture isolate-shared private records before document_basics retires them.
     run_js(scope, include_str!("svg_lengths.js"));
+    run_js(scope, include_str!("svg_smil.js"));
     run_js(scope, include_str!("svg_matrix.js"));
     // HTMLImageElement image-state accessors + the document record's `imageHost` (needs the
     // collection-record helpers, which document_basics.js retires).
@@ -12437,6 +12438,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         template_contents::realize(scope, *root);
     }
     mutation_observers::install(scope);
+    run_js(scope, "__tsNs.initSmilObserver(); delete __tsNs.initSmilObserver;");
     shadow_slots::install(scope);
     shadow_html::install(scope);
     sanitizer::install(scope);

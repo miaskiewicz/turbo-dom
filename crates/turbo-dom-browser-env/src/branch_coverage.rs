@@ -41,6 +41,7 @@ pub(super) fn instrumented(source: &str) -> Option<String> {
         ("visual_viewport.js", include_str!("visual_viewport.js")),
         ("svg_geometry.js", include_str!("svg_geometry.js")),
         ("svg_lengths.js", include_str!("svg_lengths.js")),
+        ("svg_smil.js", include_str!("svg_smil.js")),
         ("svg_matrix.js", include_str!("svg_matrix.js")),
         ("dom_traversal.js", include_str!("dom_traversal.js")),
         ("html_reflections.js", include_str!("html_reflections.js")),

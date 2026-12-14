@@ -2381,6 +2381,7 @@
       if(!cs.pseudo&&cs.el&&__ns.syncCssEffectInputs)computedSyncEffectInputs(cs);
       return;
     }
+    if(!cs.pseudo&&cs.el&&__ns.smilGeometryPairs){var smil=__ns.smilGeometryPairs(cs.el);if(smil){computedVolatile=true;computedApplyAnimationPairs(cs,smil);}}
     computedApplyAnimationPairs(cs,computedComposedAnimationValues(cs));
   }
   function highlightInheritsKey(value){ return !value || $c.test(/^(inherit|unset)$/i, $c.trim(String(value))); }
