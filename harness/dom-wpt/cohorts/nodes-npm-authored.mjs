@@ -30,6 +30,7 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/moveBefore/listed-form-element-reset.html':'7caf114ce0ee7bb2b901063d5e1cbfd19597290ed697963c9a88f3f533c67f92',
   'dom/nodes/moveBefore/moveBefore-nodeiterator.html':'b3ef362c0fa7a2e5c51aef25c9542103f69f848d0067eb7a933430350a33857f',
   'dom/nodes/moveBefore/select-option-optgroup.html':'ef6c997fdce8990c02b3385aef99a59865d6443e033356c1a5acccb28fa00262',
+  'dom/nodes/Element-children.html':'8befc891e2a7bae11865d5c44535f11c0fcd29e692d362db11c3d926062caa34',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),

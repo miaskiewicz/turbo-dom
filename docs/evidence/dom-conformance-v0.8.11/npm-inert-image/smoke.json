@@ -1,0 +1,50 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Element-children.html",
+      "sourceSha256": "8befc891e2a7bae11865d5c44535f11c0fcd29e692d362db11c3d926062caa34",
+      "npm": {
+        "file": "dom/nodes/Element-children.html",
+        "results": [
+          {
+            "name": "HTMLCollection edge cases",
+            "status": 1,
+            "message": "assert_true: Expected an Element. expected true got false"
+          },
+          {
+            "name": "HTMLCollection edge cases 1",
+            "status": 1,
+            "message": "list.hasOwnProperty is not a function"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-children.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "HTMLCollection edge cases",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "HTMLCollection edge cases 1",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}
