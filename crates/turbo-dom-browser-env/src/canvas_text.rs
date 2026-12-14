@@ -232,11 +232,36 @@ fn measure(
         }
         let mut result = face.canvas_text_metrics_with("", font.size, options);
         let mut ink: Option<(f32, f32, f32, f32)> = None;
-        for (index, (start, selected, _)) in runs.iter().enumerate() {
+        let mut order: Vec<usize> = (0..runs.len()).collect();
+        if mixed && direction == "rtl" {
+            if text.ends_with(' ') {
+                order.rotate_right(1);
+            }
+            if text.starts_with(' ') {
+                let leading = order.iter().position(|&index| index == 0).unwrap();
+                order.remove(leading);
+                order.push(0);
+            }
+        }
+        for index in order {
+            let (start, selected, _) = &runs[index];
             let end = runs
                 .get(index + 1)
                 .map_or(text.len(), |(offset, _, _)| *offset);
-            let part = selected.canvas_text_metrics_with(&text[*start..end], font.size, options);
+            let edge_space = mixed
+                && direction == "rtl"
+                && ((*start == 0 && text.starts_with(' '))
+                    || (end == text.len() && text.ends_with(' ')));
+            let part_options = if edge_space {
+                CanvasTextOptions {
+                    word_spacing: 0.0,
+                    ..options
+                }
+            } else {
+                options
+            };
+            let part =
+                selected.canvas_text_metrics_with(&text[*start..end], font.size, part_options);
             if part.ink_left != 0.0
                 || part.ink_right != 0.0
                 || part.ink_ascent != 0.0
@@ -349,9 +374,9 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
-// Interior spaces between strong LTR letters resolve to LTR in an RTL paragraph.
-fn can_split_mixed_direction(text: &str, direction: &str) -> bool {
-    direction == "ltr" || (direction == "rtl" && !text.starts_with(' ') && !text.ends_with(' '))
+// Direction must have an explicit base for mixed-script run ordering.
+fn can_split_mixed_direction(_text: &str, direction: &str) -> bool {
+    direction == "ltr" || direction == "rtl"
 }
 
 // The mixed-script path admits strong LTR letters and separately shaped spaces.
@@ -416,8 +441,8 @@ mod tests {
         assert!(super::can_split_canvas_text("α β 123"));
         assert!(super::can_split_mixed_direction("αЖW", "rtl"));
         assert!(super::can_split_mixed_direction("αЖ W", "rtl"));
-        assert!(!super::can_split_mixed_direction(" αЖW", "rtl"));
-        assert!(!super::can_split_mixed_direction("αЖW ", "rtl"));
+        assert!(super::can_split_mixed_direction(" αЖW", "rtl"));
+        assert!(super::can_split_mixed_direction("αЖW ", "rtl"));
         assert!(!super::can_split_mixed_direction("αЖW", "inherit"));
         assert!(super::can_split_mixed_ltr(
             "αЖW",
