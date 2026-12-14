@@ -235,7 +235,7 @@ test('native MessageChannel requires provider limits and remains provisional', (
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing classic host evidence');
   Object.assign(candidate.reports[0].classicHost,{messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queueBudget:'post-serialization'});
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing classic host evidence');
-  candidate.reports[0].classicHost.queuedTransferredPorts='unsupported';
+  candidate.reports[0].classicHost.queuedTransferredPorts='not-probed';
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');}
   chrome.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');

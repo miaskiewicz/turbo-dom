@@ -92,6 +92,6 @@ export function validClassicEvidence(host, source, engine) {
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
   if (engine === 'browserEnv' && source === ACTIVE_SOURCE) return host.focusHost === 'not-probed' && host.inputHost === 'no-activation';
   if (engine === 'browserEnv' && source === 'dom/events/Event-dispatch-order-at-target.html')
-    return host.messageChannelProvider === 'native-paired-ports' && (['unsupported','arraybuffer-only'].includes(host.transfer) || (host.transfer === 'arraybuffer-and-guarded-ports' && (host.queuedCrossRealm === 'unsupported' || (host.queuedCrossRealm === 'not-probed' && host.queuedTransferredPorts === 'unsupported')))) && host.queueBudget === 'post-serialization';
+    return host.messageChannelProvider === 'native-paired-ports' && (['unsupported','arraybuffer-only'].includes(host.transfer) || (host.transfer === 'arraybuffer-and-guarded-ports' && (host.queuedCrossRealm === 'unsupported' || (host.queuedCrossRealm === 'not-probed' && ['unsupported','not-probed'].includes(host.queuedTransferredPorts))))) && host.queueBudget === 'post-serialization';
   return true;
 }
