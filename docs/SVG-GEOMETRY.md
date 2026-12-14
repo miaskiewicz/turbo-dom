@@ -86,7 +86,10 @@ Path parsing is iterative, including repeated close commands. A query accepts at
 most 1,000,000 UTF-8 bytes of path source and 100,000 dash periods. Dash lists
 are limited to 4,096 entries, one million characters and 64 nested parentheses.
 Exceeding a budget throws `NotSupportedError`. Native curves use bounded
-adaptive subdivision.
+adaptive subdivision. For `path` elements with bounded cubic or quadratic commands,
+length and point-at-length queries use float-normalized adaptive traversal. Arc
+commands and unverified inputs retain the prior curve path. The traversal caps
+subdivision work at one million steps and normalized source at two million bytes.
 Used shape lengths clamp to Blink's measured finite range of ±33,554,428.
 
 The committed Chrome 158 cases allow 0.8% tolerance for curved lengths and 0.02

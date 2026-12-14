@@ -554,6 +554,7 @@
 			offset,
 			calibration,
 			data.cssPath,
+			tag === "path",
 		);
 		if (result.length === 1 && result[0] === -1)
 			throw new Exception(

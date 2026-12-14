@@ -5,7 +5,27 @@ use kurbo::{
     Stroke, StrokeOpts,
 };
 
+fn reflect_f32(center: Point, control: Point) -> Point {
+    Point::new(
+        f64::from(2.0_f32 * center.x as f32 - control.x as f32),
+        f64::from(2.0_f32 * center.y as f32 - control.y as f32),
+    )
+}
+fn quadratic_as_cubic(start: Point, control: Point, end: Point) -> PathEl {
+    fn blend(a: Point, b: Point) -> Point {
+        Point::new(
+            f64::from((a.x as f32 + 2.0_f32 * b.x as f32) * (1.0_f32 / 3.0)),
+            f64::from((a.y as f32 + 2.0_f32 * b.y as f32) * (1.0_f32 / 3.0)),
+        )
+    }
+    PathEl::CurveTo(blend(start, control), blend(end, control), end)
+}
+
 fn parse(source: &str) -> BezPath {
+    parse_with_float_inputs(source, false)
+}
+
+fn parse_with_float_inputs(source: &str, float_inputs: bool) -> BezPath {
     use svgtypes::PathSegment::*;
     let mut path = BezPath::new();
     let mut current = Point::ZERO;
@@ -17,12 +37,21 @@ fn parse(source: &str) -> BezPath {
     for segment in svgtypes::PathParser::from(source) {
         let Ok(segment) = segment else { break };
         let position = |x: f64, y: f64, abs| {
-            let p = Point::new(x, y)
-                + if abs {
-                    kurbo::Vec2::ZERO
-                } else {
-                    current.to_vec2()
-                };
+            let (x, y) = if float_inputs {
+                (f64::from(x as f32), f64::from(y as f32))
+            } else {
+                (x, y)
+            };
+            let p = if abs && float_inputs {
+                Point::new(x, y)
+            } else {
+                Point::new(x, y)
+                    + if abs {
+                        kurbo::Vec2::ZERO
+                    } else {
+                        current.to_vec2()
+                    }
+            };
             Point::new(f64::from(p.x as f32), f64::from(p.y as f32))
         };
         let mut next_control = current;
@@ -54,7 +83,11 @@ fn parse(source: &str) -> BezPath {
             }
             SmoothCurveTo { abs, x2, y2, x, y } => {
                 let first = if previous == 1 {
-                    current + (current - control)
+                    if float_inputs {
+                        reflect_f32(current, control)
+                    } else {
+                        current + (current - control)
+                    }
                 } else {
                     current
                 };
@@ -63,15 +96,29 @@ fn parse(source: &str) -> BezPath {
             }
             Quadratic { abs, x1, y1, x, y } => {
                 next_control = position(x1, y1, abs);
-                (PathEl::QuadTo(next_control, position(x, y, abs)), 2)
+                let end = position(x, y, abs);
+                if float_inputs {
+                    (quadratic_as_cubic(current, next_control, end), 2)
+                } else {
+                    (PathEl::QuadTo(next_control, end), 2)
+                }
             }
             SmoothQuadratic { abs, x, y } => {
                 next_control = if previous == 2 {
-                    current + (current - control)
+                    if float_inputs {
+                        reflect_f32(current, control)
+                    } else {
+                        current + (current - control)
+                    }
                 } else {
                     current
                 };
-                (PathEl::QuadTo(next_control, position(x, y, abs)), 2)
+                let end = position(x, y, abs);
+                if float_inputs {
+                    (quadratic_as_cubic(current, next_control, end), 2)
+                } else {
+                    (PathEl::QuadTo(next_control, end), 2)
+                }
             }
             EllipticalArc {
                 abs,
@@ -170,8 +217,286 @@ fn on_edge(path: &BezPath, point: Point) -> bool {
         .any(|segment| segment.nearest(point, 1e-7).distance_sq <= 1e-12)
 }
 
+// A bounded adaptive control-polygon estimate for absolute cubic paths.
+// This uses float coordinates and accumulation to match the browser controls.
+fn cubic_path_walk(path: &BezPath, target: Option<f32>) -> Option<(f32, Option<[f32; 2]>)> {
+    use kurbo::PathSeg;
+    fn point(p: Point) -> [f32; 2] {
+        [p.x as f32, p.y as f32]
+    }
+    fn mid(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
+        [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]
+    }
+    fn distance(a: [f32; 2], b: [f32; 2]) -> f32 {
+        (b[0] - a[0]).hypot(b[1] - a[1])
+    }
+    fn backtrack(a: [f32; 2], b: [f32; 2], offset: f32) -> [f32; 2] {
+        let dx = b[0] - a[0];
+        let dy = b[1] - a[1];
+        #[cfg(target_vendor = "apple")]
+        let angle = (f64::from(dy).atan2(f64::from(dx))) as f32;
+        #[cfg(not(target_vendor = "apple"))]
+        let angle = dy.atan2(dx);
+        [b[0] + offset * angle.cos(), b[1] + offset * angle.sin()]
+    }
+    if target == Some(0.0) {
+        if let Some(PathEl::MoveTo(start)) = path.iter().next() {
+            return Some((0.0, Some(backtrack([0.0, 0.0], point(start), 0.0))));
+        }
+    }
+    let mut total = 0.0_f32;
+    let mut work = 0_usize;
+    let mut last = None;
+    for segment in path.segments() {
+        match segment {
+            PathSeg::Line(line) => {
+                let a = point(line.p0);
+                let b = point(line.p1);
+                total += distance(a, b);
+                last = Some(b);
+                if let Some(t) = target {
+                    if total >= t {
+                        return Some((total, Some(backtrack(a, b, t - total))));
+                    }
+                }
+            }
+            PathSeg::Cubic(curve) => {
+                let points = [
+                    point(curve.p0),
+                    point(curve.p1),
+                    point(curve.p2),
+                    point(curve.p3),
+                ];
+                let scale = points
+                    .iter()
+                    .map(|p| f64::from(p[0]) * f64::from(p[0]) + f64::from(p[1]) * f64::from(p[1]))
+                    .sum::<f64>()
+                    / 16.0;
+                last = Some(points[3]);
+                if scale < 1e-16 {
+                    continue;
+                }
+                let mut pending = vec![(points, 0_u8)];
+                let mut length = 0.0_f32;
+                while let Some((p, depth)) = pending.pop() {
+                    work += 1;
+                    if work > 1_000_000 {
+                        return None;
+                    }
+                    let polygon =
+                        distance(p[0], p[1]) + distance(p[1], p[2]) + distance(p[2], p[3]);
+                    let discrepancy = f64::from(polygon - distance(p[0], p[3]));
+                    if discrepancy * discrepancy / scale > 1e-16 && depth < 20 {
+                        let a = mid(p[0], p[1]);
+                        let b = mid(p[1], p[2]);
+                        let c = mid(p[2], p[3]);
+                        let d = mid(a, b);
+                        let e = mid(b, c);
+                        let middle = mid(d, e);
+                        pending.push(([middle, e, c, p[3]], depth + 1));
+                        pending.push(([p[0], a, d, middle], depth + 1));
+                    } else {
+                        length += polygon;
+                        if let Some(t) = target {
+                            if total + length > t {
+                                return Some((
+                                    total + length,
+                                    Some(backtrack(p[0], p[3], t - (total + length))),
+                                ));
+                            }
+                        }
+                    }
+                }
+                total += length;
+                if let Some(t) = target {
+                    if total >= t {
+                        return Some((total, last));
+                    }
+                }
+            }
+            PathSeg::Quad(_) => return None,
+        }
+    }
+    Some((total, last))
+}
+
+fn cubic_path_length(path: &BezPath) -> Option<f32> {
+    cubic_path_walk(path, None).map(|(length, _)| length)
+}
+
+// Parse bounded decimal inputs with float arithmetic before path normalization.
+// Unsupported syntax stays on the existing parser.
+fn normalize_cubic_decimals(source: &str) -> Option<String> {
+    if source.len() > 1_000_000 {
+        return None;
+    }
+    let input = source.as_bytes();
+    let mut output = String::with_capacity(input.len());
+    let mut i = 0;
+    while i < input.len() {
+        let b = input[i];
+        if matches!(
+            b,
+            b'M' | b'm'
+                | b'L'
+                | b'l'
+                | b'H'
+                | b'h'
+                | b'V'
+                | b'v'
+                | b'C'
+                | b'c'
+                | b'S'
+                | b's'
+                | b'Q'
+                | b'q'
+                | b'T'
+                | b't'
+                | b'Z'
+                | b'z'
+                | b','
+                | b' '
+                | b'\t'
+                | b'\r'
+                | b'\n'
+                | b'\x0c'
+        ) {
+            output.push(b as char);
+            if output.len() > 2_000_000 {
+                return None;
+            }
+            i += 1;
+            continue;
+        }
+        let negative = b == b'-';
+        if b == b'+' || b == b'-' {
+            i += 1;
+        }
+        let mut whole = 0_f32;
+        let mut digits = 0_usize;
+        while i < input.len() && input[i].is_ascii_digit() {
+            whole = whole * 10.0 + f32::from(input[i] - b'0');
+            i += 1;
+            digits += 1;
+            if !whole.is_finite() || whole > 100_000.0 {
+                return None;
+            }
+        }
+        let mut fraction = 0_f32;
+        if i < input.len() && input[i] == b'.' {
+            i += 1;
+            let start = i;
+            let mut place = 0.1_f32;
+            while i < input.len() && input[i].is_ascii_digit() {
+                fraction += f32::from(input[i] - b'0') * place;
+                place *= 0.1_f32;
+                i += 1;
+            }
+            if i == start {
+                return None;
+            }
+            digits += i - start;
+        }
+        if digits == 0 {
+            return None;
+        }
+        let mut number = if negative {
+            -(whole + fraction)
+        } else {
+            whole + fraction
+        };
+        if i < input.len() && matches!(input[i], b'e' | b'E') {
+            i += 1;
+            let negative_exp = i < input.len() && input[i] == b'-';
+            if i < input.len() && matches!(input[i], b'+' | b'-') {
+                i += 1;
+            }
+            let start = i;
+            let mut exponent = 0_i32;
+            while i < input.len() && input[i].is_ascii_digit() {
+                exponent = exponent
+                    .saturating_mul(10)
+                    .saturating_add(i32::from(input[i] - b'0'));
+                if exponent > 100 {
+                    return None;
+                }
+                i += 1;
+            }
+            if i == start {
+                return None;
+            }
+            if negative_exp {
+                exponent = -exponent;
+            }
+            number *= 10_f64.powi(exponent) as f32;
+        }
+        if !number.is_finite() || number.abs() > 100_000.0 {
+            return None;
+        }
+        output.push_str(&number.to_string());
+        output.push(' ');
+        if output.len() > 2_000_000 {
+            return None;
+        }
+    }
+    Some(output)
+}
+
+fn certified_cubic(source: &str, path: &BezPath) -> bool {
+    use svgtypes::PathSegment::*;
+    fn safe(values: &[f64]) -> bool {
+        values.iter().all(|v| v.is_finite() && v.abs() <= 100_000.0)
+    }
+    let mut has_cubic = false;
+    for segment in svgtypes::PathParser::from(source) {
+        let Ok(segment) = segment else { return false };
+        let valid = match segment {
+            MoveTo { x, y, .. } | LineTo { x, y, .. } => safe(&[x, y]),
+            HorizontalLineTo { x, .. } => safe(&[x]),
+            VerticalLineTo { y, .. } => safe(&[y]),
+            CurveTo {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+                ..
+            } => {
+                has_cubic = true;
+                safe(&[x1, y1, x2, y2, x, y])
+            }
+            SmoothCurveTo { x2, y2, x, y, .. } => {
+                has_cubic = true;
+                safe(&[x2, y2, x, y])
+            }
+            Quadratic { x1, y1, x, y, .. } => {
+                has_cubic = true;
+                safe(&[x1, y1, x, y])
+            }
+            SmoothQuadratic { x, y, .. } => {
+                has_cubic = true;
+                safe(&[x, y])
+            }
+            ClosePath { .. } => true,
+            _ => false,
+        };
+        if !valid {
+            return false;
+        }
+    }
+    has_cubic
+        && path.iter().all(|element| match element {
+            PathEl::MoveTo(p) | PathEl::LineTo(p) => safe(&[p.x, p.y]),
+            PathEl::CurveTo(a, b, c) => safe(&[a.x, a.y, b.x, b.y, c.x, c.y]),
+            PathEl::ClosePath => true,
+            PathEl::QuadTo(_, _) => false,
+        })
+}
+
 struct Query<'a> {
     op: i32,
+    is_path: bool,
     x: f64,
     y: f64,
     width: f64,
@@ -189,6 +514,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     }
     let Query {
         op,
+        is_path,
         x,
         y,
         width,
@@ -201,10 +527,33 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         path_length,
     } = query;
     let width = f64::from(width as f32).max(0.0).min(f64::from(f32::MAX));
-    let path = parse(&source);
+    let candidate = if is_path && (op == 0 || op == 1) {
+        normalize_cubic_decimals(source).and_then(|normalized| {
+            let path = parse_with_float_inputs(&normalized, true);
+            certified_cubic(&normalized, &path).then_some(path)
+        })
+    } else {
+        None
+    };
+    let use_cubic = candidate.is_some();
+    let path = candidate.unwrap_or_else(|| parse(source));
     let point = Point::new(x, y);
     match op {
+        0 if use_cubic => {
+            cubic_path_length(&path).map_or_else(|| vec![-1.0], |length| vec![f64::from(length)])
+        }
         0 => vec![path.perimeter(1e-6)],
+        1 if use_cubic => {
+            let Some(length) = cubic_path_length(&path) else {
+                return vec![-1.0];
+            };
+            let target = (x as f32).max(0.0).min(length);
+            match cubic_path_walk(&path, Some(target)) {
+                Some((_, Some(p))) => vec![f64::from(p[0]), f64::from(p[1])],
+                Some((_, None)) => Vec::new(),
+                None => vec![-1.0],
+            }
+        }
         1 => {
             let mut distance = x.max(0.0).min(path.perimeter(1e-6));
             let mut result = None;
@@ -390,6 +739,7 @@ pub(super) fn query(
         decoded.as_deref().unwrap_or(&source),
         Query {
             op,
+            is_path: args.get(13).is_true(),
             x,
             y,
             width,
