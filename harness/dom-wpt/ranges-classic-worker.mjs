@@ -1,49 +1,63 @@
-// Run only reviewed Range fixtures in a host compiling each classic script in
-// order in the same V8 global. A script failure is a harness error; this host
-// deliberately does not emulate Window error events or async work.
+// Run pinned synchronous WPT scripts in one native V8 global.
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
-import { assertSynchronousSource } from './generated-window.mjs';
+import { assertSynchronousSource, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES } from './cohorts/range-classic.mjs';
-import { SOURCE as OPAQUE_HELPER_SOURCE, isReviewedSource, isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
+import { NATIVE_CLASSIC_BLOBS } from './cohorts/native-classic-pins.mjs';
+import { isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 
-function within(root, item) {
-  const path = realpathSync(resolve(root, item));
-  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return path;
+export function checkNativeClassicBlob(item, bytes) {
+  if (!Object.hasOwn(NATIVE_CLASSIC_BLOBS, item) || gitBlobHash(bytes.toString('utf8')) !== NATIVE_CLASSIC_BLOBS[item]) {
+    throw new UnsupportedGeneratedTest('unreviewed classic resource bytes');
+  }
 }
-function cli([rootArg, file, executable]) {
-  if (!rootArg || !file || !executable) throw new Error('usage: ranges-classic-worker WPT_ROOT SOURCE CLASSIC_PROBE');
-  if (!RANGE_CLASSIC_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome:'unsupported', reason:'unreviewed fixture', results:[], complete:null })); return; }
-  const root = realpathSync(rootArg), html = readFileSync(within(root, file), 'utf8'), scripts = [];
-  if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, html)) { process.stdout.write(JSON.stringify({file, outcome:'unsupported', reason:'unreviewed fixture bytes', results:[], complete:null})); return; }
+export function nativeClassicPlan(rootArg, file) {
+  if (!RANGE_CLASSIC_CASES.includes(file)) throw new UnsupportedGeneratedTest('unreviewed fixture');
+  const root = realpathSync(rootArg), resources = {};
+  const read = item => {
+    const path = realpathSync(resolve(root, item));
+    if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
+    const bytes = readFileSync(path);
+    checkNativeClassicBlob(item, bytes);
+    resources[item] = createHash('sha256').update(bytes).digest('hex');
+    return bytes.toString('utf8');
+  };
+  const html = read(file), scripts = [];
   for (const {source, inline} of documentScripts(html)) {
-    if (source === '/resources/testharnessreport.js') continue;
     const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
-    const script = item ? readFileSync(within(root, item), 'utf8') : inline;
+    const script = item ? read(item) : inline;
+    if (item === 'resources/testharnessreport.js') continue;
     if (source !== '/resources/testharness.js' && !isReviewedHelper(file, html, item, script)) {
-      try {
-        assertSynchronousSource(script);
-        if (/\bdocument\.(?:write|writeln|currentScript)\b|\b(?:requestAnimationFrame|onerror|unhandledrejection)\b/.test(script)) throw new Error('unsupported parser, timing or global error behavior');
-      } catch (error) {
-        process.stdout.write(JSON.stringify({file, outcome:'unsupported', reason:error.message, results:[], complete:null})); return;
-      }
+      assertSynchronousSource(script);
+      if (/\bdocument\.(?:write|writeln|currentScript)\b|\b(?:requestAnimationFrame|onerror|unhandledrejection)\b/.test(script)) throw new UnsupportedGeneratedTest('unsupported parser, timing or global error behavior');
     }
     scripts.push(script);
   }
+  return {file, html, scripts, resources};
+}
+export function runClassicProbe(plan, executable) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-classic-'));
   try {
     const probe = join(dir, 'scripts.json'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, JSON.stringify(scripts)); writeFileSync(document, html);
+    writeFileSync(probe, JSON.stringify(plan.scripts)); writeFileSync(document, plan.html);
     const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:8 * 1024 * 1024});
-    if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, outcome:'timeout', reason:'native probe timed out', results:[], complete:null})); return; }
-    if (run.error || run.status !== 0) { process.stdout.write(JSON.stringify({file, outcome:'harness-error', reason:run.error?.message || run.stderr || `exit ${run.status}`, results:[], complete:null})); return; }
+    if (run.error?.code === 'ETIMEDOUT') return {file:plan.file,resources:plan.resources,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
+    if (run.error || run.status !== 0) return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:run.error?.message || run.stderr || `exit ${run.status}`,results:[],complete:null};
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({file, host:run.stderr.trim(), ...(CLASSIC_ADAPTED_CASES.includes(file) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data}));
+    return {...data,file:plan.file,resources:plan.resources,host:run.stderr.trim(),...(CLASSIC_ADAPTED_CASES.includes(plan.file) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {})};
   } finally { rmSync(dir, {recursive:true, force:true}); }
+}
+function cli([root, file, executable]) {
+  if (!root || !file || !executable) throw new Error('usage: ranges-classic-worker WPT_ROOT SOURCE CLASSIC_PROBE');
+  try { process.stdout.write(JSON.stringify(runClassicProbe(nativeClassicPlan(root, file), executable))); }
+  catch (error) {
+    if (!(error instanceof UnsupportedGeneratedTest)) throw error;
+    process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:error.message,results:[],complete:null}));
+  }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

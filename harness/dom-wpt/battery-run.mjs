@@ -69,7 +69,7 @@ export function prepareBatteryReport(result, engine, row, resources) {
   const classic = expectsClassicHost(engine, row.source);
   const missingClassic = classic && !validClassicEvidence(result.classicHost);
   const frame = engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source);
-  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || (classic && engine === 'npm') || frame) && !sameResources;
+  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || classic || frame) && !sameResources;
   if (missingClassic && outcome === 'complete') outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
