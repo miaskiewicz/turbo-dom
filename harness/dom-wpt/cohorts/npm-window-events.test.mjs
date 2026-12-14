@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, INIT_EVENT_SOURCE, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
   assert.equal(cases.length,23);
   for(const entry of cases) {
     const url='/'+entry.path;
@@ -99,4 +99,23 @@ test('listener assertion sources require a passed sentinel', () => {
     host.listenerThrowProbe='passed';
     assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
   }
+});
+
+test('initEvent requires split exception-realm evidence', async()=>{
+ const {CASES}=await import('./events-synchronous-async.mjs');
+ const entry=CASES.find(row=>row.path===INIT_EVENT_SOURCE), url='/'+entry.path;
+ const [row]=plan([{path:entry.path,type:'testharness',variants:[{url}]}],[entry]);
+ assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
+ assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
+ assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}}),true);
+});
+
+test('initEvent failures stay provisional and require realm evidence',async()=>{
+  const {prepareBatteryReport,summarizeBatteryReports}=await import('../battery-run.mjs');
+  const file=INIT_EVENT_SOURCE,row={source:file,url:'/'+file,type:'testharness'},results=[{name:'a',status:1}];
+  const report=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}},'npm',row,{});
+  assert.equal(report.outcome,'complete');assert.deepEqual(report.results,results);
+  const totals=summarizeBatteryReports([row],[report],'npm');assert.equal(totals.fail,0);assert.equal(totals.windowHostFail,1);
+  const missing=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:'split-vm-global-real-window'}},'npm',row,{});
+  assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,results);
 });
