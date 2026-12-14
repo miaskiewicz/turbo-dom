@@ -2,6 +2,7 @@ import { SIGNAL_GUARD_SOURCE,SIGNAL_GUARD,guardSignal } from './signal-listener-
 import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from './constructible-listener-guard.mjs';
 import { LEGACY_ACTIVATION_SOURCE, LEGACY_ACTIVATION_BLOB, validLegacyResources, LEGACY_SENTINEL, LEGACY_SENTINEL_NAME, LEGACY_SENTINEL_MESSAGE } from './legacy-activation-sentinel.mjs';
 import { heldListener } from './listener-held.mjs';
+import { TOUCH_SOURCE, TOUCH_BLOB, NATIVE_TOUCH_MODEL } from './cohorts/npm-window-events.mjs';
 import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbortProof, validAbortProofResources } from './abort-listener-proof.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, CUSTOM_EVENT_SENTINEL } from './cohorts/npm-window-events.mjs';
@@ -40,13 +41,14 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false, touchFeatureProof = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
     globalThis.clearTimeout=()=>{};
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     let windowHost;
+    if (${touchFeatureProof}) windowHost={model:${JSON.stringify(NATIVE_TOUCH_MODEL)},touchFeature:'ontouchstart' in document};
     if (${eventTitle}) {
       document.title = ${JSON.stringify(EVENT_CTOR_TITLE)};
       const title = document.getElementsByTagName('title')[0]?.firstChild?.data;
@@ -110,6 +112,8 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
   })()`;
 }
 
+export function validNativeTouchResources(source,resources) { return gitBlobHash(source)===TOUCH_BLOB && resources[TOUCH_SOURCE]==='ed46e304efbc2f046cfe7d316574abe717b8c81c8a8c56c5f6040ec3c6b3bcdc' && resources['resources/testharness.js']==='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' && resources['resources/testharnessreport.js']==='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae' && Object.keys(resources).length===3; }
+
 function cli([rootArg, file, variant, executable, expectedArg]) {
   if (!rootArg || !file || !variant || !executable) throw new Error('usage: browser-env-generated.mjs WPT_ROOT SOURCE VARIANT_URL PROBE');
   if (heldListener('browserEnv',file)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'listener delivery unverified',results:[],complete:null})); return; }
@@ -123,6 +127,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   if (ABORT_PROOF_SOURCES.includes(file) && !validAbortProofResources(file,variant,frozen)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed abort proof resources',resources:observed,results:[],complete:null})); return; }
   const source = frozen.get('/'+file).toString('utf8');
   if (file === LEGACY_ACTIVATION_SOURCE && (gitBlobHash(source) !== LEGACY_ACTIVATION_BLOB || !validLegacyResources(observed))) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed legacy activation source',results:[]})); return; }
+  if (file === TOUCH_SOURCE && !validNativeTouchResources(source,observed)) {process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'touch fixture or harness bytes not reviewed',resources:observed,results:[]}));return;}
   if (file === EVENT_CTOR_SOURCE && gitBlobHash(source) !== EVENT_CTOR_BLOB) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed event constructor source',results:[]})); return; }
   let metadata;
   try { metadata = generatedMetadata(source, file, variant); }
@@ -143,7 +148,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-window-'));
   try {
     const probeFile = join(dir, 'probe.js');
-    writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE,legacyActivationSentinel:file === LEGACY_ACTIVATION_SOURCE,abortSentinel:ABORT_PROOF_SOURCES.includes(file)}));
+    writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE,legacyActivationSentinel:file === LEGACY_ACTIVATION_SOURCE,abortSentinel:ABORT_PROOF_SOURCES.includes(file),touchFeatureProof:file===TOUCH_SOURCE}));
     const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
