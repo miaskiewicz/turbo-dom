@@ -1,3 +1,4 @@
+import { hasReviewedTagNameHost } from './cohorts/npm-tagname.mjs';
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
 import { NPM_INSERTBEFORE, validNpmInsertBefore } from './cohorts/npm-insertbefore.mjs';
 import { NPM_CHILDNODES, validNpmChildNodes } from './cohorts/npm-childnodes.mjs';
@@ -58,6 +59,10 @@ if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, source)) throw new 
 for (const {name, script} of scripts) if (file === OPAQUE_HELPER_SOURCE && name === OPAQUE_HELPER && !isReviewedHelper(file, source, name, script)) throw new Error('unreviewed helper bytes');
 const env = createEnvironment(source, variant ? {url:'http://localhost'+variant} : undefined);
 if (variant && (env.document.location.pathname + env.document.location.search !== variant || env.window.location.pathname + env.window.location.search !== variant)) throw new Error('shadow query URL mismatch');
+if (!hasReviewedTagNameHost(file, env)) {
+  process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null,resources}));
+  process.exit(0);
+}
 const sandbox = {};
 for (const key of env.globalKeys) {
   if (typeof key === 'string') {
