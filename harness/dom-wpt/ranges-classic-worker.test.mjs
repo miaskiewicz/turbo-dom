@@ -47,7 +47,7 @@ test('reviewed traversal fixtures use the same classic host', async () => {
   }
 });
 
-test('only two pinned mutation fixtures get the bounded larger budget', async () => {
+test('only pinned mutation fixtures get bounded larger budgets', async () => {
   const {nativeClassicBudget}=await import('./ranges-classic-worker.mjs');
   const {workerBudget}=await import('./battery-run.mjs');
   for(const name of ['appendData','insertData']){
@@ -56,17 +56,36 @@ test('only two pinned mutation fixtures get the bounded larger budget', async ()
     assert.equal(workerBudget({script:'ranges-classic-worker.mjs'},{source}),35000);
   }
   const source='dom/ranges/Range-mutations-deleteData.html';
-  assert.equal(nativeClassicBudget(source),12000);
-  assert.equal(workerBudget({script:'ranges-classic-worker.mjs'},{source}),15000);
+  assert.equal(nativeClassicBudget(source),55000);
+  assert.equal(workerBudget({script:'ranges-classic-worker.mjs'},{source}),60000);
+  assert.equal(nativeClassicBudget('dom/ranges/Range-mutations-replaceData.html'),12000);
+  assert.equal(workerBudget({script:'ranges-classic-worker.mjs'},{source:'dom/ranges/Range-mutations-replaceData.html'}),15000);
   assert.equal(workerBudget({script:'other.mjs'},{source:'dom/ranges/Range-mutations-appendData.html'}),15000);
 });
 
 test('reviewed character-data variants use the native classic probe', async () => {
   const {dispatch}=await import('./dispatch.mjs');
-  for(const name of ['appendData','insertData']){
+  for(const name of ['appendData','insertData','deleteData']){
     const source=`dom/ranges/Range-mutations-${name}.html`;
     const row={source,url:`/${source}`,support:{browserEnv:'reviewed'}};
     assert.equal(dispatch(row,'browserEnv',{classicProbe:'/probe'}).script,'ranges-classic-worker.mjs');
     assert.equal(dispatch(row,'browserEnv',{}),null);
+  }
+});
+
+test('deleteData is shared and native outcomes need classic evidence', async () => {
+  const {readCohorts,plan}=await import('./battery-plan.mjs');
+  const {prepareBatteryReport}=await import('./battery-run.mjs');
+  const {fileURLToPath}=await import('node:url');
+  const source='dom/ranges/Range-mutations-deleteData.html',url='/'+source;
+  const cohorts=await readCohorts(fileURLToPath(new URL('./cohorts',import.meta.url)));
+  const [row]=plan([{path:source,type:'testharness',variants:[{url}]}],cohorts);
+  assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
+  const resources={[source]:'a'};
+  for(const status of [0,1]){
+    const result={file:source,resources,complete:{status:0},results:[{name:'a',status}]};
+    assert.equal(prepareBatteryReport(result,'browserEnv',row,resources).outcome,'harness-error');
+    const guarded={...result,classicHost:{model:'preparsed-document-output-suppressed'}};
+    assert.equal(prepareBatteryReport(guarded,'browserEnv',row,resources).outcome,'complete');
   }
 });

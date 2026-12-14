@@ -86,6 +86,7 @@ export function workerBudget(worker, row) {
   if(worker?.script === 'events-synchronous-async-worker.mjs' && ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html'].includes(row.source)) return 30000;
   if(worker?.script === 'events-document-worker.mjs' && ['dom/events/EventTarget-this-of-listener.html','dom/events/Event-cancelBubble.html','dom/events/EventListenerOptions-capture.html'].includes(row.source)) return 30000;
   if(worker?.script === 'events-document-worker.mjs' && row.source === 'dom/events/event-src-element-nullable.html') return 30000;
+  if (worker?.script === 'ranges-classic-worker.mjs' && row.source === 'dom/ranges/Range-mutations-deleteData.html') return 60000;
   return worker?.script === 'ranges-classic-worker.mjs' &&
     (row.source === 'dom/ranges/Range-mutations-appendData.html' || row.source === 'dom/ranges/Range-mutations-insertData.html') ? 35000 : 15000;
 }

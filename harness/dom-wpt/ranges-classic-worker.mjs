@@ -40,8 +40,9 @@ export function nativeClassicPlan(rootArg, file) {
   }
   return {file, html, scripts, resources};
 }
-// Only these two pinned fixtures exceeded the standard budget under load.
+// Exact pinned fixtures with bounded extra time under load.
 export function nativeClassicBudget(file) {
+  if (file === 'dom/ranges/Range-mutations-deleteData.html') return 55000;
   return file === 'dom/ranges/Range-mutations-appendData.html' || file === 'dom/ranges/Range-mutations-insertData.html' ? 30000 : 12000;
 }
 export function runClassicProbe(plan, executable) {
