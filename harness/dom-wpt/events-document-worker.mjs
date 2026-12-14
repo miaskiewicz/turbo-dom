@@ -1,6 +1,6 @@
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
-import { EVENT_WINDOW_BLOBS, CHANNEL_SOURCE, WHEEL_HANDLER_SOURCE, WHEEL_HANDLER_SHA } from './cohorts/npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, CHANNEL_SOURCE, WHEEL_HANDLER_SOURCE, WHEEL_HANDLER_SHA, CUSTOM_EVENT_SOURCE } from './cohorts/npm-window-events.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run only reviewed synchronous event fixtures with their authored HTML in the
 // native browser-env document probe. Parser-time-sensitive files remain unsupported.
@@ -19,7 +19,7 @@ import { EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET } from './cohorts/event
 // parser-time lifecycle or asynchronous callbacks remain outside this adapter.
 export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, INTERFACE_OBJECTS, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
-export function validReviewedEvent(file, resources) { if (file === WHEEL_HANDLER_SOURCE) return resources[file] === WHEEL_HANDLER_SHA; return ![CHANNEL_SOURCE, INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
+export function validReviewedEvent(file, resources) { if (file === WHEEL_HANDLER_SOURCE) return resources[file] === WHEEL_HANDLER_SHA; return ![CUSTOM_EVENT_SOURCE, CHANNEL_SOURCE, INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
@@ -56,7 +56,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html' && file !== CHANNEL_SOURCE,wheelSentinel:file === WHEEL_HANDLER_SOURCE});
+    let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html' && file !== CHANNEL_SOURCE,wheelSentinel:file === WHEEL_HANDLER_SOURCE,customEventSentinel:file === CUSTOM_EVENT_SOURCE});
     if(file===INTERFACE_OBJECTS) {
       const marker="done();dispatchEvent(new Event('load'));";
       if(!code.startsWith('(async()=>{') || !code.includes(marker)) throw Error('load event probe shape changed');

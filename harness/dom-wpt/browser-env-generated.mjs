@@ -1,5 +1,5 @@
 import { probeTimeoutResult } from './probe-timeout.mjs';
-import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE } from './cohorts/npm-window-events.mjs';
+import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, CUSTOM_EVENT_SENTINEL } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash } from './generated-window.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // A deliberately narrow browser-env adapter for synchronous generated Window tests.
@@ -34,7 +34,7 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -74,6 +74,13 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
         setup({explicit_done:true${output ? '' : ',output:false'}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
+        if (${customEventSentinel}) {
+          const before=__wptResults.length;
+          (0,eval)(${JSON.stringify(CUSTOM_EVENT_SENTINEL)});
+          if (__wptResults.length!==before+1 || __wptResults[before].name!=='__wpt_custom_sentinel__' || __wptResults[before].status!==1 || __wptResults[before].message!=='assert_unreached: custom sentinel assertion Reached unreachable code') throw new Error('CustomEvent assertion sentinel failed');
+          __wptResults.pop();
+          windowHost={model:'custom-event-sentinel',assertion:'captured-wpt-failure'};
+        }
       }
     }
     done();dispatchEvent(new Event('load'));

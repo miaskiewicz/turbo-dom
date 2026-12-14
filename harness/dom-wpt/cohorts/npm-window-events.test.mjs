@@ -22,7 +22,7 @@ test('only reviewed variants select the provisional Window host',()=>{
     assert.equal(dispatch(query,'npm',{}),null);
     assert.equal(expectsWindowHost('npm',entry.path),true);
     assert.equal(validWindowHost('npm',{file:entry.path}),false);
-    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel',errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'}}),true);
+    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel',errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed',customSentinel:'captured-wpt-failure'}}),true);
     if (entry.path.endsWith('Event-dispatch-order-at-target.html')) assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
   }
 });
@@ -165,5 +165,28 @@ test('move fixture evidence must name each staged ID', async () => {
     assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
     host.namedGlobals=[...names];
     assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
+  }
+});
+
+
+test('CustomEvent sentinel removes only its own failed synthetic result', async () => {
+  const {consumeCustomEventSentinel}=await import('./npm-window-events.mjs');const existing={name:'fixture',status:0},sentinel={name:'__wpt_custom_sentinel__',status:1,message:'assert_unreached: custom sentinel assertion Reached unreachable code'},results=[existing,sentinel];
+  assert.equal(consumeCustomEventSentinel(results,1),true);assert.deepEqual(results,[existing]);
+  for(const bad of [{name:'__wpt_custom_sentinel__',status:0},{name:'other',status:1},{name:'__wpt_custom_sentinel__',status:1,message:'setup failed'}]){const rows=[existing,bad];assert.equal(consumeCustomEventSentinel(rows,1),false);assert.equal(rows.length,2);}
+});
+
+test('CustomEvent WPT sentinel catches non-firing and swallowed assertions', {skip:!process.env.WPT_ROOT}, async () => {
+  const vm=await import('node:vm');const {createEnvironment}=await import('../../../src/runtime/index.mjs');const {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel}=await import('./npm-window-events.mjs');
+  const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');
+  for(const mode of ['normal','no-dispatch','swallowed','setup-throws']) {
+    const env=createEnvironment('<!doctype html>'),sandbox={};for(const key of env.globalKeys) if(typeof key==='string'){try{sandbox[key]=env.window[key]}catch{}}
+    const context=vm.createContext(sandbox);context.window=context.self=context.parent=context.top=context.globalThis=env.window;Object.assign(context,{setTimeout:()=>1,clearTimeout:()=>{},setInterval:()=>1,clearInterval:()=>{}});
+    try {
+      vm.runInContext(harness,context);for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in context)){try{context[key]=env.window[key]}catch{}} const results=[];context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
+      if(mode==='no-dispatch'){const create=env.document.createElement.bind(env.document);env.document.createElement=(...args)=>{const el=create(...args);el.dispatchEvent=()=>true;return el};}
+      if(mode==='swallowed')context.assert_unreached=()=>{};
+      if(mode==='setup-throws')env.document.createEvent=()=>{throw Error('setup failed')};
+      vm.runInContext(CUSTOM_EVENT_SENTINEL,context);assert.equal(consumeCustomEventSentinel(results,0),mode==='normal');
+    } finally {env.reset?.();}
   }
 });

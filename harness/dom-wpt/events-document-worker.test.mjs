@@ -153,3 +153,9 @@ test('wheel sentinel fails closed if either inline handler is inert', async () =
   const element=failAt=>{let dispatches=0;return {hasAttribute:()=>false,setAttribute(){},removeAttribute(){},dispatchEvent(){if(++dispatches!==failAt)sandbox.__wptInlineWheelSentinel=false;}}};
   for(const [bodyFail,rootFail] of [[1,0],[2,0],[0,1],[0,2]]){sandbox.document={body:element(bodyFail),documentElement:element(rootFail)};await assert.rejects(vm.runInNewContext(makeGeneratedProbe([],{wheelSentinel:true}),sandbox),/inline wheel handler did not run/);}
 });
+
+
+test('native CustomEvent sentinel fails when listener or assertion is swallowed', {skip:!process.env.WPT_ROOT || !process.env.WPT_PARITY_PROBE}, async () => {
+  const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');const dir=mkdtempSync(join(tmpdir(),'wpt-custom-native-'));
+  try {for(const [mode,inject,success] of [['normal','',true],['no-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false],['setup-throws','document.createEvent=()=>{throw Error("setup failed")}',false]]){const path=join(dir,mode+'.js');writeFileSync(path,makeGeneratedProbe([harness+'\n'+inject,`test(()=>{},"fixture");`],{customEventSentinel:true}));const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});if(success){assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.deepEqual(data.results.map(x=>x.name),['fixture']);assert.equal(data.windowHost.assertion,'captured-wpt-failure');}else assert.notEqual(run.status,0,mode);}} finally {rmSync(dir,{recursive:true,force:true});}
+});

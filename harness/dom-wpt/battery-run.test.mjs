@@ -406,3 +406,9 @@ test('wheel handler fixture requires sentinel evidence', async () => {
   for(const host of [{model:'inline-handler-sentinel',body:'passed'},{model:'inline-handler-sentinel',body:'passed',root:'wrong'}])assert.equal(checkedBatteryOutcome({...row,windowHost:host},'browserEnv',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'inline-handler-sentinel',body:'passed',root:'passed'}},'browserEnv',file),'complete');
 });
+
+
+test('CustomEvent fixture requires synthetic assertion evidence on both hosts', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/CustomEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  for(const [engine,host] of [['npm',{model:'split-vm-global-real-window',customSentinel:'captured-wpt-failure'}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');}
+});

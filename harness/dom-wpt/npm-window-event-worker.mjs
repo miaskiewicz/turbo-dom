@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
-import { EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
+import { CUSTOM_EVENT_SOURCE, CUSTOM_EVENT_SENTINEL, consumeCustomEventSentinel, EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
 const [rootArg, file] = process.argv.slice(2), root = realpathSync(rootArg);
@@ -34,6 +34,10 @@ let complete=null, finish;
 const done=new Promise(resolve=>{finish=resolve});
 context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
 context.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message};finish()});
+if(file===CUSTOM_EVENT_SOURCE) {
+  const before=results.length; vm.runInContext(CUSTOM_EVENT_SENTINEL,context,{filename:'custom-event-sentinel.js',timeout:5000});
+  if(!consumeCustomEventSentinel(results,before)) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'CustomEvent assertion sentinel failed',results:[],complete:null}),()=>process.exit(0));await new Promise(()=>{});}
+}
 for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
   const match=/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
   if(match) { const src=match[1]??match[2]??match[3]; if(src!=='/resources/testharness.js' && src!=='/resources/testharnessreport.js') throw Error('unreviewed script'); continue; }
@@ -51,5 +55,5 @@ for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 if (file===DOMCONTENT_SOURCE) env.document.dispatchEvent(new env.window.Event('DOMContentLoaded',{bubbles:true}));
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
-process.stdout.write(JSON.stringify({file,results,complete,...historicalTimeout(file,complete),windowHost:{model:WINDOW_HOST_MODEL,...(namedGlobals ? {namedGlobals} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
+process.stdout.write(JSON.stringify({file,results,complete,...historicalTimeout(file,complete),windowHost:{model:WINDOW_HOST_MODEL,...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
 await new Promise(() => {});
