@@ -2181,3 +2181,15 @@ fn attribute_namespace_update_keeps_existing_name_and_attr_identity() {
     })()"#);
     assert_eq!(actual, serde_json::json!([[true,"p:flag","p","two","two",null],[true,true,true,"r:flag","three"],[true,"p:x",56320,66]]));
 }
+
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn svg_oval_decimal_matches_pinned_chrome() {
+    use sha2::Digest;
+    let want: serde_json::Value=serde_json::from_str(include_str!("svg_oval_decimal_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_oval_decimal_probe.js"))), want["probeSha256"]);
+    let actual=surface_probe_result(include_str!("svg_oval_decimal_probe.js"));let actual=actual.as_array().unwrap();let expected=want["result"].as_array().unwrap();assert_eq!(actual.len(), expected.len());
+    let differences:Vec<_>=actual.iter().zip(expected).enumerate().filter(|(_, (a,b))|a!=b).take(4).collect();
+    assert!(differences.is_empty(),"decimal oval measures: {differences:?}");
+}

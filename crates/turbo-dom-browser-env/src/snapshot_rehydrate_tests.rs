@@ -519,6 +519,7 @@ fn snapshot_restores_svg_oval_measure() {
     assert!(startup_snapshot::rehydrate(scope));
     attach_document(scope, Tree::parse_with_processing_instructions("<!doctype html><body></body>"));
     assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','6.5');return String(c.getTotalLength())})()"),"39.799076080322266");
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','3.14159');c.setAttribute('cx','0.11111');return String(c.getTotalLength())})()"),"19.235750198364258");
     reset();
 }
 

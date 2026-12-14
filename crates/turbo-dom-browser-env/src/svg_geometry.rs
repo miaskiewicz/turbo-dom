@@ -1066,92 +1066,41 @@ fn float_curve_bounds_with_arcs(
 // Bounded SVG oval measurement. Subdivide four rational quadratic pieces
 // against a half-unit midpoint error, as in the pinned Skia contour model:
 // https://skia.googlesource.com/skia/+/3279352fdf1fbbd01a6dd024a52d3f178a6d5f07/src/core/SkContourMeasure.cpp
-fn oval_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
-    use svgtypes::PathSegment::*;
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+fn oval_measure(geometry: [f64; 4], target: f64) -> Option<(f32, [f32; 2])> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) || !target.is_finite() {
         return None;
     }
-    let mut it = svgtypes::PathParser::from(source);
-    let MoveTo { abs: true, x, y } = it.next()?.ok()? else {
-        return None;
-    };
-    let EllipticalArc {
-        abs: true,
-        rx,
-        ry,
-        x_axis_rotation: 0.0,
-        large_arc: false,
-        sweep: true,
-        x: opposite,
-        y: opposite_y,
-    } = it.next()?.ok()?
-    else {
-        return None;
-    };
-    let EllipticalArc {
-        abs: true,
-        rx: rx2,
-        ry: ry2,
-        x_axis_rotation: 0.0,
-        large_arc: false,
-        sweep: true,
-        x: end,
-        y: end_y,
-    } = it.next()?.ok()?
-    else {
-        return None;
-    };
-    if !matches!(it.next()?.ok()?, ClosePath { .. }) || it.next().is_some() {
-        return None;
-    }
-    let (x, y, opposite, opposite_y, end, end_y, rx, ry, rx2, ry2) = (
-        x as f32,
-        y as f32,
-        opposite as f32,
-        opposite_y as f32,
-        end as f32,
-        end_y as f32,
-        rx as f32,
-        ry as f32,
-        rx2 as f32,
-        ry2 as f32,
-    );
-    if !target.is_finite()
-        || rx <= 0.0
-        || ry <= 0.0
-        || rx > 100.0
-        || ry > 100.0
-        || rx != rx2
-        || ry != ry2
-        || y != opposite_y
-        || x != end
-        || y != end_y
-    {
-        return None;
-    }
-    let cx = (x + opposite) * 0.5;
-    if [cx, y, rx, ry, x, opposite]
+    let [authored_cx, authored_cy, rx, ry] = geometry.map(|v| v as f32);
+    if [authored_cx, authored_cy, rx, ry]
         .iter()
-        .any(|v| !v.is_finite() || v.abs() > 100.0 || (v * 64.0).fract() != 0.0)
-        || x - cx != rx
-        || cx - opposite != rx
+        .any(|v| !v.is_finite() || v.abs() > 100.0)
+        || rx < 0.0001
+        || ry < 0.0001
     {
         return None;
     }
-    let cy = y;
+    let left = authored_cx - rx;
+    let right = authored_cx + rx;
+    let top = authored_cy - ry;
+    let bottom = authored_cy + ry;
+    let cx = (left + right) * 0.5;
+    let cy = (top + bottom) * 0.5;
+    if [left, right, top, bottom]
+        .iter()
+        .any(|v| !v.is_finite() || v.abs() > 100.0)
+        || left >= right
+        || top >= bottom
+    {
+        return None;
+    }
     let pts = [
-        [cx + rx, cy],
-        [cx, cy + ry],
-        [cx - rx, cy],
-        [cx, cy - ry],
-        [cx + rx, cy],
+        [right, cy],
+        [cx, bottom],
+        [left, cy],
+        [cx, top],
+        [right, cy],
     ];
-    let controls = [
-        [cx + rx, cy + ry],
-        [cx - rx, cy + ry],
-        [cx - rx, cy - ry],
-        [cx + rx, cy - ry],
-    ];
+    let controls = [[right, bottom], [left, bottom], [left, top], [right, top]];
     let segments = [
         (pts[0], controls[0], pts[1], true),
         (pts[1], controls[1], pts[2], true),
@@ -1432,7 +1381,7 @@ fn rounded_rect_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
 struct Query<'a> {
     op: i32,
     is_path: bool,
-    is_oval: bool,
+    oval: Option<[f64; 4]>,
     is_rounded: bool,
     x: f64,
     y: f64,
@@ -1452,7 +1401,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     let Query {
         op,
         is_path,
-        is_oval,
+        oval,
         is_rounded,
         x,
         y,
@@ -1484,9 +1433,9 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             }
         }
     }
-    if (is_oval || is_rounded) && (op == 0 || op == 1) {
-        let result = if is_oval {
-            oval_measure(source, x)
+    if (oval.is_some() || is_rounded) && (op == 0 || op == 1) {
+        let result = if let Some(geometry) = oval {
+            oval_measure(geometry, x)
         } else {
             rounded_rect_measure(source, x)
         };
@@ -1761,7 +1710,14 @@ pub(super) fn query(
         Query {
             op,
             is_path: args.get(13).is_true(),
-            is_oval: args.get(14).is_true(),
+            oval: args.get(14).is_true().then(|| {
+                [
+                    args.get(16).number_value(scope).unwrap(),
+                    args.get(17).number_value(scope).unwrap(),
+                    args.get(18).number_value(scope).unwrap(),
+                    args.get(19).number_value(scope).unwrap(),
+                ]
+            }),
             is_rounded: args.get(15).is_true(),
             x,
             y,

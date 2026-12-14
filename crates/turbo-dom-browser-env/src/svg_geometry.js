@@ -395,7 +395,8 @@
 			return finite(value) ? value : 0;
 		}
 		let d,
-			cssPath = false;
+			cssPath = false,
+			oval = null;
 		if (tag === "path") {
 			let node = element,
 				pathStyle = style,
@@ -458,12 +459,13 @@
 				y = number("cy", "y");
 			const rx = tag === "circle" ? number("r", "r") : number("rx");
 			const ry = tag === "circle" ? rx : number("ry", "y");
+			oval = [x, y, rx, ry];
 			d =
 				rx > 0 && ry > 0
 					? `M${x + rx} ${y}A${rx} ${ry} 0 0 1 ${x - rx} ${y}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`
 					: "";
 		}
-		return { d, css, cssPath, style };
+		return { d, css, cssPath, style, oval };
 	}
 	function pointInit(value) {
 		if (value === undefined || value === null) return [0, 0];
@@ -557,6 +559,10 @@
 			tag === "path",
 			tag === "circle" || tag === "ellipse",
 			tag === "rect",
+			data.oval ? data.oval[0] : 0,
+			data.oval ? data.oval[1] : 0,
+			data.oval ? data.oval[2] : 0,
+			data.oval ? data.oval[3] : 0,
 		);
 		if (result.length === 1 && result[0] === -1)
 			throw new Exception(
