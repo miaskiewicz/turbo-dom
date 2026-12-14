@@ -1,0 +1,25 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "ab1eb9670a5bd12ccafb221336a6c55c1ccd34b0fdb911fca8e9e886ee55b4ed",
+  "result": {
+    "reads": [],
+    "order": [
+      "bubbles",
+      "cancelable",
+      "composed",
+      "data",
+      "lastEventId",
+      "origin",
+      "ports",
+      "source"
+    ],
+    "data": "payload",
+    "own": false,
+    "inherited": false,
+    "proxyResult": {
+      "data": 7,
+      "extra": false
+    }
+  }
+}

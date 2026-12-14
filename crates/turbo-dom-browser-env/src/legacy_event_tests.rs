@@ -124,6 +124,18 @@ fn message_dictionary_matches_chrome158() {
 }
 
 #[test]
+fn message_extra_dictionary_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("message_extra_dictionary_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("message_extra_dictionary_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(oracle["executableSha256"], "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97");
+    assert_eq!(oracle["probeSha256"], format!("{:x}", Sha256::digest(probe.as_bytes())));
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
 fn legacy_event_brands_work_across_realms() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();

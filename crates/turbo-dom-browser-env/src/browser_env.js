@@ -2800,9 +2800,9 @@
       [Event,Event.prototype].forEach(function(object){Object.defineProperty(object,name,{value:value,enumerable:true,configurable:true});});
     });
     g.Event = Event;
-    function mkSub(extra){ return function(type, init = {}){ if (!new.target) throw new TypeError('Event requires new'); if (arguments.length === 0) throw new TypeError('Event requires a type'); if (init == null) init = {}; initializeEvent(this, type, init); if (extra) extra(this, init); for (var k in init){ if (!(k in this)) this[k] = init[k]; } }; }
+    function mkSub(extra){ return function(type, init = {}){ if (!new.target) throw new TypeError('Event requires new'); if (arguments.length === 0) throw new TypeError('Event requires a type'); if (init == null) init = {}; initializeEvent(this, type, init); if (extra) extra(this, init); }; }
     function sub(name, extra){ var C = mkSub(extra); Object.defineProperty(C, 'name', {value: name, configurable: true}); C.prototype = Object.create(Event.prototype); C.prototype.constructor = C; Object.defineProperty(C.prototype,Symbol.toStringTag,{value:name,configurable:true});g[name] = C; }
-    sub('MessageEvent',function(self,init){self.data=init.data===undefined?null:init.data;self.origin=init.origin===undefined?'':eventString(init.origin);self.lastEventId=init.lastEventId===undefined?'':eventString(init.lastEventId);self.source=init.source||null;self.ports=init.ports||[];});
+    sub('MessageEvent',function(self,init){var data=init.data,lastEventId=init.lastEventId;lastEventId=lastEventId===undefined?'':eventString(lastEventId);var origin=init.origin;origin=origin===undefined?'':eventString(origin);var ports=init.ports,source=init.source;self.data=data===undefined?null:data;self.origin=origin;self.lastEventId=lastEventId;self.source=source||null;self.ports=ports||[];});
     // UI input interfaces keep Web-IDL state private; arbitrary dictionary keys
     // never become instance properties and inherited getters retain their brand.
     var preparedUIInitializers=new WeakMap(), uiStates=new WeakMap(), mouseStates=new WeakMap(), keyStates=new WeakMap(), inputStates=new WeakMap(), focusStates=new WeakMap(), pointerStates=new WeakMap(), wheelStates=new WeakMap();

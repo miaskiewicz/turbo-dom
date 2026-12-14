@@ -616,6 +616,7 @@ OWNED="$OWNED svg_length_cy_chrome158.json svg_length_cy_probe.js svg_length_pai
 # Bounded paused SVG animation sampling and its Chrome control (#650).
 OWNED="$OWNED svg_smil.js svg_smil_seek_probe.js svg_smil_seek_chrome158.json svg_smil_realms_probe.js svg_smil_realms_chrome158.json svg_smil_lifecycle_probe.js svg_smil_lifecycle_chrome158.json svg_smil_live_probe.js svg_smil_live_chrome158.json svg_smil_repeat_probe.js svg_smil_repeat_chrome158.json"
 # Crate-authored decoder implementation and controls (#659); 7ac01e80, 8cdaf07f.
+OWNED="$OWNED message_extra_dictionary_probe.js message_extra_dictionary_chrome158.json"
 OWNED="$OWNED text_codecs.rs text_decoder_659_chrome158.json text_decoder_659_probe.js text_decoder_host_capture.js"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)

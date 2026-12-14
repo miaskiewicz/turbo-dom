@@ -152,3 +152,9 @@ directions, backing-array identity, and proxy/fake receiver rejection. A second
 cross-realm control covers float16 getters, typed-array brand, own keys and
 element width. This is a constructed specimen check; it does not cover every
 host lifecycle.
+
+A separate MessageEvent initializer control checks that unknown dictionary keys
+are ignored, getters for known defaulted fields run once in Chrome's order, and
+an initializer Proxy is not enumerated. The scoped fix does not implement full
+MessageEvent dictionary conversion: `ports` sequence and `source` brand checks,
+including iterator failures before reading `source`, remain open.
