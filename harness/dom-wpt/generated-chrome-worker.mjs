@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, sep } from 'node:path';
-import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
+import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+import { CHROME_ASYNC_NODES, chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
 const [rootArg, file, variant, executable, playwrightPath] = process.argv.slice(2);
 const root = realpathSync(rootArg);
@@ -18,7 +19,10 @@ function readResource(path) {
 }
 let entry;
 try {
-  entry = generatedWindow(file, variant, readResource(`/${file}`).toString('utf8'));
+  const source = readResource(`/${file}`).toString('utf8');
+  const nodeAsync = chromeAsyncNode(file, variant, source);
+  entry = generatedWindow(file, variant, source, {...REVIEWED_ASYNC_BLOBS, ...CHROME_ASYNC_NODES});
+  if (nodeAsync && entry.resources.some(path => path !== `/${file}` && !validChromeAsyncHelper(path, readResource(path)))) throw new UnsupportedGeneratedTest('reviewed Chrome async helper changed');
   // Check helper sources too; the testharness itself implements async support.
   for (const path of entry.resources.slice(2, -1)) assertSynchronousSource(readResource(path).toString('utf8'));
   readResource('/resources/testharness.js');
@@ -60,4 +64,7 @@ try {
   await page.waitForFunction(() => window.__wptComplete !== null, null, { timeout: 10000 });
   const data = await page.evaluate(() => ({ results: window.__wptResults, complete: window.__wptComplete }));
   process.stdout.write(JSON.stringify({ file, variant, resources: resourceHashes, browserVersion: browser.version(), ...data }));
+} catch (error) {
+  if (error?.name !== 'TimeoutError') throw error;
+  process.stdout.write(JSON.stringify({ file, variant, outcome:'timeout', reason:'Chrome fixture timed out', results:[], complete:null }));
 } finally { if (browser) await browser.close(); server.close(); }

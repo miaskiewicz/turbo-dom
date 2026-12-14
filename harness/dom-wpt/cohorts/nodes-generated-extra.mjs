@@ -15,9 +15,12 @@ export const CASES = Object.freeze([
     'dom/nodes/insertion-removing-steps/script-does-not-run-on-child-removal.window.js',
     'dom/nodes/Node-appendChild-cereactions-vs-script.window.js',
     'dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js',
+    'dom/nodes/MutationObserver-callback-order.window.js',
+    'dom/nodes/MutationObserver-transient-registered-observers.window.js',
+    'dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js',
   ].map(path => ({
     path,
     support: { npm:'unreviewed', browserEnv:'unreviewed', chrome:'reviewed' },
-    reason: 'Chrome executes the real focus, script or parser behavior. Native host equivalence is not yet reviewed.',
+    reason: 'Chrome executes the real focus, script, parser or asynchronous observer behavior. Native host equivalence is not yet reviewed.',
   })),
 ]);
