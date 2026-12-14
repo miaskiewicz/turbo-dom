@@ -7248,6 +7248,7 @@
     {
       "source": "dom/nodes/Element-hasAttribute.html",
       "variant": "/dom/nodes/Element-hasAttribute.html",
+      "auditEvidence": "element-attr-six/README.md (source-identified native method faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7294,6 +7295,7 @@
     {
       "source": "dom/nodes/Element-hasAttributes.html",
       "variant": "/dom/nodes/Element-hasAttributes.html",
+      "auditEvidence": "element-attr-six/README.md (source-identified native method faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7993,6 +7995,7 @@
     {
       "source": "dom/nodes/Element-removeAttribute.html",
       "variant": "/dom/nodes/Element-removeAttribute.html",
+      "auditEvidence": "element-attr-six/README.md (source-identified native method faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8085,6 +8088,7 @@
     {
       "source": "dom/nodes/Element-setAttribute-crbug-1138487.html",
       "variant": "/dom/nodes/Element-setAttribute-crbug-1138487.html",
+      "auditEvidence": "element-attr-six/README.md (source-identified native method faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8131,6 +8135,7 @@
     {
       "source": "dom/nodes/Element-setAttribute.html",
       "variant": "/dom/nodes/Element-setAttribute.html",
+      "auditEvidence": "element-attr-six/README.md (source-identified native method faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8177,6 +8182,7 @@
     {
       "source": "dom/nodes/Element-setAttributeNodeNS.html",
       "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+      "auditEvidence": "element-attr-six/README.md (source-identified native method faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
