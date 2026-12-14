@@ -1039,7 +1039,7 @@
 					}
 					if (!local)
 						throw new Exception("SVG group geometry unavailable", "NotSupportedError");
-					const allowFractional = name !== "g" && !transformedStates[level - 1];
+					const allowFractional = !transformedStates[level - 1];
 					for (let i = 0; i < 6; i++) {
 						const scaled = local[i] * (allowFractional ? 64 : 1);
 						if (!integer(scaled) || abs(scaled) > 8388608)
@@ -1056,9 +1056,9 @@
 				const affineChain = affineStates[level - 1] || !localMonomial;
 				const singular = local[0] * local[3] - local[1] * local[2] === 0;
 				let groupBox = null;
-				if (name === "g" && (affineChain || singular)) {
+				if (name === "g" && (affineChain || singular || fractionalLocal)) {
 					const child = apply(firstElement, node, []);
-					if (singular || !child || apply(nextElement, child, []))
+					if (fractionalLocal || singular || !child || apply(nextElement, child, []))
 						groupBox = simpleGroupBBox(node, groupWork, true);
 				}
 				const prior = matrices[level - 1];
@@ -1141,8 +1141,12 @@
 						const x2 = fround(x + w),
 							y2 = fround(y + h),
 							coordinateGrid = integer(x) && integer(y) && integer(w) &&
-								integer(h) && integer(x2) && integer(y2) ? 1 : 64,
+								integer(h) && integer(x2) && integer(y2) ? 1 :
+								integer(x * 64) && integer(y * 64) && integer(w * 64) &&
+								integer(h * 64) && integer(x2 * 64) && integer(y2 * 64) ? 64 : 4096,
 							grid = coordinateGrid * matrixGrid;
+						if (coordinateGrid === 4096 && !groupBox && (transformed || shared))
+							throw new Exception("SVG group geometry unavailable", "NotSupportedError");
 						if (transformed) {
 							if ((!monomial && transformedStates[level - 1]) || affineStates[level - 1]) {
 								let bound = max(abs(x), abs(y), abs(x2), abs(y2));

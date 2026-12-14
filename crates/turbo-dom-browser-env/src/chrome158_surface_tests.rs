@@ -2122,3 +2122,23 @@ fn svg_group_dyadic_rejects_off_grid_or_unproven_ancestors() {
     let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(root);root.appendChild(g);g.appendChild(r);r.setAttribute('x','1.015625');r.setAttribute('width','2');r.setAttribute('height','3');const read=()=>{try{root.getBBox();return 'accepted'}catch(e){return e.name}};r.setAttribute('transform','translate(0.001 0)');const offgrid=read();r.setAttribute('transform','translate(0.015625 0)');g.setAttribute('transform','translate(1 0)');const ancestor=read();g.removeAttribute('transform');r.setAttribute('x','2047.015625');const overflow=read();return JSON.stringify([offgrid,ancestor,overflow])})()"#);
     assert_eq!(actual, serde_json::json!(["NotSupportedError", "NotSupportedError", "NotSupportedError"]));
 }
+
+#[test]
+fn svg_group_dyadic_parent_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_dyadic_parent_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_dyadic_parent_probe.js"))), control["probeSha256"]);
+    let actual = surface_probe_result(include_str!("svg_group_dyadic_parent_probe.js"));
+    let actual = actual.as_array().unwrap();
+    let expected = control["result"].as_array().unwrap();
+    assert_eq!(actual.len(), expected.len());
+    let differences: Vec<_> = actual.iter().zip(expected).enumerate().filter(|(_, (a,b))| a != b).take(4).collect();
+    assert!(differences.is_empty(), "fractional group differences: {differences:?}");
+}
+
+#[test]
+fn svg_group_dyadic_parent_rejects_unproven_raw_fine_grid() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('y','0.000244140625');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(1 0)');const read=()=>{try{g.getBBox();return 'accepted'}catch(e){return e.name}};const direct=read();r.removeAttribute('transform');const nested=document.createElementNS(ns,'g');nested.setAttribute('transform','scale(0.5)');g.appendChild(nested);nested.appendChild(r);const recursive=read();return JSON.stringify([direct,recursive])})()"#);
+    assert_eq!(actual, serde_json::json!(["NotSupportedError", "NotSupportedError"]));
+}
