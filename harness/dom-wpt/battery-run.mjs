@@ -63,7 +63,7 @@ class UnsupportedCapability extends Error {}
 export { validFrameEvidence } from './frame-realm-document.mjs';
 
 export function batteryOutcome(result) {
-  if (result.outcome === 'unsupported' || result.outcome === 'timeout') return result.outcome;
+  if (['unsupported','timeout','harness-error'].includes(result.outcome)) return result.outcome;
   if (Object.hasOwn(FRAME_BLOBS, result.file) && result.frameHost !== undefined && !validFrameEvidence(result.frameHost, frameRequirements(result.file))) return 'harness-error';
   if (result.complete?.status !== 0 || !Array.isArray(result.results) || !result.results.length) return 'harness-error';
   if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';

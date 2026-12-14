@@ -73,7 +73,7 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
       catch(error){
         if(i<=${harnessIndex}) throw error;
         topLevelError=true;
-        dispatchEvent(new ErrorEvent('error', {message:String(error), error:error}));
+        try { dispatchEvent(new ErrorEvent('error', {message:String(error), error:error})); } catch {}
         break;
       }
       if(i===${harnessIndex}){
@@ -82,11 +82,14 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
       }
     }
-    if(!topLevelError) done();
-    dispatchEvent(new Event('load'));
-    for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
+    if(!topLevelError) { try { done(); } catch { topLevelError=true; } }
+    try { dispatchEvent(new Event('load')); } catch { topLevelError=true; }
+    for(let n=0;__wptTasks.length&&n<1000;n++) {
+      try { __wptTasks.shift()(); } catch { topLevelError=true; break; }
+    }
+    if (__wptTasks.length) topLevelError=true;
     await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(contextualFragment === undefined ? {} : {contextualFragment})});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(topLevelError ? {outcome:'harness-error',reason:'authored host script or lifecycle failed'} : {}), ...(contextualFragment === undefined ? {} : {contextualFragment})});
   })()`;
 }
 
