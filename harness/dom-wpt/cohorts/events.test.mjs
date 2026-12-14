@@ -123,21 +123,14 @@ test('direct npm window worker holds composed-path fixture', async()=>{
   assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported');
 });
 
-test('combined plan holds initEvent listener on local engines', async()=>{
+test('combined plan routes both guarded init event sources', async()=>{
  const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');
- const file='dom/events/Event-initEvent.html',cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
- const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);
- assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});
- assert.equal(dispatch(row,'npm',{}),null);assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}),null);
-});
-
-test('direct npm window worker holds initEvent fixture', async()=>{
-  const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
-  const worker=fileURLToPath(new URL('../npm-window-event-worker.mjs',import.meta.url));
-  const root=process.env.WPT_TEST_ROOT;if(!root)return;
-  const file='dom/events/Event-initEvent.html';
-  const run=spawnSync(process.execPath,[worker,root,file],{encoding:'utf8',timeout:5000});
-  assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported');
+ const cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
+ for(const file of ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html']) {
+  const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);
+  assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
+  assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-synchronous-async-worker.mjs');
+ }
 });
 
 test('all held listener fixtures stay out of both local routes',async()=>{

@@ -7,7 +7,7 @@ test('only the exact pinned event sources are admitted', () => {
   assert.equal(Object.keys(EVENT_SYNC_BLOBS).length, 7);
   for (const row of CASES) {
     assert.equal(row.variants[0].url, '/' + row.path);
-    assert.equal(row.variants[0].support.browserEnv, ['Event-initEvent.html','Event-init-while-dispatching.html'].some(x=>row.path.endsWith(x)) ? 'unsupported' : 'reviewed');
+    assert.equal(row.variants[0].support.browserEnv, 'reviewed');
     assert.equal(row.variants[0].support.chrome, 'reviewed');
     assert.match(EVENT_SYNC_BLOBS[row.path], /^[0-9a-f]{40}$/);
     assert.equal(reviewedEventSource(row.path, '<script>async_test(()=>fetch("/"))</script>'), false);
@@ -30,7 +30,7 @@ test('DOMContentLoaded fixture is source-pinned and provisional', async () => {
   assert.equal(validPrecreatedLoad('browserEnv',{file,loadHost:{model:'synthetic-dom-content-loaded'}}),true);
 });
 
-test('native direct worker rejects held initEvent even with pinned source',async()=>{
+test('native direct worker accepts exact pinned initEvent source',async()=>{
  const {readFileSync}=await import('node:fs');const root=process.env.WPT_TEST_ROOT;if(!root)return;
- const file='dom/events/Event-initEvent.html';assert.equal(reviewedEventSource(file,readFileSync(root+'/'+file,'utf8')),false);
+ const file='dom/events/Event-initEvent.html';assert.equal(reviewedEventSource(file,readFileSync(root+'/'+file,'utf8')),true);
 });

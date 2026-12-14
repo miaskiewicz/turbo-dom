@@ -12,7 +12,7 @@ import { CASES as EVENTS } from './events.mjs';
 import { heldListener } from '../listener-held.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!==HISTORICAL_MUTATION_SOURCE && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!==HISTORICAL_MUTATION_SOURCE && x.path!=='dom/events/Event-init-while-dispatching.html' && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
   assert.ok(cases.length>0);
   for(const entry of cases) {
     const url='/'+entry.path;
@@ -103,13 +103,14 @@ test('listener assertion sources require a passed sentinel', () => {
   }
 });
 
-test('initEvent route stays held despite old realm evidence', async()=>{
+test('initEvent route requires listener proof and realm evidence', async()=>{
  const {CASES}=await import('./events-synchronous-async.mjs');
  const entry=CASES.find(row=>row.path===INIT_EVENT_SOURCE), url='/'+entry.path;
  const [row]=plan([{path:entry.path,type:'testharness',variants:[{url}]}],[entry]);
- assert.equal(dispatch(row,'npm',{}),null);
+ assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
  assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
  assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}}),false);
+ assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split',initAssertions:'captured-wpt-failures'}}),true);
 });
 
 test('old initEvent failures remain unverified despite realm evidence',async()=>{

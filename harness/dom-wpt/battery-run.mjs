@@ -79,6 +79,7 @@ export function checkedBatteryOutcome(result, engine, source) {
 
 // Allow the two bounded native classic fixtures to finish before the outer worker timeout.
 export function workerBudget(worker, row) {
+  if(worker?.script === 'events-synchronous-async-worker.mjs' && ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html'].includes(row.source)) return 30000;
   if(worker?.script === 'events-document-worker.mjs' && row.source === 'dom/events/EventTarget-this-of-listener.html') return 30000;
   if(worker?.script === 'events-document-worker.mjs' && row.source === 'dom/events/event-src-element-nullable.html') return 30000;
   return worker?.script === 'ranges-classic-worker.mjs' &&

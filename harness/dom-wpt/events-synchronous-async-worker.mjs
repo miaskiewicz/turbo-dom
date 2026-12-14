@@ -1,4 +1,5 @@
 import { heldListener } from './listener-held.mjs';
+import { INIT_GUARD_SOURCES, initSentinel, validInitSentinel } from './cohorts/init-event-sentinel.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Exact source-reviewed event fixtures whose async_test finishes synchronously.
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { assertSynchronousSource, gitBlobHash } from './generated-window.mjs';
 import { EVENT_SYNC_BLOBS, DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 
 export function reviewedEventSource(file, source) {
-  if (file === 'dom/events/Event-initEvent.html' || heldListener('browserEnv',file)) return false;
+  if (heldListener('browserEnv',file)) return false;
   if (!Object.hasOwn(EVENT_SYNC_BLOBS, file) || gitBlobHash(source) !== EVENT_SYNC_BLOBS[file]) return false;
   // Only async_test itself is admitted: no timer, task, promise, worker, or host API.
   try { assertSynchronousSource(source.replaceAll(/\basync_test\b/g, 'test')); return true; }
@@ -44,6 +45,16 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-event-sync-'));
   try {
     const probe=join(dir,'probe.js'), document=join(dir,'fixture.html');
+    if (INIT_GUARD_SOURCES.includes(file)) {
+      const harness=frozen.get('/resources/testharness.js');
+      if (!harness) throw Error('harness absent from frozen resources');
+      writeFileSync(probe,makeDocumentProbe([harness.toString('utf8'),initSentinel(file)]));
+      writeFileSync(document,html);
+      const guard=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+      if(guard.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native sentinel timed out',resources:observed,results:[]})); return; }
+      let passed=false; try { passed=!guard.error && guard.status===0 && validInitSentinel(file,JSON.parse(guard.stdout)); } catch {}
+      if(!passed) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'init event listener assertion sentinel failed',resources:observed,results:[]})); return; }
+    }
     let code=makeDocumentProbe(scripts);
     if(file===DOMCONTENT_SOURCE) {
       const marker='if(!topLevelError) done();';
@@ -54,7 +65,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const run=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:process.env.TURBO_WPT_TIMEOUT_CLASS === 'long' ? 70000 : 12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native probe timed out',resources:observed,results:[]})); return; }
     if(run.error||run.status!==0) throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(file===DOMCONTENT_SOURCE?{loadHost:{model:'synthetic-dom-content-loaded'}}:{}),...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(INIT_GUARD_SOURCES.includes(file)?{windowHost:{model:'init-event-assertion-probe',initAssertions:'captured-wpt-failures'}}:{}),...(file===DOMCONTENT_SOURCE?{loadHost:{model:'synthetic-dom-content-loaded'}}:{}),...JSON.parse(run.stdout)}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) cli(process.argv.slice(2));

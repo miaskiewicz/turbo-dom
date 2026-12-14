@@ -404,3 +404,11 @@ test('constructible results require guard and stay uncovered',async()=>{
  for(const row of check({}))assert.equal(row.category,'runtime-unverified');
  for(const row of check({windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}}))assert.equal(row.category,'runtime-window-host-needs-confirmation');
 });
+
+test('guarded init event outcomes remain uncovered',async()=>{
+ const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');
+ for(const source of ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html']) {const url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));const run=(npm,native)=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected);
+ const npmHost={model:'split-vm-global-real-window',initAssertions:'captured-wpt-failures',...(source.endsWith('Event-initEvent.html')?{exceptionRealm:'vm-runtime-split'}:{})},nativeHost={model:'init-event-assertion-probe',initAssertions:'captured-wpt-failures'};
+ for(const status of [0,1]){const results=[{name:'a',status}];for(const row of run({...item,windowHost:npmHost,results},{...item,windowHost:nativeHost,results}).records)assert.equal(row.category,'runtime-window-host-needs-confirmation');for(const row of run({...item,results},{...item,results}).records.filter(r=>r.engine!=='chrome'))assert.equal(row.category,'runtime-unverified');}
+ }
+});

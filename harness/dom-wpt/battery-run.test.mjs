@@ -104,7 +104,7 @@ test('only exact reviewed synchronous event sources permit async_test', async ()
   const { readFileSync } = await import('node:fs');
   const file = 'dom/events/Event-init-while-dispatching.html';
   const row = { source:file, url:'/' + file, support:{npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'} };
-  assert.equal(dispatch(row, 'browserEnv', {documentProbe:'/probe'}), null);
+  assert.equal(dispatch(row, 'browserEnv', {documentProbe:'/probe'}).script, 'events-synchronous-async-worker.mjs');
   assert.equal(isReviewedSynchronousEvent(row, Buffer.from('async_test()')), false);
   if (process.env.WPT_ROOT) {
     const source = readFileSync(`${process.env.WPT_ROOT}/${file}`);
@@ -461,4 +461,19 @@ test('held listener results are rejected', async () => {
     assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');
     assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');
   }
+});
+
+
+test('init event results require assertion evidence on both hosts', async () => {
+ const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');
+ const {INIT_GUARD_SOURCES}=await import('./cohorts/init-event-sentinel.mjs');
+ for (const file of INIT_GUARD_SOURCES) for(const engine of ['npm','browserEnv']) for(const status of [0,1]) {
+  const row={file,complete:{status:0},results:[{name:'a',status}]};
+  const model=engine==='npm'?'split-vm-global-real-window':'init-event-assertion-probe';
+  const host={model,initAssertions:'captured-wpt-failures',...(engine==='npm'&&file.endsWith('Event-initEvent.html')?{exceptionRealm:'vm-runtime-split'}:{})};
+  assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');
+  assert.equal(checkedBatteryOutcome({...row,windowHost:{...host,initAssertions:'wrong'}},engine,file),'harness-error');
+  assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');
+  assert.equal(workerBudget({script:'events-synchronous-async-worker.mjs'},{source:file}),30000);
+ }
 });
