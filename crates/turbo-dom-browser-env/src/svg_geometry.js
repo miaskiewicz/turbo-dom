@@ -730,11 +730,17 @@
 								display !== "contents" && source.length <= 1_000_000 &&
 								apply(property, styles(this), ["text-transform"]) === "none" &&
 								simpleTextSecurityNone(this) && simpleTextCollapsesSpaces(this) &&
-								apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+(?: +[^\s\u0000-\u001f\u007f-\u009f]+)+$/, [source])
+								!apply(exec, /[^\S ]|[\u0000-\u001f\u007f-\u009f]/, [source])
 							) {
-								let count = source.length;
-								for (let i = 1; i < source.length; i++)
-									if (source[i] === " " && source[i - 1] === " ") count--;
+								let count = 0, pendingSpace = false;
+								for (let i = 0; i < source.length; i++) {
+									if (source[i] === " ") pendingSpace = count > 0;
+									else {
+										if (pendingSpace) count++;
+										count++;
+										pendingSpace = false;
+									}
+								}
 								return count;
 							}
 						}
