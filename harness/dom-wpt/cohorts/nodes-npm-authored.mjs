@@ -9,6 +9,13 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Node-parentElement.html':'a42535e6a243ce0180d6c29078aea6e458c6fc085a6a3720ce68f32b5738ae58',
   'dom/nodes/Element-remove.html':'6ac633b67d92645e26a022f130c815f723cbb75ecdf8337c3e86a5dfc53f18b2',
   'dom/nodes/Node-constants.html':'43df38b7e3eeae941948a06cc6cd605619d8ec27364ad54a0e903ee080926737',
+  'dom/nodes/Document-doctype.html':'5e522f6414df7b172eafb419013d48fb5bc7a247cdcbe587b5c01eb81fdb1672',
+  'dom/nodes/DocumentType-literal.html':'fb6fb111ac1617bf7dbae7ebbd146aa6afe7016ecce150275e036b8cfc83c5eb',
+  'dom/nodes/DOMImplementation-hasFeature.html':'bbe847d9b16b9b7fed80477d532ea9fbb02d61b9b7156bae067953e1c2dfb3d4',
+  'dom/nodes/Node-lookupNamespaceURI.html':'67538efe150b50b6098fa47969047f6c01e33f3145ec87c86c3e38737afbc759',
+  'dom/nodes/NonDocumentTypeChildNode-sibling-element.html':'2b46dd04f80fe603df39560f3d5c56593111829ec6367e73a31992b02cb24824',
+  'dom/nodes/ParentNode-children.html':'c93adbd19495e6d75ae68afa9663cd8ca06584c8e6bf26d3c828ca1deda73e7d',
+  'dom/nodes/ParentNode-properties.html':'e93152e2f12afc7611de5d52bacc7a1a4ca976b29153d891277eae69ac0806ba',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
