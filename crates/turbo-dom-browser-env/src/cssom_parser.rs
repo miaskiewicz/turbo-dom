@@ -1,15 +1,15 @@
 //! CSS Syntax parsing with selector/property validation, preserving authored values.
 use cssparser::{
-    parse_important, AtRuleParser, CowRcStr, DeclarationParser, Delimiter, ParseError, Parser,
-    ParserInput, ParserState, QualifiedRuleParser, RuleBodyItemParser, RuleBodyParser,
-    StyleSheetParser,
+    AtRuleParser, CowRcStr, DeclarationParser, Delimiter, ParseError, Parser, ParserInput,
+    ParserState, QualifiedRuleParser, RuleBodyItemParser, RuleBodyParser, StyleSheetParser,
+    parse_important,
 };
 use lightningcss::media_query::MediaList;
 use lightningcss::properties::{
-    custom::{Token, TokenList, TokenOrValue},
     Property, PropertyId,
+    custom::{Token, TokenList, TokenOrValue},
 };
-use lightningcss::rules::{font_face::FontFaceProperty, CssRule};
+use lightningcss::rules::{CssRule, font_face::FontFaceProperty};
 use lightningcss::stylesheet::PrinterOptions;
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
 use lightningcss::targets::{Features, Targets};
@@ -673,7 +673,11 @@ impl<'i> DeclarationParser<'i> for CssParser {
         let start = input.position();
         if self.counter_style {
             while input.next_including_whitespace_and_comments().is_ok() {}
-            return Ok(format!("{}:{};", name.to_ascii_lowercase(), input.slice_from(start)));
+            return Ok(format!(
+                "{}:{};",
+                name.to_ascii_lowercase(),
+                input.slice_from(start)
+            ));
         }
         if let Some(early) = parse_value_early(self.raw_descriptors, self.font_face, &name, input)?
         {
@@ -825,7 +829,7 @@ fn keyword_property<'i>(
 /// other value to Lightning CSS (a `var()` value, a property without such a function).
 fn engine_grammar(name: &str, input: &mut Parser<'_, '_>) -> Option<bool> {
     use turbo_dom_parser::rtdom::css_shorthand::{
-        expand, is_shorthand, longhand_alias, longhand_value, Spelled,
+        Spelled, expand, is_shorthand, longhand_alias, longhand_value,
     };
     let start = input.state();
     let value = consume(input);
@@ -1163,6 +1167,29 @@ mod tests {
     };
 
     #[test]
+    fn counter_nonfinite_fallback_limits_depth_and_work() {
+        let many = format!("calc(1 / 0{}) \"x\"", " * 1".repeat(1100));
+        assert!(super::parse_counter_descriptor("pad", &many).is_none());
+        let within = format!("{}1 / 0{} \"x\"", "calc(".repeat(40), ")".repeat(40));
+        assert_eq!(
+            super::parse_counter_descriptor("pad", &within).as_deref(),
+            Some("calc(infinity) \"x\"")
+        );
+        let deep = format!("{}1 / 0{} \"x\"", "calc(".repeat(70), ")".repeat(70));
+        assert!(super::parse_counter_descriptor("pad", &deep).is_none());
+        let nested = format!("{}1{} ", "calc(".repeat(10), ")".repeat(10));
+        let text = nested.repeat(10);
+        let mut input = cssparser::ParserInput::new(&text);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let mut work = 8192;
+        let mut parsed = 0;
+        while super::counter_integer(&mut parser, &mut work).is_some() {
+            parsed += 1;
+        }
+        assert!(parsed > 0 && parsed < 10, "shared budget: {parsed}");
+    }
+
+    #[test]
     fn a_rule_keeps_a_none_shadow() {
         // Chrome 156: `.a { box-shadow: none }` keeps the declaration (MUI's Card writes it;
         // turbo-dom#227). Lightning CSS reads `none` as an unparsed value.
@@ -1248,7 +1275,9 @@ mod tests {
         ] {
             assert_eq!(zoom_value(source), None, "{source}");
         }
-        let parsed = parse("a { zoom: +2; } b { zoom: reset; } c { zoom: INHERIT !important; } d { zoom: var(--z); }");
+        let parsed = parse(
+            "a { zoom: +2; } b { zoom: reset; } c { zoom: INHERIT !important; } d { zoom: var(--z); }",
+        );
         assert!(parsed.contains("a { zoom: 2; }"), "{parsed}");
         assert!(!parsed.contains("reset"), "{parsed}");
         assert!(parsed.contains("zoom: inherit !important;"), "{parsed}");
@@ -1356,9 +1385,11 @@ mod tests {
     fn single_rule_parsing_does_not_recover_invalid_neighbors() {
         assert!(parse_one("??? {} a {}").is_none());
         assert!(parse_one("a {} b {}").is_none());
-        assert!(parse_one("a { width: nonsense; color: blue }")
-            .unwrap()
-            .contains("color: blue"));
+        assert!(
+            parse_one("a { width: nonsense; color: blue }")
+                .unwrap()
+                .contains("color: blue")
+        );
     }
 
     #[test]
@@ -1479,14 +1510,14 @@ fn counter_name(name: &str) -> String {
 }
 
 // Blink serializes calculated numbers with six significant digits (%g notation).
-fn counter_css_number(number: f32) -> String {
+fn counter_css_number(number: f64) -> String {
     if number.is_nan() {
         return "NaN".into();
     }
-    if number == f32::INFINITY {
+    if number == f64::INFINITY {
         return "infinity".into();
     }
-    if number == f32::NEG_INFINITY {
+    if number == f64::NEG_INFINITY {
         return "-infinity".into();
     }
     if number == 0.0 {
@@ -1512,10 +1543,211 @@ fn counter_css_number(number: f32) -> String {
     }
 }
 
+const COUNTER_CALC_TOKENS: usize = 1024;
+const COUNTER_CALC_DEPTH: usize = 64;
+const COUNTER_LIGHTNING_DEPTH: usize = 12;
+const COUNTER_DESCRIPTOR_WORK: usize = 8192;
+
+// Lightning CSS rejects division by zero. CSS calc instead produces infinities or NaN.
+// This number-only fallback is bounded and keeps CSS token/whitespace rules.
+// Check all nested tokens before the dependency's recursive calc parser runs.
+struct CounterCalcScan {
+    remaining: usize,
+    max_depth: usize,
+}
+
+fn counter_calc_preflight<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    scan: &mut CounterCalcScan,
+) -> Result<(), cssparser::ParseError<'i, ()>> {
+    if depth > COUNTER_CALC_DEPTH || scan.remaining == 0 {
+        return Err(input.new_custom_error(()));
+    }
+    scan.remaining -= 1;
+    scan.max_depth = scan.max_depth.max(depth);
+    let token = input.next_including_whitespace_and_comments()?.clone();
+    if matches!(
+        token,
+        cssparser::Token::Function(_)
+            | cssparser::Token::ParenthesisBlock
+            | cssparser::Token::SquareBracketBlock
+            | cssparser::Token::CurlyBracketBlock
+    ) {
+        input.parse_nested_block(|nested| {
+            while !nested.is_exhausted() {
+                counter_calc_preflight(nested, depth + 1, scan)?;
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+struct CounterCalcBudget {
+    remaining: usize,
+    exceptional: bool,
+}
+
+fn counter_calc_value<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    budget: &mut CounterCalcBudget,
+) -> Result<f64, cssparser::ParseError<'i, ()>> {
+    use cssparser::Token;
+    if depth > COUNTER_CALC_DEPTH || budget.remaining == 0 {
+        return Err(input.new_custom_error(()));
+    }
+    budget.remaining -= 1;
+    match input.next()?.clone() {
+        Token::Number { value, .. } => Ok(if value.is_infinite() {
+            budget.exceptional = true;
+            f64::from(f32::MAX).copysign(f64::from(value))
+        } else {
+            f64::from(value)
+        }),
+        Token::Ident(name) if name.eq_ignore_ascii_case("infinity") => {
+            budget.exceptional = true;
+            Ok(f64::INFINITY)
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("-infinity") => {
+            budget.exceptional = true;
+            Ok(f64::NEG_INFINITY)
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("nan") => {
+            budget.exceptional = true;
+            Ok(f64::NAN)
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("pi") => Ok(std::f64::consts::PI),
+        Token::Ident(name) if name.eq_ignore_ascii_case("e") => Ok(std::f64::consts::E),
+        Token::ParenthesisBlock => input.parse_nested_block(|nested| {
+            let value = counter_calc_sum(nested, depth + 1, budget)?;
+            nested.expect_exhausted()?;
+            Ok(value)
+        }),
+        Token::Function(name) => input.parse_nested_block(|nested| {
+            if name.eq_ignore_ascii_case("calc") {
+                let value = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_exhausted()?;
+                return Ok(value);
+            }
+            if name.eq_ignore_ascii_case("clamp") {
+                let lower = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_comma()?;
+                let preferred = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_comma()?;
+                let upper = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_exhausted()?;
+                return Ok(if lower.is_nan() || preferred.is_nan() || upper.is_nan() {
+                    f64::NAN
+                } else {
+                    lower.max(preferred.min(upper))
+                });
+            }
+            if name.eq_ignore_ascii_case("min") || name.eq_ignore_ascii_case("max") {
+                let mut value = counter_calc_sum(nested, depth + 1, budget)?;
+                while nested.try_parse(|p| p.expect_comma()).is_ok() {
+                    let next = counter_calc_sum(nested, depth + 1, budget)?;
+                    value = if value.is_nan() || next.is_nan() {
+                        f64::NAN
+                    } else if name.eq_ignore_ascii_case("min") {
+                        value.min(next)
+                    } else {
+                        value.max(next)
+                    };
+                }
+                nested.expect_exhausted()?;
+                return Ok(value);
+            }
+            Err(nested.new_custom_error(()))
+        }),
+        _ => Err(input.new_custom_error(())),
+    }
+}
+
+fn counter_calc_product<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    budget: &mut CounterCalcBudget,
+) -> Result<f64, cssparser::ParseError<'i, ()>> {
+    use cssparser::Token;
+    let mut value = counter_calc_value(input, depth, budget)?;
+    loop {
+        let operator = input.try_parse(|parser| match parser.next()?.clone() {
+            Token::Delim(op @ ('*' | '/')) => Ok(op),
+            _ => Err(parser.new_custom_error::<_, ()>(())),
+        });
+        let Ok(operator) = operator else {
+            break;
+        };
+        let rhs = counter_calc_value(input, depth, budget)?;
+        if operator == '/' && rhs == 0.0 {
+            budget.exceptional = true;
+        }
+        value = if operator == '*' {
+            value * rhs
+        } else {
+            value / rhs
+        };
+        if !value.is_finite() {
+            budget.exceptional = true;
+        }
+    }
+    Ok(value)
+}
+
+fn counter_calc_whitespace<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    budget: &mut CounterCalcBudget,
+) -> Result<(), cssparser::ParseError<'i, ()>> {
+    loop {
+        if budget.remaining == 0 {
+            return Err(input.new_custom_error(()));
+        }
+        budget.remaining -= 1;
+        match input.next_including_whitespace_and_comments()? {
+            cssparser::Token::WhiteSpace(_) => return Ok(()),
+            cssparser::Token::Comment(_) => {}
+            _ => return Err(input.new_custom_error(())),
+        }
+    }
+}
+
+fn counter_calc_sum<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    budget: &mut CounterCalcBudget,
+) -> Result<f64, cssparser::ParseError<'i, ()>> {
+    use cssparser::Token;
+    let mut value = counter_calc_product(input, depth, budget)?;
+    loop {
+        let op = input.try_parse(|parser| {
+            counter_calc_whitespace(parser, budget)?;
+            let op = match parser.next()?.clone() {
+                Token::Delim(op @ ('+' | '-')) => op,
+                _ => return Err(parser.new_custom_error::<_, ()>(())),
+            };
+            counter_calc_whitespace(parser, budget)?;
+            Ok(op)
+        });
+        let Ok(op) = op else {
+            break;
+        };
+        let rhs = counter_calc_product(input, depth, budget)?;
+        value = if op == '+' { value + rhs } else { value - rhs };
+    }
+    Ok(value)
+}
+
 /// Parse literal or calculated CSS integers, preserving CSSOM's calc serialization.
-fn counter_integer(parser: &mut cssparser::Parser<'_, '_>) -> Option<(i32, String, bool)> {
+fn counter_integer(
+    parser: &mut cssparser::Parser<'_, '_>,
+    work: &mut usize,
+) -> Option<(i32, String, bool)> {
+    *work = work.checked_sub(1)?;
     use cssparser::Token;
     use lightningcss::traits::Parse;
+    parser.skip_whitespace();
     let state = parser.state();
     match parser.next().ok()?.clone() {
         Token::Number {
@@ -1524,9 +1756,59 @@ fn counter_integer(parser: &mut cssparser::Parser<'_, '_>) -> Option<(i32, Strin
         } => Some((value, value.to_string(), false)),
         Token::Function(_) => {
             parser.reset(&state);
-            let number = f32::parse(parser).ok()?;
+            let mut scan = CounterCalcScan {
+                remaining: COUNTER_CALC_TOKENS,
+                max_depth: 0,
+            };
+            let preflight = counter_calc_preflight(parser, 0, &mut scan);
+            parser.reset(&state);
+            preflight.ok()?;
+            *work = work.checked_sub(COUNTER_CALC_TOKENS - scan.remaining)?;
+            let mut budget = CounterCalcBudget {
+                remaining: COUNTER_CALC_TOKENS,
+                exceptional: false,
+            };
+            let fallback = parser
+                .try_parse(|input| counter_calc_value(input, 0, &mut budget))
+                .ok();
+            parser.reset(&state);
+            let number = if budget.exceptional {
+                counter_calc_value(
+                    parser,
+                    0,
+                    &mut CounterCalcBudget {
+                        remaining: COUNTER_CALC_TOKENS,
+                        exceptional: false,
+                    },
+                )
+                .ok()?
+            } else {
+                // The dependency can take exponential time on nested math.
+                if scan.max_depth > COUNTER_LIGHTNING_DEPTH {
+                    return None;
+                }
+                *work = work.checked_sub(1usize << scan.max_depth)?;
+                match parser.try_parse(|input| f32::parse(input)).ok() {
+                    Some(value) if value.is_finite() => f64::from(value),
+                    Some(_) => {
+                        parser.reset(&state);
+                        let value = fallback?;
+                        counter_calc_value(
+                            parser,
+                            0,
+                            &mut CounterCalcBudget {
+                                remaining: COUNTER_CALC_TOKENS,
+                                exceptional: false,
+                            },
+                        )
+                        .ok()?;
+                        value
+                    }
+                    None => return None,
+                }
+            };
             let text = counter_css_number(number);
-            let rounded = (f64::from(number) + 0.5).floor() as i32;
+            let rounded = (number + 0.5).floor() as i32;
             Some((rounded, format!("calc({text})"), true))
         }
         _ => None,
@@ -1535,17 +1817,18 @@ fn counter_integer(parser: &mut cssparser::Parser<'_, '_>) -> Option<(i32, Strin
 
 /// Parse a `system` descriptor using CSS tokenization. Return its algorithm and serialization.
 pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
-    use cssparser::{serialize_identifier, Parser, ParserInput};
+    use cssparser::{Parser, ParserInput, serialize_identifier};
     let mut input = ParserInput::new(source);
     let mut parser = Parser::new(&mut input);
     let ident = parser.expect_ident_cloned().ok()?.to_ascii_lowercase();
+    let mut work = COUNTER_DESCRIPTOR_WORK;
     let serialized = match ident.as_str() {
         "cyclic" | "numeric" | "alphabetic" | "symbolic" | "additive" => ident.clone(),
         "fixed" => {
             let integer = if parser.is_exhausted() {
                 "1".to_string()
             } else {
-                counter_integer(&mut parser)?.1
+                counter_integer(&mut parser, &mut work)?.1
             };
             format!("fixed {integer}")
         }
@@ -1579,7 +1862,7 @@ pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
 
 /// Parse the string and identifier symbols supported by Chrome 158.
 pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
-    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
+    use cssparser::{Parser, ParserInput, Token, serialize_identifier, serialize_string};
     let mut input = ParserInput::new(source);
     let mut parser = Parser::new(&mut input);
     let mut values = Vec::new();
@@ -1616,7 +1899,7 @@ pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
 
 /// Parse and serialize a counter-style descriptor with Chrome 158's supported symbols.
 pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<String> {
-    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
+    use cssparser::{Parser, ParserInput, Token, serialize_identifier, serialize_string};
     #[derive(Debug)]
     enum Part {
         Ident(String),
@@ -1627,7 +1910,9 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
     let mut input = ParserInput::new(source);
     let mut parser = Parser::new(&mut input);
     let mut parts = Vec::new();
+    let mut work = COUNTER_DESCRIPTOR_WORK;
     while !parser.is_exhausted() {
+        work = work.checked_sub(1)?;
         let state = parser.state();
         let token = parser.next().ok()?.clone();
         parts.push(match token {
@@ -1635,7 +1920,7 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
             Token::QuotedString(s) => Part::String(s.to_string()),
             Token::Number { .. } | Token::Function(_) => {
                 parser.reset(&state);
-                let (value, text, calculated) = counter_integer(&mut parser)?;
+                let (value, text, calculated) = counter_integer(&mut parser, &mut work)?;
                 Part::Integer(value, text, calculated)
             }
             Token::Comma => Part::Comma,
