@@ -1051,8 +1051,8 @@ pub(crate) fn clip_region_with_inset(
     }
 }
 
-// Border-box inset with an optional single absolute circular corner radius.
-// Other rounded forms, reference boxes and shapes remain unsupported.
+// Border-box inset with CSS corner-radius lists. Reference boxes, calc()
+// tokens and other shapes remain unsupported.
 fn inset_clip_region(
     style: &ComputedStyle,
     width: f32,
@@ -1070,10 +1070,7 @@ fn inset_clip_region(
     let mut round = None;
     while let Some(part) = parts.next() {
         if part.eq_ignore_ascii_case("round") {
-            round = Some(parts.next()?);
-            if parts.next().is_some() {
-                return None;
-            }
+            round = Some(parts.collect::<Vec<_>>().join(" "));
             break;
         }
         if offset_tokens.len() == 4 {
@@ -1081,21 +1078,22 @@ fn inset_clip_region(
         }
         offset_tokens.push(part);
     }
+    let parse = |edge: &str| {
+        let mut input = cssparser::ParserInput::new(edge);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let token = parser.next().ok()?.clone();
+        parser.expect_exhausted().ok()?;
+        match token {
+            cssparser::Token::Number { value: 0.0, .. } => Some(LengthPct::Px(0.0)),
+            cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
+                parse_length_pct(edge, font_px(style))
+            }
+            _ => None,
+        }
+    };
     let offsets: Vec<_> = offset_tokens
         .into_iter()
-        .map(|edge| {
-            let mut input = cssparser::ParserInput::new(edge);
-            let mut parser = cssparser::Parser::new(&mut input);
-            let token = parser.next().ok()?.clone();
-            parser.expect_exhausted().ok()?;
-            match token {
-                cssparser::Token::Number { value: 0.0, .. } => Some(LengthPct::Px(0.0)),
-                cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
-                    parse_length_pct(edge, font_px(style))
-                }
-                _ => None,
-            }
-        })
+        .map(parse)
         .collect::<Option<_>>()?;
     let edges: [LengthPct; 4] = match offsets.as_slice() {
         [a] => [*a, *a, *a, *a],
@@ -1124,31 +1122,46 @@ fn inset_clip_region(
     if !w.is_finite() || !h.is_finite() {
         return None;
     }
-    let radius = if let Some(value) = round {
-        let mut input = cssparser::ParserInput::new(value);
-        let mut parser = cssparser::Parser::new(&mut input);
-        let token = parser.next().ok()?.clone();
-        parser.expect_exhausted().ok()?;
-        match token {
-            cssparser::Token::Number { value: 0.0, .. } => 0.0,
-            cssparser::Token::Dimension { .. } => match parse_length_pct(value, font_px(style))? {
-                LengthPct::Px(px) if px.is_finite() && px >= 0.0 => px * scale,
-                _ => return None,
-            },
-            _ => return None,
+    let radii = if let Some(value) = round {
+        let mut halves = value.split('/');
+        let horizontal = halves.next()?;
+        let vertical = halves.next().unwrap_or(horizontal);
+        if halves.next().is_some() {
+            return None;
         }
+        let list = |value: &str, basis: f32| -> Option<[f32; 4]> {
+            let values: Vec<_> = value
+                .split(css_space)
+                .filter(|v| !v.is_empty())
+                .take(5)
+                .map(|v| resolve(parse(v)?, basis).filter(|v| *v >= 0.0))
+                .collect::<Option<_>>()?;
+            match values.as_slice() {
+                [a] => Some([*a, *a, *a, *a]),
+                [a, b] => Some([*a, *b, *a, *b]),
+                [a, b, c] => Some([*a, *b, *c, *b]),
+                [a, b, c, d] => Some([*a, *b, *c, *d]),
+                _ => None,
+            }
+        };
+        let horizontal = list(horizontal, width)?;
+        let vertical = list(vertical, height)?;
+        super::fragment::BorderRadii::from_corners(std::array::from_fn(|i| {
+            super::fragment::CornerRadii {
+                h: horizontal[i],
+                v: vertical[i],
+            }
+        }))
+        .fit(w, h)
     } else {
-        0.0
+        super::fragment::BorderRadii::ZERO
     };
-    if !radius.is_finite() {
-        return None;
-    }
     Some(super::fragment::ClipRect {
         x: left,
         y: top,
         width: w,
         height: h,
-        radii: super::fragment::BorderRadii::uniform(radius).fit(w, h),
+        radii,
     })
 }
 
@@ -3672,8 +3685,17 @@ mod clip_tests {
             region("inset(10px round 5px)").unwrap().radii.as_uniform(),
             Some(5.0)
         );
-        assert_eq!(region("inset(10px round 5%)"), None);
+        assert!(region("inset(10px round 5%)").is_some());
+        let ellipses = region("inset(10px round 40% 10px / 25% 5px)")
+            .unwrap()
+            .radii
+            .corners();
+        assert_eq!((ellipses[0].h, ellipses[0].v), (40.0, 20.0));
+        assert_eq!((ellipses[1].h, ellipses[1].v), (10.0, 5.0));
         assert_eq!(region("inset(10px round -5px)"), None);
+        assert_eq!(region("inset(10px round 5px / -2%)"), None);
+        assert_eq!(region("inset(10px round 1px 2px 3px 4px 5px)"), None);
+        assert_eq!(region("inset(10px round 1px / 2px / 3px)"), None);
         assert_eq!(region("inset(auto)"), None);
         assert!(!style(&[("clip-path", "inset(5px)")]).has_html_clip_reference());
         assert_eq!(region("inset(5)"), None);

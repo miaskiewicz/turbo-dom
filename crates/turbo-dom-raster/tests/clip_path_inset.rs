@@ -97,3 +97,148 @@ fn scaled_fitted_round_clip_matches_chrome158_pixels() {
         );
     }
 }
+
+#[test]
+fn elliptical_inset_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-ellipse-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "4fd5456440e3754a137f1aa45989aba66b932dd8b73e52516527fadf04bdae96"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (35, 37, false),
+        (74, 37, true),
+        (35, 46, true),
+        (143, 37, false),
+        (134, 37, true),
+        (143, 56, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn percentage_inset_radius_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-percent-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "7a8829b0644c4d3e44e3e10f88f2468453afdf22ac12c447efad08af5f39b091"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (35, 37, false),
+        (78, 37, true),
+        (143, 37, false),
+        (100, 50, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn zoomed_fitted_ellipses_match_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-zoom-ellipse-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "be19e3f12f969f99a3a1a9b61e94c1cd1362083399bbefe1aa28232ac77c26e1"
+    );
+    let scaled = html
+        .replace(
+            "left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px",
+            "left:30px;top:30px;width:150px;height:120px;padding:7.5px 15px;border:7.5px",
+        )
+        .replace(
+            "zoom:1.5;transform:translate(4px,6px)",
+            "transform:translate(6px,9px)",
+        )
+        .replace(
+            "inset(10px round 100px 20px 10px 80px / 20px 100px 30px 60px)",
+            "inset(15px round 150px 30px 15px 120px / 30px 150px 45px 90px)",
+        );
+    let png = screenshot_png(
+        &scaled,
+        Viewport {
+            width: 400,
+            height: 400,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (52, 55, false),
+        (145, 55, true),
+        (53, 80, true),
+        (215, 55, false),
+        (200, 100, true),
+        (100, 100, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn zero_axis_inset_radius_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-zero-radius-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "6b8e0d951f2e17421c19549b57513167c31dd5a78775f73a5f9797d1db27cfa7"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (35, 37, true),
+        (33, 37, false),
+        (143, 37, true),
+        (144, 37, false),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}

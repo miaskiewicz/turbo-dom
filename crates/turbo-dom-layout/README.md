@@ -321,10 +321,10 @@ ancestors replayed for promoted items. It requires a complete native schedule
 and rejects malformed references and over-budget chains. Entry matrices are
 layout transforms; native raster placement can differ at fractional origins.
 For HTML boxes with trusted namespace provenance, simple rectangular
-`clip-path: inset(...)` values feed the native clip, including a single absolute
-circular `round` radius. Multiple or percentage radii, a rounded inset combined
-with legacy `clip`, and other shapes remain unsupported. Complete CSS clip paths,
-frame clips, native raster
+`clip-path: inset(...)` values feed the native clip, including elliptical and
+percentage `round` radii. A rounded inset combined with legacy `clip`, calc
+expressions, reference-box variants, and other shapes remain unsupported.
+Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.
 
