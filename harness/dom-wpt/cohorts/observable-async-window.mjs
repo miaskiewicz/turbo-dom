@@ -15,7 +15,7 @@ export const CASES = Object.freeze(OBSERVABLE_ASYNC_CASES.map(path => Object.fre
   reason:'Only the exact reviewed generated Window variant is covered.',
   variants:Object.freeze([Object.freeze({
     url:`/${path.replace(/\.js$/,'.html')}`,
-    support:Object.freeze({npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'}),
-    reason:'Bounded virtual timer host on native; Chrome uses real timers.',
+    support:Object.freeze({npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'}),
+    reason:'Bounded virtual timer hosts on npm and native; Chrome uses real timers.',
   })]),
 })));
