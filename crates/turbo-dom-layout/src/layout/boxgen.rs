@@ -1631,6 +1631,7 @@ fn grid_style(table: &ComputedStyle) -> ComputedStyle {
     // The wrapper owns the element's presentation context; the anonymous table
     // grid must not introduce a second one around its cells.
     style.clear_stacking_context();
+    style.clear_native_top_layer_order();
     for property in [
         "margin",
         "margin-top",
@@ -2460,6 +2461,20 @@ const TOP_LAYER_Z: &str = "2147483647";
 fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
     let mut layer = Vec::new();
     take_top_layer(root, &mut layer);
+    // Only host-supplied metadata can reorder top-layer entries. If any
+    // entry lacks a unique rank, retain the original native order.
+    let ranks: Option<Vec<usize>> = layer
+        .iter()
+        .map(|element| element.style.native_top_layer_order())
+        .collect();
+    if let Some(ranks) = ranks {
+        let unique: std::collections::HashSet<_> = ranks.iter().copied().collect();
+        if unique.len() == layer.len() {
+            layer.sort_by_key(|element| {
+                element.style.native_top_layer_order().unwrap_or(usize::MAX)
+            });
+        }
+    }
     for mut element in layer {
         element.style.set("z-index", TOP_LAYER_Z.to_string());
         let backdrop = backdrop_box(ids.alloc());
@@ -2740,6 +2755,102 @@ mod tests {
             assert_eq!(b.style.get("z-index"), Some(TOP_LAYER_Z));
         }
         assert_eq!(top[1].style.get("z-index"), None);
+    }
+
+    #[test]
+    fn native_top_layer_ranks_order_boxes_and_backdrops() {
+        let mut styled = vec![
+            styled_div(&[("position", "fixed")], vec![]),
+            styled_div(&[("position", "fixed")], vec![]),
+        ];
+        for (node, rank) in styled.iter_mut().zip([1, 0]) {
+            let StyledNode::Element(element) = node else {
+                unreachable!()
+            };
+            element.style = element.style.clone().with_native_top_layer_order(rank);
+        }
+        let root = build_box_tree(&styled);
+        let top = kids(&root);
+        assert_eq!((top[1].node_id, top[3].node_id), (NodeId(2), NodeId(1)));
+        for backdrop in [&top[0], &top[2]] {
+            assert_eq!(backdrop.style.get("position"), Some("fixed"));
+        }
+        let StyledNode::Element(element) = &mut styled[1] else {
+            unreachable!()
+        };
+        element.style = element.style.clone().with_native_top_layer_order(1);
+        let root = build_box_tree(&styled);
+        let top = kids(&root);
+        assert_eq!((top[1].node_id, top[3].node_id), (NodeId(1), NodeId(2)));
+
+        let forged = vec![
+            styled_div(
+                &[
+                    (TOP_LAYER, "fullscreen"),
+                    ("-internal-top-layer-order", "1"),
+                ],
+                vec![],
+            ),
+            styled_div(
+                &[
+                    (TOP_LAYER, "fullscreen"),
+                    ("-internal-top-layer-order", "0"),
+                ],
+                vec![],
+            ),
+        ];
+        let root = build_box_tree(&forged);
+        let top = kids(&root);
+        assert_eq!((top[1].node_id, top[3].node_id), (NodeId(1), NodeId(2)));
+    }
+
+    #[test]
+    fn native_rank_escapes_transformed_clipped_ancestor() {
+        let mut target = styled_div(
+            &[
+                ("position", "fixed"),
+                ("left", "20px"),
+                ("top", "30px"),
+                ("width", "10px"),
+                ("height", "10px"),
+            ],
+            vec![],
+        );
+        let StyledNode::Element(element) = &mut target else {
+            unreachable!()
+        };
+        element.style = element.style.clone().with_native_top_layer_order(0);
+        let styled = vec![styled_div(
+            &[
+                ("transform", "translate(100px, 100px)"),
+                ("overflow", "hidden"),
+                ("width", "5px"),
+                ("height", "5px"),
+            ],
+            vec![target],
+        )];
+        let images = super::super::ImageCtx {
+            resolver: &crate::NoImages,
+            body_height: None,
+        };
+        let galley = super::super::layout_in_viewport(
+            &styled,
+            (300.0, 200.0),
+            &crate::FontRegistry::new(),
+            &images,
+            &super::super::LayoutOptions::default(),
+            &mut crate::Diagnostics::default(),
+        );
+        let target = galley
+            .children
+            .iter()
+            .find(|fragment| fragment.node_id == NodeId(2))
+            .unwrap();
+        assert_eq!(
+            (target.x, target.y, target.width, target.height),
+            (20.0, 30.0, 10.0, 10.0)
+        );
+        assert_eq!(target.z_index, Some(i32::MAX));
     }
 
     /// A top-layer box in line content (an inline run at the root) moves to the end of
