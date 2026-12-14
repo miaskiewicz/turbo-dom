@@ -148,5 +148,7 @@ remains unchanged.
 
 A pinned Chrome 158 iframe control and two V8 contexts also agree on foreign
 ImageData instance and typed-array brands, borrowed data getters in both realm
-directions, backing-array identity, and proxy/fake receiver rejection. This is
-a constructed specimen check; it does not cover every host lifecycle.
+directions, backing-array identity, and proxy/fake receiver rejection. A second
+cross-realm control covers float16 getters, typed-array brand, own keys and
+element width. This is a constructed specimen check; it does not cover every
+host lifecycle.
