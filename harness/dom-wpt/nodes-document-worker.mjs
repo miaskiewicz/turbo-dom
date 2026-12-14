@@ -82,6 +82,9 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0) {
 }
 
 const allowed = new Set(NODE_DOCUMENT_CASES);
+const CREATE_DOCTYPE = 'dom/nodes/DOMImplementation-createDocumentType.html';
+const CREATE_DOCTYPE_SHA256 = '291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98';
+export function validCreateDoctype(file, resources) { return file !== CREATE_DOCTYPE || resources[file] === CREATE_DOCTYPE_SHA256; }
 const NAME_VALIDATION = 'dom/nodes/name-validation.html';
 const NAME_VALIDATION_SHA256 = 'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627';
 export function validNameValidation(file, resources) { return file !== NAME_VALIDATION || resources[file] === NAME_VALIDATION_SHA256; }
@@ -101,6 +104,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   const {frozen,observed} = snapshot;
   if (!validNpmCase(file, observed)) { unsupported(file, 'case fixture or helper bytes changed'); return; }
   if (!validNameValidation(file, observed)) { unsupported(file, 'name validation fixture bytes changed'); return; }
+  if (!validCreateDoctype(file, observed)) { unsupported(file, 'doctype fixture bytes changed'); return; }
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
   try { blocks = documentScripts(html, file === NPM_CASE ? 1 : 0); }
@@ -121,13 +125,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE, file === NPM_CASE ? 1 : 0));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE, file === NPM_CASE ? 1 : 0));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION ? {outputSuppressed:true} : {}), ...(file === NPM_CASE ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION || file === CREATE_DOCTYPE ? {outputSuppressed:true} : {}), ...(file === NPM_CASE ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
