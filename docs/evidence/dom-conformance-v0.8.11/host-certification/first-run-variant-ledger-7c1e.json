@@ -4767,6 +4767,7 @@
     {
       "source": "dom/nodes/Document-adoptNode.html",
       "variant": "/dom/nodes/Document-adoptNode.html",
+      "auditEvidence": "adoption-four/README.md (source-identified native adoption faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -5801,6 +5802,7 @@
     {
       "source": "dom/nodes/Document-importNode.html",
       "variant": "/dom/nodes/Document-importNode.html",
+      "auditEvidence": "adoption-four/README.md (source-identified native adoption faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8324,6 +8326,7 @@
     {
       "source": "dom/nodes/Element-tagName-adopt.html",
       "variant": "/dom/nodes/Element-tagName-adopt.html",
+      "auditEvidence": "adoption-four/README.md (source-identified native adoption faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -11459,6 +11462,7 @@
     {
       "source": "dom/nodes/Node-mutation-adoptNode.html",
       "variant": "/dom/nodes/Node-mutation-adoptNode.html",
+      "auditEvidence": "adoption-four/README.md (source-identified native adoption faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
