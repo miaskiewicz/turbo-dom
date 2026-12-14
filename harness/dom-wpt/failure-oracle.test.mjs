@@ -297,3 +297,8 @@ test('guarded observable map failure needs exact marker and stays provisional',a
   a.reports[0].windowHost={model:'observable-map-guard',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
  }
 });
+
+test('npm textContent failure requires output-suppression evidence',async()=>{
+ const {NPM_TEXTCONTENT:file}=await import('./cohorts/npm-textcontent.mjs');const [a,b]=pair();a.engine='npm';for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}a.totals={fail:0,classicHostFail:1};
+ assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-evidence-missing');a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-needs-confirmation');
+});

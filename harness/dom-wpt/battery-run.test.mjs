@@ -554,3 +554,10 @@ test('guarded observable map totals remain provisional', async()=>{
   const valid=prepareBatteryReport({...result,windowHost:{model:'observable-map-guard',assertion}},engine,row,result.resources);assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
  }
 });
+
+test('npm textContent suppression requires host evidence and provisional totals', async()=>{
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {NPM_TEXTCONTENT:source}=await import('./cohorts/npm-textcontent.mjs');
+ const row={source,url:'/'+source,type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+ assert.equal(prepareBatteryReport(result,'npm',row,result.resources).outcome,'harness-error');
+ const good=prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'npm',row,result.resources);assert.equal(good.outcome,'complete');const totals=summarizeBatteryReports([row],[good],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.classicHostPass,1);assert.equal(totals.classicHostFail,1);
+});

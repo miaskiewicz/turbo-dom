@@ -1,0 +1,430 @@
+{
+  "implementation": "7c1e278a98990b9d1525025483b57477ecb3cbc0",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "report": {
+    "file": "dom/nodes/Node-textContent.html",
+    "browserVersion": "158.0.8127.88",
+    "resources": {
+      "dom/nodes/Node-textContent.html": "7c1c6ed8d44f08026fdbf8d851147fa09ff0bec5ff0f730979fade639bd75cbe",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    "results": [
+      {
+        "name": "For an empty Element, textContent should be the empty string",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For an empty DocumentFragment, textContent should be the empty string",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For an empty Text, textContent should be the empty string",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For an empty ProcessingInstruction, textContent should be the empty string",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For an empty Comment, textContent should be the empty string",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For a Text with data, textContent should be that data",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For a ProcessingInstruction with data, textContent should be that data",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For a Comment with data, textContent should be that data",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For Documents created by parser, textContent should be null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For Documents created by createDocument, textContent should be null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For Documents created by createHTMLDocument, textContent should be null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For DocumentType created by parser, textContent should be null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For DocumentType created by script, textContent should be null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to null",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to undefined",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to \"\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to 42",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to \"abc\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to \"<b>xyz</b>\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element without children set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with empty text node as child set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with children set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element with descendants set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment without children set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with empty text node as child set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with children set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "DocumentFragment with descendants set to \"d\\0e\"",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For a Text, textContent should set the data",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For a ProcessingInstruction, textContent should set the data",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For a Comment, textContent should set the data",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For Documents created by parser, setting textContent should do nothing",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For Documents created by createDocument, setting textContent should do nothing",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For Documents created by createHTMLDocument, setting textContent should do nothing",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For DocumentType created by parser, setting textContent should do nothing",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "For DocumentType created by script, setting textContent should do nothing",
+        "status": 0,
+        "message": null
+      }
+    ],
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "variant": "/dom/nodes/Node-textContent.html",
+    "type": "testharness",
+    "outcome": "complete"
+  }
+}

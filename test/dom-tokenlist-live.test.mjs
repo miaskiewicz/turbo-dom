@@ -24,3 +24,23 @@ test('classList writes ignore overridden instance methods',()=>{
  assert.equal(Reflect.apply(proto.replace,list,['b','c']),true);assert.equal(el.getAttribute('class'),'c');
  Reflect.apply(proto.remove,list,['c']);assert.equal(el.getAttribute('class'),'');
 });
+
+test('classList preserves ordinary expando descriptors and assignments',()=>{
+ const list=new Document().createElement('span').classList, token={};
+ list.extra=token;
+ assert.equal(list.extra,token);
+ assert.deepEqual(Object.getOwnPropertyDescriptor(list,'extra'),{value:token,writable:true,enumerable:true,configurable:true});
+ list.extra='updated';
+ assert.equal(list.extra,'updated');
+ assert.equal(delete list.extra,true);
+ assert.equal(Object.getOwnPropertyDescriptor(list,'extra'),undefined);
+});
+
+test('legacy classList helpers keep token state in sync',()=>{
+ const element=new Document().createElement('span'),list=element.classList;
+ element.setAttribute('class','one two');
+ assert.deepEqual(list.__list(),['one','two']);
+ list.__set(['three','four']);
+ assert.equal(element.getAttribute('class'),'three four');
+ assert.deepEqual([...list],['three','four']);
+});

@@ -400,3 +400,8 @@ test('guarded observable map comparison needs exact marker and remains provision
   a.reports[0].windowHost={model:'observable-map-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
  }
 });
+
+test('npm textContent pass and fail remain provisional',async()=>{
+ const {NPM_TEXTCONTENT:file}=await import('./cohorts/npm-textcontent.mjs');
+ for(const status of [0,1]){const [a,b]=pair();a.engine='npm';for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;}a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');}
+});
