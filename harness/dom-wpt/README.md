@@ -411,3 +411,6 @@ across the VM and runtime realms. Its exact source is pinned.
 
 The npm insertBefore fixture stays provisional: its TypeError checks cross
 the VM and runtime realms. Exact source and both helpers are pinned.
+
+The npm replaceChild fixture stays provisional: its TypeError checks cross
+the VM and runtime realms. Exact source and helper bytes are pinned.

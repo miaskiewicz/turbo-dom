@@ -1,6 +1,7 @@
 // Synchronous authored node fixtures reviewed for the existing npm HTML host.
 // Each source and its testharness resources must match the pinned WPT revision.
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
+  'dom/nodes/Node-replaceChild.html':'76563c92fecbc343b2a491fe92bade807833514f883f272006438d36b176c60d',
   'dom/nodes/DOMImplementation-createHTMLDocument.html':'4494f6f78f81e836eae1b8d7f7fee4fd77845a9d958a293aa33f5cb04ea7c16f',
   'dom/nodes/Node-insertBefore.html':'112f48c4720212da3fa8ac41d450dd72d0a478b856c4f3cd20d4f217f78ad05d',
   'dom/nodes/Node-childNodes.html':'fc7abdb60f2ac3abaa8e370e797893d4b0e03e9310a4eddb64587938f14f5666',
@@ -52,6 +53,7 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Element-children.html':'8befc891e2a7bae11865d5c44535f11c0fcd29e692d362db11c3d926062caa34',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
+  'dom/nodes/Node-replaceChild.html': Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}),
   'dom/nodes/DOMImplementation-createHTMLDocument.html': Object.freeze({path:'dom/nodes/DOMImplementation-createHTMLDocument.js',sha256:'380b8d707db8e3722374c1c5ae9094027c5df9cc60dcfc9d51a757ae9bf70f88'}),
   'dom/nodes/Node-insertBefore.html': Object.freeze([Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}), Object.freeze({path:'dom/nodes/pre-insertion-validation-hierarchy.js',sha256:'bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28'})]),
   'dom/nodes/DOMImplementation-createDocument.html': Object.freeze({path:'dom/nodes/Document-createElementNS.js',sha256:'afe9bf9bc08be2a708b029c3b943375e6306a915616bfb97b9d79838f0ac9b80'}),
