@@ -990,6 +990,42 @@ mod clip_tests {
     }
 
     #[test]
+    fn invalid_calculated_clip_does_not_hide_native_box() {
+        for shape in [
+            "inset(calc(1px+2px))",
+            "inset(calc(1.px + 2px))",
+            "inset(calc(1px\u{a0}+ 2px))",
+            "inset(calc(1px + 2deg))",
+            "inset(calc(1px / 0))",
+        ] {
+            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;clip-path:{shape}'></div>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
+            let source = testing::id(&tree, "#a");
+            let hits =
+                elements_at_point(&snapshot, &styles, &BTreeMap::new(), [20.0, 20.0]).unwrap();
+            assert!(hits.contains(&source), "{shape}");
+        }
+    }
+
+    #[test]
+    fn calculated_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:xywh(calc(10% + 0.25px) calc(20% - 0.5px) calc(50% - 0.25px) calc(40% + 0.5px))'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (37.0, 46.0, false),
+            (38.0, 46.0, true),
+            (101.0, 46.0, true),
+            (102.0, 46.0, false),
+            (40.0, 45.0, false),
+            (40.0, 46.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
     fn xywh_clip_hit_matches_chrome158() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:xywh(10% 20% 50% 40% round 20% / 10%)'></div>";
         let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));

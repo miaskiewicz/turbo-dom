@@ -325,7 +325,8 @@ For HTML boxes with trusted namespace provenance, simple rectangular
 including elliptical and percentage `round` radii. Supported `circle(...)` and `ellipse(...)` forms accept
 absolute or percentage radii, side keywords, and two-coordinate centers; lengths
 above 1,000,000 CSS pixels are unsupported. A rounded shape combined with legacy
-`clip`, calc expressions, reference-box variants, and other shapes remain unsupported.
+`clip`, reference-box variants, and other shapes remain unsupported. Supported
+calculated lengths follow the native length parser's subset.
 Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.
