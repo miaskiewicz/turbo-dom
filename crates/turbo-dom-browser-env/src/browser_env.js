@@ -7007,7 +7007,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return cd;
     };
     // origin (scheme://host[:port]) of a URL string; 'null' when not absolute http(s).
-    var originOf = function(u){ try { var m=/^(https?:\/\/[^\/]+)/i.exec(String(u||'')); return m?m[1]:'null'; } catch(e){ return 'null'; } };
+    var originOf = function(u){ try { var m=$c.exec(/^(https?:\/\/[^\/]+)/i,$String(u||'')); return m?m[1]:'null'; } catch(e){ return 'null'; } };
 
     // An iframe's content box on `axis` ('width' / 'height'): its computed size (the cascade
     // maps the size attributes as presentational hints), less padding and border under
@@ -7028,9 +7028,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     };
     // A child window's viewport is its iframe's content box; its outer size is the top window's.
     var defineFrameViewport = function(childWin, hostEl, parentWin){
-      [['innerWidth', function(){ return frameContentSize(hostEl, 'width'); }], ['innerHeight', function(){ return frameContentSize(hostEl, 'height'); }],
-       ['outerWidth', function(){ return parentWin.outerWidth; }], ['outerHeight', function(){ return parentWin.outerHeight; }]].forEach(function(pair){
-        try { Object.defineProperty(childWin, pair[0], { get: pair[1], set: function(value){ Object.defineProperty(childWin, pair[0], { value: value, writable: true, configurable: true, enumerable: true }); }, configurable: true, enumerable: true }); } catch(e){}
+      $c.forEach([['innerWidth', function(){ return frameContentSize(hostEl, 'width'); }], ['innerHeight', function(){ return frameContentSize(hostEl, 'height'); }],
+       ['outerWidth', function(){ return parentWin.outerWidth; }], ['outerHeight', function(){ return parentWin.outerHeight; }]],function(pair){
+        try { $def(childWin, pair[0], { __proto__: null, get: pair[1], set: function(value){ $def(childWin, pair[0], { __proto__: null, value: value, writable: true, configurable: true, enumerable: true }); }, configurable: true, enumerable: true }); } catch(e){}
       });
     };
 
@@ -7102,7 +7102,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // contentDocument. Reused by turbo-surf's render tier for the reCAPTCHA bframe.
     function frameSrcOf(hostEl){ var src = hostEl && $getAttr(hostEl, 'src'); return src == null ? null : __ns.resolveDocumentURL(hostEl, src); }
     function frameParentOrigin(parentWin){ return (parentWin.location && parentWin.location.origin) || originOf(parentWin.location && parentWin.location.href) || ''; }
-    function frameProtocolOf(childOrigin){ return (childOrigin.split(':')[0] || 'about') + ':'; }
+    function frameProtocolOf(childOrigin){ return ($c.split(childOrigin, ':')[0] || 'about') + ':'; }
     __ns.makeFrameRealm = function(hostEl, parentWin, createWindow){
       parentWin = parentWin || g;
       var generation = hostEl ? frameGeneration(hostEl) : undefined;
@@ -7124,10 +7124,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         document: childDoc, closed: false, name: (hostEl && $getAttr(hostEl, 'name')) || '',
         origin: childOrigin, length: 0, frames: [], devicePixelRatio: 1,
         innerWidth: 0, innerHeight: 0, outerWidth: 0, outerHeight: 0, screenX: 0, screenY: 0,
-        location: { href: String(srcAttr || 'about:blank'), origin: childOrigin,
+        location: { href: $String(srcAttr || 'about:blank'), origin: childOrigin,
           protocol: frameProtocolOf(childOrigin),
-          host: childOrigin.replace(/^https?:\/\//,''),
-          hostname: childOrigin.replace(/^https?:\/\//,'').split(':')[0],
+          host: $c.replace(childOrigin,/^https?:\/\//,''),
+          hostname: $c.split($c.replace(childOrigin,/^https?:\/\//,''),':')[0],
           port: '', pathname: '/', search: '', hash: '',
           assign:function(){}, replace:function(){}, reload:function(){}, toString:function(){ return this.href; } },
         navigator: g.navigator, screen: g.screen, history: g.history,
@@ -7149,9 +7149,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       if(createdNativeFrame)__ns.seedNativeFrameLocation(childDoc,frameMembers.location);
       if(nativeFrame){
-        for(var key of ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'])delete frameMembers[key];
+        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'];
+        for (var memberIndex = 0; memberIndex < nativeMembers.length; memberIndex++) delete frameMembers[nativeMembers[memberIndex]];
       }
-      Object.assign(childWin,frameMembers);
+      $O.assign(childWin,frameMembers);
       // Keep the established cross-document cascade and live media-list bridge
       // for standalone frames. Supplied native windows retain their host services.
       if(createdNativeFrame){childWin.getComputedStyle=g.getComputedStyle;childWin.MediaQueryList=g.MediaQueryList;childWin.MediaQueryListEvent=g.MediaQueryListEvent;}

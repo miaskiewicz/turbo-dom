@@ -194,3 +194,39 @@ fn document_open_retires_nested_frame_contexts() {
     assert!(result.is_true());
     reset();
 }
+
+#[test]
+fn iframe_setup_uses_captured_basic_intrinsics() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const frame=document.createElement('iframe');frame.setAttribute('src','https://example.test/a');document.body.append(frame);
+      const define=Object.defineProperty, get=Object.getOwnPropertyDescriptor;
+      const targets=[[Object,'assign'],[Object,'defineProperty'],[Array.prototype,'forEach'],[Array.prototype,Symbol.iterator],[RegExp.prototype,'exec'],[String.prototype,'split'],[String.prototype,'replace']];
+      const saved=[]; for(let i=0;i<targets.length;i++) saved[i]=get(targets[i][0],targets[i][1]);
+      let calls=0, result=false, failure;
+      const poison=()=>{calls++;throw Error('page intrinsic')};
+      try {
+        for(let i=0;i<targets.length;i++) define(targets[i][0],targets[i][1],{...saved[i],value:poison});
+        result=!!frame.contentWindow;
+      } catch(error) { failure=error.message; }
+      finally { for(let i=0;i<targets.length;i++) define(targets[i][0],targets[i][1],saved[i]); }
+      if(!result || calls) throw Error('setup hooks '+calls+' '+failure);
+      return true;
+    })()"#).unwrap();
+    v8::tc_scope!(let catch, scope);
+    let result = v8::Script::compile(catch, source, None)
+        .and_then(|code| code.run(catch))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(catch.exception(), catch)
+            )
+        });
+    assert!(result.is_true());
+    reset();
+}
