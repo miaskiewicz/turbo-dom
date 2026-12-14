@@ -12177,6 +12177,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-All-comma-selector.html",
       "variant": "/dom/nodes/ParentNode-querySelector-All-comma-selector.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12223,6 +12224,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-All-multiple-not.html",
       "variant": "/dom/nodes/ParentNode-querySelector-All-multiple-not.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12269,6 +12271,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-All-scope.html",
       "variant": "/dom/nodes/ParentNode-querySelector-All-scope.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12316,6 +12319,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-argument-stringification.html",
       "variant": "/dom/nodes/ParentNode-querySelector-argument-stringification.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12362,6 +12366,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-attribute-change.html",
       "variant": "/dom/nodes/ParentNode-querySelector-attribute-change.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12408,6 +12413,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-basic-has.html",
       "variant": "/dom/nodes/ParentNode-querySelector-basic-has.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12454,6 +12460,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-case-insensitive.html",
       "variant": "/dom/nodes/ParentNode-querySelector-case-insensitive.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12500,6 +12507,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-class-change.html",
       "variant": "/dom/nodes/ParentNode-querySelector-class-change.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12640,6 +12648,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-escapes.html",
       "variant": "/dom/nodes/ParentNode-querySelector-escapes.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12687,6 +12696,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-external-siblings.html",
       "variant": "/dom/nodes/ParentNode-querySelector-external-siblings.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12921,6 +12931,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html",
       "variant": "/dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12967,6 +12978,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-is-not.html",
       "variant": "/dom/nodes/ParentNode-querySelector-is-not.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13013,6 +13025,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-last-child-combinator.html",
       "variant": "/dom/nodes/ParentNode-querySelector-last-child-combinator.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13059,6 +13072,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-matches.html",
       "variant": "/dom/nodes/ParentNode-querySelector-matches.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13244,6 +13258,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-nested.html",
       "variant": "/dom/nodes/ParentNode-querySelector-nested.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13336,6 +13351,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-orphan-scope.html",
       "variant": "/dom/nodes/ParentNode-querySelector-orphan-scope.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13428,6 +13444,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-scope-in-not.html",
       "variant": "/dom/nodes/ParentNode-querySelector-scope-in-not.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13520,6 +13537,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-scope.html",
       "variant": "/dom/nodes/ParentNode-querySelector-scope.html",
+      "auditEvidence": "selectors-eighteen/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
