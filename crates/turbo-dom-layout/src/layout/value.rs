@@ -1702,6 +1702,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 } else {
                     [current[0] + x, current[1] + y]
                 };
+                let rotation = x_axis_rotation.rem_euclid(180.0);
+                let (rx, ry) = if rotation == 90.0 { (ry, rx) } else { (rx, ry) };
                 if rx != 0.0 && ry != 0.0 && end != current {
                     if approximate_arc
                         || zoom != 1.0
@@ -1711,7 +1713,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                         || ry > 64.0
                         || rx.fract() != 0.0
                         || ry.fract() != 0.0
-                        || x_axis_rotation != 0.0
+                        || x_axis_rotation.abs() > 360.0
+                        || (rotation != 0.0 && rotation != 90.0)
                         || current
                             .iter()
                             .chain(end.iter())
@@ -4669,6 +4672,31 @@ mod clip_tests {
             .unwrap();
         assert!((vertical.points[64][0] - 100.0).abs() < 0.0001);
         assert!((vertical.points[64][1] - 30.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn bounded_ellipse_axis_rotations_swap_radii() {
+        let resolve = |data: &str| {
+            super::path_clip_spec(&format!("\"{data}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap()
+        };
+        let expected = resolve("M0 30 A50 30 0 0 1 100 30 Z");
+        for angle in [90, -90, 270, -270] {
+            assert_eq!(
+                resolve(&format!("M0 30 A30 50 {angle} 0 1 100 30 Z")),
+                expected
+            );
+        }
+        for angle in [180, -180, 360, -360] {
+            assert_eq!(
+                resolve(&format!("M0 30 A50 30 {angle} 0 1 100 30 Z")),
+                expected
+            );
+        }
+        assert!(super::path_clip_spec("\"M0 30 A50 30 45 0 1 100 30 Z\"", 1.0).is_none());
+        assert!(super::path_clip_spec("\"M0 30 A30 50 450 0 1 100 30 Z\"", 1.0).is_none());
     }
 
     #[test]
