@@ -199,11 +199,14 @@ fn measure(
         }
         metrics
     };
-    // Keep complex shaping on its existing path. ASCII and precomposed Latin-1
-    // letters can be split without breaking bidi or combining clusters.
+    // Keep complex shaping on its existing path. Printable ASCII and
+    // precomposed Latin letters avoid bidi and combining clusters.
     if !text.is_empty()
         && text.len() <= 8192
-        && text.chars().all(|ch| matches!(ch, ' '..='~' | '\u{00c0}'..='\u{00d6}' | '\u{00d8}'..='\u{00f6}' | '\u{00f8}'..='\u{00ff}'))
+        && text.chars().all(|ch| {
+            matches!(ch, ' '..='~' | '\u{00c0}'..='\u{00d6}' | '\u{00d8}'..='\u{00f6}' | '\u{00f8}'..='\u{00ff}')
+                || (ch.is_alphabetic() && matches!(ch, '\u{0100}'..='\u{024f}' | '\u{1e00}'..='\u{1eff}'))
+        })
         && text.chars().any(|ch| !face.has_glyph(ch))
     {
         let mut runs: Vec<(usize, &FontFace)> = Vec::new();
