@@ -1,0 +1,35 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "c90be72e970524b2de3d70cb79e62a3eddb89c07d8c21893e372a1a2662509ff",
+  "result": {
+    "before": [
+      1,
+      60,
+      60,
+      true
+    ],
+    "adopted": [
+      true,
+      5,
+      5,
+      1
+    ],
+    "retired": [
+      5,
+      5
+    ],
+    "movedRoot": [
+      60,
+      60
+    ],
+    "movedReinsert": [
+      5,
+      5
+    ],
+    "movedReseek": [
+      60,
+      60
+    ]
+  }
+}

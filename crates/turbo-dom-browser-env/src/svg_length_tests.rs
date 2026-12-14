@@ -278,7 +278,10 @@ fn relative_length_deep_style_context_fails_closed() {
       try { return String(circle.cy.baseVal.value); } catch(error) { return error.name; }
     })()"#;
     let source = v8::String::new(scope, code).unwrap();
-    let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    let value = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
     assert_eq!(value.to_rust_string_lossy(scope), "NotSupportedError");
     branch_coverage::save(scope);
     reset();
@@ -291,4 +294,99 @@ fn gradient_marker_mask_and_pattern_lengths_match_chrome158() {
         include_str!("svg_length_paint_chrome158.json"),
         "__tsNs.svgViewportBasis=(_,axis)=>axis==='y'?100:axis==='r'?Math.sqrt((400*400+100*100)/2):400;",
     );
+}
+
+fn smil_matches_chrome(probe: &str, fixture: &str) {
+    let control: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    assert_eq!(control["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, &source).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "SMIL probe failed: {}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    assert_eq!(actual, control["result"]);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn paused_smil_numeric_geometry_matches_chrome158() {
+    smil_matches_chrome(
+        include_str!("svg_smil_seek_probe.js"),
+        include_str!("svg_smil_seek_chrome158.json"),
+    );
+}
+
+#[test]
+fn paused_smil_foreign_realm_and_adoption_match_chrome158() {
+    smil_matches_chrome(
+        include_str!("svg_smil_realms_probe.js"),
+        include_str!("svg_smil_realms_chrome158.json"),
+    );
+}
+
+#[test]
+fn paused_smil_lifecycle_matches_chrome158() {
+    smil_matches_chrome(
+        include_str!("svg_smil_lifecycle_probe.js"),
+        include_str!("svg_smil_lifecycle_chrome158.json"),
+    );
+}
+
+#[test]
+fn paused_smil_removals_survive_observer_delivery_and_detached_edits() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      const n='http://www.w3.org/2000/svg';
+      globalThis.root=document.createElementNS(n,'svg');
+      globalThis.group=document.createElementNS(n,'g');
+      globalThis.rect=document.createElementNS(n,'rect');
+      const a=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');a.setAttribute('attributeName','x');
+      a.setAttribute('from','10');a.setAttribute('to','110');a.setAttribute('dur','2s');
+      rect.appendChild(a);group.appendChild(rect);root.appendChild(group);document.body.appendChild(root);
+      root.pauseAnimations();root.setCurrentTime(1);
+      if(rect.x.animVal.value!==60) throw Error('seek');
+      group.remove();rect.remove();root.appendChild(rect);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(
+        scope,
+        "rect.x.animVal.value === 5 && rect.getBBox().x === 5",
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
 }
