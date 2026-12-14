@@ -321,3 +321,8 @@ against the pinned WPT revision before a route runs. Direct worker commands do
 not provide that checkout gate. This is not an immutable snapshot: concurrent
 changes after preflight can still affect later reads, so keep the checkout clean
 and untouched during a run.
+
+With `--preflight`, the planner separates known staged-frame, classic-host and
+virtual-clock routes from routes with no known adaptation. The latter is not a
+trusted execution or parity count: binaries, adapter admission, parser timing,
+and other host differences still need verification.

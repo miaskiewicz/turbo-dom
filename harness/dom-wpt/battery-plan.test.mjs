@@ -68,3 +68,13 @@ test('dedicated worker needs exact Chrome variant approval', async () => {
   const broad = [{ path, reason: 'source only', support: { npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed' } }];
   assert.equal(plan(files, broad)[0].support.chrome, 'unsupported');
 });
+
+test('known adapted native hosts are counted separately', async () => {
+  const { provisionalHost } = await import('./battery-plan.mjs');
+  assert.equal(provisionalHost('browserEnv',{script:'frame-realm-document.mjs'}),'staged-frame');
+  assert.equal(provisionalHost('browserEnv',{script:'ranges-classic-worker.mjs'}),'preparsed-classic-document');
+  assert.equal(provisionalHost('browserEnv',{script:'browser-env-async.mjs'}),'virtual-clock');
+  assert.equal(provisionalHost('browserEnv',{script:'abort-any-window.mjs'}),'virtual-clock');
+  assert.equal(provisionalHost('chrome',{script:'frame-realm-document.mjs'}),null);
+  assert.equal(provisionalHost('browserEnv',{script:'nodes-document-worker.mjs'}),null);
+});
