@@ -991,6 +991,26 @@ fn logical_svg_and_image_sizes_match_chrome() {
 }
 
 #[test]
+fn logical_important_geometry_matches_chrome() {
+    // Chrome for Testing 158: [5,7,52,10].
+    let html = "<style>body{margin:0}#p{position:relative;width:100px;height:80px}#x{position:absolute;width:40px!important;inline-size:52px !IMPORTANT;direction:rtl!important;direction:ltr ! IMPORTANT;inset-inline-start:5px;top:7px;block-size:10px}</style><div id=p><div id=x></div></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    let handle = tree.query_selector("#x").unwrap();
+    let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [5.0, 7.0, 52.0, 10.0]
+    );
+}
+
+#[test]
 fn logical_box_properties_reach_live_geometry() {
     let html = "<style>body{margin:0}.box{inline-size:52px;block-size:52px}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px}</style><div class=box data-cid=box></div><div class=placed data-cid=placed></div>";
     let (tree, snapshot, styles) = layout_with_fonts(

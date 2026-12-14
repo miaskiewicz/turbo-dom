@@ -160,3 +160,10 @@ fn logical_limits_vertical_and_rtl_match_chrome() {
     assert_eq!(rect(&f, GREEN), Some([60.0, 20.0, 40.0, 70.0]));
     assert_eq!(rect(&f, (0, 0, 255)), Some([295.0, 150.0, 20.0, 10.0]));
 }
+
+#[test]
+fn logical_important_geometry_matches_chrome() {
+    let html = "<style>body{margin:0}#p{position:relative;width:100px;height:80px}#x{position:absolute;width:40px!important;inline-size:52px !IMPORTANT;direction:rtl!important;direction:ltr ! IMPORTANT;inset-inline-start:5px;top:7px;block-size:10px;background:red}</style><div id=p><div id=x></div></div>";
+    let layout = lay(html, 400.0);
+    assert_eq!(rect(&layout, RED), Some([5.0, 7.0, 52.0, 10.0]));
+}

@@ -546,6 +546,15 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn logical_box_importance_matches_css_token_syntax() {
+        let parent = ComputedStyle::default();
+        let decls = declarations(CascadeOrigin::Author, "width:40px!important;inline-size:52px !IMPORTANT;direction:rtl!important;direction:ltr ! IMPORTANT");
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("52px"));
+        assert_eq!(style.get("direction"), Some("ltr"));
+    }
+
+    #[test]
     fn logical_box_properties_follow_cascade_and_flow() {
         use CascadeOrigin::Author;
         let parent = ComputedStyle::default();
