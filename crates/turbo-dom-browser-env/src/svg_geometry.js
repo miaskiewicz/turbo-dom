@@ -713,7 +713,7 @@
 								(apply(exec, /^[A-Za-z0-9]+$/, [source]) ||
 									(apply(property, styles(this), ["text-transform"]) === "none" &&
 										simpleTextSecurityNone(this) &&
-										apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+$/, [source])))
+										apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+(?: [^\s\u0000-\u001f\u007f-\u009f]+)*$/, [source])))
 							)
 								return source.length;
 						}
