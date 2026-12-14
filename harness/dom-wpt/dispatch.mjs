@@ -1,4 +1,5 @@
 import { HANDLE_LOOKUP_SOURCE, SIGNAL_SOURCE, EVENT_CTOR_SOURCE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, TOUCH_SOURCE } from './cohorts/npm-window-events.mjs';
+import { NPM_XML_CASES } from './cohorts/npm-xml.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
 import { OBSERVER_AUTHORED_BLOBS } from './cohorts/observer-authored-async.mjs';
 import { EVENT_WINDOW_BLOBS } from './cohorts/npm-window-events.mjs';
@@ -42,6 +43,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     return null;
   }
   if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
+    if (engine === 'npm' && NPM_XML_CASES.includes(row.source)) return {script:'npm-xml-worker.mjs',args:[row.source,row.url]};
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
     if (engine === 'browserEnv' && tools.documentProbe) return { script:'xml-browser-env-worker.mjs', args:[row.source,tools.documentProbe] };
     return null;

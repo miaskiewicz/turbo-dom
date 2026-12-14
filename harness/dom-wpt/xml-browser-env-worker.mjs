@@ -11,7 +11,7 @@ import { makeDocumentProbe } from './nodes-document-worker.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { NODE_XML_BROWSER_ENV_CASES, NODE_XML_BROWSER_ENV_BLOBS } from './cohorts/nodes-xml.mjs';
 
-function decodeXml(bytes) {
+export function decodeXml(bytes) {
   let label = 'utf-8';
   if (bytes[0] === 0xff && bytes[1] === 0xfe) label = 'utf-16le';
   else if (bytes[0] === 0xfe && bytes[1] === 0xff) label = 'utf-16be';
