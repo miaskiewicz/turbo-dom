@@ -350,21 +350,15 @@ pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
 }
 
 // The inline placement pass has separate baseline, float, and shrink-to-fit paths.
-// Admit the definite top-aligned and static baseline profiles covered by Chrome.
+// Admit the definite top-aligned and proof-backed baseline profiles covered by Chrome.
 fn safe_inline_block(style: &ComputedStyle) -> bool {
     display_of(style) == Display::InlineBlock
         && style.get("width").is_some_and(finite_nonnegative_px)
         && style.get("height").is_some_and(finite_nonnegative_px)
         && relative_inline_insets_safe(style)
-        && (style
+        && style
             .get("vertical-align")
-            .is_some_and(|v| v.trim().eq_ignore_ascii_case("top"))
-            || (style
-                .get("vertical-align")
-                .is_none_or(|v| v.trim().eq_ignore_ascii_case("baseline"))
-                && style
-                    .get("position")
-                    .is_none_or(|v| v.trim().eq_ignore_ascii_case("static"))))
+            .is_none_or(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "top" | "baseline"))
         && style.get("position").is_none_or(|v| {
             matches!(
                 v.trim().to_ascii_lowercase().as_str(),

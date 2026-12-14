@@ -481,7 +481,17 @@ fn baseline_inline_block_requires_proof_and_matches_chrome() {
         } else {
             ""
         };
-        let html = format!("<!doctype html><body style='margin:0;line-height:24px;font-family:Inter;font-size:16px'>Hello<span id='owner' style='{}'>{flow}<span id='target' style='{}'></span></span></body>", case["owner"].as_str().unwrap(), case["fixed"].as_str().unwrap());
+        let absolute = if case["absolute"] == true {
+            "<span id='absolute' style='position:absolute;left:5px;top:7px;width:20px;height:10px'></span>"
+        } else {
+            ""
+        };
+        let after = if case["after"] == true {
+            "<span id='after' style='display:inline-block;width:10px;height:10px;vertical-align:top'></span>"
+        } else {
+            ""
+        };
+        let html = format!("<!doctype html><body style='margin:0;line-height:24px;font-family:Inter;font-size:16px'>Hello<span id='owner' style='{}'>{flow}<span id='target' style='{}'></span>{absolute}</span>{after}</body>", case["owner"].as_str().unwrap(), case["fixed"].as_str().unwrap());
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -536,7 +546,14 @@ fn baseline_inline_block_requires_proof_and_matches_chrome() {
             &mut Diagnostics::default(),
         )
         .unwrap();
-        for (index, id) in ["owner", "target"].into_iter().enumerate() {
+        let mut ids = vec!["owner", "target"];
+        if case["absolute"] == true {
+            ids.push("absolute");
+        }
+        if case["after"] == true {
+            ids.push("after");
+        }
+        for (index, id) in ids.into_iter().enumerate() {
             let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
             let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
             for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
@@ -552,14 +569,25 @@ fn baseline_inline_block_requires_proof_and_matches_chrome() {
         if case["owner"].as_str().unwrap().contains("overflow:hidden") {
             let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
             let offsets = BTreeMap::new();
+            let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+            let owner_rect = metrics::element_geometry(&snapshot, owner).unwrap().bounds;
+            let target_rect = metrics::element_geometry(&snapshot, target).unwrap().bounds;
+            let inside = [
+                f64::from(target_rect.x) + 5.0,
+                f64::from(target_rect.y) + 3.0,
+            ];
+            let outside = [
+                f64::from(owner_rect.x + owner_rect.width) + 3.0,
+                f64::from(target_rect.y) + 3.0,
+            ];
             assert_eq!(
-                hit::elements_at_point(&snapshot, &styles, &offsets, [185.0, 60.0])
+                hit::elements_at_point(&snapshot, &styles, &offsets, inside)
                     .unwrap()
                     .first(),
                 Some(&target)
             );
             assert_ne!(
-                hit::elements_at_point(&snapshot, &styles, &offsets, [193.0, 60.0])
+                hit::elements_at_point(&snapshot, &styles, &offsets, outside)
                     .unwrap()
                     .first(),
                 Some(&target)
@@ -578,13 +606,18 @@ fn large_baseline_fixed_owner_is_guarded_with_proof() {
     use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
     use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
     use turbo_dom::{Handle, Tree};
-    for has_fixed in [true, false] {
+    for (has_fixed, position) in [
+        (true, ""),
+        (false, ""),
+        (true, "position:relative;left:8px;"),
+        (false, "position:relative;left:8px;"),
+    ] {
         let fixed = if has_fixed {
             "<span style='position:fixed;width:20px;height:10px'></span>"
         } else {
             ""
         };
-        let html = format!("<body><span style='display:inline-block;width:100px;height:80px;transform:translate(1px,2px)'>{fixed}</span>{}</body>", "<div></div>".repeat(256));
+        let html = format!("<body><span style='display:inline-block;width:100px;height:80px;{position}transform:translate(1px,2px)'>{fixed}</span>{}</body>", "<div></div>".repeat(256));
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);

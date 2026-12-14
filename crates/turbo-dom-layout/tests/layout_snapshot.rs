@@ -2490,7 +2490,6 @@ fn unverified_inline_block_fixed_profiles_fail_closed() {
         "height:80px;vertical-align:top",
         "width:100px;height:auto;min-height:80px;max-height:80px;vertical-align:top",
         "width:100px;height:80px;vertical-align:middle",
-        "width:100px;height:80px;position:relative;vertical-align:baseline",
         "width:100px;height:80px;vertical-align:top;position:sticky",
         "width:100px;height:80px;vertical-align:top;position:relative;left:10%",
         "width:100px;height:80px;vertical-align:top;position:relative;left:1em",
