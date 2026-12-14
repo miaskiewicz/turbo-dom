@@ -11,8 +11,12 @@ test('XML host creates namespaced npm nodes and a matching Window',()=>{
  assert.deepEqual(Array.from(node.childNodes,n=>[n.nodeType,n.nodeName,n.nodeValue]),[[4,'#cdata-section','x'],[3,'#text','a&b'],[8,'#comment','c'],[7,'pi','data']]);
  env.reset();
 });
-test('XML host rejects DTD, malformed data and excessive input',()=>{
- for(const source of ['<!DOCTYPE x><x/>','<x>','<x>&unknown;</x>','<x xmlns:q="urn:q" q:a="v"/>']) assert.throws(()=>createXmlEnvironment(source,'application/xml','http://localhost/x.xml',SaxesParser));
+test('XML host preserves a bare doctype',()=>{
+ const env=createXmlEnvironment('<!DOCTYPE html><html/>','application/xml','http://localhost/x.xml',SaxesParser);
+ assert.equal(env.document.doctype.name,'html');assert.deepEqual(Array.from(env.document.childNodes,n=>n.nodeType),[10,1]);env.reset();
+});
+test('XML host rejects complex DTD, malformed data and excessive input',()=>{
+ for(const source of ['<!DOCTYPE x><x/>','<!DOCTYPE html [<!ENTITY x "y">]><html/>','<!DOCTYPE html SYSTEM "x"><html/>','<x>','<x>&unknown;</x>','<x xmlns:q="urn:q" q:a="v"/>']) assert.throws(()=>createXmlEnvironment(source,'application/xml','http://localhost/x.xml',SaxesParser));
  assert.throws(()=>createXmlEnvironment('x'.repeat(1_000_001),'application/xml','http://localhost/x.xml',SaxesParser),/limit/);
  assert.throws(()=>createXmlEnvironment('<x/>','text/html','http://localhost/x',SaxesParser),/MIME/);
 });

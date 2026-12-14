@@ -1,4 +1,4 @@
-// Exact fixtures inspect element relationships after XML parsing. They do not
+// Exact fixtures inspect DOM behavior after XML parsing. They do not
 // inspect namespace declaration attributes or exercise DTD/parser behavior.
 export const XML_PARSER_SHA256='d00e2ba27ed7d6ac961d03ff14d6b8c0eb5bf063ed2c996c22c6df06ac121423';
 export const XML_DEPENDENCY_SHA256=Object.freeze({
@@ -11,6 +11,9 @@ export const NPM_XML_HELPERS=Object.freeze({
  'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml':Object.freeze({path:'dom/nodes/Document-createProcessingInstruction.js',sha256:'6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65'}),
 });
 export const NPM_XML_CASES=Object.freeze([
+ 'dom/nodes/Node-contains-xml.xml',
+ 'dom/nodes/Node-nodeName-xhtml.xhtml',
+ 'dom/nodes/Document-getElementsByTagName-xhtml.xhtml',
  'dom/nodes/Document-constructor-xml.xml',
  'dom/nodes/getElementsByClassName-10.xml',
  'dom/nodes/Document-createCDATASection-xhtml.xhtml',
@@ -27,4 +30,4 @@ export const NPM_XML_CASES=Object.freeze([
  'dom/nodes/Element-previousElementSibling-xhtml.xhtml',
  'dom/nodes/Element-siblingElement-null-xhtml.xhtml',
 ]);
-export const CASES=Object.freeze(NPM_XML_CASES.map(path=>({path,support:{npm:'unreviewed',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'Exact XML fixture uses DOM relationships after parsing.',variants:[{url:'/'+path,support:{npm:'reviewed',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'npm uses a bounded preparsed saxes XML host; outcomes remain provisional.'}]})));
+export const CASES=Object.freeze(NPM_XML_CASES.map(path=>({path,support:{npm:'unreviewed',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'Exact XML fixture uses DOM operations after parsing.',variants:[{url:'/'+path,support:{npm:'reviewed',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'npm uses a bounded preparsed saxes XML host; outcomes remain provisional.'}]})));

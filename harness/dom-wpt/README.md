@@ -455,7 +455,8 @@ Native Range appendData and insertData mutation fixtures use the pre-parsed clas
 
 The npm XML adapter builds a bounded XHTML tree with the pinned `saxes` test
 and `xmlchars` dependencies. It runs only exact reviewed post-parse DOM
-fixtures, rejects DTDs and namespaced non-declaration attributes, and records
+fixtures, accepts only the bare `<!DOCTYPE html>` declaration, rejects other
+DTDs and namespaced non-declaration attributes, and records
 that namespace declaration attribute metadata is name-only. All npm XML results
 remain provisional and uncovered. Install dev dependencies to use this adapter.
 The `npm-xml-tree-control.mjs WPT_ROOT CHROME PLAYWRIGHT_DIR` command compares
