@@ -1,5 +1,10 @@
 # v0.8.11 pause and restart
 
+> Historical pause handoff. The status, counts, and instructions below describe
+> an earlier point in this release and are not the current work list. See the
+> [release notes and checklist](RELEASE-v0.8.11.md) for current scope. Local
+> worktree paths are retained as references to saved work.
+
 Release work is incomplete. Do not open a PR or start remote CI. The release checklist is in `RELEASE-v0.8.11.md`. Finish turbo-dom work first; consumer validation follows the release candidate, with turbo-surf in a later child chat. Preserve existing consumer work.
 
 ## First actions
