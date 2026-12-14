@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { CASES, OBSERVER_HELPER, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './observer-authored-async.mjs';
+import { CASES, OBSERVER_HELPER, TAKE_RECORDS, HISTORICAL_MUTATION, isObserverAuthored, isObserverHelper } from './observer-authored-async.mjs';
 import { plan, provisionalHost } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { expectsVirtualClock, validVirtualClock } from '../virtual-clock-evidence.mjs';
@@ -16,6 +16,7 @@ test('authored observer routes require exact fixture and virtual evidence', () =
     assert.equal(provisionalHost('browserEnv',route),'virtual-clock');
     assert.equal(dispatch(query,'browserEnv',{asyncProbe:'/probe'}),null);
     if(row.path===TAKE_RECORDS) assert.equal(dispatch(normal,'npm',{}).script,'nodes-npm-authored-worker.mjs');
+    else if(row.path===HISTORICAL_MUTATION) { const npm=dispatch(normal,'npm',{});assert.equal(npm.script,'npm-window-event-worker.mjs');assert.equal(provisionalHost('npm',npm),'split-window');assert.equal(dispatch(query,'npm',{}),null); }
     else assert.equal(dispatch(normal,'npm',{}),null);
     assert.equal(expectsVirtualClock('browserEnv',row.path),true);
     assert.equal(validVirtualClock('browserEnv',{file:row.path}),false);
@@ -26,7 +27,6 @@ test('authored observer routes require exact fixture and virtual evidence', () =
 
 test('historical mutation event fixture is exact and virtual on native', {skip:!process.env.WPT_ROOT}, async () => {
   const { readFileSync }=await import('node:fs');
-  const { HISTORICAL_MUTATION }=await import('./observer-authored-async.mjs');
   const { loadOfficialManifest }=await import('../official-manifest.mjs');
   const { preflightResource }=await import('../battery-run.mjs');
   const root=process.env.WPT_ROOT, file=HISTORICAL_MUTATION, url='/'+file;
@@ -38,7 +38,7 @@ test('historical mutation event fixture is exact and virtual on native', {skip:!
   const row={source:file,url,type:'testharness'};
   assert.equal(preflightResource(root,row,'chrome',tracked).status,'ready');
   assert.equal(preflightResource(root,row,'browserEnv',tracked).status,'ready');
-  assert.equal(preflightResource(root,row,'npm',tracked).status,'unsupported');
+  assert.equal(preflightResource(root,row,'npm',tracked).status,'ready');
 });
 
 test('takeRecords is a pinned shared route with provisional host evidence', {skip:!process.env.WPT_ROOT}, async () => {

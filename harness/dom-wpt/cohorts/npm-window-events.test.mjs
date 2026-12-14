@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EVENT_WINDOW_BLOBS, INIT_EVENT_SOURCE, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, INIT_EVENT_SOURCE, HISTORICAL_MUTATION_SOURCE, historicalTimeout, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
@@ -127,4 +127,14 @@ test('synthetic DOMContentLoaded needs split-window evidence',async()=>{
  assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
  assert.equal(validWindowHost('npm',{file,windowHost:{model:'split-vm-global-real-window'}}),false);
  assert.equal(validWindowHost('npm',{file,windowHost:{model:'split-vm-global-real-window',domContentLoaded:'synthetic-after-scripts'}}),true);
+});
+
+
+test('historical mutation deadline reports timeout without dropping results', async () => {
+  const {prepareBatteryReport}=await import('../battery-run.mjs');
+  const results=[{name:'prior',status:0}], file=HISTORICAL_MUTATION_SOURCE;
+  const raw={file,results,complete:null,...historicalTimeout(file,null),windowHost:{model:'split-vm-global-real-window'}};
+  const report=prepareBatteryReport(raw,'npm',{source:file,url:'/'+file,type:'testharness'},{});
+  assert.equal(report.outcome,'timeout');assert.deepEqual(report.results,results);
+  assert.deepEqual(historicalTimeout(file,{status:0}),{});
 });
