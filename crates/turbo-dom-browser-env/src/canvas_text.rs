@@ -201,7 +201,9 @@ fn measure(
         metrics
     };
     let single_script = can_split_canvas_text(text);
-    let mixed = direction == "ltr" && !single_script && can_split_mixed_ltr(text, options.shaping);
+    let mixed = can_split_mixed_direction(text, direction)
+        && !single_script
+        && can_split_mixed_ltr(text, options.shaping);
     if (single_script || mixed) && text.chars().any(|ch| !face.has_glyph(ch)) {
         use unicode_script::UnicodeScript;
         let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
@@ -347,6 +349,11 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
+// Strong LTR letters keep logical order in an RTL paragraph only without neutrals.
+fn can_split_mixed_direction(text: &str, direction: &str) -> bool {
+    direction == "ltr" || (direction == "rtl" && !text.contains(' '))
+}
+
 // The mixed-script path admits strong LTR letters and separately shaped spaces.
 // Other neutral characters and combining marks remain on the existing path.
 fn can_split_mixed_ltr(text: &str, shaping: CanvasShaping) -> bool {
@@ -407,6 +414,9 @@ mod tests {
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
+        assert!(super::can_split_mixed_direction("αЖW", "rtl"));
+        assert!(!super::can_split_mixed_direction("αЖ W", "rtl"));
+        assert!(!super::can_split_mixed_direction("αЖW", "inherit"));
         assert!(super::can_split_mixed_ltr(
             "αЖW",
             super::CanvasShaping::WordByWord
