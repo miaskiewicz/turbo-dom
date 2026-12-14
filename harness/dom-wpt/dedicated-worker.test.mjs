@@ -87,3 +87,35 @@ test('abort and passive-event worker approvals remain exact', {skip: !process.en
     }
   }
 });
+
+test('abort worker accepts only its exact frozen resource closure', {skip: !process.env.WPT_ROOT}, async () => {
+  const { validAbortWorkerResources }=await import('./dedicated-worker.mjs');
+  const { SOURCE, HELPER }=await import('./abort-any-window.mjs');
+  const paths=['/resources/testharness.js','/resources/testharnessreport.js','/'+HELPER,'/'+SOURCE];
+  const resources=new Map(paths.map(path=>[path,readFileSync(process.env.WPT_ROOT+path)]));
+  assert.equal(validAbortWorkerResources(SOURCE,resources),true);
+  for(const path of paths) {
+    const changed=new Map(resources);changed.set(path,Buffer.concat([changed.get(path),Buffer.from(' ')]));
+    assert.equal(validAbortWorkerResources(SOURCE,changed),false,path);
+  }
+  assert.equal(validAbortWorkerResources(SOURCE,new Map([...resources,['/extra',Buffer.from('x')]])),false);
+});
+
+test('abort helper async exception is Chrome worker only', {skip: !process.env.WPT_ROOT}, async () => {
+  const { preflightResource }=await import('./battery-run.mjs');
+  const { loadOfficialManifest }=await import('./official-manifest.mjs');
+  const { SOURCE }=await import('./abort-any-window.mjs');
+  const { CASES }=await import('./cohorts/dedicated-workers.mjs');
+  const { plan }=await import('./battery-plan.mjs');
+  const { dispatch }=await import('./dispatch.mjs');
+  const url=`/${SOURCE.replace(/\.js$/,'.worker.html')}`;
+  const files=loadOfficialManifest(new URL('./official-dom-manifest.json',import.meta.url).pathname,process.env.WPT_ROOT);
+  const tracked=new Set(files.map(x=>x.path)),row={source:SOURCE,url,type:'testharness'};
+  assert.equal(preflightResource(process.env.WPT_ROOT,row,'chrome',tracked).status,'ready');
+  assert.equal(preflightResource(process.env.WPT_ROOT,row,'npm',tracked).status,'unsupported');
+  assert.equal(preflightResource(process.env.WPT_ROOT,row,'browserEnv',tracked).status,'unsupported');
+  const [planned]=plan([{path:SOURCE,type:'testharness',variants:[{url}]}],CASES);
+  assert.equal(dispatch(planned,'chrome',{chrome:'/c',playwright:'/p'}).script,'dedicated-worker.mjs');
+  assert.equal(dispatch(planned,'npm',{}),null);
+  assert.equal(dispatch(planned,'browserEnv',{asyncProbe:'/p'}),null);
+});
