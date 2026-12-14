@@ -27,9 +27,16 @@ export function validateDeviations(rootArg, registry) {
     if (cases.has(testId)) throw new Error(`${row.id}: duplicate test identity`);
     cases.add(testId);
     if (typeof row.rationale !== 'string' || row.rationale.trim().length < 80) throw new Error(`${row.id}: detailed rationale required`);
-    if (!row.code?.path || !Number.isInteger(row.code.line) || row.code.line < 1) throw new Error(`${row.id}: exact code path and line required`);
-    const lines = readWithin(root, row.code.path).toString('utf8').split('\n');
-    if (!lines[row.code.line - 1]?.includes(`DOM-DEVIATION:${row.id}`)) throw new Error(`${row.id}: code line must contain its deviation marker`);
+    if (row.additionalCode !== undefined && !Array.isArray(row.additionalCode)) throw new Error(`${row.id}: additionalCode must be an array`);
+    const locations = [row.code, ...(row.additionalCode ?? [])], seenLocations = new Set();
+    for (const location of locations) {
+      if (!location?.path || !Number.isInteger(location.line) || location.line < 1) throw new Error(`${row.id}: exact code path and line required`);
+      const key = `${location.path}:${location.line}`;
+      if (seenLocations.has(key)) throw new Error(`${row.id}: duplicate code location`);
+      seenLocations.add(key);
+      const lines = readWithin(root, location.path).toString('utf8').split('\n');
+      if (!lines[location.line - 1]?.includes(`DOM-DEVIATION:${row.id}`)) throw new Error(`${row.id}: code line must contain its deviation marker`);
+    }
     if (!row.documentation?.path?.startsWith('docs/')) throw new Error(`${row.id}: dedicated documentation required`);
     const documentation = readWithin(root, row.documentation.path).toString('utf8');
     if (![row.id, row.specUrl, row.test.source, row.test.variant, row.test.subtest, row.oracle?.path].every(value => value && documentation.includes(value))) throw new Error(`${row.id}: documentation must link the exact standard, test and oracle`);
@@ -57,7 +64,8 @@ export function validateCodeMarkers(root, registry) {
     const match = /^(.*?):(\d+):.*?DOM-DEVIATION:([a-z0-9][a-z0-9-]*)/.exec(line);
     if (!match) throw new Error('unparseable DOM deviation marker');
     const row = records.get(match[3]);
-    if (!row || row.code?.path !== match[1] || row.code?.line !== Number(match[2])) throw new Error(`unregistered DOM deviation marker: ${match[3]}`);
+    const locations = row ? [row.code, ...(row.additionalCode ?? [])] : [];
+    if (!locations.some(location => location?.path === match[1] && location?.line === Number(match[2]))) throw new Error(`unregistered DOM deviation marker: ${match[3]}`);
   }
 }
 function cli(args) {

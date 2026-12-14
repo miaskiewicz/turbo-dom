@@ -63,6 +63,9 @@ function serializeNode(node, out, xml) {
       out.push(RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data));
       break;
     }
+    case 7: // processing instruction
+      out.push(`<?${node.target} ${node.data}${xml ? "?" : ""}>`);
+      break;
     case 8: // comment
       out.push(`<!--${node.data}-->`);
       break;

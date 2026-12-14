@@ -20,6 +20,10 @@ test('requires exact code marker, pinned direct control and different observatio
     writeFileSync(join(root,'docs/deviation.md'), 'sample-case https://dom.spec.whatwg.org/#example dom/a.html /dom/a.html one harness/dom-wpt/oracles/control.json');
     const row={documentation:{path:'docs/deviation.md'},id:'sample-case',specUrl:'https://dom.spec.whatwg.org/#example',test:identity,code:{path:'src/code.mjs',line:1},rationale:'Chrome has a verified different observable result in this exact situation, and the difference is retained for compatibility.',oracle:{path:'harness/dom-wpt/oracles/control.json',sha256:sha(oracle),controlId:'one'}};
     assert.equal(validateDeviations(root,{schema:1,records:[row]}),1);
+    writeFileSync(join(root,'src/second.mjs'),'// DOM-DEVIATION:sample-case\n');
+    assert.equal(validateDeviations(root,{schema:1,records:[{...row,additionalCode:[{path:'src/second.mjs',line:1}]}]}),1);
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,additionalCode:[row.code]}]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,additionalCode:[{path:'src/second.mjs',line:2}]}]}));
     assert.throws(()=>validateDeviations(root,{schema:1,records:[row,row]}));
     assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,code:{path:'src/code.mjs',line:2}}]}));
     assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,oracle:{...row.oracle,sha256:'bad'}}]}));

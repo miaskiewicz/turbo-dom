@@ -11,7 +11,7 @@
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits U+FFFD, and the exact WPT expects a ProcessingInstruction. A direct XHTML window control in pinned Chrome 158 instead throws InvalidCharacterError, so this one native path intentionally follows the user-selected Chrome behavior and retains the WPT failure.",
+      "rationale": "The XML Name production admits U+FFFD, and the exact WPT expects a ProcessingInstruction. A direct XHTML window control in pinned Chrome 158 instead throws InvalidCharacterError, so both native and npm paths intentionally follows the user-selected Chrome behavior and retains the WPT failure.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 60
@@ -23,7 +23,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-name-chrome-158.json",
         "sha256": "1d4231fa399a11bf2b9a915879971ecb6c572625860233b885b995fa77d3f5db",
         "controlId": "replacement-character"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 3088
+        }
+      ]
     }
   ]
 }
