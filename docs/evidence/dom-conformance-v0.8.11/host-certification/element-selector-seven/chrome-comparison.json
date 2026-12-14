@@ -1,0 +1,324 @@
+{
+  "closest-null-selectors": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "element.closest('#null') should return null",
+        0
+      ],
+      [
+        "element.closest('.null') should return null",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "closest": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Element.closest with context node 'test12' and selector 'select'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test13' and selector 'fieldset'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test13' and selector 'div'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test3' and selector 'body'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test4' and selector '[default]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test4' and selector '[selected]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test11' and selector '[selected]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test12' and selector '[name=\"form-a\"]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test13' and selector 'form[name=\"form-a\"]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test9' and selector 'input[required]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test9' and selector 'select[required]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test13' and selector 'div:not(.div1)'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test6' and selector 'div.div3'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test1' and selector 'div#test7'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test12' and selector '.div3 > .div2'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test12' and selector '.div3 > .div1'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test9' and selector 'form > input[required]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test12' and selector 'fieldset > select[required]'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test6' and selector 'input + fieldset'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test3' and selector 'form + form'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test5' and selector 'form + form'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test10' and selector ':empty'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test11' and selector ':last-child'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test12' and selector ':first-child'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test11' and selector ':invalid'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test4' and selector ':scope'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test4' and selector 'select > :scope'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test4' and selector 'div > :scope'",
+        0
+      ],
+      [
+        "Element.closest with context node 'test4' and selector ':has(> :scope)'",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "matches-active-pseudo-class": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Regular div should not match :active by default",
+        0
+      ],
+      [
+        "Button should not match :active by default",
+        0
+      ],
+      [
+        "Link should not match :active by default",
+        0
+      ],
+      [
+        "No elements should match :active by default via querySelectorAll",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "matches-complex-nth-last-of-type": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "element.matches() with complex :nth-last-of-type selector",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "matches-disabled-pseudo-class": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Input in disabled fieldset should match :disabled pseudo-class",
+        0
+      ],
+      [
+        "Select in disabled fieldset should match :disabled pseudo-class",
+        0
+      ],
+      [
+        "Button in disabled fieldset should match :disabled pseudo-class",
+        0
+      ],
+      [
+        "Textarea in disabled fieldset should match :disabled pseudo-class",
+        0
+      ],
+      [
+        "Disabled fieldset itself should match :disabled pseudo-class",
+        0
+      ],
+      [
+        "Input in enabled fieldset should match :enabled pseudo-class",
+        0
+      ],
+      [
+        "querySelectorAll(':disabled') should select all disabled elements in DOM order",
+        0
+      ],
+      [
+        "querySelectorAll(':enabled') should not select elements in disabled fieldset",
+        0
+      ],
+      [
+        "querySelector('input:enabled') should return the first enabled input",
+        0
+      ],
+      [
+        "querySelectorAll('input:disabled') should select inputs with disabled attribute and in disabled fieldset",
+        0
+      ],
+      [
+        "Fieldset with legend should not be considered disabled by default",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "matches-namespaced-elements": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "empty string namespace, matches",
+        0
+      ],
+      [
+        "has a namespace, matches",
+        0
+      ],
+      [
+        "has a namespace, *|, matches",
+        0
+      ],
+      [
+        "empty string namespace, webkitMatchesSelector",
+        0
+      ],
+      [
+        "has a namespace, webkitMatchesSelector",
+        0
+      ],
+      [
+        "has a namespace, *|, webkitMatchesSelector",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "querySelectorAll-context-element": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Query from document",
+        0
+      ],
+      [
+        "Query without root class",
+        0
+      ],
+      [
+        "Query with root class",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}

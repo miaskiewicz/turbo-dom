@@ -6824,6 +6824,7 @@
     {
       "source": "dom/nodes/Element-closest-null-selectors.html",
       "variant": "/dom/nodes/Element-closest-null-selectors.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -6870,6 +6871,7 @@
     {
       "source": "dom/nodes/Element-closest.html",
       "variant": "/dom/nodes/Element-closest.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7525,6 +7527,7 @@
     {
       "source": "dom/nodes/Element-matches-active-pseudo-class.html",
       "variant": "/dom/nodes/Element-matches-active-pseudo-class.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7571,6 +7574,7 @@
     {
       "source": "dom/nodes/Element-matches-complex-nth-last-of-type.html",
       "variant": "/dom/nodes/Element-matches-complex-nth-last-of-type.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7617,6 +7621,7 @@
     {
       "source": "dom/nodes/Element-matches-disabled-pseudo-class.html",
       "variant": "/dom/nodes/Element-matches-disabled-pseudo-class.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7663,6 +7668,7 @@
     {
       "source": "dom/nodes/Element-matches-namespaced-elements.html",
       "variant": "/dom/nodes/Element-matches-namespaced-elements.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7894,6 +7900,7 @@
     {
       "source": "dom/nodes/Element-querySelectorAll-context-element.html",
       "variant": "/dom/nodes/Element-querySelectorAll-context-element.html",
+      "auditEvidence": "element-selector-seven/README.md (source-identified native selector faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
