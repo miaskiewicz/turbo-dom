@@ -39,7 +39,7 @@ test('only exact reviewed blobs can use async WPT APIs', () => {
 });
 
 test('generated adapter executes a synthetic synchronous file in Chrome', { skip: !process.env.WPT_CHROME || !process.env.WPT_PLAYWRIGHT }, async () => {
-  const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -59,11 +59,36 @@ test('generated adapter executes a synthetic synchronous file in Chrome', { skip
     writeFileSync(join(root, 'resources', 'testharnessreport.js'), '');
     writeFileSync(join(root, 'dom', 'events', 'synthetic.any.js'), `// META: global=window,dedicatedworker\ntest(() => {}, 'pass'); test(() => { throw Error('bad'); }, 'fail');`);
     const worker = fileURLToPath(new URL('./generated-chrome-worker.mjs', import.meta.url));
-    const run = spawnSync(process.execPath, [worker, root, 'dom/events/synthetic.any.js', '/dom/events/synthetic.any.html', process.env.WPT_CHROME, process.env.WPT_PLAYWRIGHT], { encoding: 'utf8', timeout: 15000 });
+    const {createHash}=await import('node:crypto');
+    const expected=Object.fromEntries(['dom/events/synthetic.any.js','resources/testharness.js','resources/testharnessreport.js'].map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+    const run = spawnSync(process.execPath, [worker, root, 'dom/events/synthetic.any.js', '/dom/events/synthetic.any.html', process.env.WPT_CHROME, process.env.WPT_PLAYWRIGHT, JSON.stringify(expected)], { encoding: 'utf8', timeout: 15000 });
     assert.equal(run.status, 0, run.stderr);
     const result = JSON.parse(run.stdout);
     assert.deepEqual(result.results.map(({name, status}) => [name, status]), [['pass', 0], ['fail', 1]]);
     assert.equal(result.complete.status, 0);
     assert.ok(result.resources['dom/events/synthetic.any.js']);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('generated Chrome rejects changed resources before launch', async () => {
+  const {createHash}=await import('node:crypto');
+  const {mkdtempSync,mkdirSync,rmSync,writeFileSync}=await import('node:fs');
+  const {join,dirname}=await import('node:path');
+  const {tmpdir}=await import('node:os');
+  const {spawnSync}=await import('node:child_process');
+  const root=mkdtempSync(join(tmpdir(),'wpt-generated-chrome-input-'));
+  try {
+    const file='dom/events/synthetic.any.js';
+    const inputs={[file]:'// META: script=/resources/helper.js\ntest(()=>{},"x")','resources/testharness.js':'','resources/testharnessreport.js':'','resources/helper.js':''};
+    for(const [name,value] of Object.entries(inputs)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),value)}
+    const expected=Object.fromEntries(Object.entries(inputs).map(([name,value])=>[name,createHash('sha256').update(value).digest('hex')]));
+    const worker=new URL('./generated-chrome-worker.mjs',import.meta.url);
+    for(const name of Object.keys(inputs)){
+      writeFileSync(join(root,name),inputs[name]+' ');
+      const run=spawnSync(process.execPath,[worker.pathname,root,file,'/dom/events/synthetic.any.html','unused','/unused',JSON.stringify(expected)],{encoding:'utf8',timeout:3000});
+      assert.equal(run.status,0,run.stderr);
+      const result=JSON.parse(run.stdout);assert.equal(result.resourceMismatch,true,name);assert.deepEqual(result.results,[]);
+      writeFileSync(join(root,name),inputs[name]);
+    }
+  } finally {rmSync(root,{recursive:true,force:true});}
 });
