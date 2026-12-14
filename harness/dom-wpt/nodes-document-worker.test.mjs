@@ -116,3 +116,14 @@ test('name validation suppression requires reviewed fixture bytes', async () => 
   assert.equal(validNameValidation(file, {[file]:'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627'}), true);
   assert.equal(validNameValidation(file, {[file]:'wrong'}), false);
 });
+
+
+test('reviewed pre-harness script runs before callback setup', async () => {
+  const vm = await import('node:vm');
+  const harness = `globalThis.setup=()=>{};globalThis.add_result_callback=()=>{};globalThis.add_completion_callback=fn=>globalThis.complete=fn;globalThis.done=()=>complete([],{status:0});globalThis.Event=class{};globalThis.dispatchEvent=()=>{};`;
+  const code = makeDocumentProbe(['globalThis.beforeHarness = 7;', harness, 'if(beforeHarness !== 7) throw Error("order");'], false, 1);
+  const result = JSON.parse(await vm.runInNewContext(code, {}));
+  assert.equal(result.complete.status, 0);
+  const broken = makeDocumentProbe(['throw Error("bootstrap");', harness], false, 1);
+  await assert.rejects(vm.runInNewContext(broken, {}), /bootstrap/);
+});

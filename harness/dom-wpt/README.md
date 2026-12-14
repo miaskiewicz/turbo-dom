@@ -373,5 +373,5 @@ The native and npm name-validation hosts disable WPT report drawing for speed. I
 exact source does not inspect the report or document tree. The result records
 `outputSuppressed`; original tests and resource bytes remain unchanged.
 
-The npm case-sensitivity fixture uses a pre-parsed document and suppressed WPT
+The npm and native case-sensitivity hosts use a pre-parsed document and suppressed WPT
 report drawing. Its results remain provisional until parser timing is verified.
