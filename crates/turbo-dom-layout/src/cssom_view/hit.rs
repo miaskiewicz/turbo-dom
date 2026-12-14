@@ -875,6 +875,83 @@ mod clip_tests {
     }
 
     #[test]
+    fn ellipse_shape_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:ellipse(40% 20% at 40% 60%)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (76.0, 65.0, false),
+            (76.0, 67.0, true),
+            (26.0, 86.0, true),
+            (24.0, 86.0, true),
+            (76.0, 86.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn circle_radius_and_outside_center_match_chrome158_hit() {
+        let points = [(30.0, 76.0), (100.0, 76.0), (153.0, 76.0), (24.0, 26.0)];
+        for (shape, expected) in [
+            (
+                "circle(closest-side at 110% 50%)",
+                [false, false, false, false],
+            ),
+            (
+                "circle(farthest-side at 110% 50%)",
+                [true, true, true, false],
+            ),
+            ("circle(0px)", [false, false, false, false]),
+        ] {
+            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:{shape}'></div>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
+            let source = testing::id(&tree, "#a");
+            for ((x, y), expected) in points.into_iter().zip(expected) {
+                let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+                assert_eq!(hits.contains(&source), expected, "{shape} point {x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn zoomed_circle_hit_matches_chrome158() {
+        // Pre-scaled geometry matches the host-applied 1.5 CSS zoom.
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:30px;top:30px;width:150px;height:120px;padding:7.5px 15px;border:7.5px solid red;transform:translate(6px,9px);clip-path:circle(30px at 40% 60%)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        styles.get_mut(&source).unwrap().zoom = 1.5;
+        for (x, y, expected) in [
+            (70.0, 85.0, false),
+            (114.0, 85.0, true),
+            (114.0, 129.0, true),
+            (158.0, 129.0, true),
+            (160.0, 129.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn circle_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:circle(30px at 40% 60%)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (47.0, 57.0, false),
+            (76.0, 57.0, true),
+            (76.0, 86.0, true),
+            (105.0, 86.0, true),
+            (106.0, 86.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
     fn elliptical_inset_hit_matches_chrome158() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10px round 40px 10px 20px 30px / 10px 20px 30px 40px)'></div>";
         let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));

@@ -1029,7 +1029,10 @@ pub(crate) fn clip_region_with_inset(
         }
     });
     let inset = allow_inset
-        .then(|| inset_clip_region(style, width, height, scale))
+        .then(|| {
+            inset_clip_region(style, width, height, scale)
+                .or_else(|| ellipse_clip_region(style, width, height, scale))
+        })
         .flatten();
     match (legacy, inset) {
         (None, clip) | (clip, None) => clip,
@@ -1162,6 +1165,123 @@ fn inset_clip_region(
         width: w,
         height: h,
         radii,
+    })
+}
+
+// Circle/ellipse subset with one or two absolute/percentage radii and an
+// optional two-coordinate position. Other CSS position forms fail closed.
+fn ellipse_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let (inner, circle) = if let Some(inner) = value
+        .strip_prefix("circle(")
+        .and_then(|v| v.strip_suffix(')'))
+    {
+        (inner, true)
+    } else {
+        (value.strip_prefix("ellipse(")?.strip_suffix(')')?, false)
+    };
+    if inner.len() > 1024
+        || !width.is_finite()
+        || !height.is_finite()
+        || width < 0.0
+        || height < 0.0
+    {
+        return None;
+    }
+    let parts: Vec<_> = inner
+        .split(css_space)
+        .filter(|v| !v.is_empty())
+        .take(6)
+        .collect();
+    let at = parts.iter().position(|v| v.eq_ignore_ascii_case("at"));
+    let radii = &parts[..at.unwrap_or(parts.len())];
+    let position = at.map(|index| &parts[index + 1..]);
+    if (circle && radii.len() > 1) || (!circle && !radii.is_empty() && radii.len() != 2) {
+        return None;
+    }
+    let length = |value: &str, basis: f32| -> Option<f32> {
+        let mut input = cssparser::ParserInput::new(value);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let token = parser.next().ok()?.clone();
+        parser.expect_exhausted().ok()?;
+        let length = match token {
+            cssparser::Token::Number { value: 0.0, .. } => LengthPct::Px(0.0),
+            cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
+                parse_length_pct(value, font_px(style))?
+            }
+            _ => return None,
+        };
+        let value = match length {
+            LengthPct::Px(px) => px * scale,
+            LengthPct::Pct(pct) => pct * basis / 100.0,
+            _ => return None,
+        };
+        (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
+    };
+    let position_value = |value: &str, basis: f32, start: &str, end: &str| {
+        if value.eq_ignore_ascii_case("center") {
+            Some(basis / 2.0)
+        } else if value.eq_ignore_ascii_case(start) {
+            Some(0.0)
+        } else if value.eq_ignore_ascii_case(end) {
+            Some(basis)
+        } else {
+            length(value, basis)
+        }
+    };
+    let (cx, cy) = match position {
+        None => (width / 2.0, height / 2.0),
+        Some([x, y]) => (
+            position_value(x, width, "left", "right")?,
+            position_value(y, height, "top", "bottom")?,
+        ),
+        _ => return None,
+    };
+    let x_sides = [cx.abs(), (width - cx).abs()];
+    let y_sides = [cy.abs(), (height - cy).abs()];
+    let radius = |value: Option<&&str>, basis: f32, sides: &[f32]| -> Option<f32> {
+        let value = value.copied().unwrap_or("closest-side");
+        let result = if value.eq_ignore_ascii_case("closest-side") {
+            sides.iter().copied().fold(f32::INFINITY, f32::min)
+        } else if value.eq_ignore_ascii_case("farthest-side") {
+            sides.iter().copied().fold(0.0, f32::max)
+        } else {
+            length(value, basis)?
+        };
+        (result.is_finite() && result >= 0.0).then_some(result)
+    };
+    let (rx, ry) = if circle {
+        let basis = (width.hypot(height)) / std::f32::consts::SQRT_2;
+        let r = radius(
+            radii.first(),
+            basis,
+            &[x_sides[0], x_sides[1], y_sides[0], y_sides[1]],
+        )?;
+        (r, r)
+    } else {
+        (
+            radius(radii.first(), width, &x_sides)?,
+            radius(radii.get(1), height, &y_sides)?,
+        )
+    };
+    let (x, y, w, h) = (cx - rx, cy - ry, rx * 2.0, ry * 2.0);
+    if ![x, y, w, h].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    Some(super::fragment::ClipRect {
+        x,
+        y,
+        width: w,
+        height: h,
+        radii: super::fragment::BorderRadii::from_corners(
+            [super::fragment::CornerRadii { h: rx, v: ry }; 4],
+        ),
     })
 }
 
@@ -3702,7 +3822,11 @@ mod clip_tests {
         assert_eq!(region("inset(1.px)"), None);
         assert_eq!(region("inset(1px\u{a0}2px)"), None);
         assert_eq!(region("inset(1px\u{b}2px)"), None);
-        assert_eq!(region("circle(50%)"), None);
+        assert!(region("circle(50%)").is_some());
+        assert_eq!(region("circle(-10px)"), None);
+        assert_eq!(region("circle(1e38px)"), None);
+        assert_eq!(region("ellipse(1px)"), None);
+        assert_eq!(region("circle(20px at 10% 20% 30%)"), None);
         assert_eq!(
             clip_region_with_inset(
                 &style(&[

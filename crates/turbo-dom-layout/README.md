@@ -322,8 +322,10 @@ and rejects malformed references and over-budget chains. Entry matrices are
 layout transforms; native raster placement can differ at fractional origins.
 For HTML boxes with trusted namespace provenance, simple rectangular
 `clip-path: inset(...)` values feed the native clip, including elliptical and
-percentage `round` radii. A rounded inset combined with legacy `clip`, calc
-expressions, reference-box variants, and other shapes remain unsupported.
+percentage `round` radii. Supported `circle(...)` and `ellipse(...)` forms accept
+absolute or percentage radii, side keywords, and two-coordinate centers; lengths
+above 1,000,000 CSS pixels are unsupported. A rounded shape combined with legacy
+`clip`, calc expressions, reference-box variants, and other shapes remain unsupported.
 Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.
