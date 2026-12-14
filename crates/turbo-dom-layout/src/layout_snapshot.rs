@@ -723,7 +723,7 @@ fn capture_styled_with_plan(
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    fixed_containing::validate(styled, false, no_generated_content)?;
+    let planar_live_enabled = fixed_containing::validate(styled, false, no_generated_content)?;
     let (mut build_sources, mut sources) = sources::prepare(
         styled,
         identities,
@@ -744,6 +744,7 @@ fn capture_styled_with_plan(
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
     let policy = block::TextLayoutPolicy {
+        planar_live_enabled,
         start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
         original_units: native_units,
     };

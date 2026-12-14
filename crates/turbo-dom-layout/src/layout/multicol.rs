@@ -1887,6 +1887,7 @@ mod tests {
             fixed_heights: None,
             live_geometry: false,
             planar_static_safe: false,
+            planar_live_enabled: false,
             fixed_descendants: std::collections::HashMap::new(),
             used_metrics: None,
             html_font_metrics: false,

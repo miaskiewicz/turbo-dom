@@ -1185,6 +1185,7 @@ fn measure_item(
                 fixed_heights: None,
                 live_geometry,
                 planar_static_safe: false,
+                planar_live_enabled: false,
                 fixed_descendants: std::collections::HashMap::new(),
                 used_metrics: None,
                 text_capture: None,

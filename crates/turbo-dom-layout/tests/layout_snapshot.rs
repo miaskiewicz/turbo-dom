@@ -2305,3 +2305,54 @@ fn unsupported_transform_math_stays_guarded() {
         );
     }
 }
+
+#[test]
+fn large_planar_fixed_tree_fails_closed() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element("div", "position:fixed;width:20px;height:10px", Vec::new());
+    let owner = element(
+        "div",
+        "width:100px;height:80px;transform:rotateZ(0deg)",
+        vec![fixed],
+    );
+    let mut nodes = vec![owner];
+    nodes.extend((0..256).map(|_| element("div", "", Vec::new())));
+    let tree = literal::tree(&nodes);
+    let result = snapshot_live_tree(
+        &tree.input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+    let mut no_fixed = vec![element(
+        "div",
+        "width:100px;height:80px;transform:rotateZ(0deg)",
+        Vec::new(),
+    )];
+    no_fixed.extend((0..256).map(|_| element("div", "", Vec::new())));
+    let tree = literal::tree(&no_fixed);
+    assert!(snapshot_live_tree(
+        &tree.input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_ok());
+}

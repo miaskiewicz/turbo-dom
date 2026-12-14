@@ -18,9 +18,12 @@ pub(super) fn validate(
     nodes: &[StyledNode],
     transformed: bool,
     allow_auto: bool,
-) -> Result<(), SnapshotError> {
+) -> Result<bool, SnapshotError> {
     let mut safe_descendants = std::collections::HashMap::new();
-    collect_planar_safety(nodes, &mut safe_descendants);
+    let mut visible_nodes = 0;
+    collect_planar_safety(nodes, &mut safe_descendants, &mut visible_nodes);
+    // Temporary relabelled boxes may need recursive fallback checks.
+    let planar_too_large = visible_nodes > 256;
     validate_nodes(
         nodes,
         Scope {
@@ -34,13 +37,16 @@ pub(super) fn validate(
             parent_simple_row: false,
         },
         &safe_descendants,
-    )
+        planar_too_large,
+    )?;
+    Ok(!planar_too_large)
 }
 
 fn validate_nodes(
     nodes: &[StyledNode],
     scope: Scope,
     safe_descendants: &std::collections::HashMap<usize, bool>,
+    planar_too_large: bool,
 ) -> Result<(), SnapshotError> {
     for node in nodes {
         let StyledNode::Element(element) = node else {
@@ -82,7 +88,9 @@ fn validate_nodes(
         let transform = css_transform || other_owner || unsupported_owner;
         let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
         let unsupported_planar = has_planar_3d(&element.style)
-            && (preserve_3d || !safe_descendants[&(std::ptr::from_ref(element) as usize)]);
+            && (planar_too_large
+                || preserve_3d
+                || !safe_descendants[&(std::ptr::from_ref(element) as usize)]);
         let auto_direct = scope.allow_auto
             && css_transform
             && !other_owner
@@ -114,6 +122,7 @@ fn validate_nodes(
                 parent_simple_row: simple_row_flex_parent(element, display),
             },
             safe_descendants,
+            planar_too_large,
         )?;
     }
     Ok(())
@@ -401,16 +410,19 @@ fn has_planar_3d(style: &ComputedStyle) -> bool {
 fn collect_planar_safety(
     nodes: &[StyledNode],
     result: &mut std::collections::HashMap<usize, bool>,
+    visible_nodes: &mut usize,
 ) -> bool {
     let mut all_safe = true;
     for node in nodes {
         let StyledNode::Element(element) = node else {
+            *visible_nodes += 1;
             continue;
         };
         if display_of(&element.style) == Display::None {
             continue;
         }
-        let children_safe = collect_planar_safety(&element.children, result);
+        *visible_nodes += 1;
+        let children_safe = collect_planar_safety(&element.children, result, visible_nodes);
         result.insert(std::ptr::from_ref(element) as usize, children_safe);
         let perspective = element
             .style

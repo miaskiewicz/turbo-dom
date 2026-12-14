@@ -37,6 +37,7 @@ use super::ImageCtx;
 /// Shared layout inputs threaded through the recursion. Shared with `flex.rs`.
 #[derive(Clone, Default)]
 pub(crate) struct TextLayoutPolicy {
+    pub(crate) planar_live_enabled: bool,
     pub(crate) start: Option<(u32, bool, Option<f32>)>,
     pub(crate) original_units:
         Option<std::sync::Arc<crate::layout_snapshot::text_units::NativeUnitMap>>,
@@ -91,6 +92,7 @@ pub(crate) struct Ctx<'a> {
     /// Live snapshots use viewport geometry rather than pagination image caps.
     pub(crate) live_geometry: bool,
     pub(crate) planar_static_safe: bool,
+    pub(crate) planar_live_enabled: bool,
     pub(crate) fixed_descendants: HashMap<usize, bool>,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
     pub(crate) text_capture: Option<crate::layout_snapshot::text::TextCapture>,
@@ -3013,7 +3015,8 @@ fn content_kind(
 fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
     ctx.live_geometry
         && (crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
-            || crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style))
+            || (ctx.planar_live_enabled
+                && crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style)))
         && ctx
             .fixed_descendants
             .get(&(std::ptr::from_ref(lb) as usize))
@@ -4239,7 +4242,15 @@ fn live_image_fragment(
     let mut outer = image_fragment(lb, bx, by, sized, bs);
     outer.width = width;
     outer.height = height;
-    outer.content = content_kind(lb, bs, width, height, has_fixed_descendant(lb), false);
+    outer.content = content_kind(
+        lb,
+        bs,
+        width,
+        height,
+        crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+            && has_fixed_descendant(lb),
+        false,
+    );
     let image = image_fragment(
         lb,
         bx + bs.padding.left + borders.left,
@@ -4498,6 +4509,7 @@ fn layout_tree_policy(
     let (
         live_geometry,
         TextLayoutPolicy {
+            planar_live_enabled,
             start: text_start,
             original_units,
         },
@@ -4533,6 +4545,7 @@ fn layout_tree_policy(
         fixed_heights,
         live_geometry,
         planar_static_safe: !live_geometry && planar_static_tree(root),
+        planar_live_enabled,
         fixed_descendants: {
             let mut result = HashMap::new();
             if live_geometry {
