@@ -123,3 +123,12 @@ test('error restoration fixture requires exact reviewed bytes', async () => {
   assert.equal(validReviewedEvent(file, {[file]:'30bf27ef66f64e8a518abb41e192a60ea83e3b2f05cb7674e625b3254a8859eb'}), true);
   assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
 });
+
+
+test('platform listener fixture requires exact reviewed bytes', async () => {
+  const { validReviewedEvent } = await import('./events-document-worker.mjs');
+  const file='dom/events/EventTarget-add-listener-platform-object.html';
+  assert.ok(EVENT_DOCUMENT_CASES.includes(file));
+  assert.equal(validReviewedEvent(file, {[file]:'154c5d4765e20ed038833b12a3edacecfbd118343d1f6f2d5f7b3daa7a2b6efe'}), true);
+  assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
+});
