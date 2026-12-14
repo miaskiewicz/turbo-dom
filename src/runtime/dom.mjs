@@ -7,6 +7,7 @@
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
 import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, installDocumentBaseIntrinsics } from './url-reflection.mjs';
+import { orderPiAttributes } from './pi-order.mjs';
 import { DOMRect } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
@@ -852,7 +853,7 @@ function parsePseudoAttributes(data) {
   while (pseudoSpace(data[i])) i++;
   while (i < data.length) {
     // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome accepts a terminating > or />.
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return attrs;
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return orderPiAttributes(attrs);
     pseudoName.lastIndex = i;
     const match = piCall(piExec, pseudoName, data);
     if (!match || piCall(piSetHas, names, match[0])) return [];
@@ -867,11 +868,12 @@ function parsePseudoAttributes(data) {
     const value = pseudoValue(piCall(piSlice, data, i, end));
     if (value === null) return [];
     piAppend(attrs, [name, value]); i = end + 1;
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return attrs;
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return orderPiAttributes(attrs);
     if (i < data.length && !pseudoSpace(data[i])) return [];
     while (pseudoSpace(data[i])) i++;
   }
-  return attrs;
+  // DOM-DEVIATION:pi-attribute-reparse-order: Chrome enumerates hash buckets.
+  return orderPiAttributes(attrs);
 }
 function serializePseudoAttributes(attrs, xml) {
   let out = '';

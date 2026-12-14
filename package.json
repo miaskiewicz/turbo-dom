@@ -59,6 +59,7 @@
     "pkg-css-web/turbo_dom_css.js",
     "pkg-css-web/turbo_dom_css.d.ts",
     "src/**/*.mjs",
+    "src/runtime/pi-order.LICENSE",
     "src/**/*.cjs",
     "src/**/*.d.ts",
     "src/*.rs",

@@ -27,7 +27,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 3841
+          "line": 3843
         }
       ]
     },
@@ -99,7 +99,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 963
+          "line": 965
         }
       ]
     },
@@ -126,7 +126,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 916
+          "line": 918
         }
       ]
     },
@@ -153,7 +153,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 854
+          "line": 855
         }
       ]
     },
@@ -164,7 +164,7 @@
         "kind": "direct",
         "id": "pi-attribute-reparse-order"
       },
-      "rationale": "The standard preserves pseudo-attribute source order. Pinned Chrome 158 instead returns hash-bucket order after parsing; browser-env intentionally follows Chrome within a bounded collision-work budget.",
+      "rationale": "The standard preserves pseudo-attribute source order. Pinned Chrome 158 instead returns hash-bucket order after parsing; browser-env and npm intentionally follow Chrome within a bounded collision-work budget.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_blink_order.rs",
         "line": 132
@@ -176,7 +176,13 @@
         "path": "harness/dom-wpt/oracles/pi-attribute-reparse-order-chrome-158.json",
         "sha256": "5920bc22d04c6cb9ffcc369431bf0212b533bc259714658bf9fb6eedb2649ee7",
         "controlId": "parsed-name-order"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 875
+        }
+      ]
     }
   ]
 }
