@@ -141,6 +141,7 @@ test('observable passive guard restores only the frozen Window variant', async()
 test('observable map hold blocks both generated hosts and preserves Chrome',async()=>{
  const {heldListener}=await import('../listener-held.mjs');const {validWindowHost}=await import('./npm-window-events.mjs');const {generatedMetadata}=await import('../browser-env-generated.mjs');const {generatedPlan}=await import('../nodes-generated-worker.mjs');
  const file='dom/observable/tentative/observable-map.any.js',url='/'+file.replace(/\.js$/,'.html');
+ const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});assert.equal(dispatch(row,'chrome',{chrome:'chrome',playwright:'playwright'}).script,'generated-chrome-worker.mjs');
  for(const engine of ['npm','browserEnv']){assert.equal(heldListener(engine,file),true);assert.equal(validWindowHost(engine,{file}),false);}
  assert.equal(heldListener('chrome',file),false);assert.throws(()=>generatedMetadata('',file,url),/listener delivery unverified/);assert.throws(()=>generatedPlan('/missing',file,url,{}),/listener delivery unverified/);
 });
