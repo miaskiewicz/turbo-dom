@@ -1,4 +1,4 @@
-import {heldTokenListIteration} from './tokenlist-iteration-hold.mjs';
+import {TOKENLIST_ITERATION_SOURCE, TOKENLIST_PROOF_EVIDENCE, validTokenListResources, guardTokenListScript, TOKENLIST_SENTINEL, consumeTokenListSentinel} from './tokenlist-iteration-proof.mjs';
 import { NODELIST_ITERABLE_SOURCE, NODELIST_PROOF_EVIDENCE, validNodeListResources, guardNodeListScript, NODELIST_SENTINEL, consumeNodeListSentinel } from './nodelist-iteration-proof.mjs';
 import { CLONE_NODE_SOURCE, validCloneNodeResources } from './cohorts/npm-clonenode.mjs';
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
@@ -59,7 +59,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false) {
   return `(async()=>{
     if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
     if (${probeTagNameParser} && (!('DOMParser' in window) || typeof DOMParser !== 'function')) return JSON.stringify({outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null});
@@ -89,6 +89,11 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
       try { (0,eval)(${JSON.stringify(NODELIST_SENTINEL)});passed=(${consumeNodeListSentinel.toString()})(__wptResults,before); } catch {}
       if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'NodeList assertion sentinel failed',results:__wptResults,complete:null}); }
     }
+    if (${probeTokenList} && !topLevelError) {
+      const before=__wptResults.length;let passed=false;
+      try { (0,eval)(${JSON.stringify(TOKENLIST_SENTINEL)});passed=(${consumeTokenListSentinel.toString()})(__wptResults,before); } catch {}
+      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'DOMTokenList assertion sentinel failed',results:__wptResults,complete:null}); }
+    }
     if(!topLevelError) { try { done(); } catch { topLevelError=true; } }
     try { dispatchEvent(new Event('load')); } catch { topLevelError=true; }
     for(let n=0;__wptTasks.length&&n<1000;n++) {
@@ -115,7 +120,6 @@ function unsupported(file, reason) {
 export function documentProbeTimedOut(run) { return run.error?.code === 'ETIMEDOUT'; }
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: nodes-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
-  if (heldTokenListIteration('browserEnv',file)) { unsupported(file, 'DOMTokenList iteration proof missing'); return; }
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the node document adapter'); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
@@ -124,6 +128,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (file===TOKENLIST_ITERATION_SOURCE && !validTokenListResources(observed)) { unsupported(file, 'DOMTokenList fixture or harness changed'); return; }
   if (file===NODELIST_ITERABLE_SOURCE && !validNodeListResources(observed)) { unsupported(file, 'NodeList fixture or harness changed'); return; }
   if (!validCloneNodeResources(file,observed)) { unsupported(file, 'cloneNode fixture bytes changed'); return; }
   if (!validClasslistResources(file,observed)) { unsupported(file, 'classList fixture or harness bytes changed'); return; }
@@ -145,6 +150,9 @@ function cli([rootArg, file, executable, expectedArg]) {
     const bytes = item ? frozen.get('/'+item) : null;
     if (item && !bytes) { unsupported(file, 'script absent from preflight resource closure'); return; }
     let script = item ? bytes.toString('utf8') : inline;
+    if (file===TOKENLIST_ITERATION_SOURCE && !item) {
+      try { script=guardTokenListScript(script); } catch(error) { unsupported(file,error.message); return; }
+    }
     if (file===NODELIST_ITERABLE_SOURCE && !item) {
       try { script=guardNodeListScript(script); } catch(error) { unsupported(file,error.message); return; }
     }
@@ -157,13 +165,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== NODELIST_ITERABLE_SOURCE && file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE, file === NODELIST_ITERABLE_SOURCE));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== TOKENLIST_ITERATION_SOURCE && file !== NODELIST_ITERABLE_SOURCE && file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE, file === NODELIST_ITERABLE_SOURCE, file === TOKENLIST_ITERATION_SOURCE));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NODELIST_ITERABLE_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === TOKENLIST_ITERATION_SOURCE || file === NODELIST_ITERABLE_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === TOKENLIST_ITERATION_SOURCE && data.outcome === undefined ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

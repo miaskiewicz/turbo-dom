@@ -1,3 +1,4 @@
+import {TOKENLIST_ITERATION_SOURCE} from './tokenlist-iteration-proof.mjs';
 import {OBSERVABLE_MAP_SOURCE} from './observable-map-guard.mjs';
 import {OBSERVABLE_PASSIVE_SOURCE} from './observable-passive-guard.mjs';
 import { NODELIST_ITERABLE_SOURCE } from './nodelist-iteration-proof.mjs';
@@ -36,6 +37,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===TOKENLIST_ITERATION_SOURCE) return 'guarded-tokenlist-iteration';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===NODELIST_ITERABLE_SOURCE) return 'guarded-nodelist-iteration';
   if (engine==='npm' && route?.args?.[0]===XML_CLONE_SOURCE) return 'runtime-domparser-split-window';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CLASSLIST_SOURCE) return 'classlist-observer-proof';
