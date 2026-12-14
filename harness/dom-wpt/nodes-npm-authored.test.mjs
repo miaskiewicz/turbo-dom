@@ -1,0 +1,39 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { NODE_NPM_AUTHORED_BLOBS, CASES } from './cohorts/nodes-npm-authored.mjs';
+import { plan } from './battery-plan.mjs';
+import { dispatch } from './dispatch.mjs';
+import { reviewed } from './nodes-npm-authored-worker.mjs';
+
+test('npm authored sources route only the reviewed standard variant',()=>{
+  for (const row of CASES) {
+    const [normal,query] = plan([{path:row.path,type:'testharness',variants:[{url:`/${row.path}`},{url:`/${row.path}?v=1`}]}],[row]);
+    assert.equal(dispatch(normal,'npm',{}).script,'nodes-npm-authored-worker.mjs');
+    assert.equal(dispatch(query,'npm',{}),null);
+    assert.match(NODE_NPM_AUTHORED_BLOBS[row.path],/^[0-9a-f]{64}$/);
+  }
+});
+test('npm authored source and harness checks fail closed',()=>{
+  const root=mkdtempSync(join(tmpdir(),'npm-authored-review-'));
+  try {
+    writeFileSync(join(root,'other.html'),'fixture');
+    assert.equal(reviewed(root,'other.html'),false);
+    assert.equal(reviewed(root,Object.keys(NODE_NPM_AUTHORED_BLOBS)[0]),false);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test('pinned source and harness admit, and either mutation is rejected', {skip:!process.env.TURBO_DOM_WPT_DIR},()=>{
+  const sourceRoot=process.env.TURBO_DOM_WPT_DIR, root=mkdtempSync(join(tmpdir(),'npm-authored-pin-'));
+  const file=Object.keys(NODE_NPM_AUTHORED_BLOBS)[0];
+  try {
+    mkdirSync(join(root,'dom/nodes'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
+    for (const name of [file,'resources/testharness.js','resources/testharnessreport.js']) copyFileSync(join(sourceRoot,name),join(root,name));
+    assert.equal(reviewed(root,file),true);
+    writeFileSync(join(root,file),'changed');assert.equal(reviewed(root,file),false);
+    copyFileSync(join(sourceRoot,file),join(root,file));writeFileSync(join(root,'resources/testharness.js'),'changed');
+    assert.equal(reviewed(root,file),false);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

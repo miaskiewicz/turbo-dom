@@ -1,3 +1,4 @@
+import { NODE_NPM_AUTHORED_BLOBS } from './cohorts/nodes-npm-authored.mjs';
 import { COHORT } from './cohort.mjs';
 import { RANGE_CLASSIC_CASES } from './cohorts/range-classic.mjs';
 import { DOCUMENT_CASES } from './browser-env-document.mjs';
@@ -42,6 +43,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(FRAME_BLOBS, row.source)) return { script:'frame-realm-document.mjs', args:[row.source,row.url,tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(EVENT_SYNC_BLOBS, row.source)) return { script: 'events-synchronous-async-worker.mjs', args: [row.source, tools.documentProbe] };
+  if (engine === 'npm' && Object.hasOwn(NODE_NPM_AUTHORED_BLOBS, row.source)) return { script: 'nodes-npm-authored-worker.mjs', args: [row.source] };
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
   if (engine === 'browserEnv' && RANGE_CLASSIC_CASES.includes(row.source)) return tools.classicProbe ? { script: 'ranges-classic-worker.mjs', args: [row.source, tools.classicProbe] } : null;
