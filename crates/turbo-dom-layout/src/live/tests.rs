@@ -5161,7 +5161,8 @@ fn many_grid_tracks_reject_unproven_profiles() {
     check("40px 40px 40px 40px 40px", 200, &item.repeat(4));
     check("40px 40px 40px", 160, &item.repeat(3));
     check("40px 40.5px 39.5px", 120, &item.repeat(2));
-    let content = "<div style='width:40px;height:80px'><div style='width:10px;height:10px'></div></div>";
+    let content =
+        "<div style='width:40px;height:80px'><div style='width:10px;height:10px'></div></div>";
     check("40px 40px 40px", 120, &format!("{item}{content}"));
     check("40px 40px 40px", 120, &content.repeat(2));
     let bad = "<div style='width:40px;height:80px;grid-column:3'></div>";
@@ -5265,4 +5266,123 @@ fn multi_flex_auto_min_requires_generated_content_proof() {
     let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div></body>";
     assert!(grid_snapshot_without_proof(html).is_err());
     assert!(grid_snapshot_with_proof(html).is_ok());
+}
+
+#[test]
+fn multi_flex_auto_min_multiple_leaves_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-leaves-chrome158.json"
+    ))
+    .unwrap();
+    use sha2::{Digest, Sha256};
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-leaves-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_multiple_leaves_rejects_unproven_profiles() {
+    let html = |leaves: &str| {
+        format!("<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'>{leaves}</div></div></body>")
+    };
+    let leaf = "<div style='width:10px;height:2px'></div>";
+    assert!(grid_snapshot_with_proof(&html(&leaf.repeat(9))).is_err());
+    assert!(grid_snapshot_with_proof(&html(&format!(
+        "{leaf}<div style='width:31px;height:2px'></div>"
+    )))
+    .is_err());
+    assert!(grid_snapshot_with_proof(&html(&format!(
+        "{leaf}<div style='width:var(--x);height:2px'></div>"
+    )))
+    .is_err());
+    assert!(grid_snapshot_with_proof(&html(&format!(
+        "{leaf}<div style='width:20px;height:2px;overflow:auto'></div>"
+    )))
+    .is_err());
+    assert!(grid_snapshot_without_proof(&html(&leaf.repeat(2))).is_err());
+}
+
+#[test]
+fn multi_flex_auto_min_multiple_leaves_rejects_stale_source() {
+    use crate::cssom_view::scroll;
+    use std::collections::BTreeMap;
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div id=a style='width:10px;height:2px'></div><div id=b style='width:20px;height:2px'></div></div></div></body>";
+    let tree = Tree::parse(html);
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for name in ["a", "b"] {
+        let saved = styles.get(&id(name)).unwrap().style.clone();
+        styles.get_mut(&id(name)).unwrap().style = crate::ComputedStyle::default();
+        assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+        styles.get_mut(&id(name)).unwrap().style = saved;
+    }
 }

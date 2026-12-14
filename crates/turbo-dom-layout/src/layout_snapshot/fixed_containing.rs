@@ -906,7 +906,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
                 && !owner.style.get("min-width").is_some_and(|value| {
                     css_whitespace_only(value) && matches!(value.trim(), "0" | "0px")
                 })
-                && auto_min_single_leaf(owner).is_none_or(|min| f64::from(min) > used_width)
+                && auto_min_leaves(owner).is_none_or(|min| f64::from(min) > used_width)
             {
                 return false;
             }
@@ -1081,16 +1081,20 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     owners == 1
 }
 
-// The enclosing multi-flex guard proves the item and leaf have definite,
-// frame-free block sizes. One leaf's width is its min-content contribution.
-fn auto_min_single_leaf(element: &crate::style::StyledElement) -> Option<f32> {
-    if element.style.get("min-width").is_some() || element.children.len() != 1 {
+// The enclosing guard proves frame-free, definite block leaves. Their
+// min-content contribution is the widest leaf.
+fn auto_min_leaves(element: &crate::style::StyledElement) -> Option<f32> {
+    if element.style.get("min-width").is_some() || !(1..=8).contains(&element.children.len()) {
         return None;
     }
-    let StyledNode::Element(leaf) = &element.children[0] else {
-        return None;
-    };
-    leaf.style.get("width").and_then(grid_literal_px)
+    let mut width = 0.0_f32;
+    for node in &element.children {
+        let StyledNode::Element(leaf) = node else {
+            return None;
+        };
+        width = width.max(leaf.style.get("width").and_then(grid_literal_px)?);
+    }
+    Some(width)
 }
 
 pub(super) fn auto_min_keys(
@@ -1136,21 +1140,18 @@ pub(super) fn auto_min_keys(
                 for child in &element.children {
                     if let StyledNode::Element(child) = child {
                         if initial_or(&child.style, "transform", &["none"]) {
-                            if let (
-                                Some(width),
-                                Some(parent),
-                                Some(child_id),
-                                [StyledNode::Element(leaf)],
-                            ) = (
-                                auto_min_single_leaf(child),
+                            if let (Some(width), Some(parent), Some(child_id)) = (
+                                auto_min_leaves(child),
                                 sources.element_id(element),
                                 sources.element_id(child),
-                                child.children.as_slice(),
                             ) {
-                                if sources
-                                    .element_id(leaf)
-                                    .is_some_and(|leaf_id| accepted.contains(&(leaf_id, child_id)))
-                                    && accepted.contains(&(child_id, parent))
+                                if accepted.contains(&(child_id, parent))
+                                    && child.children.iter().all(|node| match node {
+                                        StyledNode::Element(leaf) => sources
+                                            .element_id(leaf)
+                                            .is_some_and(|id| accepted.contains(&(id, child_id))),
+                                        StyledNode::Text(_) => false,
+                                    })
                                 {
                                     out.insert(std::ptr::from_ref(child) as usize, width);
                                 }
