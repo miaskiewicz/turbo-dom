@@ -1583,6 +1583,7 @@
     out.scope=computedOwnerScope(el);if(out.scope<0||out.scope>=8)return null;
     out.generation=computedStyleGeneration(out.parent,out.scope);if(typeof out.generation!=='number')return null;
     out.owner=cssApply(computedStyleNativeOwner,el,[]);out.namespace=cssApply(computedStyleNativeNamespace,el,[]);
+    if(out.namespace==='http://www.w3.org/2000/svg'&&cssApply(createdLocalName,el,[])==='text')return null;
     out.names=cssApply(computedStyleNativeGetAttribute,el,['class']);out.id=cssApply(computedStyleNativeGetAttribute,el,['id']);
     out.context=computedFontContext(el);
     return out;
@@ -2188,6 +2189,10 @@
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
+      if(!cs.pseudo&&computedCascadeNamespace(cs)==='http://www.w3.org/2000/svg'&&cssApply(createdLocalName,cs.el,[])==='text'&&(cs.inFrame||cssApply(computedStyleNativeConnected,cs.el,[]))&&typeof __ns.svgXmlSpace==='function'){
+        var space=__ns.svgXmlSpace(cs.el);
+        ua=$O.assign({},ua||{},{'white-space-collapse':space==='preserve'?'preserve':'collapse','text-wrap-mode':'nowrap'});
+      }
       if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
       if(!cs.pseudo&&computedCascadeNamespace(cs)==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;

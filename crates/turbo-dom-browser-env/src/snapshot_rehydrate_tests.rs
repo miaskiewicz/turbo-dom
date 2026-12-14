@@ -444,3 +444,23 @@ fn snapshot_restores_svg_text_host_provider() {
     assert_eq!(eval(scope,"(()=>{const t=document.createElementNS('http://www.w3.org/2000/svg','text');document.body.appendChild(t);return String(t.getNumberOfChars())})()"),"7");
     reset();
 }
+
+#[test]
+fn snapshot_restores_svg_text_whitespace_defaults() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),t=document.createElementNS(n,'text');document.body.appendChild(s);s.appendChild(t);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');return getComputedStyle(t).getPropertyValue('white-space-collapse')})()"),"preserve");
+    reset();
+}
