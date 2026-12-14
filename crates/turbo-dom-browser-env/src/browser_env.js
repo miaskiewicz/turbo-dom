@@ -5571,7 +5571,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // serialization; a value the canvas cannot parse is ignored. `currentcolor` resolves once,
     // at assignment, to the connected canvas's own inline `color` (Chrome 156 ignores
     // inherited and stylesheet colours), else black. The op log records the resolved colour.
-    var __cvPaints = new WeakSet();
+    var __cvPaints = new WeakSet(), __patternRecord=g.__nativeCanvasPatternRecord;delete g.__nativeCanvasPatternRecord;
     var __cvColor = function(canvas, text){
       if (String(text).trim().toLowerCase() === 'currentcolor') {
         var connected = false, inline = '';
@@ -5588,7 +5588,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         $def(ctx, name, { __proto__:null, configurable: true, enumerable: true,
           get: function(){ return state[name]; },
           set: function(value){
-            if (paints && value !== null && typeof value === 'object' && $c.has(__cvPaints, value)) { state[name] = value; return; }
+            if (paints && value !== null && typeof value === 'object' && ($c.has(__cvPaints, value)||__patternRecord(value))) { state[name] = value; return; }
             var color = __cvColor(canvas, '' + value);
             if (color != null) state[name] = color;
           } });
@@ -5842,7 +5842,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     delete g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageSourceBrand;
     delete g.__nativePathRecord;
-    var __gradStops = new WeakMap(), __patState = new WeakMap();
+    var __gradStops = new WeakMap();
     var __wmHas = WeakMap.prototype.has;
     var __cvDoc = function(iface, method, message){
       return "Failed to execute '" + method + "' on '" + iface + "': " + message;
@@ -6013,9 +6013,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     CanvasPattern.prototype = CanvasPatternImpl.prototype;
     $def(CanvasPattern.prototype, 'constructor', { value: CanvasPattern, writable: true, configurable: true });
     var __patProto = CanvasPattern.prototype;
-    var __mkPattern = function(repetition, pixels){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, pixels: pixels, transform: [1,0,0,1,0,0] }]); $c.add(__cvPaints, pat); return pat; };
+    var __mkPattern = function(repetition, pixels){ var pat = $create(__patProto); __patternRecord(pat, {__proto__:null,repetition: repetition, pixels: pixels, transform: [1,0,0,1,0,0] }); $c.add(__cvPaints, pat); return pat; };
     var __setTransform = function setTransform(matrix){
-      var state = $apply($wmGet, __patState, [this]);
+      var state = __patternRecord(this);
       if (!state) throw new __cvTypeError('Illegal invocation');
       if (matrix != null && typeof matrix !== 'object' && typeof matrix !== 'function') throw new __cvTypeError(__cvDoc('CanvasPattern', 'setTransform', "The provided value is not of type 'DOMMatrix2DInit'."));
       matrix = matrix == null ? $create(null) : matrix;
@@ -6033,7 +6033,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       state.transform=result;
     };
     var __cvPaintValue = function(value, needed, drawingValues, context){
-      var state=value && typeof value==='object' ? $apply($wmGet,__patState,[value]) : null;
+      var state=value && typeof value==='object' ? __patternRecord(value) : null;
       if (!state) return value;
       if (!needed) return null;
       var token=$create(null);

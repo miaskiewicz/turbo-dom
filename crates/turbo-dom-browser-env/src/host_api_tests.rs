@@ -1336,6 +1336,29 @@ fn canvas_pattern_borrowed_receiver_checks_adoption_and_poisoning() {
 }
 
 #[test]
+fn canvas_pattern_cross_realm_brand_and_pixel_origin() {
+    let answer=canvas_host_probe(r#"(()=>{
+      const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow;
+      const src=document.createElement('canvas');src.width=src.height=1;
+      src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const target=document.createElement('canvas'),ctx=target.getContext('2d'),parent=ctx.createPattern(src,'repeat');
+      const foreignCanvas=w.document.createElement('canvas'),foreign=foreignCanvas.getContext('2d');document.adoptNode(foreignCanvas);
+      const child=foreign.createPattern(src,'repeat');let errors=[];
+      try{w.CanvasPattern.prototype.setTransform.call(parent,{a:2})}catch(e){errors.push(e.name)}
+      try{CanvasPattern.prototype.setTransform.call(child,{a:3})}catch(e){errors.push(e.name)}
+      ctx.fillStyle=child;const accepted=ctx.fillStyle===child;foreign.fillStyle=parent;const reverse=foreign.fillStyle===parent;
+      ctx.fillRect(0,0,1,1);const record=JSON.parse(__canvasRestoreHost.snapshotJSON(ctx))[0][2].__canvasPattern;
+      let spoof=false;try{CanvasPattern.prototype.setTransform.call(Object.create(CanvasPattern.prototype),{})}catch(e){spoof=e instanceof TypeError}
+      const foreignSource=w.document.createElement('canvas'),foreignTarget=w.document.createElement('canvas').getContext('2d');
+      foreignSource.width=foreignSource.height=1;const isolated=foreignTarget.createPattern(foreignSource,'repeat');
+      const other=document.createElement('canvas').getContext('2d');other.fillStyle=isolated;other.fillRect(0,0,1,1);let blocked=false;
+      try{__canvasRestoreHost.snapshotJSON(other)}catch(e){blocked=e.name==='NotSupportedError'}
+      return [accepted,reverse,errors,record.rgba,record.transform,spoof,blocked];
+    })()"#);
+    assert_eq!(answer,r#"[true,true,[],[1,2,3,255],[3,0,0,1,0,0],true,true]"#);
+}
+
+#[test]
 fn canvas_pattern_checks_image_readiness_and_canvas_size() {
     with_page("<!doctype html><body></body>", |scope| {
         let document = object(scope, "document");

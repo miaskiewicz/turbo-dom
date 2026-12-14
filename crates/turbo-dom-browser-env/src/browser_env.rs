@@ -10174,6 +10174,24 @@ fn native_canvas_context_owner(
     }
 }
 
+// Keep pattern state private while allowing same-isolate realm sharing.
+fn native_canvas_pattern_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(pattern) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasPattern.record").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() > 1 && args.get(1).is_object() {
+        pattern.set_private(scope, key, args.get(1));
+    } else if let Some(record) = pattern.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
 // A V8 private slot carries the path across same-isolate realms without exposing
 // the operation list to script or relying on its prototype.
 fn native_path_record(
@@ -12357,6 +12375,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     );
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasPatternRecord",
+        native_canvas_pattern_record,
+    );
     bind_method(
         scope,
         global,

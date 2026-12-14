@@ -161,6 +161,7 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 "1,DataCloneError,true"
             );
             assert_eq!(eval(scope, "(()=>{const c=new MessageChannel(),p=new MessageChannel();c.port2.postMessage(p.port1,[p.port1]);try{c.port2.postMessage(0,[p.port1])}catch(e){return e.name}})()"), "DataCloneError");
+            assert_eq!(eval(scope, "(()=>{const f=document.createElement('iframe');document.body.append(f);const src=document.createElement('canvas'),a=src.getContext('2d'),b=f.contentDocument.createElement('canvas').getContext('2d'),p=b.createPattern(src,'repeat');a.fillStyle=p;CanvasPattern.prototype.setTransform.call(p,{a:2});return a.fillStyle===p})()"), "true");
             let host_image = v8::Object::new(scope);
             set_canvas_image_source_state(scope, host_image, CanvasImageSourceState::VideoFrame);
             let global = scope.get_current_context().global(scope);
