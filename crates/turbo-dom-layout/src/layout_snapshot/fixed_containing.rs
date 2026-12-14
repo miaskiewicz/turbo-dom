@@ -11,7 +11,8 @@ struct Scope {
     auto_direct_only: bool,
     allow_auto: bool,
     parent_flex_or_grid: bool,
-    parent_simple_row: bool,
+    parent_simple_flex: bool,
+    parent_column: bool,
 }
 
 pub(super) fn validate(
@@ -34,7 +35,8 @@ pub(super) fn validate(
             auto_direct_only: false,
             allow_auto,
             parent_flex_or_grid: false,
-            parent_simple_row: false,
+            parent_simple_flex: false,
+            parent_column: false,
         },
         &safe_descendants,
         planar_too_large,
@@ -66,7 +68,9 @@ fn validate_nodes(
             scope
         };
         let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
-        let safe_flex = scope.parent_simple_row && simple_flex_item(element);
+        let safe_flex = scope.parent_simple_flex
+            && simple_flex_item(element)
+            && (!scope.parent_column || safe_column_flex_item(&element.style));
         let contained = supported_containment_owner(&element.style, display, safe_flex)
             && (!scope.parent_flex_or_grid || safe_flex);
         let flex_here = matches!(
@@ -136,7 +140,12 @@ fn validate_nodes(
                 auto_direct_only: auto_direct && !auto_nested,
                 allow_auto: scope.allow_auto,
                 parent_flex_or_grid: flex_here,
-                parent_simple_row: simple_row_flex_parent(element, display),
+                parent_simple_flex: simple_flex_parent(element, display, scope.allow_auto),
+                parent_column: matches!(display, Display::Flex | Display::InlineFlex)
+                    && element
+                        .style
+                        .get("flex-direction")
+                        .is_some_and(|v| matches!(v.trim(), "column" | "column-reverse")),
             },
             safe_descendants,
             planar_too_large,
@@ -169,17 +178,29 @@ fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
     vertical || complex_display
 }
 
-// A single row item with only out-of-flow content has a zero content minimum.
-// Other flex and grid layouts retain the explicit unsupported error.
-fn simple_row_flex_parent(element: &crate::style::StyledElement, display: Display) -> bool {
+// Single-item columns need proof that generated content cannot raise the minimum.
+fn simple_flex_parent(
+    element: &crate::style::StyledElement,
+    display: Display,
+    no_generated_content: bool,
+) -> bool {
     if display != Display::Flex {
         return false;
     }
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
     let wrap = element.style.get("flex-wrap").unwrap_or("nowrap").trim();
-    matches!(direction, "row" | "row-reverse")
+    (matches!(direction, "row" | "row-reverse")
+        || (no_generated_content && matches!(direction, "column" | "column-reverse")))
         && wrap == "nowrap"
         && matches!(element.children.as_slice(), [StyledNode::Element(_)])
+}
+
+// Only the default flex factors and basis have been checked for this path.
+fn safe_column_flex_item(style: &ComputedStyle) -> bool {
+    valid_dimensions(style)
+        && ["flex", "flex-grow", "flex-shrink", "flex-basis"]
+            .into_iter()
+            .all(|name| style.get(name).is_none())
 }
 
 fn simple_flex_item(element: &crate::style::StyledElement) -> bool {

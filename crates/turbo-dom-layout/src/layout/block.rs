@@ -37,6 +37,7 @@ use super::ImageCtx;
 /// Shared layout inputs threaded through the recursion. Shared with `flex.rs`.
 #[derive(Clone, Default)]
 pub(crate) struct TextLayoutPolicy {
+    pub(crate) no_generated_content: bool,
     pub(crate) planar_live_enabled: bool,
     pub(crate) start: Option<(u32, bool, Option<f32>)>,
     pub(crate) original_units:
@@ -93,6 +94,7 @@ pub(crate) struct Ctx<'a> {
     pub(crate) live_geometry: bool,
     pub(crate) planar_static_safe: bool,
     pub(crate) planar_live_enabled: bool,
+    pub(crate) no_generated_content: bool,
     pub(crate) fixed_descendants: HashMap<usize, bool>,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
     pub(crate) text_capture: Option<crate::layout_snapshot::text::TextCapture>,
@@ -4522,6 +4524,7 @@ fn layout_tree_policy(
     let (
         live_geometry,
         TextLayoutPolicy {
+            no_generated_content,
             planar_live_enabled,
             start: text_start,
             original_units,
@@ -4559,6 +4562,7 @@ fn layout_tree_policy(
         live_geometry,
         planar_static_safe: !live_geometry && planar_static_tree(root),
         planar_live_enabled,
+        no_generated_content,
         fixed_descendants: {
             let mut result = HashMap::new();
             if live_geometry {

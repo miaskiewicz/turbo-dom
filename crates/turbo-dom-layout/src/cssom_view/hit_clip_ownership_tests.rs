@@ -664,3 +664,204 @@ fn large_baseline_fixed_owner_is_guarded_with_proof() {
         assert_eq!(result.is_err(), has_fixed);
     }
 }
+
+#[test]
+fn column_flex_fixed_geometry_requires_proof_and_matches_chrome() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-column-flex-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-column-flex-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"][0]["rects"][0][3], 50);
+    assert_eq!(oracle["cases"][6]["rects"][0][3], 80);
+    for case in oracle["cases"].as_array().unwrap() {
+        if case["pseudo"] == true {
+            continue;
+        }
+        let fixed = case["fixed"]
+            .as_str()
+            .unwrap_or("position:fixed;left:50%;top:50%;width:20%;height:50%");
+        let html = format!("<body style='margin:0'><div style='{}'><div id='owner' style='{}'><div id='target' style='{fixed}'></div></div></div></body>", case["parent"].as_str().unwrap(), case["item"].as_str().unwrap());
+        let tree = Tree::parse(&html);
+        let children = testing::light_children(&tree);
+        let capture = testing::capture_light(&tree, &children);
+        let matched = testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let options = LiveOptions { layout_scale: 1.0 };
+        assert!(crate::live::snapshot(
+            &style,
+            &capture,
+            &options,
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let result = crate::live::snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &options,
+            &[],
+            |styled| Ok(testing::collect(styled)),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if case["unsupported"] == true {
+            assert!(result.is_err(), "{case}");
+            continue;
+        }
+        let (snapshot, styles) = result.unwrap();
+        for (index, id) in ["owner", "target"].into_iter().enumerate() {
+            let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
+            let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    "{case}: {id}: {actual} vs {expected}"
+                );
+            }
+        }
+        if case["fixed"].is_string() {
+            let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+            let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+            let owner_rect = metrics::element_geometry(&snapshot, owner).unwrap().bounds;
+            let target_rect = metrics::element_geometry(&snapshot, target).unwrap().bounds;
+            let inside = [
+                f64::from(target_rect.x) + 5.0,
+                f64::from(target_rect.y) + 3.0,
+            ];
+            let outside = [
+                f64::from(owner_rect.x + owner_rect.width) + 3.0,
+                f64::from(target_rect.y) + 3.0,
+            ];
+            let offsets = BTreeMap::new();
+            assert_eq!(
+                hit::elements_at_point(&snapshot, &styles, &offsets, inside)
+                    .unwrap()
+                    .first(),
+                Some(&target)
+            );
+            assert_ne!(
+                hit::elements_at_point(&snapshot, &styles, &offsets, outside)
+                    .unwrap()
+                    .first(),
+                Some(&target)
+            );
+            let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+            assert_eq!(
+                scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+                [0.0, 20.0]
+            );
+        }
+    }
+}
+
+#[test]
+fn column_proof_does_not_change_item_without_fixed_child() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    let tree = Tree::parse("<body style='margin:0'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div id='owner' style='width:100px;height:80px;transform:translate(1px,0px)'><div style='position:absolute;width:20px;height:10px'></div></div></div></body>");
+    let children = testing::light_children(&tree);
+    let capture = testing::capture_light(&tree, &children);
+    let matched = testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: LiveTree {
+            tree: &tree,
+            document: testing::DOCUMENT,
+            children: &provider,
+        },
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = crate::layout_snapshot::SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let options = LiveOptions { layout_scale: 1.0 };
+    let (before, ()) = crate::live::snapshot(
+        &style,
+        &capture,
+        &options,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let (after, ()) = crate::live::snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &options,
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+    assert_eq!(
+        metrics::element_geometry(&before, owner).unwrap().bounds,
+        metrics::element_geometry(&after, owner).unwrap().bounds
+    );
+}

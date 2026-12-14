@@ -1186,6 +1186,7 @@ fn measure_item(
                 live_geometry,
                 planar_static_safe: false,
                 planar_live_enabled: false,
+                no_generated_content: false,
                 fixed_descendants: std::collections::HashMap::new(),
                 used_metrics: None,
                 text_capture: None,
@@ -1271,6 +1272,7 @@ fn build_leaves(
     (fs, column, width): (f32, bool, f32),
     images: &ImageCtx,
     fonts: &FontRegistry,
+    no_generated_content: bool,
 ) -> Vec<TaffyId> {
     items
         .iter()
@@ -1283,7 +1285,7 @@ fn build_leaves(
             let mut original = item_style(it, &bs, fs, column);
             row_content_basis(&mut original, it, (fs, column, width), fonts, images);
             let mut style = frames::style(original, &bs, edges);
-            auto_min_main(&mut style, it, column, images);
+            auto_min_main(&mut style, it, column, no_generated_content);
             tree.new_leaf_with_context(style, i)
         })
         .collect()
@@ -1388,18 +1390,42 @@ fn scrollable_overflow(style: &ComputedStyle) -> bool {
         })
 }
 
-fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, _images: &ImageCtx) {
+fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, no_generated_content: bool) {
     let prop = if column { "min-height" } else { "min-width" };
     let auto = item.style.get(prop).is_none_or(|v| v.trim() == "auto");
     if auto && !scrollable_overflow(&item.style) {
         if column {
-            style.min_size.height = Dimension::auto();
+            if no_generated_content
+                && has_fixed_out_of_flow_child(item)
+                && crate::layout_snapshot::fixed_containing::establishes_transform(&item.style)
+                && has_only_out_of_flow_content(item)
+            {
+                style.min_size.height = Dimension::length(0.0);
+            } else {
+                style.min_size.height = Dimension::auto();
+            }
         } else if has_only_out_of_flow_content(item) {
-            // Fixed/absolute descendants contribute no intrinsic content minimum.
             style.min_size.width = Dimension::length(0.0);
         } else {
             style.min_size.width = Dimension::auto();
         }
+    }
+}
+
+fn has_fixed_out_of_flow_child(item: &LayoutBox) -> bool {
+    let fixed = |child: &LayoutBox| {
+        child.style.get("-internal-top-layer").is_none()
+            && child
+                .style
+                .get("position")
+                .is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"))
+    };
+    match &item.kind {
+        BoxKind::Block(kids) => kids.iter().any(fixed),
+        BoxKind::Lines(items) => items
+            .iter()
+            .any(|it| matches!(it, InlineItem::Atomic(child) if fixed(child))),
+        _ => false,
     }
 }
 
@@ -2191,7 +2217,14 @@ pub(crate) fn layout_flex(
         flex_direction(&container.style),
         FlexDirection::Column | FlexDirection::ColumnReverse
     );
-    let leaves = build_leaves(&mut tree, items, (fs, column, cw), ctx.images, ctx.fonts);
+    let leaves = build_leaves(
+        &mut tree,
+        items,
+        (fs, column, cw),
+        ctx.images,
+        ctx.fonts,
+        ctx.no_generated_content,
+    );
     let root = tree.new_with_children(
         container_style(container, cw, fs, ctx.cb_h_known.then_some(ctx.cb_h)),
         &leaves,

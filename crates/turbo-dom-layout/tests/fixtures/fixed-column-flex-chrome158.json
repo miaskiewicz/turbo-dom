@@ -1,0 +1,192 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "3eb9a43526a95a24282de72b951b1171461c0ad8f6ac81b8e066a098b518c8c5",
+  "cases": [
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column-reverse;width:150px;height:120px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "rects": [
+        [
+          1,
+          40,
+          100,
+          80
+        ],
+        [
+          51,
+          80,
+          20,
+          40
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;min-height:60px;transform:translate(1px,0px)",
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          60
+        ],
+        [
+          51,
+          30,
+          20,
+          30
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:120px",
+      "item": "width:100px;height:80px;flex-grow:1;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          120
+        ],
+        [
+          51,
+          60,
+          20,
+          60
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:120px;justify-content:center;align-items:center",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "rects": [
+        [
+          26,
+          20,
+          100,
+          80
+        ],
+        [
+          76,
+          60,
+          20,
+          40
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;overflow:hidden;transform:translate(1px,0px)",
+      "fixed": "position:fixed;left:90px;top:7px;width:20px;height:10px",
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          91,
+          7,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "pseudo": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          80
+        ],
+        [
+          51,
+          40,
+          20,
+          40
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:-10px;height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          150,
+          50
+        ],
+        [
+          76,
+          25,
+          30,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;flex-grow:-1;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;flex-shrink:1e999;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    }
+  ]
+}
