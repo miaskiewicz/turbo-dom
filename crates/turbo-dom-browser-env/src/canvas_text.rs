@@ -208,7 +208,7 @@ fn measure(
     let bidi = matches!(direction, "ltr" | "rtl")
         && (!text.chars().any(is_canvas_hebrew_mark)
             || options.shaping != CanvasShaping::NoKerning
-            || (options.letter_spacing == 0.0 && options.word_spacing == 0.0))
+            || options.word_spacing == 0.0)
         && (options.word_spacing == 0.0 || !text.contains(' '))
         && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
             || options.shaping != CanvasShaping::WholeRun)
