@@ -9,18 +9,19 @@ function stringKeyMethod(key, getArray, extra, tag) {
   if (key === 'keys') return () => getArray().keys();
   if (key === 'values') return () => getArray()[Symbol.iterator]();
   if (key === 'toString') return () => `[object ${tag}]`;
-  if (key in extra) return extra[key](getArray());
+  if (Object.hasOwn(extra, key)) return extra[key](getArray());
   return undefined;
 }
 
 function makeLive(getArray, extra = {}, tag = 'NodeList') {
   const target = {};
   return new Proxy(target, {
-    get(_t, key) {
+    get(_t, key, receiver) {
       if (typeof key === 'string') {
         const c = key.charCodeAt(0);
         if (c >= 48 && c <= 57) return getArray()[+key];
-        return stringKeyMethod(key, getArray, extra, tag);
+        const value = stringKeyMethod(key, getArray, extra, tag);
+        return value === undefined ? Reflect.get(_t, key, receiver) : value;
       }
       if (key === Symbol.iterator) return () => getArray()[Symbol.iterator]();
       return undefined;
@@ -29,7 +30,7 @@ function makeLive(getArray, extra = {}, tag = 'NodeList') {
       if (typeof key === 'string') {
         const c = key.charCodeAt(0);
         if (c >= 48 && c <= 57) return +key < getArray().length;
-        return key === 'length' || key === 'item' || key === 'forEach' || key in extra;
+        return key === 'length' || key === 'item' || key === 'forEach' || Object.hasOwn(extra, key) || Reflect.has(_t, key);
       }
       return false;
     },
