@@ -1753,6 +1753,26 @@ pub fn has_path_clip(style: &ComputedStyle) -> bool {
         })
 }
 
+/// Whether a style contains a path- or polygon-based clip needing a sidecar.
+#[must_use]
+pub fn has_vector_clip(style: &ComputedStyle) -> bool {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    has_path_clip(style)
+        || style
+            .get("clip-path")
+            .map(|v| v.trim_matches(css_space))
+            .is_some_and(|v| {
+                v.get(..8)
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case("polygon("))
+            })
+}
+
+/// Whether a vector clip cannot be represented with native paint evidence.
+#[must_use]
+pub fn unsupported_vector_clip(style: &ComputedStyle) -> bool {
+    has_vector_clip(style) && polygon_spec(style).is_none()
+}
+
 /// Whether a path clip cannot be represented with this style's native proof.
 #[must_use]
 pub fn unsupported_path_clip(style: &ComputedStyle) -> bool {

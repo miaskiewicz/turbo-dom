@@ -211,7 +211,7 @@ pub(crate) struct WillChangeCertificate {
 pub struct LayoutSnapshot {
     will_change_owners: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
-    has_path_clip: bool,
+    has_vector_clip: bool,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -416,14 +416,14 @@ impl LayoutSnapshot {
     pub fn text_runs(&self) -> &[SnapshotTextRun] {
         &self.text_runs
     }
-    /// Whether a CSS path clip cannot be reconstructed by native paint.
+    /// Whether a path or polygon clip cannot be reconstructed by native paint.
     #[must_use]
-    pub fn has_unavailable_path_clips(&self) -> bool {
-        self.has_path_clip
+    pub fn has_unavailable_vector_clips(&self) -> bool {
+        self.has_vector_clip
             && self
                 .paint_metadata
                 .as_ref()
-                .is_none_or(|metadata| !metadata.supports_path_paint())
+                .is_none_or(|metadata| !metadata.supports_vector_clip_paint())
     }
 
     /// Mapped native text before whitespace collapse; empty for box-only snapshots.
@@ -867,17 +867,17 @@ fn capture_styled_with_plan(
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
     let mut pending: Vec<&StyledNode> = styled.iter().collect();
-    let mut has_path_clip = false;
+    let mut has_vector_clip = false;
     while let Some(node) = pending.pop() {
         if let StyledNode::Element(element) = node {
-            has_path_clip |= crate::layout::value::has_path_clip(&element.style);
+            has_vector_clip |= crate::layout::value::has_vector_clip(&element.style);
             pending.extend(&element.children);
         }
     }
     let mut snapshot = LayoutSnapshot {
         will_change_owners,
         paint_metadata: None,
-        has_path_clip,
+        has_vector_clip,
         galley,
         fragments,
         paint_order,

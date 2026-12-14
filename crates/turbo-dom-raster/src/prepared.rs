@@ -26,7 +26,7 @@ pub struct PreparedScreenshot {
     masks: Vec<crate::ScreenshotMask>,
     shadow_layers: crate::shadow_layers::ShadowLayers,
     polygon_styles: crate::shadow_layers::PolygonStyles,
-    unsupported_path_clips: bool,
+    unsupported_vector_clips: bool,
 }
 
 pub(crate) fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
@@ -79,7 +79,7 @@ impl PreparedScreenshot {
                 .map_or_else(Default::default, |metadata| {
                     metadata.polygon_styles().clone()
                 }),
-            unsupported_path_clips: scene.snapshot.has_unavailable_path_clips(),
+            unsupported_vector_clips: scene.snapshot.has_unavailable_vector_clips(),
             width,
             height,
             background,
@@ -275,7 +275,7 @@ impl PreparedScreenshot {
             html,
         );
         let tree = parse_document(html, external_css, viewport, &mut decoded, options);
-        let (mut galley, shadow_layers, polygon_styles, unsupported_path_clips) = options
+        let (mut galley, shadow_layers, polygon_styles, unsupported_vector_clips) = options
             .with_fonts(|fonts| {
                 lay_out_with_shadow_layers(&tree, external_css, viewport, &decoded, fonts, options)
             });
@@ -290,7 +290,7 @@ impl PreparedScreenshot {
             galley,
             shadow_layers,
             polygon_styles,
-            unsupported_path_clips,
+            unsupported_vector_clips,
             decoded,
             width: viewport.width,
             height,
@@ -301,8 +301,8 @@ impl PreparedScreenshot {
     }
 
     fn ensure_polygon_clips_available(&self) -> Result<(), String> {
-        if self.unsupported_path_clips {
-            return Err("path clip representation unavailable".into());
+        if self.unsupported_vector_clips {
+            return Err("vector clip representation unavailable".into());
         }
         if self
             .polygon_styles

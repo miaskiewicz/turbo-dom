@@ -55,7 +55,7 @@ pub(crate) fn collect_polygons(
         let StyledNode::Element(element) = node else {
             continue;
         };
-        *unsupported |= turbo_dom_layout::layout::value::unsupported_path_clip(&element.style);
+        *unsupported |= turbo_dom_layout::layout::value::unsupported_vector_clip(&element.style);
         if let Some(source) = element.source {
             if let Some(polygon) = turbo_dom_layout::layout::value::polygon_spec(&element.style) {
                 out.insert(source, polygon);

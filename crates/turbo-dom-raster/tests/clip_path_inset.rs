@@ -830,7 +830,7 @@ fn linear_path_clip_matches_chrome158() {
         .replace("</div>\n", "</div></div>\n");
     assert_eq!(
         screenshot_png(&zoomed, viewport).unwrap_err(),
-        "path clip representation unavailable"
+        "vector clip representation unavailable"
     );
     let tree = turbo_dom_layout::parse_html_tree(html);
     let mut styled = turbo_dom_layout::style_html_tree(
@@ -1775,7 +1775,7 @@ fn unsupported_path_clip_reports_unavailable_across_capture_apis() {
         width: 200,
         height: 200,
     };
-    let expected = "path clip representation unavailable";
+    let expected = "vector clip representation unavailable";
     assert_eq!(screenshot_png(html, viewport).unwrap_err(), expected);
     assert_eq!(
         turbo_dom_raster::screenshot_svg(html, viewport).unwrap_err(),
@@ -1886,6 +1886,48 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
         fonts: &fonts,
         images: &images,
     };
+    let polygon_tree = turbo_dom_layout::parse_html_tree("<body><div style='width:100px;height:80px;clip-path:polygon(0 0,100% 0,0 100%)'></div></body>");
+    let polygon_styled = turbo_dom_layout::style_html_tree(
+        &polygon_tree,
+        "",
+        200.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut polygon_ids = Vec::new();
+    identities(&polygon_styled, &mut Vec::new(), &mut polygon_ids);
+    let polygon_snapshot = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
+        &polygon_styled,
+        &polygon_ids,
+        &inputs,
+        &mut turbo_dom_layout::Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(polygon_snapshot.has_unavailable_vector_clips());
+    let incomplete_polygon = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &polygon_styled,
+        &[],
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        incomplete_polygon
+            .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
+            .unwrap()
+            .png()
+            .unwrap_err(),
+        "vector clip representation unavailable"
+    );
+    let polygon_scene =
+        turbo_dom_raster::PreparedPaintScene::new(polygon_snapshot, Default::default()).unwrap();
+    assert_eq!(
+        polygon_scene
+            .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
+            .unwrap()
+            .png()
+            .unwrap_err(),
+        "vector clip representation unavailable"
+    );
     let snapshot = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
         &styled,
         &ids,
@@ -1893,7 +1935,7 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
         &mut turbo_dom_layout::Diagnostics::default(),
     )
     .unwrap();
-    assert!(snapshot.has_unavailable_path_clips());
+    assert!(snapshot.has_unavailable_vector_clips());
     let scene = turbo_dom_raster::PreparedPaintScene::new(snapshot, Default::default()).unwrap();
     assert_eq!(
         scene
@@ -1901,7 +1943,7 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
             .unwrap()
             .png()
             .unwrap_err(),
-        "path clip representation unavailable"
+        "vector clip representation unavailable"
     );
     let canvas = turbo_dom_raster::CanvasDescriptor {
         width: 200,
@@ -1910,7 +1952,7 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
         background: turbo_dom_layout::Rgba::new(0, 0, 0, 0),
     };
     assert!(
-        matches!(turbo_dom_raster::PreparedScene::new(&turbo_dom_raster::SceneOwner::new(),std::rc::Rc::new(scene),canvas),Err(turbo_dom_raster::RenderError::Paint(s)) if s == "path clip representation unavailable")
+        matches!(turbo_dom_raster::PreparedScene::new(&turbo_dom_raster::SceneOwner::new(),std::rc::Rc::new(scene),canvas),Err(turbo_dom_raster::RenderError::Paint(s)) if s == "vector clip representation unavailable")
     );
     fn certify(nodes: &mut [turbo_dom_layout::StyledNode]) {
         for node in nodes {
@@ -1937,6 +1979,6 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
             .unwrap()
             .png()
             .unwrap_err(),
-        "path clip representation unavailable"
+        "vector clip representation unavailable"
     );
 }
