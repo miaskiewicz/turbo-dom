@@ -5,6 +5,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
+import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
 import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './generated-window.mjs';
@@ -80,6 +81,8 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
   const authored = bytes.toString('utf8');
+  const chromeNodeAsync = engine === 'chrome' && chromeAsyncNode(row.source, row.url, authored);
+  if (chromeNodeAsync && !['/resources/testharness.js','/resources/testharnessreport.js'].every(path => validChromeAsyncHelper(path, readFileSync(resolve(root, '.' + path))))) throw new UnsupportedCapability('reviewed Chrome async helper changed');
   let exactFrame = false;
   if (Object.hasOwn(FRAME_BLOBS, row.source) && ['browserEnv','chrome'].includes(engine)) {
     try { framePlan(root, row.source, row.url); exactFrame = true; }
@@ -91,7 +94,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
     checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
   }
-  const danger = unsupportedCapability(checkedSource, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
