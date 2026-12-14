@@ -5,6 +5,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
+import { inertImageSource } from './cohorts/inert-image-node.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
@@ -124,6 +125,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
   const authored = bytes.toString('utf8');
+  const preflightSource = inertImageSource(row.source, bytes) ? authored.replace(/<img\b[^>]*>/gi, '') : authored;
   const chromeNodeAsync = engine === 'chrome' && chromeAsyncNode(row.source, row.url, authored);
   if (chromeNodeAsync && !['/resources/testharness.js','/resources/testharnessreport.js'].every(path => validChromeAsyncHelper(path, readFileSync(resolve(root, '.' + path))))) throw new UnsupportedCapability('reviewed Chrome async helper changed');
   let exactFrame = false;
@@ -131,7 +133,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
     try { framePlan(root, row.source, row.url); exactFrame = true; }
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
-  let checkedSource = exactFrame ? authored.replace(/<\/?iframe\b[^>]*>/gi, '') : authored;
+  let checkedSource = exactFrame ? preflightSource.replace(/<\/?iframe\b[^>]*>/gi, '') : preflightSource;
   // Four reviewed images in this exact fixture have no src or srcset.
   // Do not admit any other image-bearing source through this exception.
   if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
