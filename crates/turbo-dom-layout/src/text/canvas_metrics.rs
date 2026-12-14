@@ -150,8 +150,7 @@ impl FontFace {
                     || !segment
                         .chars()
                         .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch))
-                    || (options.word_spacing == 0.0
-                        && self.canvas_hebrew_marks_no_kern_safe(segment)))
+                    || self.canvas_hebrew_marks_no_kern_safe(segment))
                 && segment.chars().all(|ch| {
                     ('\u{05d0}'..='\u{05ea}').contains(&ch)
                         || ('\u{05b0}'..='\u{05bd}').contains(&ch)
@@ -225,9 +224,7 @@ impl FontFace {
             return self.shape(text).to_vec();
         }
         let mut glyphs = self.no_kern_glyphs(text);
-        if options.word_spacing == 0.0
-            && self.hebrew_marks_visual_order(text, &glyphs) == Some(true)
-        {
+        if self.hebrew_marks_visual_order(text, &glyphs) == Some(true) {
             glyphs.reverse();
             return glyphs;
         }
