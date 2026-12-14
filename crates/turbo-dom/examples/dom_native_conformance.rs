@@ -316,6 +316,64 @@ fn escaping_matrix() -> Value {
     json!({"values":examples.len(),"failures":failures})
 }
 
+fn detached_subtree() -> Value {
+    let mut t = Tree::parse("<main><section id=a><em id=b></em></section><p id=c></p></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.remove_child(root, a);
+    let detached = t.parent(a).is_none() && t.parent(b) == Some(a) && t.children(a) == [b];
+    let lookup_absent = t.get_element_by_id("a").is_none() && t.get_element_by_id("b").is_none();
+    t.insert_before(root, a, Some(c));
+    json!({"detached":detached,"lookup_absent":lookup_absent,"restored":[t.parent(a)==Some(root),t.parent(b)==Some(a)],"order":ids(&t,&t.children(root))})
+}
+
+fn empty_fragment() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><b id=b></b></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let frag = t.create_document_fragment();
+    t.insert_before(root, frag, Some(b));
+    json!({"order":ids(&t,&t.children(root)),"fragment_empty":t.children(frag).is_empty(),"fragment_detached":t.parent(frag).is_none(),"neighbors":[t.next_sibling(a)==Some(b),t.previous_sibling(b)==Some(a)]})
+}
+
+fn fragment_transfer() -> Value {
+    let mut t = Tree::parse(
+        "<main><i id=a></i></main><aside><b id=b></b></aside><footer id=dest></footer>",
+    );
+    let left = t.query_selector("main").unwrap();
+    let right = t.query_selector("aside").unwrap();
+    let dest = t.get_element_by_id("dest").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let frag = t.create_document_fragment();
+    t.append_child(frag, b);
+    t.append_child(frag, a);
+    let before = ids(&t, &t.children(frag));
+    t.append_child(dest, frag);
+    json!({"before":before,"after":ids(&t,&t.children(dest)),"sources_empty":[t.children(left).is_empty(),t.children(right).is_empty()],"parents":[t.parent(a)==Some(dest),t.parent(b)==Some(dest)],"fragment_empty":t.children(frag).is_empty()})
+}
+
+fn replace_children_empty() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><b id=b></b></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    t.replace_children(root, &[]);
+    json!({"empty":t.children(root).is_empty(),"detached":[t.parent(a).is_none(),t.parent(b).is_none()],"lookups_absent":[t.get_element_by_id("a").is_none(),t.get_element_by_id("b").is_none()]})
+}
+
+fn text_content_empty() -> Value {
+    let mut t = Tree::parse("<main><i id=a>text</i><b id=b></b></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    t.set_text_content(root, "");
+    json!({"empty":t.children(root).is_empty(),"text":t.text_content(root),"detached":[t.parent(a).is_none(),t.parent(b).is_none()]})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -342,6 +400,11 @@ fn main() {
         Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
         Case{id:"dom-characterdata-split-edges",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"attached_head":[65,55357,56832],"attached_tail":[],"attached_order":true,"attached_parent":true,"detached_head":[],"detached_tail":[55296,66],"detached_parents":[true,true]}),run:character_data_split_edges},
         Case{id:"dom-characterdata-replace-edges",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"prefix":[55296,65,55357,56832,66],"appended":[55296,65,55357,56832,66,56320],"clamped_replacement":[55296,65,88]}),run:character_data_replace_edges},
+        Case{id:"dom-detached-subtree",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"detached":true,"lookup_absent":true,"restored":[true,true],"order":["a","c"]}),run:detached_subtree},
+        Case{id:"dom-empty-fragment-insert",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"order":["a","b"],"fragment_empty":true,"fragment_detached":true,"neighbors":[true,true]}),run:empty_fragment},
+        Case{id:"dom-fragment-transfer",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"before":["b","a"],"after":["b","a"],"sources_empty":[true,true],"parents":[true,true],"fragment_empty":true}),run:fragment_transfer},
+        Case{id:"dom-replace-children-empty",spec:"https://dom.spec.whatwg.org/#concept-node-replace-all",expected:json!({"empty":true,"detached":[true,true],"lookups_absent":[true,true]}),run:replace_children_empty},
+        Case{id:"dom-text-content-empty",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"empty":true,"text":"","detached":[true,true]}),run:text_content_empty},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -369,6 +432,11 @@ fn main() {
         "CharacterData substring boundaries",
         "Text split at both edges",
         "CharacterData replacement boundaries",
+        "Detached subtree identity and reinsertion",
+        "Empty fragment insertion preserves neighbors",
+        "Fragment moves children across parents",
+        "Empty replaceChildren detaches children",
+        "Empty textContent detaches children",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
