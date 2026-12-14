@@ -46,3 +46,27 @@ test('reviewed traversal fixtures use the same classic host', async () => {
     assert.equal(dispatch(row,'browserEnv',{classicProbe:'classic'})?.script,'ranges-classic-worker.mjs');
   }
 });
+
+test('only two pinned mutation fixtures get the bounded larger budget', async () => {
+  const {nativeClassicBudget}=await import('./ranges-classic-worker.mjs');
+  const {workerBudget}=await import('./battery-run.mjs');
+  for(const name of ['appendData','insertData']){
+    const source=`dom/ranges/Range-mutations-${name}.html`;
+    assert.equal(nativeClassicBudget(source),30000);
+    assert.equal(workerBudget({script:'ranges-classic-worker.mjs'},{source}),35000);
+  }
+  const source='dom/ranges/Range-mutations-deleteData.html';
+  assert.equal(nativeClassicBudget(source),12000);
+  assert.equal(workerBudget({script:'ranges-classic-worker.mjs'},{source}),15000);
+  assert.equal(workerBudget({script:'other.mjs'},{source:'dom/ranges/Range-mutations-appendData.html'}),15000);
+});
+
+test('reviewed character-data variants use the native classic probe', async () => {
+  const {dispatch}=await import('./dispatch.mjs');
+  for(const name of ['appendData','insertData']){
+    const source=`dom/ranges/Range-mutations-${name}.html`;
+    const row={source,url:`/${source}`,support:{browserEnv:'reviewed'}};
+    assert.equal(dispatch(row,'browserEnv',{classicProbe:'/probe'}).script,'ranges-classic-worker.mjs');
+    assert.equal(dispatch(row,'browserEnv',{}),null);
+  }
+});

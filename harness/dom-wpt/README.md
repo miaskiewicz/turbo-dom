@@ -450,3 +450,5 @@ and save its JSON. Pass the same file to each WPT battery with
 `--common-selection PATH`. Only variants ready on all three hosts are selected.
 The runner rejects stale plans and records the file hash; comparison and coverage
 reports reject mismatched hashes. Preflight readiness still does not prove execution.
+
+Native Range appendData and insertData mutation fixtures use the pre-parsed classic host, so results remain provisional. In a local probe they matched all 384 and 382 Chrome 158 subtest outcomes in 11.3 s and 9.9 s respectively under shared load. Their exact pinned routes have a 30 s probe budget and a 35 s outer budget; timeouts remain visible. The deleteData and replaceData fixtures exceeded the standard 12 s budget and remain unsupported.
