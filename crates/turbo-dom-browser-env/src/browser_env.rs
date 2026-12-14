@@ -6039,22 +6039,12 @@ fn el_closest<'s>(
     let sel = selector.text();
     let units = selector.units.as_slice();
     let unit_path = selector.unit_path;
-    let found = with_tree(|t| {
-        let mut cur = Some(h);
-        while let Some(c) = cur {
-            // `:scope` is the element closest() is called on (turbo-dom#96)
-            if t.node_type_id(c) == 1
-                && if unit_path {
-                    t.matches_units_scoped(c, units, h)
-                } else {
-                    t.matches_scoped(c, sel, h)
-                }
-            {
-                return Some(c);
-            }
-            cur = NodeRef::new(t, c).parent().map(|p| p.handle());
+    let found = with_tree(|tree| {
+        if unit_path {
+            tree.closest_units(h, units)
+        } else {
+            tree.closest(h, sel)
         }
-        None
     })
     .flatten();
     let v = wrap_opt(scope, found);

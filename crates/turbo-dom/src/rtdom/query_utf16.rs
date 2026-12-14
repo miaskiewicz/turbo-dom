@@ -504,6 +504,10 @@ fn pseudo(name: &str, arg: Option<&[u16]>) -> Pseudo {
             .collect()
     };
     match name {
+        "host" => super::host_argument(list(arg)).map_or_else(
+            || Pseudo::unknown(name, Some(&String::from_utf16_lossy(arg))),
+            Pseudo::HostArgument,
+        ),
         "is" => Pseudo::Is(forgiving()),
         "where" => Pseudo::Where(forgiving()),
         "not" if invalid(false) => Pseudo::unknown(name, Some(&String::from_utf16_lossy(arg))),
@@ -730,7 +734,11 @@ impl Tree {
     }
     /// `element.matches()` for original units: `:scope` is `node`.
     pub fn matches_units(&self, node: Handle, source: &[u16]) -> bool {
-        self.matches_units_scoped(node, source, node)
+        let selectors = dom_list(source);
+        let shadow_root = self.selector_shadow_root(node, &selectors);
+        selectors
+            .iter()
+            .any(|selector| self.matches_complex_in_shadow(node, selector, node, shadow_root))
     }
     /// [`Tree::matches_units`] with `scope` as the `:scope` element.
     pub fn matches_units_scoped(&self, node: Handle, source: &[u16], scope: Handle) -> bool {
@@ -742,12 +750,12 @@ impl Tree {
     #[must_use]
     pub fn closest_units(&self, node: Handle, source: &[u16]) -> Option<Handle> {
         let selectors = dom_list(source);
+        let shadow_root = self.selector_shadow_root(node, &selectors);
         let mut current = Some(node);
         while let Some(element) = current.filter(|&n| self.node_type(n) == NodeType::Element) {
-            if selectors
-                .iter()
-                .any(|selector| self.matches_complex_in(element, selector, node))
-            {
+            if selectors.iter().any(|selector| {
+                self.matches_complex_in_shadow(element, selector, node, shadow_root)
+            }) {
                 return Some(element);
             }
             current = self.parent(element);

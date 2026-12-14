@@ -115,3 +115,40 @@ fn plain_shadow_host_query_matches_chrome158() {
     ));
     reset();
 }
+
+#[test]
+fn functional_shadow_host_queries_match_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<body></body>");
+    assert!(eval_bool(scope, r#"(() => {
+      const host = document.createElement('section'); host.id='h'; host.className='foo'; document.body.append(host);
+      const shadow = host.attachShadow({mode:'open'}); shadow.innerHTML = '<article><b></b></article>';
+      const article=shadow.querySelector('article'), b=shadow.querySelector('b');
+      const other=document.createElement('section'); other.id='\u{1f600}'; document.body.append(other);
+      const closed=other.attachShadow({mode:'closed'}); closed.innerHTML='<i></i>'; const item=closed.firstElementChild;
+      const literal=closed.querySelector(':host(#\u{1f600}) > i')===item;
+      const escaped=closed.querySelector(':host(#\\1f600 ) > i')===item && item.matches(':host(#\\1f600 ) > i');
+      const wrap=document.createElement('div'); document.body.append(wrap); wrap.append(other);
+      const moved=closed.querySelector(':host(#\\1f600 ) > i')===item;
+      const syntax = selector => { try { shadow.querySelector(selector); return false; } catch(e) { return e.name === 'SyntaxError'; } };
+      return literal && escaped && moved && syntax(':host() > article') && syntax(':host(.foo, .bar) > article') &&
+        syntax(':host(.foo article) > article') && shadow.querySelector(':host(:scope) > article')===null &&
+        shadow.querySelector(':host(:is(.foo)) > article')===article &&
+        shadow.querySelector(':host(:not(.bar)) > article')===article &&
+        shadow.querySelector(':host(:host) > article')===null &&
+        shadow.querySelector(':host(.foo) > article')===article &&
+        shadow.querySelector(':host(.bar) > article')===null &&
+        shadow.querySelector(':host(#h) > article')===article &&
+        shadow.querySelector(':is(:host(.bar), .foo) > article')===null &&
+        shadow.querySelector(':is(:host(.foo), .bar) > article')===article &&
+        shadow.querySelector(':host(.foo).foo > article')===null &&
+        article.matches(':host(.foo) > article') && b.matches(':host(.foo) > article > b') &&
+        b.closest(':host(.foo) > article')===article &&
+        article.querySelector(':host(.foo) > article > b')===null;
+    })()"#));
+    reset();
+}

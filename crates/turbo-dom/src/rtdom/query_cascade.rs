@@ -960,6 +960,7 @@ fn check_pseudo(pseudo: &mut Pseudo) -> Result<(), SelectorError> {
         Pseudo::Unknown(unknown) => *pseudo = cascade_pseudo(unknown)?,
         // a DOM-API extension (the JS runtime's `:selected`); not a CSS pseudo-class
         Pseudo::Selected => return Err(SelectorError::UnknownPseudoClass("selected".into())),
+        Pseudo::HostArgument(_) => return Err(SelectorError::UnknownPseudoClass("host()".into())),
         Pseudo::Is(list) | Pseudo::Where(list) => forgive(list),
         Pseudo::Not(list) | Pseudo::NthChildOf(_, _, list) | Pseudo::NthLastChildOf(_, _, list) => {
             // never empty: the shared parser makes a pseudo with an empty, unplaceable or

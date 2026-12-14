@@ -266,6 +266,7 @@ enum Pseudo {
     // called on; element-rooted queries: that element; document queries and stylesheets:
     // `:root`; miaskiewicz/turbo-dom#96).
     Scope,
+    HostArgument(Box<Compound>),
     // Form-state
     Checked,
     Disabled,
@@ -1103,6 +1104,13 @@ fn parse_forgiving_list(src: &str) -> Vec<Complex> {
         .collect()
 }
 
+fn host_argument(mut selectors: Vec<Complex>) -> Option<Box<Compound>> {
+    if selectors.len() != 1 || !selectors[0].rest.is_empty() {
+        return None;
+    }
+    Some(Box::new(selectors.pop()?.first))
+}
+
 /// Parse `:nth-child(...)` / `:nth-last-child(...)`. Returns `Pseudo::Unknown` for an
 /// invalid `An+B`, an invalid `of S` list, or an unrecognized `name`.
 fn parse_nth_child_pseudo(name: &str, arg: &str) -> Pseudo {
@@ -1155,6 +1163,12 @@ fn parse_pseudo(name: &str, arg: Option<&str>) -> Pseudo {
             Pseudo::Unknown(_) => Pseudo::unknown(name, arg),
             parsed => parsed,
         };
+    }
+    if name == "host" {
+        if let Some(arg) = arg {
+            return host_argument(parse_selector_list_str(arg))
+                .map_or_else(|| Pseudo::unknown(name, Some(arg)), Pseudo::HostArgument);
+        }
     }
     if name.eq_ignore_ascii_case("state") {
         return arg
@@ -1578,6 +1592,7 @@ pub trait Navigator {
 struct ScopedNavigator<'t> {
     live: LiveNavigator<'t>,
     scope: Handle,
+    shadow_root: Option<Handle>,
 }
 
 impl Navigator for ScopedNavigator<'_> {
@@ -1611,8 +1626,8 @@ impl Navigator for ScopedNavigator<'_> {
     fn query_shadow_host(&self) -> Option<(Handle, Handle)> {
         self.live
             .tree()
-            .shadow_host(self.scope)
-            .map(|host| (self.scope, host))
+            .shadow_host(self.shadow_root?)
+            .map(|host| (self.shadow_root.expect("shadow root"), host))
     }
     fn is_root(&self, h: Handle) -> bool {
         self.live.is_root(h)
@@ -1921,14 +1936,42 @@ impl Tree {
 
     /// [`Tree::matches_complex`] with `scope` as the `:scope` element.
     pub(crate) fn matches_complex_in(&self, h: Handle, cx: &Complex, scope: Handle) -> bool {
+        self.matches_complex_in_shadow(h, cx, scope, self.shadow_host(scope).map(|_| scope))
+    }
+
+    pub(super) fn matches_complex_in_shadow(
+        &self,
+        h: Handle,
+        cx: &Complex,
+        scope: Handle,
+        shadow_root: Option<Handle>,
+    ) -> bool {
         matches_complex(
             &ScopedNavigator {
                 live: LiveNavigator(self),
                 scope,
+                shadow_root,
             },
             h,
             cx,
         )
+    }
+
+    // Only host-bearing selectors walk ancestors. Like the existing combinator
+    // matcher, this uses work proportional to the parsed selector and tree depth.
+    pub(super) fn selector_shadow_root(
+        &self,
+        node: Handle,
+        selectors: &[Complex],
+    ) -> Option<Handle> {
+        if !selectors.iter().any(complex_references_host) {
+            return None;
+        }
+        let mut root = node;
+        while let Some(parent) = self.parent(root) {
+            root = parent;
+        }
+        self.shadow_host(root).map(|_| root)
     }
 }
 
@@ -2113,6 +2156,9 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         Pseudo::Empty => nav.is_empty(h),
         Pseudo::Root => nav.is_root(h),
         Pseudo::Scope => nav.is_scope(h),
+        Pseudo::HostArgument(compound) => nav.query_shadow_host().is_some_and(|(_, host)| {
+            host == h && matches_compound(&LiveNavigator(tree), host, compound)
+        }),
         // Form-state. Mirrors selectors.mjs: read the live IDL property first (what a
         // consumer / React sets via set_form_property, the analogue of `el.checked`),
         // falling back to the HTML attribute when no live override is set.
@@ -2187,10 +2233,32 @@ fn matches_complex<N: Navigator + ?Sized>(nav: &N, h: Handle, cx: &Complex) -> b
     matches_chain(nav, h, cx, cx.rest.len(), None)
 }
 
-fn compound_can_match_shadow_host(compound: &Compound) -> bool {
-    // Outside `:host(...)`, Chrome does not expose host classes, IDs, or
-    // other host predicates to a shadow-root query. Admit only pure `:host`
-    // or an `:is()`/`:where()` branch that itself is pure `:host`.
+fn complex_references_host(complex: &Complex) -> bool {
+    std::iter::once(&complex.first)
+        .chain(complex.rest.iter().map(|(_, c)| c))
+        .any(|compound| {
+            compound.pseudos.iter().any(|pseudo| match pseudo {
+                Pseudo::Unknown(p) => p.name.eq_ignore_ascii_case("host"),
+                Pseudo::HostArgument(_) => true,
+                Pseudo::Is(list)
+                | Pseudo::Where(list)
+                | Pseudo::Not(list)
+                | Pseudo::WebkitAny(list)
+                | Pseudo::NthChildOf(_, _, list)
+                | Pseudo::NthLastChildOf(_, _, list) => list.iter().any(complex_references_host),
+                Pseudo::Has(list) => list
+                    .iter()
+                    .any(|relative| complex_references_host(&relative.complex)),
+                _ => false,
+            })
+        })
+}
+
+fn compound_can_match_shadow_host<N: Navigator + ?Sized>(
+    nav: &N,
+    host: Handle,
+    compound: &Compound,
+) -> bool {
     if compound.tag.is_some()
         || compound.id.is_some()
         || !compound.classes.is_empty()
@@ -2203,10 +2271,14 @@ fn compound_can_match_shadow_host(compound: &Compound) -> bool {
         Pseudo::Unknown(pseudo) => {
             !compound.has_type && pseudo.arg.is_none() && pseudo.name.eq_ignore_ascii_case("host")
         }
+        Pseudo::HostArgument(_) => {
+            !compound.has_type && matches_pseudo(nav, host, &compound.pseudos[0])
+        }
         Pseudo::Is(list) | Pseudo::Where(list) => {
             compound.namespace == TypeNamespace::Default
                 && list.iter().any(|selector| {
-                    selector.rest.is_empty() && compound_can_match_shadow_host(&selector.first)
+                    selector.rest.is_empty()
+                        && compound_can_match_shadow_host(nav, host, &selector.first)
                 })
         }
         _ => false,
@@ -2221,7 +2293,7 @@ fn shadow_host_for<N: Navigator + ?Sized>(
     compound: &Compound,
 ) -> Option<Handle> {
     let (root, host) = nav.query_shadow_host()?;
-    (node == root && compound_can_match_shadow_host(compound)).then_some(host)
+    (node == root && compound_can_match_shadow_host(nav, host, compound)).then_some(host)
 }
 
 fn matches_ancestor_chain<N: Navigator + ?Sized>(
@@ -2396,7 +2468,11 @@ impl Tree {
 
     /// `element.matches(selector)`: `:scope` is `h` itself.
     pub fn matches(&self, h: Handle, selector: &str) -> bool {
-        self.matches_scoped(h, selector, h)
+        let selectors = self.parse_selector_cached(selector);
+        let shadow_root = self.selector_shadow_root(h, &selectors);
+        selectors
+            .iter()
+            .any(|cx| self.matches_complex_in_shadow(h, cx, h, shadow_root))
     }
 
     /// Does `h` match `selector` with `scope` as the `:scope` element (an element-rooted
@@ -2414,9 +2490,14 @@ impl Tree {
     /// `selector`, with `h` as the `:scope` element.
     #[must_use]
     pub fn closest(&self, h: Handle, selector: &str) -> Option<Handle> {
+        let selectors = self.parse_selector_cached(selector);
+        let shadow_root = self.selector_shadow_root(h, &selectors);
         let mut node = Some(h);
         while let Some(current) = node.filter(|&n| self.node_type(n) == NodeType::Element) {
-            if self.matches_scoped(current, selector, h) {
+            if selectors
+                .iter()
+                .any(|cx| self.matches_complex_in_shadow(current, cx, h, shadow_root))
+            {
                 return Some(current);
             }
             node = self.parent(current);
