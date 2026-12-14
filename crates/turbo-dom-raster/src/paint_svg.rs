@@ -178,26 +178,29 @@ fn paint_scheduled(svg: &mut String, node: &PaintNode<'_>, images: &impl PaintIn
     let mut count = 0;
     for ancestor in &node.clips {
         if let Some(clip) = ancestor.clip {
-            scope_clip(
-                svg,
-                (
-                    ancestor.x + clip.x,
-                    ancestor.y + clip.y,
-                    clip.width,
-                    clip.height,
-                ),
-                &clip.radii,
-            );
-            count += 1;
-            match scope_polygon(svg, ancestor, images) {
-                Some(true) => count += 1,
-                Some(false) => {}
-                None => {
-                    for _ in 0..count {
-                        svg.push_str("</g>");
+            if images.polygon_style(ancestor).is_some() {
+                match scope_polygon(svg, ancestor, images) {
+                    Some(true) => count += 1,
+                    Some(false) => {}
+                    None => {
+                        for _ in 0..count {
+                            svg.push_str("</g>");
+                        }
+                        return;
                     }
-                    return;
                 }
+            } else {
+                scope_clip(
+                    svg,
+                    (
+                        ancestor.x + clip.x,
+                        ancestor.y + clip.y,
+                        clip.width,
+                        clip.height,
+                    ),
+                    &clip.radii,
+                );
+                count += 1;
             }
         }
         if let Some(clip) = ancestor.overflow_clip {
@@ -286,6 +289,13 @@ fn paint_clipped_node(
 ) {
     let f = node.fragment;
     if clip.width <= 0.0 || clip.height <= 0.0 {
+        return;
+    }
+    if images.polygon_style(f).is_some() {
+        if let Some(true) = scope_polygon(svg, f, images) {
+            paint_subtree_node(svg, node, images);
+            svg.push_str("</g>");
+        }
         return;
     }
     let id = svg.len();
