@@ -22,6 +22,7 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Document-constructor.html':'01a310b769085a1671638dfe6f010642c5e6bcf8e654c272bb537b6211c7a0a1',
   'dom/nodes/Node-baseURI.html':'280e1fe8a3718084f8d574046e662ea4f0ce0a7c3bcb11592c212e8e32fac878',
   'dom/nodes/Document-createTreeWalker.html':'12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d',
+  'dom/nodes/MutationObserver-takeRecords.html':'733978c79b301a107f371895345d6dffe4785976799b8fcb8fd0b374dc205f40',
   'dom/nodes/DOMImplementation-createDocument.html':'fe6561433c7e7d748c2c5df2ffe2c07f52740158d931ebf9c1e9808f53813916',
   'dom/nodes/DOMImplementation-createDocumentType.html':'291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98',
   'dom/nodes/Document-createAttribute.html':'bcf1e33813119383e76b42ef3e8736e9a68aca40caab72fb36d3c9baf82bb9b5',
@@ -73,6 +74,7 @@ export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Node-replaceChild.html': Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}),
   'dom/nodes/DOMImplementation-createHTMLDocument.html': Object.freeze({path:'dom/nodes/DOMImplementation-createHTMLDocument.js',sha256:'380b8d707db8e3722374c1c5ae9094027c5df9cc60dcfc9d51a757ae9bf70f88'}),
   'dom/nodes/Node-insertBefore.html': Object.freeze([Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}), Object.freeze({path:'dom/nodes/pre-insertion-validation-hierarchy.js',sha256:'bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28'})]),
+  'dom/nodes/MutationObserver-takeRecords.html': Object.freeze({path:'dom/nodes/mutationobservers.js',sha256:'b6ef8b6ca6262cbc2ad8562fdabbf91ec723f30e2b19cf95b159e038e8052e48'}),
   'dom/nodes/DOMImplementation-createDocument.html': Object.freeze({path:'dom/nodes/Document-createElementNS.js',sha256:'afe9bf9bc08be2a708b029c3b943375e6306a915616bfb97b9d79838f0ac9b80'}),
   'dom/nodes/Document-createAttribute.html': Object.freeze([Object.freeze({path:'dom/nodes/attributes.js',sha256:'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf'}),Object.freeze({path:'dom/nodes/productions.js',sha256:'f500dd3b80c32680931b640c769597912feb2a8f733090967c1962ada4e686e5'})]),
   'dom/nodes/case.html': Object.freeze({path:'dom/nodes/case.js',sha256:'aebd0b1c5a3fef10bf3e96a9e1b2585d6c60df28344cd04410a3661e30299c4a'}),
@@ -88,5 +90,5 @@ export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
 export const CASES = Object.freeze(Object.keys(NODE_NPM_AUTHORED_BLOBS).map(path => Object.freeze({
   path,
   support:Object.freeze({npm:'reviewed',browserEnv:'unreviewed',chrome:'unreviewed'}),
-  reason:'Synchronous authored HTML with no parser-time, cross-realm exception, frame, or task dependency. Exact source is checked before npm execution.',
+  reason:path==='dom/nodes/MutationObserver-takeRecords.html' ? 'Pinned observer fixture ends its async_test synchronously; preparsed npm results remain provisional.' : 'Synchronous authored HTML with no parser-time, cross-realm exception, frame, or task dependency. Exact source is checked before npm execution.',
 })));
