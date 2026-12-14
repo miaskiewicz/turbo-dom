@@ -1,3 +1,4 @@
+import { CLONE_NODE_SOURCE, validCloneNodeResources } from './cohorts/npm-clonenode.mjs';
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
 import { NPM_CASE, validNpmCase } from './cohorts/npm-case.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
@@ -112,6 +113,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (!validCloneNodeResources(file,observed)) { unsupported(file, 'cloneNode fixture bytes changed'); return; }
   if (!validClasslistResources(file,observed)) { unsupported(file, 'classList fixture or harness bytes changed'); return; }
   if (!validTagnameResources(file, observed)) { unsupported(file, 'tagName fixture or harness bytes changed'); return; }
   if (!validActiveSource(file, observed)) { unsupported(file, 'active-state fixture bytes changed'); return; }
@@ -140,13 +142,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

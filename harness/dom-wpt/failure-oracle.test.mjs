@@ -236,3 +236,11 @@ test('classList observer outcomes stay provisional',()=>{const file='dom/nodes/E
 
 test('classList failure needs classic evidence as well as observer proof',()=>{const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;report.reports[0].resources={[file]:'a'.repeat(64)};}a.reports[0].windowHost={model:'classlist-observer-records-v1'};assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-evidence-missing');}});
 test('detached activation remains provisional',()=>{const file='dom/events/Event-dispatch-detached-input-and-change.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}for(const report of [a,b])report.reports[0].resources={[file]:'a'.repeat(64)};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'attached-input-activation-v1'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}});
+
+test('native cloneNode failures require classic host evidence', () => {
+  const [candidate,chrome]=pair(),file='dom/nodes/Node-cloneNode.html';candidate.engine='browserEnv';
+  for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'classic-host-evidence-missing');
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'classic-host-needs-confirmation');
+});

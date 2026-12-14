@@ -156,3 +156,30 @@ test('nullable XPath fixture requires reviewed bytes', async () => {
 
 
 test('tagName native probe fails closed before fixture if DOMParser is absent or not callable',{skip:!process.env.WPT_DOCUMENT_PROBE},async()=>{const {makeDocumentProbe}=await import('./nodes-document-worker.mjs');const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {spawnSync}=await import('node:child_process');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const dir=mkdtempSync(join(tmpdir(),'wpt-tag-parser-'));try{const doc=join(dir,'fixture.html'),probe=join(dir,'probe.js');writeFileSync(doc,'<!doctype html><html><body></body></html>');for(const patch of ['delete globalThis.DOMParser;','globalThis.DOMParser=17;']){writeFileSync(probe,patch+makeDocumentProbe(["throw Error('fixture ran')"],true,0,false,true));const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,doc],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.outcome,'unsupported');assert.deepEqual(data.results,[]);}}finally{rmSync(dir,{recursive:true,force:true});}});
+
+test('native cloneNode fixture requires its exact source', async () => {
+  const {CLONE_NODE_SOURCE:file,CLONE_NODE_SHA256:hash,validCloneNodeResources} = await import('./cohorts/npm-clonenode.mjs');
+  const resources={[file]:hash,'resources/testharness.js':'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa','resources/testharnessreport.js':'3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae'};
+  assert.equal(validCloneNodeResources(file, resources), true);
+  for(const name of Object.keys(resources)) assert.equal(validCloneNodeResources(file, {...resources,[name]:'wrong'}), false);
+  assert.equal(validCloneNodeResources(file, {...resources,extra:'wrong'}), false);
+  assert.equal(validCloneNodeResources(file, {}), false);
+});
+
+test('native cloneNode rejects changed inputs even with refreshed preflight', {skip:!process.env.WPT_ROOT}, () => {
+  const source='dom/nodes/Node-cloneNode.html', root=mkdtempSync(join(tmpdir(),'wpt-clone-tamper-'));
+  try {
+    mkdirSync(join(root,'dom/nodes'),{recursive:true});mkdirSync(join(root,'resources'));
+    const names=[source,'resources/testharness.js','resources/testharnessreport.js'];
+    for(const changed of names){
+      for(const name of names){let bytes=readFileSync(join(process.env.WPT_ROOT,name));if(name===changed)bytes=Buffer.concat([bytes,Buffer.from('\n// changed')]);writeFileSync(join(root,name),bytes);}
+      const hashes=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+      const run=spawnSync(process.execPath,[worker,root,source,'/not-a-probe',JSON.stringify(hashes)],{encoding:'utf8'});
+      assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported',changed);
+    }
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('cloneNode is routed on all three hosts', async () => {
+ const {readCohorts,plan}=await import('./battery-plan.mjs');const path='dom/nodes/Node-cloneNode.html';const cohorts=await readCohorts(fileURLToPath(new URL('./cohorts',import.meta.url)));const [row]=plan([{path,type:'testharness',variants:[{url:'/'+path}]}],cohorts);assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'},NODE_DOCUMENT_CASES).script,'nodes-document-worker.mjs');
+});

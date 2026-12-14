@@ -43,6 +43,7 @@ export const NODE_CORE_DOCUMENT_CASES = Object.freeze([
   'dom/nodes/ParentNode-querySelectors-namespaces.html',
   'dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html',
   'dom/nodes/Node-childNodes.html',
+  'dom/nodes/Node-cloneNode.html',
   'dom/nodes/Node-cloneNode-document-with-doctype.html',
   'dom/nodes/Node-cloneNode-parser-created-names.html',
   'dom/nodes/Node-cloneNode-svg.html',
