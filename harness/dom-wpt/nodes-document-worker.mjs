@@ -11,6 +11,7 @@ import { CASES } from './cohorts/nodes.mjs';
 import { NODE_CORE_DOCUMENT_CASES } from './cohorts/nodes-core-document.mjs';
 import { NODE_MOVE_BEFORE_CASES } from './cohorts/nodes-move-before.mjs';
 import { CLASS_DOCUMENT_CASES } from './cohorts/class-document.mjs';
+import { LISTS_DOCUMENT_CASES } from './cohorts/lists-extra.mjs';
 
 // These selector-cohort cases use a static document or build nodes inside
 // synchronous test() callbacks, or use one synchronous single-page test.
@@ -35,6 +36,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
   ...NODE_CORE_DOCUMENT_CASES,
   ...NODE_MOVE_BEFORE_CASES,
   ...CLASS_DOCUMENT_CASES,
+  ...LISTS_DOCUMENT_CASES,
   ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path),
   ...SELECTOR_NODE_DOCUMENT_CASES,
 ])]);
