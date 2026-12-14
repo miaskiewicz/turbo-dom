@@ -4042,7 +4042,9 @@ fn doc_create_attribute<'s, 'i>(
     if !valid_attribute_name(scope, &name) {
         return;
     }
-    lower_ascii_units(&mut name);
+    if !dom_implementation::is_xml_document(scope, args.this()) {
+        lower_ascii_units(&mut name);
+    }
     if let Some(node) = with_tree_mut(|tree| tree.create_attribute_units(None, &name, &[])) {
         let object = wrap(scope, node);
         rv.set(object.into());
