@@ -193,9 +193,10 @@
   // An id match anywhere in the collection wins over an earlier name match.
   const named = (list,name)=>{if(name==='')return null;for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
   method(collection.proto, 'namedItem', function (name) { if (!arguments.length) throw new TypeError('namedItem requires 1 argument'); return named(collection.record(this)(), string(name)); }, 1);
-  for (const [name,implementation] of [['entries',collectionEntries],['keys',collectionKeys],['values',collectionValues]]) method(nodeList.proto,name,function(){nodeList.record(this);return collectionApply(implementation,this,[]);},0);
-  Object.defineProperty(nodeList.proto, Symbol.iterator, {value: nodeList.proto.values, writable: true, configurable: true});
-  method(nodeList.proto, 'forEach', function (callback, thisArg) { nodeList.record(this); if (typeof callback !== 'function') throw new TypeError('callback must be a function'); collectionApply(collectionForEach,this,[callback,thisArg]); }, 1);
+  // Web IDL iterable methods are the realm's Array methods, including identity.
+  for (const [name,implementation] of [['entries',collectionEntries],['keys',collectionKeys],['values',collectionValues],['forEach',collectionForEach]])
+    collectionDefine(nodeList.proto,name,{value:implementation,writable:true,enumerable:true,configurable:true});
+  collectionDefine(nodeList.proto, Symbol.iterator, {value:collectionValues,writable:true,enumerable:false,configurable:true});
   function live(list, namedProperties, options) {
     const proto = options ? options.prototype : namedProperties ? collection.proto : nodeList.proto;
     const namedLookup = options && options.named || named;

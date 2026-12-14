@@ -858,7 +858,9 @@ pub fn dispatch<'s>(
             })
             // invariant: value produced by engine code, never page input
             .unwrap();
-            let values = fields.each_ref().map(|value| unit_string(scope, value).into());
+            let values = fields
+                .each_ref()
+                .map(|value| unit_string(scope, value).into());
             rv.set(v8::Array::new_with_elements(scope, &values).into());
         }
         "nonce" if kind == 1 => {
@@ -1153,6 +1155,23 @@ mod tests {
           const options=document.querySelector('select').options;options[0]=new Option('changed');if(options[0].text!=='changed')throw Error('options setter');
           const RealTypeError=TypeError;let touched=false;globalThis.TypeError=function(){touched=true};
           try{let caught;try{(function(){'use strict';html[0]=1})()}catch(e){caught=e}if(!(caught instanceof RealTypeError)||touched)throw Error('patched TypeError');}finally{globalThis.TypeError=RealTypeError}
+          return true;
+        })()"#,
+        );
+    }
+    #[test]
+    fn node_list_iterable_methods_are_captured_array_methods() {
+        check_script(
+            r#"(()=>{
+          for(const name of ['entries','keys','values','forEach']){
+            const desc=Object.getOwnPropertyDescriptor(NodeList.prototype,name);
+            if(desc.value!==Array.prototype[name]||!desc.writable||!desc.enumerable||!desc.configurable)throw Error('method '+name);
+          }
+          const iterator=Object.getOwnPropertyDescriptor(NodeList.prototype,Symbol.iterator);
+          if(iterator.value!==Array.prototype.values||!iterator.writable||iterator.enumerable||!iterator.configurable)throw Error('iterator descriptor');
+          const fake={0:'x',length:1};if([...NodeList.prototype.values.call(fake)].join()!=='x')throw Error('generic values');
+          let result='';NodeList.prototype.forEach.call(fake,value=>result+=value);if(result!=='x')throw Error('generic forEach');
+          const saved=Array.prototype.values;try{Array.prototype.values=()=>{throw Error('patched')};if(NodeList.prototype.values!==saved)throw Error('captured identity');}finally{Array.prototype.values=saved}
           return true;
         })()"#,
         );
