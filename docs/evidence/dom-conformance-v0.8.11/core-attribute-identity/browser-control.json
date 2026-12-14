@@ -1,0 +1,28 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "scriptSha256": "3cabd156401a508f101c551b6f92eb75c0b9d947b92d968fbf2a9a50292b29a0",
+  "actual": [
+    [
+      true,
+      "p:flag",
+      "p",
+      "two",
+      "two",
+      null
+    ],
+    [
+      true,
+      true,
+      true,
+      "r:flag",
+      "three"
+    ],
+    [
+      true,
+      "p:x",
+      56320,
+      66
+    ]
+  ]
+}

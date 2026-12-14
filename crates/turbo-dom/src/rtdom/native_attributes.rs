@@ -205,7 +205,7 @@ impl Tree {
     ) {
         let data =
             NativeAttribute::from_units(namespace, qualified, &String::from_utf16_lossy(value));
-        self.set_native_attribute_record(owner, &data);
+        self.set_native_attribute_ns_value(owner, &data);
         self.retain_native_attribute_value(owner, &data, value);
     }
     pub fn set_attribute_units(&mut self, owner: Handle, name: &[u16], value: &[u16]) {
@@ -287,6 +287,31 @@ mod first_match_differential_tests {
         let actual = tree.get_attribute_units(owner, name);
         assert_eq!(actual.as_deref(), expected);
         assert_eq!(actual, materialized(tree, owner, name));
+    }
+
+    #[test]
+    fn namespace_value_update_preserves_lossless_name_and_attr_identity() {
+        let mut tree = Tree::parse("<div></div>");
+        let owner = tree.query_selector("div").unwrap();
+        let namespace = [117, 114, 110, 58, 0xd800];
+        let first = units("p:flag");
+        let second = units("q:flag");
+        let local = units("flag");
+        tree.set_attribute_ns_units(owner, Some(&namespace), &first, &[0xd800, 65]);
+        let original = tree.attribute_node_units(owner, Some(&namespace), &local).unwrap();
+        tree.set_attribute_ns_units(owner, Some(&namespace), &second, &[0xdc00, 66]);
+        assert_eq!(tree.attribute_node_units(owner, Some(&namespace), &local), Some(original));
+        let data = tree.attribute_data_units(original).unwrap();
+        assert_eq!(data.namespace.as_deref(), Some(namespace.as_slice()));
+        assert_eq!(data.prefix.as_deref(), Some(units("p").as_slice()));
+        assert_eq!(data.qualified_name, first);
+        assert_eq!(data.value, [0xdc00, 66]);
+        assert_eq!(tree.get_attribute_units(owner, &second), None);
+        let replacement = tree.create_attribute_units(Some(&namespace), &second, &[67]);
+        assert_eq!(tree.set_attribute_node(owner, replacement), Ok(Some(original)));
+        assert_eq!(tree.attribute_owner(original), None);
+        assert_eq!(tree.attribute_data_units(replacement).unwrap().qualified_name, second);
+        assert_eq!(tree.attribute_owner(replacement), Some(owner));
     }
 
     #[test]

@@ -1440,12 +1440,36 @@ impl Tree {
         }
     }
     fn set_native_attribute_record(&mut self, owner: Handle, data: &NativeAttribute) {
+        self.set_native_attribute_record_impl(owner, data, false);
+    }
+    fn set_native_attribute_ns_value(&mut self, owner: Handle, data: &NativeAttribute) {
+        self.set_native_attribute_record_impl(owner, data, true);
+    }
+    fn set_native_attribute_record_impl(
+        &mut self,
+        owner: Handle,
+        data: &NativeAttribute,
+        preserve_name: bool,
+    ) {
         let key = (owner, data.ns.clone(), data.local.clone());
-        let old = self
+        let old_record = self
             .native_attributes(owner)
             .into_iter()
-            .find(|record| record.ns == data.ns && record.local == data.local)
-            .map(|record| record.legacy.value.to_string());
+            .find(|record| record.ns == data.ns && record.local == data.local);
+        let old = old_record.as_ref().map(|record| record.legacy.value.to_string());
+        // setAttributeNS changes an existing value without renaming its Attr.
+        let mut preserved;
+        let data = if preserve_name {
+            if let Some(record) = old_record {
+                preserved = record;
+                preserved.legacy.value.clone_from(&data.legacy.value);
+                &preserved
+            } else {
+                data
+            }
+        } else {
+            data
+        };
         let old_units = if self.is_recording() {
             self.attribute_units.get(&key).cloned()
         } else {
@@ -2772,7 +2796,7 @@ impl Tree {
         qualified: &str,
         value: &str,
     ) {
-        self.set_native_attribute_record(
+        self.set_native_attribute_ns_value(
             h,
             &NativeAttribute::from_legacy(AttributeData::new(namespace, qualified, value)),
         );
@@ -3839,7 +3863,7 @@ mod tests {
         );
         assert_eq!(
             tree.attribute_data(namespaced).unwrap().prefix.as_deref(),
-            Some("two")
+            Some("one")
         );
         tree.remove_attribute_ns(other, Some("urn:test"), "name");
         assert_eq!(tree.attribute_owner(namespaced), None);
@@ -3888,8 +3912,8 @@ mod tests {
         let first = tree
             .attribute_namespaced(element, Some("urn:first"), "name")
             .unwrap();
-        assert_eq!(first.prefix.as_deref(), Some("new"));
-        assert_eq!(first.qualified_name, "new:name");
+        assert_eq!(first.prefix.as_deref(), Some("same"));
+        assert_eq!(first.qualified_name, "same:name");
         tree.remove_attribute_ns(element, Some(xlink), "href");
         assert_eq!(
             tree.get_attribute_ns(element, None, "href").as_deref(),

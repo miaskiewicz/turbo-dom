@@ -125,6 +125,34 @@ fn character_data_replace_edges() -> Value {
     json!({"prefix":prefix,"appended":appended,"clamped_replacement":t.node_value_utf16(text).unwrap()})
 }
 
+fn attribute_namespace_prefix_identity() -> Value {
+    let mut t = Tree::parse("<div></div>");
+    let e = t.query_selector("div").unwrap();
+    t.set_attribute_ns(e, Some("urn:a"), "p:flag", "one");
+    let attr = t.attribute_node(e, Some("urn:a"), "flag").unwrap();
+    t.set_attribute_ns(e, Some("urn:a"), "q:flag", "two");
+    let same = t.attribute_node(e,Some("urn:a"),"flag")==Some(attr);
+    let data = t.attribute_data(attr).unwrap();
+    let updated = json!({"same":same,"name":data.qualified_name.to_string(),"prefix":data.prefix.as_deref(),"value":data.value.to_string(),"old":t.get_attribute(e,"p:flag"),"fresh":t.get_attribute(e,"q:flag")});
+    t.remove_attribute_ns(e,Some("urn:a"),"flag");
+    let detached=t.attribute_owner(attr).is_none();
+    t.set_attribute_ns(e,Some("urn:a"),"q:flag","three");
+    let next=t.attribute_node(e,Some("urn:a"),"flag").unwrap();
+    json!({"updated":updated,"detached":detached,"new_identity":next!=attr,"new_name":t.attribute_data(next).unwrap().qualified_name.to_string(),"old_value":t.node_value(attr)})
+}
+
+fn attribute_empty_namespace() -> Value {
+    let mut t = Tree::parse("<div></div>");
+    let e=t.query_selector("div").unwrap();
+    t.set_attribute_ns(e,Some(""),"data-x","one");
+    let attr=t.attribute_node(e,None,"data-x").unwrap();
+    t.set_attribute_ns(e,None,"data-x","two");
+    let same=t.attribute_node(e,Some(""),"data-x")==Some(attr);
+    let value=t.get_attribute_ns(e,Some(""),"data-x");
+    t.remove_attribute_ns(e,Some(""),"data-x");
+    json!({"same":same,"value":value,"removed":t.get_attribute_ns(e,None,"data-x").is_none(),"detached":t.attribute_owner(attr).is_none(),"detached_value":t.node_value(attr)})
+}
+
 fn serialization() -> Value {
     let mut t = Tree::parse("<div id=root></div>");
     let root = t.get_element_by_id("root").unwrap();
@@ -607,6 +635,8 @@ fn main() {
         Case{id:"dom-character-same-value-records",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"count":2,"targets":[true,true],"old_values":["ab","ab"],"final_value":"ab"}),run:character_same_value_records},
         Case{id:"dom-empty-fragment-records",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"empty_count":0,"positive_count":1,"positive_target":true,"positive_added":true,"fragment_detached":true}),run:empty_fragment_records},
         Case{id:"dom-self-insert-records",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"count":2,"order":["a","b","c"],"targets":[true,true],"removed":true,"added":true,"neighbors":[true,true,true,true]}),run:self_insert_records},
+        Case{id:"dom-attr-ns-prefix-identity",spec:"https://dom.spec.whatwg.org/#dom-element-setattributens",expected:json!({"updated":{"same":true,"name":"p:flag","prefix":"p","value":"two","old":"two","fresh":null},"detached":true,"new_identity":true,"new_name":"q:flag","old_value":"two"}),run:attribute_namespace_prefix_identity},
+        Case{id:"dom-attr-empty-namespace",spec:"https://dom.spec.whatwg.org/#dom-element-setattributens",expected:json!({"same":true,"value":"two","removed":true,"detached":true,"detached_value":"two"}),run:attribute_empty_namespace},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -652,6 +682,8 @@ fn main() {
         "Same-value CharacterData mutation records",
         "Empty fragment records and positive control",
         "Self-insertion records and sibling context",
+        "Namespaced attribute prefix and identity",
+        "Empty namespace normalizes to null",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
