@@ -6906,7 +6906,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   (function(){
     // A `message` event shaped like the fields cross-frame protocols read.
     var mkMsgEvent = function(data, origin, source, ports){
-      var event=new g.MessageEvent('message',{data:data,origin:origin||'',source:source||null,ports:ports||[]});
+      var event=new g.MessageEvent('message',{data:data,origin:origin||'',ports:ports||[]});
+      // The private bridge uses a parent facade, not a public Window brand.
+      eventRecord(event).messageEventState.source=source||null;
       eventRecord(event).trusted=true;
       return event;
     };
