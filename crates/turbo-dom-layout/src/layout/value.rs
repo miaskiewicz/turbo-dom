@@ -1526,6 +1526,64 @@ impl PolygonSpec {
     }
 }
 
+// Fixed polynomial and bisection routines avoid relying on platform libm
+// accuracy in the bounded non-cardinal arc conversion below. Under IEEE-754
+// round-to-nearest, the Taylor remainder on [-pi, pi] is below 3e-21 and
+// accumulated arithmetic error is below 1e-12. For normalized endpoint ratio
+// in [0.01, 0.99], radius 1..64, and integer coordinates within 512, the
+// square-root bisection and center arithmetic bound center error to 3.2e-8
+// per axis. The dot/acos bisection (including both axes and its factor of two)
+// bounds angle error to 7e-7 radians. Independent sample angles avoid drift;
+// one extra chord covers segment-count rounding. Each sample has <0.0001px
+// f64 error per axis. Under the static-paint origin bound, f32 conversion and
+// addition add <0.00025px per axis. Their 2D error plus the 0.00630px maximum
+// sagitta stays below 1/128px. The separate cardinal path still uses platform
+// trigonometry. SVG and unproved transforms/scales remain gated.
+fn arc_sin_cos(mut x: f64) -> (f64, f64) {
+    if x > std::f64::consts::PI {
+        x -= std::f64::consts::TAU;
+    }
+    if x < -std::f64::consts::PI {
+        x += std::f64::consts::TAU;
+    }
+    let x2 = -x * x;
+    let (mut sin, mut cos, mut st, mut ct) = (x, 1.0, x, 1.0);
+    for n in 1..=16 {
+        let n = f64::from(n);
+        st *= x2 / ((2.0 * n) * (2.0 * n + 1.0));
+        ct *= x2 / ((2.0 * n - 1.0) * (2.0 * n));
+        sin += st;
+        cos += ct;
+    }
+    (sin, cos)
+}
+
+fn arc_sqrt(value: f64) -> f64 {
+    let (mut low, mut high) = (0.0, 10.0);
+    for _ in 0..52 {
+        let mid = (low + high) * 0.5;
+        if mid * mid < value {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    (low + high) * 0.5
+}
+
+fn arc_acos(value: f64) -> f64 {
+    let (mut low, mut high) = (0.0, std::f64::consts::PI);
+    for _ in 0..48 {
+        let mid = (low + high) * 0.5;
+        if arc_sin_cos(mid).1 > value {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    (low + high) * 0.5
+}
+
 // Curved commands retain cubic controls. Hit testing remains unavailable.
 fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     use svgtypes::PathSegment;
@@ -1718,47 +1776,93 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                             .iter()
                             .chain(end.iter())
                             .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
-                        || !((end[0] - current[0]).abs() == 2.0 * rx && end[1] == current[1]
-                            || (end[1] - current[1]).abs() == 2.0 * ry && end[0] == current[0]
-                            || ((end[0] - current[0]).abs() == rx
-                                && (end[1] - current[1]).abs() == ry))
                     {
                         return None;
                     }
-                    let diameter = current[0] == end[0] || current[1] == end[1];
-                    let (center, turns, segments) = if diameter {
+                    let dx = end[0] - current[0];
+                    let dy = end[1] - current[1];
+                    let diameter =
+                        (dx.abs() == 2.0 * rx && dy == 0.0) || (dy.abs() == 2.0 * ry && dx == 0.0);
+                    let quarter = dx.abs() == rx && dy.abs() == ry;
+                    let (center, angle, sweep_angle, segments) = if diameter || quarter {
+                        let (center, turns, segments) = if diameter {
+                            (
+                                [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0],
+                                2.0,
+                                112,
+                            )
+                        } else {
+                            let first = [current[0], end[1]];
+                            let cross = (current[0] - first[0]) * (end[1] - first[1])
+                                - (current[1] - first[1]) * (end[0] - first[0]);
+                            let center = if (cross > 0.0) == (sweep != large_arc) {
+                                first
+                            } else {
+                                [end[0], current[1]]
+                            };
+                            if large_arc {
+                                (center, 3.0, 168)
+                            } else {
+                                (center, 1.0, 56)
+                            }
+                        };
+                        let angle = (current[1] - center[1]).atan2(current[0] - center[0]);
                         (
-                            [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0],
-                            2.0,
-                            112,
+                            center,
+                            angle,
+                            if sweep { 1.0 } else { -1.0 } * turns * std::f64::consts::FRAC_PI_2,
+                            segments,
                         )
                     } else {
-                        let first = [current[0], end[1]];
-                        let cross = (current[0] - first[0]) * (end[1] - first[1])
-                            - (current[1] - first[1]) * (end[0] - first[0]);
-                        let center = if (cross > 0.0) == (sweep != large_arc) {
-                            first
-                        } else {
-                            [end[0], current[1]]
-                        };
-                        if large_arc {
-                            (center, 3.0, 168)
-                        } else {
-                            (center, 1.0, 56)
+                        // Avoid ill-conditioned center conversion near coincident or
+                        // diametrically opposed endpoints; those need a separate proof.
+                        let nx = dx / (2.0 * rx);
+                        let ny = dy / (2.0 * ry);
+                        let ratio = nx * nx + ny * ny;
+                        if !(0.01..=0.99).contains(&ratio) {
+                            return None;
                         }
+                        let sign = if large_arc == sweep { -1.0 } else { 1.0 };
+                        let coefficient = sign * arc_sqrt((1.0 - ratio) / ratio);
+                        let center = [
+                            (current[0] + end[0]) * 0.5 - coefficient * rx * dy / (2.0 * ry),
+                            (current[1] + end[1]) * 0.5 + coefficient * ry * dx / (2.0 * rx),
+                        ];
+                        let u = [(current[0] - center[0]) / rx, (current[1] - center[1]) / ry];
+                        let v = [(end[0] - center[0]) / rx, (end[1] - center[1]) / ry];
+                        let minor = arc_acos((u[0] * v[0] + u[1] * v[1]).clamp(-1.0, 1.0));
+                        let angle = if large_arc {
+                            std::f64::consts::TAU - minor
+                        } else {
+                            minor
+                        };
+                        let angle = if sweep { angle } else { -angle };
+                        let count =
+                            (angle.abs() * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
+                        if count > 225 {
+                            return None;
+                        }
+                        // Encode the start unit vector without calling atan2.
+                        (center, f64::NAN, angle, count)
                     };
-                    let angle = (current[1] - center[1]).atan2(current[0] - center[0]);
-                    let direction = if sweep { 1.0 } else { -1.0 };
                     // Each chord spans at most pi/112 radians, for a deviation
                     // under 0.00630px. Bounds leave over 0.001px for rounding.
                     for i in 1..segments {
                         if points.len() >= 255 {
                             return None;
                         }
-                        let theta = angle
-                            + direction * turns * std::f64::consts::FRAC_PI_2 * f64::from(i)
-                                / f64::from(segments);
-                        let point = [center[0] + rx * theta.cos(), center[1] + ry * theta.sin()];
+                        let theta = sweep_angle * (i as f64) / (segments as f64);
+                        let point = if angle.is_nan() {
+                            let u = [(current[0] - center[0]) / rx, (current[1] - center[1]) / ry];
+                            let (sin, cos) = arc_sin_cos(theta);
+                            [
+                                center[0] + rx * (u[0] * cos - u[1] * sin),
+                                center[1] + ry * (u[0] * sin + u[1] * cos),
+                            ]
+                        } else {
+                            let theta = angle + theta;
+                            [center[0] + rx * theta.cos(), center[1] + ry * theta.sin()]
+                        };
                         points.push([
                             LengthPct::Px(point[0] as f32),
                             LengthPct::Px(point[1] as f32),
@@ -4717,6 +4821,122 @@ mod clip_tests {
             1.0
         )
         .is_none());
+    }
+
+    #[test]
+    fn controlled_arc_math_matches_reference_grid() {
+        for i in -4096..=4096 {
+            let x = std::f64::consts::TAU * f64::from(i) / 4096.0;
+            let (sin, cos) = super::arc_sin_cos(x);
+            assert!((sin - x.sin()).abs() < 1e-12, "sin {x}");
+            assert!((cos - x.cos()).abs() < 1e-12, "cos {x}");
+        }
+        for i in 10..=990 {
+            let q = f64::from(i) / 1000.0;
+            let value = (1.0 - q) / q;
+            assert!(
+                (super::arc_sqrt(value) - value.sqrt()).abs() < 1e-12,
+                "sqrt {q}"
+            );
+            if (0.01..=0.99).contains(&q) {
+                let c = 1.0 - 2.0 * q;
+                assert!((super::arc_acos(c) - c.acos()).abs() < 1e-11, "acos {q}");
+            }
+        }
+    }
+
+    #[test]
+    fn general_arc_samples_match_independent_reference() {
+        for (dx, dy) in [(10, 0), (11, 0), (80, 30), (99, 0), (99, 8), (-80, -30)] {
+            for large in [false, true] {
+                for sweep in [false, true] {
+                    let input = format!(
+                        "\"M0 0 A50 50 0 {} {} {dx} {dy} Z\"",
+                        u8::from(large),
+                        u8::from(sweep)
+                    );
+                    let shape = super::path_clip_spec(&input, 1.0)
+                        .unwrap()
+                        .resolve(200.0, 200.0, 1.0)
+                        .unwrap();
+                    let arc = kurbo::Arc::from_svg_arc(&kurbo::SvgArc {
+                        from: (0.0, 0.0).into(),
+                        to: (f64::from(dx), f64::from(dy)).into(),
+                        radii: (50.0, 50.0).into(),
+                        x_rotation: 0.0,
+                        large_arc: large,
+                        sweep,
+                    })
+                    .unwrap();
+                    let n = shape.points.len() - 1;
+                    for (i, point) in shape.points.iter().enumerate() {
+                        let theta = arc.start_angle + arc.sweep_angle * (i as f64) / (n as f64);
+                        let expected = [
+                            arc.center.x + 50.0 * theta.cos(),
+                            arc.center.y + 50.0 * theta.sin(),
+                        ];
+                        assert!(
+                            (f64::from(point[0]) - expected[0]).abs() < 0.0001,
+                            "{dx},{dy} {large} {sweep} {i}"
+                        );
+                        assert!(
+                            (f64::from(point[1]) - expected[1]).abs() < 0.0001,
+                            "{dx},{dy} {large} {sweep} {i}"
+                        );
+                    }
+                }
+            }
+        }
+        for (rx, ry, dx, dy) in [
+            (1, 64, 0, 13),
+            (1, 64, 0, 127),
+            (64, 1, 13, 0),
+            (64, 1, 127, 0),
+        ] {
+            for large in [false, true] {
+                for sweep in [false, true] {
+                    let input = format!(
+                        "\"M0 0 A{rx} {ry} 0 {} {} {dx} {dy} Z\"",
+                        u8::from(large),
+                        u8::from(sweep)
+                    );
+                    let shape = super::path_clip_spec(&input, 1.0)
+                        .unwrap()
+                        .resolve(200.0, 200.0, 1.0)
+                        .unwrap();
+                    let arc = kurbo::Arc::from_svg_arc(&kurbo::SvgArc {
+                        from: (0.0, 0.0).into(),
+                        to: (f64::from(dx), f64::from(dy)).into(),
+                        radii: (f64::from(rx), f64::from(ry)).into(),
+                        x_rotation: 0.0,
+                        large_arc: large,
+                        sweep,
+                    })
+                    .unwrap();
+                    let n = shape.points.len() - 1;
+                    for (i, point) in shape.points.iter().enumerate() {
+                        let theta = arc.start_angle + arc.sweep_angle * (i as f64) / (n as f64);
+                        let expected = [
+                            arc.center.x + f64::from(rx) * theta.cos(),
+                            arc.center.y + f64::from(ry) * theta.sin(),
+                        ];
+                        assert!((f64::from(point[0]) - expected[0]).abs() < 0.0001);
+                        assert!((f64::from(point[1]) - expected[1]).abs() < 0.0001);
+                    }
+                }
+            }
+        }
+        let base = super::path_clip_spec("\"M0 10 A50 30 0 1 1 80 40 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        let rotated = super::path_clip_spec("\"M0 10 A30 50 90 1 1 80 40 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        assert_eq!(base, rotated);
+        assert!(super::path_clip_spec("\"M0 0 A50 50 0 0 1 9 0 Z\"", 1.0).is_none());
+        assert!(super::path_clip_spec("\"M0 0 A50 50 0 0 1 99 10 Z\"", 1.0).is_none());
     }
 
     #[test]

@@ -330,7 +330,9 @@ calculated lengths follow the native length parser's subset.
 Static raster screenshots also accept axis-aligned elliptical quarter, half,
 and three-quarter arcs in a `path()` clip, including 90-degree rotations within
 ±360 degrees. Their integer radii must be at most 64px, endpoints must be integer
-coordinates within 512px, and the complete path is limited to 256 points. This is a bounded chord approximation with less
+coordinates within 512px, and the complete path is limited to 256 points.
+Non-cardinal endpoints also require their normalized squared distance to lie in
+[0.01, 0.99]; near-coincident or near-diameter endpoints remain unavailable. This is a bounded chord approximation with less
 than 1/128px geometric error under the admitted transform and scale limits;
 antialiased edge pixels can differ. The capture rejects transforms, zoom,
 scale above 1, and unsupported origins. SVG, retained scenes, optimized region
