@@ -36,14 +36,14 @@
       if(!arguments.length)throw new TypeErrorValue('1 argument required');
       let transfer=options;
       if(options!==undefined&&options!==null&&!isArray(options)){if(typeof options!=='object'&&typeof options!=='function')throw new TypeErrorValue('Invalid options');transfer=options[iterator]===undefined?options.transfer:options;}
-      let hasTransfer=false;
+      const transfers=[];setPrototype(transfers,null);
       if(transfer!==undefined&&transfer!==null){
-        let transferCount=0; for(const item of transfer){if((typeof item!=='object'&&typeof item!=='function')||item===null)throw new TypeErrorValue('Invalid transferable');if(++transferCount>4096)throw new RangeErrorValue('Transfer list exceeds budget');hasTransfer=true;}
+        let transferCount=0; for(const item of transfer){if((typeof item!=='object'&&typeof item!=='function')||item===null)throw new TypeErrorValue('Invalid transferable');if(++transferCount>4096)throw new RangeErrorValue('Transfer list exceeds budget');transfers[transfers.length]=item;}
       }
       if(s.closed)return;
-      if(hasTransfer)throw new Exception('MessagePort transfer is unavailable','NotSupportedError');
       const other=s.peer;
-      let packet=clone(value,other?other.port:this);
+      const admit=size=>{if(other&&!other.closed&&(other.count>=4096||other.bytes+size>4194304))throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');};
+      let packet=clone(value,other?other.port:this,transfers,admit);
       if(!other||other.closed)return;
       if(other.count>=4096||other.bytes+packet.bytes>4194304)throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');
       const item={__proto__:null,value:packet.value,bytes:packet.bytes,next:null};
