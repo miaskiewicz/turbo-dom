@@ -151,6 +151,8 @@ their adapter and source are reviewed.
 
 The npm classic Range and traversal routes pin the authored fixture and its helpers. They use a preparsed document with testharness output suppressed. Both passes and failures stay provisional until a browser host confirms this setup; they are not confirmed coverage.
 
+The npm AbortSignal event variant uses Node host AbortSignal, AbortController and DOMException. Its split-Window host records provider evidence; both passes and failures remain provisional.
+
 ## Run the variant-aware battery
 
 After the cohort modules and adapters are in place, build the existing

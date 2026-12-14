@@ -35,8 +35,8 @@ test('only reviewed generated Window variants are admitted', () => {
   const event = find('dom/abort/event.any.js');
   assert.deepEqual(event.variants[0], {
     url: '/dom/abort/event.any.html',
-    support: { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' },
-    reason: 'AbortSignal uses host DOMException in npm; the VM lacks the matching global.',
+    support: { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' },
+    reason: 'Synchronous abort events use Node host constructors; npm results remain provisional.',
   });
   for (const item of CASES) {
     for (const variant of item.variants ?? []) {
@@ -69,7 +69,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/window-composed-path.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.chrome, 'reviewed');
-  assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-order-at-target.html').support.browserEnv, 'unsupported');
 });

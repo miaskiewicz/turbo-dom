@@ -1,3 +1,5 @@
+import { HOST_ABORT_SOURCE, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL } from './cohorts/npm-window-events.mjs';
+import { gitBlobHash } from './generated-window.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Synchronous WPT generated-window scripts. A manifest review must admit each
 // source: metadata validation cannot prove parser, realm or event-loop needs.
@@ -25,6 +27,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
   const {frozen,observed} = snapshotResources(rootArg, file, expected);
   const read = path => { const bytes=frozen.get('/'+path); if (!bytes) throw new UnsupportedGenerated('helper absent from preflight resource closure'); return bytes.toString('utf8'); };
   const source = read(file);
+  if (file === HOST_ABORT_SOURCE && gitBlobHash(source) !== HOST_ABORT_BLOB) throw new UnsupportedGenerated('unreviewed host abort source');
   const scripts = [];
   for (const match of source.matchAll(/^\/\/\s*META:\s*([^=\s]+)\s*=\s*(.*?)\s*$/gm)) {
     const [, name, value] = match;
@@ -48,6 +51,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
 export async function executeGenerated(plan, create = createEnvironment) {
   const env = create('<!doctype html><html><head></head><body></body></html>');
   try {
+    if (plan.file === HOST_ABORT_SOURCE && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
     const sandbox = {};
     for (const key of env.globalKeys) if (typeof key === 'string') {
       try { sandbox[key] = env.window[key]; } catch {}
@@ -85,7 +89,7 @@ export async function executeGenerated(plan, create = createEnvironment) {
     env.window.dispatchEvent(new env.window.Event('load'));
     // Allow synchronous harness completion scheduled through the event loop.
     for (let i = 0; i < 10 && !complete; i++) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(plan.file === HOST_ABORT_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : {}) };
   } finally { env.reset?.(); }
 }
 
@@ -100,6 +104,12 @@ async function main() {
     return;
   }
   const result = await executeGenerated(plan);
+  if (file === HOST_ABORT_SOURCE && result.complete?.status === 0) {
+    // The pinned fixture is synchronous and schedules no tasks. Only the
+    // harness watchdog remains after completion.
+    await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));
+    process.exit(0);
+  }
   process.stdout.write(JSON.stringify(result));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -94,3 +94,14 @@ test('npm classic passes and failures need host evidence', () => {
   a.reports[0].results[0].status=1;
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');
 });
+
+test('Node host AbortSignal results require provider evidence and stay provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/abort/event.any.js';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/abort/event.any.html';}
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  candidate.reports[0].windowHost.abortProvider='node-host-abort-constructors';
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
+  candidate.reports[0].results[0].status=1;
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
+});
