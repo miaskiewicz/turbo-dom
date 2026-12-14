@@ -6,15 +6,15 @@ re-creation, and empty namespace normalization. Chrome 158.0.8127.88 keeps
 `p:flag` when an existing namespace/local-name pair is updated using `q:flag`.
 Replacing the Attr node itself uses the new node and its name.
 
-The 25 direct core actuals match pinned Chrome. The Rust probe was built from
+The 33 direct core actuals match pinned Chrome. The Rust probe was built from
 the local checkout; executable SHA-256 was
-`8ea16d3aaab0ece83e0bf6c3aada2c24c130d026ee3a22e1b2b9920a77d18099`.
+`f505035910719c80841dd410d2ebd6386de04917dc0dd7ffe9f40d87ae1d0c62`.
 This executable is not established as the final release build. The independent
 browser control also covers lone-surrogate namespace and value code units.
 
-- `native.json`: `2bc6b0fa23e092ace35f8a08c216faeac1cad531a53709d0a64576ea536697c8`
-- `chrome.json`: `2390f27d1f4953f0be0588192d42e362611f3467426b6f5da1c04d2dda6d8810`
-- `comparison.json`: `76fcfd0f79af61d8266c50d6832509a931b08f2ae76d36bbf81f969a84c8c1f0`
+- `native.json`: `9ae544a23263d31d10e540b3fc6ab0c4448b11e72e87d870f7a9eea1160412b9`
+- `chrome.json`: `d7203c0752ee7267e9aae5495682752b8e99bba88a5e8357d70f318a771f9353`
+- `comparison.json`: `7ff8949e95c507a33fc5c9ad0d37a49b3c663919f2b2893651055c096b42ccd2`
 - `browser-control.js`: `3cabd156401a508f101c551b6f92eb75c0b9d947b92d968fbf2a9a50292b29a0`
 - `browser-control.json`: `94a5a616e72be791c489e10e7809a557b6fbeffe76f994ab2f452b3850a2d739`
 
