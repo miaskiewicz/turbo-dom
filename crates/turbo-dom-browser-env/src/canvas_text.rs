@@ -324,7 +324,7 @@ fn can_split_canvas_text(text: &str) -> bool {
                 || (ch.is_alphabetic() && matches!(ch, '\u{0400}'..='\u{0482}' | '\u{048a}'..='\u{052f}'))
         }) || text.chars().all(|ch| {
             matches!(ch, ' '..='@' | '['..='`' | '{'..='~')
-                || (ch != '\u{0374}' && ch.is_alphabetic() && matches!(ch, '\u{0370}'..='\u{03ff}' | '\u{1f00}'..='\u{1fff}'))
+                || (ch != '\u{0374}' && !matches!(ch, '\u{03e2}'..='\u{03ef}') && ch.is_alphabetic() && matches!(ch, '\u{0370}'..='\u{03ff}' | '\u{1f00}'..='\u{1fff}'))
         }))
 }
 
@@ -368,6 +368,8 @@ mod tests {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
         assert!(!super::can_split_canvas_text("αЖ"));
+        assert!(!super::can_split_canvas_text("αϢ"));
+        assert!(!super::can_split_canvas_text("Ϣ"));
         assert!(!super::can_split_canvas_text("αW"));
         assert!(!super::can_split_canvas_text("α\u{0342}"));
         assert!(!super::can_split_canvas_text("α\u{0374}"));
