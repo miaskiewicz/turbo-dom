@@ -1,0 +1,128 @@
+{
+  "childElement-null": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Null test",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "childElementCount-dynamic-add": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Dynamic Adding of Elements",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "childElementCount-dynamic-remove": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Dynamic Removal of Elements",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "childElementCount-nochild": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "childElementCount without Child Element Nodes",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "childElementCount": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "childElementCount",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "firstElementChild": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "firstElementChild",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "lastElementChild": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "lastElementChild",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}

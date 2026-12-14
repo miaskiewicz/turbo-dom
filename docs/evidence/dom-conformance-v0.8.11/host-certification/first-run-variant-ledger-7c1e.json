@@ -6311,6 +6311,7 @@
     {
       "source": "dom/nodes/Element-childElement-null.html",
       "variant": "/dom/nodes/Element-childElement-null.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -6403,6 +6404,7 @@
     {
       "source": "dom/nodes/Element-childElementCount-dynamic-add.html",
       "variant": "/dom/nodes/Element-childElementCount-dynamic-add.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -6495,6 +6497,7 @@
     {
       "source": "dom/nodes/Element-childElementCount-dynamic-remove.html",
       "variant": "/dom/nodes/Element-childElementCount-dynamic-remove.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -6587,6 +6590,7 @@
     {
       "source": "dom/nodes/Element-childElementCount-nochild.html",
       "variant": "/dom/nodes/Element-childElementCount-nochild.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -6679,6 +6683,7 @@
     {
       "source": "dom/nodes/Element-childElementCount.html",
       "variant": "/dom/nodes/Element-childElementCount.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7050,6 +7055,7 @@
     {
       "source": "dom/nodes/Element-firstElementChild.html",
       "variant": "/dom/nodes/Element-firstElementChild.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7472,6 +7478,7 @@
     {
       "source": "dom/nodes/Element-lastElementChild.html",
       "variant": "/dom/nodes/Element-lastElementChild.html",
+      "auditEvidence": "element-child-seven/README.md (source-identified native getter faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
