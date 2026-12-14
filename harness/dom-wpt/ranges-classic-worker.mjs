@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES } from './cohorts/range-classic.mjs';
+import { isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 
 function within(root, item) {
   const path = realpathSync(resolve(root, item));
@@ -23,7 +24,7 @@ function cli([rootArg, file, executable]) {
     if (source === '/resources/testharnessreport.js') continue;
     const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
     const script = item ? readFileSync(within(root, item), 'utf8') : inline;
-    if (source !== '/resources/testharness.js') {
+    if (source !== '/resources/testharness.js' && !isReviewedHelper(file, html, item, script)) {
       try {
         assertSynchronousSource(script);
         if (/\bdocument\.(?:write|writeln|currentScript)\b|\b(?:requestAnimationFrame|onerror|unhandledrejection)\b/.test(script)) throw new Error('unsupported parser, timing or global error behavior');

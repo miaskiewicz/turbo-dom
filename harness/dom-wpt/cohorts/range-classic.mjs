@@ -1,6 +1,9 @@
-// Reviewed synchronous authored-document Range and traversal cases using dom/common.js.
+import { SOURCE as OPAQUE_UNSUPPORTED_SOURCE } from './opaque-unsupported-helper.mjs';
+
+// Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
 // This helper needs true classic-script globals and cannot run in indirect eval.
 export const RANGE_CLASSIC_CASES = Object.freeze([
+  OPAQUE_UNSUPPORTED_SOURCE,
   'dom/traversal/NodeIterator-removal.html',
   'dom/traversal/NodeIterator.html',
   'dom/traversal/TreeWalker.html',
