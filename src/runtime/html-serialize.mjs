@@ -60,6 +60,9 @@ function serializeNode(node, out) {
       out.push(RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data));
       break;
     }
+    case 4: // CDATA
+      out.push(`<![CDATA[${node.data}]]>`);
+      break;
     case 8: // comment
       out.push(`<!--${node.data}-->`);
       break;

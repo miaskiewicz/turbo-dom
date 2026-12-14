@@ -120,6 +120,7 @@ function trackedSheetOwner(element) {
 
 export const ELEMENT_NODE = 1;
 export const TEXT_NODE = 3;
+export const CDATA_SECTION_NODE = 4;
 export const COMMENT_NODE = 8;
 export const DOCUMENT_NODE = 9;
 export const DOCUMENT_TYPE_NODE = 10;
@@ -202,14 +203,14 @@ function extractSpanBody(doc, frag, move, firstPartial, lastPartial, contained, 
 // Range.insertNode pre-check: a Comment start, a parentless Text start, or inserting the
 // range's start node into itself is a HierarchyRequestError.
 function assertInsertableAt(sc, node) {
-  if (sc.nodeType === COMMENT_NODE || (sc.nodeType === TEXT_NODE && !sc.parentNode) || sc === node) {
+  if (sc.nodeType === COMMENT_NODE || (isTextNode(sc) && !sc.parentNode) || sc === node) {
     throw domError('HierarchyRequestError', 'The node cannot be inserted at the range start.');
   }
 }
 function resolveInsertRef(sc, so, node) {
-  let ref = sc.nodeType === TEXT_NODE ? sc : (sc.__children()[so] ?? null);
+  let ref = isTextNode(sc) ? sc : (sc.__children()[so] ?? null);
   const parent = ref ? ref.parentNode : sc;
-  if (sc.nodeType === TEXT_NODE) ref = sc.splitText(so);
+  if (isTextNode(sc)) ref = sc.splitText(so);
   if (node === ref) ref = ref.nextSibling;
   return [parent, ref];
 }
@@ -636,9 +637,9 @@ export class Text extends CharacterData {
   get nodeName() { return '#text'; }
   get wholeText() {
     let s = this._data, n = this.previousSibling;
-    while (n && n.nodeType === TEXT_NODE) { s = n.data + s; n = n.previousSibling; }
+    while (n && isTextNode(n)) { s = n.data + s; n = n.previousSibling; }
     n = this.nextSibling;
-    while (n && n.nodeType === TEXT_NODE) { s += n.data; n = n.nextSibling; }
+    while (n && isTextNode(n)) { s += n.data; n = n.nextSibling; }
     return s;
   }
   // DOM "split a Text node": insert the new node, move live boundaries past the offset into
@@ -646,7 +647,7 @@ export class Text extends CharacterData {
   splitText(offset) {
     offset = clampData(this, offset);
     const rest = this._data.slice(offset);
-    const node = new Text(this.ownerDocument, rest);
+    const node = this.nodeType === CDATA_SECTION_NODE ? new CDATASection(cdataToken, this.ownerDocument, rest) : new Text(this.ownerDocument, rest);
     const parent = this.parentNode;
     if (parent) {
       parent.insertBefore(node, this.nextSibling);
@@ -656,6 +657,19 @@ export class Text extends CharacterData {
     return node;
   }
   __clone(doc) { return new Text(doc, this._data); }
+}
+
+const cdataToken = Symbol('CDATASection');
+const isTextNode = (node) => node.nodeType === TEXT_NODE || node.nodeType === CDATA_SECTION_NODE;
+export class CDATASection extends Text {
+  constructor(...args) {
+    const [token, ownerDocument, data] = args;
+    if (token !== cdataToken) throw new TypeError('Illegal constructor');
+    super(ownerDocument, data);
+  }
+  get nodeType() { return CDATA_SECTION_NODE; }
+  get nodeName() { return '#cdata-section'; }
+  __clone(doc) { return new CDATASection(cdataToken, doc, this._data); }
 }
 
 export class Comment extends CharacterData {
@@ -1710,11 +1724,11 @@ function detachForInsert(nodes) {
 }
 // Collect text content from children (hot-path: single text child returns directly).
 function collectTextContent(kids) {
-  if (kids.length === 1 && kids[0].nodeType === TEXT_NODE) return kids[0].data;
+  if (kids.length === 1 && isTextNode(kids[0])) return kids[0].data;
   let s = '';
   for (let i = 0; i < kids.length; i++) {
     const c = kids[i];
-    if (c.nodeType === TEXT_NODE) s += c.data;
+    if (isTextNode(c)) s += c.data;
     else if (c.nodeType === ELEMENT_NODE || c.nodeType === DOCUMENT_FRAGMENT_NODE) s += c.textContent;
   }
   return s;
@@ -2129,7 +2143,7 @@ function nodeIndex(node) {
 // Boundary points are (node, offset); offsets are child indices, or code-unit offsets in a
 // CharacterData node. Not live: a mutation made outside the range's own methods does not
 // update its boundary points. Zero geometry (no layout).
-const isCharData = (n) => n.nodeType === TEXT_NODE || n.nodeType === COMMENT_NODE;
+const isCharData = (n) => isTextNode(n) || n.nodeType === COMMENT_NODE;
 const nodeLength = (n) => (n.nodeType === DOCUMENT_TYPE_NODE ? 0 : isCharData(n) ? n.length : n.__children().length);
 function rootOf(n) { while (n.parentNode) n = n.parentNode; return n; }
 const isInclusiveAncestor = (a, n) => { for (; n; n = n.parentNode) if (n === a) return true; return false; };
@@ -2303,7 +2317,7 @@ class Range {
   surroundContents(node) {
     if (ceScope(this.__doc)) { withReactions(METHOD.surroundContents, this, [node]); return; }
     // a non-Text node partially contained: an ancestor of one boundary but not the other
-    const partly = (from, other) => { for (let n = from; n; n = n.parentNode) if (!isInclusiveAncestor(n, other) && n.nodeType !== TEXT_NODE) return true; return false; };
+    const partly = (from, other) => { for (let n = from; n; n = n.parentNode) if (!isInclusiveAncestor(n, other) && !isTextNode(n)) return true; return false; };
     if (partly(this.startContainer, this.endContainer) || partly(this.endContainer, this.startContainer)) {
       throw domError('InvalidStateError', 'The range partially selects a non-Text node.');
     }
@@ -2318,10 +2332,10 @@ class Range {
   // the range's text: the Text data between the boundary points, in tree order.
   toString() {
     const sc = this.startContainer, so = this.startOffset, ec = this.endContainer, eo = this.endOffset;
-    if (sc === ec && sc.nodeType === TEXT_NODE) return sc.data.slice(so, eo);
-    let s = sc.nodeType === TEXT_NODE ? sc.data.slice(so) : '';
-    (function walk(r, n) { for (const c of n.__children()) { if (c.nodeType === TEXT_NODE && r.__contains(c)) s += c.data; walk(r, c); } })(this, this.commonAncestorContainer);
-    if (ec.nodeType === TEXT_NODE) s += ec.data.slice(0, eo);
+    if (sc === ec && isTextNode(sc)) return sc.data.slice(so, eo);
+    let s = isTextNode(sc) ? sc.data.slice(so) : '';
+    (function walk(r, n) { for (const c of n.__children()) { if (isTextNode(c) && r.__contains(c)) s += c.data; walk(r, c); } })(this, this.commonAncestorContainer);
+    if (isTextNode(ec)) s += ec.data.slice(0, eo);
     return s;
   }
   // DOM Parsing "createContextualFragment": parse in the start node's element context (a
@@ -2450,7 +2464,7 @@ class TreeWalker {
     this.referenceNode = root; this.pointerBeforeReferenceNode = true;
   }
   __show(node) {
-    const bit = node.nodeType === ELEMENT_NODE ? 1 : node.nodeType === TEXT_NODE ? 4 : node.nodeType === COMMENT_NODE ? 128 : 0xffffffff;
+    const bit = node.nodeType === ELEMENT_NODE ? 1 : node.nodeType === TEXT_NODE ? 4 : node.nodeType === CDATA_SECTION_NODE ? 8 : node.nodeType === COMMENT_NODE ? 128 : 0xffffffff;
     if (!(this.whatToShow & bit) && this.whatToShow !== 0xffffffff) return 3; // FILTER_SKIP
     if (this.filter) {
       const fn = typeof this.filter === 'function' ? this.filter : this.filter.acceptNode;
@@ -2850,6 +2864,7 @@ export class MutationObserver {
 // ----------------------------------------------------------- Document ----
 export class Document extends Node {
   #compatMode = 'CSS1Compat';
+  #htmlDocument = false;
   #cssTracked = 0;
   static {
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
@@ -2888,6 +2903,7 @@ export class Document extends Node {
     const doc = new Document();
     doc.__buf = this.__buf;
     doc.#compatMode = this.#compatMode;
+    doc.#htmlDocument = this.#htmlDocument;
     doc.__inert = true;
     doc.__version = ++VERSION;
     return (this.__inert = doc);
@@ -2898,6 +2914,7 @@ export class Document extends Node {
   __clone(_doc, deep) {
     const copy = new Document();
     copy.#compatMode = this.#compatMode;
+    copy.#htmlDocument = this.#htmlDocument;
     if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
     refreshDocumentBase(copy);
     return copy;
@@ -2951,6 +2968,7 @@ export class Document extends Node {
 
   // Layer 5: (re)point at the SoA buffer; children inflate lazily. Arena reset.
   __load(soa) {
+    this.#htmlDocument = true;
     this.__buf = new Buffer(soa);
     // Older injected parser bindings have no metadata and retain their prior default.
     this.#compatMode = parsedCompatibilityMode(this.__buf.soa);
@@ -3020,6 +3038,14 @@ export class Document extends Node {
   }
   __newHtmlElement(localName) { return new Element(this, localName, ''); }
   createTextNode(data) { return new Text(this, String(data)); }
+  createCDATASection(data) {
+    if (typeof this !== 'object' || this === null || !(#htmlDocument in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0 || typeof data === 'symbol') throw new TypeError('CDATA data required');
+    data = `${data}`;
+    if (this.#htmlDocument) throw domError('NotSupportedError', 'CDATA is not supported in HTML documents.');
+    if (data.includes(']]>')) throw domError('InvalidCharacterError', 'CDATA data contains ]]>.');
+    return new CDATASection(cdataToken, this, data);
+  }
   createComment(data) { return new Comment(this, String(data)); }
   createDocumentFragment() { return new DocumentFragment(this); }
   createEvent(type = 'Event') {
