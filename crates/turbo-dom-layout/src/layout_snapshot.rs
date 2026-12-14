@@ -31,7 +31,9 @@ pub use layer_clip_chain::{
     NativeLayerClipOrigin,
 };
 mod layer_descendants;
-pub use layer_descendants::{NativeDescendantBounds, NativeDescendantBoundsBatch, NativeDescendantBoundsError};
+pub use layer_descendants::{
+    NativeDescendantBounds, NativeDescendantBoundsBatch, NativeDescendantBoundsError,
+};
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod layer_stack;
@@ -219,7 +221,7 @@ pub struct LayoutSnapshot {
     html_layout_scale: Option<f32>,
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
-    svg_text_simple: BTreeMap<SourceId, crate::svg_text_sources::SvgTextSimpleGeometry>,
+    svg_text_simple: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -234,12 +236,22 @@ impl LayoutSnapshot {
         &self,
         source: SourceId,
     ) -> Option<&crate::svg_text_sources::SvgTextSimpleGeometry> {
-        self.svg_text_simple.get(&source)
+        self.svg_text_simple
+            .get(&source)
+            .map(|(geometry, _)| geometry)
+    }
+
+    /// Unrounded glyph end positions for certified SVG text hit testing.
+    #[must_use]
+    pub fn svg_text_hit_ends(&self, source: SourceId) -> Option<&[f64]> {
+        self.svg_text_simple
+            .get(&source)
+            .map(|(_, ends)| ends.as_slice())
     }
 
     pub(crate) fn set_svg_text_simple(
         &mut self,
-        values: BTreeMap<SourceId, crate::svg_text_sources::SvgTextSimpleGeometry>,
+        values: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
     ) {
         self.svg_text_simple = values;
     }

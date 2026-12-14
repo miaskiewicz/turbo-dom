@@ -146,6 +146,19 @@ impl SvgTextSourceMap {
         x: f32,
         y: f32,
     ) -> Result<Option<SvgTextSimpleGeometry>, SvgTextSourceError> {
+        Ok(self
+            .simple_geometry_and_hit_ends(face, size, x, y)?
+            .map(|(geometry, _)| geometry))
+    }
+
+    /// Compute simple geometry and unrounded glyph end positions for hit testing.
+    pub fn simple_geometry_and_hit_ends(
+        &self,
+        face: &FontFace,
+        size: f32,
+        x: f32,
+        y: f32,
+    ) -> Result<Option<(SvgTextSimpleGeometry, Vec<f64>)>, SvgTextSourceError> {
         if !size.is_finite()
             || size < 0.0
             || size.fract() != 0.0
@@ -179,6 +192,7 @@ impl SvgTextSourceMap {
         let mut cursor = f64::from(x);
         let origin = cursor;
         let mut characters = Vec::with_capacity(glyphs.len());
+        let mut hit_ends = Vec::with_capacity(glyphs.len());
         for (index, glyph) in glyphs.into_iter().enumerate() {
             if glyph.glyph.cluster as usize != index
                 || glyph.glyph.x_offset != 0
@@ -195,6 +209,7 @@ impl SvgTextSourceMap {
             if !cursor.is_finite() || !start_x.is_finite() || !end_x.is_finite() {
                 return Ok(None);
             }
+            hit_ends.push(cursor);
             characters.push(SvgTextSimpleCharacter {
                 source: glyph.sources[0].clone(),
                 start_x,
@@ -233,11 +248,14 @@ impl SvgTextSourceMap {
         } else {
             [0.0; 4]
         };
-        Ok(Some(SvgTextSimpleGeometry {
-            length: ((cursor - origin) * 64.0).ceil() / 64.0,
-            bbox,
-            characters,
-        }))
+        Ok(Some((
+            SvgTextSimpleGeometry {
+                length: ((cursor - origin) * 64.0).ceil() / 64.0,
+                bbox,
+                characters,
+            },
+            hit_ends,
+        )))
     }
 
     /// Map glyphs in their original visual order. Repeated cluster offsets share
@@ -423,6 +441,18 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(actual.length, 41.125);
+        let (_, hit_ends) = source
+            .simple_geometry_and_hit_ends(&face, 20.0, 10.0, 30.0)
+            .unwrap()
+            .unwrap();
+        for (character, hit_end) in actual.characters.iter().zip(&hit_ends) {
+            assert!(*hit_end >= character.start_x && *hit_end <= character.end_x);
+        }
+        assert!(actual
+            .characters
+            .iter()
+            .zip(&hit_ends)
+            .any(|(character, hit_end)| *hit_end != character.end_x));
         assert_eq!(
             actual
                 .characters
