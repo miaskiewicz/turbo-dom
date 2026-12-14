@@ -345,3 +345,8 @@ host. Their assertions use detached nodes and V8 microtask checkpoints, followed
 by zero-delay task boundaries. No frame, network or elapsed-time behavior is
 modeled. Both passing and failing results remain provisional until confirmed
 with a real browser task host; they do not count as trusted runtime coverage.
+
+Two exact authored MutationObserver fixtures run with their parsed HTML and a
+pinned local helper under the native virtual-clock host. Their callbacks run at
+V8 microtask checkpoints. Parser timing and wall-clock task behavior are not
+proven, so passes and failures remain provisional and uncovered.

@@ -8,6 +8,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .nth(1)
         .ok_or("pass a JavaScript probe path")?;
     let probe = std::fs::read_to_string(path)?;
+    let html = match std::env::args().nth(2) {
+        Some(path) => std::fs::read_to_string(path)?,
+        None => "<!doctype html><html><head></head><body></body></html>".into(),
+    };
     let platform = v8::new_default_platform(0, false).make_shared();
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
@@ -22,10 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        browser_env::install_independent_html(
-            scope,
-            "<!doctype html><html><head></head><body></body></html>",
-        );
+        browser_env::install_independent_html(scope, &html);
         v8::tc_scope!(let scope, scope);
         let source = v8::String::new(scope, &probe).ok_or("probe exceeds V8 string limit")?;
         let value = v8::Script::compile(scope, source, None)
