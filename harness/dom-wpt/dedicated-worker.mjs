@@ -6,6 +6,8 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve, sep } from 'node:path';
 import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+import { SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER, BLOBS as ABORT_BLOBS } from './abort-any-window.mjs';
+import { validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
 // These async sources were reviewed for a real Chrome dedicated worker only.
 export const WORKER_EXTRA_ASYNC_BLOBS = Object.freeze({
@@ -15,6 +17,7 @@ export const WORKER_EXTRA_ASYNC_BLOBS = Object.freeze({
 
 // Exact upstream blobs only: each source and its worker global usage is reviewed.
 export const REVIEWED_WORKERS = Object.freeze({
+  [ABORT_SOURCE]: ABORT_BLOBS[ABORT_SOURCE],
   'dom/abort/event.any.js': '00ff74af05b9eb4e2c342637c5ada6bdedadf58a',
   'dom/abort/AbortSignal.any.js': 'ab238ebc0cd581f090906c66b1464374f3c4d8bc',
   'dom/abort/timeout.any.js': '61b595e717c844259b6f75d9bd8b1cbd9b66d8d2',
@@ -57,6 +60,16 @@ export function dedicatedWorker(file, variant, source) {
   return { workerPath, worker, html, resources: parsed.resources };
 }
 
+export function validAbortWorkerResources(file, resources) {
+  if(file !== ABORT_SOURCE) return true;
+  const expected=['/resources/testharness.js','/resources/testharnessreport.js','/'+ABORT_HELPER,'/'+ABORT_SOURCE];
+  return JSON.stringify([...resources.keys()]) === JSON.stringify(expected) &&
+    validChromeAsyncHelper('/resources/testharness.js',resources.get('/resources/testharness.js')) &&
+    validChromeAsyncHelper('/resources/testharnessreport.js',resources.get('/resources/testharnessreport.js')) &&
+    gitBlobHash(resources.get('/'+ABORT_SOURCE).toString('utf8')) === ABORT_BLOBS[ABORT_SOURCE] &&
+    gitBlobHash(resources.get('/'+ABORT_HELPER).toString('utf8')) === ABORT_BLOBS[ABORT_HELPER];
+}
+
 async function main() {
   const [rootArg, file, variant, executable, playwrightPath] = process.argv.slice(2);
   if (!rootArg || !file || !variant || !executable || !playwrightPath) throw new Error('usage: dedicated-worker.mjs WPT_ROOT SOURCE VARIANT CHROME PLAYWRIGHT');
@@ -78,6 +91,8 @@ async function main() {
     return;
   }
   const resources = new Map(entry.resources.map(path => [path, readResource(path)]));
+  if (!validChromeAsyncHelper('/resources/testharness.js',resources.get('/resources/testharness.js')) || !validChromeAsyncHelper('/resources/testharnessreport.js',resources.get('/resources/testharnessreport.js'))) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed worker harness bytes',results:[],complete:null})); return; }
+  if (!validAbortWorkerResources(file, resources)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed abort worker resource closure',results:[],complete:null})); return; }
   const hashes = Object.fromEntries([...resources].map(([path, body]) => [path.slice(1), createHash('sha256').update(body).digest('hex')]));
   const require = createRequire(resolve(playwrightPath, 'package.json'));
   const { chromium } = require('playwright-core');

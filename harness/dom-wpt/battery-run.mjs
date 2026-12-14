@@ -125,9 +125,13 @@ export function hasTrackedServerHeaders(row, trackedFiles) {
 function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVISION) {
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
-  let exactAbort = false;
-  if (row.source === ABORT_SOURCE && ['browserEnv', 'chrome'].includes(engine)) {
+  let exactAbort = false, exactAbortWorker = false;
+  if (row.source === ABORT_SOURCE && ['browserEnv', 'chrome'].includes(engine) && row.url === `/${ABORT_SOURCE.replace(/\.js$/, '.html')}`) {
     try { abortPlan(root, row.source, row.url); exactAbort = true; }
+    catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
+  }
+  if (row.source === ABORT_SOURCE && engine === 'chrome' && row.url === `/${ABORT_SOURCE.replace(/\.js$/, '.worker.html')}`) {
+    try { abortPlan(root, row.source, `/${ABORT_SOURCE.replace(/\.js$/, '.html')}`); exactAbortWorker = true; }
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
   const authored = bytes.toString('utf8');
@@ -159,7 +163,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported META resource URL');
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
       const [key, value] = trackedResource(root, item, revision);
-      const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: exactAbort && key === ABORT_HELPER });
+      const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: (exactAbort || exactAbortWorker) && key === ABORT_HELPER });
       if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       resources[key] = value;
     }
