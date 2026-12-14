@@ -8,6 +8,9 @@ export class UnsupportedGeneratedTest extends Error {}
 
 // Only exact WPT blobs reviewed for ordinary-window timers may use async WPT APIs.
 export const REVIEWED_ASYNC_BLOBS = Object.freeze({
+  'dom/nodes/MutationObserver-callback-order.window.js': 'b223e46a004284d81efff9e7f14895ba57520573',
+  'dom/nodes/MutationObserver-transient-registered-observers.window.js': '503392e94a3f5dd798a95c0636b176145e2f2cf8',
+  'dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js': 'e00fd5bc7a42b9f0f9672e1ea76d90cc0df20a59',
   'dom/observable/tentative/observable-catch.any.js': 'a1555225b46a57e3f84f8a4a5b3c8fa134576fd3',
   'dom/observable/tentative/observable-every.any.js': '74a344b8f78559ad9d23247a4d2dc87cf095320d',
   'dom/observable/tentative/observable-find.any.js': '0e09060fc5ac199f976f952b50e048546627b850',

@@ -333,3 +333,9 @@ its exact pinned `html/resources/common.js` helper. Its test calls only
 functions are not called. npm and native recheck the fixture and helper bytes
 at execution; the Chrome worker checks and freezes both before serving them.
 The native classic host remains provisional because it pre-parses the fixture.
+
+Three exact generated MutationObserver fixtures run on the native virtual-clock
+host. Their assertions use detached nodes and V8 microtask checkpoints, followed
+by zero-delay task boundaries. No frame, network or elapsed-time behavior is
+modeled. Both passing and failing results remain provisional until confirmed
+with a real browser task host; they do not count as trusted runtime coverage.

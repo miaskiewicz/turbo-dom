@@ -126,8 +126,8 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   }
   const authored = bytes.toString('utf8');
   const preflightSource = inertImageSource(row.source, bytes) ? authored.replace(/<img\b[^>]*>/gi, '') : authored;
-  const chromeNodeAsync = engine === 'chrome' && chromeAsyncNode(row.source, row.url, authored);
-  if (chromeNodeAsync && !['/resources/testharness.js','/resources/testharnessreport.js'].every(path => validChromeAsyncHelper(path, readFileSync(resolve(root, '.' + path))))) throw new UnsupportedCapability('reviewed Chrome async helper changed');
+  const chromeNodeAsync = ['chrome','browserEnv'].includes(engine) && chromeAsyncNode(row.source, row.url, authored);
+  if (chromeNodeAsync && !['/resources/testharness.js','/resources/testharnessreport.js'].every(path => validChromeAsyncHelper(path, readFileSync(resolve(root, '.' + path))))) throw new UnsupportedCapability('reviewed observer async helper changed');
   let exactFrame = false;
   if (Object.hasOwn(FRAME_BLOBS, row.source) && ['browserEnv','chrome'].includes(engine)) {
     try { framePlan(root, row.source, row.url); exactFrame = true; }

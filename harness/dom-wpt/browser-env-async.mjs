@@ -8,6 +8,7 @@ import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
+import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
 export function makeAsyncProbe(scripts) {
   return `(async()=>{
@@ -66,6 +67,9 @@ function cli([rootArg, file, variant, executable]) {
   for (const resource of plan.resources) {
     resourceBytes.set(resource, resource === `/${file}` ? sourceBytes : readFileSync(within(root, resource.slice(1))));
   }
+  if (chromeAsyncNode(file, variant, source) && plan.resources.some(resource => resource !== `/${file}` && !validChromeAsyncHelper(resource, resourceBytes.get(resource)))) {
+    process.stdout.write(JSON.stringify({file, variant, outcome:'unsupported', reason:'reviewed observer async helper changed', results:[], complete:null})); return;
+  }
   for (const resource of plan.resources.slice(2, -1)) {
     try { assertSynchronousSource(resourceBytes.get(resource).toString('utf8')); }
     catch (error) { process.stdout.write(JSON.stringify({file, variant, outcome:'unsupported', reason:error.message, results:[], complete:null})); return; }
@@ -77,6 +81,7 @@ function cli([rootArg, file, variant, executable]) {
     const probe = join(dir, 'probe.js');
     writeFileSync(probe, makeAsyncProbe(scripts));
     const run = spawnSync(executable, [probe], {encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+    if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, variant, outcome:'timeout', reason:'native async probe timed out', results:[], complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
     process.stdout.write(JSON.stringify({file, variant, host:run.stderr.trim(), clock:'virtual', resources, ...data}));
