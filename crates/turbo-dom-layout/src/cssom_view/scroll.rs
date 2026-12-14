@@ -17,7 +17,8 @@ pub struct SourceStyle {
     /// Effective CSS zoom: the product of computed factors along the flat tree.
     pub zoom: f32,
 }
-/// Every element's [`SourceStyle`] by source.
+/// Every element's [`SourceStyle`] by source. A snapshot and its styles describe
+/// one captured tree; hosts must invalidate both after live-tree mutation.
 pub type SourceStyles = BTreeMap<SourceId, SourceStyle>;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -838,6 +839,9 @@ pub(super) fn verify_will_change_chain(
                 .get(source)
                 .ok_or("native will-change source evidence missing")?;
             if entry.parent != parent
+                || (!certificate.siblings.is_empty()
+                    && (expected.native_source_order().is_none()
+                        || entry.style.native_source_order() != expected.native_source_order()))
                 || !entry.style.has_cascade_provenance()
                 || !entry.style.iter().eq(expected.iter())
             {
@@ -850,6 +854,8 @@ pub(super) fn verify_will_change_chain(
                 .get(source)
                 .ok_or("native flex sibling evidence missing")?;
             if entry.parent != Some(*expected_parent)
+                || expected.native_source_order().is_none()
+                || entry.style.native_source_order() != expected.native_source_order()
                 || !entry.style.has_cascade_provenance()
                 || !entry.style.iter().eq(expected.iter())
             {

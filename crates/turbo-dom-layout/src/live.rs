@@ -362,6 +362,9 @@ pub fn snapshot_with_layer_positions_no_generated_content<T>(
 /// admit auto-height fixed containing blocks that the ordinary API rejects.
 /// `post_cascade` must preserve the proof and must not reenter guest code or mutate
 /// the captured DOM, stylesheets, or generated content before layout completes.
+/// A retained snapshot and its collected styles describe that captured tree only.
+/// The host must invalidate both when the live tree changes; comparing two old
+/// values cannot prove the current tree is unchanged.
 ///
 /// # Errors
 /// The ordinary snapshot errors, or a foreign/stale/non-element context source.
@@ -462,6 +465,26 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
     has_grid.then(|| styled.to_vec())
 }
 
+// Only called after the bounded exact live witness succeeds. The token carries
+// the source identity and full flat-tree path, including intervening text nodes.
+fn stamp_source_order(nodes: &mut [StyledNode], document: u32) {
+    fn walk(nodes: &mut [StyledNode], document: u32, path: &mut Vec<usize>) {
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            if let StyledNode::Element(element) = node {
+                if let Some(source) = element.source {
+                    element
+                        .style
+                        .set_native_source_order(source_id(document, source).0, path);
+                }
+                walk(&mut element.children, document, path);
+            }
+            path.pop();
+        }
+    }
+    walk(nodes, document, &mut Vec::new());
+}
+
 #[allow(clippy::too_many_arguments)]
 fn snapshot_with_optional_layers<T>(
     style: &LiveStyle,
@@ -486,9 +509,13 @@ fn snapshot_with_optional_layers<T>(
             crate::layout_snapshot::SnapshotError::VariableComputation.into(),
         ));
     }
-    let grid_witness = no_generated_content
+    let mut grid_witness = no_generated_content
         .then(|| grid_capture_witness(&styled, capture))
         .flatten();
+    if let Some(before) = grid_witness.as_mut() {
+        stamp_source_order(before, capture.document);
+        stamp_source_order(&mut styled, capture.document);
+    }
     let collected = post_cascade(&mut styled).map_err(LiveError::Embedder)?;
     let grid_live_evidence = grid_witness
         .as_ref()

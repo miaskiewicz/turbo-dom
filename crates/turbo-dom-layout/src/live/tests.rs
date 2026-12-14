@@ -3850,3 +3850,146 @@ fn distributed_flex_alignment_scroll_hit_and_clip_match_chrome() {
         );
     }
 }
+
+#[test]
+fn multi_flex_order_evidence_rejects_reordered_fresh_styles() {
+    use crate::cssom_view::{hit, scroll};
+    use std::collections::BTreeMap;
+    fn capture_with_children(
+        tree: &Tree,
+        children: &HashMap<Handle, Vec<Handle>>,
+    ) -> (
+        crate::layout_snapshot::LayoutSnapshot,
+        crate::cssom_view::scroll::SourceStyles,
+    ) {
+        let captured = capture_light(tree, children);
+        let matched = super::testing::prematch(tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        assert!(snapshot(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let altered = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| {
+                fn clear(nodes: &mut [StyledNode], target: Handle) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            if element.source == Some(target) {
+                                element.style.clear_native_source_order();
+                            }
+                            clear(&mut element.children, target);
+                        }
+                    }
+                }
+                clear(nodes, tree.get_element_by_id("a").unwrap());
+                Ok(())
+            },
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(altered.is_err());
+        snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap()
+    }
+    let tree=Tree::parse("<!doctype html><body style='margin:0'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:flex;width:120px;height:80px'><div id=a style='width:60px;height:80px'></div><div id=b style='width:60px;height:80px'></div><div id=p style='width:60px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let (snapshot, mut styles) = capture_with_children(&tree, &children);
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let fixed = id("f");
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_ok());
+    let mut reordered = children.clone();
+    reordered
+        .get_mut(&tree.get_element_by_id("g").unwrap())
+        .unwrap()
+        .swap(0, 1);
+    let (_, fresh_styles) = capture_with_children(&tree, &reordered);
+    assert!(scroll::scroll_translation(&snapshot, &fresh_styles, fixed, &BTreeMap::new()).is_err());
+    assert!(
+        hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), [80.0, 50.0]).is_err()
+    );
+    let mut moved = children.clone();
+    moved
+        .get_mut(&tree.get_element_by_id("g").unwrap())
+        .unwrap()
+        .swap(0, 2);
+    let (moved_snapshot, moved_styles) = capture_with_children(&tree, &moved);
+    assert_ne!(
+        crate::cssom_view::metrics::element_geometry(&snapshot, fixed)
+            .unwrap()
+            .bounds,
+        crate::cssom_view::metrics::element_geometry(&moved_snapshot, fixed)
+            .unwrap()
+            .bounds
+    );
+    assert!(scroll::scroll_translation(&snapshot, &moved_styles, fixed, &BTreeMap::new()).is_err());
+    assert!(
+        hit::elements_at_point(&snapshot, &moved_styles, &BTreeMap::new(), [80.0, 50.0]).is_err()
+    );
+    let original = styles.get(&id("a")).unwrap().style.clone();
+    let sibling = styles.get(&id("b")).unwrap().style.clone();
+    styles.get_mut(&id("a")).unwrap().style = sibling;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&id("a")).unwrap().style = original.clone();
+    styles
+        .get_mut(&id("a"))
+        .unwrap()
+        .style
+        .clear_native_source_order();
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&id("a")).unwrap().style = original.clone();
+    let path = original.native_source_order().unwrap().1.to_vec();
+    styles
+        .get_mut(&id("a"))
+        .unwrap()
+        .style
+        .set_native_source_order(
+            source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap()).0,
+            &path,
+        );
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&id("a")).unwrap().style = original;
+    styles.get_mut(&id("a")).unwrap().parent = None;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+}

@@ -33,9 +33,25 @@ pub struct ComputedStyle {
     native_clip_zoom: Option<u32>,
     native_top_layer_order: Option<usize>,
     native_top_layer_backdrop: Option<NativeTopLayerBackdrop>,
+    // Private live-capture order token; never inherited or exposed through CSS.
+    native_source_order: Option<(u64, Arc<[usize]>)>,
 }
 
 impl ComputedStyle {
+    pub(crate) fn set_native_source_order(&mut self, source: u64, path: &[usize]) {
+        self.native_source_order = Some((source, Arc::from(path)));
+    }
+
+    pub(crate) fn native_source_order(&self) -> Option<(u64, &[usize])> {
+        self.native_source_order
+            .as_ref()
+            .map(|(source, path)| (*source, path.as_ref()))
+    }
+    #[cfg(test)]
+    pub(crate) fn clear_native_source_order(&mut self) {
+        self.native_source_order = None;
+    }
+
     pub(crate) fn has_cascade_provenance(&self) -> bool {
         self.cascade_provenance
     }
@@ -239,6 +255,7 @@ impl ComputedStyle {
             native_clip_zoom: None,
             native_top_layer_order: None,
             native_top_layer_backdrop: None,
+            native_source_order: None,
         }
     }
 }
@@ -1544,6 +1561,7 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
         native_clip_zoom: None,
         native_top_layer_order: None,
         native_top_layer_backdrop: None,
+        native_source_order: None,
     }
 }
 
