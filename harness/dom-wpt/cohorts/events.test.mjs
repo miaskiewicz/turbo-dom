@@ -125,7 +125,7 @@ test('all held listener fixtures stay out of both local routes',async()=>{
 
 test('npm-only listener hold keeps native guard and Chrome route',async()=>{
  const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const path='dom/events/EventTarget-this-of-listener.html',url='/'+path,cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
- const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch({...row,support:{...row.support,npm:'reviewed'}},'npm',{}),null);
+ const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch(row,'npm',{}).script,'worker.mjs');
 });
 
 test('direct workers hold detached activation fixture', async()=>{

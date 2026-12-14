@@ -1,4 +1,6 @@
 import { SIGNAL_GUARD_SOURCE } from './signal-listener-guard.mjs';
+import { THIS_SOURCE } from './npm-listener-this-guard.mjs';
+
 import { CAPTURE_SOURCE } from './capture-listener-guard.mjs';
 import { CANCEL_SOURCE } from './cancel-bubble-guard.mjs';
 import { PRESTOP_SOURCES } from './prestopped-sentinel.mjs';
@@ -26,6 +28,8 @@ const ENGINES = ['npm', 'browserEnv', 'chrome'];
 export function provisionalHost(engine, route) {
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===SIGNAL_GUARD_SOURCE) return 'signal-listener-guard';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===WINDOW_PATH_SOURCE) return 'window-foo-assertion';
+  if (engine==='npm' && route?.args?.[0]===THIS_SOURCE) return 'listener-this-assertion-probe';
+
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CAPTURE_SOURCE) return 'capture-listener-guard';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CANCEL_SOURCE) return 'cancel-bubble-guard';
   if (['npm','browserEnv'].includes(engine) && PRESTOP_SOURCES.includes(route?.args?.[0])) return 'unstopped-foo-path';
