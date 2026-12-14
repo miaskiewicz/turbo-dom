@@ -336,7 +336,7 @@ functions are not called. npm and native recheck the fixture and helper bytes
 at execution; the Chrome worker checks and freezes both before serving them.
 The native classic host remains provisional because it pre-parses the fixture.
 
-Eleven pinned event dispatch fixtures use the npm Window event host. It exposes
+Twelve pinned event fixtures use the npm Window event host. It exposes
 the runtime Window and checks `document.defaultView`, but its VM global is a
 separate object. Both passing and failing results need confirmation. Reports
 require the `split-vm-global-real-window` host evidence and keep these results

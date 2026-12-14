@@ -11,3 +11,16 @@ test('event path fixture routes only its reviewed document variant', () => {
   assert.equal(dispatch(normal,'chrome',{chrome:'/chrome',playwright:'/playwright'}).script,'chrome-worker.mjs');
   for(const engine of ['npm','browserEnv','chrome']) assert.equal(dispatch(query,engine,{documentProbe:'/probe',chrome:'/chrome',playwright:'/playwright'}),null);
 });
+
+test('Window EventTarget fixture uses the provisional npm host', async () => {
+  const { WINDOW_EXTENDS_EVENT_TARGET }=await import('./event-path-removed.mjs');
+  const { provisionalHost }=await import('../battery-plan.mjs');
+  const url='/'+WINDOW_EXTENDS_EVENT_TARGET;
+  const [normal,query]=plan([{path:WINDOW_EXTENDS_EVENT_TARGET,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],CASES);
+  const worker=dispatch(normal,'npm',{});
+  assert.equal(worker.script,'npm-window-event-worker.mjs');
+  assert.equal(provisionalHost('npm',worker),'split-window');
+  assert.equal(dispatch(normal,'browserEnv',{documentProbe:'/probe'}).script,'events-document-worker.mjs');
+  assert.equal(dispatch(normal,'chrome',{chrome:'/chrome',playwright:'/playwright'}).script,'chrome-worker.mjs');
+  for(const engine of ['npm','browserEnv','chrome']) assert.equal(dispatch(query,engine,{documentProbe:'/probe',chrome:'/chrome',playwright:'/playwright'}),null);
+});
