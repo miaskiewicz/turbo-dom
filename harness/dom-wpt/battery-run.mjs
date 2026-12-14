@@ -1,6 +1,6 @@
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
-import { HISTORICAL_MUTATION, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
+import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -75,7 +75,7 @@ export function checkedBatteryOutcome(result, engine, source) {
 }
 
 export function workerRequiresResources(script) {
-  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs'].includes(script);
+  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
@@ -178,7 +178,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   }
   checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
   checkedSource = preflightInertXmlBase(row, engine, authored, checkedSource);
-  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || (['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION && isObserverAuthored(row.source,row.url,bytes)) || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || ((['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
@@ -207,7 +207,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
         const helperSource = readFileSync(resolve(root, key), 'utf8');
-        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || (engine === 'browserEnv' && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
+        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;

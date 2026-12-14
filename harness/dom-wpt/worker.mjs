@@ -1,3 +1,4 @@
+import { TAKE_RECORDS, OBSERVER_AUTHORED_BLOBS, OBSERVER_HELPER, OBSERVER_HELPER_SHA } from './cohorts/observer-authored-async.mjs';
 import { NPM_CLASSLIST, validNpmClassList, hasMutationObserver } from './cohorts/npm-classlist.mjs';
 import { NPM_REPLACECHILD, validNpmReplaceChild } from './cohorts/npm-replacechild.mjs';
 import { hasReviewedTagNameHost } from './cohorts/npm-tagname.mjs';
@@ -50,6 +51,7 @@ if (!same) {
   process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'worker resource mismatch',resourceMismatch:true,observedResources:resources,readErrors,resources,results:[],complete:null}), () => process.exit(0));
   await new Promise(() => {});
 }
+if (file === TAKE_RECORDS && (resources[file] !== OBSERVER_AUTHORED_BLOBS[file] || resources[OBSERVER_HELPER] !== OBSERVER_HELPER_SHA || resources['resources/testharness.js'] !== '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || resources['resources/testharnessreport.js'] !== '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae')) throw new Error('unreviewed takeRecords fixture, helper or harness bytes');
 if ((!validCreateDocument(file, resources) || !validCreateHtmlDocument(file, resources))) throw new Error('unreviewed document fixture or helper bytes');
 if (!validNpmDocumentConstructor(file, resources)) throw new Error('unreviewed Document constructor fixture bytes');
 if (!validNpmReplaceChild(file, resources)) throw new Error('unreviewed replacement fixture or helper bytes');
@@ -93,7 +95,7 @@ let callbacksAdded = false;
 for (const {name, script} of scripts) {
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
-    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || variant) context.setup({ output: false });
+    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS || variant) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
@@ -102,5 +104,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});

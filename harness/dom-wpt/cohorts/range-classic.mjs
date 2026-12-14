@@ -1,3 +1,4 @@
+import { TAKE_RECORDS } from './observer-authored-async.mjs';
 import { NPM_CLASSLIST } from './npm-classlist.mjs';
 import { NPM_REPLACECHILD } from './npm-replacechild.mjs';
 import { CREATE_DOCUMENT, CREATE_HTML_DOCUMENT } from './create-document.mjs';
@@ -37,7 +38,7 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
 export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
 
 export function expectsClassicHost(engine, source) {
-  return engine === 'browserEnv' ? (CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === 'dom/events/Event-subclasses-constructors.html') : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_CLASSLIST || source === NPM_REPLACECHILD || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT);
+  return engine === 'browserEnv' ? (CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === 'dom/events/Event-subclasses-constructors.html') : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_CLASSLIST || source === NPM_REPLACECHILD || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === TAKE_RECORDS);
 }
 
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
