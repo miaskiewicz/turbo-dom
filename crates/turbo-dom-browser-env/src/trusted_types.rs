@@ -1031,6 +1031,37 @@ mod tests {
         reset();
     }
     #[test]
+    fn nullable_script_text_content_converts_before_trusted_types() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let deny =
+            v8::Local::<v8::Function>::try_from(eval(scope, "(action => action !== 'sink')"))
+                .unwrap();
+        assert!(install_trusted_types_policy(scope, deny));
+        let value = eval(
+            scope,
+            r#"(() => {
+          const script=document.createElement('script'), errors=[];
+          for(const input of [null,undefined]) {try { script.textContent=input; errors.push('accepted'); } catch(e) { errors.push(e.name); }}
+          const seen=[];trustedTypes.createPolicy('default',{createScript(input){seen.push(input);return input;}});
+          script.textContent=null;const a=script.textContent;
+          script.textContent=undefined;const b=script.textContent;
+          script.text=undefined;const c=script.text;
+          return JSON.stringify([errors,seen,a,b,c]);
+        })()"#,
+        );
+        assert_eq!(
+            value.to_rust_string_lossy(scope),
+            r#"[["TypeError","TypeError"],["","","undefined"],"","","undefined"]"#
+        );
+        reset();
+    }
+
+    #[test]
     fn unsafe_html_union_converts_ordinary_objects_before_reading_options() {
         super::super::tests::init_v8();
         let isolate = &mut crate::browser_env::tests::new_isolate();

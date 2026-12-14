@@ -755,6 +755,18 @@ fn svg_geometry_budget_refusals_are_js_errors() {
 }
 
 #[test]
+fn text_setter_nullish_matches_chrome158() {
+    use sha2::Digest;
+    let expected:serde_json::Value=serde_json::from_str(include_str!("text_setter_nullish_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(include_bytes!("text_setter_nullish_probe.js"))),expected["probeSha256"]);
+    assert_eq!(expected["browser"],"158.0.8127.88");
+    assert_eq!(expected["result"].as_array().unwrap().len(),34);
+    let actual=surface_probe_result(include_str!("text_setter_nullish_probe.js"));
+    let diffs=super::interface_parity_tests::mismatches("textSetterNullish",&actual,&expected["result"]);
+    assert!(diffs.is_empty(),"{}",diffs.join("\n"));
+}
+
+#[test]
 fn release_branch_public_contracts_match_chrome158() {
     use sha2::Digest;
     let expected: serde_json::Value =

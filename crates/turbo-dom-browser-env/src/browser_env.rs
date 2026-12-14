@@ -6489,6 +6489,13 @@ fn set_text_content<'s>(
     _rv: v8::ReturnValue<()>,
 ) {
     let (_dom, h) = enter_holder(scope, &args);
+    // textContent is a nullable DOMString: undefined converts to null before
+    // Trusted Types processing, just like an explicit null.
+    let value = if value.is_undefined() {
+        v8::null(scope).into()
+    } else {
+        value
+    };
     let Some(units) = trusted_types::script_units(scope, args.holder(), value, "textContent", true)
     else {
         return;
@@ -8617,7 +8624,11 @@ fn set_node_data(
     if !with_tree(|tree| matches!(tree.node_type_id(h), 2 | 3 | 4 | 7 | 8)).unwrap_or(false) {
         return;
     }
-    let data = if value.is_null() && name.to_rust_string_lossy(scope) == "nodeValue" {
+    // CharacterData.data uses LegacyNullToEmptyString, while nullable
+    // nodeValue maps both null and undefined to the empty string.
+    let data = if value.is_null()
+        || (value.is_undefined() && name.to_rust_string_lossy(scope) == "nodeValue")
+    {
         Vec::new()
     } else {
         let Some(value) = value.to_string(scope) else {
