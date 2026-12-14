@@ -25,6 +25,11 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_clip_chain;
+pub use layer_clip_chain::{
+    NativeLayerClipChain, NativeLayerClipChainError, NativeLayerClipEntry, NativeLayerClipKind,
+    NativeLayerClipOrigin,
+};
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod layer_stack;
