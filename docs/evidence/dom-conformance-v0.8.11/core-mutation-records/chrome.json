@@ -1,0 +1,877 @@
+{
+  "schema": 1,
+  "suite": "native-tree-dom-html",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "sourceSha256": "67dc0d6714005dcc0bc703776fdb1339c94009aca3120058bcdc12cfc2e6a7af",
+  "collectorSha256": "837e13c1181660d020db5175ac8360c6e6acfcc60367798ee3727a7dee3d3103",
+  "nativeProbeSha256": "0914923464e6bc6af44d8943a1834ad08026e01789cac0b20800b50a1ddbfdf5",
+  "launchArgs": [
+    "--headless",
+    "--disable-gpu",
+    "--no-sandbox",
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "cases": [
+    {
+      "id": "dom-characterdata-boundaries",
+      "status": "ok",
+      "actual": {
+        "empty_at_start": [],
+        "empty_at_end": [],
+        "tail_clamped": [
+          56832,
+          66
+        ],
+        "single_surrogate": [
+          55357
+        ],
+        "unchanged": [
+          65,
+          55357,
+          56832,
+          66
+        ]
+      },
+      "expected": {
+        "empty_at_start": [],
+        "empty_at_end": [],
+        "tail_clamped": [
+          56832,
+          66
+        ],
+        "single_surrogate": [
+          55357
+        ],
+        "unchanged": [
+          65,
+          55357,
+          56832,
+          66
+        ]
+      }
+    },
+    {
+      "id": "dom-characterdata-split-edges",
+      "status": "ok",
+      "actual": {
+        "attached_head": [
+          65,
+          55357,
+          56832
+        ],
+        "attached_tail": [],
+        "attached_order": true,
+        "attached_parent": true,
+        "detached_head": [],
+        "detached_tail": [
+          55296,
+          66
+        ],
+        "detached_parents": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "attached_head": [
+          65,
+          55357,
+          56832
+        ],
+        "attached_tail": [],
+        "attached_order": true,
+        "attached_parent": true,
+        "detached_head": [],
+        "detached_tail": [
+          55296,
+          66
+        ],
+        "detached_parents": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-characterdata-replace-edges",
+      "status": "ok",
+      "actual": {
+        "prefix": [
+          55296,
+          65,
+          55357,
+          56832,
+          66
+        ],
+        "appended": [
+          55296,
+          65,
+          55357,
+          56832,
+          66,
+          56320
+        ],
+        "clamped_replacement": [
+          55296,
+          65,
+          88
+        ]
+      },
+      "expected": {
+        "prefix": [
+          55296,
+          65,
+          55357,
+          56832,
+          66
+        ],
+        "appended": [
+          55296,
+          65,
+          55357,
+          56832,
+          66,
+          56320
+        ],
+        "clamped_replacement": [
+          55296,
+          65,
+          88
+        ]
+      }
+    },
+    {
+      "id": "dom-detached-subtree",
+      "status": "ok",
+      "actual": {
+        "detached": true,
+        "lookup_absent": true,
+        "restored": [
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "c"
+        ]
+      },
+      "expected": {
+        "detached": true,
+        "lookup_absent": true,
+        "restored": [
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "c"
+        ]
+      }
+    },
+    {
+      "id": "dom-empty-fragment-insert",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "fragment_empty": true,
+        "fragment_detached": true,
+        "neighbors": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "fragment_empty": true,
+        "fragment_detached": true,
+        "neighbors": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-fragment-transfer",
+      "status": "ok",
+      "actual": {
+        "before": [
+          "b",
+          "a"
+        ],
+        "after": [
+          "b",
+          "a"
+        ],
+        "sources_empty": [
+          true,
+          true
+        ],
+        "parents": [
+          true,
+          true
+        ],
+        "fragment_empty": true
+      },
+      "expected": {
+        "before": [
+          "b",
+          "a"
+        ],
+        "after": [
+          "b",
+          "a"
+        ],
+        "sources_empty": [
+          true,
+          true
+        ],
+        "parents": [
+          true,
+          true
+        ],
+        "fragment_empty": true
+      }
+    },
+    {
+      "id": "dom-replace-children-empty",
+      "status": "ok",
+      "actual": {
+        "empty": true,
+        "detached": [
+          true,
+          true
+        ],
+        "lookups_absent": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "empty": true,
+        "detached": [
+          true,
+          true
+        ],
+        "lookups_absent": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-text-content-empty",
+      "status": "ok",
+      "actual": {
+        "empty": true,
+        "text": "",
+        "detached": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "empty": true,
+        "text": "",
+        "detached": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-fragment-mutation-records",
+      "status": "ok",
+      "actual": {
+        "count": 2,
+        "fragment_target": true,
+        "fragment_removed": true,
+        "fragment_neighbors": [
+          true,
+          true
+        ],
+        "root_target": true,
+        "root_added": true,
+        "root_neighbors": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "fragment_target": true,
+        "fragment_removed": true,
+        "fragment_neighbors": [
+          true,
+          true
+        ],
+        "root_target": true,
+        "root_added": true,
+        "root_neighbors": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-attribute-mutation-old-values",
+      "status": "ok",
+      "actual": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "data-a",
+          "data-b",
+          "data-a"
+        ],
+        "old_values": [
+          "old",
+          null,
+          "new"
+        ],
+        "final_values": [
+          null,
+          "b"
+        ]
+      },
+      "expected": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "data-a",
+          "data-b",
+          "data-a"
+        ],
+        "old_values": [
+          "old",
+          null,
+          "new"
+        ],
+        "final_values": [
+          null,
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "dom-character-mutation-old-values",
+      "status": "ok",
+      "actual": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "old_values": [
+          "ab",
+          "abc",
+          "aZc"
+        ],
+        "final_value": "Zc"
+      },
+      "expected": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "old_values": [
+          "ab",
+          "abc",
+          "aZc"
+        ],
+        "final_value": "Zc"
+      }
+    },
+    {
+      "id": "dom-node-move",
+      "status": "ok",
+      "actual": {
+        "self_before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "left": [
+          "a",
+          "c"
+        ],
+        "right": [
+          "b"
+        ],
+        "identity": true,
+        "parent": true,
+        "siblings": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "self_before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "left": [
+          "a",
+          "c"
+        ],
+        "right": [
+          "b"
+        ],
+        "identity": true,
+        "parent": true,
+        "siblings": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-fragment-insert",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "a",
+          "b",
+          "end"
+        ],
+        "drained": true,
+        "parents": [
+          true,
+          true
+        ],
+        "fragment_parent": true
+      },
+      "expected": {
+        "order": [
+          "a",
+          "b",
+          "end"
+        ],
+        "drained": true,
+        "parents": [
+          true,
+          true
+        ],
+        "fragment_parent": true
+      }
+    },
+    {
+      "id": "dom-selectors-after-mutation",
+      "status": "ok",
+      "actual": {
+        "original": [
+          "a",
+          "c"
+        ],
+        "changed": [
+          "c",
+          "b"
+        ],
+        "first": [
+          "a"
+        ],
+        "detached": true,
+        "after_removal": [
+          "b"
+        ]
+      },
+      "expected": {
+        "original": [
+          "a",
+          "c"
+        ],
+        "changed": [
+          "c",
+          "b"
+        ],
+        "first": [
+          "a"
+        ],
+        "detached": true,
+        "after_removal": [
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "dom-namespaced-attributes",
+      "status": "ok",
+      "actual": {
+        "before": [
+          "one",
+          "two",
+          "plain"
+        ],
+        "after": [
+          "new",
+          null,
+          "plain"
+        ],
+        "count": 2
+      },
+      "expected": {
+        "before": [
+          "one",
+          "two",
+          "plain"
+        ],
+        "after": [
+          "new",
+          null,
+          "plain"
+        ],
+        "count": 2
+      }
+    },
+    {
+      "id": "dom-characterdata-utf16",
+      "status": "ok",
+      "actual": {
+        "middle": [
+          55357,
+          56832
+        ],
+        "left": [
+          65,
+          55357
+        ],
+        "right": [
+          56832,
+          66
+        ],
+        "replacement": [
+          120,
+          66
+        ],
+        "adjacent": true
+      },
+      "expected": {
+        "middle": [
+          55357,
+          56832
+        ],
+        "left": [
+          65,
+          55357
+        ],
+        "right": [
+          56832,
+          66
+        ],
+        "replacement": [
+          120,
+          66
+        ],
+        "adjacent": true
+      }
+    },
+    {
+      "id": "html-fragment-serialization",
+      "status": "ok",
+      "actual": {
+        "inner": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>",
+        "outer": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>"
+      },
+      "expected": {
+        "inner": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>",
+        "outer": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>"
+      }
+    },
+    {
+      "id": "html-contextual-innerhtml",
+      "status": "ok",
+      "actual": {
+        "table": "<tr><td>A</td></tr>",
+        "select": "<option>One</option><option>Two</option>",
+        "cell": "A"
+      },
+      "expected": {
+        "table": "<tr><td>A</td></tr>",
+        "select": "<option>One</option><option>Two</option>",
+        "cell": "A"
+      }
+    },
+    {
+      "id": "dom-selector-errors",
+      "status": "ok",
+      "actual": {
+        "match": 1,
+        "invalid": true,
+        "missing": true
+      },
+      "expected": {
+        "match": 1,
+        "invalid": true,
+        "missing": true
+      }
+    },
+    {
+      "id": "dom-cycle-detach",
+      "status": "ok",
+      "actual": {
+        "cycle_rejected": true,
+        "detached": true,
+        "identity": true,
+        "restored": true
+      },
+      "expected": {
+        "cycle_rejected": true,
+        "detached": true,
+        "identity": true,
+        "restored": true
+      }
+    },
+    {
+      "id": "dom-replace-children",
+      "status": "ok",
+      "actual": {
+        "order": [
+          "c",
+          "a"
+        ],
+        "removed": true,
+        "same": [
+          true,
+          true
+        ]
+      },
+      "expected": {
+        "order": [
+          "c",
+          "a"
+        ],
+        "removed": true,
+        "same": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "dom-attr-ownership-errors",
+      "status": "ok",
+      "actual": {
+        "attached": true,
+        "in_use": "InUseAttributeError",
+        "wrong_remove": "NotFoundError",
+        "detached": true,
+        "new_owner": true,
+        "value": "one"
+      },
+      "expected": {
+        "attached": true,
+        "in_use": "InUseAttributeError",
+        "wrong_remove": "NotFoundError",
+        "detached": true,
+        "new_owner": true,
+        "value": "one"
+      }
+    },
+    {
+      "id": "dom-attr-node-identity",
+      "status": "ok",
+      "actual": {
+        "same": true,
+        "value": "new",
+        "detached": true,
+        "removed": true
+      },
+      "expected": {
+        "same": true,
+        "value": "new",
+        "detached": true,
+        "removed": true
+      }
+    },
+    {
+      "id": "dom-lone-surrogate-data",
+      "status": "ok",
+      "actual": {
+        "before": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "head": [
+          55296
+        ],
+        "tail": [
+          66,
+          67,
+          56320
+        ],
+        "content": [
+          55296,
+          66,
+          67,
+          56320
+        ]
+      },
+      "expected": {
+        "before": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "head": [
+          55296
+        ],
+        "tail": [
+          66,
+          67,
+          56320
+        ],
+        "content": [
+          55296,
+          66,
+          67,
+          56320
+        ]
+      }
+    },
+    {
+      "id": "dom-selector-structural",
+      "status": "ok",
+      "actual": {
+        "before": [
+          "c"
+        ],
+        "not": [
+          "d"
+        ],
+        "after": [
+          "a"
+        ],
+        "closest": true
+      },
+      "expected": {
+        "before": [
+          "c"
+        ],
+        "not": [
+          "d"
+        ],
+        "after": [
+          "a"
+        ],
+        "closest": true
+      }
+    },
+    {
+      "id": "dom-element-namespace",
+      "status": "ok",
+      "actual": {
+        "svg_ns": "http://www.w3.org/2000/svg",
+        "circle_ns": "http://www.w3.org/2000/svg",
+        "circle_name": "circle",
+        "parent": true
+      },
+      "expected": {
+        "svg_ns": "http://www.w3.org/2000/svg",
+        "circle_ns": "http://www.w3.org/2000/svg",
+        "circle_name": "circle",
+        "parent": true
+      }
+    },
+    {
+      "id": "html-table-tree-builder",
+      "status": "ok",
+      "actual": {
+        "inner": "<tbody><tr><td>one</td><td>two</td></tr></tbody>",
+        "cells": [
+          "one",
+          "two"
+        ]
+      },
+      "expected": {
+        "inner": "<tbody><tr><td>one</td><td>two</td></tr></tbody>",
+        "cells": [
+          "one",
+          "two"
+        ]
+      }
+    },
+    {
+      "id": "html-raw-and-void",
+      "status": "ok",
+      "actual": {
+        "inner": "<br><script>a<b&&c>d</script><!--note-->",
+        "comment": "note"
+      },
+      "expected": {
+        "inner": "<br><script>a<b&&c>d</script><!--note-->",
+        "comment": "note"
+      }
+    },
+    {
+      "id": "dom-mutation-record-order",
+      "status": "ok",
+      "actual": {
+        "count": 2,
+        "remove_target": true,
+        "removed": true,
+        "previous": true,
+        "next": true,
+        "insert_target": true,
+        "added": true
+      },
+      "expected": {
+        "count": 2,
+        "remove_target": true,
+        "removed": true,
+        "previous": true,
+        "next": true,
+        "insert_target": true,
+        "added": true
+      }
+    },
+    {
+      "id": "dom-insertion-matrix",
+      "status": "ok",
+      "actual": {
+        "sequences": 64,
+        "failures": []
+      },
+      "expected": {
+        "sequences": 64,
+        "failures": []
+      }
+    },
+    {
+      "id": "html-escaping-matrix",
+      "status": "ok",
+      "actual": {
+        "values": 10,
+        "failures": []
+      },
+      "expected": {
+        "values": 10,
+        "failures": []
+      }
+    }
+  ],
+  "unavailable": []
+}
