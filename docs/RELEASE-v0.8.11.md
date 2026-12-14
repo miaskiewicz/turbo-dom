@@ -33,7 +33,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [x] Fix #662: logical sizes and insets (turbo-dom controls pass; Surf consumer check remains in the release candidate checklist).
 - [ ] Fix #661: transformed fixed containing blocks.
 - [x] Fix #660: prefers-color-scheme media queries.
-- [ ] Complete #656, #648 and #640. #658 and #659 are fixed; remaining #650 work is deferred to #667 for v0.9.0.
+- [ ] Complete #656 and #640. #648, #658 and #659 are fixed; remaining #650 work is deferred to #667 for v0.9.0.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
 - [x] Use the pinned oracle for behavior controls.
 - [ ] Run relevant local tests and release checks.
