@@ -2075,6 +2075,7 @@ mod css_scope_controls {
         let nav = super::super::ScopedNavigator {
             live: super::super::LiveNavigator(&tree),
             scope: root,
+            shadow_root: None,
         };
         for (source, expected) in [
             (".target", true),
