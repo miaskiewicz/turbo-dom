@@ -113,3 +113,12 @@ test('Node host AbortSignal results require provider evidence and stay provision
   candidate.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
 });
+
+test('synthetic DOMContentLoaded outcomes need exact evidence and remain provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/events/Event-dispatch-order.html'; candidate.engine='browserEnv';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  candidate.reports[0].loadHost={model:'precreated-synthetic-load-event'};
+  assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+  candidate.reports[0].loadHost={model:'synthetic-dom-content-loaded'};
+  for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'synthetic-dom-content-loaded-needs-confirmation');}
+});

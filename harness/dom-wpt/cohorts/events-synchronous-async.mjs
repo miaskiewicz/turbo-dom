@@ -1,6 +1,8 @@
 // Exact WPT blobs whose async_test callbacks finish synchronously during event
 // dispatch. These require no task queue, navigation, layout or external host.
+export const DOMCONTENT_SOURCE = 'dom/events/Event-dispatch-order.html';
 export const EVENT_SYNC_BLOBS = Object.freeze({
+  [DOMCONTENT_SOURCE]: 'ca94434595c6ee19fb0f6982f56da0d005b4586c',
   'dom/events/Event-initEvent.html': 'ad1018d4daf7ba665a658119e2e6954a1a7edce2',
   'dom/events/Event-init-while-dispatching.html': '2aa1f6701c4c4bae28c6308d95bd4c6edbf13026',
   'dom/events/Event-type-empty.html': '225b85a613a6557c581a5989c7ed54c5641576ab',
@@ -14,7 +16,7 @@ export const CASES = Object.freeze(Object.keys(EVENT_SYNC_BLOBS).map(path => Obj
   reason: 'Exact synchronous event fixture and its authored markup were reviewed.',
   variants: Object.freeze([Object.freeze({
     url: `/${path}`,
-    support: Object.freeze({ npm: /Event-(?:stopImmediatePropagation|initEvent)\.html$/.test(path) ? 'unsupported' : 'reviewed', browserEnv:'reviewed', chrome:'reviewed' }),
-    reason: 'Pinned source uses synchronous dispatch; npm excludes cases with listener-error forwarding or exception-realm uncertainty.',
+    support: Object.freeze({ npm: path === DOMCONTENT_SOURCE || /Event-(?:stopImmediatePropagation|initEvent)\.html$/.test(path) ? 'unsupported' : 'reviewed', browserEnv:'reviewed', chrome:'reviewed' }),
+    reason: path === DOMCONTENT_SOURCE ? 'Native dispatches synthetic DOMContentLoaded; results remain provisional.' : 'Pinned source uses synchronous dispatch; npm excludes cases with listener-error forwarding or exception-realm uncertainty.',
   })]),
 })));

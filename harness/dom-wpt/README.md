@@ -380,3 +380,7 @@ cannot serve as a passing parity control.
 The native and npm name-validation hosts disable WPT report drawing for speed. Its
 exact source does not inspect the report or document tree. The result records
 `outputSuppressed`; original tests and resource bytes remain unchanged.
+
+The native `Event-dispatch-order.html` adapter dispatches a synthetic
+`DOMContentLoaded` after installing the authored tree. Its outcomes stay
+provisional and require browser confirmation.

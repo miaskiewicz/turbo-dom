@@ -1,3 +1,4 @@
+import { DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
@@ -17,6 +18,7 @@ export function provisionalHost(engine, route) {
   if (engine === 'npm' && route?.script === 'npm-classic-worker.mjs') return 'preparsed-classic-document';
   if (engine === 'npm' && route?.script === 'observable-async-npm.mjs') return 'virtual-clock';
   if (engine !== 'browserEnv' || !route) return null;
+  if (route.script === 'events-synchronous-async-worker.mjs' && route.args?.[0] === DOMCONTENT_SOURCE) return 'synthetic-dom-content-loaded';
   if (route.script === 'events-document-worker.mjs' && route.args?.[0] === INTERFACE_OBJECTS) return 'precreated-load-event';
   if (route.script === 'frame-realm-document.mjs') return 'staged-frame';
   if (route.script === 'ranges-classic-worker.mjs') return 'preparsed-classic-document';

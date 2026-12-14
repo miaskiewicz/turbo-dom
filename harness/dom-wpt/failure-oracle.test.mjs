@@ -96,3 +96,12 @@ test('precreated load failures require evidence and stay provisional', () => {
   a.reports[0].loadHost={model:'precreated-synthetic-load-event'};
   assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-needs-confirmation');
 });
+
+test('synthetic DOMContentLoaded failures stay provisional', () => {
+  const [a,b]=pair(),file='dom/events/Event-dispatch-order.html';
+  for(const battery of [a,b]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  a.totals={fail:0,loadHostFail:1};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-evidence-missing');
+  a.reports[0].loadHost={model:'synthetic-dom-content-loaded'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'synthetic-dom-content-loaded-needs-confirmation');
+});
