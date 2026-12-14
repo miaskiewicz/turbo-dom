@@ -9,7 +9,7 @@ import { HELD_WINDOW_ERROR_SOURCE, CUSTOM_EVENT_SOURCE, CUSTOM_EVENT_SENTINEL, c
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
 const [rootArg, file] = process.argv.slice(2), root = realpathSync(rootArg);
-if([HELD_WINDOW_ERROR_SOURCE,WINDOW_PATH_SOURCE].includes(file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'outer listener delivery unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
+if([HELD_WINDOW_ERROR_SOURCE,WINDOW_PATH_SOURCE,INIT_EVENT_SOURCE].includes(file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'outer listener delivery unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 const digest = value => createHash('sha256').update(value).digest('hex');
 function resource(name) { const path=realpathSync(resolve(root,name)); if(!path.startsWith(root+sep)) throw Error('resource outside WPT root'); return readFileSync(path,'utf8'); }
 const source=resource(file), harness=resource('resources/testharness.js'), reporter=resource('resources/testharnessreport.js');

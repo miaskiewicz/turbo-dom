@@ -284,3 +284,7 @@ test('old window error listener reports are uncomparable for both local engines'
 test('old window composed-path listener reports are uncomparable for both local engines', () => {
   const file='dom/events/window-composed-path.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
 });
+
+test('old initEvent listener reports are uncomparable for both local engines', () => {
+  const file='dom/events/Event-initEvent.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
+});
