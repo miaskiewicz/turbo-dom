@@ -29,7 +29,10 @@ mappings. Some CSS transform origins and relative viewport lengths remain
 unsupported. An embedder may set `layoutSVGScreenCTM(element)` on the engine
 namespace to return `[a, b, c, d, e, f]` in screen coordinates. The host
 must account for display state and hidden viewport ancestors. Without that seam
-`getScreenCTM` retains the identity fallback.
+`getScreenCTM` retains the identity fallback. Turbo Surf supplies this seam for
+a single main-document SVG viewport with unscrolled, untransformed HTML ancestors.
+Frames, nested SVG viewports, shadow trees and unsupported CSS transforms still
+use the fallback.
 
 An embedder may set `layoutSVGTextQuery(element, operation, arguments)` on the
 engine namespace. It returns a number for count, length, rotation and hit-index

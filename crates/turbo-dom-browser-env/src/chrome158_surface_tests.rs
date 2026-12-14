@@ -1424,6 +1424,15 @@ fn svg_screen_ctm_uses_adopted_document_provider() {
 }
 
 #[test]
+fn svg_screen_ctm_declined_host_uses_identity() {
+    let actual = surface_probe_with_engine(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'), rect=document.createElementNS(svg.namespaceURI,'rect');document.body.appendChild(svg);svg.appendChild(rect);
+      rect.setAttribute('transform','translate(5 8)');const m=rect.getScreenCTM();return JSON.stringify([m.a,m.b,m.c,m.d,m.e,m.f]);
+    })()"#, "__tsNs.layoutSVGScreenCTM=()=>undefined;");
+    assert_eq!(actual,serde_json::json!([1,0,0,1,0,0]));
+}
+
+#[test]
 fn svg_ctm_rejects_non_svg_graphics_receivers() {
     let actual=surface_probe_result(r#"(async()=>{
       const method=SVGGraphicsElement.prototype.getCTM, screen=SVGGraphicsElement.prototype.getScreenCTM;
