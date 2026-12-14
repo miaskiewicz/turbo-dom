@@ -34,6 +34,11 @@ mod layer_descendants;
 pub use layer_descendants::{
     NativeDescendantBounds, NativeDescendantBoundsBatch, NativeDescendantBoundsError,
 };
+mod layer_viewport;
+pub use layer_viewport::{
+    LayerNestedScrollEvidence, LayerViewportAabbBatch, LayerViewportAabbError,
+    LayerViewportAabbItem, LayerViewportAabbRelation,
+};
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod structural;

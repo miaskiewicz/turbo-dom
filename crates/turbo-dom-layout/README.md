@@ -377,6 +377,15 @@ Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.
 
+`LayerStackSnapshot::native_viewport_aabb_observations` compares captured native
+document-space AABBs with the local frame viewport. The host must supply matching
+identity and certify zero root and nested scroll for that revision; nonzero or
+unproved scroll is unavailable. Edge-only contact is outside, and empty boxes
+are distinct. This bounded observation uses AABBs for transformed boxes; it
+excludes frame and CSS clips, effects, occlusion, raster rounding and pixel
+visibility. Capture truncation and the 1,024-item output limit are reported
+separately.
+
 `LayerStackSnapshot::box_overlap_candidates(fragment_id, max_candidates)` lists
 later captured native paint items whose transformed fragment bounds overlap the
 target's bounds. It scans at most 10,000 captured items and returns at most 512
