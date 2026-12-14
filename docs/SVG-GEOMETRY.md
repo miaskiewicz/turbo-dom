@@ -57,6 +57,10 @@ integral sizes from 0 to 512px and coordinates within ±100000 (on a 1/64-pixel 
 for sizes of at least 3px; otherwise integral), scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
 faces, styles, scripts, hit testing and selection remain unsupported.
 
+Connected `g.getBBox()` unions untransformed rectangle-only group subtrees.
+It skips hidden descendants and zero-sized rectangles. Other descendants, transforms and subtrees over 1,024 elements or 64 levels
+throw `NotSupportedError`.
+
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine
 SVG ancestor. Detached paths can calculate length; detached non-path shapes

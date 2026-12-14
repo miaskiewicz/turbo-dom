@@ -1507,6 +1507,80 @@ fn svg_text_wrapped_preserved_spaces_match_chrome158() {
 }
 
 #[test]
+fn svg_group_bbox_matches_pinned_chrome_realms() {
+    use sha2::Digest;
+    let control: serde_json::Value=serde_json::from_str(include_str!("svg_group_bbox_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(include_bytes!("svg_group_bbox_probe.js"))),control["probeSha256"]);
+    assert_eq!(surface_probe_result(include_str!("svg_group_bbox_probe.js")),control["result"]);
+}
+
+#[test]
+fn svg_group_rect_bounds_match_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect'),nested=document.createElementNS(ns,'g'),r2=document.createElementNS(ns,'rect');document.body.appendChild(svg);svg.appendChild(g);g.append(r,nested);nested.appendChild(r2);
+      for(const [e,x,y,w,h] of [[r,10,20,10,20],[r2,100,50,10,10]]){e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('width',w);e.setAttribute('height',h)}
+      const read=()=>{const b=g.getBBox();return [b.x,b.y,b.width,b.height]};const out=[read()];nested.style.display='none';out.push(read());r.style.visibility='hidden';out.push(read());g.style.display='none';out.push(read());g.remove();out.push(read());return JSON.stringify(out);
+    })()"#);
+    assert_eq!(actual,serde_json::json!([[10,20,100,40],[10,20,10,20],[10,20,10,20],[10,20,10,20],[0,0,0,0]]));
+}
+
+#[test]
+fn svg_group_rect_bounds_decline_unresolved_transform() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('width','10');r.setAttribute('height','20');r.setAttribute('transform','translate(5)');try{const b=g.getBBox();return JSON.stringify([b.x,b.y,b.width,b.height])}catch(e){return JSON.stringify(e.name)}})()"#);
+    assert!(actual == serde_json::json!("NotSupportedError") || actual == serde_json::json!([5,0,10,20]));
+}
+
+#[test]
+fn svg_group_rect_bounds_handle_hidden_viewport_and_poisoned_iterator() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect'),z=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.append(r,z);r.setAttribute('x','10');r.setAttribute('y','20');r.setAttribute('width','10');r.setAttribute('height','20');z.setAttribute('x','100');z.setAttribute('y','100');z.setAttribute('width','0');z.setAttribute('height','0');const read=()=>{const b=g.getBBox();return [b.x,b.y,b.width,b.height]};s.style.display='none';const hidden=read();s.style.display='';const old=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator);let result;try{Object.defineProperty(Array.prototype,Symbol.iterator,{configurable:true,value(){throw Error('poison')}});result=read()}catch(e){result=e.name}finally{Object.defineProperty(Array.prototype,Symbol.iterator,old)}return JSON.stringify([hidden,result]);
+    })()"#);
+    assert_eq!(actual,serde_json::json!([[0,0,0,0],[10,20,10,20]]));
+}
+
+#[test]
+fn svg_group_rect_bounds_limit_depth() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);let p=g;for(let i=0;i<65;i++){const c=document.createElementNS(n,'g');p.appendChild(c);p=c}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
+    assert_eq!(actual,serde_json::json!("NotSupportedError"));
+}
+
+#[test]
+fn svg_group_bbox_ignores_options_like_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('width','10');r.setAttribute('height','20');let calls=0;const options=new Proxy({},{get(){calls++;throw Error('unexpected')}});const b=g.getBBox(options);return JSON.stringify([b.width,b.height,calls])})()"#);
+    assert_eq!(actual,serde_json::json!([10,20,0]));
+}
+
+#[test]
+fn svg_group_bbox_uses_adopted_nodes_with_foreign_method() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',frame=document.createElement('iframe');document.body.appendChild(frame);const foreign=frame.contentDocument,method=frame.contentWindow.SVGGraphicsElement.prototype.getBBox,s=document.createElementNS(n,'svg'),g=foreign.createElementNS(n,'g'),r=foreign.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('y','7');r.setAttribute('width','11');r.setAttribute('height','13');const first=method.call(g);frame.remove();const second=method.call(g);return JSON.stringify([[first.x,first.y,first.width,first.height],[second.x,second.y,second.width,second.height],g.ownerDocument===document])})()"#);
+    assert_eq!(actual,serde_json::json!([[5,7,11,13],[5,7,11,13],true]));
+}
+
+#[test]
+fn svg_group_bbox_declines_unproven_subtrees() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('width','10');r.setAttribute('height','20');
+      const read=()=>{try{const b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}},out=[];
+      r.style.transform='scale(2)';out.push(read());r.style.transform='';r.style.zoom='2';out.push(read());r.style.zoom='';r.style.display='contents';out.push(read());r.style.display='';r.style.contentVisibility='hidden';out.push(read());r.style.contentVisibility='';g.style.contentVisibility='hidden';out.push(read());g.style.contentVisibility='';s.style.contentVisibility='hidden';out.push(read());s.style.contentVisibility='';
+      const foreign=document.createElement('div');g.appendChild(foreign);out.push(read());foreign.remove();const circle=document.createElementNS(n,'circle');g.appendChild(circle);out.push(read());circle.remove();r.remove();out.push(read());document.body.appendChild(g);out.push(read());return JSON.stringify(out);
+    })()"#);
+    for value in &actual.as_array().unwrap()[..8] {
+        assert!(value == "NotSupportedError" || value.as_array().is_some_and(|box_| box_.len() == 4));
+    }
+    assert_eq!(actual[8],serde_json::json!([0,0,0,0]));
+    assert_eq!(actual[9],serde_json::json!([0,0,0,0]));
+}
+
+#[test]
+fn svg_group_bbox_bounds_ancestor_work_and_foreign_object() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);const read=()=>{try{const b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}};let p=s;for(let i=0;i<65;i++){const c=document.createElementNS(n,'g');p.appendChild(c);p=c}p.appendChild(g);const deep=read();const foreign=document.createElementNS(n,'foreignObject'),inner=document.createElementNS(n,'svg');s.appendChild(foreign);foreign.appendChild(inner);inner.appendChild(g);return JSON.stringify([deep,read()]);
+    })()"#);
+    assert_eq!(actual[0],serde_json::json!("NotSupportedError"));
+    assert!(actual[1] == "NotSupportedError" || actual[1].as_array().is_some_and(|box_| box_.len() == 4));
+}
+
+#[test]
 fn svg_screen_ctm_uses_adopted_document_provider() {
     let actual=surface_probe_with_engine(r#"(async()=>{
       const frame=document.createElement('iframe');document.body.appendChild(frame);

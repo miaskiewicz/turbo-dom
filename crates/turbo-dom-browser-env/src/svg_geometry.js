@@ -31,7 +31,8 @@
 	const ownerDocument = ns.domAccessor("ownerDocument", false, "Node"),
 		rootNode = Node.prototype.getRootNode;
 	const textContent = ns.domAccessor("textContent", false, "Node");
-	const firstElement = ns.domAccessor("firstElementChild", false, "Element");
+	const firstElement = ns.domAccessor("firstElementChild", false, "Element"),
+		nextElement = ns.domAccessor("nextElementSibling", false, "Element");
 	const styles = getComputedStyle,
 		property = CSSStyleDeclaration.prototype.getPropertyValue;
 	const native = globalThis.__svgGeometryNative,
@@ -836,12 +837,178 @@
 			),
 		});
 	}
+	// Group bounds are admitted only when each descendant's local box is proven.
+	function simpleGroupBBox(root) {
+		if (!apply(connected, root, [])) return ns.makeSVGRect();
+		let ancestor = apply(parent, root, []),
+			depth = 0,
+			viewportFound = false;
+		while (ancestor) {
+			if (++depth > 64)
+				throw new Exception(
+					"SVG group exceeds the query budget",
+					"NotSupportedError",
+				);
+			const namespace = apply(namespaceOf, ancestor, []),
+				name = apply(localName, ancestor, []),
+				style = styles(ancestor);
+			if (
+				namespace === "http://www.w3.org/2000/svg" &&
+				name === "foreignObject"
+			)
+				throw new Exception(
+					"SVG group geometry unavailable",
+					"NotSupportedError",
+				);
+			if (namespace === "http://www.w3.org/2000/svg" && name === "svg")
+				viewportFound = true;
+			if (
+				(namespace !== "http://www.w3.org/2000/svg" || name === "svg") &&
+				apply(property, style, ["display"]) === "none"
+			)
+				return ns.makeSVGRect();
+			const visibility = apply(property, style, ["content-visibility"]);
+			if (visibility && visibility !== "visible")
+				throw new Exception(
+					"SVG group geometry unavailable",
+					"NotSupportedError",
+				);
+			ancestor = apply(parent, ancestor, []);
+		}
+		if (!viewportFound) return ns.makeSVGRect();
+		const ownVisibility = apply(property, styles(root), ["content-visibility"]);
+		if (ownVisibility && ownVisibility !== "visible")
+			throw new Exception(
+				"SVG group geometry unavailable",
+				"NotSupportedError",
+			);
+		let node = apply(firstElement, root, []),
+			level = 1,
+			visited = 0,
+			have = false,
+			left = 0,
+			top = 0,
+			right = 0,
+			bottom = 0;
+		while (node) {
+			if (++visited > 1024 || level > 64)
+				throw new Exception(
+					"SVG group exceeds the query budget",
+					"NotSupportedError",
+				);
+			const name = apply(localName, node, []),
+				namespace = apply(namespaceOf, node, []),
+				style = styles(node),
+				display = apply(property, style, ["display"]);
+			let descend = false;
+			if (namespace !== "http://www.w3.org/2000/svg")
+				throw new Exception(
+					"SVG group geometry unavailable",
+					"NotSupportedError",
+				);
+			if (display !== "none") {
+				if (display === "contents")
+					throw new Exception(
+						"SVG group geometry unavailable",
+						"NotSupportedError",
+					);
+				const visibility = apply(property, style, ["content-visibility"]);
+				if (visibility && visibility !== "visible")
+					throw new Exception(
+						"SVG group geometry unavailable",
+						"NotSupportedError",
+					);
+				const keys = [
+					"transform",
+					"translate",
+					"rotate",
+					"scale",
+					"perspective",
+					"offset-path",
+				];
+				for (let i = 0; i < keys.length; i++) {
+					const value = apply(property, style, [keys[i]]);
+					if (value && value !== "none")
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
+				}
+				const zoom = apply(property, style, ["zoom"]);
+				if (
+					read(node, "transform") ||
+					(zoom &&
+						zoom !== "1" &&
+						zoom !== "1.0" &&
+						zoom !== "normal" &&
+						zoom !== "100%")
+				)
+					throw new Exception(
+						"SVG group geometry unavailable",
+						"NotSupportedError",
+					);
+				if (name === "g") descend = true;
+				else if (name === "rect") {
+					const box = query(node, name, 4),
+						x = fround(box[0]),
+						y = fround(box[1]),
+						w = fround(box[2]),
+						h = fround(box[3]);
+					if (w > 0 && h > 0) {
+						const r = fround(x + w),
+							b = fround(y + h);
+						if (!finite(x) || !finite(y) || !finite(r) || !finite(b))
+							throw new Exception(
+								"SVG group geometry unavailable",
+								"NotSupportedError",
+							);
+						if (!have) {
+							left = x;
+							top = y;
+							right = r;
+							bottom = b;
+							have = true;
+						} else {
+							left = min(left, x);
+							top = min(top, y);
+							right = max(right, r);
+							bottom = max(bottom, b);
+						}
+					}
+				} else
+					throw new Exception(
+						"SVG group geometry unavailable",
+						"NotSupportedError",
+					);
+			}
+			let next = descend ? apply(firstElement, node, []) : null;
+			if (next) {
+				node = next;
+				level++;
+				continue;
+			}
+			while (node !== root && !(next = apply(nextElement, node, []))) {
+				node = apply(parent, node, []);
+				level--;
+			}
+			node = node === root ? null : next;
+		}
+		return have
+			? svgValue(rectPrototype, [
+					left,
+					top,
+					fround(right - left),
+					fround(bottom - top),
+				])
+			: ns.makeSVGRect();
+	}
 	const originalBBox = SVGGraphicsElement.prototype.getBBox;
 	define(SVGGraphicsElement.prototype, "getBBox", {
 		value: make(
 			function () {
 				apply(brand, this, []);
 				const tag = apply(localName, this, []);
+				if (tag === "g") return simpleGroupBBox(this);
 				if (tag === "text" || tag === "tspan" || tag === "textPath") {
 					const result = textQuery(this, "getBBox", []);
 					if (result !== undefined) return textPoint(result.value, true);
