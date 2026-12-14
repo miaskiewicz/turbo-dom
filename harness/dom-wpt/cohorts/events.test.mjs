@@ -25,7 +25,7 @@ test('unmodeled generated and frame tests never become reviewed', () => {
     assert.deepEqual(Object.values(find(path).support), ['unsupported', 'unsupported', 'unsupported']);
   }
   assert.deepEqual(find('dom/events/CustomEvent.html').support,
-    { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' });
+    { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
   assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'reviewed');
 });
 
@@ -54,7 +54,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/EventTarget-this-of-listener.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/KeyEvent-initKeyEvent.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/label-default-action.html').support.npm, 'reviewed');
-  assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
@@ -65,7 +65,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/event-handler-attribute-replace-preserves-passive.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-propagation.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/EventListenerOptions-capture.html').support.browserEnv, 'reviewed');
-  assert.equal(find('dom/events/window-composed-path.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/window-composed-path.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/window-composed-path.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.chrome, 'reviewed');
