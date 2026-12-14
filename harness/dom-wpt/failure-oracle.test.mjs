@@ -122,8 +122,8 @@ test('generated title failures require evidence for both hosts', () => {
 test('signal listener failures require host evidence', () => {
   const [a,b]=pair(),file='dom/events/AddEventListenerOptions-signal.any.js';a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
-  a.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
-  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+  a.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
 
 
@@ -221,3 +221,4 @@ test('capture listener failures require guard evidence',async()=>{
 test('pre-stopped event failure needs proof and stays provisional',async()=>{
  const {PRESTOP_SOURCES,PRESTOP_MODEL}=await import('./prestopped-sentinel.mjs');for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:PRESTOP_MODEL};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
+test('guarded signal native failure needs evidence',async()=>{const {SIGNAL_GUARD_SOURCE,SIGNAL_GUARD}=await import('./signal-listener-guard.mjs');const [a,b]=pair();a.engine='browserEnv';for(const report of [a,b]){report.reports[0].file=SIGNAL_GUARD_SOURCE;report.reports[0].resources={[SIGNAL_GUARD_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'signal-listener-guard',assertion:SIGNAL_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');});

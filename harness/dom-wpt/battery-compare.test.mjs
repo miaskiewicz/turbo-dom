@@ -210,8 +210,8 @@ test('signal listener evidence gates provisional npm results', () => {
   const [candidate,chrome]=pair(),file='dom/events/AddEventListenerOptions-signal.any.js';candidate.engine='npm';
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/events/AddEventListenerOptions-signal.any.html';}
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
-  candidate.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
-  for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');}
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'};
+  for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
 
 
@@ -325,3 +325,4 @@ test('capture listener guard evidence is required and results stay provisional',
 test('pre-stopped event proof gates both local reports',async()=>{
  const {PRESTOP_SOURCES,PRESTOP_MODEL}=await import('./prestopped-sentinel.mjs');for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:PRESTOP_MODEL};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
 });
+test('guarded signal native results remain provisional',async()=>{const {SIGNAL_GUARD_SOURCE,SIGNAL_GUARD}=await import('./signal-listener-guard.mjs');const [a,b]=pair();a.engine='browserEnv';for(const report of [a,b]){report.reports[0].file=SIGNAL_GUARD_SOURCE;report.reports[0].variant='/dom/events/AddEventListenerOptions-signal.any.html';}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'signal-listener-guard',assertion:SIGNAL_GUARD};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}});

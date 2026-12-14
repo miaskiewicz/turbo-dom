@@ -25,8 +25,8 @@ test('guard fails if the callback is skipped or its assertion fails in both loca
  const {bytes,resources}=fixture(),guarded=guardConstructible(bytes[CONSTRUCTIBLE_SOURCE],resources),harness=bytes['resources/testharness.js'];
  const native=process.env.WPT_NATIVE_PROBE;
  const {executeGenerated}=await import('./nodes-generated-worker.mjs');
- await assert.rejects(executeGenerated({file:CONSTRUCTIBLE_SOURCE,source:guarded,harness,scripts:[],resources}),/unverified constructible plan/);
- const altered=generatedPlan(root,CONSTRUCTIBLE_SOURCE,variant,resources);altered.source=bytes[CONSTRUCTIBLE_SOURCE];await assert.rejects(executeGenerated(altered),/unverified constructible plan/);
+ await assert.rejects(executeGenerated({file:CONSTRUCTIBLE_SOURCE,source:guarded,harness,scripts:[],resources}),/unverified guarded plan/);
+ const altered=generatedPlan(root,CONSTRUCTIBLE_SOURCE,variant,resources);altered.source=bytes[CONSTRUCTIBLE_SOURCE];await assert.rejects(executeGenerated(altered),/unverified guarded plan/);
  const {createEnvironment}=await import('../../src/runtime/index.mjs');
  for(const fault of ['skip','wrong']){
   const patch=`const oldAdd=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(type,fn,opts){if(type==='foo'&&opts?.once){${fault==='skip'?'return;':"const f=fn;fn=function(){return f.call(this,{})};"}}return oldAdd.call(this,type,fn,opts)};`;
