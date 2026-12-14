@@ -21,7 +21,9 @@ test('runner rejects changed frozen lists before executing workers',{skip:!root}
    changed.count=changed.variants.length;changed.selectionSha256=selectedListDigest(changed.variants);
    const path=join(dir,mode+'.json');writeFileSync(path,JSON.stringify(changed));
    const run=spawnSync(process.execPath,[join(here,'battery-run.mjs'),'--execute','--wpt',root,'--engine','npm','--common-selection',selection,'--frozen-selection',path],{encoding:'utf8',timeout:20000});
-   assert.notEqual(run.status,0,mode);assert.match(run.stderr,/selected WPT variants differ from frozen selection/);assert.equal(run.stdout,'');
+   // A temporarily held route may reject the old preflight before the frozen
+   // list check; both paths must stop before any worker executes.
+   assert.notEqual(run.status,0,mode);assert.match(run.stderr,/selected WPT variants differ from frozen selection|common WPT route changed/);assert.equal(run.stdout,'');
   }
  } finally {rmSync(dir,{recursive:true,force:true});}
 });

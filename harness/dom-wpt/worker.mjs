@@ -1,3 +1,4 @@
+import { heldNodeListIteration } from './nodelist-iteration-hold.mjs';
 import { expectsRangeLoad, rangeLoadHost, validRangeResources } from './range-load-evidence.mjs';
 import { THIS_SOURCE,THIS_GUARD,validThisResources,npmThisSentinel } from './npm-listener-this-guard.mjs';
 import { CAPTURE_SOURCE,CAPTURE_GUARD,guardCapture,npmCaptureSentinel } from './capture-listener-guard.mjs';
@@ -30,6 +31,7 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
+if(heldNodeListIteration('npm',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'NodeList iteration delivery unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;
