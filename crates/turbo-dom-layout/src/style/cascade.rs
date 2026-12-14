@@ -1816,6 +1816,7 @@ fn resolve_style(
     collect_rules(cascade, nav, h, &mut cands);
     collect_tokens(element, cascade, &mut cands);
     collect_inline(element, &mut cands);
+    let inset_variable = has_inset_variable(&cands, parent);
     let author_border = cands.iter().any(|cand| {
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
@@ -1829,7 +1830,28 @@ fn resolve_style(
     } else {
         inherit(pick_winners(cands), parent)
     };
-    mark_author_border(sync_logical_box_values(style), author_border)
+    mark_inset_variable(
+        mark_author_border(sync_logical_box_values(style), author_border),
+        inset_variable,
+    )
+}
+
+fn has_inset_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent.get("-internal-relative-inset-variable").is_some()
+        || cands.iter().any(|cand| {
+            (matches!(
+                cand.property.as_str(),
+                "left" | "right" | "top" | "bottom" | "inset"
+            ) || cand.property.starts_with("inset-"))
+                && cand.value.contains("var(")
+        })
+}
+
+fn mark_inset_variable(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-relative-inset-variable", "1".to_string());
+    }
+    style
 }
 
 /// The internal property the cascade sets on an element with an author (non-UA) border

@@ -87,6 +87,13 @@ fn validate_nodes(
         let css_transform = establishes_transform(&element.style);
         let transform = css_transform || other_owner || unsupported_owner;
         let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
+        let unsupported_relative = planar_too_large
+            && css_transform
+            && safe_inline_block(&element.style)
+            && element
+                .style
+                .get("position")
+                .is_some_and(|v| v.trim().eq_ignore_ascii_case("relative"));
         let unsupported_planar = has_planar_3d(&element.style)
             && (planar_too_large
                 || preserve_3d
@@ -112,6 +119,7 @@ fn validate_nodes(
                 unsupported: scope.unsupported
                     || scope.auto_direct_only
                     || unsupported_planar
+                    || unsupported_relative
                     || (scope.parent_flex_or_grid && !safe_flex)
                     || (transform && !supported_transform && !auto_direct && !auto_nested),
                 complex_context,
@@ -338,12 +346,16 @@ fn safe_inline_block(style: &ComputedStyle) -> bool {
     display_of(style) == Display::InlineBlock
         && style.get("width").is_some_and(finite_nonnegative_px)
         && style.get("height").is_some_and(finite_nonnegative_px)
+        && relative_inline_insets_safe(style)
         && style
             .get("vertical-align")
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("top"))
-        && style
-            .get("position")
-            .is_none_or(|v| v.trim().eq_ignore_ascii_case("static"))
+        && style.get("position").is_none_or(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "static" | "relative"
+            )
+        })
         && style
             .get("float")
             .is_none_or(|v| v.trim().eq_ignore_ascii_case("none"))
@@ -351,6 +363,43 @@ fn safe_inline_block(style: &ComputedStyle) -> bool {
             .get("box-sizing")
             .is_none_or(|v| v.trim().eq_ignore_ascii_case("content-box"))
         && valid_dimensions(style)
+}
+
+fn relative_inline_insets_safe(style: &ComputedStyle) -> bool {
+    if style.get("-internal-relative-inset-variable").is_some() {
+        return false;
+    }
+    if !style
+        .get("position")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("relative"))
+    {
+        return true;
+    }
+    if style
+        .iter()
+        .any(|(name, _)| name == "inset" || name.starts_with("inset-"))
+    {
+        return false;
+    }
+    ["left", "right", "top", "bottom"].into_iter().all(|name| {
+        style.get(name).is_none_or(|value| {
+            if !css_whitespace_only(value) {
+                return false;
+            }
+            let value = value.trim().to_ascii_lowercase();
+            if value == "auto" {
+                return true;
+            }
+            let number = value.strip_suffix("px").unwrap_or(&value);
+            let mantissa = number.split(['e', 'E']).next().unwrap_or(number);
+            if mantissa.ends_with('.') {
+                return false;
+            }
+            number
+                .parse::<f32>()
+                .is_ok_and(|v| v.is_finite() && (value.ends_with("px") || v == 0.0))
+        })
+    })
 }
 
 fn supported_2d(style: &ComputedStyle) -> bool {
