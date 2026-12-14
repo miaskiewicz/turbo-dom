@@ -2205,12 +2205,7 @@ function parentOrThrow(node) {
   return p;
 }
 
-class Range {
-  static START_TO_START = 0; static START_TO_END = 1; static END_TO_END = 2; static END_TO_START = 3;
-  get START_TO_START() { return 0; }
-  get START_TO_END() { return 1; }
-  get END_TO_END() { return 2; }
-  get END_TO_START() { return 3; }
+export class Range {
   constructor(doc) {
     this.__doc = doc;
     this.startContainer = doc; this.endContainer = doc;
@@ -2455,6 +2450,14 @@ function clampData(node, offset) {
   if (offset > node._data.length) throw domError('IndexSizeError', `The offset ${offset} is larger than the data's length (${node._data.length}).`);
   return offset;
 }
+
+for (const [name, value] of Object.entries({ START_TO_START: 0, START_TO_END: 1, END_TO_END: 2, END_TO_START: 3 })) {
+  const descriptor = { value, writable: false, enumerable: true, configurable: false };
+  Object.defineProperty(Range, name, descriptor);
+  Object.defineProperty(Range.prototype, name, descriptor);
+}
+
+Object.defineProperty(Range.prototype, Symbol.toStringTag, { value: 'Range', configurable: true });
 
 function makeSelection(doc) {
   let ranges = [];
