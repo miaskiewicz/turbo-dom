@@ -656,8 +656,18 @@ impl HostFrameLayerSnapshot {
     pub fn project_document_quad_to_root(
         &self,
         frame_id: u64,
+        quad: [[f64; 2]; 4],
+        transforms: &[HostFrameTransform],
+    ) -> Result<HostFrameProjection, FrameProjectionError> {
+        self.project_document_quad_to_root_inner(frame_id, quad, transforms, false)
+    }
+
+    fn project_document_quad_to_root_inner(
+        &self,
+        frame_id: u64,
         mut quad: [[f64; 2]; 4],
         transforms: &[HostFrameTransform],
+        allow_ancestor: bool,
     ) -> Result<HostFrameProjection, FrameProjectionError> {
         if transforms.len() > MAX_FRAMES {
             return Err(FrameProjectionError::TransformBudget);
@@ -667,7 +677,13 @@ impl HostFrameLayerSnapshot {
         }
         if !self.layers.frames.iter().any(|frame| {
             frame.frame_id == frame_id && matches!(frame.content, FrameLayerContent::Captured(_))
-        }) {
+        }) && !(allow_ancestor
+            && self
+                .layers
+                .ancestors
+                .iter()
+                .any(|frame| frame.frame_id == frame_id))
+        {
             return Err(FrameProjectionError::FrameNotCaptured(frame_id));
         }
         // Include selected-frame ancestors without exposing their document content.
@@ -765,6 +781,297 @@ impl HostFrameLayerSnapshot {
             root_document_quad: quad,
             host_transforms_verified: false,
             clipping_and_visibility_available: false,
+        })
+    }
+}
+
+/// Host-attested document-space viewport for one frame in the captured chain.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct HostFrameViewport {
+    pub snapshot_id: u64,
+    pub host_epoch: u64,
+    pub frame_id: u64,
+    pub document_id: u64,
+    pub revision: u64,
+    /// Effective viewport rectangle [x, y, width, height] in document CSS pixels.
+    pub document_rect: [f64; 4],
+}
+
+/// Floating point intersection of host viewports and a native layout quad.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct HostFrameViewportIntersection {
+    pub frame_id: u64,
+    pub fragment_id: usize,
+    /// Root-document CSS-pixel vertices. An empty vector denotes an empty intersection.
+    pub root_document_polygon: Vec<[f64; 2]>,
+    /// Host geometry and freshness are not independently verified.
+    pub host_geometry_verified: bool,
+    /// CSS clips, masks, occlusion and raster visibility are not included.
+    pub pixel_visibility_available: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum FrameViewportIntersectionError {
+    #[error(transparent)]
+    Projection(#[from] FrameProjectionError),
+    #[error("frame viewport input does not match the capture chain")]
+    InvalidViewportChain,
+    #[error("viewport, polygon or transform is invalid or ill-conditioned")]
+    InvalidGeometry,
+    #[error("fragment is missing or capture is incomplete")]
+    FragmentUnavailable,
+    #[error("polygon work budget exceeded")]
+    WorkBudget,
+}
+
+fn frame_cross(a: [f64; 2], b: [f64; 2], p: [f64; 2]) -> f64 {
+    (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+}
+
+fn frame_polygon_clip(
+    mut polygon: Vec<[f64; 2]>,
+    clip: [[f64; 2]; 4],
+) -> Result<Vec<[f64; 2]>, FrameViewportIntersectionError> {
+    let orientation = frame_cross(clip[0], clip[1], clip[2]);
+    if !orientation.is_finite() || orientation == 0.0 {
+        return Err(FrameViewportIntersectionError::InvalidGeometry);
+    }
+    let sign = orientation.signum();
+    for i in 0..4 {
+        if polygon.is_empty() {
+            break;
+        }
+        let a = clip[i];
+        let b = clip[(i + 1) % 4];
+        let mut next = Vec::with_capacity(polygon.len() + 1);
+        let mut previous = *polygon.last().unwrap();
+        let mut previous_side = frame_cross(a, b, previous) * sign;
+        for &point in &polygon {
+            let side = frame_cross(a, b, point) * sign;
+            if !side.is_finite() || !previous_side.is_finite() {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+            if (side >= 0.0) != (previous_side >= 0.0) {
+                let t = previous_side / (previous_side - side);
+                let crossing = [
+                    previous[0] + t * (point[0] - previous[0]),
+                    previous[1] + t * (point[1] - previous[1]),
+                ];
+                if crossing.iter().any(|v| !v.is_finite()) {
+                    return Err(FrameViewportIntersectionError::InvalidGeometry);
+                }
+                next.push(crossing);
+            }
+            if side >= 0.0 {
+                next.push(point);
+            }
+            previous = point;
+            previous_side = side;
+        }
+        if next.len() > 260 {
+            return Err(FrameViewportIntersectionError::WorkBudget);
+        }
+        polygon = next;
+    }
+    Ok(polygon)
+}
+
+impl HostFrameLayerSnapshot {
+    /// Intersect one captured native quad with host viewport rectangles along the
+    /// frame chain. The host must attest effective scroll, embedding offsets,
+    /// transforms and topology at this snapshot and epoch. Matching labels do not
+    /// validate those facts. The polygon uses f64 arithmetic with inclusive edges;
+    /// boundary rounding can differ from a browser. Zero-area and edge-only
+    /// intersections return an empty polygon. It excludes ancestor CSS and
+    /// overflow clips, effects, occlusion and raster pixels.
+    pub fn intersect_native_quad_with_frame_viewports(
+        &self,
+        frame_id: u64,
+        fragment_id: usize,
+        transforms: &[HostFrameTransform],
+        viewports: &[HostFrameViewport],
+    ) -> Result<HostFrameViewportIntersection, FrameViewportIntersectionError> {
+        if transforms.len() > MAX_FRAME_DEPTH
+            || viewports.len() > MAX_FRAME_DEPTH + 1
+            || self
+                .layers
+                .frames
+                .len()
+                .saturating_add(self.layers.ancestors.len())
+                > MAX_FRAMES
+        {
+            return Err(FrameViewportIntersectionError::WorkBudget);
+        }
+        let frame = self
+            .layers
+            .frames
+            .iter()
+            .find(|frame| frame.frame_id == frame_id)
+            .ok_or(FrameViewportIntersectionError::FragmentUnavailable)?;
+        let FrameLayerContent::Captured(stack) = &frame.content else {
+            return Err(FrameViewportIntersectionError::FragmentUnavailable);
+        };
+        if stack.work_budget_exceeded
+            || stack.items_truncated
+            || stack.items.len() > 10_000
+            || stack.total_items != stack.items.len()
+            || stack.identity.snapshot_id != self.layers.snapshot_id
+            || stack.identity.frame_id != frame_id
+            || Some(stack.identity.document_id) != frame.document_id
+            || Some(stack.identity.revision) != frame.revision
+        {
+            return Err(FrameViewportIntersectionError::FragmentUnavailable);
+        }
+        let mut found = stack
+            .items
+            .iter()
+            .filter(|item| item.fragment_id == fragment_id);
+        let item = found
+            .next()
+            .ok_or(FrameViewportIntersectionError::FragmentUnavailable)?;
+        if found.next().is_some() {
+            return Err(FrameViewportIntersectionError::FragmentUnavailable);
+        }
+        let quad = item.document_quad.map(|p| p.map(f64::from));
+        let projected = self.project_document_quad_to_root(frame_id, quad, transforms)?;
+        let mut metadata = BTreeMap::new();
+        for a in &self.layers.ancestors {
+            if metadata
+                .insert(a.frame_id, (a.parent_frame_id, a.document_id, a.revision))
+                .is_some()
+            {
+                return Err(FrameViewportIntersectionError::InvalidViewportChain);
+            }
+        }
+        for f in &self.layers.frames {
+            if metadata
+                .insert(f.frame_id, (f.parent_frame_id, f.document_id, f.revision))
+                .is_some()
+            {
+                return Err(FrameViewportIntersectionError::InvalidViewportChain);
+            }
+        }
+        let mut inputs = BTreeMap::new();
+        for viewport in viewports {
+            if inputs.insert(viewport.frame_id, viewport).is_some() {
+                return Err(FrameViewportIntersectionError::InvalidViewportChain);
+            }
+        }
+        for transform in transforms {
+            let [a, b, c, d, _, _] = transform.child_document_to_parent_document;
+            let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
+            if scale == 0.0
+                || !(a * d - b * c).is_finite()
+                || (a * d - b * c).abs() <= 1e-12 * scale * scale
+            {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+        }
+        let mut current = frame_id;
+        let mut chain = Vec::new();
+        loop {
+            if chain.len() > MAX_FRAME_DEPTH {
+                return Err(FrameViewportIntersectionError::WorkBudget);
+            }
+            let &(parent, document, revision) = metadata
+                .get(&current)
+                .ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
+            let viewport = inputs
+                .get(&current)
+                .ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
+            if viewport.snapshot_id != self.layers.snapshot_id
+                || viewport.host_epoch != self.host_epoch
+                || Some(viewport.document_id) != document
+                || Some(viewport.revision) != revision
+            {
+                return Err(FrameViewportIntersectionError::InvalidViewportChain);
+            }
+            chain.push((current, *viewport));
+            if current == self.layers.root_frame_id {
+                break;
+            }
+            current = parent.ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
+        }
+        if chain.len() != viewports.len() {
+            return Err(FrameViewportIntersectionError::InvalidViewportChain);
+        }
+        let mut polygon = projected.root_document_quad.to_vec();
+        let mut turn = 0.0_f64;
+        for i in 0..4 {
+            let cross = frame_cross(polygon[i], polygon[(i + 1) % 4], polygon[(i + 2) % 4]);
+            if !cross.is_finite() {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+            if cross != 0.0 {
+                if turn != 0.0 && turn.signum() != cross.signum() {
+                    return Err(FrameViewportIntersectionError::InvalidGeometry);
+                }
+                turn = cross;
+            }
+        }
+        if polygon
+            .iter()
+            .flatten()
+            .any(|v| !v.is_finite() || v.abs() > 1e9)
+        {
+            return Err(FrameViewportIntersectionError::InvalidGeometry);
+        }
+        let mut empty_viewport = false;
+        for (index, (id, viewport)) in chain.iter().enumerate() {
+            let [x, y, w, h] = viewport.document_rect;
+            if [x, y, w, h].iter().any(|v| !v.is_finite() || v.abs() > 1e9) || w < 0.0 || h < 0.0 {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+            if w == 0.0 || h == 0.0 {
+                empty_viewport = true;
+                continue;
+            }
+            let viewport_quad = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+            let suffix: Vec<_> = chain[index..chain.len() - 1]
+                .iter()
+                .map(|(frame, _)| {
+                    transforms
+                        .iter()
+                        .find(|t| t.child_frame_id == *frame)
+                        .cloned()
+                        .ok_or(FrameViewportIntersectionError::InvalidViewportChain)
+                })
+                .collect::<Result<_, _>>()?;
+            let clip = self
+                .project_document_quad_to_root_inner(*id, viewport_quad, &suffix, true)?
+                .root_document_quad;
+            if clip
+                .iter()
+                .flatten()
+                .any(|v| !v.is_finite() || v.abs() > 1e9)
+            {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+            polygon = frame_polygon_clip(polygon, clip)?;
+        }
+        // Zero-area intersections do not enclose a visible region, even if the
+        // inclusive clipper retained repeated or collinear edge points.
+        let area = if polygon.len() < 3 {
+            0.0
+        } else {
+            (1..polygon.len() - 1)
+                .map(|i| frame_cross(polygon[0], polygon[i], polygon[i + 1]))
+                .sum::<f64>()
+        };
+        if !area.is_finite() {
+            return Err(FrameViewportIntersectionError::InvalidGeometry);
+        }
+        if empty_viewport || area == 0.0 {
+            polygon.clear();
+        }
+        Ok(HostFrameViewportIntersection {
+            frame_id,
+            fragment_id,
+            root_document_polygon: polygon,
+            host_geometry_verified: false,
+            pixel_visibility_available: false,
         })
     }
 }
@@ -1345,6 +1652,236 @@ mod tests {
         ));
         assert!(host.calls.is_empty());
     }
+    #[test]
+    fn frame_viewport_polygon_tracks_chain_and_rejects_stale_geometry() {
+        let mut host = TestHost {
+            generation: 9,
+            descriptors: vec![
+                descriptor(captured(1, None)),
+                descriptor(captured(2, Some((1, 10)))),
+                descriptor(captured(3, Some((2, 20)))),
+            ],
+            ..Default::default()
+        };
+        let mut result = capture_host_frame_layers(
+            &mut host,
+            7,
+            FrameLayerScope::Frame {
+                frame_id: 3,
+                include_descendants: false,
+            },
+            10_000,
+        )
+        .unwrap();
+        let (tree, snapshot, _) = crate::live::testing::layout(
+            "<body style='margin:0'><div id=a style='width:10px;height:10px'></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let source = crate::live::testing::id(&tree, "#a").0;
+        let stack = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 7,
+                frame_id: 3,
+                document_id: 103,
+                revision: 3,
+            },
+            10_000,
+        );
+        let fragment = stack
+            .items
+            .iter()
+            .find(|item| {
+                item.source_id == Some(source)
+                    && item.kind == super::super::LayerFragmentKind::BorderBox
+            })
+            .unwrap()
+            .fragment_id;
+        result.layers.frames[0].content = FrameLayerContent::Captured(stack);
+        let transform = |child, parent, source, matrix| HostFrameTransform {
+            snapshot_id: 7,
+            host_epoch: 9,
+            child_frame_id: child,
+            child_document_id: child + 100,
+            child_revision: 3,
+            parent_frame_id: parent,
+            parent_document_id: parent + 100,
+            parent_revision: 3,
+            embedding_source_id: source,
+            child_document_to_parent_document: matrix,
+        };
+        let transforms = vec![
+            transform(3, 2, 20, [1.0, 0.0, 0.0, 1.0, 10.0, 10.0]),
+            transform(2, 1, 10, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+        ];
+        let viewport = |frame_id, rect| HostFrameViewport {
+            snapshot_id: 7,
+            host_epoch: 9,
+            frame_id,
+            document_id: frame_id + 100,
+            revision: 3,
+            document_rect: rect,
+        };
+        let viewports = vec![
+            viewport(3, [2.0, 2.0, 5.0, 5.0]),
+            viewport(2, [0.0, 0.0, 100.0, 100.0]),
+            viewport(1, [0.0, 0.0, 100.0, 100.0]),
+        ];
+        let intersection = result
+            .intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &viewports)
+            .unwrap();
+        assert_eq!(intersection.root_document_polygon.len(), 4);
+        assert!(intersection
+            .root_document_polygon
+            .iter()
+            .all(|p| p[0] >= 12.0 && p[0] <= 17.0 && p[1] >= 12.0 && p[1] <= 17.0));
+        assert!(!intersection.host_geometry_verified && !intersection.pixel_visibility_available);
+        let FrameLayerContent::Captured(ref mut stack) = result.layers.frames[0].content else {
+            unreachable!()
+        };
+        let saved_quad = stack
+            .items
+            .iter()
+            .find(|item| item.fragment_id == fragment)
+            .unwrap()
+            .document_quad;
+        stack
+            .items
+            .iter_mut()
+            .find(|item| item.fragment_id == fragment)
+            .unwrap()
+            .document_quad = [[1.0, 1.0]; 4];
+        assert!(result
+            .intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &viewports)
+            .unwrap()
+            .root_document_polygon
+            .is_empty());
+        let FrameLayerContent::Captured(ref mut stack) = result.layers.frames[0].content else {
+            unreachable!()
+        };
+        stack
+            .items
+            .iter_mut()
+            .find(|item| item.fragment_id == fragment)
+            .unwrap()
+            .document_quad = saved_quad;
+        stack.items_truncated = true;
+        assert_eq!(
+            result.intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &viewports),
+            Err(FrameViewportIntersectionError::FragmentUnavailable)
+        );
+        let FrameLayerContent::Captured(ref mut stack) = result.layers.frames[0].content else {
+            unreachable!()
+        };
+        stack.items_truncated = false;
+        let FrameLayerContent::Captured(ref mut stack) = result.layers.frames[0].content else {
+            unreachable!()
+        };
+        stack.identity.revision += 1;
+        assert_eq!(
+            result.intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &viewports),
+            Err(FrameViewportIntersectionError::FragmentUnavailable)
+        );
+        let FrameLayerContent::Captured(ref mut stack) = result.layers.frames[0].content else {
+            unreachable!()
+        };
+        stack.identity.revision -= 1;
+        stack
+            .items
+            .iter_mut()
+            .find(|item| item.fragment_id == fragment)
+            .unwrap()
+            .document_quad = [[0.0, 0.0], [10.0, 10.0], [0.0, 10.0], [10.0, 0.0]];
+        assert_eq!(
+            result.intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &viewports),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+        let FrameLayerContent::Captured(ref mut stack) = result.layers.frames[0].content else {
+            unreachable!()
+        };
+        stack
+            .items
+            .iter_mut()
+            .find(|item| item.fragment_id == fragment)
+            .unwrap()
+            .document_quad = saved_quad;
+        let mut rotated = transforms.clone();
+        rotated[1].child_document_to_parent_document = [0.0, 1.0, -1.0, 0.0, 100.0, 0.0];
+        let rotated_result = result
+            .intersect_native_quad_with_frame_viewports(3, fragment, &rotated, &viewports)
+            .unwrap();
+        assert_eq!(rotated_result.root_document_polygon.len(), 4);
+        assert!(rotated_result
+            .root_document_polygon
+            .iter()
+            .all(|p| p[0] >= 83.0 && p[0] <= 88.0 && p[1] >= 12.0 && p[1] <= 17.0));
+        let mut reflected = transforms.clone();
+        reflected[1].child_document_to_parent_document = [-1.0, 0.0, 0.0, 1.0, 50.0, 0.0];
+        assert_eq!(
+            result
+                .intersect_native_quad_with_frame_viewports(3, fragment, &reflected, &viewports)
+                .unwrap()
+                .root_document_polygon
+                .len(),
+            4
+        );
+        let mut edge = viewports.clone();
+        edge[2].document_rect = [17.0, 12.0, 10.0, 5.0];
+        assert!(result
+            .intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &edge)
+            .unwrap()
+            .root_document_polygon
+            .is_empty());
+        let mut stale = viewports.clone();
+        stale[0].revision += 1;
+        assert_eq!(
+            result.intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &stale),
+            Err(FrameViewportIntersectionError::InvalidViewportChain)
+        );
+        let mut disjoint = viewports.clone();
+        disjoint[2].document_rect = [30.0, 30.0, 5.0, 5.0];
+        assert!(result
+            .intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &disjoint)
+            .unwrap()
+            .root_document_polygon
+            .is_empty());
+        let mut zero = viewports.clone();
+        zero[0].document_rect[2] = 0.0;
+        assert!(result
+            .intersect_native_quad_with_frame_viewports(3, fragment, &transforms, &zero)
+            .unwrap()
+            .root_document_polygon
+            .is_empty());
+        let mut singular = transforms.clone();
+        singular[0].child_document_to_parent_document[0] = 0.0;
+        assert_eq!(
+            result.intersect_native_quad_with_frame_viewports(3, fragment, &singular, &viewports),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+        let mut reparented = transforms.clone();
+        reparented[0].parent_frame_id = 1;
+        assert!(matches!(
+            result.intersect_native_quad_with_frame_viewports(3, fragment, &reparented, &viewports),
+            Err(FrameViewportIntersectionError::Projection(
+                FrameProjectionError::TransformIdentity(3)
+            ))
+        ));
+    }
+
+    #[test]
+    fn frame_polygon_clip_accepts_rotated_and_reversed_winding() {
+        let polygon = vec![[-2.0, -2.0], [2.0, -2.0], [2.0, 2.0], [-2.0, 2.0]];
+        let diamond = [[0.0, -1.0], [1.0, 0.0], [0.0, 1.0], [-1.0, 0.0]];
+        for clip in [diamond, [diamond[0], diamond[3], diamond[2], diamond[1]]] {
+            let out = frame_polygon_clip(polygon.clone(), clip).unwrap();
+            assert_eq!(out.len(), 4);
+            assert!(out
+                .iter()
+                .all(|p| (p[0].abs() + p[1].abs() - 1.0).abs() < 1e-12));
+        }
+    }
+
     #[test]
     fn frame_projection_checks_chain_and_preserves_quad() {
         let mut host = TestHost {

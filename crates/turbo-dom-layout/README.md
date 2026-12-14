@@ -337,6 +337,16 @@ scroll effects in those matrices. This is projection of the supplied inputs; the
 adapter cannot independently verify them. It does not apply clips or prove
 visibility, and it does not produce root-viewport coordinates.
 
+`HostFrameLayerSnapshot::intersect_native_quad_with_frame_viewports` clips one
+captured native layout quad against a host-supplied effective viewport for every
+frame on its path to the root. Snapshot, epoch, document, revision, embedding
+and transform labels must match; the host must attest effective scroll, border
+offsets, topology and live freshness. The returned polygon uses floating point
+root-document coordinates. Edge-only and zero-area intersections are empty, and
+rounding can differ from a browser. CSS and overflow clips, masks, effects,
+occlusion and raster pixels are not represented. Incomplete layer captures and
+ill-conditioned transforms are refused.
+
 Layer output limits do not bound construction of the underlying layout snapshot.
 Before building an additional paint schedule, layer capture rejects snapshots
 with more than 10,000 native fragments or depth above 64 and sets
