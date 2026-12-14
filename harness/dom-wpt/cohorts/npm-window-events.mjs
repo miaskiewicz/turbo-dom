@@ -1,6 +1,7 @@
 // A real npm Window is exposed to reviewed event fixtures inside a separate VM
 // global. This host is provisional: top-level `this` is not that Window.
 export const EVENT_WINDOW_BLOBS = Object.freeze({
+  'dom/events/event-global-replaceable.html':'0777d7f303939ad0d658cc23af93e2d6268559bbae7b796354722e61eb620bf7',
   'dom/events/EventTarget-window-constructor.html':'174831ca7588de119336348f92b82f1358543d2cad100d2ecfcf08ee2855e17f',
   'dom/events/CustomEvent.html':'4aaf8d6fdedafb2522239727d463734e0053546f858dd346c643ef83936d7bf5',
   'dom/events/EventTarget-add-listener-platform-object.html':'154c5d4765e20ed038833b12a3edacecfbd118343d1f6f2d5f7b3daa7a2b6efe',
