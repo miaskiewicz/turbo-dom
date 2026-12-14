@@ -917,6 +917,29 @@ fn aspect_ratio_percentage_descendants_match_chrome_156() {
 }
 
 #[test]
+fn logical_box_invalid_whitespace_matches_chrome() {
+    let html = "<style>body{margin:0}.parent{--v:1px\u{a0};width:100px}.child{width:40px;inline-size:var(--v);height:10px}.placed{position:absolute;left:40px;inset-inline-start:1px\u{a0};top:20px;width:10px;height:10px}</style><div class=parent><div class=child data-cid=child></div></div><div class=placed data-cid=placed></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (cid, expected) in [
+        ("child", [0.0, 0.0, 100.0, 10.0]),
+        ("placed", [40.0, 20.0, 10.0, 10.0]),
+    ] {
+        let handle = tree
+            .query_selector(&format!("[data-cid=\"{cid}\"]"))
+            .unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!([rect.x, rect.y, rect.width, rect.height], expected);
+    }
+}
+
+#[test]
 fn logical_box_properties_reach_live_geometry() {
     let html = "<style>body{margin:0}.box{inline-size:52px;block-size:52px}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px}</style><div class=box data-cid=box></div><div class=placed data-cid=placed></div>";
     let (tree, snapshot, styles) = layout_with_fonts(

@@ -151,7 +151,7 @@ pub fn strip_comments(css: &str) -> String {
 /// Parse a single declaration like `font-weight: 700 !important`.
 fn parse_declaration(text: &str) -> Option<Declaration> {
     let (raw_prop, raw_val) = text.split_once(':')?;
-    let name = raw_prop.trim();
+    let name = raw_prop.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
     let property = if name.starts_with("--") {
         name.to_owned()
     } else {
@@ -160,38 +160,48 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
     if property.is_empty() {
         return None;
     }
-    let (value, important) = if matches!(
-        property.as_str(),
-        "left"
-            | "right"
-            | "top"
-            | "bottom"
-            | "flex-grow"
-            | "flex-shrink"
-            | "flex-basis"
-            | "width"
-            | "height"
-            | "min-width"
-            | "max-width"
-            | "min-height"
-            | "max-height"
-            | "inline-size"
-            | "block-size"
-            | "min-inline-size"
-            | "max-inline-size"
-            | "min-block-size"
-            | "max-block-size"
-            | "display"
-            | "flex-direction"
-            | "flex-wrap"
-            | "justify-content"
-            | "align-items"
-            | "position"
-            | "overflow"
-            | "overflow-x"
-            | "overflow-y"
-            | "transform"
-    ) {
+    let (value, important) = if property.starts_with("--")
+        || matches!(
+            property.as_str(),
+            "left"
+                | "right"
+                | "top"
+                | "bottom"
+                | "inset"
+                | "inset-block"
+                | "inset-inline"
+                | "inset-block-start"
+                | "inset-block-end"
+                | "inset-inline-start"
+                | "inset-inline-end"
+                | "flex-grow"
+                | "flex-shrink"
+                | "flex-basis"
+                | "width"
+                | "height"
+                | "min-width"
+                | "max-width"
+                | "min-height"
+                | "max-height"
+                | "inline-size"
+                | "block-size"
+                | "min-inline-size"
+                | "max-inline-size"
+                | "min-block-size"
+                | "max-block-size"
+                | "display"
+                | "direction"
+                | "writing-mode"
+                | "flex-direction"
+                | "flex-wrap"
+                | "justify-content"
+                | "align-items"
+                | "position"
+                | "overflow"
+                | "overflow-x"
+                | "overflow-y"
+                | "transform"
+        ) {
         fn css_trim(s: &str) -> &str {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
         }
