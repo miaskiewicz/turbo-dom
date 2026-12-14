@@ -1727,3 +1727,176 @@ fn zero_radius_arc_clip_matches_chrome158() {
         );
     }
 }
+
+#[test]
+fn unsupported_path_clip_reports_unavailable_across_capture_apis() {
+    let html = "<body style='margin:0'><div style='width:100px;height:80px;background:red;clip-path:path(&quot;M0 0 A20 20 0 0 1 50 50 Z&quot;)'></div></body>";
+    let viewport = Viewport {
+        width: 200,
+        height: 200,
+    };
+    let expected = "path clip representation unavailable";
+    assert_eq!(screenshot_png(html, viewport).unwrap_err(), expected);
+    assert_eq!(
+        turbo_dom_raster::screenshot_svg(html, viewport).unwrap_err(),
+        expected
+    );
+    let prepared = turbo_dom_raster::PreparedScreenshot::new(
+        html,
+        "",
+        viewport,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    );
+    assert_eq!(prepared.rgba().unwrap_err(), expected);
+    assert_eq!(prepared.png().unwrap_err(), expected);
+    assert_eq!(prepared.svg().unwrap_err(), expected);
+    assert_eq!(prepared.rgba_with_work().err().unwrap(), expected);
+    assert_eq!(
+        prepared
+            .paint_region(turbo_dom_raster::ScreenshotRect {
+                x: 0.0,
+                y: 0.0,
+                width: 20.0,
+                height: 20.0
+            })
+            .err()
+            .unwrap(),
+        expected
+    );
+    assert_eq!(
+        prepared
+            .region(turbo_dom_raster::ScreenshotRect {
+                x: 0.0,
+                y: 0.0,
+                width: 20.0,
+                height: 20.0
+            })
+            .unwrap_err(),
+        expected
+    );
+    let scene = turbo_dom_raster::PreparedPaintScene::from_html(
+        html,
+        "",
+        viewport,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        scene
+            .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
+            .unwrap()
+            .png()
+            .unwrap_err(),
+        expected
+    );
+    let owner = turbo_dom_raster::SceneOwner::new();
+    let canvas = turbo_dom_raster::CanvasDescriptor {
+        width: 200,
+        height: 200,
+        scale: 1.0,
+        background: turbo_dom_layout::Rgba::new(0, 0, 0, 0),
+    };
+    assert!(
+        matches!(turbo_dom_raster::PreparedScene::new(&owner,std::rc::Rc::new(scene),canvas),Err(turbo_dom_raster::RenderError::Paint(s)) if s == expected)
+    );
+}
+
+#[test]
+fn raw_snapshot_with_path_refuses_paint_without_metadata() {
+    use turbo_dom_layout::layout_snapshot::{SnapshotInputs, SourceId, SourceIdentity};
+    let html = "<body><div style='width:100px;height:80px;clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></div></body>";
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        200.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    fn identities(
+        nodes: &[turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        out: &mut Vec<SourceIdentity>,
+    ) {
+        for (index, node) in nodes.iter().enumerate() {
+            path.push(index);
+            out.push(SourceIdentity {
+                id: SourceId(out.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                identities(&element.children, path, out)
+            }
+            path.pop();
+        }
+    }
+    let mut ids = Vec::new();
+    identities(&styled, &mut Vec::new(), &mut ids);
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let decoded = turbo_dom_raster::PaintImages::default();
+    let resolver = turbo_dom_raster::PaintImageResolver(&decoded);
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let snapshot = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
+        &styled,
+        &ids,
+        &inputs,
+        &mut turbo_dom_layout::Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(snapshot.has_unavailable_path_clips());
+    let scene = turbo_dom_raster::PreparedPaintScene::new(snapshot, Default::default()).unwrap();
+    assert_eq!(
+        scene
+            .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
+            .unwrap()
+            .png()
+            .unwrap_err(),
+        "path clip representation unavailable"
+    );
+    let canvas = turbo_dom_raster::CanvasDescriptor {
+        width: 200,
+        height: 200,
+        scale: 1.0,
+        background: turbo_dom_layout::Rgba::new(0, 0, 0, 0),
+    };
+    assert!(
+        matches!(turbo_dom_raster::PreparedScene::new(&turbo_dom_raster::SceneOwner::new(),std::rc::Rc::new(scene),canvas),Err(turbo_dom_raster::RenderError::Paint(s)) if s == "path clip representation unavailable")
+    );
+    fn certify(nodes: &mut [turbo_dom_layout::StyledNode]) {
+        for node in nodes {
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children);
+            }
+        }
+    }
+    certify(&mut styled);
+    let incomplete = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &styled,
+        &[],
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        incomplete
+            .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
+            .unwrap()
+            .png()
+            .unwrap_err(),
+        "path clip representation unavailable"
+    );
+}

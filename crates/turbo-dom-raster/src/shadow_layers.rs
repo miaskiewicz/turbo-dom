@@ -10,17 +10,22 @@ pub(crate) type SourceLayers = HashMap<Handle, Vec<BoxShadow>>;
 pub(crate) type PolygonStyles = HashMap<NodeId, turbo_dom_layout::layout::value::PolygonSpec>;
 pub(crate) type SourcePolygons = HashMap<Handle, turbo_dom_layout::layout::value::PolygonSpec>;
 
-pub(crate) fn collect_polygons(nodes: &[StyledNode], out: &mut SourcePolygons) {
+pub(crate) fn collect_polygons(
+    nodes: &[StyledNode],
+    out: &mut SourcePolygons,
+    unsupported: &mut bool,
+) {
     for node in nodes {
         let StyledNode::Element(element) = node else {
             continue;
         };
+        *unsupported |= turbo_dom_layout::layout::value::unsupported_path_clip(&element.style);
         if let Some(source) = element.source {
             if let Some(polygon) = turbo_dom_layout::layout::value::polygon_spec(&element.style) {
                 out.insert(source, polygon);
             }
         }
-        collect_polygons(&element.children, out);
+        collect_polygons(&element.children, out, unsupported);
     }
 }
 

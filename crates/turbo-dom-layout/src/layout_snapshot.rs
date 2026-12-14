@@ -206,6 +206,7 @@ pub struct SnapshotSource {
 
 pub struct LayoutSnapshot {
     paint_metadata: Option<SnapshotPaintMetadata>,
+    has_path_clip: bool,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -400,6 +401,16 @@ impl LayoutSnapshot {
     pub fn text_runs(&self) -> &[SnapshotTextRun] {
         &self.text_runs
     }
+    /// Whether a CSS path clip cannot be reconstructed by native paint.
+    #[must_use]
+    pub fn has_unavailable_path_clips(&self) -> bool {
+        self.has_path_clip
+            && self
+                .paint_metadata
+                .as_ref()
+                .is_none_or(|metadata| !metadata.supports_path_paint())
+    }
+
     /// Mapped native text before whitespace collapse; empty for box-only snapshots.
     #[must_use]
     pub fn text_sources(&self) -> &[SnapshotTextSource] {
@@ -830,8 +841,17 @@ fn capture_styled_with_plan(
     let exceeded = text.as_ref().is_some_and(|text| text.exceeded);
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
+    let mut pending: Vec<&StyledNode> = styled.iter().collect();
+    let mut has_path_clip = false;
+    while let Some(node) = pending.pop() {
+        if let StyledNode::Element(element) = node {
+            has_path_clip |= crate::layout::value::has_path_clip(&element.style);
+            pending.extend(&element.children);
+        }
+    }
     let mut snapshot = LayoutSnapshot {
         paint_metadata: None,
+        has_path_clip,
         galley,
         fragments,
         paint_order,

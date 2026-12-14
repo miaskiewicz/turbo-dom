@@ -688,6 +688,7 @@ fn lay_out_with_shadow_layers(
     Fragment,
     shadow_layers::ShadowLayers,
     shadow_layers::PolygonStyles,
+    bool,
 ) {
     #[cfg(test)]
     LAYOUT_PASSES.with(|passes| passes.set(passes.get() + 1));
@@ -717,6 +718,7 @@ fn lay_out_with_shadow_layers(
     // script to set onto the matching styled boxes (miaskiewicz/turbo-dom#371).
     let mut layers = shadow_layers::SourceLayers::new();
     let mut polygon_sources = shadow_layers::SourcePolygons::new();
+    let mut unsupported_paths = false;
     let (galley, sources) = with_author_css(tree, screenshot_options, |tree| {
         turbo_dom_layout::with_media_environment(screenshot_options.media, || {
             turbo_dom_layout::with_fractional_css_geometry(|| {
@@ -731,7 +733,11 @@ fn lay_out_with_shadow_layers(
                     |styled: &mut [StyledNode]| {
                         apply_idl_states(styled, screenshot_options.idl_states);
                         shadow_layers::collect(styled, 16.0, width as f32, &mut layers);
-                        shadow_layers::collect_polygons(styled, &mut polygon_sources);
+                        shadow_layers::collect_polygons(
+                            styled,
+                            &mut polygon_sources,
+                            &mut unsupported_paths,
+                        );
                         !layers.is_empty() || !polygon_sources.is_empty()
                     },
                     &mut diags,
@@ -741,7 +747,7 @@ fn lay_out_with_shadow_layers(
     });
     let layers = shadow_layers::remap(sources.as_ref(), &layers, &galley);
     let polygons = shadow_layers::remap_polygons(sources.as_ref(), &polygon_sources, &galley);
-    (galley, layers, polygons)
+    (galley, layers, polygons, unsupported_paths)
 }
 
 fn with_author_css<T>(tree: &Tree, options: &ScreenshotOptions, f: impl FnOnce(&Tree) -> T) -> T {

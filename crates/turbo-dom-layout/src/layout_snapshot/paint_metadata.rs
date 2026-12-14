@@ -24,6 +24,7 @@ pub struct SnapshotPaintMetadata {
     polygon_styles: HashMap<NodeId, crate::layout::value::PolygonSpec>,
     layers: HashMap<NodeId, Vec<BoxShadow>>,
     complete_layers: bool,
+    unsupported_path_clips: bool,
 }
 
 impl SnapshotPaintMetadata {
@@ -35,6 +36,18 @@ impl SnapshotPaintMetadata {
     pub fn unsupported_effects(&self) -> &[UnsupportedPaintEffect] {
         &self.unsupported
     }
+    /// Whether a path clip lacks a supported native representation.
+    #[must_use]
+    pub fn has_unsupported_path_clips(&self) -> bool {
+        self.unsupported_path_clips
+    }
+
+    /// Whether path paint has complete source identities and supported values.
+    #[must_use]
+    pub fn supports_path_paint(&self) -> bool {
+        self.complete_sources && !self.unsupported_path_clips
+    }
+
     #[must_use]
     pub fn shadow_layers(&self) -> &HashMap<NodeId, Vec<BoxShadow>> {
         &self.layers
@@ -139,6 +152,7 @@ pub(super) fn capture(
         polygon_styles: HashMap::new(),
         layers: HashMap::new(),
         complete_layers: true,
+        unsupported_path_clips: false,
     };
     visit(styled, &mut Vec::new(), 16.0, width, &ids, &mut metadata);
     metadata
@@ -158,6 +172,8 @@ fn visit(
         output.complete_sources &= id.is_some();
         if let StyledNode::Element(element) = node {
             let font = resolve_font_size(&element.style, parent_font);
+            output.unsupported_path_clips |=
+                crate::layout::value::unsupported_path_clip(&element.style);
             if let (Some(id), Some(polygon)) =
                 (id, crate::layout::value::polygon_spec(&element.style))
             {

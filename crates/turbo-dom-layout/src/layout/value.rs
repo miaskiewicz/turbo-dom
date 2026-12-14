@@ -1740,6 +1740,25 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     })
 }
 
+/// Whether a style contains a CSS path clip requiring native paint evidence.
+#[must_use]
+pub fn has_path_clip(style: &ComputedStyle) -> bool {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    style
+        .get("clip-path")
+        .map(|v| v.trim_matches(css_space))
+        .is_some_and(|v| {
+            v.get(..5)
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case("path("))
+        })
+}
+
+/// Whether a path clip cannot be represented with this style's native proof.
+#[must_use]
+pub fn unsupported_path_clip(style: &ComputedStyle) -> bool {
+    has_path_clip(style) && polygon_spec(style).is_none()
+}
+
 /// Parse a bounded HTML polygon or certified linear/Bézier path clip.
 /// Missing zoom proof and unsupported grammar return `None`; this does not
 /// certify complete CSS clip-path coverage.

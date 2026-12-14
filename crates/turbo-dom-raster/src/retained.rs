@@ -51,6 +51,11 @@ impl PreparedScene {
         canvas: CanvasDescriptor,
     ) -> Result<Self, RenderError> {
         canvas.pixel_size()?;
+        if scene.snapshot.has_unavailable_path_clips() {
+            return Err(RenderError::Paint(
+                "path clip representation unavailable".into(),
+            ));
+        }
         if scene.snapshot.paint_metadata().is_some_and(|metadata| {
             metadata
                 .polygon_styles()

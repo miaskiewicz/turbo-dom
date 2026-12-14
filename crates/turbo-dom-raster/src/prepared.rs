@@ -26,6 +26,7 @@ pub struct PreparedScreenshot {
     masks: Vec<crate::ScreenshotMask>,
     shadow_layers: crate::shadow_layers::ShadowLayers,
     polygon_styles: crate::shadow_layers::PolygonStyles,
+    unsupported_path_clips: bool,
 }
 
 pub(crate) fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
@@ -78,6 +79,7 @@ impl PreparedScreenshot {
                 .map_or_else(Default::default, |metadata| {
                     metadata.polygon_styles().clone()
                 }),
+            unsupported_path_clips: scene.snapshot.has_unavailable_path_clips(),
             width,
             height,
             background,
@@ -273,9 +275,10 @@ impl PreparedScreenshot {
             html,
         );
         let tree = parse_document(html, external_css, viewport, &mut decoded, options);
-        let (mut galley, shadow_layers, polygon_styles) = options.with_fonts(|fonts| {
-            lay_out_with_shadow_layers(&tree, external_css, viewport, &decoded, fonts, options)
-        });
+        let (mut galley, shadow_layers, polygon_styles, unsupported_path_clips) = options
+            .with_fonts(|fonts| {
+                lay_out_with_shadow_layers(&tree, external_css, viewport, &decoded, fonts, options)
+            });
         let background = screenshot_canvas_background(&galley, options.omit_background);
         let height = paint_height(&galley, viewport, options.full_page);
         // The propagated canvas color is already the painters' initial fill. Its
@@ -287,6 +290,7 @@ impl PreparedScreenshot {
             galley,
             shadow_layers,
             polygon_styles,
+            unsupported_path_clips,
             decoded,
             width: viewport.width,
             height,
@@ -297,6 +301,9 @@ impl PreparedScreenshot {
     }
 
     fn ensure_polygon_clips_available(&self) -> Result<(), String> {
+        if self.unsupported_path_clips {
+            return Err("path clip representation unavailable".into());
+        }
         if self
             .polygon_styles
             .values()
