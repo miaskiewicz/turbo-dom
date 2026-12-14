@@ -3035,6 +3035,8 @@ fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
             && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
                 .is_some()
                 || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                    .is_some()
+                || crate::layout_snapshot::fixed_containing::individual_rotate(&lb.style)
                     .is_some())
             && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
                 &lb.style, lb.display, false,
@@ -3120,6 +3122,15 @@ fn used_transform(
             false,
         )
     {
+        if let Some([a, b, c, d]) =
+            crate::layout_snapshot::fixed_containing::individual_rotate(style)
+        {
+            return Some(Transform2D {
+                matrix: [a as f32, b as f32, c as f32, d as f32, 0.0, 0.0],
+                origin_x: w / 2.0,
+                origin_y: h / 2.0,
+            });
+        }
         if let Some([x, y]) = crate::layout_snapshot::fixed_containing::individual_scale(style) {
             return Some(Transform2D {
                 matrix: [x, 0.0, 0.0, y, 0.0, 0.0],
@@ -3663,6 +3674,8 @@ fn layout_box_sized_impl(
                 && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
                     .is_some()
                     || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                        .is_some()
+                    || crate::layout_snapshot::fixed_containing::individual_rotate(&lb.style)
                         .is_some())
                 && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
                     &lb.style, lb.display, false,
@@ -4230,6 +4243,8 @@ fn viewport_fragment(
             && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
                 .is_some()
                 || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                    .is_some()
+                || crate::layout_snapshot::fixed_containing::individual_rotate(&lb.style)
                     .is_some())
             && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
                 &lb.style, lb.display, false,
@@ -4298,13 +4313,27 @@ fn record_metrics(lb: &LayoutBox, bs: &BoxStyle, width: f32, height: f32, ctx: &
             );
         let individual = individual
             .then(|| {
-                crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
-                    .map(|[x, y]| super::value::NativeTransform {
-                        matrix: [f64::from(x), 0.0, 0.0, f64::from(y), 0.0, 0.0],
+                crate::layout_snapshot::fixed_containing::individual_rotate(&lb.style)
+                    .map(|[a, b, c, d]| super::value::NativeTransform {
+                        matrix: [a, b, c, d, 0.0, 0.0],
                         origin: [
                             f64::from(width + bs.padding.horizontal() + border.horizontal()) / 2.0,
                             f64::from(height + bs.padding.vertical() + border.vertical()) / 2.0,
                         ],
+                    })
+                    .or_else(|| {
+                        crate::layout_snapshot::fixed_containing::individual_scale(&lb.style).map(
+                            |[x, y]| super::value::NativeTransform {
+                                matrix: [f64::from(x), 0.0, 0.0, f64::from(y), 0.0, 0.0],
+                                origin: [
+                                    f64::from(
+                                        width + bs.padding.horizontal() + border.horizontal(),
+                                    ) / 2.0,
+                                    f64::from(height + bs.padding.vertical() + border.vertical())
+                                        / 2.0,
+                                ],
+                            },
+                        )
                     })
                     .or_else(|| {
                         crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)

@@ -2292,3 +2292,415 @@ fn individual_scale_under_unproven_ancestor_preserves_legacy_absolute_owner() {
         Some(&id("a"))
     );
 }
+
+#[test]
+fn standalone_individual_rotate_owner_matches_chrome_geometry_scroll_hit_and_clip() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/individual-rotate-owner-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["initialHits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scrolledHits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scroll"], serde_json::json!([20, 10]));
+    let html = "<style>body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#p{width:100px;height:80px;overflow:hidden;translate:0px;rotate:90deg;scale:1}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}#z{position:fixed;left:0;top:250px;width:5px;height:10px}</style><div id=w><div id=p><div id=fill></div><div id=f></div><div id=a></div><div id=z></div></div></div>";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        "body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#p{width:100px;height:80px;overflow:hidden;translate:0px;rotate:90deg;scale:1}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}#z{position:fixed;left:0;top:250px;width:5px;height:10px}",
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let owner = id("p");
+    let extent = scroll::scroll_metrics(&snapshot, &styles, owner).unwrap();
+    assert_eq!([extent.width, extent.height], [110, 260]);
+    assert_eq!(oracle["scrollExtent"], serde_json::json!([110, 260]));
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 10.0])]);
+    for (index, name) in ["p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let initial = [rect.x, rect.y, rect.width, rect.height];
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        let scrolled = [
+            rect.x - shift[0],
+            rect.y - shift[1],
+            rect.width,
+            rect.height,
+        ];
+        for (actual, key) in [(initial, "initial"), (scrolled, "scrolled")] {
+            let expected: Vec<f32> = oracle[key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, x, y) in [(BTreeMap::new(), 98.0, 115.0), (offsets, 108.0, 95.0)] {
+        let inside = hit::elements_at_point(&snapshot, &styles, &offsets, [x, y]).unwrap();
+        let outside = hit::elements_at_point(&snapshot, &styles, &offsets, [x, y + 10.0]).unwrap();
+        assert_eq!(inside.first(), Some(&id("f")));
+        assert!(!outside.contains(&id("f")));
+    }
+}
+
+#[test]
+fn standalone_individual_rotate_rejects_stale_or_missing_source_styles() {
+    let html =
+        "<body><div id=p><div id=owner><div id=f></div></div></div><div id=other></div></body>";
+    let css = "body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;height:100px}#owner{display:block;width:100px;height:80px;translate:0px;rotate:90deg;scale:1}#f{position:fixed;left:5px;top:7px;width:20px;height:10px}#other{display:block;width:99px;height:80px}";
+    let (tree, snapshot, mut styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let owner = id("owner");
+    let fixed = id("f");
+    let root = source_id(testing::DOCUMENT, tree.query_selector("html").unwrap());
+    let check = |styles: &scroll::SourceStyles| {
+        assert!(scroll::scroll_translation(&snapshot, styles, fixed, &BTreeMap::new()).is_err());
+        assert!(scroll::scroll_metrics(&snapshot, styles, owner).is_err());
+        assert!(scroll::viewport_metrics(&snapshot, styles, root, [200.0, 200.0]).is_err());
+        assert!(hit::elements_at_point(&snapshot, styles, &BTreeMap::new(), [50.0, 40.0]).is_err());
+    };
+    let old_style = styles.get(&owner).unwrap().style.clone();
+    let replacement = styles.get(&id("other")).unwrap().style.clone();
+    styles.get_mut(&owner).unwrap().style = replacement;
+    check(&styles);
+    styles.get_mut(&owner).unwrap().style = old_style.clone();
+    styles
+        .get_mut(&owner)
+        .unwrap()
+        .style
+        .set("width", "99px".into());
+    check(&styles);
+    styles.get_mut(&owner).unwrap().style = old_style;
+    let old_parent = styles.get(&owner).unwrap().parent;
+    styles.get_mut(&owner).unwrap().parent = None;
+    check(&styles);
+    styles.get_mut(&owner).unwrap().parent = old_parent;
+    let saved = styles.remove(&owner).unwrap();
+    check(&styles);
+    styles.insert(owner, saved);
+    let saved = styles.remove(&id("p")).unwrap();
+    check(&styles);
+    styles.insert(id("p"), saved);
+}
+
+#[test]
+fn standalone_individual_rotate_under_transformed_ancestor_matches_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/individual-rotate-owner-chrome-control.mjs"
+            ))
+        )
+    );
+    let html = "<body><div id=w><div id=p><div id=fill></div><div id=f></div><div id=a></div><div id=z></div></div></div></body>";
+    let css = "body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(5px,7px)}#p{width:100px;height:80px;overflow:hidden;translate:0px;rotate:90deg;scale:1}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}#z{position:fixed;left:0;top:250px;width:5px;height:10px}";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let extent = scroll::scroll_metrics(&snapshot, &styles, id("p")).unwrap();
+    assert_eq!([extent.width, extent.height], [110, 260]);
+    assert_eq!(
+        oracle["nested"]["scrollExtent"],
+        serde_json::json!([110, 260])
+    );
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("p"), [0.0, 10.0])]);
+    for (index, name) in ["w", "p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        for (actual, key) in [
+            ([rect.x, rect.y, rect.width, rect.height], "initial"),
+            (
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+                "scrolled",
+            ),
+        ] {
+            let expected: Vec<f32> = oracle["nested"][key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, x, y) in [(BTreeMap::new(), 103.0, 122.0), (offsets, 113.0, 102.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snapshot, &styles, &offsets, [x, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snapshot, &styles, &offsets, [x, y + 10.0])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    assert_eq!(
+        oracle["nested"]["initialHits"],
+        serde_json::json!(["f", ""])
+    );
+    assert_eq!(
+        oracle["nested"]["scrolledHits"],
+        serde_json::json!(["f", ""])
+    );
+}
+
+#[test]
+fn standalone_individual_rotate_stacking_matches_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    let css = "body{margin:0}#p{display:block;width:100px;height:80px;translate:0px;rotate:90deg;scale:1}#f{position:fixed;left:5px;top:7px;width:20px;height:10px;z-index:10}#overlay{position:absolute;left:93px;top:25px;width:10px;height:20px;z-index:1}";
+    let html = "<body><div id=p><div id=f></div></div><div id=overlay></div></body>";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        css,
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let overlay = source_id(
+        testing::DOCUMENT,
+        tree.get_element_by_id("overlay").unwrap(),
+    );
+    assert_eq!(oracle["stacking"], "overlay");
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [98.0, 30.0])
+            .unwrap()
+            .first(),
+        Some(&overlay)
+    );
+}
+
+#[test]
+fn individual_rotate_large_reference_hit_and_scroll_match_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["largeHitCases"].as_array().unwrap() {
+        let angle = case["angle"].as_f64().unwrap();
+        if angle % 90.0 != 0.0 {
+            continue;
+        }
+        let offset = case["offset"].as_array().unwrap();
+        let x = offset[0].as_f64().unwrap();
+        let y = offset[1].as_f64().unwrap();
+        let css = format!("body{{margin:0;height:2000000px}}#w{{position:absolute;left:{x}px;top:{y}px}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}");
+        let html = "<body><div id=w><div id=p><div id=f></div></div></div></body>";
+        let (tree, snapshot, styles) = testing::layout_with_fonts(
+            html,
+            &css,
+            (200.0, 200.0),
+            Some(1.0),
+            |_| {},
+            &crate::test_support::fixture_fonts(),
+        );
+        let child = source_id(testing::DOCUMENT, tree.get_element_by_id("f").unwrap());
+        let rect = metrics::element_geometry(&snapshot, child).unwrap().bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, child, &offsets).unwrap();
+            let actual = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            for (got, want) in actual
+                .into_iter()
+                .zip(case[key]["rect"].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{angle} {key}: {got} vs {want}"
+                );
+            }
+            for (point, want) in case[key]["points"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip(case[key]["hits"].as_array().unwrap())
+            {
+                let point = [point[0].as_f64().unwrap(), point[1].as_f64().unwrap()];
+                let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+                assert_eq!(
+                    hits.first() == Some(&child),
+                    want == "f",
+                    "{angle} {key} {point:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn individual_rotate_cancelling_ancestor_transforms_match_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["cancelledHitCases"].as_array().unwrap() {
+        let angle = case["angle"].as_f64().unwrap();
+        if angle % 90.0 != 0.0 {
+            continue;
+        }
+        let offset = case["offset"].as_array().unwrap();
+        let x = offset[0].as_f64().unwrap();
+        let y = offset[1].as_f64().unwrap();
+        let css = format!("body{{margin:0;height:2000000px}}#outer{{position:absolute;left:{x}px;top:{y}px}}#w{{width:4096px;height:4096px;transform:translate(1000000px,1000000px)}}#x{{width:4096px;height:4096px;transform:translate(-1000000px,-1000000px)}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}");
+        let html = "<body><div id=outer><div id=w><div id=x><div id=p><div id=f></div></div></div></div></div></body>";
+        let (tree, snapshot, styles) = testing::layout_with_fonts(
+            html,
+            &css,
+            (200.0, 200.0),
+            Some(1.0),
+            |_| {},
+            &crate::test_support::fixture_fonts(),
+        );
+        let child = source_id(testing::DOCUMENT, tree.get_element_by_id("f").unwrap());
+        let rect = metrics::element_geometry(&snapshot, child).unwrap().bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, child, &offsets).unwrap();
+            let actual = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            for (got, want) in actual
+                .into_iter()
+                .zip(case[key]["rect"].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{angle} {key}: {got} vs {want}"
+                );
+            }
+            for (point, want) in case[key]["points"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip(case[key]["hits"].as_array().unwrap())
+            {
+                let point = [point[0].as_f64().unwrap(), point[1].as_f64().unwrap()];
+                let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+                assert_eq!(
+                    hits.first() == Some(&child),
+                    want == "f",
+                    "{angle} {key} {point:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn individual_rotate_far_reference_hit_and_scroll_match_chrome() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["farHitCases"].as_array().unwrap() {
+        let angle = case["angle"].as_f64().unwrap();
+        let css = format!("body{{margin:0;width:2000000px;height:2000000px}}#w{{position:absolute;left:1000000px;top:1000000px}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}");
+        let html = "<body><div id=w><div id=p><div id=f></div></div></div></body>";
+        let (tree, snapshot, styles) = testing::layout_with_fonts(
+            html,
+            &css,
+            (200.0, 200.0),
+            Some(1.0),
+            |_| {},
+            &crate::test_support::fixture_fonts(),
+        );
+        let child = source_id(testing::DOCUMENT, tree.get_element_by_id("f").unwrap());
+        let rect = metrics::element_geometry(&snapshot, child).unwrap().bounds;
+        let off = case["offset"].as_array().unwrap();
+        let offsets = BTreeMap::from([(
+            scroll::VIEWPORT,
+            [off[0].as_f64().unwrap(), off[1].as_f64().unwrap()],
+        )]);
+        let shift = scroll::scroll_translation(&snapshot, &styles, child, &offsets).unwrap();
+        for (got, want) in [
+            rect.x - shift[0],
+            rect.y - shift[1],
+            rect.width,
+            rect.height,
+        ]
+        .into_iter()
+        .zip(case["scrolled"]["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                "{angle}: {got} vs {want}"
+            );
+        }
+        for (point, want) in case["scrolled"]["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(case["scrolled"]["hits"].as_array().unwrap())
+        {
+            let point = [point[0].as_f64().unwrap(), point[1].as_f64().unwrap()];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&child),
+                want == "f",
+                "{angle} {point:?}"
+            );
+        }
+    }
+}

@@ -1053,7 +1053,8 @@ pub(crate) fn supported_will_change_owner(
                 && initial_or(style, "will-change", &["auto"])
                 && (literal_individual_identity(style)
                     || individual_translate_px(style).is_some()
-                    || individual_scale(style).is_some())))
+                    || individual_scale(style).is_some()
+                    || individual_rotate(style).is_some())))
 }
 
 // A definite containment box has a known padding-box frame. Other owner types
@@ -1661,6 +1662,49 @@ pub(crate) fn individual_translate_px(style: &ComputedStyle) -> Option<[f32; 2]>
         }
     }
     Some([x, y])
+}
+
+// Admit literal 2D rotations about the default reference-box center.
+pub(crate) fn individual_rotate(style: &ComputedStyle) -> Option<[f64; 4]> {
+    if style.get("transform-origin").is_some() || style.get("transform-box").is_some() {
+        return None;
+    }
+    for name in ["translate", "scale"] {
+        if style
+            .get(name)
+            .is_some_and(|v| !individual_initial_value(v) && !individual_identity_value(name, v))
+        {
+            return None;
+        }
+    }
+    for name in ["width", "height"] {
+        let value = style.get(name)?;
+        if !finite_css_number(value, true) {
+            return None;
+        }
+        let crate::layout::value::LengthPct::Px(size) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
+        else {
+            return None;
+        };
+        if size > 4096.0 || (f64::from(size) * 64.0).fract() != 0.0 {
+            return None;
+        }
+    }
+    let value = style.get("rotate")?;
+    if !css_whitespace_only(value) {
+        return None;
+    }
+    let lower = value.trim().to_ascii_lowercase();
+    let number = lower.strip_suffix("deg")?;
+    if number.split('e').next()?.ends_with('.') {
+        return None;
+    }
+    let degrees = number.parse::<f64>().ok()?;
+    if !degrees.is_finite() || degrees.abs() > 360.0 || degrees % 90.0 != 0.0 {
+        return None;
+    }
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    Some([cos, sin, -sin, cos])
 }
 
 // Scale admission excludes singular matrices and unproved origin/reference boxes.

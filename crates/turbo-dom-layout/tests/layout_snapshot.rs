@@ -3795,3 +3795,123 @@ fn individual_scale_matches_chrome_reference_box_boundaries() {
         }
     }
 }
+
+#[test]
+fn individual_rotate_matches_chrome_reference_box_boundaries() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["referenceCases"].as_array().unwrap() {
+        let style = case["style"].as_str().unwrap();
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;{style}"),
+            vec![child],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if style.contains("10.01px")
+            || style.contains("1000000px")
+            || style.contains("89.999deg")
+            || style.contains("45.25deg")
+        {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{style}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap_or_else(|e| panic!("{style}: {e:?}"));
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{style}: {actual} vs {expected}"
+            );
+        }
+    }
+}
+
+#[test]
+fn individual_rotate_requires_proven_owner_and_literal_angle() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "rotate:361deg",
+        "rotate:1e100deg",
+        "rotate:1.deg",
+        "rotate:1rad",
+        "rotate:calc(90deg)",
+        "rotate:90deg\u{a0}",
+        "--r:90deg;rotate:var(--r)",
+        "translate:2px",
+        "scale:2",
+        "transform-origin:0 0",
+        "transform-box:content-box",
+        "width:10.01px",
+        "height:1000001px",
+        "position:relative",
+        "display:inline",
+        "padding:1px",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;rotate:90deg;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
