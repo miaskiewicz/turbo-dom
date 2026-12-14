@@ -1,5 +1,4 @@
-// Compare the exact reviewed XML trees before scripts run. Attribute namespace
-// metadata is intentionally excluded because the npm host does not preserve it.
+// Compare exact reviewed XML trees, including attribute namespaces, before scripts run.
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -13,7 +12,7 @@ import { createXmlEnvironment } from './npm-xml-host.mjs';
 import { decodeXml } from './xml-browser-env-worker.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const CHROME='61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
-function snapshot(node) {return [node.nodeType,node.nodeName,node.namespaceURI??null,node.nodeValue??null,node.attributes?Array.from(node.attributes,a=>[a.name,a.value]).sort((a,b)=>a[0].localeCompare(b[0])):[],Array.from(node.childNodes??[],snapshot)]}
+function snapshot(node) {return [node.nodeType,node.nodeName,node.namespaceURI??null,node.nodeValue??null,node.attributes?Array.from(node.attributes,a=>[a.name,a.value,a.namespaceURI??null,a.localName,a.prefix??null]).sort((a,b)=>a[0].localeCompare(b[0])):[],Array.from(node.childNodes??[],snapshot)]}
 async function main([root,chrome,playwright]) {
  if(!root||!chrome||!playwright)throw Error('usage: npm-xml-tree-control WPT_ROOT CHROME PLAYWRIGHT_DIR');
  root=realpathSync(root);chrome=realpathSync(chrome);
@@ -26,9 +25,9 @@ async function main([root,chrome,playwright]) {
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let browser;
  try {
   browser=await chromium.launch({executablePath:chrome,headless:true});const page=await browser.newPage(),results=[];
-  for(const file of NPM_XML_CASES){const url=`http://127.0.0.1:${server.address().port}/${file}`;await page.goto(url,{waitUntil:'load'});const reference=await page.evaluate(()=>{function snapshot(node){return [node.nodeType,node.nodeName,node.namespaceURI??null,node.nodeValue??null,node.attributes?Array.from(node.attributes,a=>[a.name,a.value]).sort((a,b)=>a[0].localeCompare(b[0])):[],Array.from(node.childNodes??[],snapshot)]}return snapshot(document)});const env=createXmlEnvironment(decodeXml(sources.get('/'+file)),file.endsWith('.xml')?'application/xml':'application/xhtml+xml',url,SaxesParser);const actual=snapshot(env.document);env.reset();results.push({file,equal:JSON.stringify(reference)===JSON.stringify(actual)});}
+  for(const file of NPM_XML_CASES){const url=`http://127.0.0.1:${server.address().port}/${file}`;await page.goto(url,{waitUntil:'load'});const reference=await page.evaluate(()=>{function snapshot(node){return [node.nodeType,node.nodeName,node.namespaceURI??null,node.nodeValue??null,node.attributes?Array.from(node.attributes,a=>[a.name,a.value,a.namespaceURI??null,a.localName,a.prefix??null]).sort((a,b)=>a[0].localeCompare(b[0])):[],Array.from(node.childNodes??[],snapshot)]}return snapshot(document)});const env=createXmlEnvironment(decodeXml(sources.get('/'+file)),file.endsWith('.xml')?'application/xml':'application/xhtml+xml',url,SaxesParser);const actual=snapshot(env.document);env.reset();results.push({file,equal:JSON.stringify(reference)===JSON.stringify(actual)});}
   if(unexpected||!validParserHashes(parserHashes(files)))throw Error('unexpected resource or changed parser');
-  console.log(JSON.stringify({browser:browser.version(),model:'scripts-blocked-attributes-name-value-only',results}));
+  console.log(JSON.stringify({browser:browser.version(),model:'scripts-blocked-attributes-with-namespace',results}));
   if(results.some(result=>!result.equal))process.exitCode=1;
  } finally {if(browser)await browser.close();server.closeAllConnections();server.close()}
 }

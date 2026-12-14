@@ -48,7 +48,7 @@ export async function executeXml({root,file,variant,expected}) {
   const parserVersion=JSON.parse(readFileSync(join(dirname(files.parser),'package.json'),'utf8')).version;
   if(parserVersion!=='6.0.0') return {file,variant,outcome:'unsupported',reason:'unreviewed XML parser version',resources,results:[],complete:null};
   const mime=file.endsWith('.xml')?'application/xml':'application/xhtml+xml';
-  const windowHost={model:WINDOW_HOST_MODEL,xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',inputEncoding:'not-modeled',parserSha256:hashes.parser,parserDependencies:{ed5:hashes.ed5,ed2:hashes.ed2,xmlns:hashes.xmlns},mime};
+  const windowHost={model:WINDOW_HOST_MODEL,xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:hashes.parser,parserDependencies:{ed5:hashes.ed5,ed2:hashes.ed2,xmlns:hashes.xmlns},mime};
   let source,blocks,env,complete=null;const results=[];
   try {
     source=decodeXml(frozen.get('/'+file));blocks=scriptsForXml(source);
