@@ -214,7 +214,10 @@ fn measure(
             || !text
                 .chars()
                 .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch)))
-        && options.letter_spacing == 0.0
+        && (options.letter_spacing == 0.0
+            || !text
+                .chars()
+                .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch)))
         && options.word_spacing == 0.0
         && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
             || options.shaping != CanvasShaping::WholeRun)
