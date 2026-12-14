@@ -38,7 +38,7 @@ export function compareBattery(candidate, chrome) {
     if (!validWindowHost(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing split-Window host evidence'}); continue; }
     if (!validVirtualClock(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing virtual clock evidence'}); continue; }
     if (other.browserVersion !== CHROME_VERSION) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'Chrome version mismatch' }); continue; }
-    if (expectsClassicHost(candidate.engine, row.file) && !validClassicEvidence(row.classicHost)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
+    if (expectsClassicHost(candidate.engine, row.file) && !validClassicEvidence(row.classicHost, row.file, candidate.engine)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
     if (frame && !validFrameEvidence(row.frameHost, frame)) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'missing or invalid staged-frame evidence' }); continue; }
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }

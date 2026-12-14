@@ -97,7 +97,7 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
   const sameResources = observed && JSON.stringify(Object.keys(observed).sort()) === JSON.stringify(Object.keys(resources).sort())
     && Object.keys(resources).every(name => observed[name] === resources[name]);
   const classic = expectsClassicHost(engine, row.source);
-  const missingClassic = classic && !validClassicEvidence(result.classicHost);
+  const missingClassic = classic && !validClassicEvidence(result.classicHost, row.source, engine);
   const missingQuery = engine === 'browserEnv' && isShadowQuery(row.source,row.url) && (result.queryHost?.model !== 'synthetic-location-search' || result.queryHost?.variant !== row.url);
   const frame = engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source);
   const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || classic || frame || enforceResources) && !sameResources;

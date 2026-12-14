@@ -38,7 +38,7 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
 export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
 
 export function expectsClassicHost(engine, source) {
-  return engine === 'browserEnv' ? (source === SHADOW_QUERY_SOURCE || CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === 'dom/events/Event-subclasses-constructors.html') : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_CLASSLIST || source === NPM_REPLACECHILD || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === TAKE_RECORDS);
+  return engine === 'browserEnv' ? (source === SHADOW_QUERY_SOURCE || CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === 'dom/events/Event-subclasses-constructors.html' || source === 'dom/events/Event-dispatch-order-at-target.html') : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === NPM_TREEWALKER || source === NPM_CHILDNODES || source === NPM_INSERTBEFORE || source === NPM_CLASSLIST || source === NPM_REPLACECHILD || source === NPM_DOCUMENT_CONSTRUCTOR || source === CREATE_DOCUMENT || source === CREATE_HTML_DOCUMENT || source === TAKE_RECORDS);
 }
 
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
@@ -85,6 +85,9 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
 // Native suppresses harness output and parses the full fixture before scripts.
 // common.js includes document-rooted ranges and nodes, so host DOM matters.
 export const CLASSIC_ADAPTED_CASES = RANGE_CLASSIC_CASES;
-export function validClassicEvidence(host) {
-  return host?.model === 'preparsed-document-output-suppressed';
+export function validClassicEvidence(host, source, engine) {
+  if (host?.model !== 'preparsed-document-output-suppressed') return false;
+  if (engine === 'browserEnv' && source === 'dom/events/Event-dispatch-order-at-target.html')
+    return host.messageChannelProvider === 'native-paired-ports' && host.transfer === 'unsupported' && host.queueBudget === 'post-serialization';
+  return true;
 }

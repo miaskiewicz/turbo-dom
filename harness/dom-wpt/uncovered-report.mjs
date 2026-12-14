@@ -79,7 +79,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
     if (item && !validWindowHost(engine, item)) return false;
     if (item && !validVirtualClock(engine, item)) return false;
     if (!item || item.outcome !== 'complete' || batteryOutcome(item) !== 'complete') return false;
-    if (expectsClassicHost(engine, item.file) && !validClassicEvidence(item.classicHost)) return false;
+    if (expectsClassicHost(engine, item.file) && !validClassicEvidence(item.classicHost, item.file, engine)) return false;
     const frame = engine === 'browserEnv' ? frameRequirements(item.file) : null;
     if (frame && !validFrameEvidence(item.frameHost, frame)) return false;
     const wanted = expectedResources.get(`${engine}\0${key}`);

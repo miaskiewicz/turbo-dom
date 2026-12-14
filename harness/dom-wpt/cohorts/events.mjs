@@ -247,11 +247,10 @@ const chromeDocument = new Set([
 ]);
 
 // Authored DOM is loaded into the independent browser-env document before
-// synchronous event scripts run. Exclude MessageChannel and single-test cases.
+// synchronous event scripts run. Exclude the single-test case.
 const browserDocument = new Set([
   ...npmDocument,
-  ...[...chromeDocument].filter(path => !path.endsWith('Event-dispatch-order-at-target.html') &&
-    !path.endsWith('Event-stopImmediatePropagation.html')),
+  ...[...chromeDocument].filter(path => !path.endsWith('Event-stopImmediatePropagation.html')),
 ]);
 
 // Synchronous fixtures read only the already-parsed document or create their
