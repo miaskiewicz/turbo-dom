@@ -260,6 +260,10 @@ pub fn coordinate_frame_layers(
                         != (item.own_opacity < 1.0))
                     || matches!(&item.native_z_index_style, super::LayerNativeZIndexStyle::Value(value) if value.len() > 128)
                     || (matches!(
+                        item.native_visibility,
+                        super::LayerNativeVisibility::Unavailable
+                    ) == item.native_style_context_reasons_available)
+                    || (matches!(
                         item.native_z_index_style,
                         super::LayerNativeZIndexStyle::Unavailable
                     ) == item.native_style_context_reasons_available)
@@ -1019,6 +1023,7 @@ mod tests {
             context_reasons: vec![],
             native_style_context_reasons_available: false,
             native_positioned: false,
+            native_visibility: super::super::LayerNativeVisibility::Unavailable,
             own_opacity: 1.0,
             effective_group_opacity: 1.0,
             native_z_index: None,

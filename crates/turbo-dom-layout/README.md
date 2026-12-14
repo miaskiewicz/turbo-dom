@@ -256,6 +256,10 @@ native box is positioned or belongs to the actual flex/grid formatting parent.
 This eligibility is separate from the native applied integer level, and does
 not claim authored or browser-computed CSS. Top-layer processing may rewrite
 the native box value.
+The native box visibility keyword is recorded separately from own and effective
+group opacity. A visible child of a hidden ancestor keeps its own visible state.
+Missing, ambiguous or non-box provenance reports visibility unavailable; these
+values do not establish clipping, occlusion, hit testing or pixel visibility.
 
 The producer does not collect frame trees, HTML/text, root-frame mappings, complete
 clip chains, hit tests, top-layer state, or visibility/occlusion proof. These capability gaps

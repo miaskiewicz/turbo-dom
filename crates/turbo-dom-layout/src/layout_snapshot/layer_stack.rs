@@ -116,6 +116,19 @@ pub enum LayerNativeZIndexApplicability {
     Unavailable,
 }
 
+/// Native box-style visibility keyword, separate from opacity and pixel coverage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum LayerNativeVisibility {
+    DefaultVisible,
+    Visible,
+    Hidden,
+    Collapse,
+    Other,
+    Unavailable,
+}
+
 /// A paint participant. Fragment and context IDs are scoped to this capture only.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -133,6 +146,8 @@ pub struct LayerItem {
     /// Whether detailed native box-style predicates were joined unambiguously.
     pub native_style_context_reasons_available: bool,
     pub native_positioned: bool,
+    /// Native visibility keyword; it does not prove pixel visibility or hits.
+    pub native_visibility: LayerNativeVisibility,
     pub own_opacity: f32,
     /// Product of native ancestor group opacities; not pixel visibility proof.
     pub effective_group_opacity: f32,
@@ -366,6 +381,11 @@ impl LayoutSnapshot {
                     context_reasons,
                     native_style_context_reasons_available,
                     native_positioned: native_fragment.is_positioned,
+                    native_visibility: if native_style_context_reasons_available {
+                        self.native_context_reasons[&fragment.layout_node_id.0].visibility
+                    } else {
+                        LayerNativeVisibility::Unavailable
+                    },
                     own_opacity: native_fragment.opacity,
                     effective_group_opacity,
                     native_z_index: item.native_z_index,
@@ -512,6 +532,7 @@ mod budget_tests {
             item.native_z_index_style,
             LayerNativeZIndexStyle::Unavailable
         );
+        assert_eq!(item.native_visibility, LayerNativeVisibility::Unavailable);
         assert_eq!(
             item.native_z_index_applicability,
             LayerNativeZIndexApplicability::Unavailable
@@ -786,6 +807,75 @@ mod budget_tests {
         assert!(evidence
             .values()
             .any(|value| value.z_index_style == LayerNativeZIndexStyle::OmittedTooLong));
+    }
+
+    #[test]
+    fn native_visibility_is_separate_from_group_opacity_and_display() {
+        use crate::live::testing;
+        let html = "<!doctype html><body><div id=p style='visibility:hidden;opacity:.5;width:20px;height:20px'><div id=c style='visibility:visible;width:10px;height:10px'></div></div><div id=x style='visibility:collapse;width:10px;height:10px'></div><div id=z style='opacity:0;width:10px;height:10px'></div><div id=n style='display:none'></div></body>";
+        let (tree, snapshot, _) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        let item = |selector| {
+            let id = testing::id(&tree, selector).0;
+            capture
+                .items
+                .iter()
+                .find(|item| {
+                    item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox
+                })
+                .unwrap()
+        };
+        assert_eq!(item("#p").native_visibility, LayerNativeVisibility::Hidden);
+        assert_eq!(item("#c").native_visibility, LayerNativeVisibility::Visible);
+        assert_eq!(item("#c").effective_group_opacity, 0.5);
+        assert_eq!(
+            item("#x").native_visibility,
+            LayerNativeVisibility::Collapse
+        );
+        assert!(matches!(
+            item("#z").native_visibility,
+            LayerNativeVisibility::Visible | LayerNativeVisibility::DefaultVisible
+        ));
+        assert_eq!(item("#z").effective_group_opacity, 0.0);
+        let none = testing::id(&tree, "#n").0;
+        assert!(!capture
+            .items
+            .iter()
+            .any(|item| item.source_id == Some(none)));
+    }
+
+    #[test]
+    fn native_visibility_uses_css_whitespace_only() {
+        for (value, expected) in [
+            ("\thidden\n", LayerNativeVisibility::Hidden),
+            ("hidden\u{a0}", LayerNativeVisibility::Other),
+            ("hidden\u{b}", LayerNativeVisibility::Other),
+        ] {
+            let element = crate::StyledNode::Element(crate::StyledElement {
+                tag: crate::Tag::Html("div".into()),
+                attrs: vec![],
+                style: crate::ComputedStyle::from_pairs([
+                    ("display", "block"),
+                    ("visibility", value),
+                ]),
+                children: vec![],
+                source: None,
+            });
+            let root = crate::layout::boxgen::build_box_tree(&[element]);
+            let evidence = super::super::native_context_reasons(&root);
+            assert!(
+                evidence.values().any(|entry| entry.visibility == expected),
+                "{value:?}"
+            );
+        }
     }
 
     #[test]

@@ -44,8 +44,8 @@ pub use structural::{
 mod layer_stack;
 pub use layer_stack::{
     LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
-    LayerItem, LayerNativeZIndexApplicability, LayerNativeZIndexStyle, LayerStackSnapshot,
-    LayerUnavailable,
+    LayerItem, LayerNativeVisibility, LayerNativeZIndexApplicability, LayerNativeZIndexStyle,
+    LayerStackSnapshot, LayerUnavailable,
 };
 mod metrics;
 mod paint_metadata;
@@ -872,6 +872,7 @@ struct NativeBoxContextInfo {
     flags: u16,
     z_index_style: LayerNativeZIndexStyle,
     z_index_applies: bool,
+    visibility: LayerNativeVisibility,
 }
 
 // Preserve the exact post-boxgen styles that feed the native context predicate.
@@ -900,6 +901,19 @@ fn native_context_reasons(
             Some(value) if value.len() <= 128 => LayerNativeZIndexStyle::Value(value.to_owned()),
             Some(_) => LayerNativeZIndexStyle::OmittedTooLong,
         };
+        let visibility = match node
+            .style
+            .get("visibility")
+            .map(|value| value.trim_matches([' ', '\t', '\n', '\r', '\u{c}']))
+        {
+            None => LayerNativeVisibility::DefaultVisible,
+            Some(value) if value.eq_ignore_ascii_case("visible") => LayerNativeVisibility::Visible,
+            Some(value) if value.eq_ignore_ascii_case("hidden") => LayerNativeVisibility::Hidden,
+            Some(value) if value.eq_ignore_ascii_case("collapse") => {
+                LayerNativeVisibility::Collapse
+            }
+            Some(_) => LayerNativeVisibility::Other,
+        };
         let z_index_applies =
             position != crate::layout::value::Position::Static || parent_is_flex_or_grid;
         if out
@@ -909,6 +923,7 @@ fn native_context_reasons(
                     flags,
                     z_index_style,
                     z_index_applies,
+                    visibility,
                 },
             )
             .is_some()
