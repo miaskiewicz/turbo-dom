@@ -16,3 +16,20 @@ test('builds the official dedicated-worker host for the reviewed blob', {skip: !
   assert.match(entry.html, /fetch_tests_from_worker\(new Worker/);
   assert.throws(() => dedicatedWorker(file, `/${file.replace(/\.js$/, '.html')}`, source));
 });
+
+test('reviewed synchronous Observable worker sources stay exact', {skip: !process.env.WPT_ROOT}, async () => {
+  const { CASES } = await import('./cohorts/dedicated-workers.mjs');
+  const { plan } = await import('./battery-plan.mjs');
+  const { dispatch } = await import('./dispatch.mjs');
+  for(const name of ['filter','map','flatMap','switchMap']) {
+    const file=`dom/observable/tentative/observable-${name}.any.js`, variant=`/${file.replace(/\.js$/,'.worker.html')}`;
+    const source=readFileSync(`${process.env.WPT_ROOT}/${file}`,'utf8');
+    const entry=dedicatedWorker(file,variant,source);
+    assert.match(entry.worker,/importScripts/);
+    assert.throws(()=>dedicatedWorker(file,variant,source+' '));
+    const [row]=plan([{path:file,type:'testharness',variants:[{url:variant}]}],CASES);
+    assert.equal(dispatch(row,'chrome',{chrome:'/chrome',playwright:'/playwright'}).script,'dedicated-worker.mjs');
+    assert.equal(dispatch(row,'npm',{}),null);
+    assert.equal(dispatch(row,'browserEnv',{asyncProbe:'/probe'}),null);
+  }
+});
