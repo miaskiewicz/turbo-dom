@@ -72,13 +72,20 @@ fn spacing(
     segment: &str,
     glyphs: &[super::ShapedGlyph],
     index: usize,
+    rtl_clusters: Option<&[usize]>,
     options: CanvasTextOptions,
 ) -> f64 {
     let start = glyphs[index].cluster as usize;
     let end = match glyphs.get(index + 1) {
         Some(next) if next.cluster as usize == start => return 0.0,
-        Some(next) => next.cluster as usize,
-        None => segment.len(),
+        Some(next) if rtl_clusters.is_none() => next.cluster as usize,
+        _ => rtl_clusters
+            .and_then(|clusters| {
+                clusters
+                    .get(clusters.partition_point(|&cluster| cluster <= start))
+                    .copied()
+            })
+            .unwrap_or(segment.len()),
     };
     let text = segment.get(start.min(end)..start.max(end)).unwrap_or("");
     let chars = text.chars().count() as f32;
@@ -127,12 +134,34 @@ impl FontFace {
             };
             let glyphs = self.canvas_shape(segment, options);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
+            let rtl_clusters = if options.letter_spacing != 0.0
+                && (options.shaping != CanvasShaping::NoKerning || options.word_spacing == 0.0)
+                && !segment.is_empty()
+                && segment.len() <= 8192
+                && segment
+                    .chars()
+                    .all(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            {
+                let mut clusters: Vec<_> =
+                    glyphs.iter().map(|glyph| glyph.cluster as usize).collect();
+                clusters.sort_unstable();
+                clusters.dedup();
+                Some(clusters)
+            } else {
+                None
+            };
             for (index, glyph) in glyphs.iter().enumerate() {
                 if let Some(rect) = self.glyph_ink(glyph, pen as f32, font_size) {
                     ink = Some(union(ink, rect));
                 }
                 pen += advances[index];
-                pen += spacing(segment, &glyphs, index, segment_options);
+                pen += spacing(
+                    segment,
+                    &glyphs,
+                    index,
+                    rtl_clusters.as_deref(),
+                    segment_options,
+                );
             }
         }
         let [left, right, ascent, descent] = ink.unwrap_or_default();
@@ -187,8 +216,7 @@ impl FontFace {
             rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"kern"), 0, ..);
         let shaped = rustybuzz::shape(&self.faces.borrow_dependent().rb, &[no_kern], buffer);
         let mut glyphs = super::collect_glyphs(&shaped);
-        if options.letter_spacing == 0.0
-            && options.word_spacing == 0.0
+        if options.word_spacing == 0.0
             && !text.is_empty()
             && text
                 .chars()
