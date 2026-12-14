@@ -31,7 +31,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [x] Fix #664: viewport-height flex footer.
 - [x] Fix #663: forced-colors media queries.
 - [x] Fix #662: logical sizes and insets (turbo-dom controls pass; Surf consumer check remains in the release candidate checklist).
-- [ ] Fix #661: transformed fixed containing blocks.
+- [ ] Fix #661: general flex/grid and auto-height transformed fixed containing blocks. Vertical writing, 3D and mixed transforms are deferred to #668 for v0.9.0.
 - [x] Fix #660: prefers-color-scheme media queries.
 - [ ] Complete #656 and #640. #648, #658 and #659 are fixed; remaining #650 work is deferred to #667 for v0.9.0.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
