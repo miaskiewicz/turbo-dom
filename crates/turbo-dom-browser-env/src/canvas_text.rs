@@ -209,7 +209,12 @@ fn measure(
         && options.letter_spacing == 0.0
         && options.word_spacing == 0.0
         && can_split_hebrew(text);
-    if (single_script || mixed || hebrew) && text.chars().any(|ch| !face.has_glyph(ch)) {
+    let bidi = matches!(direction, "ltr" | "rtl")
+        && options.shaping != CanvasShaping::NoKerning
+        && options.letter_spacing == 0.0
+        && options.word_spacing == 0.0
+        && can_split_bidi(text);
+    if bidi || ((single_script || mixed || hebrew) && text.chars().any(|ch| !face.has_glyph(ch))) {
         use unicode_script::UnicodeScript;
         let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
         let mut fallbacks = std::collections::HashMap::new();
@@ -225,7 +230,7 @@ fn measure(
                         .unwrap_or(face)
                 })
             };
-            let script = mixed.then(|| ch.script());
+            let script = (mixed || bidi).then(|| ch.script());
             if runs.last().is_none_or(|(_, previous, prior_script)| {
                 !std::ptr::eq(*previous, selected) || *prior_script != script
             }) {
@@ -238,7 +243,19 @@ fn measure(
         let mut result = face.canvas_text_metrics_with("", font.size, options);
         let mut ink: Option<(f32, f32, f32, f32)> = None;
         let mut order: Vec<usize> = (0..runs.len()).collect();
-        if hebrew {
+        if bidi {
+            let base = if direction == "rtl" {
+                unicode_bidi::Level::rtl()
+            } else {
+                unicode_bidi::Level::ltr()
+            };
+            let info = unicode_bidi::BidiInfo::new(text, Some(base));
+            let levels: Vec<_> = runs
+                .iter()
+                .map(|(offset, _, _)| info.levels[*offset])
+                .collect();
+            order = unicode_bidi::BidiInfo::reorder_visual(&levels);
+        } else if hebrew {
             order.reverse();
         } else if mixed && direction == "rtl" {
             if text.ends_with(' ') {
@@ -381,6 +398,18 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
+// Only strong Latin and Hebrew letters are admitted: no marks or neutrals.
+fn can_split_bidi(text: &str) -> bool {
+    text.len() <= 8192
+        && text
+            .chars()
+            .all(|ch| ch.is_ascii_alphabetic() || ('\u{05d0}'..='\u{05ea}').contains(&ch))
+        && text.chars().any(|ch| ch.is_ascii_alphabetic())
+        && text
+            .chars()
+            .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+}
+
 // Strong Hebrew letters form one RTL embedding in either paragraph direction.
 fn can_split_hebrew(text: &str) -> bool {
     !text.is_empty()
@@ -453,6 +482,9 @@ pub(super) fn measure_text_native(
 mod tests {
     #[test]
     fn split_font_gate_rejects_mixed_and_combining_text() {
+        assert!(super::can_split_bidi("Aאב"));
+        assert!(!super::can_split_bidi("A אב"));
+        assert!(!super::can_split_bidi("Aא\u{05b0}"));
         assert!(super::can_split_hebrew("אבג"));
         assert!(!super::can_split_hebrew("אב A"));
         assert!(!super::can_split_hebrew("א\u{05b0}"));
