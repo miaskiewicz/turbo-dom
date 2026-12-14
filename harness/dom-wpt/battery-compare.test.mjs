@@ -381,3 +381,12 @@ test('guarded observable passive comparison needs exact marker and remains provi
   a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
  }
 });
+
+
+test('held observable map old results cannot be compared', () => {
+  const file='dom/observable/tentative/observable-map.any.js';
+  for(const engine of ['npm','browserEnv']) for(const status of [0,1]) {
+    const [a,b]=pair();a.engine=engine;for(const battery of [a,b]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');}
+    a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');
+  }
+});

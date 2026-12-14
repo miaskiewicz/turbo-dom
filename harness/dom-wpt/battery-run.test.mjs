@@ -537,3 +537,9 @@ test('guarded observable passive totals remain provisional', async()=>{
   const valid=prepareBatteryReport({...result,windowHost:{model:'observable-passive-guard',assertion}},engine,row,result.resources);assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
  }
 });
+
+
+test('held observable map old results cannot be accepted', async()=>{
+ const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/observable/tentative/observable-map.any.js';
+ for(const engine of ['npm','browserEnv']) for(const status of [0,1]) assert.equal(checkedBatteryOutcome({file,complete:{status:0},results:[{name:'passive',status}]},engine,file),'harness-error');
+});
