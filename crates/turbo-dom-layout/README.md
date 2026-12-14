@@ -343,6 +343,13 @@ with more than 10,000 native fragments or depth above 64 and sets
 `work_budget_exceeded`; it returns no items in that case. `max_items` limits
 copied output within that separate work ceiling.
 
+When native box provenance is available, `native_top_layer` identifies the
+boxgen-emitted owner or anonymous backdrop, its owner layout node, pair ordinal,
+and optional host rank. `host_ranks_applied` says whether all emitted ranks were
+present and unique and used for boxgen sorting. This is native boxgen order,
+not proof of paint order, browser membership, current host state, or complete
+top-layer capture. Missing or ambiguous box provenance leaves it unavailable.
+
 Layer items expose native `self_clip` and `descendant_overflow_clip` rounded
 rectangles when those clips exist. Rectangles are relative to the fragment's
 untransformed border-box origin; radius pairs follow top-left, top-right,

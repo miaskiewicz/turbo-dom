@@ -47,6 +47,20 @@ pub struct LayerCapabilities {
     pub clip_geometry: LayerUnavailable,
 }
 
+/// Native boxgen top-layer pair. This is not browser membership or paint proof.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct LayerNativeTopLayerBox {
+    /// Pair position in native boxgen output, before paint scheduling.
+    pub ordinal: usize,
+    pub owner_layout_node_id: u32,
+    pub is_backdrop: bool,
+    /// Rank supplied by the host, if any.
+    pub host_rank: Option<usize>,
+    /// Whether all emitted ranks were present and unique and used for sorting.
+    pub host_ranks_applied: bool,
+}
+
 /// Native fragment role, which is not necessarily a DOM element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -148,6 +162,8 @@ pub struct LayerItem {
     pub native_positioned: bool,
     /// Native visibility keyword; it does not prove pixel visibility or hits.
     pub native_visibility: LayerNativeVisibility,
+    /// Only meaningful when native style evidence is available.
+    pub native_top_layer: Option<LayerNativeTopLayerBox>,
     pub own_opacity: f32,
     /// Product of native ancestor group opacities; not pixel visibility proof.
     pub effective_group_opacity: f32,
@@ -385,6 +401,19 @@ impl LayoutSnapshot {
                         self.native_context_reasons[&fragment.layout_node_id.0].visibility
                     } else {
                         LayerNativeVisibility::Unavailable
+                    },
+                    native_top_layer: if native_style_context_reasons_available {
+                        self.native_context_reasons[&fragment.layout_node_id.0]
+                            .top_layer
+                            .map(|top| LayerNativeTopLayerBox {
+                                ordinal: top.ordinal,
+                                owner_layout_node_id: top.owner.0,
+                                is_backdrop: top.backdrop,
+                                host_rank: top.host_rank,
+                                host_ranks_applied: top.ranks_applied,
+                            })
+                    } else {
+                        None
                     },
                     own_opacity: native_fragment.opacity,
                     effective_group_opacity,
@@ -756,7 +785,7 @@ mod budget_tests {
             fonts: &fonts,
             images: &images,
         };
-        let snapshot = super::super::snapshot_styled_tree(
+        let mut snapshot = super::super::snapshot_styled_tree(
             &styled,
             &[super::super::SourceIdentity {
                 id: super::super::SourceId(55),
@@ -781,6 +810,31 @@ mod budget_tests {
             .find(|item| item.source_id == Some(55) && item.kind == LayerFragmentKind::BorderBox)
             .unwrap();
         assert!(item.native_style_context_reasons_available);
+        let owner = item.native_top_layer.unwrap();
+        assert_eq!(
+            (
+                owner.ordinal,
+                owner.owner_layout_node_id,
+                owner.is_backdrop,
+                owner.host_rank,
+                owner.host_ranks_applied
+            ),
+            (0, item.layout_node_id, false, Some(0), true)
+        );
+        let backdrop = capture
+            .items
+            .iter()
+            .find_map(|item| item.native_top_layer.filter(|e| e.is_backdrop))
+            .unwrap();
+        assert_eq!(
+            (
+                backdrop.ordinal,
+                backdrop.owner_layout_node_id,
+                backdrop.host_rank,
+                backdrop.host_ranks_applied
+            ),
+            (0, item.layout_node_id, Some(0), true)
+        );
         assert_eq!(
             item.native_z_index_style,
             LayerNativeZIndexStyle::Value("2147483647".into())
@@ -788,6 +842,38 @@ mod budget_tests {
         assert!(item
             .context_reasons
             .contains(&LayerContextReason::Isolation));
+        let limited = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            1,
+        );
+        assert!(limited.items_truncated);
+        let owner_id = item.layout_node_id;
+        let duplicate = snapshot
+            .fragments
+            .iter()
+            .find(|f| f.layout_node_id.0 == owner_id && f.kind == GeometryKind::BorderBox)
+            .unwrap()
+            .clone();
+        snapshot.fragments.push(duplicate);
+        let ambiguous = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        assert!(ambiguous
+            .items
+            .iter()
+            .filter(|item| item.layout_node_id == owner_id)
+            .all(|item| item.native_top_layer.is_none()));
     }
 
     #[test]

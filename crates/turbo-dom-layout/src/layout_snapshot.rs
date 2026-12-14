@@ -55,8 +55,8 @@ pub use structural::{
 mod layer_stack;
 pub use layer_stack::{
     LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
-    LayerItem, LayerNativeVisibility, LayerNativeZIndexApplicability, LayerNativeZIndexStyle,
-    LayerStackSnapshot, LayerUnavailable,
+    LayerItem, LayerNativeTopLayerBox, LayerNativeVisibility, LayerNativeZIndexApplicability,
+    LayerNativeZIndexStyle, LayerStackSnapshot, LayerUnavailable,
 };
 mod metrics;
 mod paint_metadata;
@@ -884,6 +884,7 @@ struct NativeBoxContextInfo {
     z_index_style: LayerNativeZIndexStyle,
     z_index_applies: bool,
     visibility: LayerNativeVisibility,
+    top_layer: Option<crate::layout::boxgen::NativeTopLayerBox>,
 }
 
 // Preserve the exact post-boxgen styles that feed the native context predicate.
@@ -935,6 +936,7 @@ fn native_context_reasons(
                     z_index_style,
                     z_index_applies,
                     visibility,
+                    top_layer: node.native_top_layer,
                 },
             )
             .is_some()

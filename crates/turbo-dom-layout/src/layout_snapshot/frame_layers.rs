@@ -258,6 +258,13 @@ pub fn coordinate_frame_layers(
                         != (item.native_positioned && item.native_z_index.is_some()))
                     || (item.context_reasons.contains(&LayerContextReason::Opacity)
                         != (item.own_opacity < 1.0))
+                    || item.native_top_layer.is_some_and(|top| {
+                        !item.native_style_context_reasons_available
+                            || top.ordinal >= 10_000
+                            || (top.host_ranks_applied && top.host_rank.is_none())
+                            || (top.is_backdrop
+                                == (top.owner_layout_node_id == item.layout_node_id))
+                    })
                     || matches!(&item.native_z_index_style, super::LayerNativeZIndexStyle::Value(value) if value.len() > 128)
                     || (matches!(
                         item.native_visibility,
@@ -1024,6 +1031,7 @@ mod tests {
             native_style_context_reasons_available: false,
             native_positioned: false,
             native_visibility: super::super::LayerNativeVisibility::Unavailable,
+            native_top_layer: None,
             own_opacity: 1.0,
             effective_group_opacity: 1.0,
             native_z_index: None,

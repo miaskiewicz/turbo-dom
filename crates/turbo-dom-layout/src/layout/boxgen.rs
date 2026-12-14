@@ -22,11 +22,22 @@ use super::value::{
     ResolvedMetrics, TypedEdges,
 };
 
+/// Native boxgen placement, not browser top-layer membership proof.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct NativeTopLayerBox {
+    pub ordinal: usize,
+    pub owner: NodeId,
+    pub backdrop: bool,
+    pub host_rank: Option<usize>,
+    pub ranks_applied: bool,
+}
+
 /// A box in the layout tree.
 #[derive(Debug, Clone)]
 pub struct LayoutBox {
     pub node_id: NodeId,
     source_role: SourceRole,
+    pub(crate) native_top_layer: Option<NativeTopLayerBox>,
     pub style: ComputedStyle,
     /// Source element attributes (e.g. `colspan`, `href`); empty for anonymous
     /// boxes. Layout/emit read HTML attributes that are not CSS properties here.
@@ -806,6 +817,7 @@ impl LayoutBox {
         LayoutBox {
             node_id: self.node_id,
             source_role: self.source_role,
+            native_top_layer: self.native_top_layer,
             style: ComputedStyle::default(),
             attrs: self.attrs.clone(),
             display: self.display,
@@ -1602,6 +1614,7 @@ fn table_kind(el: &StyledElement, ids: &mut Ids) -> BoxKind {
     captions.push(LayoutBox {
         node_id,
         source_role: SourceRole::TableGrid,
+        native_top_layer: None,
         style: grid_style(&el.style),
         attrs: Vec::new(),
         display: Display::Table,
@@ -1824,6 +1837,7 @@ fn build_block_box(el: &StyledElement, ids: &mut Ids) -> LayoutBox {
         return LayoutBox {
             node_id,
             source_role: SourceRole::Ordinary,
+            native_top_layer: None,
             style: el.style.clone(),
             attrs: el.attrs.clone(),
             display: Display::Block,
@@ -1872,6 +1886,7 @@ fn build_block_box(el: &StyledElement, ids: &mut Ids) -> LayoutBox {
     LayoutBox {
         node_id,
         source_role: source_role(el, ids),
+        native_top_layer: None,
         style: el.style.clone(),
         attrs: box_attrs(el),
         display,
@@ -2279,6 +2294,7 @@ fn anon_lines_box(
     LayoutBox {
         node_id: ids.alloc(),
         source_role: SourceRole::AnonymousInlineFlow,
+        native_top_layer: None,
         style: parent_style.inherited_only(),
         attrs: Vec::new(),
         display: Display::Block,
@@ -2468,17 +2484,32 @@ fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
         .iter()
         .map(|element| element.style.native_top_layer_order())
         .collect();
-    if let Some(ranks) = ranks {
+    let ranks_applied = ranks.as_ref().is_some_and(|ranks| {
         let unique: std::collections::HashSet<_> = ranks.iter().copied().collect();
-        if unique.len() == layer.len() {
-            layer.sort_by_key(|element| {
-                element.style.native_top_layer_order().unwrap_or(usize::MAX)
-            });
-        }
+        unique.len() == layer.len()
+    });
+    if ranks_applied {
+        layer.sort_by_key(|element| element.style.native_top_layer_order().unwrap_or(usize::MAX));
     }
-    for mut element in layer {
+    for (ordinal, mut element) in layer.into_iter().enumerate() {
+        let owner = element.node_id;
+        let host_rank = element.style.native_top_layer_order();
+        element.native_top_layer = Some(NativeTopLayerBox {
+            ordinal,
+            owner,
+            backdrop: false,
+            host_rank,
+            ranks_applied,
+        });
         element.style.set("z-index", TOP_LAYER_Z.to_string());
-        let backdrop = backdrop_box(ids.alloc(), element.style.native_top_layer_backdrop());
+        let mut backdrop = backdrop_box(ids.alloc(), element.style.native_top_layer_backdrop());
+        backdrop.native_top_layer = Some(NativeTopLayerBox {
+            ordinal,
+            owner,
+            backdrop: true,
+            host_rank,
+            ranks_applied,
+        });
         for b in [backdrop, element] {
             // `root` is `build_flow`'s result (`build_root`, the only caller), which is
             // always `Lines` or `Block`.
@@ -2571,6 +2602,7 @@ pub(crate) fn anonymous_box(node_id: NodeId, style: ComputedStyle, kind: BoxKind
     LayoutBox {
         node_id,
         source_role: SourceRole::Ordinary,
+        native_top_layer: None,
         style,
         attrs: Vec::new(),
         display: Display::Block,
@@ -2787,6 +2819,15 @@ mod tests {
         let root = build_box_tree(&styled);
         let top = kids(&root);
         assert_eq!((top[1].node_id, top[3].node_id), (NodeId(2), NodeId(1)));
+        for ordinal in 0..2 {
+            let backdrop = top[ordinal * 2].native_top_layer.unwrap();
+            let owner = top[ordinal * 2 + 1].native_top_layer.unwrap();
+            assert_eq!(backdrop.ordinal, ordinal);
+            assert_eq!(backdrop.owner, top[ordinal * 2 + 1].node_id);
+            assert!(backdrop.backdrop && !owner.backdrop);
+            assert!(backdrop.ranks_applied && owner.ranks_applied);
+            assert_eq!(backdrop.host_rank, owner.host_rank);
+        }
         for backdrop in [&top[0], &top[2]] {
             assert_eq!(backdrop.style.get("position"), Some("fixed"));
         }
@@ -2797,6 +2838,9 @@ mod tests {
         let root = build_box_tree(&styled);
         let top = kids(&root);
         assert_eq!((top[1].node_id, top[3].node_id), (NodeId(1), NodeId(2)));
+        assert!(top
+            .iter()
+            .all(|node| !node.native_top_layer.unwrap().ranks_applied));
 
         let forged = vec![
             styled_div(
