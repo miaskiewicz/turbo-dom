@@ -954,7 +954,7 @@ mod tests {
     use super::*;
 
     fn setup<'s>(scope: &mut v8::PinScope<'s, '_>) {
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let global = scope.get_current_context().global(scope);
         bind_method(scope, global, "nativeTestConstructor", constructor);
         bind_method(scope, global, "nativeTestUpgrade", upgrade);
@@ -981,14 +981,14 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let mut contexts = vec![context];
         if probe.contains("child.eval(") || probe.contains("child.document") {
             let child = v8::Context::new(scope, Default::default());
             child.set_security_token(context.get_security_token(scope));
             {
                 let scope = &mut v8::ContextScope::new(scope, child);
-                install_independent_html(scope, "<!doctype html><body></body>");
+                crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
             }
             contexts.push(child);
             let global = context.global(scope);
@@ -1080,7 +1080,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+        crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
         let code = format!("JSON.stringify({})", PROBE.trim().trim_end_matches(';'));
         let code = v8::String::new(scope, &code).unwrap();
         v8::tc_scope!(let scope, scope);
@@ -1171,7 +1171,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let global = context.global(scope);
         bind_method(
             scope,
@@ -1203,7 +1203,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let callback = eval(
             scope,
             "globalThis.borrowedRows=[];(function(){borrowedRows.push('callback')})",
@@ -1212,7 +1212,7 @@ mod tests {
         child.set_security_token(main.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
             let global = child.global(scope);
             set_prop(scope, global, "parentCallback", callback);
             eval(
@@ -1285,7 +1285,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let node = eval(
             scope,
             "globalThis.keptRegistryNode=document.createElement('div');keptRegistryNode",
@@ -1308,7 +1308,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert!(eval(scope,"document.body.innerHTML='<div data-value=plain>text</div>'.repeat(5000);document.body.childNodes.length===5000").is_true());
         assert!(!recording());
         assert!(scope.get_slot::<DefinitionsActive>().is_none());
@@ -1324,7 +1324,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert!(eval(scope,r#"(()=>{
           let moved=0,adopted=0,hooks=0;class Element extends HTMLElement{connectedMoveCallback(){moved++;}adoptedCallback(){adopted++;}}
           customElements.define('x-private-payload',Element);const node=document.createElement('x-private-payload'),parent=document.createElement('div'),other=document.implementation.createHTMLDocument();document.body.append(node,parent);
@@ -1342,7 +1342,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         bind_terminate(scope);
         // The guest terminates itself inside the definition getter / the reaction, so the
         // frames are open when it unwinds (turbo-dom#105).
@@ -1368,7 +1368,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
             (
                 v8::Weak::new(scope, context),
                 v8::Global::new(scope, context),
@@ -1394,7 +1394,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
             v8::Weak::new(scope, context)
         };
         for _ in 0..3 {
@@ -1412,7 +1412,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
             let node=eval(scope,"(()=>{class Kept extends HTMLElement{connectedCallback(){this.counter=(this.counter||0)+1;}}customElements.define('x-kept',Kept);const node=document.createElement('x-kept');document.body.append(node);return node;})()").to_object(scope).unwrap();
             let constructor = eval(scope, "customElements.get('x-kept')")
                 .to_object(scope)

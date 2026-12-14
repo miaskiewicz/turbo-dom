@@ -328,7 +328,7 @@ fn interrupted_native_wrapping_leaves_no_unprojected_cached_object() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body></body>");
     let id = context.get_slot::<DomContextId>().unwrap().0;
     let _dom = DomScope::enter(id);
     let handle = with_tree_mut(|tree| tree.create_element("input")).unwrap();

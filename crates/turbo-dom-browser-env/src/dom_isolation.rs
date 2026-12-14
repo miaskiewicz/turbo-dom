@@ -252,7 +252,7 @@ mod contracts {
                 v8::scope!(let scope,&mut isolate);
                 let context = v8::Context::new(scope, Default::default());
                 let scope = &mut v8::ContextScope::new(scope, context);
-                install_with_html(scope, &format!("<body><p>{label}</p></body>"));
+                crate::browser_env::install_with_html_checked(scope, &format!("<body><p>{label}</p></body>"));
                 v8::Global::new(scope, context)
             };
             unsafe {
@@ -438,7 +438,7 @@ mod contracts {
             v8::scope!(let scope,&mut cold);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<body><p>cold</p></body>");
+            crate::browser_env::install_with_html_checked(scope, "<body><p>cold</p></body>");
             assert_eq!(
                 with_tree(|tree| tree.text_content(tree.root())).unwrap(),
                 "cold"

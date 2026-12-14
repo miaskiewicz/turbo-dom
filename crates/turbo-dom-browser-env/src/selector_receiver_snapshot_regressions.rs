@@ -29,7 +29,7 @@ fn fragment_query_native_is_private_and_cross_realm_after_snapshot() {
         let parent = v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default())
             .expect("window snapshot");
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<body><div id=host></div></body>");
+        crate::browser_env::install_with_html_checked(scope, "<body><div id=host></div></body>");
         assert!(eval_bool(
             scope,
             r#"(() => {
@@ -47,7 +47,7 @@ fn fragment_query_native_is_private_and_cross_realm_after_snapshot() {
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<body><span id=child-target></span></body>");
+            crate::browser_env::install_independent_html_checked(scope, "<body><span id=child-target></span></body>");
         }
         let key = v8::String::new(scope, "childRealm").unwrap();
         parent

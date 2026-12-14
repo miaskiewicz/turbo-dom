@@ -12815,7 +12815,7 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
 
 // Only opted-in tests change behavior; production setup stays best-effort.
 #[cfg(test)]
-fn with_checked_bootstrap(f: impl FnOnce()) {
+fn with_checked_bootstrap<T>(f: impl FnOnce() -> T) -> T {
     struct Restore(Option<usize>);
     impl Drop for Restore {
         fn drop(&mut self) {
@@ -12824,9 +12824,17 @@ fn with_checked_bootstrap(f: impl FnOnce()) {
     }
     let previous = CHECKED_BOOTSTRAP_ERRORS.with(|v| v.borrow_mut().replace(0));
     let _restore = Restore(previous);
-    f();
+    let result = f();
     let count = CHECKED_BOOTSTRAP_ERRORS.with(|v| v.borrow().unwrap_or(0));
     assert_eq!(count, 0, "bootstrap scripts threw {count} exception(s)");
+    result
+}
+
+#[cfg(test)]
+fn install_independent_xml_checked(
+    scope: &mut v8::PinScope, source: &str, content_type: &str, encoding: &str,
+) -> Result<bool, XmlWindowError> {
+    with_checked_bootstrap(|| install_independent_xml(scope, source, content_type, encoding))
 }
 
 #[cfg(test)]

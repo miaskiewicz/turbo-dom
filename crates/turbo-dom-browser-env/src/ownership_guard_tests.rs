@@ -10,7 +10,7 @@ fn subtree_ownership_maps_use_the_document_realm_after_foreign_calls() {
         let main = v8::Context::new(scope, Default::default());
         let foreign = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<body>sentinel");
+        crate::browser_env::install_with_html_checked(scope, "<body>sentinel");
         let (fragment, node) =
             with_tree_mut(|tree| (tree.create_document_fragment(), tree.create_element("div")))
                 .unwrap();
@@ -66,7 +66,7 @@ fn interrupted_private_helper_is_not_published_and_can_be_retried() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body>sentinel");
+    crate::browser_env::install_with_html_checked(scope, "<body>sentinel");
     scope.set_slot(HelperPublication(std::cell::Cell::new(None)));
     let global = context.global(scope);
     bind_method(scope, global, "interruptHelper", interrupted_helper);
@@ -128,7 +128,7 @@ fn native_method_guard_preserves_materialized_termination() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body>sentinel");
+    crate::browser_env::install_with_html_checked(scope, "<body>sentinel");
     let template = method_template(scope, "interrupt", interrupt_method);
     let function = template.get_function(scope).unwrap();
     let key = v8::String::new(scope, "interrupt").unwrap();
@@ -151,7 +151,7 @@ fn native_setter_guard_preserves_materialized_termination() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body>sentinel");
+    crate::browser_env::install_with_html_checked(scope, "<body>sentinel");
     let template = v8::ObjectTemplate::new(scope);
     tmpl_accessor(scope, template, "value", getter, interrupt_setter);
     let object = template.new_instance(scope).unwrap();

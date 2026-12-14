@@ -11,7 +11,7 @@ fn with_page(html: &str, body: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     body(scope);
     reset();
 }
@@ -2909,7 +2909,7 @@ fn frame_xml_markup_uses_checked_removal_after_parse() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_xml(scope, "<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/></div></body></html>", "application/xhtml+xml", "utf-8").unwrap();
+        crate::browser_env::install_independent_xml_checked(scope, "<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/></div></body></html>", "application/xhtml+xml", "utf-8").unwrap();
         crate::browser_env::host_internals::set_frame_removal_handler(
             context,
             Some(record_frame_removal),
@@ -2980,7 +2980,7 @@ fn frame_xml_markup_aborts_and_can_retry() {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_xml(scope,"<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/></div></body></html>","application/xhtml+xml","utf-8").unwrap();
+        crate::browser_env::install_independent_xml_checked(scope,"<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/></div></body></html>","application/xhtml+xml","utf-8").unwrap();
         crate::browser_env::host_internals::set_frame_removal_handler(
             context,
             Some(reject_frame_removal),
@@ -3003,7 +3003,7 @@ fn frame_xml_inner_html_revalidates_adopted_target() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_xml(scope,"<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/><b>B</b></div></body></html>","application/xhtml+xml","utf-8").unwrap();
+    crate::browser_env::install_independent_xml_checked(scope,"<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/><b>B</b></div></body></html>","application/xhtml+xml","utf-8").unwrap();
     eval(scope,"const target=document.getElementById('target'),targetDoc=document.implementation.createHTMLDocument(),b=target.lastChild,range=document.createRange(),mo=new MutationObserver(()=>{});range.setStart(b.firstChild,1);range.collapse(true);mo.observe(target,{childList:true})");
     crate::browser_env::host_internals::set_frame_removal_handler(
         context,

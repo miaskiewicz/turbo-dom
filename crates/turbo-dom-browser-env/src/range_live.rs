@@ -368,7 +368,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let source = format!(
             "JSON.stringify({})",
             include_str!("range_live_probe.js")
@@ -401,7 +401,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body><p>abcdef</p></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><p>abcdef</p></body>");
         let source = v8::String::new(scope, r#"(()=>{
           const node=document.querySelector('p'),text=node.firstChild,range=document.createRange();range.setStart(text,2);range.setEnd(text,5);
           let hooks=0;const poison=()=>{hooks++;throw new Error('guest boundary hook')};
@@ -426,7 +426,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         fn terminate(
             scope: &mut v8::PinScope,
             _: v8::FunctionCallbackArguments,
@@ -472,7 +472,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         crate::browser_env::run_js_checked(
             scope,
             "(()=>{for(let i=0;i<100;i++)document.createRange();})()",
@@ -503,11 +503,11 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<!doctype html><body><p>main</p></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><p>main</p></body>");
         let foreign = v8::Context::new(scope, Default::default());
         let foreign_range = {
             let scope = &mut v8::ContextScope::new(scope, foreign);
-            install_independent_html(scope, "<!doctype html><body><p>abcdef</p></body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><p>abcdef</p></body>");
             let source = v8::String::new(scope, "(()=>{const r=document.createRange();r.setStart(document.querySelector('p').firstChild,2);r.setEnd(r.startContainer,5);return r;})()").unwrap();
             let range = v8::Script::compile(scope, source, None)
                 .unwrap()

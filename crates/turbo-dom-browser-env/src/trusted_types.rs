@@ -407,7 +407,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         let value = eval(
             scope,
             "trustedTypes.createPolicy('native',{createScript:s=>s}).createScript('lexical + 2')",
@@ -491,7 +491,7 @@ mod tests {
                 .iter()
                 .find(|case| case["id"] == id)
                 .unwrap();
-            install_independent_html(scope, case["html"].as_str().unwrap());
+            crate::browser_env::install_independent_html_checked(scope, case["html"].as_str().unwrap());
             let mut expected = oracle["result"]
                 .as_array()
                 .unwrap()
@@ -536,7 +536,7 @@ mod tests {
         ] {
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             let expected: serde_json::Value = serde_json::from_str(oracle).unwrap();
             let probe = probe.trim().trim_end_matches(';');
             eval(scope, &format!("Promise.resolve(({probe})).then(value=>globalThis.ttResult=JSON.stringify(value),error=>globalThis.ttResult='ERROR '+String(error.stack));"));
@@ -577,7 +577,7 @@ mod tests {
         for case in cases.as_array().unwrap() {
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_independent_html(scope, case["html"].as_str().unwrap());
+            crate::browser_env::install_independent_html_checked(scope, case["html"].as_str().unwrap());
             let report_only = case["id"] == "sink-report";
             let source = format!(
                 "(function(action) {{ return action !== 'sink' || {}; }})",
@@ -616,7 +616,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
         let result = eval(
             scope,
             r#"(()=>{
@@ -649,7 +649,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
         let result = eval(
             scope,
             r#"(()=>{
@@ -676,7 +676,7 @@ mod tests {
             let child = v8::Context::new(scope, Default::default());
             let policy = {
                 let scope = &mut v8::ContextScope::new(scope, child);
-                install_independent_html(scope, "<!doctype html><body>");
+                crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
                 fn authorize(
                     _: &mut v8::PinScope,
                     _: v8::FunctionCallbackArguments,
@@ -738,7 +738,7 @@ mod tests {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             fn authorize(
                 _: &mut v8::PinScope,
                 _: v8::FunctionCallbackArguments,
@@ -755,7 +755,7 @@ mod tests {
             other.set_security_token(context.get_security_token(scope));
             {
                 let scope = &mut v8::ContextScope::new(scope, other);
-                install_independent_html(scope, "<!doctype html><body>");
+                crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
                 let global = other.global(scope);
                 set_prop(scope, global, "foreign", foreign);
                 let result = eval(scope, "JSON.stringify([trustedTypes.isHTML(foreign), foreign instanceof TrustedHTML, TrustedHTML.prototype.toString.call(foreign),trustedTypes.isHTML(new Proxy(foreign,{})),typeof __trustedTypesRecord])").to_rust_string_lossy(scope);
@@ -786,7 +786,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
         // A hostile prelude stamps an `authorize` setter on Object.prototype
         // that, if it fires, writes `globalThis.__pollution = true`. The
         // factory's internal state object must not inherit from
@@ -889,7 +889,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         let value = eval(scope,
             "(() => { const policy = trustedTypes.createPolicy('sanitizer-brand', { createHTML: s => s }); \
              const html = policy.createHTML('<b>ok</b>'); \
@@ -912,7 +912,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         let deny =
             v8::Local::<v8::Function>::try_from(eval(scope, "(action => action !== 'sink')"))
                 .unwrap();
@@ -941,7 +941,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         eval(scope, "globalThis.sinkCalls = []");
         let allow = v8::Local::<v8::Function>::try_from(eval(scope,
             "((action, kind, sink) => { if (action === 'sink') sinkCalls.push([kind, sink]); return true; })")).unwrap();
@@ -1011,7 +1011,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         let deny =
             v8::Local::<v8::Function>::try_from(eval(scope, "(action => action !== 'sink')"))
                 .unwrap();
@@ -1037,7 +1037,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         let value = eval(scope,
             "(() => { const probe = element => { const log = []; \
              const html = { toString() { log.push('html'); return '<i>raw</i>'; } }; \

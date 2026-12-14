@@ -1444,8 +1444,8 @@ pub(super) mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, html);
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, html);
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
         );
@@ -1682,11 +1682,11 @@ pub(super) mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         assert!(set_computed_font_defaults(context, "Times", 16.0));
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
         );
@@ -1786,8 +1786,8 @@ pub(super) mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         assert!(set_computed_font_defaults(context, "Times", 16.0));
-        install_with_html(scope, html);
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, html);
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
         );

@@ -717,7 +717,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body><template id=t></template>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><template id=t></template>");
         let html = eval(
             scope,
             "const t=document.getElementById('t');for(const n of ['basefont','bgsound','frame','keygen','br'])t.content.appendChild(document.createElement(n));const d=document.createElement('div');d.attachShadow({mode:'open'}).appendChild(document.createElement('frame'));t.innerHTML+'|'+d.shadowRoot.innerHTML",
@@ -770,7 +770,7 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, main);
         let host = {
             let scope = &mut v8::ContextScope::new(scope, main);
-            install_independent_html(scope,"<!doctype html><body><template id=host><button onclick='return 5'>five</button></template>");
+            crate::browser_env::install_independent_html_checked(scope,"<!doctype html><body><template id=host><button onclick='return 5'>five</button></template>");
             eval(scope, "document.getElementById('host')")
                 .to_object(scope)
                 .unwrap()
@@ -778,7 +778,7 @@ mod tests {
         let initial = ensure(scope, host).unwrap();
         let foreign_document = {
             let scope = &mut v8::ContextScope::new(scope, foreign);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             eval(scope, "document").to_object(scope).unwrap()
         };
         {
@@ -808,7 +808,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope,"<!doctype html><body><template id=host><b id=inside>keep</b><i>sibling</i></template>");
+            crate::browser_env::install_with_html_checked(scope,"<!doctype html><body><template id=host><b id=inside>keep</b><i>sibling</i></template>");
             let host = eval(scope, "document.getElementById('host')")
                 .to_object(scope)
                 .unwrap();
@@ -899,7 +899,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let source = include_str!("template_lifecycle_probe.js");
         let source = source[..source.find("  const scriptRuns=").unwrap()].to_string()
             + "t.remove();button.remove();return {rows,observer,unreadHandler,parse};})()";
@@ -926,7 +926,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let source = format!(
             "JSON.stringify({})",
             include_str!("template_ownership_probe.js")

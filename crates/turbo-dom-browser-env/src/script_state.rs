@@ -707,7 +707,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><head><script id=parser>0</script><template><script id=template-script>0</script></template></head><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><head><script id=parser>0</script><template><script id=template-script>0</script></template></head><body></body>");
         let global = context.global(scope);
         bind_method(scope, global, "hostScript", host);
         bind_method(scope, global, "parseInert", parse_inert);

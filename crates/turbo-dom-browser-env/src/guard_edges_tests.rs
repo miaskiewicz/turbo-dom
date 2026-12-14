@@ -158,7 +158,7 @@ fn terminated(html: &str, source: &str, after: &str) -> String {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     let global = context.global(scope);
     bind_method(scope, global, "__terminate", terminate_now);
     {

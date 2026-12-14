@@ -65,7 +65,7 @@ fn parity_review_one_terminated_constructor_stops_parser_and_recovers() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
     let global = scope.get_current_context().global(scope);

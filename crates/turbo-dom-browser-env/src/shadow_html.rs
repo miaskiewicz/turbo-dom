@@ -690,7 +690,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
@@ -713,7 +713,7 @@ mod tests {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
             let code = v8::String::new(scope, "(()=>{const host=document.createElement('div');host.id='host';document.body.append(host);host.attachShadow({mode:'closed',clonable:true,serializable:true,delegatesFocus:true}).innerHTML='<b>kept</b>';const declared=document.createElement('div');declared.id='declared';document.body.append(declared);declared.setHTMLUnsafe('<span><template shadowrootmode=open>d</template></span>');})()").unwrap();
             v8::Script::compile(scope, code, None)
                 .unwrap()
@@ -774,7 +774,7 @@ mod tests {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
             // Live wrappers past the eager limit, so the next calls defer their reconcile.
             let code = v8::String::new(scope, "globalThis.kept=[];for(let i=0;i<2000;i++)kept.push(document.body.appendChild(document.createElement('span')));for(const id of ['unsafe','safe','sanitized','declared'])document.body.appendChild(document.createElement('div')).id=id;document.body.appendChild(document.createElement('template')).id='inner';").unwrap();
             v8::Script::compile(scope, code, None)

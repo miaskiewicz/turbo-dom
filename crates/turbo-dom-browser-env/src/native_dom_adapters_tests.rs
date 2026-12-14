@@ -443,7 +443,7 @@ fn xml_window_preserves_xml_document_and_encoding() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    assert!(install_independent_xml(
+    assert!(crate::browser_env::install_independent_xml_checked(
         scope,
         "<?xml version=\"1.0\"?><Root xmlns=\"urn:test\"><Child><![CDATA[hi]]></Child></Root>",
         "application/xml",
@@ -470,7 +470,7 @@ fn xml_window_realizes_html_template_contents() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    assert!(install_independent_xml(scope, "<html xmlns=\"http://www.w3.org/1999/xhtml\"><template><b/></template><div><template shadowrootmode=\"open\"><i/></template></div></html>", "application/xhtml+xml", "UTF-8").unwrap());
+    assert!(crate::browser_env::install_independent_xml_checked(scope, "<html xmlns=\"http://www.w3.org/1999/xhtml\"><template><b/></template><div><template shadowrootmode=\"open\"><i/></template></div></html>", "application/xhtml+xml", "UTF-8").unwrap());
     let script=v8::String::new(scope,r#"JSON.stringify((()=>{const t=document.querySelector('template'),h=document.querySelector('div');return [t.constructor.name,t.childNodes.length,t.content.childNodes.length,h.shadowRoot,h.firstChild.content.childNodes.length]})())"#).unwrap();
     let result = v8::Script::compile(scope, script, None)
         .unwrap()
@@ -488,7 +488,7 @@ fn xml_window_keeps_nested_template_owners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    assert!(install_independent_xml(scope, "<html xmlns=\"http://www.w3.org/1999/xhtml\"><template><b/><template><em/></template></template><z:template xmlns:z=\"urn:other\"><z:b/></z:template></html>", "application/xhtml+xml", "UTF-8").unwrap());
+    assert!(crate::browser_env::install_independent_xml_checked(scope, "<html xmlns=\"http://www.w3.org/1999/xhtml\"><template><b/><template><em/></template></template><z:template xmlns:z=\"urn:other\"><z:b/></z:template></html>", "application/xhtml+xml", "UTF-8").unwrap());
     let script=v8::String::new(scope,r#"JSON.stringify((()=>{const t=document.querySelector('template'),nested=t.content.querySelector('template'),foreign=document.getElementsByTagNameNS('urn:other','template')[0];return [t.content.childNodes.length,nested.content.firstChild.localName,nested.content.firstChild.ownerDocument===nested.content.ownerDocument,t.content.firstChild.ownerDocument===t.content.ownerDocument,foreign.firstChild.localName]})())"#).unwrap();
     let result = v8::Script::compile(scope, script, None)
         .unwrap()

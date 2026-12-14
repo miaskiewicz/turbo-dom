@@ -39,7 +39,7 @@ fn terminated(html: &str, source: &str, after: &str) -> String {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     let global = context.global(scope);
     bind_method(scope, global, "__terminate", terminate);
     bind_method(
@@ -139,7 +139,7 @@ fn install_while_terminating_unwinds() {
         scope.reset();
     }
     reset();
-    install_with_html(scope, "<!doctype html><p id=p>x</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p id=p>x</p>");
     let code = v8::String::new(scope, "document.getElementById('p').textContent").unwrap();
     let value = v8::Script::compile(scope, code, None)
         .unwrap()
@@ -189,7 +189,7 @@ fn at_checkpoint(
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p id=p class=c>x</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p id=p class=c>x</p>");
     {
         v8::tc_scope!(let scope, scope);
         TERMINATE_AT.with(|at| at.set(Some((checkpoint, nested))));
@@ -383,7 +383,7 @@ fn termination_recovery_keeps_complete_parent_usable_after_partial_child_install
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_with_html(scope, "<!doctype html><p id=kept>parent</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p id=kept>parent</p>");
     let before = host_internals::style_revisions();
     let child = v8::Context::new(scope, Default::default());
     {
@@ -458,7 +458,7 @@ fn termination_recovery_does_not_downgrade_ready_realm_during_interrupted_reinst
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p>ready</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p>ready</p>");
     // A collected weak callback is distinct from an absent slot, but neither
     // may turn a previously ready realm into an interrupted-bootstrap skip.
     context.set_slot(std::rc::Rc::new(TerminationRecovery(v8::Weak::empty(
@@ -501,7 +501,7 @@ fn termination_recovery_rejects_callback_absence_with_unknown_lifecycle() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p>ready</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p>ready</p>");
     context.remove_slot::<TerminationRecovery>();
     context.remove_slot::<RecoveryAdmission>();
     assert_eq!(
@@ -572,7 +572,7 @@ fn termination_recovery_never_runs_init_scripts_in_an_aborted_bootstrap() {
     let complete = v8::Context::new(scope, Default::default());
     {
         let complete_scope = &mut v8::ContextScope::new(scope, complete);
-        install_independent_html(complete_scope, "<!doctype html><p>complete</p>");
+        crate::browser_env::install_independent_html_checked(complete_scope, "<!doctype html><p>complete</p>");
         let source = v8::String::new(complete_scope, "__initializationRan === 1").unwrap();
         assert!(v8::Script::compile(complete_scope, source, None)
             .unwrap()
@@ -593,11 +593,11 @@ fn termination_recovery_reinstall_admits_rehydrated_callback_without_native_mark
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><p>ready</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p>ready</p>");
     // Startup snapshots restore function slots from their private store, not
     // arbitrary native context slots. Exercise that exact admission shape.
     context.remove_slot::<RecoveryAdmission>();
-    install_with_html(scope, "<!doctype html><p>replacement</p>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><p>replacement</p>");
     assert!(context
         .get_slot::<RecoveryAdmission>()
         .is_some_and(|state| *state == RecoveryAdmission::Ready));

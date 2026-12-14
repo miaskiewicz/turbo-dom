@@ -1438,7 +1438,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
@@ -1464,7 +1464,7 @@ mod tests {
             v8::scope!(let scope, isolate);
             let parent = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, parent);
-            install_with_html(
+            crate::browser_env::install_with_html_checked(
                 scope,
                 "<!doctype html><html><head></head><body></body></html>",
             );
@@ -1472,7 +1472,7 @@ mod tests {
             child.set_security_token(parent.get_security_token(scope));
             {
                 let child_scope = &mut v8::ContextScope::new(scope, child);
-                install_independent_html(
+                crate::browser_env::install_independent_html_checked(
                     child_scope,
                     "<!doctype html><html><head></head><body></body></html>",
                 );

@@ -323,7 +323,7 @@ mod contracts {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<body><p id=connected>keep</p></body>");
+            crate::browser_env::install_with_html_checked(scope, "<body><p id=connected>keep</p></body>");
             v8::Global::new(scope, context)
         };
         body(&mut isolate, &context);
@@ -548,7 +548,7 @@ mod contracts {
                 if frame {
                     let context = v8::Context::new(scope, Default::default());
                     let scope = &mut v8::ContextScope::new(scope, context);
-                    install_independent_html(scope, "<body>foreign</body>");
+                    crate::browser_env::install_independent_html_checked(scope, "<body>foreign</body>");
                     // Finish the install job before testing the native job pin.
                     // WeakRef targets stay alive until a job checkpoint.
                     scope.perform_microtask_checkpoint();
@@ -776,7 +776,7 @@ mod contracts {
                 v8::scope!(let scope,&mut isolate);
                 let context = v8::Context::new(scope, Default::default());
                 let scope = &mut v8::ContextScope::new(scope, context);
-                install_with_html(scope, "<body>teardown</body>");
+                crate::browser_env::install_with_html_checked(scope, "<body>teardown</body>");
                 let node = eval(scope, "document.createElement('aside')")
                     .to_object(scope)
                     .unwrap();

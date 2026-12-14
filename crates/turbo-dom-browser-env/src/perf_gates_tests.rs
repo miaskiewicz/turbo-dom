@@ -2615,7 +2615,7 @@ fn node_type_raw_and_shortcut_lifecycle_and_termination() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body><main id=root></main></body>");
+        crate::browser_env::install_with_html_checked(scope, "<body><main id=root></main></body>");
         let mut outcomes = Vec::new();
         for raw in [false, true] {
             let _guard = NodeTypeRawGuard::new(raw);
@@ -2861,7 +2861,7 @@ fn collection_get_termination_retains_ownership_checkpoints() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         collection_records::register(scope);
         assert_eq!(
             run(scope, "globalThis.collectionObject = {}; 'ready'"),
@@ -4105,7 +4105,7 @@ fn fast_call_retains_caught_termination_after_nested_host_cancellation() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        crate::browser_env::install_with_html_checked(scope, "<body><main id=root><p>x</p></main>");
         assert_eq!(
             run(
                 scope,

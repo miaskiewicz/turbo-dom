@@ -13,7 +13,7 @@ fn with_page(html: &str, body: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     // A pending termination stays observable while a TryCatch is on the stack.
     v8::tc_scope!(let scope, scope);
     body(scope);
