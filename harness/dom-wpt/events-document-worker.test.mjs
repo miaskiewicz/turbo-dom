@@ -1,6 +1,7 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -9,6 +10,7 @@ import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
 
 const worker = fileURLToPath(new URL('./events-document-worker.mjs', import.meta.url));
 const file = 'dom/events/Event-dispatch-target-moved.html';
+function expected(root) { return JSON.stringify(Object.fromEntries([file,'resources/testharness.js'].map(name => [name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]))); }
 function fixture(html, fn) {
   const root = mkdtempSync(join(tmpdir(), 'wpt-event-document-'));
   try {
@@ -29,7 +31,7 @@ process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complet
 
 test('event document adapter supplies authored tree and scripts', () => {
   fixture('<script src="/resources/testharness.js"></script><div id="target"></div><script>function eventFixture() {}</script>', (root, probe) => {
-    const run = spawnSync(process.execPath, [worker, root, file, probe], { encoding: 'utf8' });
+    const run = spawnSync(process.execPath, [worker, root, file, probe, expected(root)], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).results[0].name, 'fixture');
   });
@@ -37,7 +39,7 @@ test('event document adapter supplies authored tree and scripts', () => {
 
 test('event adapter rejects unreviewed and asynchronous fixtures', () => {
   fixture('<script src="/resources/testharness.js"></script><script>promise_test(async () => {});</script>', (root, probe) => {
-    const asyncRun = spawnSync(process.execPath, [worker, root, file, probe], { encoding: 'utf8' });
+    const asyncRun = spawnSync(process.execPath, [worker, root, file, probe, expected(root)], { encoding: 'utf8' });
     assert.equal(asyncRun.status, 0);
     assert.equal(JSON.parse(asyncRun.stdout).outcome, 'unsupported');
     const unreviewed = spawnSync(process.execPath, [worker, root, 'dom/events/Event-dispatch-redispatch.html', probe], { encoding: 'utf8' });
@@ -73,7 +75,7 @@ test('synthetic event dispatch runs in native authored document', { skip: !proce
         let count=0; parent.addEventListener('custom', () => count++);
         target.dispatchEvent(new Event('custom', {bubbles:true}));
         if(count!==1)throw Error('missing event'); }, 'event dispatch');</script>`);
-    const run = spawnSync(process.execPath, [worker, root, file, process.env.WPT_DOCUMENT_PROBE], { encoding:'utf8', timeout:15000 });
+    const run = spawnSync(process.execPath, [worker, root, file, process.env.WPT_DOCUMENT_PROBE, expected(root)], { encoding:'utf8', timeout:15000 });
     assert.equal(run.status, 0, run.stderr);
     const output = JSON.parse(run.stdout);
     assert.deepEqual(output.results.map(({name, status}) => [name, status]), [['event dispatch', 0]]);

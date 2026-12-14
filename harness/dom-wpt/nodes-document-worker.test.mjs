@@ -1,6 +1,7 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -19,6 +20,7 @@ import { dispatch } from './dispatch.mjs';
 
 const worker = fileURLToPath(new URL('./nodes-document-worker.mjs', import.meta.url));
 const file = 'dom/nodes/Node-childNodes-cache.html';
+function expected(root) { return JSON.stringify(Object.fromEntries([file,'resources/testharness.js'].map(name => [name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]))); }
 function fixture(html, fn) {
   const root = mkdtempSync(join(tmpdir(), 'wpt-node-document-'));
   try {
@@ -39,7 +41,7 @@ process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complet
 
 test('node document adapter supplies authored DOM and scripts', () => {
   fixture('<script src="/resources/testharness.js"></script><div id="target"></div><script>function nodeFixture() {}</script>', (root, probe) => {
-    const run = spawnSync(process.execPath, [worker, root, file, probe], { encoding: 'utf8' });
+    const run = spawnSync(process.execPath, [worker, root, file, probe, expected(root)], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).results[0].name, 'fixture');
   });
@@ -47,7 +49,7 @@ test('node document adapter supplies authored DOM and scripts', () => {
 
 test('unreviewed or async fixture is reported unsupported', () => {
   fixture('<script src="/resources/testharness.js"></script><script>promise_test(async () => {});</script>', (root, probe) => {
-    const asyncRun = spawnSync(process.execPath, [worker, root, file, probe], { encoding: 'utf8' });
+    const asyncRun = spawnSync(process.execPath, [worker, root, file, probe, expected(root)], { encoding: 'utf8' });
     assert.equal(asyncRun.status, 0);
     assert.equal(JSON.parse(asyncRun.stdout).outcome, 'unsupported');
     const unreviewed = spawnSync(process.execPath, [worker, root, 'dom/nodes/Node-appendChild.html', probe], { encoding: 'utf8' });
