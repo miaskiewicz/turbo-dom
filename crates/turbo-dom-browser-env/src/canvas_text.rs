@@ -201,7 +201,7 @@ fn measure(
         metrics
     };
     let single_script = can_split_canvas_text(text);
-    let mixed = direction == "ltr" && !single_script && can_split_mixed_ltr(text);
+    let mixed = direction == "ltr" && !single_script && can_split_mixed_ltr(text, options.shaping);
     if (single_script || mixed) && text.chars().any(|ch| !face.has_glyph(ch)) {
         use unicode_script::UnicodeScript;
         let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
@@ -347,21 +347,23 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
-// The mixed-script path admits only strong LTR letters; neutral characters
-// and combining marks remain on the existing path.
-fn can_split_mixed_ltr(text: &str) -> bool {
+// The mixed-script path admits strong LTR letters and separately shaped spaces.
+// Other neutral characters and combining marks remain on the existing path.
+fn can_split_mixed_ltr(text: &str, shaping: CanvasShaping) -> bool {
     use unicode_bidi::{bidi_class, BidiClass};
     use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
     use unicode_script::{Script, UnicodeScript};
     !text.is_empty()
         && text.len() <= 8192
+        && (!text.contains(' ') || shaping != CanvasShaping::WholeRun)
         && text.chars().all(|ch| {
-            ch.general_category_group() == GeneralCategoryGroup::Letter
-                && bidi_class(ch) == BidiClass::L
-                && matches!(
-                    ch.script(),
-                    Script::Latin | Script::Greek | Script::Cyrillic
-                )
+            ch == ' '
+                || (ch.general_category_group() == GeneralCategoryGroup::Letter
+                    && bidi_class(ch) == BidiClass::L
+                    && matches!(
+                        ch.script(),
+                        Script::Latin | Script::Greek | Script::Cyrillic
+                    ))
         })
 }
 
@@ -405,10 +407,26 @@ mod tests {
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
-        assert!(super::can_split_mixed_ltr("αЖW"));
-        assert!(!super::can_split_mixed_ltr("α ЖW"));
-        assert!(!super::can_split_mixed_ltr("αЖ\u{0301}"));
-        assert!(!super::can_split_mixed_ltr("αЖع"));
+        assert!(super::can_split_mixed_ltr(
+            "αЖW",
+            super::CanvasShaping::WordByWord
+        ));
+        assert!(super::can_split_mixed_ltr(
+            "α ЖW",
+            super::CanvasShaping::WordByWord
+        ));
+        assert!(!super::can_split_mixed_ltr(
+            "α ЖW",
+            super::CanvasShaping::WholeRun
+        ));
+        assert!(!super::can_split_mixed_ltr(
+            "αЖ\u{0301}",
+            super::CanvasShaping::WordByWord
+        ));
+        assert!(!super::can_split_mixed_ltr(
+            "αЖع",
+            super::CanvasShaping::WordByWord
+        ));
         assert!(super::can_split_canvas_text("ʰᴀW"));
         assert!(super::can_split_canvas_text("A\u{10780}"));
         assert!(!super::can_split_canvas_text("A😀"));
