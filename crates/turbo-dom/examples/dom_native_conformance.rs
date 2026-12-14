@@ -684,6 +684,25 @@ fn character_text_content_identity() -> Value {
     json!({"values":[t.node_value(text),t.node_value(comment)],"root_text":t.text_content(root),"identities":t.children(root)==[text,comment],"parents":[t.parent(text)==Some(root),t.parent(comment)==Some(root)]})
 }
 
+fn element_namespace_move() -> Value {
+    let mut t=Tree::parse("<main></main><aside></aside>");
+    let main=t.query_selector("main").unwrap();let aside=t.query_selector("aside").unwrap();
+    let cases=[(None,"MiXeD"),(Some("http://www.w3.org/1999/xhtml"),"p:MiXeD"),(Some("http://www.w3.org/2000/svg"),"s:MiXeD"),(Some("urn:custom"),"c:MiXeD")];
+    let nodes=cases.iter().map(|(ns,name)|t.create_element_namespace(*ns,name)).collect::<Vec<_>>();
+    for &node in &nodes {t.append_child(main,node);}
+    let row=|t:&Tree,node|json!([t.namespace_uri(node),t.local_name(node),t.prefix(node),t.qualified_name(node),t.tag_name(node)]);
+    let before=nodes.iter().map(|&node|row(&t,node)).collect::<Vec<_>>();
+    for &node in &nodes {t.append_child(aside,node);}
+    json!({"before":before,"after":nodes.iter().map(|&node|row(&t,node)).collect::<Vec<_>>(),"parents":nodes.iter().map(|&node|t.parent(node)==Some(aside)).collect::<Vec<_>>(),"main_empty":t.children(main).is_empty()})
+}
+
+fn element_namespace_lone_units() -> Value {
+    let mut t=Tree::parse("<main></main>");let root=t.query_selector("main").unwrap();
+    let namespace=[117,114,110,58,0xd800];let qualified="p:Node".encode_utf16().collect::<Vec<_>>();
+    let node=t.create_element_namespace_units(Some(&namespace),&qualified);t.append_child(root,node);
+    json!({"namespace":t.namespace_uri_utf16(node),"local":t.local_name_utf16(node),"prefix":t.prefix_utf16(node),"qualified":t.qualified_name_utf16(node),"tag":t.tag_name_utf16(node),"attached":t.parent(node)==Some(root)})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -738,6 +757,8 @@ fn main() {
         Case{id:"dom-template-text-content",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"root_text":"onetwo","template_text":""}),run:template_text_content},
         Case{id:"dom-replace-text-content",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"text":"new<&","children":1,"first_type":3,"detached":[true,true],"nested_identity":true,"lookups_absent":[true,true,true]}),run:replace_text_content},
         Case{id:"dom-character-text-content-identity",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"values":["new text","new comment"],"root_text":"new text","identities":true,"parents":[true,true]}),run:character_text_content_identity},
+        Case{id:"dom-element-namespace-move",spec:"https://dom.spec.whatwg.org/#dom-document-createelementns",expected:json!({"before":[[null,"MiXeD",null,"MiXeD","MiXeD"],["http://www.w3.org/1999/xhtml","MiXeD","p","p:MiXeD","P:MIXED"],["http://www.w3.org/2000/svg","MiXeD","s","s:MiXeD","s:MiXeD"],["urn:custom","MiXeD","c","c:MiXeD","c:MiXeD"]],"after":[[null,"MiXeD",null,"MiXeD","MiXeD"],["http://www.w3.org/1999/xhtml","MiXeD","p","p:MiXeD","P:MIXED"],["http://www.w3.org/2000/svg","MiXeD","s","s:MiXeD","s:MiXeD"],["urn:custom","MiXeD","c","c:MiXeD","c:MiXeD"]],"parents":[true,true,true,true],"main_empty":true}),run:element_namespace_move},
+        Case{id:"dom-element-namespace-lone-units",spec:"https://dom.spec.whatwg.org/#dom-document-createelementns",expected:json!({"namespace":[117,114,110,58,55296],"local":[78,111,100,101],"prefix":[112],"qualified":[112,58,78,111,100,101],"tag":[112,58,78,111,100,101],"attached":true}),run:element_namespace_lone_units},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -793,6 +814,8 @@ fn main() {
         "Template content is separate from textContent",
         "Nonempty textContent replaces and detaches children",
         "Character node textContent preserves identity",
+        "Element namespace metadata across moves",
+        "Element namespace lone-surrogate units",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
