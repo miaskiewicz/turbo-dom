@@ -322,6 +322,9 @@ fn can_split_canvas_text(text: &str) -> bool {
         }) || text.chars().all(|ch| {
             matches!(ch, ' '..='@' | '['..='`' | '{'..='~')
                 || (ch.is_alphabetic() && matches!(ch, '\u{0400}'..='\u{0482}' | '\u{048a}'..='\u{052f}'))
+        }) || text.chars().all(|ch| {
+            matches!(ch, ' '..='@' | '['..='`' | '{'..='~')
+                || (ch != '\u{0374}' && ch.is_alphabetic() && matches!(ch, '\u{0370}'..='\u{03ff}' | '\u{1f00}'..='\u{1fff}'))
         }))
 }
 
@@ -363,6 +366,11 @@ mod tests {
     #[test]
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_canvas_text("Ж Я 123"));
+        assert!(super::can_split_canvas_text("α β 123"));
+        assert!(!super::can_split_canvas_text("αЖ"));
+        assert!(!super::can_split_canvas_text("αW"));
+        assert!(!super::can_split_canvas_text("α\u{0342}"));
+        assert!(!super::can_split_canvas_text("α\u{0374}"));
         assert!(!super::can_split_canvas_text("ЖW"));
         assert!(!super::can_split_canvas_text("Ж\u{0483}"));
         assert!(!super::can_split_canvas_text("éЖ"));
