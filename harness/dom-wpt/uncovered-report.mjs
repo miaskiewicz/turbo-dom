@@ -1,3 +1,4 @@
+import { validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 // Describe the plan's uncovered variants; this is not an execution report.
@@ -71,6 +72,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
     evidence[engine] = { implementation:battery.implementation, sourceState:battery.sourceState, binaryHashes:battery.binaryHashes };
   }
   function valid(engine, key, item) {
+    if (item && !validShadowQueryEvidence(engine,item)) return false;
     if (item && !validPrecreatedLoad(engine, item)) return false;
     if (item && !validWindowHost(engine, item)) return false;
     if (item && !validVirtualClock(engine, item)) return false;

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SOURCE, VARIANTS, isShadowQuery, allowedShadowRequest } from './range-shadow-query.mjs';
+import { SOURCE, VARIANTS, isShadowQuery, allowedShadowRequest, validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 import { dispatch } from './dispatch.mjs';
-import { plan, readCohorts } from './battery-plan.mjs';
+import { plan, readCohorts, provisionalHost } from './battery-plan.mjs';
 import { fileURLToPath } from 'node:url';
 
 test('only the two exact query variants reach the hosts', async () => {
@@ -13,7 +13,10 @@ test('only the two exact query variants reach the hosts', async () => {
     assert.equal(isShadowQuery(SOURCE,row.url),index<2);
     assert.equal(row.support.npm,index<2?'reviewed':'unsupported');
     assert.equal(row.support.chrome,index<2?'reviewed':'unsupported');
-    assert.equal(row.support.browserEnv,'unsupported');
+    assert.equal(row.support.browserEnv,index<2?'reviewed':'unsupported');
+    const route=dispatch(row,'browserEnv',{documentProbe:'/doc'});
+    assert.equal(Boolean(route),index<2);
+    if(route)assert.equal(provisionalHost('browserEnv',route),'preparsed-classic-document');
     assert.equal(Boolean(dispatch(row,'npm',{})),index<2);
     assert.equal(Boolean(dispatch(row,'chrome',{chrome:'chrome',playwright:'playwright'})),index<2);
   }
@@ -28,4 +31,47 @@ test('document, window and served URL retain the exact query', () => {
     assert.equal(allowedShadowRequest(SOURCE,variant,url.pathname,'?mode=other'),false);
     assert.equal(allowedShadowRequest(SOURCE,variant,'/other',url.search),false);
   }
+});
+
+test('native evidence must bind the exact query', () => {
+  const row={file:SOURCE,variant:VARIANTS[0],queryHost:{model:'synthetic-location-search',variant:VARIANTS[0]}};
+  assert.equal(validShadowQueryEvidence('browserEnv',row),true);
+  assert.equal(validShadowQueryEvidence('browserEnv',{...row,queryHost:{...row.queryHost,variant:VARIANTS[1]}}),false);
+  assert.equal(validShadowQueryEvidence('browserEnv',{...row,queryHost:null}),false);
+});
+
+test('native prelude exposes only the selected exact query', async () => {
+  const {shadowQueryPrelude}=await import('./range-shadow-native-worker.mjs');
+  const vm=await import('node:vm');
+  for(const variant of VARIANTS){
+    const context={location:{},document:{}};
+    vm.runInNewContext(shadowQueryPrelude(variant),context);
+    assert.equal(context.document.location,context.location);
+    assert.equal(context.document.location.pathname+context.document.location.search,variant);
+  }
+  assert.throws(()=>shadowQueryPrelude(`/${SOURCE}?mode=open&extra=1`));
+});
+
+test('native query outcomes require evidence and stay provisional', async () => {
+  const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');
+  const row={source:SOURCE,url:VARIANTS[0],type:'testharness'};
+  const data={file:SOURCE,resources:{},results:[{name:'a',status:0}],complete:{status:0},classicHost:{model:'preparsed-document-output-suppressed'}};
+  assert.equal(prepareBatteryReport(data,'browserEnv',row,{}).outcome,'harness-error');
+  const report=prepareBatteryReport({...data,queryHost:{model:'synthetic-location-search',variant:row.url}},'browserEnv',row,{});
+  assert.equal(report.outcome,'complete');
+  const totals=summarizeBatteryReports([row],[report],'browserEnv');
+  assert.equal(totals.pass,0);
+  assert.equal(totals.classicHostPass,1);
+});
+
+test('native query host suppresses output and preserves timeout evidence', async () => {
+  const {nativeShadowResult}=await import('./range-shadow-native-worker.mjs');
+  const {makeRangeProbe}=await import('./ranges-load-worker.mjs');
+  assert.match(makeRangeProbe([],{suppressOutput:true}),/setup\(\{explicit_done:true,output:false\}\)/);
+  assert.match(makeRangeProbe([]),/setup\(\{explicit_done:true\}\)/);
+  const result=nativeShadowResult({error:{code:'ETIMEDOUT'}},SOURCE,VARIANTS[0],{a:'hash'});
+  assert.equal(result.outcome,'timeout');
+  assert.equal(result.queryHost.variant,VARIANTS[0]);
+  assert.equal(result.classicHost.model,'preparsed-document-output-suppressed');
+  assert.deepEqual(result.resources,{a:'hash'});
 });

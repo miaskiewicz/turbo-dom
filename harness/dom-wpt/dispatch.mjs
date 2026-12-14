@@ -48,6 +48,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   }
   if (isShadowQuery(row.source, row.url)) {
     if (engine === 'npm') return {script:'worker.mjs',args:[row.source,row.url]};
+    if (engine === 'browserEnv' && tools.documentProbe) return {script:'range-shadow-native-worker.mjs',args:[row.source,row.url,tools.documentProbe]};
     if (engine === 'chrome' && tools.chrome && tools.playwright) return {script:'chrome-worker.mjs',args:[row.source,tools.chrome,tools.playwright,row.url]};
     return null;
   }

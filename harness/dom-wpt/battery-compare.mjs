@@ -1,3 +1,4 @@
+import { validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -30,6 +31,7 @@ export function compareBattery(candidate, chrome) {
       variants.push({ variant: row.variant, outcome: 'excluded', candidate: row.outcome, chrome: other.outcome });
       continue;
     }
+    if (!validShadowQueryEvidence(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing exact query host evidence'}); continue; }
     if (!validPrecreatedLoad(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing precreated load-event evidence'}); continue; }
     if (!validWindowHost(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing split-Window host evidence'}); continue; }
     if (!validVirtualClock(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing virtual clock evidence'}); continue; }
