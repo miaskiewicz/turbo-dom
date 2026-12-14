@@ -364,3 +364,11 @@ test('range synthetic load requires source-specific evidence for both hosts', as
     assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
   }
 });
+
+test('held observable passive old results cannot be compared', () => {
+  const file='dom/observable/tentative/observable-event-target.window.js';
+  for(const engine of ['npm','browserEnv']) for(const status of [0,1]) {
+    const [a,b]=pair();a.engine=engine;for(const battery of [a,b]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');}
+    a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');
+  }
+});

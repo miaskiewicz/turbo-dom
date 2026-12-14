@@ -522,3 +522,8 @@ test('range load timeouts and errors retain any reported subtests', async () => 
     assert.equal(report.outcome,outcome);assert.equal(report.reason,result.reason);assert.deepEqual(report.results,result.results);
   }
 });
+
+test('held observable passive old results cannot be accepted', async()=>{
+ const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/observable/tentative/observable-event-target.window.js';
+ for(const engine of ['npm','browserEnv']) for(const status of [0,1]) assert.equal(checkedBatteryOutcome({file,complete:{status:0},results:[{name:'passive',status}]},engine,file),'harness-error');
+});
