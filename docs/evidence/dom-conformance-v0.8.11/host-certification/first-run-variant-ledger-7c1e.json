@@ -3682,6 +3682,7 @@
     {
       "source": "dom/lists/DOMTokenList-iteration.html",
       "variant": "/dom/lists/DOMTokenList-iteration.html",
+      "auditEvidence": "tokenlist-three/README.md (guard and direct fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -3730,6 +3731,7 @@
     {
       "source": "dom/lists/DOMTokenList-stringifier.html",
       "variant": "/dom/lists/DOMTokenList-stringifier.html",
+      "auditEvidence": "tokenlist-three/README.md (guard and direct fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -3776,6 +3778,7 @@
     {
       "source": "dom/lists/DOMTokenList-value.html",
       "variant": "/dom/lists/DOMTokenList-value.html",
+      "auditEvidence": "tokenlist-three/README.md (guard and direct fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
