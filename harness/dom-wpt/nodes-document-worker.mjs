@@ -54,8 +54,9 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false) {
   return `(async()=>{
+    const contextualFragment = ${probeContextualFragment ? "(()=>{try{return 'createContextualFragment' in document.createRange() ? 'present' : 'absent'}catch{return 'error'}})()" : 'undefined'};
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
     globalThis.clearTimeout=()=>{};
@@ -80,7 +81,7 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0) {
     dispatchEvent(new Event('load'));
     for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
     await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(contextualFragment === undefined ? {} : {contextualFragment})});
   })()`;
 }
 

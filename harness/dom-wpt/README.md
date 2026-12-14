@@ -469,3 +469,8 @@ are a host adaptation, and old results without checkpoint evidence are invalid.
 
 The native default `:active` fixture uses a preparsed document without activating
 input. Its focus host is not probed. Pass and fail results remain provisional.
+
+The XML `Node-contains` fixture conditionally tests document fragments. The npm
+and native hosts record whether `createContextualFragment` exists before its
+scripts run. Old reports and reports that lack this evidence remain unverified;
+passing results from these adapted hosts are provisional.

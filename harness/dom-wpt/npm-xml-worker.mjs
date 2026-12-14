@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { snapshotResources } from './resource-snapshot.mjs';
 import { decodeXml, scriptsForXml } from './xml-browser-env-worker.mjs';
 import { NODE_XML_BROWSER_ENV_BLOBS } from './cohorts/nodes-xml.mjs';
-import { NPM_XML_CASES, NPM_XML_HELPERS, XML_PARSER_SHA256, XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
+import { NPM_XML_CASES, NPM_XML_HELPERS, XML_CONTAINS_SOURCE, XML_PARSER_SHA256, XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
 import { WINDOW_HOST_MODEL } from './cohorts/npm-window-events.mjs';
 import { createXmlEnvironment } from './npm-xml-host.mjs';
 
@@ -32,6 +32,10 @@ export async function waitCompletion(done,ms) {
 export function completionResult({file,variant,resources,results,complete,windowHost},completed) {
   if(!completed) return {file,variant,outcome:'timeout',reason:'XML harness did not complete',resources,results,complete:null,windowHost};
   return {file,variant,resources,results,complete,windowHost};
+}
+export function contextualFragmentEvidence(document) {
+  try { return 'createContextualFragment' in document.createRange() ? 'present' : 'absent'; }
+  catch { return 'error'; }
 }
 export async function executeXml({root,file,variant,expected}) {
   if(!NPM_XML_CASES.includes(file)||variant!==`/${file}`) return {file,variant,outcome:'unsupported',reason:'unreviewed XML variant',results:[],complete:null};
@@ -57,6 +61,7 @@ export async function executeXml({root,file,variant,expected}) {
     const {SaxesParser}=await import('saxes');
     if(!validParserHashes(parserHashes(files))) throw Error('XML parser changed before execution');
     env=createXmlEnvironment(source,mime,'http://localhost'+variant,SaxesParser);
+    if(file===XML_CONTAINS_SOURCE) windowHost.contextualFragment=contextualFragmentEvidence(env.document);
     const sandbox={};for(const key of env.globalKeys) if(typeof key==='string')try{sandbox[key]=env.window[key]}catch{}
     const context=vm.createContext(sandbox);
     context.window=env.window;context.self=env.window;context.top=env.window;context.parent=env.window;context.globalThis=env.window;

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { makeDocumentProbe } from './nodes-document-worker.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
+import { XML_CONTAINS_SOURCE } from './cohorts/npm-xml.mjs';
 import { NODE_XML_BROWSER_ENV_CASES, NODE_XML_BROWSER_ENV_BLOBS } from './cohorts/nodes-xml.mjs';
 
 export function decodeXml(bytes) {
@@ -88,12 +89,14 @@ function cli([rootArg,file,executable,expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(),'turbo-dom-wpt-xml-'));
   try {
     const probe = join(dir,'probe.js'), document = join(dir,'fixture.xml');
-    writeFileSync(probe,makeDocumentProbe(scripts)); writeFileSync(document,bytes);
+    writeFileSync(probe,makeDocumentProbe(scripts, file !== XML_CONTAINS_SOURCE, 0, file === XML_CONTAINS_SOURCE)); writeFileSync(document,bytes);
     const mime = file.endsWith('.xml') ? 'application/xml' : 'application/xhtml+xml';
     const run = spawnSync(executable,[probe,document,mime],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',results:[]})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...JSON.parse(run.stdout)}));
+    const data=JSON.parse(run.stdout);
+    const classicHost=file===XML_CONTAINS_SOURCE ? {model:'preparsed-document-output-suppressed',contextualFragment:data.contextualFragment} : undefined;
+    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(classicHost ? {classicHost} : {}),...data}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
