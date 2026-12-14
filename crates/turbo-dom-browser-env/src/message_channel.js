@@ -4,10 +4,11 @@
   const g=globalThis, ns=__tsNs, schedule=g.__messageChannelSchedule,
     dispatch=g.__messageChannelDispatch, record=g.__messageChannelRecord, sameRealm=g.__messageChannelSameRealm,
     clone=g.__messageChannelClone, Base=ns.eventTargetConstructor,
-    MessageEventType=g.MessageEvent, Exception=ns.DOMException,
+    MessageEventType=g.MessageEvent, Exception=ns.DOMException, portBrand=g.__messagePortBrand,
     define=Object.defineProperty, getDescriptor=Object.getOwnPropertyDescriptor, setPrototype=Object.setPrototypeOf, apply=Reflect.apply, TypeErrorValue=TypeError, RangeErrorValue=RangeError, iterator=Symbol.iterator,
     SetValue=Set, setHas=Set.prototype.has, setAdd=Set.prototype.add, setDelete=Set.prototype.delete, setEach=Set.prototype.forEach, setClear=Set.prototype.clear,
     isArray=Array.isArray;
+  delete g.__messagePortBrand; ns.messageEventPortBrand=portBrand;
   delete g.__messageChannelSchedule;delete g.__messageChannelDispatch;
   delete g.__messageChannelRecord;delete g.__messageChannelClone;delete g.__messageChannelSameRealm;
   const key={}, handler=ns.messagePortHandler, pending=new Set();

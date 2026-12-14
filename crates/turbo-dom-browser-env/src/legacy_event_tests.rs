@@ -130,9 +130,91 @@ fn message_extra_dictionary_matches_chrome158() {
     let oracle: serde_json::Value =
         serde_json::from_str(include_str!("message_extra_dictionary_chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
-    assert_eq!(oracle["executableSha256"], "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97");
-    assert_eq!(oracle["probeSha256"], format!("{:x}", Sha256::digest(probe.as_bytes())));
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
     assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn message_ports_dictionary_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("message_ports_dictionary_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("message_ports_dictionary_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    let mut actual = evaluate(probe);
+    let mut expected = oracle["result"].clone();
+    // The standalone DOM harness has no iframe host. Two-context tests cover this row.
+    actual.as_object_mut().unwrap().remove("foreign");
+    expected.as_object_mut().unwrap().remove("foreign");
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn message_event_ports_accept_foreign_realms() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install(scope);
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html(scope, "<!doctype html><body>");
+    }
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    let source = v8::String::new(scope, r#"(() => {
+      const port=new child.MessageChannel().port1;
+      const e=new MessageEvent('x',{ports:[port],source:port});
+      const foreign=new child.MessageEvent('x',{ports:[port],source:port});
+      const ports=Object.getOwnPropertyDescriptor(MessageEvent.prototype,'ports').get;
+      const source=Object.getOwnPropertyDescriptor(MessageEvent.prototype,'source').get;
+      return e.source===port && e.ports[0]===port && ports.call(foreign)[0]===port && source.call(foreign)===port && new MessageEvent('x',{source:child}).source===child;
+    })()"#).unwrap();
+    v8::tc_scope!(let scope, scope);
+    let result = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope));
+    assert!(result
+        .unwrap_or_else(|| panic!(
+            "{}",
+            crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+        ))
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn message_event_ports_accept_foreign_realms_after_snapshot() {
+    tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    message_event_ports_accept_foreign_realms();
 }
 
 #[test]

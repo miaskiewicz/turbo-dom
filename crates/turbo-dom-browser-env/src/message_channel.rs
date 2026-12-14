@@ -334,11 +334,33 @@ fn record(
         result.set(value);
     }
 }
+fn is_message_port(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut result: v8::ReturnValue,
+) {
+    let value = args.get(0);
+    if value.is_proxy() {
+        result.set_bool(false);
+        return;
+    }
+    let Ok(port) = v8::Local::<v8::Object>::try_from(value) else {
+        result.set_bool(false);
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.MessagePort.record").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let valid = port
+        .get_private(scope, key)
+        .is_some_and(|value| value.is_object());
+    result.set_bool(valid);
+}
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__messageChannelSchedule", schedule);
     bind_method(scope, global, "__messageChannelDispatch", dispatch);
     bind_method(scope, global, "__messageChannelRecord", record);
+    bind_method(scope, global, "__messagePortBrand", is_message_port);
     bind_method(scope, global, "__messageChannelSameRealm", same_realm);
     bind_method(scope, global, "__messageChannelClone", clone_value);
     run_js(scope, include_str!("message_channel.js"));

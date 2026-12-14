@@ -155,6 +155,7 @@ host lifecycle.
 
 A separate MessageEvent initializer control checks that unknown dictionary keys
 are ignored, getters for known defaulted fields run once in Chrome's order, and
-an initializer Proxy is not enumerated. The scoped fix does not implement full
-MessageEvent dictionary conversion: `ports` sequence and `source` brand checks,
-including iterator failures before reading `source`, remain open.
+an initializer Proxy is not enumerated. Another pinned control covers `ports`
+sequence iteration, copied frozen ports, and genuine Window and MessagePort
+source brands, including cross-realm, closed and transferred ports. Genuine ServiceWorker sources remain unsupported by the DOM-only implementation;
+the host-owned source brand needs a separate follow-up.
