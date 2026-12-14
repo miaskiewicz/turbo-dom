@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,7 +28,8 @@ test('worker reports individual results and completion', () => {
       <script src="/resources/testharness.js"></script>
       <script>test(() => {}, 'pass'); test(() => { throw Error('bad'); }, 'fail'); done();</script>
     </body>`);
-    const run = spawnSync(process.execPath, [worker, root, 'dom/fixture.html'], { encoding: 'utf8' });
+    const hashes = Object.fromEntries(['dom/fixture.html','resources/testharness.js'].map(file => [file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')]));
+    const run = spawnSync(process.execPath, [worker, root, 'dom/fixture.html', JSON.stringify(hashes)], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     const report = JSON.parse(run.stdout);
     assert.deepEqual(report.results.map(({name, status}) => [name, status]), [['pass', 0], ['fail', 1]]);

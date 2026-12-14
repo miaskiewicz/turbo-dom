@@ -11,8 +11,8 @@ import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
-  assert.equal(cases.length,22);
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  assert.equal(cases.length,21);
   for(const entry of cases) {
     const url='/'+entry.path;
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
@@ -93,7 +93,7 @@ test('window path sentinel rejects swallowed listener throws', async () => {
 });
 
 test('listener assertion sources require a passed sentinel', () => {
-  for (const file of ['dom/events/window-composed-path.html','dom/events/Event-stopImmediatePropagation.html']) {
+  for (const file of ['dom/events/Event-stopImmediatePropagation.html']) {
     const host={model:'split-vm-global-real-window',errorForwarding:'synthetic-error-event'};
     assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
     host.listenerThrowProbe='passed';

@@ -11,7 +11,7 @@ import { reviewed } from './nodes-npm-authored-worker.mjs';
 test('npm authored sources route only the reviewed standard variant',()=>{
   for (const row of CASES) {
     const [normal,query] = plan([{path:row.path,type:'testharness',variants:[{url:`/${row.path}`},{url:`/${row.path}?v=1`}]}],[row]);
-    assert.equal(dispatch(normal,'npm',{}).script,'nodes-npm-authored-worker.mjs');
+    assert.equal(dispatch(normal,'npm',{}).script,row.path==='dom/nodes/MutationObserver-takeRecords.html'?'take-records-npm-worker.mjs':'nodes-npm-authored-worker.mjs');
     assert.equal(dispatch(query,'npm',{}),null);
     assert.match(NODE_NPM_AUTHORED_BLOBS[row.path],/^[0-9a-f]{64}$/);
   }
