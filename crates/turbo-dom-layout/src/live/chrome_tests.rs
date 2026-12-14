@@ -1011,6 +1011,34 @@ fn logical_important_geometry_matches_chrome() {
 }
 
 #[test]
+fn logical_and_physical_boxes_match_issue_662_chrome_control() {
+    // Chrome for Testing 158, issue #662's exact four-box control.
+    let html = "<style>body{margin:0}.test{inline-size:52px;block-size:52px;background:red}.physical{width:52px;height:52px;background:blue}.logical-inset{position:absolute;inset-inline-start:90px;top:110px;width:20px;height:20px}.physical-inset{position:absolute;left:90px;top:150px;width:20px;height:20px}</style><div class=test></div><div class=physical></div><div class=logical-inset></div><div class=physical-inset></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (selector, expected) in [
+        (".test", [0.0, 0.0, 52.0, 52.0]),
+        (".physical", [0.0, 52.0, 52.0, 52.0]),
+        (".logical-inset", [90.0, 110.0, 20.0, 20.0]),
+        (".physical-inset", [90.0, 150.0, 20.0, 20.0]),
+    ] {
+        let handle = tree.query_selector(selector).unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            expected,
+            "{selector}"
+        );
+    }
+}
+
+#[test]
 fn logical_box_properties_reach_live_geometry() {
     let html = "<style>body{margin:0}.box{inline-size:52px;block-size:52px}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px}</style><div class=box data-cid=box></div><div class=placed data-cid=placed></div>";
     let (tree, snapshot, styles) = layout_with_fonts(
