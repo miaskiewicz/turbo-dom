@@ -207,7 +207,7 @@ fn measure(
     let hebrew = matches!(direction, "ltr" | "rtl") && can_split_hebrew(text);
     let bidi = matches!(direction, "ltr" | "rtl")
         && (!text.chars().any(is_canvas_hebrew_mark)
-            || (options.letter_spacing == 0.0 && options.shaping != CanvasShaping::NoKerning))
+            || options.shaping != CanvasShaping::NoKerning)
         && (options.word_spacing == 0.0 || !text.contains(' '))
         && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
             || options.shaping != CanvasShaping::WholeRun)
