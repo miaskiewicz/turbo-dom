@@ -2961,3 +2961,20 @@ fn frame_inner_html_upgrades_after_unload() {
         },
     );
 }
+fn deny_window_unload<'s, 'i>(_scope: &mut v8::PinScope<'s, 'i>) -> bool {
+    false
+}
+
+#[test]
+fn window_unload_registration_obeys_host_policy() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let context = scope.get_current_context();
+        crate::browser_env::host_internals::set_window_unload_allowed(
+            context,
+            Some(deny_window_unload),
+        );
+        assert_eq!(json(scope, "(()=>{let calls=0;const fn=()=>calls++;window.onunload=fn;window.addEventListener('unload',fn);document.addEventListener('unload',fn);document.body.addEventListener('unload',fn);const t=new EventTarget();t.addEventListener('unload',fn);window.dispatchEvent(new Event('unload'));document.dispatchEvent(new Event('unload'));document.body.dispatchEvent(new Event('unload'));t.dispatchEvent(new Event('unload'));return [window.onunload,calls]})()"), "[null,0]");
+        crate::browser_env::host_internals::set_window_unload_allowed(context, None);
+        assert_eq!(json(scope, "(()=>{let calls=0;const fn=()=>calls++;window.onunload=fn;window.addEventListener('unload',fn);window.dispatchEvent(new Event('unload'));return [window.onunload===fn,calls]})()"), "[true,2]");
+    });
+}

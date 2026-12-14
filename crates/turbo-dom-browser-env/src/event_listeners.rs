@@ -1,6 +1,32 @@
 //! Private phased Window dispatch and listener option capabilities.
 use super::*;
 
+/// Nonthrowing host check for Window unload listener registration.
+/// Return false only when this document's policy denies unload.
+pub type WindowUnloadAllowed = for<'s, 'i> fn(&mut v8::PinScope<'s, 'i>) -> bool;
+struct UnloadAllowed(WindowUnloadAllowed);
+
+/// Set the trusted registration policy for this Window; absent permits unload.
+pub fn set_window_unload_allowed(
+    context: v8::Local<v8::Context>,
+    allowed: Option<WindowUnloadAllowed>,
+) {
+    if let Some(allowed) = allowed {
+        context.set_slot(std::rc::Rc::new(UnloadAllowed(allowed)));
+    } else {
+        context.remove_slot::<UnloadAllowed>();
+    }
+}
+
+pub(super) fn unload_allowed(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) -> bool {
+    let allowed = context.get_slot::<UnloadAllowed>().map(|slot| slot.0);
+    let Some(check) = allowed else {
+        return true;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    check(scope)
+}
+
 pub(crate) struct WindowPhases(v8::Weak<v8::Function>);
 struct ListenerParser(v8::Weak<v8::Function>);
 struct SignalReader(v8::Weak<v8::Function>);
@@ -34,6 +60,17 @@ fn_slots!(
 );
 fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
     let operation = args.get(0).to_rust_string_lossy(scope);
+    if operation == "windowUnloadAllowed" {
+        let Some(context) = v8::Local::<v8::Object>::try_from(args.get(1))
+            .ok()
+            .and_then(|target| target.get_creation_context(scope))
+        else {
+            return;
+        };
+        let value = unload_allowed(scope, context);
+        rv.set(v8::Boolean::new(scope, value).into());
+        return;
+    }
     // turbo-dom#382: drain microtasks before the next listener runs in a non-Node EventTarget
     // dispatch (IDB transaction deactivation observable). Takes no object argument.
     if operation == "microtaskCheckpoint" {

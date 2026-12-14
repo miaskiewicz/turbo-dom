@@ -132,6 +132,7 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
             frame_removal::set_frame_removal_handler(context, None);
             #[cfg(feature = "host-internals")]
             frame_removal::set_frame_removal_interest(context, None);
+            event_listeners::set_window_unload_allowed(context, None);
             event_listeners::clear_context(context);
             range_contents::clear_context(context);
         }
@@ -6783,6 +6784,22 @@ fn add_event_listener_impl<'s, 'i>(
         .is_some_and(|signal| event_listeners::aborted(scope, signal))
     {
         return;
+    }
+    if ty == "unload" {
+        let context = DOM_CONTEXTS
+            .with(|contexts| {
+                contexts
+                    .borrow()
+                    .get(&DOM_ID.with(std::cell::Cell::get))
+                    .and_then(|context| context.to_local(scope))
+            })
+            .or_else(|| args.this().get_creation_context(scope));
+        let Some(context) = context else {
+            return;
+        };
+        if !event_listeners::unload_allowed(scope, context) {
+            return;
+        }
     }
     event_handlers::refresh(scope, node, &format!("on{ty}"));
     let duplicate = LISTENERS.with(|listeners| {
