@@ -102,3 +102,11 @@ subscriber assertion still produced a passing mapper-error subtest. Old local
 reports for both held cases are rejected. Chrome remains reviewed. Both exact
 pairs stay in the frozen 401; restore each only after its real-harness negative
 controls and source-scoped proof pass.
+
+At `b7405ce9`, the NodeList and Observable map pairs are restored with exact
+source-scoped guards. NodeList checks the original loop's iteration count and
+uses a captured WPT assertion sentinel. Observable map wraps its subscriber
+assertions in a WPT step and checks that the assertion-bearing path ran. Both
+local outcomes require new evidence and remain provisional. A fast plan again
+has all 401 frozen pairs with the same digest: 134 provisional and 267 with no
+known adaptation. This is not a fresh resource preflight or execution result.
