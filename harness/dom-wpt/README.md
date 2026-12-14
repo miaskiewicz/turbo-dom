@@ -371,3 +371,8 @@ need confirmation in a browser host; they do not count as confirmed parity.
 
 The classic host also admits the pinned Node.compareDocumentPosition fixture.
 Its pre-parsed document makes npm and native results provisional.
+
+The pinned `Document-cloneNode-base-url-xml.window.js` source has an inert
+`<base>` in XML parsed by `DOMParser`. Its source-specific preflight exception
+only changes scanning. Chrome 158 fails the XHTML clone subtest, so that subtest
+cannot serve as a passing parity control.

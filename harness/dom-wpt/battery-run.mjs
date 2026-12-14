@@ -33,6 +33,13 @@ export function preflightOpaqueOffset(row, authored, checkedSource) {
   if (row.source !== 'dom/ranges/tentative/OpaqueRange-offset.html' || row.url !== `/${row.source}` || gitBlobHash(authored) !== '2ebc621cf4dda3f6362fff0e102a8a1368f911f0') return checkedSource;
   return checkedSource.replace('document.createElement("iframe")', 'document.createElement("span")');
 }
+// The exact fixture parses inert XML strings and never fetches the base URL.
+// This changes only the scanner input, not the executed source.
+export function preflightInertXmlBase(row, engine, authored, checkedSource) {
+  const file='dom/nodes/Document-cloneNode-base-url-xml.window.js';
+  if (!['browserEnv','chrome'].includes(engine) || row.source !== file || row.url !== `/${file.replace(/\.js$/, '.html')}` || gitBlobHash(authored) !== '2102982b7048f397b09cda5567bf29343b99f50f') return checkedSource;
+  return checkedSource.replace(/<base\b/g, '<span');
+}
 export function unsupportedCapability(source, { allowAsync = false } = {}) {
   const checks = [
     ...(!allowAsync ? [[/\b(?:async_test|promise_test|promise_setup|setTimeout|setInterval)\s*\(/i, 'asynchronous behavior']] : []),
@@ -170,6 +177,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
     checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
   }
   checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
+  checkedSource = preflightInertXmlBase(row, engine, authored, checkedSource);
   const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || (['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION && isObserverAuthored(row.source,row.url,bytes)) || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
