@@ -1,0 +1,600 @@
+//! Bounded single-frame native hit observations with conservative admission.
+use std::collections::{BTreeMap, BTreeSet};
+
+use turbo_dom::Tree;
+
+use super::{
+    GeometryKind, LayerCaptureIdentity, LayerNestedScrollEvidence, LayerStackSnapshot,
+    LayoutSnapshot, SourceId,
+};
+use crate::cssom_view::scroll::SourceStyles;
+
+/// One native front-to-back hit observation. This is not browser parity or an action guarantee.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct LayerNativeHitObservation {
+    pub identity: LayerCaptureIdentity,
+    pub point_css_px: [f64; 2],
+    /// First native hit before the output limit; not an interactability guarantee.
+    pub native_top_source_id: Option<u64>,
+    pub source_ids_front_to_back: Vec<u64>,
+    pub hits_truncated: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum LayerNativeHitError {
+    #[error("hit observation identity or revision does not match")]
+    IdentityMismatch,
+    #[error("zero root and nested scroll evidence is unavailable")]
+    ScrollUnavailable,
+    #[error("hit point is invalid")]
+    InvalidPoint,
+    #[error("layer capture is incomplete or over budget")]
+    CaptureUnavailable,
+    #[error("document structure or participant is unsupported")]
+    UnsupportedDocument,
+    #[error("source style, parent or identity does not match the capture")]
+    StyleMismatch,
+    #[error("participant style is unsupported for guarded native hit testing")]
+    UnsupportedStyle,
+    #[error("native hit testing could not resolve the point")]
+    NativeHitUnavailable,
+    #[error("native hit result could not be joined to the layer capture")]
+    InvalidJoin,
+}
+
+fn css_trim(value: &str) -> &str {
+    value.trim_matches([' ', '\t', '\n', '\r', '\u{c}'])
+}
+
+fn initial_or_absent(style: &crate::ComputedStyle, property: &str, allowed: &[&str]) -> bool {
+    style.get(property).is_none_or(|value| {
+        allowed
+            .iter()
+            .any(|allowed| css_trim(value).eq_ignore_ascii_case(allowed))
+    })
+}
+
+fn guarded_style(style: &crate::ComputedStyle) -> bool {
+    if !style.has_html_clip_reference() || style.has_stacking_context() {
+        return false;
+    }
+    if !initial_or_absent(style, "display", &["block", "none"])
+        || !initial_or_absent(style, "zoom", &["1", "normal"])
+        || !initial_or_absent(style, "visibility", &["visible", "hidden", "collapse"])
+        || !initial_or_absent(style, "pointer-events", &["auto", "none"])
+        || !initial_or_absent(style, "overflow", &["visible"])
+        || !initial_or_absent(style, "overflow-x", &["visible"])
+        || !initial_or_absent(style, "overflow-y", &["visible"])
+        || !initial_or_absent(style, "clip", &["auto"])
+        || !initial_or_absent(style, "transform-style", &["flat"])
+        || !initial_or_absent(style, "content-visibility", &["visible"])
+        || !initial_or_absent(style, "contain", &["none"])
+        || !initial_or_absent(style, "will-change", &["auto"])
+    {
+        return false;
+    }
+    for property in [
+        "transform",
+        "perspective",
+        "translate",
+        "rotate",
+        "scale",
+        "offset-path",
+        "clip-path",
+        "mask",
+        "mask-image",
+        "-webkit-mask",
+        "-webkit-mask-image",
+        "filter",
+        "backdrop-filter",
+        "-webkit-backdrop-filter",
+    ] {
+        if !initial_or_absent(style, property, &["none"]) {
+            return false;
+        }
+    }
+    for property in [
+        "overflow-clip-margin",
+        "overflow-clip-margin-top",
+        "overflow-clip-margin-right",
+        "overflow-clip-margin-bottom",
+        "overflow-clip-margin-left",
+        "overflow-clip-margin-block-start",
+        "overflow-clip-margin-block-end",
+        "overflow-clip-margin-inline-start",
+        "overflow-clip-margin-inline-end",
+    ] {
+        if let Some(value) = style.get(property) {
+            let value = css_trim(value);
+            let number = value.strip_suffix("px").unwrap_or(value);
+            if !number
+                .parse::<f32>()
+                .is_ok_and(|number| number.is_finite() && number == 0.0)
+            {
+                return false;
+            }
+        }
+    }
+    for property in [
+        "border-radius",
+        "border-top-left-radius",
+        "border-top-right-radius",
+        "border-bottom-right-radius",
+        "border-bottom-left-radius",
+        "border-start-start-radius",
+        "border-start-end-radius",
+        "border-end-start-radius",
+        "border-end-end-radius",
+    ] {
+        if let Some(value) = style.get(property) {
+            for token in value.split_ascii_whitespace().filter(|token| *token != "/") {
+                let number = token
+                    .strip_suffix("px")
+                    .or_else(|| token.strip_suffix('%'))
+                    .unwrap_or(token);
+                if !number
+                    .parse::<f32>()
+                    .is_ok_and(|number| number.is_finite() && number == 0.0)
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+impl LayoutSnapshot {
+    /// Observe the native front-to-back hit order for a deliberately narrow,
+    /// complete HTML light-DOM capture. The host must pass the same physical
+    /// document, exact source styles, identity and current revision used for the
+    /// snapshot, and certify zero root/nested scroll. Matching labels alone cannot
+    /// establish freshness. This path rejects unsupported participants and does
+    /// not claim browser parity, frame traversal, retargeting or interactability.
+    #[allow(clippy::too_many_arguments)]
+    pub fn native_layer_hit_observation(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        root_scroll: [f64; 2],
+        nested_scroll: LayerNestedScrollEvidence,
+        point: [f64; 2],
+        max_hits: usize,
+    ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        if layers.identity != *identity
+            || identity.document_id != u64::from(document)
+            || identity.revision != observed_revision
+        {
+            return Err(Error::IdentityMismatch);
+        }
+        if root_scroll != [0.0, 0.0] || nested_scroll != LayerNestedScrollEvidence::AllZero {
+            return Err(Error::ScrollUnavailable);
+        }
+        if point.into_iter().any(|value| !value.is_finite()) {
+            return Err(Error::InvalidPoint);
+        }
+        if layers.work_budget_exceeded
+            || layers.items_truncated
+            || layers.items.len() != layers.total_items
+            || layers.items.len() > 10_000
+            || self.fragments().len() > 10_000
+            || self.text_runs().len() > 10_000
+            || styles.len() > 4096
+        {
+            return Err(Error::CaptureUnavailable);
+        }
+        if *layers != self.capture_layer_stack(identity.clone(), 10_000) {
+            return Err(Error::InvalidJoin);
+        }
+        if tree.fullscreen_element().is_some() {
+            return Err(Error::UnsupportedDocument);
+        }
+        if self.native_hit_style_proofs.len() != styles.len() {
+            return Err(Error::StyleMismatch);
+        }
+        let mut tree_nodes = BTreeSet::new();
+        let mut pending = vec![(tree.root(), 0usize)];
+        let mut visited = 0usize;
+        let mut style_bytes = 0usize;
+        while let Some((node, depth)) = pending.pop() {
+            visited += 1;
+            if visited > 4096 || depth > 64 {
+                return Err(Error::UnsupportedDocument);
+            }
+            match tree.node_type_id(node) {
+                9 | 10 => {}
+                1 => {
+                    if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
+                        || !matches!(
+                            tree.local_name(node),
+                            Some("html" | "head" | "body" | "div")
+                        )
+                        || tree.shadow_root(node).is_some()
+                        || tree.local_attributes(node).take(129).count() > 128
+                        || tree.has_attribute(node, "inert")
+                        || tree.has_attribute(node, "popover")
+                        || (tree.local_name(node) == Some("head")
+                            && tree.first_child(node).is_some())
+                    {
+                        return Err(Error::UnsupportedDocument);
+                    }
+                    let id = crate::live::source_id(document, node);
+                    if !tree_nodes.insert(id) {
+                        return Err(Error::UnsupportedDocument);
+                    }
+                    let entry = styles.get(&id).ok_or(Error::StyleMismatch)?;
+                    if entry.tag != tree.local_name(node).unwrap_or_default()
+                        || entry.zoom != 1.0
+                        || !self.matches_native_hit_style(id, &entry.style)
+                    {
+                        return Err(Error::StyleMismatch);
+                    }
+                    let expected_parent = tree.parent(node).and_then(|parent| {
+                        (tree.node_type_id(parent) == 1)
+                            .then(|| crate::live::source_id(document, parent))
+                    });
+                    if entry.parent != expected_parent {
+                        return Err(Error::StyleMismatch);
+                    }
+                    let mut properties = 0usize;
+                    for (name, value) in entry.style.iter() {
+                        properties += 1;
+                        style_bytes = style_bytes
+                            .saturating_add(name.len())
+                            .saturating_add(value.len());
+                        if properties > 256 || value.len() > 1024 || style_bytes > 65_536 {
+                            return Err(Error::UnsupportedStyle);
+                        }
+                    }
+                    if !guarded_style(&entry.style) {
+                        return Err(Error::UnsupportedStyle);
+                    }
+                }
+                _ => return Err(Error::UnsupportedDocument),
+            }
+            let mut child = tree.first_child(node);
+            while let Some(current) = child {
+                if pending.len() >= 4096usize.saturating_sub(visited) {
+                    return Err(Error::UnsupportedDocument);
+                }
+                pending.push((current, depth + 1));
+                child = tree.next_sibling(current);
+            }
+        }
+        if tree_nodes.len() != styles.len() || styles.keys().any(|id| !tree_nodes.contains(id)) {
+            return Err(Error::StyleMismatch);
+        }
+        let mut captured_sources = BTreeSet::new();
+        let mut fragment_ids = BTreeSet::new();
+        for item in &layers.items {
+            if item.fragment_id >= layers.total_items || !fragment_ids.insert(item.fragment_id) {
+                return Err(Error::InvalidJoin);
+            }
+            if let Some(source) = item.source_id {
+                captured_sources.insert(SourceId(source));
+            }
+        }
+        for fragment in self.fragments() {
+            if fragment.kind != GeometryKind::BorderBox {
+                return Err(Error::UnsupportedDocument);
+            }
+            if fragment.source_id.is_none() && fragment.parent.is_some() {
+                return Err(Error::UnsupportedDocument);
+            }
+        }
+        let hits = crate::cssom_view::hit::elements_at_point(self, styles, &BTreeMap::new(), point)
+            .map_err(|_| Error::NativeHitUnavailable)?;
+        if hits
+            .iter()
+            .any(|id| !tree_nodes.contains(id) || !captured_sources.contains(id))
+        {
+            return Err(Error::InvalidJoin);
+        }
+        let limit = max_hits.min(256);
+        let hits_truncated = hits.len() > limit;
+        let native_top_source_id = hits.first().map(|id| id.0);
+        Ok(LayerNativeHitObservation {
+            identity: identity.clone(),
+            point_css_px: point,
+            native_top_source_id,
+            source_ids_front_to_back: hits.into_iter().take(limit).map(|id| id.0).collect(),
+            hits_truncated,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::live::testing;
+
+    fn identity() -> LayerCaptureIdentity {
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: u64::from(testing::DOCUMENT),
+            revision: 4,
+        }
+    }
+
+    #[test]
+    fn guarded_hits_keep_native_order_and_pointer_opacity_visibility_semantics() {
+        let html = "<!doctype html><body style='margin:0'><div id=back style='position:absolute;width:50px;height:50px'></div><div id=front style='position:absolute;width:50px;height:50px;opacity:0'></div><div id=skip style='position:absolute;width:50px;height:50px;pointer-events:none'></div><div id=hidden style='position:absolute;width:50px;height:50px;visibility:hidden'></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let hit = snapshot
+            .native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256,
+            )
+            .unwrap();
+        let ids = &hit.source_ids_front_to_back;
+        let front = testing::id(&tree, "#front").0;
+        let back = testing::id(&tree, "#back").0;
+        assert_eq!(*ids, vec![front, back, testing::id(&tree, "html").0]);
+        assert!(!ids.contains(&testing::id(&tree, "#skip").0));
+        assert!(!ids.contains(&testing::id(&tree, "#hidden").0));
+        let limited = snapshot
+            .native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                1,
+            )
+            .unwrap();
+        assert_eq!(limited.source_ids_front_to_back.len(), 1);
+        assert!(limited.hits_truncated);
+        assert_eq!(limited.native_top_source_id, Some(front));
+        let zero = snapshot
+            .native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                0,
+            )
+            .unwrap();
+        assert!(zero.source_ids_front_to_back.is_empty() && zero.hits_truncated);
+        assert_eq!(zero.native_top_source_id, Some(front));
+    }
+    #[test]
+    fn guarded_hits_refuse_unsupported_participants_and_styles() {
+        for (markup, expected) in [
+            (
+                "<div style='transform:rotateX(60deg);width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedStyle,
+            ),
+            (
+                "<div style='clip-path:inset(5px);width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedStyle,
+            ),
+            (
+                "<div style='border-radius:50%;width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedStyle,
+            ),
+            (
+                "<div style='overflow:hidden;width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedStyle,
+            ),
+            (
+                "<div inert style='width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedDocument,
+            ),
+            (
+                "<div popover style='width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedDocument,
+            ),
+            (
+                "<div style='content-visibility:hidden;width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedStyle,
+            ),
+            (
+                "<div style='contain:paint;width:20px;height:20px'></div>",
+                LayerNativeHitError::UnsupportedStyle,
+            ),
+            ("<div>text</div>", LayerNativeHitError::UnsupportedDocument),
+            ("<svg></svg>", LayerNativeHitError::UnsupportedDocument),
+            (
+                "<iframe></iframe>",
+                LayerNativeHitError::UnsupportedDocument,
+            ),
+        ] {
+            let html = format!("<!doctype html><body>{markup}</body>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+            let layers = snapshot.capture_layer_stack(identity(), 10_000);
+            let error = snapshot
+                .native_layer_hit_observation(
+                    &layers,
+                    &tree,
+                    testing::DOCUMENT,
+                    &styles,
+                    &identity(),
+                    4,
+                    [0.0, 0.0],
+                    LayerNestedScrollEvidence::AllZero,
+                    [10.0, 10.0],
+                    256,
+                )
+                .unwrap_err();
+            assert_eq!(error, expected, "{markup}");
+        }
+    }
+
+    #[test]
+    fn guarded_hits_refuse_stale_styles_identity_scroll_and_foreign_layers() {
+        let html = "<!doctype html><body><div id=a style='width:20px;height:20px'></div></body>";
+        let (mut tree, snapshot, mut styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let mut layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let call =
+            |layers: &LayerStackSnapshot, tree: &Tree, styles: &SourceStyles, revision, scroll| {
+                snapshot.native_layer_hit_observation(
+                    layers,
+                    tree,
+                    testing::DOCUMENT,
+                    styles,
+                    &identity(),
+                    revision,
+                    scroll,
+                    LayerNestedScrollEvidence::AllZero,
+                    [10.0, 10.0],
+                    256,
+                )
+            };
+        assert_eq!(
+            call(&layers, &tree, &styles, 5, [0.0, 0.0]),
+            Err(LayerNativeHitError::IdentityMismatch)
+        );
+        assert_eq!(
+            call(&layers, &tree, &styles, 4, [1.0, 0.0]),
+            Err(LayerNativeHitError::ScrollUnavailable)
+        );
+        layers.items[0].document_bounds[0] += 1.0;
+        assert_eq!(
+            call(&layers, &tree, &styles, 4, [0.0, 0.0]),
+            Err(LayerNativeHitError::InvalidJoin)
+        );
+        layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let id = testing::id(&tree, "#a");
+        let original = styles[&id].style.clone();
+        styles
+            .get_mut(&id)
+            .unwrap()
+            .style
+            .set("color", "red".into());
+        assert_eq!(
+            call(&layers, &tree, &styles, 4, [0.0, 0.0]),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        styles.get_mut(&id).unwrap().style = original;
+        let parent = tree.parent(crate::live::source_handle(id)).unwrap();
+        tree.remove_child(parent, crate::live::source_handle(id));
+        assert_eq!(
+            call(&layers, &tree, &styles, 4, [0.0, 0.0]),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+    }
+    #[test]
+    fn guarded_hits_cover_inherited_pointer_overrides_hidden_and_empty_points() {
+        let html = "<!doctype html><body style='margin:0'><div id=p style='pointer-events:none;width:40px;height:40px'><div id=c style='pointer-events:auto;width:20px;height:20px'></div></div><div id=n style='display:none;width:40px;height:40px'></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let call = |point| {
+            snapshot
+                .native_layer_hit_observation(
+                    &layers,
+                    &tree,
+                    testing::DOCUMENT,
+                    &styles,
+                    &identity(),
+                    4,
+                    [0.0, 0.0],
+                    LayerNestedScrollEvidence::AllZero,
+                    point,
+                    256,
+                )
+                .unwrap()
+        };
+        let inside = call([10.0, 10.0]);
+        assert!(inside
+            .source_ids_front_to_back
+            .contains(&testing::id(&tree, "#c").0));
+        assert!(!inside
+            .source_ids_front_to_back
+            .contains(&testing::id(&tree, "#p").0));
+        assert!(!inside
+            .source_ids_front_to_back
+            .contains(&testing::id(&tree, "#n").0));
+        assert!(call([1e300, 1e300]).source_ids_front_to_back.is_empty());
+        assert!(call([-1.0, -1.0]).source_ids_front_to_back.is_empty());
+    }
+
+    #[test]
+    fn guarded_hits_refuse_missing_styles_and_duplicate_layer_sources() {
+        let html = "<!doctype html><body><div id=a style='width:20px;height:20px'></div></body>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let mut layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let id = testing::id(&tree, "#a");
+        let entry = styles.remove(&id).unwrap();
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256
+            ),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        styles.insert(id, entry);
+        layers.items.push(layers.items[0].clone());
+        layers.total_items = layers.items.len();
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256
+            ),
+            Err(LayerNativeHitError::InvalidJoin)
+        );
+    }
+    #[test]
+    fn guarded_hits_refuse_shadow_tree_added_after_capture() {
+        let html = "<!doctype html><body><div id=a style='width:20px;height:20px'></div></body>";
+        let (mut tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let node = crate::live::source_handle(testing::id(&tree, "#a"));
+        tree.attach_shadow(node);
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256
+            ),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+}

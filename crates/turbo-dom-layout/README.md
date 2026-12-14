@@ -377,6 +377,16 @@ Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.
 
+`LayoutSnapshot::native_layer_hit_observation` can record a bounded native
+front-to-back hit list for a deliberately narrow single-frame HTML light-DOM
+capture. It checks the complete layer capture, native tree, exact captured source
+styles and parent joins. The host must validate the physical document/revision
+and certify zero root/nested scroll. Text, shadow trees, frames, inert/top-layer
+participants, transforms, clips, filters, rounded borders and other unsupported
+states are refused. The first native hit is retained even when the hit-list limit
+is zero. This is native hit evidence, not browser parity, retargeting or an
+interactability guarantee.
+
 `LayerStackSnapshot::native_rect_clip_aabb_observation` compares one native
 fragment AABB with the transformed AABBs of its validated native rectangle clip
 chain. It requires the host to certify matching identity and zero root/nested

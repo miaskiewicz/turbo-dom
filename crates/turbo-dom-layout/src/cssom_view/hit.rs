@@ -783,7 +783,7 @@ fn conservative_cubic_hit(
         let entry = styles.get(&ancestor)?;
         if captured.path.as_slice() != &source.path[..=depth]
             || entry.parent != parent
-            || !snapshot.matches_cubic_hit_style(ancestor, &entry.style)
+            || !snapshot.matches_native_hit_style(ancestor, &entry.style)
             || !safe_untransformed_style(entry)
         {
             return None;
@@ -798,7 +798,7 @@ fn conservative_cubic_hit(
     }
     let entry = styles.get(&id)?;
     if entry.parent != parent
-        || !snapshot.matches_cubic_hit_style(id, &entry.style)
+        || !snapshot.matches_native_hit_style(id, &entry.style)
         || !safe_untransformed_style(entry)
         || offsets.get(&id).is_some_and(|offset| *offset != [0.0, 0.0])
     {

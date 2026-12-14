@@ -43,6 +43,8 @@ pub use layer_viewport::{
     LayerNestedScrollEvidence, LayerViewportAabbBatch, LayerViewportAabbError,
     LayerViewportAabbItem, LayerViewportAabbRelation,
 };
+mod layer_hit;
+pub use layer_hit::{LayerNativeHitError, LayerNativeHitObservation};
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod structural;
@@ -229,7 +231,7 @@ pub struct LayoutSnapshot {
     grid_owner_evidence: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
-    cubic_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
+    native_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
     native_context_reasons: BTreeMap<u32, NativeBoxContextInfo>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
@@ -451,12 +453,12 @@ impl LayoutSnapshot {
                 .is_none_or(|metadata| !metadata.supports_vector_clip_paint())
     }
 
-    pub(crate) fn matches_cubic_hit_style(
+    pub(crate) fn matches_native_hit_style(
         &self,
         id: SourceId,
         style: &crate::ComputedStyle,
     ) -> bool {
-        self.cubic_hit_style_proofs
+        self.native_hit_style_proofs
             .get(&id)
             .is_some_and(|captured| captured.same_storage(style))
     }
@@ -821,7 +823,7 @@ fn validate_capture_viewport(
 }
 
 // Bounded identity evidence for the narrow native cubic-hit path.
-fn cubic_hit_style_proofs(
+fn native_hit_style_proofs(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
 ) -> BTreeMap<SourceId, crate::ComputedStyle> {
@@ -1061,11 +1063,7 @@ fn capture_styled_with_plan(
         grid_owner_evidence,
         paint_metadata: None,
         has_vector_clip,
-        cubic_hit_style_proofs: if has_vector_clip {
-            cubic_hit_style_proofs(styled, identities)
-        } else {
-            BTreeMap::new()
-        },
+        native_hit_style_proofs: native_hit_style_proofs(styled, identities),
         native_context_reasons,
         galley,
         fragments,
