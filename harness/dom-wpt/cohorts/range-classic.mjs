@@ -1,3 +1,4 @@
+import { CREATE_DOCUMENT } from './create-document.mjs';
 import { NPM_CASE } from './npm-case.mjs';
 import { SOURCE as SHADOW_QUERY_SOURCE } from '../range-shadow-query.mjs';
 import { SOURCE as OPAQUE_UNSUPPORTED_SOURCE } from './opaque-unsupported-helper.mjs';
@@ -30,7 +31,7 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
 export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
 
 export function expectsClassicHost(engine, source) {
-  return engine === 'browserEnv' ? (CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE) : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE);
+  return engine === 'browserEnv' ? (CLASSIC_ADAPTED_CASES.includes(source) || source === NPM_CASE || source === CREATE_DOCUMENT) : engine === 'npm' && (Object.hasOwn(CLASSIC_NPM_BLOBS, source) || source === SHADOW_QUERY_SOURCE || source === NPM_CASE || source === CREATE_DOCUMENT);
 }
 
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.

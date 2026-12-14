@@ -173,3 +173,23 @@ test('synthetic DOMContentLoaded outcomes remain uncovered', async () => {
     assert.ok(report.records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-synthetic-dom-content-loaded-needs-confirmation'));
   }
 });
+
+test('createDocument stays uncovered for both adapted hosts', async () => {
+  const { applyRuntimeReports } = await import('./uncovered-report.mjs');
+  const { WPT_REVISION } = await import('./official-manifest.mjs');
+  const source='dom/nodes/DOMImplementation-createDocument.html', url='/'+source;
+  const resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  for (const engine of ['browserEnv','npm']) for (const status of [0,1]) {
+    const result={...item,results:[{name:'a',status}],classicHost:{model:'preparsed-document-output-suppressed'}};
+    const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[]),chrome:make('chrome',[item])};
+    reports[engine]=make(engine,[result]);
+    let report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],reports,expected);
+    assert.equal(report.records.find(row=>row.engine===engine).category,'runtime-classic-host-needs-confirmation');
+    delete result.classicHost;
+    report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],reports,expected);
+    assert.equal(report.records.find(row=>row.engine===engine).category,'runtime-unverified');
+  }
+});

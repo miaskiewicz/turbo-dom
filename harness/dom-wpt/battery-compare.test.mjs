@@ -122,3 +122,14 @@ test('synthetic DOMContentLoaded outcomes need exact evidence and remain provisi
   candidate.reports[0].loadHost={model:'synthetic-dom-content-loaded'};
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'synthetic-dom-content-loaded-needs-confirmation');}
 });
+
+test('createDocument host evidence gates both engines and outcomes', () => {
+  for (const engine of ['npm', 'browserEnv']) {
+    const [candidate, chrome] = pair(), file = 'dom/nodes/DOMImplementation-createDocument.html';
+    candidate.engine = engine;
+    for (const report of [candidate, chrome]) { report.reports[0].file = file; report.reports[0].variant = '/' + file; }
+    assert.equal(compareBattery(candidate, chrome).variants[0].reason, 'missing classic host evidence');
+    candidate.reports[0].classicHost = {model:'preparsed-document-output-suppressed'};
+    for (const status of [0, 1]) { candidate.reports[0].results[0].status = status; assert.equal(compareBattery(candidate, chrome).subtests[0].outcome, 'classic-host-needs-confirmation'); }
+  }
+});

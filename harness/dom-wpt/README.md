@@ -390,3 +390,9 @@ report drawing. Its results remain provisional until parser timing is verified.
 
 The native createDocumentType fixture disables WPT report drawing for speed.
 Its exact source checks detached doctypes and does not inspect the report tree.
+
+The native createDocument fixture disables WPT report drawing for speed. Its
+exact source and helper do not inspect the report tree.
+Both createDocument host results are provisional. The npm runtime and VM
+have distinct exception realms: runtime exceptions and VM
+TypeError have separate identities. The npm host also suppresses report output.
