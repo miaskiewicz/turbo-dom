@@ -12537,6 +12537,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-dupe-id.html",
       "variant": "/dom/nodes/ParentNode-querySelector-dupe-id.html",
+      "auditEvidence": "selectors-six/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12583,6 +12584,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-empty-attribute-value.html",
       "variant": "/dom/nodes/ParentNode-querySelector-empty-attribute-value.html",
+      "auditEvidence": "selectors-six/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12768,6 +12770,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-hyphen-prefix.html",
       "variant": "/dom/nodes/ParentNode-querySelector-hyphen-prefix.html",
+      "auditEvidence": "selectors-six/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12815,6 +12818,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-innerHTML.html",
       "variant": "/dom/nodes/ParentNode-querySelector-innerHTML.html",
+      "auditEvidence": "selectors-six/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -12861,6 +12865,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-invalid-comment-like.html",
       "variant": "/dom/nodes/ParentNode-querySelector-invalid-comment-like.html",
+      "auditEvidence": "selectors-six/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -13644,6 +13649,7 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-tag-case.html",
       "variant": "/dom/nodes/ParentNode-querySelector-tag-case.html",
+      "auditEvidence": "selectors-six/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
