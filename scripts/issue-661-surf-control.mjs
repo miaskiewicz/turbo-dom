@@ -54,6 +54,30 @@ if (mode === 'google' || mode === 'chrome-google') {
     });
     console.log(JSON.stringify({ status: response?.status(), url: page.url(), ...result }));
   } finally { await browser.close(); }
+} else if (mode === 'column') {
+  if (!process.env.PLAYWRIGHT_CORE || !process.env.CHROME_PATH) throw new Error('Set PLAYWRIGHT_CORE and CHROME_PATH');
+  const { chromium: chrome } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
+  const html = (pseudo) => `${pseudo ? '<style>#i::after{content:"";display:block;height:100px}</style>' : ''}<body style="margin:0"><div style="display:flex;flex-direction:column;width:150px;height:50px"><div id="i" style="width:100px;height:80px;transform:translate(1px,0px)"><div id="c" style="position:fixed;left:50%;top:50%;width:20%;height:50%"></div></div></div></body>`;
+  async function probe(engine, options, pseudo) {
+    const browser = await engine.launch(options);
+    try {
+      if (options.executablePath) assert.equal(browser.version(), '158.0.8127.88');
+      const page = await browser.newPage({ viewport: { width: 200, height: 200 } });
+      await page.setContent(html(pseudo));
+      return await page.evaluate(() => ['i','c'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; }));
+    } finally { await browser.close(); }
+  }
+  const options = { executablePath: process.env.CHROME_PATH };
+  const chromeResult = await probe(chrome, options, false);
+  const surfResult = await probe(surf, {}, false);
+  assert.deepEqual(chromeResult, [[1,0,100,50],[51,25,20,25]]);
+  assert.deepEqual(surfResult, chromeResult);
+  const pseudoChrome = await probe(chrome, options, true);
+  assert.deepEqual(pseudoChrome, [[1,0,100,80],[51,40,20,40]]);
+  let pseudoError = '';
+  try { await probe(surf, {}, true); } catch (e) { pseudoError = String(e); }
+  assert.match(pseudoError, /unsupported containing block/);
+  console.log(JSON.stringify({ chrome: chromeResult, surf: surfResult, pseudoChrome, pseudoError: pseudoError.split('\n')[0] }));
 } else if (mode === 'controls') {
   if (!process.env.PLAYWRIGHT_CORE || !process.env.CHROME_PATH) throw new Error('Set PLAYWRIGHT_CORE and CHROME_PATH');
   const { chromium: chrome } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
