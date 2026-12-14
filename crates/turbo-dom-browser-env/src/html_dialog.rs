@@ -9,6 +9,10 @@ pub(super) struct State {
 }
 
 impl State {
+    pub(super) fn host_modal_nodes(&self) -> &[Handle] {
+        &self.modal
+    }
+
     pub(super) fn sweep_storage(&mut self, tree: &Tree) {
         self.modal.retain(|node| tree.is_live(*node));
     }

@@ -25,6 +25,15 @@ pub(super) struct State {
     scheduler: Option<v8::Weak<v8::Function>>,
     next_task: u64,
 }
+impl State {
+    pub(super) fn host_ready(&self) -> bool {
+        self.active
+    }
+    pub(super) fn host_open_nodes(&self) -> impl ExactSizeIterator<Item = Handle> + '_ {
+        self.open.iter().map(|entry| entry.node)
+    }
+}
+
 fn mode(tree: &Tree, node: Handle) -> Option<String> {
     let value = tree
         .get_attribute_ns(node, None, "popover")?

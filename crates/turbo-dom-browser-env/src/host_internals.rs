@@ -364,6 +364,97 @@ pub fn has_active_view_transition(
     })
 }
 
+/// Native top-layer membership from separate producer stacks. Cross-kind order,
+/// backdrops and complete top-layer membership are not established.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeTopLayerMembership {
+    pub modal_dialogs: Vec<Handle>,
+    pub popovers: Vec<Handle>,
+    pub fullscreen: Vec<Handle>,
+    pub truncated: bool,
+    pub membership_complete: bool,
+    pub cross_kind_order_available: bool,
+    pub backdrop_evidence_available: bool,
+    pub paint_order_available: bool,
+}
+
+/// Read trusted per-kind membership for the current physical document. `None`
+/// means the wrapper, active document or underlying membership is unavailable.
+/// Entry counts are capped at 1,024; truncation is explicit. No guest code runs.
+pub fn top_layer_membership(
+    scope: &mut v8::PinScope,
+    document: v8::Local<v8::Object>,
+    max_entries: usize,
+) -> Option<NativeTopLayerMembership> {
+    if scope.is_execution_terminating()
+        || tagged_owner(scope, document) != Some(Some(current_document_id()))
+    {
+        return None;
+    }
+    let handle = binding_handle_of(scope, document)?;
+    DOM.with(|state| {
+        let state = state.borrow();
+        let state = state.as_ref()?;
+        if !state.browsing_context
+            || !state.popover.host_ready()
+            || !state.tree.is_live(handle)
+            || handle != state.tree.root()
+            || state.tree.node_type_id(handle) != 9
+        {
+            return None;
+        }
+        let dialogs = state.dialog.host_modal_nodes();
+        let mut popovers = state.popover.host_open_nodes();
+        let fullscreen = state.tree.fullscreen_stack();
+        let total = dialogs
+            .len()
+            .saturating_add(popovers.len())
+            .saturating_add(fullscreen.len());
+        let mut remaining = max_entries.min(1024);
+        let mut ancestry_budget = 10_000usize;
+        let mut copy = |nodes: &mut dyn Iterator<Item = Handle>| -> Option<Vec<Handle>> {
+            let mut out = Vec::new();
+            for node in nodes.take(remaining) {
+                if !state.tree.is_live(node) {
+                    return None;
+                }
+                let mut ancestor = Some(node);
+                let mut connected = false;
+                while let Some(current) = ancestor {
+                    ancestry_budget = ancestry_budget.checked_sub(1)?;
+                    if current == handle {
+                        connected = true;
+                        break;
+                    }
+                    ancestor = state
+                        .tree
+                        .parent(current)
+                        .or_else(|| state.tree.shadow_host(current));
+                }
+                if !connected {
+                    return None;
+                }
+                out.push(node);
+            }
+            remaining -= out.len();
+            Some(out)
+        };
+        let modal_dialogs = copy(&mut dialogs.iter().copied())?;
+        let popovers = copy(&mut popovers)?;
+        let fullscreen = copy(&mut fullscreen.iter().copied())?;
+        Some(NativeTopLayerMembership {
+            modal_dialogs,
+            popovers,
+            fullscreen,
+            truncated: total > max_entries.min(1024),
+            membership_complete: false,
+            cross_kind_order_available: false,
+            backdrop_evidence_available: false,
+            paint_order_available: false,
+        })
+    })
+}
+
 /// The native hover chain currently committed for `document`'s physical document, as live
 /// node wrappers (turbo-dom#597). Host inspection only; reads no guest getters. `None` when
 /// the document is unavailable/retired.
