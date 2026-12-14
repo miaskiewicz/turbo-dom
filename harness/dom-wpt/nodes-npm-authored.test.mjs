@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { NODE_NPM_AUTHORED_BLOBS, NODE_NPM_AUTHORED_HELPERS, CASES } from './cohorts/nodes-npm-authored.mjs';
 import { plan } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
@@ -29,7 +29,7 @@ test('pinned source and harness admit, and either mutation is rejected', {skip:!
   const sourceRoot=process.env.TURBO_DOM_WPT_DIR, root=mkdtempSync(join(tmpdir(),'npm-authored-pin-'));
   const file=Object.keys(NODE_NPM_AUTHORED_BLOBS)[0];
   try {
-    mkdirSync(join(root,'dom/nodes'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
+    mkdirSync(dirname(join(root,file)),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
     for (const name of [file,'resources/testharness.js','resources/testharnessreport.js']) copyFileSync(join(sourceRoot,name),join(root,name));
     assert.equal(reviewed(root,file),true);
     writeFileSync(join(root,file),'changed');assert.equal(reviewed(root,file),false);

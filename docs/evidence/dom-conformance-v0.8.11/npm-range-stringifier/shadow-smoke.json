@@ -1,0 +1,143 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n M harness/dom-wpt/nodes-npm-authored.test.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? docs/evidence/dom-conformance-v0.8.11/npm-range-stringifier/README.md\n?? docs/evidence/dom-conformance-v0.8.11/npm-range-stringifier/smoke.json\n?? harness/dom-wpt/cohorts/range-stringifier.mjs\n?? native-css\n",
+      "trackedDiffSha256": "1684ac3eabba31a5cac97f404f146523c18f5ff8fb6aa08dd28539d60e5ba243",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "efb5c9d3957a25ad87c6e2bf4fadd7692da477d0",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock and split-Window outcomes, which remain provisional and need browser-host confirmation.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 1,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/ranges/Range-intersectsNode-shadow.html",
+        "results": [
+          {
+            "name": "Range.intersectsNode() doesn't return true for shadow children in other trees",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/ranges/Range-intersectsNode-shadow.html",
+        "type": "testharness",
+        "resources": {
+          "dom/ranges/Range-intersectsNode-shadow.html": "4eedddc27963a581e4c223f67a4b4e1b45914df4e20cc5c70ca83a37cdd44150",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n M harness/dom-wpt/nodes-npm-authored.test.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? docs/evidence/dom-conformance-v0.8.11/npm-range-stringifier/README.md\n?? docs/evidence/dom-conformance-v0.8.11/npm-range-stringifier/smoke.json\n?? harness/dom-wpt/cohorts/range-stringifier.mjs\n?? native-css\n",
+      "trackedDiffSha256": "1684ac3eabba31a5cac97f404f146523c18f5ff8fb6aa08dd28539d60e5ba243",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "efb5c9d3957a25ad87c6e2bf4fadd7692da477d0",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock and split-Window outcomes, which remain provisional and need browser-host confirmation.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 1,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/ranges/Range-intersectsNode-shadow.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Range.intersectsNode() doesn't return true for shadow children in other trees",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/ranges/Range-intersectsNode-shadow.html",
+        "type": "testharness",
+        "resources": {
+          "dom/ranges/Range-intersectsNode-shadow.html": "4eedddc27963a581e4c223f67a4b4e1b45914df4e20cc5c70ca83a37cdd44150",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "outcome": "complete"
+      }
+    ]
+  }
+}
