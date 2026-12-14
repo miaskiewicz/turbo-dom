@@ -2617,3 +2617,52 @@ fn relative_inline_variable_insets_remain_guarded_through_stylesheets_and_inheri
         );
     }
 }
+
+#[test]
+fn column_flex_fixed_only_item_requires_content_proof() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-column-flex-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-column-flex-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let item = element("div", case["item"].as_str().unwrap(), vec![fixed]);
+        let parent = element("div", case["parent"].as_str().unwrap(), vec![item]);
+        let tree = literal::tree(&[parent]);
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{case}"
+        );
+    }
+}

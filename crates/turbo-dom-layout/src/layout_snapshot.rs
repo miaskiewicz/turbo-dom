@@ -749,6 +749,7 @@ fn capture_styled_with_plan(
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
     let policy = block::TextLayoutPolicy {
+        no_generated_content,
         planar_live_enabled,
         start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
         original_units: native_units,
