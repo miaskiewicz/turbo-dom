@@ -2167,6 +2167,7 @@ fn svg_rounded_measure_matches_pinned_chrome() {
     assert!(differences.is_empty(),"rounded measures: {differences:?}");
 }
 
+#[test]
 fn attribute_namespace_update_keeps_existing_name_and_attr_identity() {
     let actual = surface_probe_result(r#"(async()=>{
       const e=document.createElement('div'),ns='urn:a';
