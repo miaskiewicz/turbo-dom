@@ -321,3 +321,7 @@ test('cancelBubble guard evidence is required and results stay provisional',asyn
 test('capture listener guard evidence is required and results stay provisional',async()=>{
  const {CAPTURE_SOURCE,CAPTURE_GUARD}=await import('./capture-listener-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CAPTURE_SOURCE;report.reports[0].variant='/'+CAPTURE_SOURCE;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'capture-listener-guard',assertion:CAPTURE_GUARD};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
 });
+
+test('pre-stopped event proof gates both local reports',async()=>{
+ const {PRESTOP_SOURCES,PRESTOP_MODEL}=await import('./prestopped-sentinel.mjs');for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:PRESTOP_MODEL};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
+});

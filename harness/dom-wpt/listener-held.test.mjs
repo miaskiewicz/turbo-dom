@@ -26,12 +26,4 @@ test('npm-only listener hold preserves native evidence',()=>{
  for(const file of HELD_NPM_LISTENER_SOURCES){assert.equal(heldListener('npm',file),true);assert.equal(heldListener('browserEnv',file),false);assert.equal(heldListener('chrome',file),false);}
 });
 
-test('direct npm Window worker rejects held pre-stopped cases',async()=>{
- const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');const worker=fileURLToPath(new URL('./npm-window-event-worker.mjs',import.meta.url));
- for(const file of ['dom/events/Event-dispatch-bubble-canceled.html','dom/events/Event-dispatch-propagation-stopped.html']) {
-  const run=spawnSync(process.execPath,[worker,process.env.WPT_TEST_ROOT || '/private/tmp',file],{encoding:'utf8',timeout:5000});assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported');
- }
-});
-
-
 

@@ -217,3 +217,7 @@ test('cancelBubble failures require guard evidence',async()=>{
 test('capture listener failures require guard evidence',async()=>{
  const {CAPTURE_SOURCE,CAPTURE_GUARD}=await import('./capture-listener-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CAPTURE_SOURCE;report.reports[0].resources={[CAPTURE_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'capture-listener-guard',assertion:CAPTURE_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
+
+test('pre-stopped event failure needs proof and stays provisional',async()=>{
+ const {PRESTOP_SOURCES,PRESTOP_MODEL}=await import('./prestopped-sentinel.mjs');for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:PRESTOP_MODEL};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+});

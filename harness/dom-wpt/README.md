@@ -481,3 +481,5 @@ already-aborted signals. Old reports without that evidence remain unverified;
 all local outcomes remain provisional.
 
 The pinned `legacy-pre-activation-behavior.window.js` local routes require a radio change listener sentinel. It must record the exact WPT assertion failure before the fixture runs. Old results lack this proof; both local outcomes remain provisional.
+
+The two pre-stopped event fixtures require a separate WPT sentinel for an unstopped `foo` event on the same table path. Both local host outcomes remain provisional; prior reports lack proof of listener delivery.

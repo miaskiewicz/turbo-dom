@@ -1,3 +1,4 @@
+import { PRESTOP_SOURCES, PRESTOP_MODEL, npmPrestopSentinel } from './prestopped-sentinel.mjs';
 import { heldListener } from './listener-held.mjs';
 // Exact fixtures use a real npm Window, but run with a separate VM global.
 import { createHash } from 'node:crypto';
@@ -16,6 +17,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 function resource(name) { const path=realpathSync(resolve(root,name)); if(!path.startsWith(root+sep)) throw Error('resource outside WPT root'); return readFileSync(path,'utf8'); }
 const source=resource(file), harness=resource('resources/testharness.js'), reporter=resource('resources/testharnessreport.js');
 if (!EVENT_WINDOW_BLOBS[file] || digest(source)!==EVENT_WINDOW_BLOBS[file] || digest(harness)!==HARNESS || digest(reporter)!==REPORTER) throw Error('unreviewed fixture or harness');
+if (PRESTOP_SOURCES.includes(file) && !npmPrestopSentinel(source,harness)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'unstopped foo path sentinel failed',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (INIT_GUARD_SOURCES.includes(file) && !npmInitSentinel(file,harness)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'init event listener assertion sentinel failed',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 const env=createEnvironment(source), sandbox={};
 for(const key of env.globalKeys) if(typeof key==='string') { try { sandbox[key]=env.window[key]; } catch {} }
@@ -59,5 +61,5 @@ for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 if (file===DOMCONTENT_SOURCE) env.document.dispatchEvent(new env.window.Event('DOMContentLoaded',{bubbles:true}));
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
-process.stdout.write(JSON.stringify({file,results,complete,...historicalTimeout(file,complete),windowHost:{model:WINDOW_HOST_MODEL,...(INIT_GUARD_SOURCES.includes(file) ? {initAssertions:'captured-wpt-failures'} : {}),...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
+process.stdout.write(JSON.stringify({file,results,complete,...historicalTimeout(file,complete),windowHost:{model:PRESTOP_SOURCES.includes(file)?PRESTOP_MODEL:WINDOW_HOST_MODEL,...(INIT_GUARD_SOURCES.includes(file) ? {initAssertions:'captured-wpt-failures'} : {}),...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
 await new Promise(() => {});

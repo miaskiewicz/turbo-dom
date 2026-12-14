@@ -10,9 +10,10 @@ import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 import { heldListener } from '../listener-held.mjs';
+import { PRESTOP_SOURCES } from '../prestopped-sentinel.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!==HISTORICAL_MUTATION_SOURCE && x.path!=='dom/events/Event-init-while-dispatching.html' && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!==HISTORICAL_MUTATION_SOURCE && !PRESTOP_SOURCES.includes(x.path) && x.path!=='dom/events/Event-init-while-dispatching.html' && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
   assert.ok(cases.length>0);
   for(const entry of cases) {
     const url='/'+entry.path;
