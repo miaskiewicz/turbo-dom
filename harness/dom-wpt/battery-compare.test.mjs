@@ -174,3 +174,12 @@ test('single-test error forwarding needs evidence and remains provisional', () =
   candidate.reports[0].windowHost.listenerThrowProbe='passed';
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
+
+
+test('touch feature branch needs evidence and remains provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/nodes/Document-createEvent-touchevent.window.js';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/nodes/Document-createEvent-touchevent.window.html';}
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  for(const feature of [true,false]) for(const status of [0,1]) {candidate.reports[0].windowHost.touchFeature=feature;candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+});

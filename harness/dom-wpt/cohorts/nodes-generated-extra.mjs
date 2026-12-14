@@ -7,8 +7,8 @@ export const CASES = Object.freeze([
   },
   {
     path: 'dom/nodes/Document-createEvent-touchevent.window.js',
-    support: { npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' },
-    reason: 'Synchronous feature-dependent check; reviewed pinned Chrome and native hosts both have ontouchstart absent.',
+    support: { npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed' },
+    reason: 'Feature-dependent check: npm touch exposure is recorded and remains provisional; Chrome/native lack ontouchstart.',
   },
   ...[
     'dom/nodes/insertion-removing-steps/blur-event.window.js',

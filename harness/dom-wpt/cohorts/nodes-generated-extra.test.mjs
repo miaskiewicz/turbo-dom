@@ -12,6 +12,6 @@ test('reviewed generated nodes use only the default Window route', () => {
     assert.equal(dispatch(normal, 'chrome', {chrome:'/chrome',playwright:'/playwright'}).script, 'generated-chrome-worker.mjs');
     assert.equal(dispatch(query, 'browserEnv', {probe:'/probe'}), null);
     assert.equal(dispatch(query, 'chrome', {chrome:'/chrome',playwright:'/playwright'}), null);
-    assert.equal(dispatch(normal, 'npm', {}), null);
+    assert.equal(dispatch(normal, 'npm', {})?.script ?? null, row.support.npm === 'reviewed' ? 'nodes-generated-worker.mjs' : null);
   }
 });

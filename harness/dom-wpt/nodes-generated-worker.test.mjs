@@ -88,3 +88,26 @@ test('host abort route rejects altered source even with matching preflight hashe
     assert.throws(()=>generatedPlan(root,source,'/dom/abort/event.any.html',expected),/unreviewed host abort source/);
   } finally {rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('touch fixture rejects altered source even with matching preflight hashes', async () => {
+  const {TOUCH_SOURCE}=await import('./cohorts/npm-window-events.mjs');
+  const root=mkdtempSync(join(tmpdir(),'wpt-touch-pin-'));
+  try {
+    mkdirSync(join(root,'dom/nodes'),{recursive:true}); mkdirSync(join(root,'resources'),{recursive:true});
+    const files={[TOUCH_SOURCE]:'tampered','resources/testharness.js':'harness','resources/testharnessreport.js':'report'};
+    for (const [name,text] of Object.entries(files)) writeFileSync(join(root,name),text);
+    const expected=Object.fromEntries(Object.entries(files).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')]));
+    assert.throws(()=>generatedPlan(root,TOUCH_SOURCE,'/dom/nodes/Document-createEvent-touchevent.window.html',expected),/unreviewed touch feature source/);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test('touch fixture records the observed feature branch', async () => {
+  const {TOUCH_SOURCE}=await import('./cohorts/npm-window-events.mjs');
+  for (const present of [true,false]) {
+    const env=fakeEnv(); env.document=present ? {ontouchstart:null} : {};
+    const result=await executeGenerated({file:TOUCH_SOURCE,harness,source:'test(()=>{}, "one");',scripts:[],resources:{}},()=>env);
+    assert.equal(result.windowHost.touchFeature,present);
+    assert.deepEqual(result.results.map(row=>row.name),['one']);
+  }
+});
