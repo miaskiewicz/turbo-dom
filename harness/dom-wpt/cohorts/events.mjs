@@ -271,6 +271,7 @@ const sharedDocument = new Set([
 // These fixtures exercise real Window identity or host exception brands, so
 // the npm VM adapter cannot yet attribute their result to the implementation.
 const browserOnlyDocument = new Set([
+  'dom/events/EventTarget-add-listener-platform-object.html',
   'dom/events/window-event-restored-after-throwing-onerror.html',
   'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html',
   'dom/events/Event-dispatch-throwing.html',
