@@ -2,6 +2,7 @@
 export const NATIVE_CLASSIC_BLOBS = Object.freeze({
   'dom/nodes/Node-contains.html': 'c44f072b11ff083218322e74ef427c766f8f8ed5',
   'dom/nodes/Node-properties.html': '5fc2c65a8fe718266fba727314729352f3d694cf',
+  'dom/nodes/Node-compareDocumentPosition.html': '158eb4d8641718fb6b82919609311fe5febf222d',
   'dom/ranges/tentative/OpaqueRange-unsupported-elements.html': '49c93be44d607c4345f4ebdb151f057a669d871e',
   'dom/traversal/NodeIterator-removal.html': '4649811dbe1815775ef5a866bc9249cd0dca0972',
   'dom/traversal/NodeIterator.html': 'fb81676cc5bb1094ee52148f949316fa7285d3fe',
