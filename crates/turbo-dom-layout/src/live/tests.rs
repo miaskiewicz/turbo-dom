@@ -4749,12 +4749,12 @@ fn multi_flex_content_shrink_matches_chrome() {
 
 #[test]
 fn multi_flex_content_shrink_rejects_larger_automatic_minimum() {
-    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px'><div style='width:41px;height:20px'></div></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>";
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px'><div style='width:1000001px;height:20px'></div></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>";
     assert!(grid_snapshot_with_proof(html).is_err());
     for value in ["1px", "auto", "min-content", "var(--x)", "0px\u{a0}"] {
         let with_min = html.replace(
-            "width:40px;height:80px'><div style='width:41px",
-            &format!("width:40px;height:80px;--x:0;min-width:{value}'><div style='width:41px"),
+            "width:40px;height:80px'><div style='width:1000001px",
+            &format!("width:40px;height:80px;--x:0;min-width:{value}'><div style='width:1000001px"),
         );
         assert!(grid_snapshot_with_proof(&with_min).is_err(), "{value}");
     }
@@ -5319,7 +5319,7 @@ fn multi_flex_auto_min_multiple_leaves_rejects_unproven_profiles() {
     let leaf = "<div style='width:10px;height:2px'></div>";
     assert!(grid_snapshot_with_proof(&html(&leaf.repeat(9))).is_err());
     assert!(grid_snapshot_with_proof(&html(&format!(
-        "{leaf}<div style='width:41px;height:2px'></div>"
+        "{leaf}<div style='width:1000001px;height:2px'></div>"
     )))
     .is_err());
     assert!(grid_snapshot_with_proof(&html(&format!(
@@ -5612,5 +5612,48 @@ fn multi_flex_auto_min_freeze_rejects_oversubscribed_minima() {
             grid_snapshot_with_proof(&odd).is_err(),
             "{justify} fractional"
         );
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_capped_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-clamp-chrome158.json"
+    ))
+    .unwrap();
+    use sha2::{Digest, Sha256};
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-clamp-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
     }
 }

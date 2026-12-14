@@ -1155,7 +1155,8 @@ fn auto_min_leaves(element: &crate::style::StyledElement) -> Option<f32> {
     {
         return Some(0.0);
     }
-    Some(width)
+    // A definite specified width caps the automatic minimum.
+    Some(width.min(element.style.get("width").and_then(grid_literal_px)?))
 }
 
 pub(super) fn auto_min_keys(
