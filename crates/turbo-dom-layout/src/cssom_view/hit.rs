@@ -2,7 +2,7 @@
 //! per-owner scroll projection. Text hit regions need native cluster provenance.
 //! Clipping is an ancestor's `overflow` (its padding box) and the `clip: rect()` of
 //! an absolutely positioned box or ancestor (miaskiewicz/turbo-dom#28 item 1).
-use super::scroll::{scroll_translation, SourceStyle, SourceStyles};
+use super::scroll::{scroll_translation_verified as scroll_translation, SourceStyle, SourceStyles};
 use crate::layout_snapshot::{GeometryKind, LayoutSnapshot, Rect, SourceId};
 use std::collections::{BTreeMap, BTreeSet};
 #[must_use]
@@ -50,6 +50,7 @@ pub fn elements_at_point(
     offsets: &BTreeMap<SourceId, [f64; 2]>,
     point: [f64; 2],
 ) -> Result<Vec<SourceId>, String> {
+    super::scroll::verify_will_change_chain(snapshot, styles, snapshot.will_change_owner_ids())?;
     let (width, height) = snapshot.viewport();
     if !point_in_viewport(point, width, height) {
         return Ok(Vec::new());
@@ -402,6 +403,7 @@ pub fn clipped(
     offsets: &BTreeMap<SourceId, [f64; 2]>,
     point: [f64; 2],
 ) -> Result<bool, String> {
+    super::scroll::verify_will_change_chain(snapshot, styles, snapshot.will_change_owner_ids())?;
     clipped_for_owner(snapshot, styles, (ancestors, None), offsets, point)
 }
 
@@ -511,8 +513,9 @@ fn overflow_owns_chain(
             .style
             .get("transform")
             .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"));
-        let contained =
-            fixed_containment(&entry.style) && has_containment_box(snapshot, &entry.style, *id)?;
+        let owner =
+            fixed_containment(&entry.style) || super::scroll::will_change_owner(snapshot, *id);
+        let contained = owner && has_containment_box(snapshot, &entry.style, *id)?;
         absolute |= transformed || contained || position != "static";
         fixed |= transformed || contained;
     }

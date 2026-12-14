@@ -61,8 +61,8 @@ pub(crate) mod text_units;
 
 use crate::layout::{block, boxgen};
 use crate::{
-    Cascade, Diagnostics, FontRegistry, Fragment, ImageCtx, NodeId, StyleInput, StyleOptions,
-    StyledNode,
+    Cascade, ComputedStyle, Diagnostics, FontRegistry, Fragment, ImageCtx, NodeId, StyleInput,
+    StyleOptions, StyledNode,
 };
 use std::collections::BTreeMap;
 
@@ -204,7 +204,12 @@ pub struct SnapshotSource {
     pub descendant_fragment_indices: Vec<usize>,
 }
 
+pub(crate) struct WillChangeCertificate {
+    pub(crate) chain: Vec<(SourceId, ComputedStyle)>,
+}
+
 pub struct LayoutSnapshot {
+    will_change_owners: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_path_clip: bool,
     galley: Fragment,
@@ -233,6 +238,16 @@ pub struct LayoutSnapshot {
 }
 
 impl LayoutSnapshot {
+    pub(crate) fn will_change_owner_certificate(
+        &self,
+        id: SourceId,
+    ) -> Option<&WillChangeCertificate> {
+        self.will_change_owners.get(&id)
+    }
+    pub(crate) fn will_change_owner_ids(&self) -> impl Iterator<Item = SourceId> + '_ {
+        self.will_change_owners.keys().copied()
+    }
+
     /// Certified simple SVG text geometry captured from the live styled tree.
     #[must_use]
     pub fn svg_text_simple(
@@ -578,9 +593,15 @@ impl LayoutSnapshot {
                 )
             })
             .collect();
-        let direct_owners = self.fragments.iter()
+        let direct_owners = self
+            .fragments
+            .iter()
             .filter(|fragment| fragment.kind == GeometryKind::BorderBox)
-            .filter_map(|fragment| fragment.source_id.map(|source| (fragment.layout_node_id, source)))
+            .filter_map(|fragment| {
+                fragment
+                    .source_id
+                    .map(|source| (fragment.layout_node_id, source))
+            })
             .collect();
         metadata.remap(&self.galley, &owners, &direct_owners);
         self.paint_metadata = Some(metadata);
@@ -773,7 +794,10 @@ fn capture_styled_with_plan(
         return Err(SnapshotError::VariableComputation);
     }
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    let planar_live_enabled = fixed_containing::validate(styled, false, no_generated_content)?;
+    let (planar_live_enabled, will_change_owners) =
+        fixed_containing::validate(styled, identities, false, no_generated_content)?;
+    let will_change_owner_enabled = will_change_owners.is_some();
+    let will_change_owners = will_change_owners.unwrap_or_default();
     let (mut build_sources, mut sources) = sources::prepare(
         styled,
         identities,
@@ -796,6 +820,7 @@ fn capture_styled_with_plan(
     let policy = block::TextLayoutPolicy {
         no_generated_content,
         planar_live_enabled,
+        will_change_owner_enabled,
         start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
         original_units: native_units,
     };
@@ -850,6 +875,7 @@ fn capture_styled_with_plan(
         }
     }
     let mut snapshot = LayoutSnapshot {
+        will_change_owners,
         paint_metadata: None,
         has_path_clip,
         galley,

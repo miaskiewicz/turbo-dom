@@ -204,6 +204,7 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
                 | "overflow-x"
                 | "overflow-y"
                 | "transform"
+                | "will-change"
         ) {
         fn css_trim(s: &str) -> &str {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))

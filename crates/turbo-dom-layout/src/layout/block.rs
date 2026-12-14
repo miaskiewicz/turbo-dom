@@ -39,6 +39,7 @@ use super::ImageCtx;
 pub(crate) struct TextLayoutPolicy {
     pub(crate) no_generated_content: bool,
     pub(crate) planar_live_enabled: bool,
+    pub(crate) will_change_owner_enabled: bool,
     pub(crate) start: Option<(u32, bool, Option<f32>)>,
     pub(crate) original_units:
         Option<std::sync::Arc<crate::layout_snapshot::text_units::NativeUnitMap>>,
@@ -94,6 +95,7 @@ pub(crate) struct Ctx<'a> {
     pub(crate) live_geometry: bool,
     pub(crate) planar_static_safe: bool,
     pub(crate) planar_live_enabled: bool,
+    pub(crate) will_change_owner_enabled: bool,
     pub(crate) no_generated_content: bool,
     pub(crate) fixed_descendants: HashMap<usize, bool>,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
@@ -3466,9 +3468,12 @@ fn layout_box_sized_impl(
         content_y + resolved_content_height(bs, 0.0, ctx)
     });
     let containment_owner = ctx.live_geometry
-        && crate::layout_snapshot::fixed_containing::supported_containment_owner(
+        && (crate::layout_snapshot::fixed_containing::supported_containment_owner(
             &lb.style, lb.display, force_bfc,
-        );
+        ) || (ctx.will_change_owner_enabled
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, force_bfc,
+            )));
     let own_fixed_cb = (ctx.live_geometry
         && ((bs.transform.is_some()
             && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
@@ -4538,6 +4543,7 @@ fn layout_tree_policy(
         TextLayoutPolicy {
             no_generated_content,
             planar_live_enabled,
+            will_change_owner_enabled,
             start: text_start,
             original_units,
         },
@@ -4574,6 +4580,7 @@ fn layout_tree_policy(
         live_geometry,
         planar_static_safe: !live_geometry && planar_static_tree(root),
         planar_live_enabled,
+        will_change_owner_enabled,
         no_generated_content,
         fixed_descendants: {
             let mut result = HashMap::new();

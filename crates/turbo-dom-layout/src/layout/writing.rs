@@ -676,6 +676,7 @@ fn measure_orthogonal_extent(lb: &super::boxgen::LayoutBox, fonts: &crate::FontR
         live_geometry: html_font_metrics,
         planar_static_safe: false,
         planar_live_enabled: false,
+        will_change_owner_enabled: false,
         no_generated_content: false,
         fixed_descendants: std::collections::HashMap::new(),
         used_metrics: None,

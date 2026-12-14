@@ -366,6 +366,74 @@ fn variable_budget_fails_before_post_cascade_can_erase_evidence() {
 }
 
 #[test]
+fn uncertified_actual_parent_preserves_legacy_absolute_scroll_and_hit() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let doc = Styled::new(
+        "<body><div id=p><div id=spacer></div><div id=owner><div id=a></div></div></div></body>",
+    );
+    let [parent, spacer, owner, child] = ["p", "spacer", "owner", "a"].map(|id| doc.el(id));
+    let rules = [
+        rule(
+            "position:absolute;left:40px;top:30px;width:100px;height:100px",
+            &[parent],
+            (0, 0, 1),
+        ),
+        rule("height:20px", &[spacer], (0, 0, 1)),
+        rule(
+            "display:block;width:100px;height:80px;overflow:hidden;will-change:transform",
+            &[owner],
+            (0, 0, 1),
+        ),
+        rule(
+            "position:absolute;left:5px;top:7px;width:20px;height:10px",
+            &[child],
+            (0, 0, 1),
+        ),
+    ];
+    let origins = [OriginRules {
+        origin: CascadeOrigin::Author,
+        rules: rules.iter().map(Some).collect(),
+    }];
+    let (snapshot, styles) = doc
+        .run(&origins, &[], &|_| Ok(0), |styled| {
+            fn rebuild_parent(nodes: &mut [StyledNode], parent: Handle) {
+                for node in nodes {
+                    let StyledNode::Element(element) = node else {
+                        continue;
+                    };
+                    if element.source == Some(parent) {
+                        element.style = crate::ComputedStyle::from_pairs(element.style.iter());
+                    }
+                    rebuild_parent(&mut element.children, parent);
+                }
+            }
+            rebuild_parent(styled, parent);
+            Ok(super::testing::collect(styled))
+        })
+        .unwrap();
+    let id = |handle| source_id(DOCUMENT, handle);
+    let rect = metrics::element_geometry(&snapshot, id(child))
+        .unwrap()
+        .bounds;
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [45.0, 37.0, 20.0, 10.0]
+    );
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id(owner), [0.0, 10.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, id(child), &offsets).unwrap(),
+        [0.0, 20.0]
+    );
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [50.0, 20.0])
+            .unwrap()
+            .first(),
+        Some(&id(child))
+    );
+}
+
+#[test]
 fn explicit_context_evidence_survives_post_cascade_reconstruction_without_css_markers() {
     let doc = Styled::new(
         "<body>before<div id='subject'>inside<div id='inner'></div></div><div id='cover'></div>after",

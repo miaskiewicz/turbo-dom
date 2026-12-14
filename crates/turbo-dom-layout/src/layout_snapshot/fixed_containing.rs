@@ -1,4 +1,4 @@
-use super::SnapshotError;
+use super::{SnapshotError, SourceId, SourceIdentity, WillChangeCertificate};
 use crate::layout::value::{display_of, parse_length_pct, Display, DEFAULT_FONT_SIZE};
 use crate::{ComputedStyle, StyledNode};
 
@@ -10,6 +10,7 @@ struct Scope {
     preserve_3d: bool,
     auto_direct_only: bool,
     allow_auto: bool,
+    allow_will_change: bool,
     parent_flex_or_grid: bool,
     parent_simple_flex: bool,
     parent_column: bool,
@@ -17,9 +18,18 @@ struct Scope {
 
 pub(super) fn validate(
     nodes: &[StyledNode],
+    identities: &[SourceIdentity],
     transformed: bool,
     allow_auto: bool,
-) -> Result<bool, SnapshotError> {
+) -> Result<
+    (
+        bool,
+        Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>,
+    ),
+    SnapshotError,
+> {
+    let certificates = will_change_certificates(nodes, identities);
+    let will_change_enabled = certificates.is_some();
     let mut safe_descendants = std::collections::HashMap::new();
     let mut visible_nodes = 0;
     collect_planar_safety(nodes, &mut safe_descendants, &mut visible_nodes);
@@ -34,6 +44,7 @@ pub(super) fn validate(
             preserve_3d: false,
             auto_direct_only: false,
             allow_auto,
+            allow_will_change: will_change_enabled,
             parent_flex_or_grid: false,
             parent_simple_flex: false,
             parent_column: false,
@@ -41,7 +52,100 @@ pub(super) fn validate(
         &safe_descendants,
         planar_too_large,
     )?;
-    Ok(!planar_too_large)
+    Ok((!planar_too_large, certificates))
+}
+
+// Bind admitted owners to actual source identities and their complete styled ancestry.
+// A missing identity, unsafe ancestor, or budget exhaustion disables the new path.
+fn will_change_certificates(
+    nodes: &[StyledNode],
+    identities: &[SourceIdentity],
+) -> Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>> {
+    const MAX_NODES: usize = 4096;
+    const MAX_ANCESTRY_UNITS: usize = 32768;
+    if nodes.len() > MAX_NODES || identities.len() > MAX_NODES {
+        return None;
+    }
+    let ids: std::collections::BTreeMap<&[usize], SourceId> = identities
+        .iter()
+        .map(|id| (id.path.as_slice(), id.id))
+        .collect();
+    let mut pending: Vec<_> = nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| {
+            (
+                node,
+                vec![i],
+                Vec::<(SourceId, ComputedStyle)>::new(),
+                false,
+                true,
+            )
+        })
+        .collect();
+    let mut certificates = std::collections::BTreeMap::new();
+    let mut seen = 0usize;
+    let mut ancestry_units = 0usize;
+    while let Some((node, path, ancestors, unsafe_ancestor, complete)) = pending.pop() {
+        seen += 1;
+        if seen > MAX_NODES {
+            return None;
+        }
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        let display = display_of(&element.style);
+        if display == Display::None {
+            continue;
+        }
+        let id = ids.get(path.as_slice()).copied();
+        if supported_will_change_owner(&element.style, display, false) {
+            if unsafe_ancestor || !complete {
+                return None;
+            }
+            let id = id?;
+            let mut chain = ancestors.clone();
+            chain.push((id, element.style.clone()));
+            ancestry_units = ancestry_units.checked_add(chain.len())?;
+            if ancestry_units > MAX_ANCESTRY_UNITS {
+                return None;
+            }
+            certificates.insert(id, WillChangeCertificate { chain });
+        }
+        let safe_parent = element.style.has_cascade_provenance()
+            && element.style.get("-internal-top-layer").is_none()
+            && safe_will_change_ancestor(&element.style)
+            && display == Display::Block
+            && element
+                .style
+                .get("display")
+                .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"));
+        let complete = complete && id.is_some();
+        let mut next_ancestors = ancestors;
+        if let Some(id) = id {
+            next_ancestors.push((id, element.style.clone()));
+        }
+        if element.children.len() > MAX_NODES.saturating_sub(seen.saturating_add(pending.len())) {
+            return None;
+        }
+        let added = next_ancestors.len().checked_mul(element.children.len())?;
+        ancestry_units = ancestry_units.checked_add(added)?;
+        if ancestry_units > MAX_ANCESTRY_UNITS {
+            return None;
+        }
+        for (index, child) in element.children.iter().enumerate() {
+            let mut child_path = path.clone();
+            child_path.push(index);
+            pending.push((
+                child,
+                child_path,
+                next_ancestors.clone(),
+                unsafe_ancestor || !safe_parent,
+                complete,
+            ));
+        }
+    }
+    Some(certificates)
 }
 
 fn validate_nodes(
@@ -62,6 +166,7 @@ fn validate_nodes(
         let scope = if element.style.get("-internal-top-layer").is_some() {
             Scope {
                 allow_auto: scope.allow_auto,
+                allow_will_change: scope.allow_will_change,
                 ..Scope::default()
             }
         } else {
@@ -71,8 +176,10 @@ fn validate_nodes(
         let safe_flex = scope.parent_simple_flex
             && simple_flex_item(element)
             && (!scope.parent_column || safe_column_flex_item(element));
-        let contained = supported_containment_owner(&element.style, display, safe_flex)
-            && (!scope.parent_flex_or_grid || safe_flex);
+        let contained = (supported_containment_owner(&element.style, display, safe_flex)
+            && (!scope.parent_flex_or_grid || safe_flex))
+            || (scope.allow_will_change
+                && supported_will_change_owner(&element.style, display, scope.parent_flex_or_grid));
         let flex_here = matches!(
             display,
             Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
@@ -144,6 +251,7 @@ fn validate_nodes(
                 preserve_3d,
                 auto_direct_only: auto_direct && !auto_nested,
                 allow_auto: scope.allow_auto,
+                allow_will_change: scope.allow_will_change,
                 parent_flex_or_grid: flex_here,
                 parent_simple_flex: simple_flex_parent(element, display, scope.allow_auto),
                 parent_column: matches!(display, Display::Flex | Display::InlineFlex)
@@ -493,6 +601,119 @@ fn has_other_fixed_owner(style: &ComputedStyle, display: Display, parent_flex: b
         || non_initial("filter", "none")
         || non_initial("backdrop-filter", "none")
         || non_initial("perspective", "none")
+}
+
+fn initial_or(style: &ComputedStyle, name: &str, values: &[&str]) -> bool {
+    style.get(name).is_none_or(|value| {
+        css_whitespace_only(value)
+            && values
+                .iter()
+                .any(|allowed| value.trim().eq_ignore_ascii_case(allowed))
+    })
+}
+
+fn safe_will_change_ancestor(style: &ComputedStyle) -> bool {
+    initial_or(style, "position", &["static", "relative", "absolute"])
+        && initial_or(style, "float", &["none"])
+        && initial_or(style, "writing-mode", &["horizontal-tb"])
+        && initial_or(style, "direction", &["ltr"])
+        && initial_or(style, "zoom", &["1", "normal"])
+        && initial_or(style, "overflow", &["visible"])
+        && [
+            "overflow-x",
+            "overflow-y",
+            "clip",
+            "clip-path",
+            "contain",
+            "content-visibility",
+        ]
+        .into_iter()
+        .all(|name| style.get(name).is_none())
+        && initial_or(style, "transform-style", &["flat"])
+        && ["filter", "backdrop-filter", "perspective"]
+            .into_iter()
+            .all(|name| initial_or(style, name, &["none"]))
+        && initial_or(style, "will-change", &["auto"])
+        && style.get("transform").is_none_or(|value| {
+            initial_or(style, "transform", &["none"])
+                || (css_whitespace_only(value)
+                    && supported_containing_block(style)
+                    && supported_2d(style))
+        })
+        && ["translate", "rotate", "scale"]
+            .into_iter()
+            .all(|name| initial_or(style, name, &["none"]))
+}
+
+pub(crate) fn supported_will_change_owner(
+    style: &ComputedStyle,
+    display: Display,
+    parent_flex: bool,
+) -> bool {
+    !parent_flex
+        && style.has_cascade_provenance()
+        && display == Display::Block
+        && style
+            .get("display")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
+        && style
+            .get("position")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && ["width", "height"]
+            .into_iter()
+            .all(|name| style.get(name).is_some_and(|v| finite_css_number(v, true)))
+        && [
+            "min-width",
+            "max-width",
+            "min-height",
+            "max-height",
+            "aspect-ratio",
+            "box-sizing",
+        ]
+        .into_iter()
+        .all(|name| style.get(name).is_none())
+        && style.iter().all(|(name, _)| {
+            !name.starts_with("margin")
+                && !name.starts_with("padding")
+                && !name.starts_with("border")
+        })
+        && style
+            .get("overflow")
+            .is_none_or(|v| css_whitespace_only(v) && matches!(v.trim(), "hidden" | "visible"))
+        && [
+            "overflow-x",
+            "overflow-y",
+            "clip",
+            "clip-path",
+            "contain",
+            "content-visibility",
+        ]
+        .into_iter()
+        .all(|name| style.get(name).is_none())
+        && style
+            .get("transform")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && ["filter", "backdrop-filter", "perspective"]
+            .into_iter()
+            .all(|name| {
+                style
+                    .get(name)
+                    .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+            })
+        && initial_or(style, "writing-mode", &["horizontal-tb"])
+        && initial_or(style, "direction", &["ltr"])
+        && initial_or(style, "zoom", &["1", "normal"])
+        && initial_or(style, "transform-style", &["flat"])
+        && ["translate", "rotate", "scale"]
+            .into_iter()
+            .all(|name| initial_or(style, name, &["none"]))
+        && style.get("-internal-will-change-owner-uncertain").is_none()
+        && style
+            .get("will-change")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("transform"))
 }
 
 // A definite containment box has a known padding-box frame. Other owner types

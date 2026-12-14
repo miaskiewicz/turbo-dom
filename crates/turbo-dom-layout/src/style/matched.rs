@@ -1,10 +1,11 @@
 //! Apply declarations selected by an embedder against its actual tree scopes.
 use super::{
     collect_presentational, expand_logical_candidates, expand_quad_candidates,
-    has_column_flex_variable, has_inset_variable, inherit, is_border_property, mark_author_border,
-    mark_column_flex_variable, mark_inset_variable, origin_rank, pick_winners,
-    resolve_computed_reverts, resolve_custom_reverts, resolve_paragraph_style,
-    sync_logical_box_values, variable_computation_failed, Attrs, Cand, Subject,
+    has_column_flex_variable, has_inset_variable, has_uncertain_will_change_owner, inherit,
+    is_border_property, mark_author_border, mark_column_flex_variable, mark_inset_variable,
+    mark_uncertain_will_change_owner, origin_rank, pick_winners, resolve_computed_reverts,
+    resolve_custom_reverts, resolve_paragraph_style, sync_logical_box_values,
+    variable_computation_failed, Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -158,6 +159,7 @@ fn resolve_layered_matched_style_impl(
         .collect();
     let inset_variable = has_inset_variable(&candidates, parent);
     let flex_variable = has_column_flex_variable(&candidates, parent);
+    let will_change_uncertain = has_uncertain_will_change_owner(&candidates, parent);
     let (candidates, rollback_error) = resolve_custom_reverts(candidates, parent);
     let variable_error = rollback_error || variable_computation_failed(&candidates, parent);
     let candidates = resolve_computed_reverts(
@@ -170,6 +172,7 @@ fn resolve_layered_matched_style_impl(
         inherit(pick_winners(candidates), parent)
     };
     style.variable_error |= variable_error;
+    let style = mark_uncertain_will_change_owner(style, will_change_uncertain);
     let style = mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -229,6 +232,7 @@ fn resolve_matched_style_impl(
     let candidates = matched_candidates(declarations);
     let inset_variable = has_inset_variable(&candidates, parent);
     let flex_variable = has_column_flex_variable(&candidates, parent);
+    let will_change_uncertain = has_uncertain_will_change_owner(&candidates, parent);
     let (candidates, rollback_error) = resolve_custom_reverts(candidates, parent);
     let variable_error = rollback_error || variable_computation_failed(&candidates, parent);
     let candidates = resolve_computed_reverts(
@@ -241,6 +245,7 @@ fn resolve_matched_style_impl(
         inherit(pick_winners(candidates), parent)
     };
     style.variable_error |= variable_error;
+    let style = mark_uncertain_will_change_owner(style, will_change_uncertain);
     let style = mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -1103,6 +1108,59 @@ mod paragraph_origin_tests {
             }
         }
     }
+    #[test]
+    fn will_change_owner_provenance_survives_layers_and_inheritance() {
+        let parent = ComputedStyle::default();
+        for css in [
+            "will-change:var(--w)",
+            "position:var(--p)",
+            "float:var(--f)",
+            "display:var(--d)",
+            "width:var(--w)",
+            "block-size:var(--h)",
+        ] {
+            let raw = declarations(CascadeOrigin::Author, css);
+            let layered: Vec<_> = raw
+                .iter()
+                .cloned()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(0),
+                })
+                .collect();
+            for style in [
+                resolve_matched_style(&parent, &raw),
+                resolve_layered_matched_style(&parent, &layered),
+            ] {
+                assert!(
+                    style.get("-internal-will-change-owner-uncertain").is_some(),
+                    "{css}"
+                );
+                let child = resolve_matched_style(
+                    &style,
+                    &declarations(CascadeOrigin::Author, "will-change:inherit"),
+                );
+                assert!(
+                    child.get("-internal-will-change-owner-uncertain").is_some(),
+                    "{css}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn will_change_owner_rejects_uncertified_parent_style() {
+        let parent = ComputedStyle::from_pairs([("display", "block")]);
+        let style = resolve_matched_style(
+            &parent,
+            &declarations(
+                CascadeOrigin::Author,
+                "will-change:transform;width:100px;height:80px",
+            ),
+        );
+        assert!(style.get("-internal-will-change-owner-uncertain").is_some());
+    }
+
     #[test]
     fn flex_variable_provenance_survives_matched_layers_and_inheritance() {
         let parent = ComputedStyle::default();

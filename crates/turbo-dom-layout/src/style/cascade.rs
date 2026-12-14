@@ -25,6 +25,8 @@ pub enum NativeTopLayerBackdrop {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ComputedStyle {
     map: Arc<BTreeMap<String, String>>,
+    resolved_element: bool,
+    cascade_provenance: bool,
     variable_error: bool,
     presentation_context: bool,
     html_clip_reference: bool,
@@ -34,6 +36,10 @@ pub struct ComputedStyle {
 }
 
 impl ComputedStyle {
+    pub(crate) fn has_cascade_provenance(&self) -> bool {
+        self.cascade_provenance
+    }
+
     /// Whether variable computation exceeded its limits or could not be resolved.
     #[must_use]
     pub fn has_variable_error(&self) -> bool {
@@ -131,6 +137,8 @@ impl ComputedStyle {
     /// metrics can validate their declaration identity without rescanning values.
     pub(crate) fn same_storage(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.map, &other.map)
+            && self.resolved_element == other.resolved_element
+            && self.cascade_provenance == other.cascade_provenance
             && self.variable_error == other.variable_error
             && self.presentation_context == other.presentation_context
             && self.html_clip_reference == other.html_clip_reference
@@ -223,6 +231,8 @@ impl ComputedStyle {
             .collect();
         ComputedStyle {
             map: Arc::new(map),
+            resolved_element: true,
+            cascade_provenance: false,
             variable_error: false,
             presentation_context: false,
             html_clip_reference: false,
@@ -1526,6 +1536,8 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
     resolve_font_size(&mut map, parent);
     ComputedStyle {
         map: Arc::new(map),
+        resolved_element: true,
+        cascade_provenance: true,
         variable_error,
         presentation_context: false,
         html_clip_reference: false,
@@ -1992,6 +2004,7 @@ fn resolve_style(
     collect_inline(element, &mut cands);
     let inset_variable = has_inset_variable(&cands, parent);
     let flex_variable = has_column_flex_variable(&cands, parent);
+    let will_change_uncertain = has_uncertain_will_change_owner(&cands, parent);
     let author_border = cands.iter().any(|cand| {
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
@@ -2008,6 +2021,7 @@ fn resolve_style(
         inherit(pick_winners(cands), parent)
     };
     style.variable_error |= variable_error;
+    let style = mark_uncertain_will_change_owner(style, will_change_uncertain);
     mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -2015,6 +2029,75 @@ fn resolve_style(
         ),
         flex_variable,
     )
+}
+
+fn has_uncertain_will_change_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent
+        .get("-internal-will-change-owner-uncertain")
+        .is_some()
+        || (parent.resolved_element
+            && (!parent.cascade_provenance || parent.get("display").is_none()))
+        || parent.get("display").is_some_and(|v| {
+            v.chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+                || [
+                    "contents",
+                    "inline",
+                    "inline-block",
+                    "inline-flex",
+                    "inline-grid",
+                ]
+                .iter()
+                .any(|name| css_trim(v).eq_ignore_ascii_case(name))
+        })
+        || cands.iter().any(|cand| {
+            (matches!(
+                cand.property.as_str(),
+                "will-change"
+                    | "position"
+                    | "float"
+                    | "display"
+                    | "width"
+                    | "height"
+                    | "min-width"
+                    | "max-width"
+                    | "min-height"
+                    | "max-height"
+                    | "inline-size"
+                    | "block-size"
+                    | "min-inline-size"
+                    | "max-inline-size"
+                    | "min-block-size"
+                    | "max-block-size"
+                    | "transform"
+                    | "overflow"
+                    | "overflow-x"
+                    | "overflow-y"
+                    | "clip"
+                    | "clip-path"
+                    | "box-sizing"
+                    | "aspect-ratio"
+                    | "contain"
+                    | "content-visibility"
+                    | "writing-mode"
+                    | "direction"
+                    | "zoom"
+                    | "transform-style"
+                    | "translate"
+                    | "rotate"
+                    | "scale"
+            ) || cand.property.starts_with("margin")
+                || cand.property.starts_with("padding")
+                || cand.property.starts_with("border"))
+                && may_reference_vars(&cand.value)
+        })
+}
+
+fn mark_uncertain_will_change_owner(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-will-change-owner-uncertain", "1".to_string());
+    }
+    style
 }
 
 fn has_column_flex_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {

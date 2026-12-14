@@ -3055,6 +3055,7 @@ mod tests {
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
                         planar_live_enabled: false,
+                        will_change_owner_enabled: false,
                         no_generated_content: false,
                         start: Some((100, true, scale)),
                         original_units: None,
@@ -3202,6 +3203,7 @@ mod tests {
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
                         planar_live_enabled: false,
+                        will_change_owner_enabled: false,
                         no_generated_content: false,
                         start: Some((100, true, Some(2.0))),
                         original_units: map,
