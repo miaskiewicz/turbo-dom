@@ -1,20 +1,22 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 import { CHROME_ASYNC_NODES, chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
-const [rootArg, file, variant, executable, playwrightPath] = process.argv.slice(2);
-const root = realpathSync(rootArg);
-const frozenSources = new Map();
+const [rootArg, file, variant, executable, playwrightPath, expectedArg] = process.argv.slice(2);
+let snapshot;
+try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+catch (error) {
+  await new Promise(resolve => process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}),resolve));
+  process.exit(0);
+}
+const frozenSources = snapshot.frozen;
 function readResource(path) {
-  if (frozenSources.has(path)) return frozenSources.get(path);
-  const target = realpathSync(resolve(root, `.${path}`));
-  if (!target.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  const bytes = readFileSync(target);
-  frozenSources.set(path, bytes);
+  const bytes = frozenSources.get(path);
+  if (!bytes) throw new UnsupportedGeneratedTest('resource absent from preflight closure');
   return bytes;
 }
 let entry;
@@ -30,6 +32,10 @@ try {
 } catch (error) {
   if (!(error instanceof UnsupportedGeneratedTest)) throw error;
   process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: error.message, results: [], complete: null }));
+  process.exit(0);
+}
+if (JSON.stringify([...new Set(entry.resources)].sort()) !== JSON.stringify([...frozenSources.keys()].sort())) {
+  await new Promise(resolve => process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:'generated resource closure mismatch',resourceMismatch:true,observedResources:snapshot.observed,resources:snapshot.observed,results:[],complete:null}),resolve));
   process.exit(0);
 }
 const resources = new Map(entry.resources.map(path => [path, readResource(path)]));
