@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { executeClassic, classicPlan } from './npm-classic-worker.mjs';
+
+const harness = `
+let resultCallback, completionCallback;
+function setup(opts) { if (!opts.output && opts.explicit_done) globalThis.configured = true; }
+function add_result_callback(fn) { resultCallback = fn; }
+function add_completion_callback(fn) { completionCallback = fn; }
+function emit(name, status) { resultCallback({name, status, message: null}); }
+function done() { completionCallback([], {status:0, message:null}); }
+`;
+function plan(source) {
+  return { file:'synthetic', variant:'/synthetic', html:'<html><body></body></html>', resources:{},
+    scripts:[{name:'harness',source:harness},{name:'helper',source:'var common = 7; let lexical = 9;'}, {name:'fixture',source}] };
+}
+test('classic scripts share global declarations and preserve result IDs', async () => {
+  const result = await executeClassic(plan(`emit('shared binding', common === 7 && lexical === 9 && configured ? 0 : 1)`));
+  assert.deepEqual(result.results, [{name:'shared binding',status:0,message:null}]);
+  assert.deepEqual(result.complete, {status:0,message:null});
+  assert.equal(result.classicHost.model, 'preparsed-document-output-suppressed');
+});
+test('top-level errors retain earlier failures as harness errors', async () => {
+  const result = await executeClassic(plan(`emit('observed failure', 1); throw new Error('bad setup')`));
+  assert.equal(result.outcome, 'harness-error');
+  assert.equal(result.complete, null);
+  assert.deepEqual(result.results, [{name:'observed failure',status:1,message:null}]);
+});
+test('classic plan rejects unreviewed sources and variants', () => {
+  assert.throws(() => classicPlan('/private/tmp', 'other.html', '/other.html'), /unreviewed/);
+  assert.throws(() => classicPlan('/private/tmp', 'dom/ranges/Range-collapse.html', '/dom/ranges/Range-collapse.html?x'), /unreviewed/);
+});

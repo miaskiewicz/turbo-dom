@@ -84,3 +84,13 @@ test('split Window host needs evidence and keeps all outcomes provisional', () =
   candidate.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
 });
+
+test('npm classic passes and failures need host evidence', () => {
+  const [a,b]=pair();const file='dom/ranges/Range-collapse.html';a.engine='npm';
+  for(const report of [a,b]) { report.reports[0].file=file;report.reports[0].variant='/'+file; }
+  assert.equal(compareBattery(a,b).variants[0].reason,'missing classic host evidence');
+  a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');
+  a.reports[0].results[0].status=1;
+  assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');
+});

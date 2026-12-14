@@ -10,7 +10,7 @@ import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { batteryOutcome, preflightResource } from './battery-run.mjs';
 import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
-import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
+import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 import { validVirtualClock } from './virtual-clock-evidence.mjs';
 
 const engines = ['browserEnv', 'npm', 'chrome'];
@@ -73,7 +73,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
     if (item && !validWindowHost(engine, item)) return false;
     if (item && !validVirtualClock(engine, item)) return false;
     if (!item || item.outcome !== 'complete' || batteryOutcome(item) !== 'complete') return false;
-    if (engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(item.file) && !validClassicEvidence(item.classicHost)) return false;
+    if (expectsClassicHost(engine, item.file) && !validClassicEvidence(item.classicHost)) return false;
     const frame = engine === 'browserEnv' ? frameRequirements(item.file) : null;
     if (frame && !validFrameEvidence(item.frameHost, frame)) return false;
     const wanted = expectedResources.get(`${engine}\0${key}`);
@@ -94,7 +94,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
       complete = JSON.stringify(names) === JSON.stringify(chromeNames);
     }
     const splitWindow = expectsWindowHost(engine, row.source);
-    const classic = engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.source);
+    const classic = expectsClassicHost(engine, row.source);
     const staged = engine === 'browserEnv' && (item?.frameHost?.frames?.some(frame => frame.replaced) || item?.frameHost?.namedGlobals?.length);
     const virtual = engine !== 'chrome' && item?.clock === 'virtual';
     if (complete && !staged && !classic && !virtual && !splitWindow) continue;
