@@ -110,7 +110,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -1123,14 +1123,14 @@ export class Element extends Node {
   }
 
   // ---- innerHTML / outerHTML ----
-  get innerHTML() { return serializeInner(this); }
+  get innerHTML() { return serializeInner(this, !isHtmlDocument(this.ownerDocument)); }
   set innerHTML(html) {
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setInnerHTML, this, [html]); return; }
     // a <template>'s markup replaces its contents (in the inert document), not its children
     const target = this.__ns === '' && this.localName === 'template' ? this.content : this;
     replaceAllWithMarkup(target, this, html);
   }
-  get outerHTML() { return serializeOuter(this); }
+  get outerHTML() { return serializeOuter(this, !isHtmlDocument(this.ownerDocument)); }
   set outerHTML(html) { setOuterHTML(this, html); }
   get innerText() { return this.textContent; }
   set innerText(v) { this.textContent = v; }
@@ -1455,7 +1455,7 @@ export class ShadowRoot extends DocumentFragment {
     this.__isShadowRoot = true;
   }
   get nodeName() { return '#document-fragment'; }
-  get innerHTML() { return serializeInner(this); }
+  get innerHTML() { return serializeInner(this, !isHtmlDocument(this.ownerDocument)); }
   set innerHTML(html) {
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setShadowInnerHTML, this, [html]); return; }
     replaceAllWithMarkup(this, null, html); // no context element → body
@@ -2867,6 +2867,7 @@ export class Document extends Node {
   #htmlDocument = false;
   #cssTracked = 0;
   static {
+    isHtmlDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document && document.#htmlDocument;
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
     cssFocusStatus = (document) => {
       if (typeof document !== 'object' || document === null || !(#cssTracked in document)) return undefined;

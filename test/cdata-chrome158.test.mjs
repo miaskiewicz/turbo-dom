@@ -37,7 +37,11 @@ test('CDATA text participates in ranges, cloning, splitting and traversal', () =
   assert.equal(range.toString(), 'bc');
   assert.equal(cdata.cloneNode().nodeName, '#cdata-section');
   assert.equal(new XMLSerializer().serializeToString(cdata), '<![CDATA[abcd]]>');
-  const htmlElement = doc.createElement('x');
+  const xmlElement = doc.createElement('x');
+  xmlElement.appendChild(doc.createCDATASection('<&'));
+  assert.equal(xmlElement.innerHTML, '<![CDATA[<&]]>');
+  const html = createEnvironment('<html><body></body></html>');
+  const htmlElement = html.document.createElement('x');
   htmlElement.appendChild(doc.createCDATASection('<&'));
   assert.equal(htmlElement.innerHTML, '&lt;&amp;');
   const walker = doc.createTreeWalker(root, 8);
