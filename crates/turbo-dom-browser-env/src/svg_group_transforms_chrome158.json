@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-14",
   "errors": [],
-  "probeSha256": "c3ad33e3912a790709e071368bb3c8a28b297cca7e732208920beb220c35bd62",
+  "probeSha256": "68957ea916e73cb34020469d4ac6d45bd0993590e505692214ebe32d73b45a8d",
   "result": {
     "translated": [
       6,
@@ -53,6 +53,18 @@
       17,
       18,
       8
+    ],
+    "affineRect": [
+      12,
+      -6,
+      26,
+      16
+    ],
+    "axisSwapGroup": [
+      -8,
+      1,
+      6,
+      4
     ],
     "turns": [
       [

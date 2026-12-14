@@ -30,6 +30,13 @@
 	const axisSwap = read();
 	rect.setAttribute("transform", "matrix(0 -2 3 0 5 7)");
 	const signedSwap = read();
+	nested.removeAttribute("transform");
+	rect.setAttribute("transform", "matrix(2 -1 3 2 4 -5)");
+	const affineRect = read();
+	nested.setAttribute("transform", "matrix(0 1 -1 0 0 0)");
+	rect.removeAttribute("transform");
+	const axisSwapGroup = read();
+	nested.setAttribute("transform", "translate(10 20)");
 	const turns = [];
 	for (const value of [
 		"rotate(90)",
@@ -83,6 +90,8 @@
 		nestedTransform,
 		axisSwap,
 		signedSwap,
+		affineRect,
+		axisSwapGroup,
 		turns,
 		cssOverride,
 		zeroScale,
