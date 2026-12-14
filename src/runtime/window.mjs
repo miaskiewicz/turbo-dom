@@ -24,7 +24,7 @@ import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
   Node, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, Event, CustomEvent,
-  MutationObserver, DOMParser, XMLSerializer, ShadowRoot,
+  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator,
 } from './dom.mjs';
 import {
   EventTarget,
@@ -608,7 +608,7 @@ function cssSupports(a, b) {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  NodeFilter, DOMRect, DOMRectReadOnly,
+  NodeFilter, NodeIterator, DOMRect, DOMRectReadOnly,
   // DOM + event constructors (cheap class refs)
   Node, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,

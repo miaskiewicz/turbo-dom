@@ -475,21 +475,20 @@ test('createComment / createAttribute', () => {
   assert.equal(a.value, '');
 });
 
-test('createNodeIterator: nextNode/previousNode/firstChild/lastChild', () => {
+test('createNodeIterator traverses from its root', () => {
   const { document } = fresh();
   const root = document.getElementById('root');
   root.innerHTML = '<a></a><b><i></i></b>';
-  const it = document.createNodeIterator(root, 1 /* elements */);
+  const it = document.createNodeIterator(root, 1);
+  assert.equal(it.nextNode(), root);
   assert.equal(it.nextNode().localName, 'a');
   assert.equal(it.nextNode().localName, 'b');
-  const i = it.nextNode();
-  assert.equal(i.localName, 'i');
-  assert.equal(it.previousNode().localName, 'b');
-  // firstChild / lastChild move the current node
-  const it2 = document.createNodeIterator(root, 1);
-  assert.equal(it2.firstChild().localName, 'a');
-  const it3 = document.createNodeIterator(root, 1);
-  assert.equal(it3.lastChild().localName, 'b');
+  assert.equal(it.nextNode().localName, 'i');
+  assert.equal(it.previousNode().localName, 'i');
+  const first = document.createTreeWalker(root, 1);
+  assert.equal(first.firstChild().localName, 'a');
+  const last = document.createTreeWalker(root, 1);
+  assert.equal(last.lastChild().localName, 'b');
 });
 
 test('importNode clones (shallow + deep) without adopting in place', () => {
