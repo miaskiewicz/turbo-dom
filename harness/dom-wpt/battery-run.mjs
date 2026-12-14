@@ -83,12 +83,13 @@ export function workerBudget(worker, row) {
 }
 
 export function workerRequiresResources(script) {
-  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs'].includes(script);
+  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
   let outcome = checkedBatteryOutcome(result, engine, row.source);
   const missingLoad = !validPrecreatedLoad(engine, { ...result, file:row.source });
+  const missingWindow = expectsWindowHost(engine,row.source) && !validWindowHost(engine,{...result,file:row.source});
   const missingClock = !validVirtualClock(engine, { ...result, file:row.source });
   const expectedVirtual = expectsVirtualClock(engine, row.source);
   const observed = result.resources;
@@ -99,10 +100,11 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
   const missingQuery = engine === 'browserEnv' && isShadowQuery(row.source,row.url) && (result.queryHost?.model !== 'synthetic-location-search' || result.queryHost?.variant !== row.url);
   const frame = engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source);
   const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || classic || frame || enforceResources) && !sameResources;
-  if ((missingClassic || missingQuery) && outcome === 'complete') outcome = 'harness-error';
+  if ((missingClassic || missingQuery || missingWindow) && !['unsupported','timeout','harness-error'].includes(outcome)) outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
     ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : classic ? 'classic worker resource mismatch' : 'worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
+    ...(missingWindow && outcome === 'harness-error' && !resourceMismatch && !result.reason ? {reason:'missing split-Window host evidence'} : {}),
     ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
     ...(missingQuery && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing exact query host evidence'} : {}),
     ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}),
@@ -314,7 +316,6 @@ async function cli(args) {
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
-      if (expectsWindowHost(engine, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && result.outcome !== 'harness-error' && !validWindowHost(engine, result)) throw new Error('missing split-Window host evidence');
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
       reports.push(prepareBatteryReport(result, engine, row, resources, enforceResources));
     } catch (error) {

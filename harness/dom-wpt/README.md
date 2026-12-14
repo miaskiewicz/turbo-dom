@@ -452,3 +452,12 @@ The runner rejects stale plans and records the file hash; comparison and coverag
 reports reject mismatched hashes. Preflight readiness still does not prove execution.
 
 Native Range appendData and insertData mutation fixtures use the pre-parsed classic host, so results remain provisional. In a local probe they matched all 384 and 382 Chrome 158 subtest outcomes in 11.3 s and 9.9 s respectively under shared load. Their exact pinned routes have a 30 s probe budget and a 35 s outer budget; timeouts remain visible. The deleteData and replaceData fixtures exceeded the standard 12 s budget and remain unsupported.
+
+The npm XML adapter builds a bounded XHTML tree with the pinned `saxes` test
+and `xmlchars` dependencies. It runs only exact reviewed DOM relationship
+fixtures, rejects DTDs and namespaced non-declaration attributes, and records
+that namespace declaration attribute metadata is name-only. All npm XML results
+remain provisional and uncovered. Install dev dependencies to use this adapter.
+The `npm-xml-tree-control.mjs WPT_ROOT CHROME PLAYWRIGHT_DIR` command compares
+reviewed trees with scripts blocked; it compares attribute names and values, not
+attribute namespace metadata.

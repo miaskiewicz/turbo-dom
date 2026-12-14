@@ -18,6 +18,7 @@ const ENGINES = ['npm', 'browserEnv', 'chrome'];
 export function provisionalHost(engine, route) {
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === EVENT_CTOR_SOURCE) return 'generated-title';
   if (engine === 'npm' && ['node-host-abort','touch-feature','signal-listener'].includes(route?.provisional)) return 'split-window';
+  if (engine === 'npm' && route?.script === 'npm-xml-worker.mjs') return 'split-window';
   if (engine === 'npm' && route?.script === 'npm-window-event-worker.mjs') return 'split-window';
   if (route && expectsClassicHost(engine, route.args?.[0])) return 'preparsed-classic-document';
   if (engine === 'npm' && route?.script === 'npm-classic-worker.mjs') return 'preparsed-classic-document';
