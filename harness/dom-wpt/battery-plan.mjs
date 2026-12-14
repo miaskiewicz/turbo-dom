@@ -8,6 +8,15 @@ import { loadOfficialManifest } from './official-manifest.mjs';
 import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
+// Known host adaptations remain provisional even when resource preflight passes.
+export function provisionalHost(engine, route) {
+  if (engine !== 'browserEnv' || !route) return null;
+  if (route.script === 'frame-realm-document.mjs') return 'staged-frame';
+  if (route.script === 'ranges-classic-worker.mjs') return 'preparsed-classic-document';
+  if (route.script === 'browser-env-async.mjs' || route.script === 'abort-any-window.mjs') return 'virtual-clock';
+  return null;
+}
+
 export function collectApprovals(cohorts) {
   const sources = new Map(), precise = new Map();
   function record(map, key, support) {
@@ -107,12 +116,12 @@ async function cli(args) {
       const routed = reviewed.filter(row => { const route = dispatch(row, engine, availableTools, nodeDocs); return route && existsSync(join(local, route.script)); });
       counts[suite][engine] = { reviewed: reviewed.length, routeAvailable: routed.length, unsupported: testharness.length - reviewed.length };
       if (runPreflight) {
-        const results = routed.map(row => ({ source:row.source, variant:row.url, engine, ...runPreflight(root, row, engine, trackedFiles) }));
+        const results = routed.map(row => ({ source:row.source, variant:row.url, engine, provisional:provisionalHost(engine, dispatch(row, engine, availableTools, nodeDocs)), ...runPreflight(root, row, engine, trackedFiles) }));
         preflightResults.push(...results);
-        counts[suite][engine].preflight = { ready:results.filter(x => x.status === 'ready').length, unsupported:results.filter(x => x.status === 'unsupported').length, error:results.filter(x => x.status === 'error').length };
+        counts[suite][engine].preflight = { ready:results.filter(x => x.status === 'ready').length, readyProvisional:results.filter(x => x.status === 'ready' && x.provisional).length, readyNoKnownAdaptation:results.filter(x => x.status === 'ready' && !x.provisional).length, unsupported:results.filter(x => x.status === 'unsupported').length, error:results.filter(x => x.status === 'error').length };
       }
     }
   }
-  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: preflight ? 'Resource preflight checks tracked resources and known host limitations; adapter-specific admission, configured binaries and execution are not proven.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
+  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: preflight ? 'Resource preflight checks tracked resources and known host limitations; adapter-specific admission, configured binaries and execution are not proven. No-known-adaptation is not a trusted execution or parity count.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));
