@@ -92,15 +92,15 @@ pub(crate) fn replay_rgba(
     Ok(pixels.iter().flat_map(|&px| unpremultiply(px)).collect())
 }
 
-// Only integer translations are currently proven against Chrome. Sampling
-// scaled, rotated or fractional patterns differs between tiny-skia and Skia.
+// Most scaled, rotated or fractional patterns differ from Chrome. A nearest
+// 2x pattern matrix is supported alongside integer translations.
 fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     #[derive(Clone, Copy)]
     struct PatternState {
         ctm: Matrix,
         alpha: f32,
-        fill: Option<[f32; 6]>,
-        stroke: Option<[f32; 6]>,
+        fill: Option<([f32; 6], bool)>,
+        stroke: Option<([f32; 6], bool)>,
     }
     if !ops
         .iter()
@@ -132,8 +132,8 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
             Op::GlobalAlpha(alpha) => state.alpha = *alpha,
             Op::FillStyle(_) => state.fill = None,
             Op::StrokeStyle(_) => state.stroke = None,
-            Op::FillPattern(p) => state.fill = Some(p.transform),
-            Op::StrokePattern(p) => state.stroke = Some(p.transform),
+            Op::FillPattern(p) => state.fill = Some((p.transform, p.smoothing)),
+            Op::StrokePattern(p) => state.stroke = Some((p.transform, p.smoothing)),
             Op::FillRect(..) | Op::Fill | Op::FillText { .. } => {
                 check_pattern_transform(state.ctm, state.fill, state.alpha)?
             }
@@ -151,19 +151,30 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
 
 fn check_pattern_transform(
     ctm: Matrix,
-    pattern: Option<[f32; 6]>,
+    pattern: Option<([f32; 6], bool)>,
     alpha: f32,
 ) -> Result<(), String> {
-    let Some(pattern) = pattern else {
+    let Some((pattern, smoothing)) = pattern else {
         return Ok(());
     };
     if alpha != 0.0 && alpha != 1.0 {
         return Err("canvas pattern global alpha is unsupported".into());
     }
-    if !supported_pattern_matrix(ctm.0)
-        || !supported_pattern_matrix(pattern)
-        || !supported_pattern_matrix(ctm.then(pattern).0)
-    {
+    let double = |[a, b, c, d, e, f]: [f32; 6]| {
+        a == 2.0
+            && b == 0.0
+            && c == 0.0
+            && d == 2.0
+            && e.is_finite()
+            && f.is_finite()
+            && e.fract() == 0.0
+            && f.fract() == 0.0
+            && e.abs() <= 1_048_576.0
+            && f.abs() <= 1_048_576.0
+    };
+    let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(ctm.then(pattern).0);
+    let doubled = !smoothing && double(pattern) && double(ctm.then(pattern).0);
+    if !supported_pattern_matrix(ctm.0) || !(normal || doubled) {
         return Err("canvas pattern transform is unsupported".into());
     }
     Ok(())
@@ -612,10 +623,11 @@ mod tests {
             "source-over"
         ]])
         .to_string();
-        assert!(
-            crate::canvas_ops_rgba(4, 1, &log)
-                .unwrap_err()
-                .contains("pattern transform is unsupported")
+        assert_eq!(
+            crate::canvas_ops_rgba(4, 1, &log).unwrap(),
+            [
+                255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255
+            ]
         );
     }
 
@@ -630,8 +642,18 @@ mod tests {
 
     #[test]
     fn scaled_and_fractional_patterns_fail_closed() {
+        let smooth = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[2,0,0,2,0,0],"smoothing":true}});
+        assert!(
+            crate::canvas_ops_rgba(
+                1,
+                1,
+                &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth]]).to_string()
+            )
+            .is_err()
+        );
         for transform in [
-            [2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
+            [3.0, 0.0, 0.0, 3.0, 0.0, 0.0],
+            [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
             [1.0, 0.0, 0.0, 1.0, 0.5, 0.0],
             [1.0, 0.0, 0.0, 1.0, 16_777_217.0, 0.0],
         ] {

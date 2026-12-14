@@ -1566,6 +1566,21 @@ fn canvas_pattern_snapshot_replays_chrome_pixels_end_to_end() {
 }
 
 #[test]
+fn canvas_pattern_nearest_double_replays_snapshot() {
+    let snapshot = canvas_host_probe(r#"(() => {
+      const src=document.createElement('canvas');src.width=2;src.height=1;
+      src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([255,0,0,255,0,0,255,255]),2,1),0,0);
+      const dst=document.createElement('canvas');dst.width=4;dst.height=1;
+      const ctx=dst.getContext('2d');ctx.imageSmoothingEnabled=false;
+      const pattern=ctx.createPattern(src,'repeat');pattern.setTransform({a:2,d:2});
+      ctx.fillStyle=pattern;ctx.fillRect(0,0,4,1);
+      return __canvasRestoreHost.snapshotJSON(ctx);
+    })()"#);
+    let ops: String = serde_json::from_str(&snapshot).unwrap();
+    assert_eq!(turbo_dom_raster::canvas_ops_rgba(4, 1, &ops).unwrap(), [255,0,0,255,255,0,0,255,0,0,255,255,0,0,255,255]);
+}
+
+#[test]
 fn canvas_pattern_log_refuses_unknown_pixels_and_recovers_after_upload() {
     let answer = canvas_host_probe(
         r#"(() => {
