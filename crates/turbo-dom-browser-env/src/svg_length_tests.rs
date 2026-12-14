@@ -398,3 +398,30 @@ fn paused_smil_repeat_and_begin_match_chrome158() {
         include_str!("svg_smil_repeat_chrome158.json"),
     );
 }
+
+#[test]
+fn paused_smil_repeat_duration_overflow_fails_closed() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const n='http://www.w3.org/2000/svg', root=document.createElementNS(n,'svg');
+      const rect=document.createElementNS(n,'rect'), anim=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');anim.setAttribute('attributeName','x');
+      anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');
+      anim.setAttribute('repeatCount','indefinite');anim.setAttribute('repeatDur','9'.repeat(400)+'s');
+      rect.appendChild(anim);root.appendChild(rect);document.body.appendChild(root);
+      root.pauseAnimations();root.setCurrentTime(1);return rect.x.animVal.value===5;
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}

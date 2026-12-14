@@ -40,7 +40,7 @@
 	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
 	const beginPattern =
 		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))(ms|s)[\t\n\f\r ]*$/;
-	const repeatPattern = /^[\t\n\f\r ]*\d+[\t\n\f\r ]*$/;
+	const repeatPattern = /^[\t\n\f\r ]*(?:\d+(?:\.\d+)?|\.\d+)[\t\n\f\r ]*$/;
 	const attrs = [
 		"x",
 		"y",
@@ -388,7 +388,6 @@
 					values.href !== null ||
 					values.xlink !== null ||
 					values.end !== null ||
-					values.repeatDur !== null ||
 					values.values !== null ||
 					values.keyTimes !== null ||
 					values.keySplines !== null ||
@@ -443,25 +442,60 @@
 					!apply(exec, repeatPattern, [countText])
 				)
 					return null;
+				const durText = values.repeatDur;
+				const repeatMatch =
+					durText === null || durText === "indefinite"
+						? null
+						: apply(exec, durationPattern, [durText]);
+				if (durText !== null && durText !== "indefinite" && !repeatMatch)
+					return null;
+				let limit = repeatMatch
+					? trunc(+repeatMatch[1] * (repeatMatch[2] === "ms" ? 1000 : 1000000))
+					: Infinity;
+				if (repeatMatch && !finite(limit)) return null;
+				const repeatDurationActive = durText !== null && limit > 0;
+				if (limit <= 0) limit = Infinity;
 				let repeats =
 					countText === "indefinite"
 						? Infinity
 						: countText === null
-							? 1
+							? repeatDurationActive
+								? Infinity
+								: 1
 							: +countText;
-				if (repeats === 0) repeats = 1;
+				if (repeats === 0) repeats = repeatDurationActive ? Infinity : 1;
+				if (
+					countText !== "indefinite" &&
+					repeats === Infinity &&
+					countText !== null
+				)
+					return null;
+				if (repeats !== Infinity && (!finite(repeats) || repeats < 0))
+					return null;
+				const countDuration = trunc(repeats * micros);
 				if (
 					repeats !== Infinity &&
-					(!finite(repeats) ||
-						repeats < 1 ||
-						repeats * micros > 9007199254740991)
+					!finite(countDuration) &&
+					limit === Infinity
+				)
+					return null;
+				const activeDuration = min(limit, countDuration);
+				if (
+					activeDuration !== Infinity &&
+					(!finite(activeDuration) ||
+						activeDuration <= 0 ||
+						activeDuration > 9007199254740991)
 				)
 					return null;
 				const elapsed = timeline.micros - begin;
 				if (elapsed < 0 || elapsed > 9007199254740991) return null;
-				const ended = repeats !== Infinity && elapsed >= repeats * micros;
+				const ended = activeDuration !== Infinity && elapsed >= activeDuration;
 				if (ended && fill !== "freeze") return null;
-				const progress = ended ? 1 : fround((elapsed % micros) / micros);
+				const finalWholeIteration = ended && activeDuration % micros === 0;
+				const position = ended ? max(0, activeDuration - 1) : elapsed;
+				const progress = finalWholeIteration
+					? 1
+					: fround((position % micros) / micros);
 				const value = fround(start + fround(fround(end - start) * progress));
 				if (!finite(value)) return null;
 				result = toString(value);
