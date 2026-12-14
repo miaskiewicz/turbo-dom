@@ -95,24 +95,40 @@ pub(super) fn removing(scope: &mut v8::PinScope, removed: Handle) {
         let Some(root) = handle_of(scope, root) else {
             continue;
         };
-        let Some(reference) = get_prop(scope, state, "reference")
+        adjust_state(scope, state, current, root, removed);
+        if let Some(pending) = get_prop(scope, state, "pending")
             .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
-            .and_then(|object| handle_of(scope, object))
-        else {
-            continue;
-        };
-        let before =
-            get_prop(scope, state, "pointerBeforeReference").is_some_and(|value| value.is_true());
-        let Some((new_reference, new_before)) =
-            with_tree(|tree| adjust(tree, root, reference, removed, before)).flatten()
-        else {
-            continue;
-        };
-        let wrapped = wrap(scope, new_reference);
-        set_prop(scope, state, "reference", wrapped.into());
-        let flag = v8::Boolean::new(scope, new_before);
-        set_prop(scope, state, "pointerBeforeReference", flag.into());
+        {
+            adjust_state(scope, pending, current, root, removed);
+        }
     }
+}
+
+fn adjust_state(
+    scope: &mut v8::PinScope,
+    state: v8::Local<v8::Object>,
+    current: u64,
+    root: Handle,
+    removed: Handle,
+) {
+    let Some(reference) = get_prop(scope, state, "reference")
+        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        .filter(|object| dom_id_of(scope, *object) == current)
+        .and_then(|object| handle_of(scope, object))
+    else {
+        return;
+    };
+    let before =
+        get_prop(scope, state, "pointerBeforeReference").is_some_and(|value| value.is_true());
+    let Some((new_reference, new_before)) =
+        with_tree(|tree| adjust(tree, root, reference, removed, before)).flatten()
+    else {
+        return;
+    };
+    let wrapped = wrap(scope, new_reference);
+    set_prop(scope, state, "reference", wrapped.into());
+    let flag = v8::Boolean::new(scope, new_before);
+    set_prop(scope, state, "pointerBeforeReference", flag.into());
 }
 
 /// The WHATWG NodeIterator pre-removing steps. Returns the new `(reference, pointerBefore)` pair,
@@ -124,8 +140,10 @@ fn adjust(
     removed: Handle,
     before: bool,
 ) -> Option<(Handle, bool)> {
-    // Step 1: the removed node must be an inclusive ancestor of the reference, and not the root.
-    if removed == root || !is_inclusive_ancestor(tree, removed, reference) {
+    // An ancestor of the iterator root does not retarget that iterator.
+    if is_inclusive_ancestor(tree, removed, root)
+        || !is_inclusive_ancestor(tree, removed, reference)
+    {
         return None;
     }
     // Step 2: pointer-before-reference true — the first following node outside the removed
