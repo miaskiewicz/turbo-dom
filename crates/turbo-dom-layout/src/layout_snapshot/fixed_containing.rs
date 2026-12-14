@@ -865,6 +865,69 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     } else {
         (available / total_width).min(1.0)
     };
+    let mut used_widths: Vec<f64> = sizes
+        .iter()
+        .map(|(width, _)| f64::from(*width) * ratio)
+        .collect();
+    let mut froze_any = false;
+    if ratio < 1.0 {
+        let mut minima = Vec::with_capacity(element.children.len());
+        for (node, (width, _)) in element.children.iter().zip(&sizes) {
+            let StyledNode::Element(child) = node else {
+                return false;
+            };
+            let min = if initial_or(&child.style, "transform", &["none"])
+                && !child.children.is_empty()
+                && child.style.get("min-width").is_none()
+            {
+                let Some(min) = auto_min_leaves(child) else {
+                    return false;
+                };
+                if min > *width {
+                    return false;
+                }
+                f64::from(min)
+            } else {
+                0.0
+            };
+            minima.push(min);
+        }
+        let mut frozen = vec![false; sizes.len()];
+        let mut remaining = available;
+        for _ in 0..sizes.len() {
+            let total: f64 = sizes
+                .iter()
+                .zip(&frozen)
+                .filter(|(_, frozen)| !**frozen)
+                .map(|((width, _), _)| f64::from(*width))
+                .sum();
+            if total <= 0.0 || remaining < 0.0 {
+                return false;
+            }
+            let ratio = (remaining / total).min(1.0);
+            let mut changed = false;
+            for i in 0..sizes.len() {
+                if !frozen[i] && f64::from(sizes[i].0) * ratio < minima[i] {
+                    used_widths[i] = minima[i];
+                    remaining -= minima[i];
+                    frozen[i] = true;
+                    froze_any = true;
+                    changed = true;
+                }
+            }
+            if !changed {
+                for i in 0..sizes.len() {
+                    if !frozen[i] {
+                        used_widths[i] = f64::from(sizes[i].0) * ratio;
+                    }
+                }
+                break;
+            }
+        }
+    }
+    if froze_any && used_widths.iter().sum::<f64>() > available {
+        return false;
+    }
     let free = (available - total_width).max(0.0);
     let main_step = if wrap {
         0.0
@@ -881,7 +944,9 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     if (main_step * 64.0).fract() != 0.0 {
         return false;
     }
-    for (node, (item_width, item_height)) in element.children.iter().zip(sizes) {
+    for ((node, (_, item_height)), used_width) in
+        element.children.iter().zip(sizes).zip(used_widths)
+    {
         let cross_free = f64::from(parent_height) - f64::from(item_height);
         let cross_offset = match align.trim() {
             "center" => cross_free / 2.0,
@@ -894,22 +959,10 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         let StyledNode::Element(owner) = node else {
             return false;
         };
-        let used_width = f64::from(item_width) * ratio;
         if (used_width * 64.0).fract() != 0.0 {
             return false;
         }
         if initial_or(&owner.style, "transform", &["none"]) {
-            // The default automatic minimum needs content measurement. The
-            // explicit zero minimum makes shrink independent of leaf width.
-            if ratio < 1.0
-                && !owner.children.is_empty()
-                && !owner.style.get("min-width").is_some_and(|value| {
-                    css_whitespace_only(value) && matches!(value.trim(), "0" | "0px")
-                })
-                && auto_min_leaves(owner).is_none_or(|min| f64::from(min) > used_width)
-            {
-                return false;
-            }
             continue;
         }
         for node in &owner.children {
@@ -1093,6 +1146,14 @@ fn auto_min_leaves(element: &crate::style::StyledElement) -> Option<f32> {
             return None;
         };
         width = width.max(leaf.style.get("width").and_then(grid_literal_px)?);
+    }
+    // A scroll container uses zero as its automatic flex minimum.
+    if element
+        .style
+        .get("overflow")
+        .is_some_and(|value| value.trim() == "hidden")
+    {
+        return Some(0.0);
     }
     Some(width)
 }
