@@ -312,7 +312,8 @@ fn validate_nodes(
             .style
             .get("transform")
             .is_some_and(|v| !css_whitespace_only(v));
-        let unsupported_owner = has_individual_transform(&element.style)
+        let unsupported_owner = (has_individual_transform(&element.style)
+            && !redundant_individual_transforms(&element.style))
             || (other_owner && !contained)
             || malformed_transform;
         let css_transform = establishes_transform(&element.style);
@@ -1547,6 +1548,29 @@ pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
     style
         .get("transform")
         .is_some_and(|value| valid_transform(value) || unparsed_transform_math(value))
+}
+
+// Only accept literal identities when an existing supported transform already
+// creates the same containing block and stacking context.
+fn redundant_individual_transforms(style: &ComputedStyle) -> bool {
+    if !establishes_transform(style)
+        || style
+            .get("-internal-individual-transform-variable")
+            .is_some()
+        || !style.has_cascade_provenance()
+    {
+        return false;
+    }
+    [("translate", "0px"), ("rotate", "0deg"), ("scale", "1")]
+        .into_iter()
+        .all(|(property, identity)| {
+            style.get(property).is_none_or(|value| {
+                css_whitespace_only(value)
+                    && ["none", "initial", "unset", identity]
+                        .iter()
+                        .any(|v| value.trim().eq_ignore_ascii_case(v))
+            })
+        })
 }
 
 // Individual transform properties establish a fixed containing block even for

@@ -1148,3 +1148,87 @@ fn logical_box_revert_matches_chrome_158() {
         }
     }
 }
+
+#[test]
+fn redundant_individual_transforms_hit_like_chrome158() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-identity-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["cases"].as_array().unwrap() {
+        let declaration = case["declaration"].as_str().unwrap();
+        let html = format!("<style>body{{margin:0}}#p{{position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);{declaration}}}#c{{position:fixed;left:5px;top:7px;width:20px;height:10px}}</style><div id=p><div id=c></div></div>");
+        let (tree, snapshot, styles) = layout_with_fonts(
+            &html,
+            css_of(&html),
+            (200.0, 200.0),
+            Some(1.0),
+            |_| {},
+            &crate::FontRegistry::new(),
+        );
+        let child = source_id(DOCUMENT, tree.get_element_by_id("c").unwrap());
+        assert_eq!(
+            hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [60.0, 60.0])
+                .unwrap()
+                .first(),
+            Some(&child),
+            "{declaration}"
+        );
+        assert_eq!(case["hit"], "c");
+    }
+}
+
+#[test]
+fn redundant_individual_transforms_scroll_and_clip_like_chrome158() {
+    use crate::cssom_view::scroll;
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-identity-chrome158.json"
+    ))
+    .unwrap();
+    let html = "<style>body{margin:0;height:500px}#p{position:absolute;left:40px;top:30px;width:100px;height:80px;overflow:hidden;transform:translate(10px,20px);translate:0px;rotate:0deg;scale:1}#c{position:fixed;left:95px;top:7px;width:20px;height:10px}</style><div id=p><div id=c></div></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    let child = source_id(DOCUMENT, tree.get_element_by_id("c").unwrap());
+    let rect = metrics::element_geometry(&snapshot, child).unwrap().bounds;
+    for (key, offsets) in [
+        ("initial", BTreeMap::new()),
+        (
+            "scrolled",
+            BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+        ),
+    ] {
+        let shift = scroll::scroll_translation(&snapshot, &styles, child, &offsets).unwrap();
+        let actual = [
+            rect.x - shift[0],
+            rect.y - shift[1],
+            rect.width,
+            rect.height,
+        ];
+        let expected = oracle[key]["rect"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_f64().unwrap() as f32)
+            .collect::<Vec<_>>();
+        assert_eq!(actual.as_slice(), expected);
+        for (index, x) in [147.0, 155.0].into_iter().enumerate() {
+            let hits = hit::elements_at_point(
+                &snapshot,
+                &styles,
+                &offsets,
+                [x, f64::from(actual[1] + 3.0)],
+            )
+            .unwrap();
+            assert_eq!(
+                hits.first() == Some(&child),
+                oracle[key]["hits"][index] == "c"
+            );
+        }
+    }
+}

@@ -1,0 +1,70 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "146c485a2dc6dc62ba1d4032efe5cbf90b8388cca8db74b9024ba4a04e94758f",
+  "cases": [
+    {
+      "declaration": "translate:0px",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "rotate:0deg",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "scale:1",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "translate:0px;rotate:0deg;scale:1",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    }
+  ],
+  "initial": {
+    "rect": [
+      145,
+      57,
+      20,
+      10
+    ],
+    "hits": [
+      "c",
+      ""
+    ]
+  },
+  "scrolled": {
+    "rect": [
+      145,
+      37,
+      20,
+      10
+    ],
+    "hits": [
+      "c",
+      ""
+    ]
+  }
+}

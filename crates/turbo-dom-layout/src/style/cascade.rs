@@ -2006,6 +2006,7 @@ fn resolve_style(
     let flex_variable = has_column_flex_variable(&cands, parent);
     let will_change_uncertain = has_uncertain_will_change_owner(&cands, parent);
     let grid_uncertain = has_uncertain_grid_owner(&cands, parent);
+    let individual_variable = has_individual_transform_variable(&cands, parent);
     let author_border = cands.iter().any(|cand| {
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
@@ -2024,6 +2025,7 @@ fn resolve_style(
     style.variable_error |= variable_error;
     let style = mark_uncertain_will_change_owner(style, will_change_uncertain);
     let style = mark_uncertain_grid_owner(style, grid_uncertain);
+    let style = mark_individual_transform_variable(style, individual_variable);
     mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -2031,6 +2033,23 @@ fn resolve_style(
         ),
         flex_variable,
     )
+}
+
+fn has_individual_transform_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent
+        .get("-internal-individual-transform-variable")
+        .is_some()
+        || cands.iter().any(|cand| {
+            matches!(cand.property.as_str(), "translate" | "rotate" | "scale")
+                && may_reference_vars(&cand.value)
+        })
+}
+
+fn mark_individual_transform_variable(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-individual-transform-variable", "1".to_string());
+    }
+    style
 }
 
 fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {

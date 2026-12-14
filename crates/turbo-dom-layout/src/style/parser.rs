@@ -204,6 +204,9 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
                 | "overflow-x"
                 | "overflow-y"
                 | "transform"
+                | "translate"
+                | "rotate"
+                | "scale"
                 | "will-change"
                 | "grid-template-columns"
         ) {
