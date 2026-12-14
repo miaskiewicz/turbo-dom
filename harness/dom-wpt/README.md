@@ -368,3 +368,8 @@ provisional because timer semantics are virtual; npm remains unsupported.
 The native `dom/interface-objects.html` adapter creates its synthetic load event
 before the fixture deletes the `Event` global. Its results are provisional and
 need confirmation in a browser host; they do not count as confirmed parity.
+
+The pinned `Document-cloneNode-base-url-xml.window.js` source has an inert
+`<base>` in XML parsed by `DOMParser`. Its source-specific preflight exception
+only changes scanning. Chrome 158 fails the XHTML clone subtest, so that subtest
+cannot serve as a passing parity control.
