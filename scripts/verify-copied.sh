@@ -599,6 +599,7 @@ OWNED="$OWNED message_channel.js message_channel.rs svg_arc_bbox_chrome158.json 
 OWNED="$OWNED svg_curve_bbox_chrome158.json svg_curve_bbox_probe.js svg_multicontour_bbox_chrome158.json svg_multicontour_bbox_probe.js"
 OWNED="$OWNED svg_group_affine_shapes_chrome158.json svg_group_affine_shapes_probe.js svg_group_affine_translated_chrome158.json svg_group_affine_translated_probe.js"
 OWNED="$OWNED svg_group_affine_monomial_chrome158.json svg_group_affine_monomial_probe.js"
+OWNED="$OWNED svg_group_affine_chain_chrome158.json svg_group_affine_chain_probe.js"
 OWNED="$OWNED canvas_pattern_brands_chrome158.json canvas_pattern_brands_probe.js"
 OWNED="$OWNED svg_host_viewport_chrome158.json svg_host_viewport_chrome158_v2.json svg_host_viewport_chrome158_v3.json svg_host_viewport_chrome158_v4.json svg_host_viewport_probe.js"
 OWNED="$OWNED svg_invalid_viewbox_chrome158.json svg_invalid_viewbox_chrome158_v2.json svg_invalid_viewbox_chrome158_v3.json svg_invalid_viewbox_probe.js"
