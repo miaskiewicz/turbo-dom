@@ -57,6 +57,9 @@
     check(this, [9]);
     if (arguments.length < 2) throw new TypeError('createProcessingInstruction requires 2 arguments');
     target = string(target); data = string(data);
+    // DOM-DEVIATION:pi-replacement-character: DOM's XML Name permits U+FFFD,
+    // but Chrome 158.0.8127.88 rejects it for HTML, XML and XHTML documents.
+    // The exact WPT case and direct control are recorded in docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md.
     if (!test(xmlName, target) || test(/[\ud800-\udfff\ufffd]/u, target) || data.includes('?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
     return native('createPI', this, target, data);
   }, 2);

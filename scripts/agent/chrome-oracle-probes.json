@@ -49,5 +49,6 @@
   "scripts/fixed-auto-nested-chrome-control.mjs": "23e1908c26f944dee6cfb892e8bedee6206acd0b57d183295a2b1deb5c74767c",
   "scripts/layer-overlap-chrome-control.mjs": "7fbfcaeba02a67b03e8b967c87b77315f52c8a43ba32b65cb56c0ffcccd68a62",
   "scripts/layer-context-chrome-control.mjs": "7eec346a0f2b67a8e5b23069af0673ffec43f9d3dc01cdba0e128e4036758d0a",
-  "scripts/layer-triggers-chrome-control.mjs": "1c2dfb43c4fdf883c178dd315e4fb6d0676feb5f3b7050c95c139b3a4d85d6f8"
+  "scripts/layer-triggers-chrome-control.mjs": "1c2dfb43c4fdf883c178dd315e4fb6d0676feb5f3b7050c95c139b3a4d85d6f8",
+  "scripts/xml-pi-name-chrome-control.mjs": "94736205ec4642ce68f3413363983c4fc456863cba0eacf494532323f9aa39f6"
 }
