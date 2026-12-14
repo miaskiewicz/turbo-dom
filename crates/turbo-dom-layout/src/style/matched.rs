@@ -1123,6 +1123,24 @@ mod paragraph_origin_tests {
         }
     }
     #[test]
+    fn flex_gap_uncertainty_does_not_inherit_implicitly() {
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(CascadeOrigin::Author, "gap:5px"),
+        );
+        assert!(parent.get("-internal-flex-gap-uncertain").is_some());
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(CascadeOrigin::Author, "display:block"),
+        );
+        assert!(child.get("-internal-flex-gap-uncertain").is_none());
+        let explicit = resolve_matched_style(
+            &parent,
+            &declarations(CascadeOrigin::Author, "column-gap:inherit"),
+        );
+        assert!(explicit.get("-internal-flex-gap-uncertain").is_some());
+    }
+    #[test]
     fn flex_gap_uncertainty_survives_matched_layers_and_inheritance() {
         let parent = ComputedStyle::default();
         for css in [
