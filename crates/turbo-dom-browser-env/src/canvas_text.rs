@@ -245,7 +245,7 @@ fn measure(
                         .unwrap_or(face)
                 })
             };
-            if bidi && is_canvas_arabic(ch) {
+            if bidi && (is_canvas_arabic(ch) || is_canvas_arabic_mark(ch)) {
                 if !selected.has_glyph(ch)
                     || arabic_face.is_some_and(|prior| !std::ptr::eq(prior, selected))
                 {
@@ -253,9 +253,21 @@ fn measure(
                 }
                 arabic_face = Some(selected);
             }
+            if bidi
+                && is_canvas_arabic_mark(ch)
+                && runs.last().is_none_or(|(start, _, _)| {
+                    resolved
+                        .as_ref()
+                        .is_none_or(|levels| levels[*start] != levels[offset])
+                })
+            {
+                return with_box(face.canvas_text_metrics_with(text, font.size, options));
+            }
             let script = (mixed || bidi).then(|| {
                 if bidi && ch.is_ascii_digit() {
                     unicode_script::Script::Latin
+                } else if bidi && is_canvas_arabic_mark(ch) {
+                    unicode_script::Script::Arabic
                 } else {
                     ch.script()
                 }
@@ -431,13 +443,22 @@ fn is_canvas_arabic(ch: char) -> bool {
     ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
 }
 
+fn is_canvas_arabic_mark(ch: char) -> bool {
+    ('\u{064b}'..='\u{0652}').contains(&ch)
+}
+
 // Strong Latin, Hebrew and Arabic letters, ASCII digits and spaces.
 fn can_split_bidi(text: &str) -> bool {
     let hebrew = |ch| ('\u{05d0}'..='\u{05ea}').contains(&ch);
+    let mut arabic_base = false;
     text.len() <= 8192
-        && text
-            .chars()
-            .all(|ch| ch == ' ' || ch.is_ascii_alphanumeric() || hebrew(ch) || is_canvas_arabic(ch))
+        && text.chars().all(|ch| {
+            if is_canvas_arabic_mark(ch) {
+                return arabic_base;
+            }
+            arabic_base = is_canvas_arabic(ch);
+            ch == ' ' || ch.is_ascii_alphanumeric() || hebrew(ch) || arabic_base
+        })
         && text.chars().any(|ch| hebrew(ch) || is_canvas_arabic(ch))
         && (text
             .chars()
@@ -522,7 +543,8 @@ mod tests {
         assert!(super::can_split_bidi("A 123אב"));
         assert!(super::can_split_bidi("אב 123"));
         assert!(super::can_split_bidi("سلام W"));
-        assert!(!super::can_split_bidi("س\u{064e} W"));
+        assert!(super::can_split_bidi("س\u{064e} W"));
+        assert!(!super::can_split_bidi("W\u{064e} س"));
         assert!(super::can_split_bidi("אב "));
         assert!(!super::can_split_bidi("אב"));
         assert!(!super::can_split_bidi("A.אב"));
