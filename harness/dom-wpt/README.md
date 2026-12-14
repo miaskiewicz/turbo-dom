@@ -424,3 +424,7 @@ provisional until the pre-parsed host is checked against the browser.
 The npm at-target event fixture uses the runtime MessageChannel polyfill. The
 worker verifies that provider against a fresh runtime and records it. All npm
 outcomes stay provisional; Chrome failures remain uncomparable.
+
+The npm stopImmediatePropagation fixture forwards a thrown single-test error
+through a synthetic error event. Its results require this host evidence and
+remain provisional.

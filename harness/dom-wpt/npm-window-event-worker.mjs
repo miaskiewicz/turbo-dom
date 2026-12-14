@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
-import { EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider } from './cohorts/npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout } from './cohorts/npm-window-events.mjs';
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
 const [rootArg, file] = process.argv.slice(2), root = realpathSync(rootArg);
@@ -33,9 +33,18 @@ context.add_completion_callback((_,s)=>{complete={status:s.status,message:s.mess
 for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
   const match=/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
   if(match) { const src=match[1]??match[2]??match[3]; if(src!=='/resources/testharness.js' && src!=='/resources/testharnessreport.js') throw Error('unreviewed script'); continue; }
-  vm.runInContext(inline,context,{filename:file,timeout:5000});
+  try { vm.runInContext(inline,context,{filename:file,timeout:5000}); }
+  catch(error) {
+    const timeout=singleTestTimeout(file,error,results);
+    if (timeout) { process.stdout.write(JSON.stringify(timeout), () => process.exit(0)); await new Promise(() => {}); }
+    if (!shouldForwardSingleTestError(file, error)) throw error;
+    const event=new env.window.Event('error');
+    event.message=String(error?.message ?? error); event.error=error;
+    env.window.dispatchEvent(event);
+    break;
+  }
 }
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
-process.stdout.write(JSON.stringify({file,results,complete,windowHost:{model:WINDOW_HOST_MODEL,...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {})}}));
+process.stdout.write(JSON.stringify({file,results,complete,windowHost:{model:WINDOW_HOST_MODEL,...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}));
 process.exit(0);
