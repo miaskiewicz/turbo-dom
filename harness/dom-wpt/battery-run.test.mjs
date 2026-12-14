@@ -299,6 +299,6 @@ test('generic worker resource mismatch keeps observed evidence', async () => {
 
 test('npm authored wrapper requires expected resources', async () => {
   const { workerRequiresResources } = await import('./battery-run.mjs');
-  for (const script of ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs']) assert.equal(workerRequiresResources(script),true);
+  for (const script of ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs']) assert.equal(workerRequiresResources(script),true);
   assert.equal(workerRequiresResources('npm-classic-worker.mjs'),false);
 });

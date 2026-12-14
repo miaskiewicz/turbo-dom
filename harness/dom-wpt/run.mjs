@@ -62,13 +62,13 @@ for (const file of files) {
     continue;
   }
   const expected = { [file]: hash, ...resources };
-  const run = spawnSync(process.execPath, [worker, root, file, ...(chrome ? [chrome, playwright] : browserEnv ? [browserEnv] : []), ...(!browserEnv ? [JSON.stringify(expected)] : [])], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+  const run = spawnSync(process.execPath, [worker, root, file, ...(chrome ? [chrome, playwright] : browserEnv ? [browserEnv] : []), JSON.stringify(expected)], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
   try {
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const result = JSON.parse(run.stdout);
     const observed = result.resources;
     const same = observed && JSON.stringify(Object.keys(observed).sort()) === JSON.stringify(Object.keys(expected).sort()) && Object.keys(expected).every(key => observed[key] === expected[key]);
-    if (!browserEnv && !same) reports.push({ file, hash, resources:expected, ...result, observedResources:observed ?? null, resourceMismatch:true, outcome:'harness-error', reason:'worker resource mismatch' });
+    if (!same) reports.push({ file, hash, resources:expected, ...result, observedResources:observed ?? null, resourceMismatch:true, outcome:'harness-error', reason:'worker resource mismatch' });
     else reports.push({ file, hash, resources, ...result, outcome: resultOutcome(result) });
   } catch (error) {
     reports.push({ file, hash, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
