@@ -59,7 +59,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false) {
   return `(async()=>{
     if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
     if (${probeTagNameParser} && (!('DOMParser' in window) || typeof DOMParser !== 'function')) return JSON.stringify({outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null});
@@ -94,7 +94,12 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
       try { (0,eval)(${JSON.stringify(TOKENLIST_SENTINEL)});passed=(${consumeTokenListSentinel.toString()})(__wptResults,before); } catch {}
       if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'DOMTokenList assertion sentinel failed',results:__wptResults,complete:null}); }
     }
-    if(!topLevelError) { try { done(); } catch { topLevelError=true; } }
+    if(!topLevelError) {
+      try {
+        if (${dispatchDOMContentLoaded}) document.dispatchEvent(new Event('DOMContentLoaded', {bubbles:true}));
+        done();
+      } catch { topLevelError=true; }
+    }
     try { dispatchEvent(new Event('load')); } catch { topLevelError=true; }
     for(let n=0;__wptTasks.length&&n<1000;n++) {
       try { __wptTasks.shift()(); } catch { topLevelError=true; break; }

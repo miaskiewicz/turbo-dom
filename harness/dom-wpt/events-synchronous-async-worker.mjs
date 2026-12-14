@@ -19,6 +19,10 @@ export function reviewedEventSource(file, source) {
   try { assertSynchronousSource(source.replaceAll(/\basync_test\b/g, 'test')); return true; }
   catch { return false; }
 }
+// Only the pinned fixture receives the synthetic lifecycle event.
+export function makeEventProbe(file, scripts) {
+  return makeDocumentProbe(scripts, true, 0, false, false, false, false, false, file === DOMCONTENT_SOURCE);
+}
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: events-synchronous-async-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
   let snapshot;
@@ -55,13 +59,7 @@ function cli([rootArg, file, executable, expectedArg]) {
       let passed=false; try { passed=!guard.error && guard.status===0 && validInitSentinel(file,JSON.parse(guard.stdout)); } catch {}
       if(!passed) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'init event listener assertion sentinel failed',resources:observed,results:[]})); return; }
     }
-    let code=makeDocumentProbe(scripts);
-    if(file===DOMCONTENT_SOURCE) {
-      const marker='if(!topLevelError) done();';
-      if(!code.includes(marker)) throw Error('document lifecycle probe shape changed');
-      code=code.replace(marker, "if(!topLevelError) { document.dispatchEvent(new Event('DOMContentLoaded', {bubbles:true})); done(); }");
-    }
-    writeFileSync(probe,code); writeFileSync(document,html);
+    writeFileSync(probe,makeEventProbe(file,scripts)); writeFileSync(document,html);
     const run=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:process.env.TURBO_WPT_TIMEOUT_CLASS === 'long' ? 70000 : 12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native probe timed out',resources:observed,results:[]})); return; }
     if(run.error||run.status!==0) throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
