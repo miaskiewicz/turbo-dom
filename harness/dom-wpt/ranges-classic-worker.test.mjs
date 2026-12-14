@@ -1,52 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, chmodSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { dispatch } from './dispatch.mjs';
+import { checkNativeClassicBlob, runClassicProbe } from './ranges-classic-worker.mjs';
 
-const worker = fileURLToPath(new URL('./ranges-classic-worker.mjs', import.meta.url));
 const file = 'dom/ranges/Range-collapse.html';
-function fixture() {
-  const root=mkdtempSync(join(tmpdir(),'wpt-classic-test-'));
-  mkdirSync(join(root,'dom/ranges'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
-  return root;
-}
 test('classic route requires its own probe', () => {
   const row={source:file,url:`/${file}`,support:{browserEnv:'reviewed'}};
   assert.equal(dispatch(row,'browserEnv',{documentProbe:'other'}),null);
   assert.deepEqual(dispatch(row,'browserEnv',{classicProbe:'classic'}),{script:'ranges-classic-worker.mjs',args:[file,'classic']});
 });
 test('classic worker passes scripts separately and fails closed on host errors', () => {
-  const root=fixture();try {
-    writeFileSync(join(root,'resources/testharness.js'),'harness');
-    writeFileSync(join(root,'dom/ranges/helper.js'),'"use strict"; var globalName=7;');
-    writeFileSync(join(root,file),'<script src="/resources/testharness.js"></script><script src="helper.js"></script><script>test(()=>globalName)</script>');
-    const bin=join(root,'fake');
+  const root=mkdtempSync(join(tmpdir(),'wpt-classic-test-'));
+  try {
+    const bin=join(root,'fake'),plan={file,html:'<html></html>',scripts:['harness','"use strict"; var globalName=7;','test(()=>globalName)'],resources:{[file]:'hash'}};
     writeFileSync(bin,`#!/usr/bin/env node\nconst fs=require('node:fs');let a=JSON.parse(fs.readFileSync(process.argv[2]));if(a.length!==3||!a[1].includes('globalName=7'))process.exit(3);process.stdout.write(JSON.stringify({results:[{name:'a',status:0}],complete:{status:0}}));`);chmodSync(bin,0o755);
-    let run=spawnSync(process.execPath,[worker,root,file,bin],{encoding:'utf8'});
-    assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).results[0].name,'a');
+    let data=runClassicProbe(plan,bin);
+    assert.equal(data.results[0].name,'a');assert.deepEqual(data.resources,plan.resources);
     writeFileSync(bin,'#!/usr/bin/env node\nprocess.stderr.write("script failed");process.exit(1);');
-    run=spawnSync(process.execPath,[worker,root,file,bin],{encoding:'utf8'});
-    assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.outcome,'harness-error');assert.equal(data.complete,null);assert.deepEqual(data.results,[]);
+    data=runClassicProbe(plan,bin);assert.equal(data.outcome,'harness-error');assert.equal(data.complete,null);assert.deepEqual(data.results,[]);
   } finally {rmSync(root,{recursive:true,force:true})}
+});
+test('changed native fixture, helper and harness blobs are rejected', () => {
+  for(const item of [file,'dom/common.js','dom/ranges/Range-mutations.js','html/resources/common.js','resources/testharness.js','resources/testharnessreport.js']) {
+    assert.throws(()=>checkNativeClassicBlob(item,Buffer.from('tampered')),/unreviewed classic resource/);
+  }
+  assert.throws(()=>checkNativeClassicBlob('other.js',Buffer.from('')),/unreviewed classic resource/);
 });
 test('real V8 scripts share strict var and global lexical bindings', t => {
   const wpt=process.env.WPT_TEST_ROOT, bin=process.env.WPT_CLASSIC_PROBE;
   if (!wpt || !bin) return t.skip('set WPT_TEST_ROOT and WPT_CLASSIC_PROBE');
-  const root=fixture();try {
-    writeFileSync(join(root,'resources/testharness.js'),readFileSync(join(wpt,'resources/testharness.js')));
-    writeFileSync(join(root,'dom/ranges/helper.js'),'"use strict"; var x=7; let y=8; globalThis.order=["first"];');
-    writeFileSync(join(root,file),'<script src="/resources/testharness.js"></script><script src="helper.js"></script><script>order.push("second");test(()=>{assert_equals(x,7);assert_equals(y,8);assert_array_equals(order,["first","second"])},"scope");test(()=>assert_true(false),"fail")</script>');
-    const run=spawnSync(process.execPath,[worker,root,file,bin],{encoding:'utf8'});
-    assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.complete.status,0);assert.deepEqual(data.results.map(({name,status})=>[name,status]),[['scope',0],['fail',1]]);
-    writeFileSync(join(root,file),'<script src="/resources/testharness.js"></script><script>throw new Error("setup")</script>');
-    const thrown=spawnSync(process.execPath,[worker,root,file,bin],{encoding:'utf8'});const error=JSON.parse(thrown.stdout);assert.equal(error.outcome,'harness-error');assert.equal(error.complete,null);assert.deepEqual(error.results,[]);
-  } finally {rmSync(root,{recursive:true,force:true})}
+  const harness=readFileSync(join(wpt,'resources/testharness.js'),'utf8');
+  const plan={file,html:'<html></html>',resources:{},scripts:[harness,'"use strict"; var x=7; let y=8; globalThis.order=["first"];','order.push("second");test(()=>{assert_equals(x,7);assert_equals(y,8);assert_array_equals(order,["first","second"])},"scope");test(()=>assert_true(false),"fail")']};
+  let data=runClassicProbe(plan,bin);assert.equal(data.complete.status,0);assert.deepEqual(data.results.map(({name,status})=>[name,status]),[['scope',0],['fail',1]]);
+  data=runClassicProbe({...plan,scripts:[harness,'throw new Error("setup")']},bin);assert.equal(data.outcome,'harness-error');assert.equal(data.complete,null);assert.deepEqual(data.results,[]);
 });
-
 test('reviewed traversal fixtures use the same classic host', async () => {
   const { RANGE_CLASSIC_CASES } = await import('./cohorts/range-classic.mjs');
   for (const name of ['NodeIterator-removal.html','NodeIterator.html','TreeWalker.html']) {

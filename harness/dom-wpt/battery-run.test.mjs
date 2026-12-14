@@ -276,3 +276,12 @@ test('named document host outcomes require matching evidence', async () => {
   assert.equal(prepareBatteryReport(result,'browserEnv',row,result.resources).outcome,'complete');
   assert.equal(batteryOutcome({...result,frameHost:{...result.frameHost,namedGlobals:[]}}),'harness-error');
 });
+
+test('native classic resource mismatch retains failed subtests', async () => {
+  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const source='dom/ranges/Range-collapse.html',row={source,url:'/'+source,type:'testharness'};
+  const result={complete:{status:0},results:[{name:'failure',status:1}],resources:{[source]:'wrong'},classicHost:{model:'preparsed-document-output-suppressed'}};
+  const report=prepareBatteryReport(result,'browserEnv',row,{[source]:'expected'});
+  assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'classic worker resource mismatch');
+  assert.deepEqual(report.results,[{name:'failure',status:1}]);
+});
