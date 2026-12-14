@@ -59,7 +59,7 @@ faces, styles, scripts, hit testing and selection remain unsupported.
 
 Connected `g.getBBox()` unions group subtrees containing basic shapes, paths,
 polylines and polygons. Single axis-aligned or axis-swapping `matrix`, `translate`
-and `scale` attributes, and literal quarter-turn `rotate` attributes with optional bounded integer centers, are supported when
+and `scale` attributes, and literal bounded integer quarter-turn `rotate` attributes with optional bounded integer centers, are supported when
 coefficients, local bounds and intermediates are
 integers within the exact float range. It skips hidden descendants and zero-sized
 rectangles, circles and ellipses; degenerate lines and paths may contribute a point.
