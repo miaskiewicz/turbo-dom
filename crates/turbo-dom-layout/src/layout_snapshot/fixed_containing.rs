@@ -236,7 +236,9 @@ fn grid_certificates(
                 }
             }
         }
-        if display == Display::Flex && safe_multi_row_parent(element) {
+        if (display == Display::Flex && safe_multi_row_parent(element))
+            || (display == Display::Grid && safe_multi_grid_parent(element))
+        {
             if unsafe_ancestor
                 || unsafe_multi_ancestor
                 || !complete
@@ -546,8 +548,9 @@ fn simple_flex_parent(
 ) -> bool {
     if display == Display::Grid {
         return no_generated_content
-            && safe_grid_parent(&element.style)
-            && matches!(element.children.as_slice(), [StyledNode::Element(_)]);
+            && ((safe_grid_parent(&element.style)
+                && matches!(element.children.as_slice(), [StyledNode::Element(_)]))
+                || safe_multi_grid_parent(element));
     }
     if display != Display::Flex {
         return false;
@@ -921,6 +924,110 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         }
     }
     true
+}
+
+// Admit one explicit row of definite equal-height items, with one transformed
+// owner. The live certificate binds every sibling and descendant to this layout.
+pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    if element.children.len() != 2 || !style.has_cascade_provenance() {
+        return false;
+    }
+    let Some(width) = style.get("width").and_then(grid_literal_px) else {
+        return false;
+    };
+    let Some(columns) = style.get("grid-template-columns") else {
+        return false;
+    };
+    if columns.len() > 128 || !css_whitespace_only(columns) {
+        return false;
+    }
+    let tracks: Option<Vec<_>> = columns
+        .split_ascii_whitespace()
+        .map(grid_literal_px)
+        .collect();
+    let Some(tracks) = tracks else { return false };
+    if tracks.len() != element.children.len()
+        || tracks.iter().any(|v| *v > 4096.0 || v.fract() != 0.0)
+        || f64::from(width) != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
+    {
+        return false;
+    }
+    let mut parent = style.clone();
+    parent.set("grid-template-columns", format!("{width}px"));
+    if !safe_grid_parent(&parent) {
+        return false;
+    }
+    let mut height = None;
+    let mut owners = 0;
+    for (node, track) in element.children.iter().zip(tracks) {
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        let Some(w) = child.style.get("width").and_then(grid_literal_px) else {
+            return false;
+        };
+        let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
+            return false;
+        };
+        if w != track || h > 4096.0 || h.fract() != 0.0 || height.is_some_and(|v| v != h) {
+            return false;
+        }
+        height = Some(h);
+        if child.children.is_empty() {
+            if !initial_or(&child.style, "transform", &["none"]) {
+                return false;
+            }
+            let mut probe = child.clone();
+            probe
+                .style
+                .set("transform", "translate(0px,0px)".to_string());
+            if !safe_grid_item(&probe) {
+                return false;
+            }
+        } else {
+            if child.children.len() != 1
+                || !matches!(&child.children[0], StyledNode::Element(fixed) if safe_column_fixed_child(fixed))
+            {
+                return false;
+            }
+            if !safe_grid_item(child)
+                || !simple_flex_item(child)
+                || !multi_row_aligned_translate(&child.style)
+            {
+                return false;
+            }
+            owners += 1;
+            for node in &child.children {
+                let StyledNode::Element(fixed) = node else {
+                    return false;
+                };
+                for (name, basis) in [
+                    ("left", f64::from(w)),
+                    ("width", f64::from(w)),
+                    ("top", f64::from(h)),
+                    ("height", f64::from(h)),
+                ] {
+                    let Some(value) = fixed
+                        .style
+                        .get(name)
+                        .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+                    else {
+                        return false;
+                    };
+                    let value = match value {
+                        crate::layout::value::LengthPct::Px(v) => f64::from(v),
+                        crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
+                        _ => return false,
+                    };
+                    if !value.is_finite() || value.abs() > 4096.0 || (value * 64.0).fract() != 0.0 {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    owners == 1
 }
 
 // A single explicit track with one definite item avoids implicit placement and sizing.
