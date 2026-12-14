@@ -482,6 +482,42 @@ pub fn user_agent_stylesheet() -> Stylesheet {
 mod tests {
     use super::*;
 
+    #[test]
+    fn screenshot_media_pixel_ranges_have_exact_boundaries() {
+        let env = MediaEnvironment::default();
+        let matches = |query: &str| screenshot_media_matches(query, 40.0, 60.0, env);
+        assert!(matches("screen and (width >= 30px)"));
+        assert!(matches("(width = 40px)"));
+        assert!(!matches("(width > 40px)"));
+        assert!(matches("(height <= 60px)"));
+        assert!(!matches("(height < 60px)"));
+        assert!(matches("(width >= 0)"));
+        assert!(!matches("(width >= 30px\u{a0})"));
+        assert!(!matches("(width >= 30px\u{b})"));
+        assert!(matches("(width >= 30px\u{a0}), screen"));
+        assert!(!screenshot_media_matches(
+            "(width >= 0)",
+            f32::NAN,
+            60.0,
+            env
+        ));
+        assert!(!screenshot_media_matches(
+            "not (width >= 0)",
+            -1.0,
+            60.0,
+            env
+        ));
+        for invalid in [
+            "(width >= 30)",
+            "(width >= 30.px)",
+            "(width >= -1px)",
+            "(width >= 1e99px)",
+        ] {
+            assert!(!matches(invalid), "{invalid}");
+            assert!(!matches(&format!("not {invalid}")), "{invalid}");
+        }
+    }
+
     /// Review R2 layout H1: every HTML tag whose Chrome 156 `html.css` default
     /// is NOT `inline` must have a fallback in [`html_default_display`]. Each
     /// row pairs a tag with Chrome's actual UA default; the fallback keeps the
@@ -1173,9 +1209,13 @@ pub fn screenshot_supports_matches(condition: &str) -> bool {
 fn media_matches(query: &str, width: f32, height: f32) -> bool {
     let query = query.to_ascii_lowercase();
     MEDIA_ENVIRONMENT.with(|environment| {
-        split_media(&query, ",")
-            .iter()
-            .any(|part| media_clause(part.trim(), width, height, environment.get()) == Some(true))
+        split_media(&query, ",").iter().any(|part| {
+            let non_css_whitespace = part
+                .chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}'));
+            !non_css_whitespace
+                && media_clause(part.trim(), width, height, environment.get()) == Some(true)
+        })
     })
 }
 
@@ -1244,7 +1284,8 @@ fn media_clause(input: &str, width: f32, height: f32, env: MediaEnvironment) -> 
         return match inner {
             "forced-colors" => Some(env.forced_colors),
             "prefers-color-scheme" => Some(true),
-            _ => media_clause(inner, width, height, env),
+            _ => media_range(inner, width, height)
+                .or_else(|| media_clause(inner, width, height, env)),
         };
     };
     let (name, value) = (name.trim(), value.trim());
@@ -1274,6 +1315,47 @@ fn media_clause(input: &str, width: f32, height: f32, env: MediaEnvironment) -> 
         }
         _ => None,
     }
+}
+
+// Support the finite pixel range form emitted when CSS media queries are
+// serialized, leaving other range syntax unknown.
+fn media_range(input: &str, width: f32, height: f32) -> Option<bool> {
+    let (axis, rest) = if let Some(rest) = input.strip_prefix("width") {
+        (width, rest)
+    } else {
+        (height, input.strip_prefix("height")?)
+    };
+    if !axis.is_finite() || axis < 0.0 {
+        return None;
+    }
+    let rest = rest.trim();
+    let (operator, value) = [">=", "<=", ">", "<", "="]
+        .into_iter()
+        .find_map(|op| rest.strip_prefix(op).map(|value| (op, value.trim())))?;
+    let number = if value == "0" {
+        value
+    } else {
+        value.strip_suffix("px")?
+    };
+    if number.is_empty()
+        || !number.as_bytes().last()?.is_ascii_digit()
+        || number.bytes().filter(|&b| b == b'.').count() > 1
+        || !number.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+    {
+        return None;
+    }
+    let bound = number.parse::<f32>().ok()?;
+    if !bound.is_finite() {
+        return None;
+    }
+    Some(match operator {
+        ">=" => axis >= bound,
+        "<=" => axis <= bound,
+        ">" => axis > bound,
+        "<" => axis < bound,
+        "=" => axis == bound,
+        _ => return None,
+    })
 }
 
 /// The px value of a `(min-width: …)` / `(max-width: …)` feature in `clause`.
