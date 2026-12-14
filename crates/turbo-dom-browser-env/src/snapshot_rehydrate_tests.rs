@@ -120,6 +120,7 @@ fn a_rehydrated_snapshot_context_behaves_like_an_installed_one() {
         "rehydrate + attach ran an engine script"
     );
     assert_eq!(smoke(scope), expected);
+    assert_eq!(eval(scope, "String(window.a === document.getElementById('a'))"), "true");
     reset();
 }
 

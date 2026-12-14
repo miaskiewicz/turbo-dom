@@ -576,6 +576,7 @@ mod document_base;
 
 struct DomState {
     tree: Tree,
+    window_names: document_basics::WindowNames,
     /// handle → JS node object, for identity (`el === el`).
     cache: rustc_hash::FxHashMap<Handle, v8::Weak<v8::Object>>,
     checked_radios: HashMap<Handle, Option<Handle>>,
@@ -1176,6 +1177,7 @@ fn parse_html_tree_with<'s>(
     DOM.with(|dom| {
         *dom.borrow_mut() = Some(Box::new(DomState {
             serial: next_tree_serial(),
+            window_names: Default::default(),
             scripts: script_state::initial(&tree),
             parser_scripts: Vec::new(),
             resource_active: false,
@@ -12201,6 +12203,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         state.nonces = initial_nonces(&tree);
         state.document_base = document_base::State::initial(&tree);
         state.tree = tree;
+        state.window_names = Default::default();
         // A new generation: wrappers the bootstrap made for shell nodes never resolve
         // against this tree's nodes under a reused id.
         state.serial = next_tree_serial();
@@ -12235,6 +12238,7 @@ fn window_dom_state(
     let document_base = document_base::State::initial(&tree);
     DomState {
         serial: next_tree_serial(),
+        window_names: Default::default(),
         scripts: script_state::initial(&tree),
         parser_scripts,
         resource_active: true,

@@ -261,6 +261,9 @@
     setRecord(object,{kind:options?options.kind:namedProperties?'HTMLCollection':'NodeList',read:list});
     return object;
   }
+  // WindowProperties consumes these private services during bootstrap.
+  ns.windowNamedLookup = (document, key) => native('windowNamed', document, key);
+  ns.windowNamedCollection = read => live(read, true);
   ns.internalsLiveCollection = live;
   ns.formCollectionFactory={live,getRecord,setIterator:read=>{formIteratorRead=read;}};
   let epoch = null;

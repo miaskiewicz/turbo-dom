@@ -608,6 +608,196 @@ fn validate_move_into_document(
     Ok(())
 }
 
+#[derive(Clone, Default)]
+struct NamedRows {
+    frames: Vec<Handle>,
+    elements: Vec<Handle>,
+}
+
+const WINDOW_NAME_INDEX_NODES: usize = 16_384;
+const WINDOW_NAME_INDEX_UNITS: usize = 262_144;
+
+#[derive(Default)]
+pub(super) struct WindowNames {
+    version: Option<u64>,
+    overflow: bool,
+    rows: std::collections::HashMap<Vec<u16>, NamedRows>,
+}
+
+fn named_values(tree: &Tree, node: Handle) -> (Option<Vec<u16>>, Option<Vec<u16>>, bool) {
+    if tree.node_type_id(node) != 1 {
+        return (None, None, false);
+    }
+    let id = tree
+        .get_attribute_ns_utf16(node, None, "id")
+        .filter(|value| !value.is_empty());
+    let tag = tree.local_name(node).unwrap_or("");
+    let html = tree.namespace_id(node) == 0;
+    let frame = html && matches!(tag, "iframe" | "frame");
+    let name = if html && (frame || matches!(tag, "embed" | "form" | "img" | "object")) {
+        tree.get_attribute_ns_utf16(node, None, "name")
+            .filter(|value| !value.is_empty())
+    } else {
+        None
+    };
+    (id, name, frame)
+}
+
+impl WindowNames {
+    fn build(tree: &Tree) -> Self {
+        let mut result = Self {
+            version: Some(tree.version),
+            ..Self::default()
+        };
+        let mut stack = vec![tree.root()];
+        let mut nodes = 0usize;
+        let mut units = 0usize;
+        while let Some(node) = stack.pop() {
+            nodes += 1;
+            // Avoid cloning an oversized UTF-16 attribute into the index.
+            if ["id", "name"].into_iter().any(|name| {
+                tree.get_attribute_ns_borrowed(node, None, name)
+                    .is_some_and(|value| value.len() > WINDOW_NAME_INDEX_UNITS)
+            }) {
+                result.overflow = true;
+                result.rows.clear();
+                break;
+            }
+            let (id, name, frame) = named_values(tree, node);
+            units = units
+                .saturating_add(id.as_ref().map_or(0, Vec::len))
+                .saturating_add(name.as_ref().map_or(0, Vec::len));
+            if nodes > WINDOW_NAME_INDEX_NODES || units > WINDOW_NAME_INDEX_UNITS {
+                result.overflow = true;
+                result.rows.clear();
+                break;
+            }
+            if let Some(id) = &id {
+                result
+                    .rows
+                    .entry(id.clone())
+                    .or_default()
+                    .elements
+                    .push(node);
+            }
+            if let Some(name) = name {
+                let row = result.rows.entry(name.clone()).or_default();
+                if frame {
+                    row.frames.push(node);
+                } else if id.as_ref() != Some(&name) {
+                    row.elements.push(node);
+                }
+            }
+            let children = tree.children(node);
+            if stack.len().saturating_add(children.len()) > WINDOW_NAME_INDEX_NODES {
+                result.overflow = true;
+                result.rows.clear();
+                break;
+            }
+            stack.extend(
+                children
+                    .into_iter()
+                    .rev()
+                    .filter(|child| tree.node_type_id(*child) != 11),
+            );
+        }
+        result
+    }
+}
+
+// A large document is scanned for the requested name without retaining an
+// unbounded index. This preserves exact lookup and document order.
+fn scan_window_name(tree: &Tree, key: &[u16]) -> NamedRows {
+    let mut result = NamedRows::default();
+    if key.is_empty() {
+        return result;
+    }
+    let mut stack = vec![tree.root()];
+    while let Some(node) = stack.pop() {
+        if tree.node_type_id(node) != 1 {
+            stack.extend(
+                tree.children(node)
+                    .into_iter()
+                    .rev()
+                    .filter(|child| tree.node_type_id(*child) != 11),
+            );
+            continue;
+        }
+        let matches = |name| {
+            let Some(value) = tree.get_attribute_ns_borrowed(node, None, name) else {
+                return false;
+            };
+            if value.contains('\u{fffd}') {
+                tree.get_attribute_ns_utf16(node, None, name).as_deref() == Some(key)
+            } else {
+                value.encode_utf16().eq(key.iter().copied())
+            }
+        };
+        let id_match = matches("id");
+        let html = tree.namespace_id(node) == 0;
+        let tag = tree.local_name(node).unwrap_or("");
+        let frame = html && matches!(tag, "iframe" | "frame");
+        let name_match = html
+            && (frame || matches!(tag, "embed" | "form" | "img" | "object"))
+            && matches("name");
+        if id_match {
+            result.elements.push(node);
+        }
+        if name_match {
+            if frame {
+                result.frames.push(node);
+            } else if !id_match {
+                result.elements.push(node);
+            }
+        }
+        stack.extend(
+            tree.children(node)
+                .into_iter()
+                .rev()
+                .filter(|child| tree.node_type_id(*child) != 11),
+        );
+    }
+    result
+}
+
+fn window_named_rows<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    key: &[u16],
+) -> v8::Local<'s, v8::Array> {
+    let rows = DOM.with(|dom| {
+        let mut dom = dom.borrow_mut();
+        let Some(state) = dom.as_mut() else {
+            return NamedRows::default();
+        };
+        if state.window_names.version != Some(state.tree.version) {
+            state.window_names = WindowNames::build(&state.tree);
+        }
+        if state.window_names.overflow {
+            scan_window_name(&state.tree, key)
+        } else {
+            state
+                .window_names
+                .rows
+                .get(key)
+                .cloned()
+                .unwrap_or_default()
+        }
+    });
+    let frames: Vec<v8::Local<v8::Value>> = rows
+        .frames
+        .into_iter()
+        .map(|node| wrap(scope, node).into())
+        .collect();
+    let elements: Vec<v8::Local<v8::Value>> = rows
+        .elements
+        .into_iter()
+        .map(|node| wrap(scope, node).into())
+        .collect();
+    let frames = v8::Array::new_with_elements(scope, &frames);
+    let elements = v8::Array::new_with_elements(scope, &elements);
+    v8::Array::new_with_elements(scope, &[frames.into(), elements.into()])
+}
+
 fn fragment_by_id(tree: &Tree, root: Handle, id: &[u16]) -> Option<Handle> {
     if id.is_empty() {
         return None;
@@ -724,6 +914,13 @@ pub fn dispatch<'s>(
     };
     let kind = with_tree(|tree| tree.node_type_id(handle)).unwrap_or(0);
     match operation.as_str() {
+        "windowNamed" if kind == 9 => {
+            let Some(name) = dom_units(scope, args.get(2)) else {
+                return;
+            };
+            let rows = window_named_rows(scope, &name);
+            rv.set(rows.into());
+        }
         "fragmentById" if kind == 11 => {
             let Some(id) = dom_units(scope, args.get(2)) else {
                 return;
@@ -929,6 +1126,38 @@ fn type_error(scope: &mut v8::PinScope) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn window_name_index_overflow_preserves_exact_order() {
+        let mut tree = Tree::parse("<body></body>");
+        let body = tree.query_selector("body").unwrap();
+        let first = tree.create_element("div");
+        tree.set_attribute_utf16(first, "id", &[0xd800]);
+        tree.append_child(body, first);
+        for _ in 0..WINDOW_NAME_INDEX_NODES {
+            let node = tree.create_element("i");
+            tree.append_child(body, node);
+        }
+        let second = tree.create_element("form");
+        tree.set_attribute_utf16(second, "name", &[0xd800]);
+        tree.append_child(body, second);
+        let index = WindowNames::build(&tree);
+        assert!(index.overflow && index.rows.is_empty());
+        assert_eq!(
+            scan_window_name(&tree, &[0xd800]).elements,
+            vec![first, second]
+        );
+        let mut large = Tree::parse("<body></body>");
+        let body = large.query_selector("body").unwrap();
+        let node = large.create_element("i");
+        large.set_attribute_utf16(node, "id", &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1]);
+        large.append_child(body, node);
+        assert!(WindowNames::build(&large).overflow);
+        assert_eq!(
+            scan_window_name(&large, &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1]).elements,
+            vec![node]
+        );
+    }
 
     #[test]
     fn fragment_id_lookup_is_iterative_and_distinguishes_repaired_scalar_ids() {
@@ -1179,6 +1408,34 @@ mod tests {
           const fake={0:'x',length:1};if([...NodeList.prototype.values.call(fake)].join()!=='x')throw Error('generic values');
           let result='';NodeList.prototype.forEach.call(fake,value=>result+=value);if(result!=='x')throw Error('generic forEach');
           const saved=Array.prototype.values;try{Array.prototype.values=()=>{throw Error('patched')};if(NodeList.prototype.values!==saved)throw Error('captured identity');}finally{Array.prototype.values=saved}
+          return true;
+        })()"#,
+        );
+    }
+    #[test]
+    fn window_named_properties_follow_live_document_without_guest_hooks() {
+        check_script(
+            r#"(()=>{
+          document.body.innerHTML='<div id="alpha"></div><div id="dupe"></div><span id="dupe"></span><div name="plainname"></div><form name="formname"></form><template><div id="intemplate"></div></template><div id="shadowhost"></div>';
+          const alpha=document.getElementById('alpha'),props=Object.getPrototypeOf(Window.prototype);
+          document.getElementById('shadowhost').attachShadow({mode:'open'}).innerHTML='<div id="inshadow"></div>';
+          if(window.alpha!==alpha||globalThis.alpha!==alpha||Function('return alpha')()!==alpha)throw Error('single id');
+          if(window.plainname!==undefined||window.formname!==document.querySelector('form')||window.intemplate!==undefined||window.inshadow!==undefined)throw Error('eligibility');
+          const d=Object.getOwnPropertyDescriptor(props,'alpha');if(!d||d.value!==alpha||!d.writable||d.enumerable||!d.configurable||Reflect.ownKeys(props).includes('alpha'))throw Error('descriptor');
+          if(Object.create(props).alpha!==alpha||Reflect.deleteProperty(props,'alpha')!==false)throw Error('prototype semantics');
+          let strict=false;try{(function(){'use strict';props.alpha=1})()}catch(e){strict=e instanceof TypeError}if(!strict||props.alpha!==alpha)throw Error('prototype assignment');
+          let defined=false;try{Object.defineProperty(props,'alpha',{value:1})}catch(e){defined=e instanceof TypeError}if(!defined||!Reflect.defineProperty(props,'alpha',{value:1})||props.alpha!==alpha)throw Error('prototype definition');
+          const all=window.dupe;if(!(all instanceof HTMLCollection)||all!==window.dupe||all.length!==2)throw Error('collection');
+          const second=all[1];second.remove();if(all.length!==1||window.dupe!==all[0])throw Error('live removal');document.body.append(second);if(all.length!==2||window.dupe!==all)throw Error('live reinsertion');
+          window.alpha=42;if(window.alpha!==42||!Object.hasOwn(window,'alpha'))throw Error('own masking');delete window.alpha;if(window.alpha!==alpha)throw Error('unmask');
+          const original=Element.prototype.getAttribute;let touched=false;try{Element.prototype.getAttribute=function(){touched=true;throw Error('guest')};if(window.alpha!==alpha||touched)throw Error('guest hook')}finally{Element.prototype.getAttribute=original}
+          document.body.insertAdjacentHTML('beforeend','<section id="freshnamed"></section>');
+          const savedSet=Object.setPrototypeOf,savedHas=WeakSet.prototype.has;try{Object.setPrototypeOf=WeakSet.prototype.has=function(){throw Error('hostile prototype')};if(window.freshnamed.localName!=='section')throw Error('fresh projection')}finally{Object.setPrototypeOf=savedSet;WeakSet.prototype.has=savedHas}
+
+          const weird=document.createElement('i');weird.id='\uD800';document.body.append(weird);if(window['\uD800']!==weird)throw Error('UTF-16');
+          alpha.id='changed';if(window.alpha!==undefined||window.changed!==alpha)throw Error('invalidation');
+          const other=document.implementation.createHTMLDocument('');other.adoptNode(alpha);if(window.changed!==undefined)throw Error('adoption invalidation');
+          document.open();document.write('<body><div id="afterwrite"></div></body>');document.close();if(window.dupe!==undefined||window.afterwrite!==document.getElementById('afterwrite'))throw Error('document replacement');
           return true;
         })()"#,
         );
