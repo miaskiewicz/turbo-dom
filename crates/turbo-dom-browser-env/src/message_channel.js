@@ -2,14 +2,14 @@
 (() => {
   'use strict';
   const g=globalThis, ns=__tsNs, schedule=g.__messageChannelSchedule,
-    dispatch=g.__messageChannelDispatch, record=g.__messageChannelRecord,
+    dispatch=g.__messageChannelDispatch, record=g.__messageChannelRecord, sameRealm=g.__messageChannelSameRealm,
     clone=g.__messageChannelClone, Base=ns.eventTargetConstructor,
     MessageEventType=g.MessageEvent, Exception=ns.DOMException,
     define=Object.defineProperty, getDescriptor=Object.getOwnPropertyDescriptor, setPrototype=Object.setPrototypeOf, apply=Reflect.apply, TypeErrorValue=TypeError, RangeErrorValue=RangeError, iterator=Symbol.iterator,
     setAdd=Set.prototype.add, setDelete=Set.prototype.delete, setEach=Set.prototype.forEach, setClear=Set.prototype.clear,
     isArray=Array.isArray;
   delete g.__messageChannelSchedule;delete g.__messageChannelDispatch;
-  delete g.__messageChannelRecord;delete g.__messageChannelClone;
+  delete g.__messageChannelRecord;delete g.__messageChannelClone;delete g.__messageChannelSameRealm;
   const key={}, handler=ns.messagePortHandler, pending=new Set();
   let active=true;
   ns.retireMessagePorts=()=>{active=false;apply(setClear,pending,[]);};
@@ -24,7 +24,7 @@
       if(!active||s.closed){s.head=s.tail=null;s.bytes=s.count=0;return;}
       const item=s.head;if(!item)return;
       s.head=item.next;if(!s.head)s.tail=null;s.bytes-=item.bytes;s.count--;
-      const init={__proto__:null,data:item.value};
+      const init={__proto__:null,data:item.value,ports:item.ports};
       dispatch(new MessageEventType('message',init),s.port);
       enqueue(s);
     })){s.scheduled=false;apply(setAdd,pending,[s]);}
@@ -43,10 +43,19 @@
       if(s.closed)return;
       const other=s.peer;
       const admit=size=>{if(other&&!other.closed&&(other.count>=4096||other.bytes+size>4194304))throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');};
-      let packet=clone(value,other?other.port:this,transfers,admit);
+      const commit=(before,after)=>{
+        for(let i=0;i<before.length;i++){const old=record(before[i]);if(!old||old.kind!=='port'||old.moved)throw new Exception('Invalid transferred port','DataCloneError');if(old.head&&!sameRealm(before[i],after[i]))throw new Exception('Queued cross-realm port transfer is unavailable','NotSupportedError');}
+        for(let i=0;i<before.length;i++){
+          const old=record(before[i]),next=record(after[i]);old.cancel();
+          next.peer=old.peer;next.head=old.head;next.tail=old.tail;next.bytes=old.bytes;next.count=old.count;next.closed=old.closed;
+          if(next.peer)next.peer.peer=next;
+          old.moved=true;old.closed=true;old.peer=null;old.head=old.tail=null;old.bytes=old.count=0;
+        }
+      };
+      let packet=clone(value,other?other.port:this,transfers,admit,this,commit);
       if(!other||other.closed)return;
       if(other.count>=4096||other.bytes+packet.bytes>4194304)throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');
-      const item={__proto__:null,value:packet.value,bytes:packet.bytes,next:null};
+      const item={__proto__:null,value:packet.value,bytes:packet.bytes,ports:packet.ports,next:null};
       other.count++;other.bytes+=packet.bytes;
       if(other.tail)other.tail.next=item;else other.head=item;
       other.tail=item;other.wake();
@@ -66,6 +75,10 @@
   define(MessagePort.prototype,'constructor',{value:MessagePort,writable:true,configurable:true});
   define(MessagePort,'length',{value:0,configurable:true});define(MessagePort.prototype.postMessage,'length',{value:1,configurable:true});
   define(MessagePort.prototype,Symbol.toStringTag,{value:'MessagePort',configurable:true});
+  ns.makeTransferredMessagePort=()=>{
+    const port=new MessagePort(key),s={__proto__:null,kind:'port',port,peer:null,head:null,tail:null,bytes:0,count:0,started:false,closed:false,moved:false,scheduled:false,wake:null,cancel:null};
+    s.wake=()=>enqueue(s);s.cancel=()=>apply(setDelete,pending,[s]);record(port,s);return port;
+  };
   class MessageChannel {
     constructor(){
       const a=new MessagePort(key),b=new MessagePort(key),
