@@ -9924,6 +9924,25 @@ fn native_canvas_frame_record(
     }
 }
 
+// VideoColorSpace metadata uses its own isolate-private key so that genuine
+// objects retain their brand across same-isolate realms.
+fn native_canvas_color_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.VideoColorSpace.metadata").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
 // Freeze only a verified tuple origin, before page script can relax a domain or
 // move nodes. Opaque and unknown contexts never share canvas pixels.
 fn native_canvas_capture_document_origin(
@@ -12269,6 +12288,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         global,
         "__nativeCanvasFrameRecord",
         native_canvas_frame_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasColorRecord",
+        native_canvas_color_record,
     );
     bind_method(
         scope,
