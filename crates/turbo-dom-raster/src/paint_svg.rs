@@ -189,6 +189,16 @@ fn paint_scheduled(svg: &mut String, node: &PaintNode<'_>, images: &impl PaintIn
                 &clip.radii,
             );
             count += 1;
+            match scope_polygon(svg, ancestor, images) {
+                Some(true) => count += 1,
+                Some(false) => {}
+                None => {
+                    for _ in 0..count {
+                        svg.push_str("</g>");
+                    }
+                    return;
+                }
+            }
         }
         if let Some(clip) = ancestor.overflow_clip {
             scope_clip(
@@ -283,8 +293,41 @@ fn paint_clipped_node(
     let region = (f.x + clip.x, f.y + clip.y, clip.width, clip.height);
     shape(svg, region, &clip.radii, "");
     let _ = write!(svg, "</clipPath><g clip-path=\"url(#clip{id})\">");
-    paint_subtree_node(svg, node, images);
+    let polygon = scope_polygon(svg, f, images);
+    if let Some(applied) = polygon {
+        paint_subtree_node(svg, node, images);
+        if applied {
+            svg.push_str("</g>");
+        }
+    }
     svg.push_str("</g>");
+}
+
+// Apply a captured polygon as an additional clip. Missing provenance leaves the
+// existing rectangle unchanged; invalid captured polygons fail closed.
+fn scope_polygon(svg: &mut String, fragment: &Fragment, images: &impl PaintInput) -> Option<bool> {
+    let Some(style) = images.polygon_style(fragment) else {
+        return Some(false);
+    };
+    let polygon = style.resolve(fragment.width, fragment.height, 1.0)?;
+    if polygon.points.len() < 3 {
+        return None;
+    }
+    let id = svg.len();
+    let rule = if polygon.even_odd {
+        "evenodd"
+    } else {
+        "nonzero"
+    };
+    let _ = write!(
+        svg,
+        "<clipPath id=\"polygon{id}\"><polygon clip-rule=\"{rule}\" points=\""
+    );
+    for [x, y] in polygon.points {
+        let _ = write!(svg, "{},{} ", fragment.x + x, fragment.y + y);
+    }
+    let _ = write!(svg, "\"/></clipPath><g clip-path=\"url(#polygon{id})\">");
+    Some(true)
 }
 
 /// Paint a fragment's own content, then its children in stacking order.

@@ -20,6 +20,8 @@ pub struct SnapshotPaintMetadata {
     complete_sources: bool,
     unsupported: Vec<UnsupportedPaintEffect>,
     source_shadows: BTreeMap<SourceId, Vec<BoxShadow>>,
+    source_polygons: BTreeMap<SourceId, crate::layout::value::PolygonSpec>,
+    polygon_styles: HashMap<NodeId, crate::layout::value::PolygonSpec>,
     layers: HashMap<NodeId, Vec<BoxShadow>>,
     complete_layers: bool,
 }
@@ -38,7 +40,69 @@ impl SnapshotPaintMetadata {
         &self.layers
     }
 
-    pub(super) fn remap(&mut self, f: &Fragment, owners: &HashMap<NodeId, Option<SourceId>>) {
+    /// Captured polygon styles keyed to native paint nodes. Styles are from the
+    /// exact snapshot and remain subject to polygon parser admission.
+    #[must_use]
+    pub fn polygon_styles(&self) -> &HashMap<NodeId, crate::layout::value::PolygonSpec> {
+        &self.polygon_styles
+    }
+
+    pub(super) fn remap(
+        &mut self,
+        f: &Fragment,
+        owners: &HashMap<NodeId, Option<SourceId>>,
+        direct: &HashMap<NodeId, SourceId>,
+    ) {
+        fn count(
+            f: &Fragment,
+            owners: &HashMap<NodeId, Option<SourceId>>,
+            polygons: &BTreeMap<SourceId, crate::layout::value::PolygonSpec>,
+            counts: &mut BTreeMap<SourceId, usize>,
+        ) {
+            if f.clip.is_some() {
+                if let Some(id) = owners
+                    .get(&f.node_id)
+                    .copied()
+                    .flatten()
+                    .filter(|id| polygons.contains_key(id))
+                {
+                    *counts.entry(id).or_default() += 1;
+                }
+            }
+            for child in &f.children {
+                count(child, owners, polygons, counts);
+            }
+        }
+        let mut counts = BTreeMap::new();
+        count(f, owners, &self.source_polygons, &mut counts);
+        self.remap_inner(f, owners, direct, &counts);
+    }
+
+    fn remap_inner(
+        &mut self,
+        f: &Fragment,
+        owners: &HashMap<NodeId, Option<SourceId>>,
+        direct: &HashMap<NodeId, SourceId>,
+        counts: &BTreeMap<SourceId, usize>,
+    ) {
+        if let Some(clip) = f.clip {
+            let owner = owners.get(&f.node_id).copied().flatten();
+            if let Some((id, style)) =
+                owner.and_then(|id| self.source_polygons.get(&id).map(|style| (id, style)))
+            {
+                self.polygon_styles.insert(
+                    f.node_id,
+                    if counts.get(&id) == Some(&1)
+                        && direct.get(&f.node_id) == Some(&id)
+                        && style.matches_clip_bounds(clip, f.width, f.height)
+                    {
+                        style.clone()
+                    } else {
+                        crate::layout::value::PolygonSpec::unavailable()
+                    },
+                );
+            }
+        }
         if let FragmentContent::Box {
             shadow: Some(first),
             ..
@@ -56,7 +120,7 @@ impl SnapshotPaintMetadata {
             }
         }
         for child in &f.children {
-            self.remap(child, owners);
+            self.remap_inner(child, owners, direct, counts);
         }
     }
 }
@@ -71,6 +135,8 @@ pub(super) fn capture(
         complete_sources: true,
         unsupported: Vec::new(),
         source_shadows: BTreeMap::new(),
+        source_polygons: BTreeMap::new(),
+        polygon_styles: HashMap::new(),
         layers: HashMap::new(),
         complete_layers: true,
     };
@@ -92,6 +158,11 @@ fn visit(
         output.complete_sources &= id.is_some();
         if let StyledNode::Element(element) = node {
             let font = resolve_font_size(&element.style, parent_font);
+            if let (Some(id), Some(polygon)) =
+                (id, crate::layout::value::polygon_spec(&element.style))
+            {
+                output.source_polygons.insert(*id, polygon);
+            }
             // A native presentation context can carry effect-class evidence that
             // is not reconstructible from the sampled scalar declarations.
             if element.style.has_stacking_context() {

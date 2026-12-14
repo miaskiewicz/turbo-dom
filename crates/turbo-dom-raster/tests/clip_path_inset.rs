@@ -447,3 +447,315 @@ fn calculated_clip_matches_chrome158_pixels() {
         );
     }
 }
+
+#[test]
+fn polygon_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-polygon-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "164e9bfccd7e60b7cedd8bf4be991ce85b78302382085be2e8e1a1da9d6b86c5"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (30, 30, true),
+        (140, 30, true),
+        (140, 90, false),
+        (30, 90, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn polygon_svg_matches_chrome158_pixels() {
+    let html = include_str!("fixtures/clip-path-polygon-chrome158.html");
+    let svg = turbo_dom_raster::screenshot_svg(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut pixels = resvg::tiny_skia::Pixmap::new(400, 300).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut pixels.as_mut(),
+    );
+    for (x, y, red) in [
+        (30, 30, true),
+        (140, 30, true),
+        (140, 90, false),
+        (30, 90, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn evenodd_polygon_matches_chrome158_png_and_svg() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-polygon-evenodd-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "2cb21d806583ccf0a37f6f86ff6477d9614dbd4c96c1afaa80611b86196ac93e"
+    );
+    let viewport = Viewport {
+        width: 400,
+        height: 300,
+    };
+    let png = screenshot_png(html, viewport).unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    assert_eq!(
+        [
+            pixels.pixel(70, 60).unwrap().red(),
+            pixels.pixel(70, 60).unwrap().green(),
+            pixels.pixel(70, 60).unwrap().blue()
+        ],
+        [0, 255, 255]
+    );
+    let svg = turbo_dom_raster::screenshot_svg(html, viewport).unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut image = resvg::tiny_skia::Pixmap::new(400, 300).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut image.as_mut(),
+    );
+    let pixel = image.pixel(70, 60).unwrap();
+    assert_eq!([pixel.red(), pixel.green(), pixel.blue()], [0, 255, 255]);
+    let nonzero = html.replace("polygon(evenodd,", "polygon(nonzero,");
+    let png = screenshot_png(&nonzero, viewport).unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let pixel = pixels.pixel(70, 60).unwrap();
+    assert_eq!([pixel.red(), pixel.green(), pixel.blue()], [255, 0, 0]);
+}
+
+#[test]
+fn polygon_promoted_fixed_descendant_matches_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-polygon-promotion-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "7a2a27d9d7661905d7ebd3e2d0b9d320dd2611540078e5fcbd5579f91982d789"
+    );
+    let viewport = Viewport {
+        width: 400,
+        height: 300,
+    };
+    let png = screenshot_png(html, viewport).unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = turbo_dom_raster::screenshot_svg(html, viewport).unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut image = resvg::tiny_skia::Pixmap::new(400, 300).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut image.as_mut(),
+    );
+    for (x, y, red) in [
+        (30, 30, true),
+        (140, 30, false),
+        (140, 90, false),
+        (30, 90, true),
+        (10, 10, false),
+    ] {
+        let expected = if red { [255, 0, 0] } else { [0, 255, 255] };
+        let a = pixels.pixel(x, y).unwrap();
+        let b = image.pixel(x, y).unwrap();
+        assert_eq!([a.red(), a.green(), a.blue()], expected, "PNG {x},{y}");
+        assert_eq!([b.red(), b.green(), b.blue()], expected, "SVG {x},{y}");
+    }
+}
+
+#[test]
+fn polygon_sidecar_survives_prepared_scene_transfer() {
+    let html = include_str!("fixtures/clip-path-polygon-chrome158.html");
+    let viewport = Viewport {
+        width: 400,
+        height: 300,
+    };
+    let scene = turbo_dom_raster::PreparedPaintScene::from_html(
+        html,
+        "",
+        viewport,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    )
+    .unwrap();
+    let screenshot = scene
+        .screenshot(
+            400,
+            300,
+            turbo_dom_layout::Rgba {
+                r: 0,
+                g: 255,
+                b: 255,
+                a: 255,
+            },
+            1.0,
+        )
+        .unwrap();
+    let png = screenshot.png().unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (30, 30, true),
+        (140, 30, true),
+        (140, 90, false),
+        (30, 90, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn polygon_sidecar_survives_prepared_region_paint() {
+    let html = include_str!("fixtures/clip-path-polygon-chrome158.html");
+    let viewport = Viewport {
+        width: 400,
+        height: 300,
+    };
+    let scene = turbo_dom_raster::PreparedScreenshot::new(
+        html,
+        "",
+        viewport,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    );
+    let rect = turbo_dom_raster::ScreenshotRect {
+        x: 25.0,
+        y: 25.0,
+        width: 130.0,
+        height: 100.0,
+    };
+    let full = scene.region(rect).unwrap().unwrap();
+    let window = scene.paint_region(rect).unwrap().unwrap();
+    assert_eq!(full.bounds, window.region.bounds);
+    assert_eq!(full.image.rgba(), window.region.image.rgba());
+}
+
+#[test]
+fn zoomed_polygon_promoted_descendant_matches_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-polygon-zoom-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "a7c1a6451ba134bb104724c304eef38b3d37708e8287907ad194284943e06721"
+    );
+    // Live hosts scale the used lengths before layout and paint.
+    let scaled = html
+        .replace(
+            "left:20px;top:20px;width:130px;height:100px;zoom:1.5",
+            "left:30px;top:30px;width:195px;height:150px",
+        )
+        .replace(
+            "polygon(10px 10px,110px 10px,10px 90px)",
+            "polygon(15px 15px,165px 15px,15px 135px)",
+        )
+        .replace("width:200px;height:200px", "width:300px;height:300px");
+    let viewport = Viewport {
+        width: 400,
+        height: 400,
+    };
+    let png = screenshot_png(&scaled, viewport).unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = turbo_dom_raster::screenshot_svg(&scaled, viewport).unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut image = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut image.as_mut(),
+    );
+    for (x, y, red) in [
+        (40, 40, false),
+        (50, 50, true),
+        (100, 50, true),
+        (180, 50, true),
+        (50, 150, true),
+        (100, 100, true),
+        (140, 100, false),
+        (60, 130, true),
+    ] {
+        let expected = if red { [255, 0, 0] } else { [0, 255, 255] };
+        let a = pixels.pixel(x, y).unwrap();
+        let b = image.pixel(x, y).unwrap();
+        assert_eq!([a.red(), a.green(), a.blue()], expected, "PNG {x},{y}");
+        assert_eq!([b.red(), b.green(), b.blue()], expected, "SVG {x},{y}");
+    }
+}
+
+#[test]
+fn fractional_polygon_edge_matches_chrome158() {
+    // This isolates the clip mask on a promoted child. Native own-box
+    // background edge coverage can differ from Chrome at fractional offsets.
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-polygon-fraction-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "54322fd17d77418e041ffc309348b22e44df0d185c4496d6abc0dfcb096f0f57"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 400,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, expected) in [
+        (20, 30, [128, 127, 127]),
+        (21, 30, [255, 0, 0]),
+        (30, 20, [128, 127, 127]),
+        (20, 20, [64, 191, 191]),
+    ] {
+        let p = pixels.pixel(x, y).unwrap();
+        for (actual, expected) in [p.red(), p.green(), p.blue()].into_iter().zip(expected) {
+            assert!(
+                actual.abs_diff(expected) <= 1,
+                "{x},{y}: {actual} vs {expected}"
+            );
+        }
+    }
+}
+
+#[test]
+fn narrowed_legacy_and_polygon_clip_reports_unavailable() {
+    let html = "<div style='position:absolute;width:100px;height:80px;clip:rect(0px,30px,30px,0px);clip-path:polygon(0 0,100% 0,0 100%)'></div>";
+    let error = screenshot_png(
+        html,
+        Viewport {
+            width: 200,
+            height: 200,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(error, "polygon clip reference unavailable");
+}

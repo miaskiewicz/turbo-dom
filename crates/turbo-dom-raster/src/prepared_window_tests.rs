@@ -48,6 +48,7 @@ mod window_target_tests {
             let context = crate::shadow_layers::PaintContext {
                 images: &scene.decoded,
                 layers: &scene.shadow_layers,
+                polygons: Some(&scene.polygon_styles),
             };
             let (raw, memory) = paint_png::window_pixels_with_stats_for_test(
                 &scene.galley,
@@ -125,6 +126,7 @@ mod window_target_tests {
         let context = crate::shadow_layers::PaintContext {
             images: &scene.decoded,
             layers: &scene.shadow_layers,
+            polygons: Some(&scene.polygon_styles),
         };
         let (raw, stats) = paint_png::window_pixels_with_stats_for_test(
             &scene.galley,
@@ -176,6 +178,7 @@ mod window_target_tests {
         let context = crate::shadow_layers::PaintContext {
             images: &scene.decoded,
             layers: &scene.shadow_layers,
+            polygons: Some(&scene.polygon_styles),
         };
         let raw = paint_png::window_pixels_for_test(
             &scene.galley,
@@ -241,6 +244,7 @@ mod window_target_tests {
         let context = crate::shadow_layers::PaintContext {
             images: &scene.decoded,
             layers: &scene.shadow_layers,
+            polygons: Some(&scene.polygon_styles),
         };
         let (raw, memory) = paint_png::window_pixels_with_stats_for_test(
             &scene.galley,
@@ -305,6 +309,7 @@ mod window_target_tests {
             let context = crate::shadow_layers::PaintContext {
                 images: &scene.decoded,
                 layers: &scene.shadow_layers,
+                polygons: Some(&scene.polygon_styles),
             };
             for rect in [
                 crate::ScreenshotRect {
@@ -386,6 +391,7 @@ mod window_corpus_tests {
         let context = crate::shadow_layers::PaintContext {
             images: &scene.decoded,
             layers: &scene.shadow_layers,
+            polygons: Some(&scene.polygon_styles),
         };
         let raw = paint_png::window_pixels_for_test(
             &scene.galley,

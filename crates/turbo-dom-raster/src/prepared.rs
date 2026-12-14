@@ -25,6 +25,7 @@ pub struct PreparedScreenshot {
     scale: f64,
     masks: Vec<crate::ScreenshotMask>,
     shadow_layers: crate::shadow_layers::ShadowLayers,
+    polygon_styles: crate::shadow_layers::PolygonStyles,
 }
 
 pub(crate) fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
@@ -71,6 +72,12 @@ impl PreparedScreenshot {
                 }
                 layers
             },
+            polygon_styles: scene
+                .snapshot
+                .paint_metadata()
+                .map_or_else(Default::default, |metadata| {
+                    metadata.polygon_styles().clone()
+                }),
             width,
             height,
             background,
@@ -102,10 +109,12 @@ impl PreparedScreenshot {
 
     /// Full paint and copy with operation-local work counters. No layout occurs.
     pub fn rgba_with_work(&self) -> Result<crate::SceneWork<crate::DecodedScreenshot>, String> {
+        self.ensure_polygon_clips_available()?;
         let work = std::cell::Cell::new(crate::SceneWorkStats::default());
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
             layers: &self.shadow_layers,
+            polygons: Some(&self.polygon_styles),
         };
         let measured = crate::scene_work::WorkPaint {
             input: &context,
@@ -151,6 +160,7 @@ impl PreparedScreenshot {
         &self,
         rect: crate::ScreenshotRect,
     ) -> Result<Option<crate::ScreenshotRegion>, String> {
+        self.ensure_polygon_clips_available()?;
         let canvas = self.pixel_size()?;
         let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
             return Ok(None);
@@ -175,6 +185,7 @@ impl PreparedScreenshot {
         &self,
         rect: crate::ScreenshotRect,
     ) -> Result<Option<crate::PaintedRegion>, String> {
+        self.ensure_polygon_clips_available()?;
         let canvas = self.pixel_size()?;
         let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
             return Ok(None);
@@ -183,6 +194,7 @@ impl PreparedScreenshot {
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
             layers: &self.shadow_layers,
+            polygons: Some(&self.polygon_styles),
         };
         let input = crate::scene_work::WorkPaint {
             input: &context,
@@ -227,9 +239,11 @@ impl PreparedScreenshot {
     }
 
     fn pixmap(&self) -> Result<tiny_skia::Pixmap, String> {
+        self.ensure_polygon_clips_available()?;
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
             layers: &self.shadow_layers,
+            polygons: Some(&self.polygon_styles),
         };
         paint_png::paint_scaled_pixmap_with_masks(
             &self.galley,
@@ -259,7 +273,7 @@ impl PreparedScreenshot {
             html,
         );
         let tree = parse_document(html, external_css, viewport, &mut decoded, options);
-        let (mut galley, shadow_layers) = options.with_fonts(|fonts| {
+        let (mut galley, shadow_layers, polygon_styles) = options.with_fonts(|fonts| {
             lay_out_with_shadow_layers(&tree, external_css, viewport, &decoded, fonts, options)
         });
         let background = screenshot_canvas_background(&galley, options.omit_background);
@@ -272,6 +286,7 @@ impl PreparedScreenshot {
         Self {
             galley,
             shadow_layers,
+            polygon_styles,
             decoded,
             width: viewport.width,
             height,
@@ -281,9 +296,21 @@ impl PreparedScreenshot {
         }
     }
 
+    fn ensure_polygon_clips_available(&self) -> Result<(), String> {
+        if self
+            .polygon_styles
+            .values()
+            .any(|style| style.point_count() == 0)
+        {
+            return Err("polygon clip reference unavailable".into());
+        }
+        Ok(())
+    }
+
     /// Paint the retained layout to PNG without re-reading any preparation input.
     pub fn png(&self) -> Result<Vec<u8>, String> {
-        if self.shadow_layers.is_empty() {
+        self.ensure_polygon_clips_available()?;
+        if self.shadow_layers.is_empty() && self.polygon_styles.is_empty() {
             if !self.masks.is_empty() {
                 return paint_png::paint_scaled_with_masks(
                     &self.galley,
@@ -317,6 +344,7 @@ impl PreparedScreenshot {
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
             layers: &self.shadow_layers,
+            polygons: Some(&self.polygon_styles),
         };
         paint_png::paint_scaled_with_masks(
             &self.galley,
@@ -331,7 +359,8 @@ impl PreparedScreenshot {
 
     /// Paint the same retained layout to a standalone SVG.
     pub fn svg(&self) -> Result<String, String> {
-        if self.shadow_layers.is_empty() {
+        self.ensure_polygon_clips_available()?;
+        if self.shadow_layers.is_empty() && self.polygon_styles.is_empty() {
             let pixels = crate::screenshot_pixel_size(self.width, self.height, self.scale)?;
             if !self.masks.is_empty() {
                 return Ok(paint_svg::paint_at_size_with_masks(
@@ -367,6 +396,7 @@ impl PreparedScreenshot {
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
             layers: &self.shadow_layers,
+            polygons: Some(&self.polygon_styles),
         };
         Ok(paint_svg::paint_at_size_with_masks(
             &self.galley,
@@ -460,5 +490,74 @@ mod region_copy_budget_controls {
             })
             .unwrap()
             .is_none());
+    }
+}
+
+#[cfg(test)]
+mod polygon_ownership_tests {
+    use super::*;
+    use turbo_dom_layout::{NodeId, NodeSources};
+
+    #[test]
+    fn split_polygon_source_fails_closed() {
+        let mut scene = PreparedScreenshot::new(
+            "<div style='width:100px;height:80px;clip-path:polygon(0 0,100% 0,0 100%)'></div>",
+            "",
+            Viewport {
+                width: 200,
+                height: 200,
+            },
+            &ImageAssets::new(),
+            &ScreenshotOptions::default(),
+        );
+        let spec = scene.polygon_styles.values().next().unwrap().clone();
+        assert_eq!(spec.point_count(), 3);
+        let tree = turbo_dom_layout::turbo_dom::Tree::parse("<div></div>");
+        let source = tree.query_selector("div").unwrap();
+        let mut sources = NodeSources::default();
+        sources.elements.insert(NodeId(1), source);
+        let mut root = scene.galley.clone();
+        fn find_clip(f: &Fragment) -> Option<Fragment> {
+            if f.clip.is_some() {
+                return Some(f.clone());
+            }
+            f.children.iter().find_map(find_clip)
+        }
+        let mut first = find_clip(&root).unwrap();
+        first.node_id = NodeId(1);
+        first.children.clear();
+        let mut second = first.clone();
+        second.x += 40.0;
+        root.children = vec![first.clone()];
+        let input = [(source, spec)].into_iter().collect();
+        let single = crate::shadow_layers::remap_polygons(Some(&sources), &input, &root);
+        assert_eq!(single[&NodeId(1)].point_count(), 3);
+        root.children.push(second);
+        let split = crate::shadow_layers::remap_polygons(Some(&sources), &input, &root);
+        assert_eq!(split[&NodeId(1)].point_count(), 0);
+        scene.polygon_styles = split;
+        assert_eq!(
+            scene.png().unwrap_err(),
+            "polygon clip reference unavailable"
+        );
+        assert_eq!(
+            scene.svg().unwrap_err(),
+            "polygon clip reference unavailable"
+        );
+        assert_eq!(
+            scene.rgba().unwrap_err(),
+            "polygon clip reference unavailable"
+        );
+        assert_eq!(
+            scene
+                .region(crate::ScreenshotRect {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 10.0,
+                    height: 10.0
+                })
+                .unwrap_err(),
+            "polygon clip reference unavailable"
+        );
     }
 }
