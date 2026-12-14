@@ -1055,6 +1055,95 @@ pub(crate) fn clip_region_with_inset(
     }
 }
 
+// Split bounded CSS components while preserving whitespace and slash inside
+// nested calculation functions. Only CSS whitespace is accepted.
+fn clip_components(value: &str) -> Option<Vec<&str>> {
+    if value.len() > 1024 {
+        return None;
+    }
+    let mut depth = 0u8;
+    let mut start = None;
+    let mut result = Vec::new();
+    for (index, ch) in value.char_indices() {
+        if !ch.is_ascii() || (ch.is_ascii_control() && !matches!(ch, '\t' | '\n' | '\r' | '\u{c}'))
+        {
+            return None;
+        }
+        if matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{c}') && depth == 0 {
+            if let Some(first) = start.take() {
+                result.push(&value[first..index]);
+            }
+            continue;
+        }
+        start.get_or_insert(index);
+        match ch {
+            '(' => {
+                depth = depth.checked_add(1)?;
+                if depth > 64 {
+                    return None;
+                }
+            }
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    if let Some(first) = start {
+        result.push(&value[first..]);
+    }
+    Some(result)
+}
+
+fn clip_length(value: &str, font: f32) -> Option<LengthPct> {
+    if value
+        .get(..5)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc("))
+    {
+        return parse_length_pct(value, font);
+    }
+    let mut input = cssparser::ParserInput::new(value);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let token = parser.next().ok()?.clone();
+    parser.expect_exhausted().ok()?;
+    match token {
+        cssparser::Token::Number { value: 0.0, .. } => Some(LengthPct::Px(0.0)),
+        cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
+            parse_length_pct(value, font)
+        }
+        _ => None,
+    }
+}
+
+fn clip_radius_halves(value: &str) -> Option<(&str, &str)> {
+    let mut depth = 0u8;
+    let mut slash = None;
+    for (index, ch) in value.char_indices() {
+        match ch {
+            '(' => {
+                depth = depth.checked_add(1)?;
+                if depth > 64 {
+                    return None;
+                }
+            }
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            '/' if depth == 0 && slash.replace(index).is_some() => return None,
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    Some(slash.map_or((value, value), |index| {
+        (&value[..index], &value[index + 1..])
+    }))
+}
+
 // Border-box inset with CSS corner-radius lists. Reference boxes, calc()
 // tokens and other shapes remain unsupported.
 fn inset_clip_region(
@@ -1069,7 +1158,8 @@ fn inset_clip_region(
     if inner.len() > 1024 {
         return None;
     }
-    let mut parts = inner.split(css_space).filter(|edge| !edge.is_empty());
+    let tokens = clip_components(inner)?;
+    let mut parts = tokens.into_iter();
     let mut offset_tokens = Vec::new();
     let mut round = None;
     while let Some(part) = parts.next() {
@@ -1082,19 +1172,7 @@ fn inset_clip_region(
         }
         offset_tokens.push(part);
     }
-    let parse = |edge: &str| {
-        let mut input = cssparser::ParserInput::new(edge);
-        let mut parser = cssparser::Parser::new(&mut input);
-        let token = parser.next().ok()?.clone();
-        parser.expect_exhausted().ok()?;
-        match token {
-            cssparser::Token::Number { value: 0.0, .. } => Some(LengthPct::Px(0.0)),
-            cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
-                parse_length_pct(edge, font_px(style))
-            }
-            _ => None,
-        }
-    };
+    let parse = |edge: &str| clip_length(edge, font_px(style));
     let offsets: Vec<_> = offset_tokens
         .into_iter()
         .map(parse)
@@ -1146,34 +1224,18 @@ fn rounded_shape_radii(
     let Some(value) = round else {
         return Some(super::fragment::BorderRadii::ZERO);
     };
-    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
-    let mut halves = value.split('/');
-    let horizontal = halves.next()?;
-    let vertical = halves.next().unwrap_or(horizontal);
-    if halves.next().is_some() {
-        return None;
-    }
+    let (horizontal, vertical) = clip_radius_halves(value)?;
     let list = |value: &str, basis: f32| -> Option<[f32; 4]> {
-        let values: Vec<_> = value
-            .split(css_space)
-            .filter(|v| !v.is_empty())
+        let values: Vec<_> = clip_components(value)?
+            .into_iter()
             .take(5)
             .map(|value| {
-                let mut input = cssparser::ParserInput::new(value);
-                let mut parser = cssparser::Parser::new(&mut input);
-                let token = parser.next().ok()?.clone();
-                parser.expect_exhausted().ok()?;
-                let length = match token {
-                    cssparser::Token::Number { value: 0.0, .. } => LengthPct::Px(0.0),
-                    cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
-                        parse_length_pct(value, font_px(style))?
-                    }
-                    _ => return None,
-                };
+                let length = clip_length(value, font_px(style))?;
                 let result = match length {
                     LengthPct::Px(px) => px * scale,
                     LengthPct::Pct(pct) => pct * basis / 100.0,
-                    _ => return None,
+                    LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+                    LengthPct::Auto => return None,
                 };
                 (result.is_finite() && result >= 0.0).then_some(result)
             })
@@ -1220,7 +1282,8 @@ fn rectangular_shape_clip_region(
     if inner.len() > 1024 || !scale.is_finite() || scale <= 0.0 {
         return None;
     }
-    let mut parts = inner.split(css_space).filter(|v| !v.is_empty());
+    let tokens = clip_components(inner)?;
+    let mut parts = tokens.into_iter();
     let mut values = Vec::new();
     let mut rounded = None;
     while let Some(part) = parts.next() {
@@ -1238,20 +1301,11 @@ fn rectangular_shape_clip_region(
         if !xywh && value.eq_ignore_ascii_case("auto") {
             return Some(auto);
         }
-        let mut input = cssparser::ParserInput::new(value);
-        let mut parser = cssparser::Parser::new(&mut input);
-        let token = parser.next().ok()?.clone();
-        parser.expect_exhausted().ok()?;
-        let value = match token {
-            cssparser::Token::Number { value: 0.0, .. } => 0.0,
-            cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
-                match parse_length_pct(value, font_px(style))? {
-                    LengthPct::Px(px) => px * scale,
-                    LengthPct::Pct(pct) => pct * basis / 100.0,
-                    _ => return None,
-                }
-            }
-            _ => return None,
+        let value = match clip_length(value, font_px(style))? {
+            LengthPct::Px(px) => px * scale,
+            LengthPct::Pct(pct) => pct * basis / 100.0,
+            LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            LengthPct::Auto => return None,
         };
         (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
     };
@@ -1310,11 +1364,10 @@ fn ellipse_clip_region(
     {
         return None;
     }
-    let parts: Vec<_> = inner
-        .split(css_space)
-        .filter(|v| !v.is_empty())
-        .take(6)
-        .collect();
+    let parts = clip_components(inner)?;
+    if parts.len() > 5 {
+        return None;
+    }
     let at = parts.iter().position(|v| v.eq_ignore_ascii_case("at"));
     let radii = &parts[..at.unwrap_or(parts.len())];
     let position = at.map(|index| &parts[index + 1..]);
@@ -1322,21 +1375,11 @@ fn ellipse_clip_region(
         return None;
     }
     let length = |value: &str, basis: f32| -> Option<f32> {
-        let mut input = cssparser::ParserInput::new(value);
-        let mut parser = cssparser::Parser::new(&mut input);
-        let token = parser.next().ok()?.clone();
-        parser.expect_exhausted().ok()?;
-        let length = match token {
-            cssparser::Token::Number { value: 0.0, .. } => LengthPct::Px(0.0),
-            cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
-                parse_length_pct(value, font_px(style))?
-            }
-            _ => return None,
-        };
-        let value = match length {
+        let value = match clip_length(value, font_px(style))? {
             LengthPct::Px(px) => px * scale,
             LengthPct::Pct(pct) => pct * basis / 100.0,
-            _ => return None,
+            LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            LengthPct::Auto => return None,
         };
         (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
     };
@@ -3928,6 +3971,31 @@ mod clip_tests {
             .corners();
         assert_eq!((ellipses[0].h, ellipses[0].v), (40.0, 20.0));
         assert_eq!((ellipses[1].h, ellipses[1].v), (10.0, 5.0));
+        let calculated =
+            region("inset(calc(10% + 1px) 2px round calc(20px / 2) / calc(10px + 5%))").unwrap();
+        assert_eq!(
+            (
+                calculated.x,
+                calculated.y,
+                calculated.width,
+                calculated.height
+            ),
+            (2.0, 9.0, 96.0, 62.0)
+        );
+        assert_eq!(
+            (calculated.radii.top_left.h, calculated.radii.top_left.v),
+            (10.0, 14.0)
+        );
+        for invalid in [
+            "inset(calc(1px+2px))",
+            "inset(calc(1.px + 2px))",
+            "inset(calc(1px\u{a0}+ 2px))",
+            "inset(calc(1px + 2deg))",
+            "inset(calc(1px / 0))",
+            "inset(calc(1px + 2px)",
+        ] {
+            assert_eq!(region(invalid), None, "{invalid}");
+        }
         assert_eq!(region("inset(10px round -5px)"), None);
         assert_eq!(region("inset(10px round 5px / -2%)"), None);
         assert_eq!(region("inset(10px round 1px 2px 3px 4px 5px)"), None);

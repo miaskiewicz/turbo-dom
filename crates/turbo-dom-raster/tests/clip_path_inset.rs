@@ -415,3 +415,35 @@ fn fractional_zoomed_xywh_matches_chrome158_pixels() {
         );
     }
 }
+
+#[test]
+fn calculated_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-calc-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "44209e90e371d97b0e59282d9d81f7dc373fdee0da4173a4b48520685f94d316"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (38, 46, true),
+        (101, 46, true),
+        (102, 46, false),
+        (40, 46, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
