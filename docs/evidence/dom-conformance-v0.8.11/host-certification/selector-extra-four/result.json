@@ -1,0 +1,286 @@
+{
+  "querySelector-empty-id": {
+    "fixture": "38cdd8e2090ffcb67f89c605ac56b68ebae810a1e65d861b4b28ef761db90ff4",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector attribute matching empty id",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector attribute matching empty id",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector attribute matching empty id",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector attribute matching empty id",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-id-nth-child": {
+    "fixture": "b6a580f97d930bbf601b6c80ff194ea4ad3960565f058e1d2b950f82c4026b46",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector matching #id + constant nth-child()",
+              1
+            ],
+            [
+              "querySelectorAll matching #id + constant nth-child()",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector matching #id + constant nth-child()",
+              1
+            ],
+            [
+              "querySelectorAll matching #id + constant nth-child()",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector matching #id + constant nth-child()",
+              0
+            ],
+            [
+              "querySelectorAll matching #id + constant nth-child()",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector matching #id + constant nth-child()",
+              1
+            ],
+            [
+              "querySelectorAll matching #id + constant nth-child()",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-mixed-case": {
+    "fixture": "5acabb2aca7f30d40d22e222b8920fedca71e958c0ed0cfbdfbcbdefbe150010",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Mixed HTML/SVG/MathML tree with various mixed-case attributes",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Mixed HTML/SVG/MathML tree with various mixed-case attributes",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Mixed HTML/SVG/MathML tree with various mixed-case attributes",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Mixed HTML/SVG/MathML tree with various mixed-case attributes",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "svg-template-querySelector": {
+    "fixture": "1a69633f75ef39695462f9f487f67769c175544dc6f2ac9750f401e91deea251",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector works on template contents fragments with HTML elements (sanity check)",
+              0
+            ],
+            [
+              "querySelector works on template contents fragments with SVG elements",
+              0
+            ],
+            [
+              "querySelector works on template contents fragments with nested SVG elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector works on template contents fragments with HTML elements (sanity check)",
+              1
+            ],
+            [
+              "querySelector works on template contents fragments with SVG elements",
+              1
+            ],
+            [
+              "querySelector works on template contents fragments with nested SVG elements",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector works on template contents fragments with HTML elements (sanity check)",
+              0
+            ],
+            [
+              "querySelector works on template contents fragments with SVG elements",
+              0
+            ],
+            [
+              "querySelector works on template contents fragments with nested SVG elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector works on template contents fragments with HTML elements (sanity check)",
+              1
+            ],
+            [
+              "querySelector works on template contents fragments with SVG elements",
+              1
+            ],
+            [
+              "querySelector works on template contents fragments with nested SVG elements",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
