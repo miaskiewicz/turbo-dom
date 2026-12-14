@@ -13,6 +13,7 @@ for (const [workerName, file] of [
   ['events-document-worker.mjs', 'dom/events/Event-dispatch-target-moved.html'],
   ['browser-env-document.mjs', 'dom/ranges/Range-stringifier.html'],
   ['ranges-load-worker.mjs', 'dom/ranges/Range-intersectsNode-2.html'],
+  ['xml-browser-env-worker.mjs', 'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml'],
 ]) test(`${workerName} rejects changed inputs before native probe`, () => {
   const root=mkdtempSync(join(tmpdir(),'wpt-native-input-'));
   try {

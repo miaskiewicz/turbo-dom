@@ -1,7 +1,8 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // Reviewed synchronous XML fixtures: the native host parses the original bytes.
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -10,11 +11,6 @@ import { makeDocumentProbe } from './nodes-document-worker.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { NODE_XML_BROWSER_ENV_CASES, NODE_XML_BROWSER_ENV_BLOBS } from './cohorts/nodes-xml.mjs';
 
-function within(root, item) {
-  const path = realpathSync(resolve(root, item));
-  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return path;
-}
 function decodeXml(bytes) {
   let label = 'utf-8';
   if (bytes[0] === 0xff && bytes[1] === 0xfe) label = 'utf-16le';
@@ -62,10 +58,17 @@ const REVIEWED_HELPERS = Object.freeze({
   'dom/nodes/Document-createProcessingInstruction.js':'6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65',
 });
 function unsupported(file, reason) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason,results:[]})); }
-function cli([rootArg,file,executable]) {
+function cli([rootArg,file,executable,expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: xml-browser-env-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
   if (!NODE_XML_BROWSER_ENV_CASES.includes(file)) return unsupported(file, 'XML fixture not reviewed');
-  const root = realpathSync(rootArg), bytes = readFileSync(within(root,file));
+  let snapshot;
+  try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+  catch (error) {
+    process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const {frozen,observed} = snapshot;
+  const bytes = frozen.get('/'+file);
   if (createHash('sha256').update(bytes).digest('hex') !== NODE_XML_BROWSER_ENV_BLOBS[file]) return unsupported(file, 'XML fixture bytes changed since review');
   let blocks;
   try { blocks = scriptsForXml(decodeXml(bytes)); } catch(error) { return unsupported(file,error.message); }
@@ -73,7 +76,9 @@ function cli([rootArg,file,executable]) {
   for (const {source,inline} of blocks) {
     if (source === '/resources/testharnessreport.js') continue;
     const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file),source);
-    const script = item ? readFileSync(within(root,item),'utf8') : inline;
+    const scriptBytes = item ? frozen.get('/'+item) : null;
+    if (item && !scriptBytes) return unsupported(file, 'XML script absent from preflight resource closure');
+    const script = item ? scriptBytes.toString('utf8') : inline;
     if (item && !item.startsWith('resources/testharness') && createHash('sha256').update(script).digest('hex') !== REVIEWED_HELPERS[item]) return unsupported(file, 'XML script helper not reviewed or changed');
     if (source !== '/resources/testharness.js') {
       try { assertSynchronousSource(script); } catch(error) { return unsupported(file,error.message); }
@@ -88,7 +93,7 @@ function cli([rootArg,file,executable]) {
     const run = spawnSync(executable,[probe,document,mime],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',results:[]})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...JSON.parse(run.stdout)}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
