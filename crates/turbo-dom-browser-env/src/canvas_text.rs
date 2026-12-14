@@ -436,7 +436,7 @@ fn is_canvas_arabic(ch: char) -> bool {
 }
 
 fn is_canvas_arabic_mark(ch: char) -> bool {
-    ('\u{064b}'..='\u{0652}').contains(&ch)
+    ('\u{064b}'..='\u{065f}').contains(&ch)
 }
 
 // Strong Latin, Hebrew and Arabic letters, ASCII digits and spaces.
@@ -536,6 +536,7 @@ mod tests {
         assert!(super::can_split_bidi("אב 123"));
         assert!(super::can_split_bidi("سلام W"));
         assert!(super::can_split_bidi("س\u{064e} W"));
+        assert!(super::can_split_bidi("س\u{065f} W"));
         assert!(!super::can_split_bidi("W\u{064e} س"));
         assert!(super::can_split_bidi("אב "));
         assert!(!super::can_split_bidi("אב"));
