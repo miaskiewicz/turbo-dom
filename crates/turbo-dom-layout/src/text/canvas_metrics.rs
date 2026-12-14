@@ -112,6 +112,19 @@ impl FontFace {
             _ => super::canvas_words(text).collect(),
         };
         for segment in segments {
+            let arabic_only = segment.chars().next().is_some_and(|ch| {
+                ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
+            }) && segment.chars().all(|ch| {
+                ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{0652}').contains(&ch)
+            });
+            let segment_options = if arabic_only {
+                CanvasTextOptions {
+                    letter_spacing: 0.0,
+                    ..options
+                }
+            } else {
+                options
+            };
             let glyphs = self.canvas_shape(segment, options.shaping);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
             for (index, glyph) in glyphs.iter().enumerate() {
@@ -119,7 +132,7 @@ impl FontFace {
                     ink = Some(union(ink, rect));
                 }
                 pen += advances[index];
-                pen += spacing(segment, &glyphs, index, options);
+                pen += spacing(segment, &glyphs, index, segment_options);
             }
         }
         let [left, right, ascent, descent] = ink.unwrap_or_default();
