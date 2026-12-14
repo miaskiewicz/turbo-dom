@@ -5801,6 +5801,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __hostPixelRecord = g.__nativeCanvasHostPixelRecord;
     delete g.__nativeCanvasHostPixelRecord;
     var __hostFrameRecord=g.__nativeCanvasFrameRecord;delete g.__nativeCanvasFrameRecord;
+    var __hostColorRecord=g.__nativeCanvasColorRecord;delete g.__nativeCanvasColorRecord;
     var __canvasCaptureOrigin=g.__nativeCanvasCaptureOrigin,__canvasSameOrigin=g.__nativeCanvasSameOrigin;
     delete g.__nativeCanvasCaptureOrigin;delete g.__nativeCanvasSameOrigin;
     __ns.clearCanvasImagePixels = function(source){__hostPixelRecord(source,null);};
@@ -6551,6 +6552,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         bindOffscreen:function(source,canvas){var state=__hostImageBrand(source);if((state!==4&&state!==5)||isImageSource(canvas)!=='canvas'||$apply($N.ownerDocument,canvas,[])!==d)return false;__hostPixelRecord(source,{canvas:canvas,owner:d});return true;},
         offscreenBacking:function(source){var state=__hostImageBrand(source);if(state!==4&&state!==5)return null;var record=__hostPixelRecord(source);return record&&record.canvas?record.canvas:null;},
         frameRecord:function(source,record){var state=__hostImageBrand(source);if(state!==6&&state!==7)return null;if(arguments.length>1){__hostFrameRecord(source,record);return record;}return __hostFrameRecord(source)||null;},
+        colorRecord:function(source,record){if(arguments.length>1){__hostColorRecord(source,record);return record;}return __hostColorRecord(source)||null;},
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){var canvas=readCanvas(context);if(!canvas)return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0,{patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}));},
         size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];__cvSetProto(size,null);return size;}
