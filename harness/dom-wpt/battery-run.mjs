@@ -1,3 +1,4 @@
+import { isObserverHelper } from './cohorts/observer-authored-async.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -170,7 +171,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
         const helperSource = readFileSync(resolve(root, key), 'utf8');
-        const danger = isReviewedHelper(row.source, authored, key, helperSource, row.url) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
+        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || (['browserEnv','chrome'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;
