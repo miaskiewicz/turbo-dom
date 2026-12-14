@@ -249,3 +249,15 @@ test('npm XML clone failures need runtime DOMParser evidence',async()=>{
  const {XML_CLONE_SOURCE:file,XML_CLONE_MODEL:model}=await import('./cohorts/npm-xml-clone.mjs');const [a,b]=pair();a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file.replace(/\.js$/,'.html');report.reports[0].resources={[file]:'a'.repeat(64)};}
  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
+
+test('range load failures need source-specific evidence on both hosts', async () => {
+  const {rangeLoadHost,RANGE_LOAD_CASES}=await import('./range-load-evidence.mjs');
+  for(const engine of ['npm','browserEnv']) {
+    const [a,b]=pair(),file=RANGE_LOAD_CASES[0];a.engine=engine;
+    for(const battery of [a,b]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+    a.totals={fail:0,loadHostFail:1};
+    assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-evidence-missing');
+    a.reports[0].loadHost=rangeLoadHost(engine,file);
+    assert.equal(failureOracle(a,b).failures[0].attribution,'synthetic-range-load-needs-confirmation');
+  }
+});

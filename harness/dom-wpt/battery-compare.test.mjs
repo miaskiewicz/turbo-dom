@@ -351,3 +351,16 @@ test('npm XML clone outcomes require runtime DOMParser evidence',async()=>{
  const {XML_CLONE_SOURCE:file,XML_CLONE_MODEL:model}=await import('./cohorts/npm-xml-clone.mjs');const [a,b]=pair();a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file.replace(/\.js$/,'.html');}
  assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}
 });
+
+test('range synthetic load requires source-specific evidence for both hosts', async () => {
+  const {rangeLoadHost,RANGE_LOAD_CASES}=await import('./range-load-evidence.mjs');
+  for(const engine of ['npm','browserEnv']) for(const file of RANGE_LOAD_CASES) {
+    const [candidate,chrome]=pair();candidate.engine=engine;
+    for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+    assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+    candidate.reports[0].loadHost=rangeLoadHost(engine,file);
+    for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'synthetic-range-load-needs-confirmation');}
+    candidate.reports[0].loadHost.source=RANGE_LOAD_CASES.find(x=>x!==file);
+    assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+  }
+});

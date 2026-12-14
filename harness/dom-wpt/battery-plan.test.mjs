@@ -119,3 +119,11 @@ test('common selection uses identical variants and all-host preflight', async ()
   assert.equal(common[1].preflight.browserEnv, 'unsupported');
   assert.equal(common.filter(row => Object.values(row.preflight).every(status => status === 'ready')).length, 1);
 });
+
+test('all existing range load routes identify the synthetic lifecycle host', async () => {
+  const {provisionalHost}=await import('./battery-plan.mjs');
+  const {RANGE_LOAD_CASES}=await import('./range-load-evidence.mjs');
+  for(const file of RANGE_LOAD_CASES) for(const engine of ['npm','browserEnv'])
+    assert.equal(provisionalHost(engine,{script:engine==='npm'?'worker.mjs':'ranges-load-worker.mjs',args:[file]}),'synthetic-range-load');
+  assert.equal(provisionalHost('chrome',{script:'chrome-worker.mjs',args:[RANGE_LOAD_CASES[0]]}),null);
+});

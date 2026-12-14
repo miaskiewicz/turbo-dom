@@ -1,3 +1,4 @@
+import { expectsRangeLoad } from './range-load-evidence.mjs';
 import { XML_CLONE_SOURCE } from './cohorts/npm-xml-clone.mjs';
 import { SIGNAL_GUARD_SOURCE } from './signal-listener-guard.mjs';
 import { THIS_SOURCE } from './npm-listener-this-guard.mjs';
@@ -42,6 +43,7 @@ export function provisionalHost(engine, route) {
   if (engine==='npm' && route?.args?.[0]===THIS_SOURCE) return 'listener-this-assertion-probe';
 
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CAPTURE_SOURCE) return 'capture-listener-guard';
+  if (route && expectsRangeLoad(engine,route.args?.[0])) return 'synthetic-range-load';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===DETACHED_SOURCE) return 'attached-input-activation';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CANCEL_SOURCE) return 'cancel-bubble-guard';
   if (['npm','browserEnv'].includes(engine) && PRESTOP_SOURCES.includes(route?.args?.[0])) return 'unstopped-foo-path';

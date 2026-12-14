@@ -1,6 +1,7 @@
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
-import { RANGE_SHADOW_TENTATIVE_CASES } from './cohorts/range-shadow-tentative.mjs';
+import { RANGE_LOAD_CASES, rangeLoadHost, validRangeResources } from './range-load-evidence.mjs';
+export { RANGE_LOAD_CASES } from './range-load-evidence.mjs';
 // Reviewed Range fixtures whose synchronous tests are registered on window load.
 // This models a load event after scripts and before explicit testharness done();
 // it does not implement timers, network, frames or parser-time script effects.
@@ -11,17 +12,6 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
-
-export const RANGE_LOAD_CASES = Object.freeze([
-  ...RANGE_SHADOW_TENTATIVE_CASES,
-  'dom/ranges/Range-cloneContents-in-ShadowRoot.html',
-  'dom/ranges/Range-deleteContents-in-ShadowRoot.html',
-  'dom/ranges/Range-extractContents-in-ShadowRoot.html',
-  'dom/ranges/Range-cloneContents-around-shadow.html',
-  'dom/ranges/Range-deleteContents-around-shadow.html',
-  'dom/ranges/Range-extractContents-around-shadow.html',
-  'dom/ranges/Range-intersectsNode-2.html',
-]);
 
 export function makeRangeProbe(scripts, {suppressOutput=false} = {}) {
   return `(async()=>{
@@ -65,6 +55,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (!validRangeResources(file,observed)) { unsupported(file, 'unreviewed Range source or resource closure'); return; }
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
   try { blocks = documentScripts(html); }
@@ -95,7 +86,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data, loadHost:rangeLoadHost('browserEnv',file) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

@@ -498,3 +498,27 @@ test('native cloneNode requires classic evidence before counting results',async(
   const {prepareBatteryReport}=await import('./battery-run.mjs');const source='dom/nodes/Node-cloneNode.html',row={source,url:'/'+source,type:'testharness'},resources={[source]:'a'};
   for(const status of [0,1]){const result={file:source,resources,complete:{status:0},results:[{name:'a',status}]};assert.equal(prepareBatteryReport(result,'browserEnv',row,resources).outcome,'harness-error');assert.equal(prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'browserEnv',row,resources).outcome,'complete');}
 });
+
+test('range synthetic load totals remain provisional and reject old evidence', async () => {
+  const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');
+  const {rangeLoadHost,RANGE_LOAD_CASES}=await import('./range-load-evidence.mjs');
+  for(const engine of ['npm','browserEnv']) for(const source of RANGE_LOAD_CASES) {
+    const row={source,url:'/'+source,type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+    const missing=prepareBatteryReport(result,engine,row,result.resources);
+    assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,result.results);
+    const totals=summarizeBatteryReports([row],[missing],engine);
+    assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,1);assert.equal(totals.loadHostFail,1);
+    assert.equal(prepareBatteryReport({...result,loadHost:rangeLoadHost(engine,source)},engine,row,result.resources).outcome,'complete');
+  }
+});
+
+test('range load timeouts and errors retain any reported subtests', async () => {
+  const {prepareBatteryReport}=await import('./battery-run.mjs');
+  const {RANGE_LOAD_CASES,rangeLoadHost}=await import('./range-load-evidence.mjs');
+  const source=RANGE_LOAD_CASES[0], row={source,url:'/'+source,type:'testharness'};
+  for(const engine of ['npm','browserEnv']) for(const outcome of ['timeout','harness-error']) {
+    const result={file:source,outcome,reason:'bounded worker stopped',complete:null,results:[{name:'prior',status:1}],resources:{[source]:'same'},loadHost:rangeLoadHost(engine,source)};
+    const report=prepareBatteryReport(result,engine,row,result.resources);
+    assert.equal(report.outcome,outcome);assert.equal(report.reason,result.reason);assert.deepEqual(report.results,result.results);
+  }
+});
