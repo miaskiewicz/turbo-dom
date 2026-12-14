@@ -1,5 +1,5 @@
 //! Independent, standard-linked native Tree API conformance observations.
-//! Run: cargo run -p turbo-dom --example dom_native_conformance
+//! Run: `cargo run -p turbo-dom --example dom_native_conformance`
 //! `--self-test` runs one case to validate harness wiring, not the battery.
 use serde_json::{json, Value};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -511,6 +511,58 @@ fn child_fragments_and_duplicates() -> Value {
     json!({"fragment_first":scenario(true),"node_first":scenario(false),"replace":{"order":ids(&t,&t.children(root)),"added":ids(&t,last.record.added()),"removed":ids(&t,last.record.removed()),"c_detached":t.parent(c).is_none()}})
 }
 
+fn attribute_same_value_records() -> Value {
+    let mut t = Tree::parse("<div id=x data-a=one></div>");
+    let el = t.get_element_by_id("x").unwrap();
+    t.start_recording();
+    t.set_attribute(el, "data-a", "one");
+    t.set_attribute(el, "data-a", "one");
+    t.remove_attribute(el, "data-missing");
+    t.remove_attribute(el, "data-a");
+    let events = t.take_mutation_events();
+    json!({"count":events.len(),"targets":events.iter().map(|e|e.record.target()==el).collect::<Vec<_>>(),"names":events.iter().map(|e|e.record.attribute_name()).collect::<Vec<_>>(),"old_values":events.iter().map(|e|e.record.old_value()).collect::<Vec<_>>(),"final_value":t.get_attribute(el,"data-a")})
+}
+
+fn character_same_value_records() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let text = t.create_text_node("ab");
+    t.append_child(root, text);
+    t.start_recording();
+    t.append_data(text, "");
+    t.replace_data(text, 0, 1, "a");
+    let events = t.take_mutation_events();
+    json!({"count":events.len(),"targets":events.iter().map(|e|e.record.target()==text).collect::<Vec<_>>(),"old_values":events.iter().map(|e|e.record.old_value()).collect::<Vec<_>>(),"final_value":t.node_value(text)})
+}
+
+fn empty_fragment_records() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let frag = t.create_document_fragment();
+    let marker = t.create_element("i");
+    t.start_recording();
+    t.append_child(root, frag);
+    let empty_events = t.take_mutation_events();
+    t.append_child(root, marker);
+    let positive_events = t.take_mutation_events();
+    json!({"empty_count":empty_events.len(),"positive_count":positive_events.len(),"positive_target":positive_events.first().is_some_and(|e|e.record.target()==root),"positive_added":positive_events.first().is_some_and(|e|e.record.added()==[marker]),"fragment_detached":t.parent(frag).is_none()})
+}
+
+fn self_insert_records() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><b id=b></b><u id=c></u></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.start_recording();
+    t.insert_before(root, b, Some(b));
+    let events = t.take_mutation_events();
+    if events.len() != 2 {
+        return json!({"count":events.len()});
+    }
+    json!({"count":events.len(),"order":ids(&t,&t.children(root)),"targets":[events[0].record.target()==root,events[1].record.target()==root],"removed":events[0].record.removed()==[b],"added":events[1].record.added()==[b],"neighbors":[events[0].previous_sibling==Some(a),events[0].next_sibling==Some(c),events[1].previous_sibling==Some(a),events[1].next_sibling==Some(c)]})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -551,6 +603,10 @@ fn main() {
         Case{id:"dom-fragment-mutation-records",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"count":2,"fragment_target":true,"fragment_removed":true,"fragment_neighbors":[true,true],"root_target":true,"root_added":true,"root_neighbors":[true,true]}),run:fragment_mutation_records},
         Case{id:"dom-attribute-mutation-old-values",spec:"https://dom.spec.whatwg.org/#concept-element-attributes-change",expected:json!({"count":3,"targets":[true,true,true],"names":["data-a","data-b","data-a"],"old_values":["old",null,"new"],"final_values":[null,"b"]}),run:attribute_mutation_values},
         Case{id:"dom-character-mutation-old-values",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"count":3,"targets":[true,true,true],"old_values":["ab","abc","aZc"],"final_value":"Zc"}),run:character_mutation_values},
+        Case{id:"dom-attribute-same-value-records",spec:"https://dom.spec.whatwg.org/#concept-element-attributes-change",expected:json!({"count":3,"targets":[true,true,true],"names":["data-a","data-a","data-a"],"old_values":["one","one","one"],"final_value":null}),run:attribute_same_value_records},
+        Case{id:"dom-character-same-value-records",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"count":2,"targets":[true,true],"old_values":["ab","ab"],"final_value":"ab"}),run:character_same_value_records},
+        Case{id:"dom-empty-fragment-records",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"empty_count":0,"positive_count":1,"positive_target":true,"positive_added":true,"fragment_detached":true}),run:empty_fragment_records},
+        Case{id:"dom-self-insert-records",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"count":2,"order":["a","b","c"],"targets":[true,true],"removed":true,"added":true,"neighbors":[true,true,true,true]}),run:self_insert_records},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -592,6 +648,10 @@ fn main() {
         "Fragment mutation batch and sibling context",
         "Attribute mutation old values and order",
         "CharacterData mutation old values and order",
+        "Same-value attribute mutation records",
+        "Same-value CharacterData mutation records",
+        "Empty fragment records and positive control",
+        "Self-insertion records and sibling context",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
