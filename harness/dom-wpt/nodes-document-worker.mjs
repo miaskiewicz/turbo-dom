@@ -1,4 +1,4 @@
-import { CREATE_DOCUMENT, validCreateDocument } from './cohorts/create-document.mjs';
+import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
 import { NPM_CASE, validNpmCase } from './cohorts/npm-case.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run only reviewed synchronous node fixtures with their authored HTML in the
@@ -106,7 +106,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   if (!validNpmCase(file, observed)) { unsupported(file, 'case fixture or helper bytes changed'); return; }
   if (!validNameValidation(file, observed)) { unsupported(file, 'name validation fixture bytes changed'); return; }
   if (!validCreateDoctype(file, observed)) { unsupported(file, 'doctype fixture bytes changed'); return; }
-  if (!validCreateDocument(file, observed)) { unsupported(file, 'document fixture or helper bytes changed'); return; }
+  if (!validCreateDocument(file, observed) || !validCreateHtmlDocument(file, observed)) { unsupported(file, 'document fixture or helper bytes changed'); return; }
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
   try { blocks = documentScripts(html, file === NPM_CASE ? 1 : 0); }
@@ -127,13 +127,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT, file === NPM_CASE ? 1 : 0));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT, file === NPM_CASE ? 1 : 0));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT ? {outputSuppressed:true} : {}), ...(file === NPM_CASE || file === CREATE_DOCUMENT ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT ? {outputSuppressed:true} : {}), ...(file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

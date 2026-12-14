@@ -1,5 +1,6 @@
 // Synchronous authored node fixtures reviewed for the native document host.
 export const NATIVE_NODE_EXTRA = Object.freeze([
+  'dom/nodes/DOMImplementation-createHTMLDocument.html',
   'dom/nodes/DOMImplementation-createDocument.html',
   'dom/nodes/case.html',
   'dom/nodes/DOMImplementation-createDocumentType.html',
