@@ -1,3 +1,4 @@
+import { sameSelectedReports } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -15,6 +16,7 @@ const CHROME_VERSION = '158.0.8127.88';
 // Chrome baseline before it can establish a product difference.
 export function compareBattery(candidate, chrome) {
   if (candidate.revision !== chrome.revision || candidate.scope !== chrome.scope || chrome.engine !== 'chrome' || chrome.binaryHashes?.chrome !== CHROME_SHA256) throw new Error('battery or Chrome identity mismatch');
+  if (!sameSelectedReports(candidate, chrome)) throw new Error('common WPT selection mismatch');
   const baseline = new Map();
   for (const row of chrome.reports) {
     if (baseline.has(row.variant)) throw new Error(`duplicate Chrome variant: ${row.variant}`);

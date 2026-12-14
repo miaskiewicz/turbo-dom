@@ -438,3 +438,9 @@ remain provisional.
 
 The npm window composed-path and stopImmediatePropagation hosts first verify
 that listener throws reach the test harness. They reject the run if they do not.
+
+Generate a shared DOM list with `battery-plan.mjs --wpt PATH --preflight --full`
+and save its JSON. Pass the same file to each WPT battery with
+`--common-selection PATH`. Only variants ready on all three hosts are selected.
+The runner rejects stale plans and records the file hash; comparison and coverage
+reports reject mismatched hashes. Preflight readiness still does not prove execution.

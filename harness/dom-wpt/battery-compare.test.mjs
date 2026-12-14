@@ -174,3 +174,12 @@ test('single-test error forwarding needs evidence and remains provisional', () =
   candidate.reports[0].windowHost.listenerThrowProbe='passed';
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
+
+
+test('selected batteries must share the same plan hash', () => {
+  const [candidate, chrome] = pair();
+  candidate.selection = {sha256:'a'.repeat(64),planSha256:'c'.repeat(64),variants:1};
+  assert.throws(() => compareBattery(candidate, chrome), /selection mismatch/);
+  chrome.selection = {...candidate.selection};
+  assert.throws(() => compareBattery(candidate, chrome), /selection mismatch/);
+});

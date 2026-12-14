@@ -1,3 +1,4 @@
+import { sameSelectedReports } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 // Describe the plan's uncovered variants; this is not an execution report.
@@ -48,6 +49,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
   const expected = rows.filter(row => row.source.startsWith('dom/'));
   const keys = new Map(expected.map(row => [`${row.source}\0${row.url}`, row]));
   if (keys.size !== expected.length) throw new Error('duplicate plan variant');
+  if (!sameSelectedReports(batteries.npm, batteries.chrome) || !sameSelectedReports(batteries.browserEnv, batteries.chrome)) throw new Error('common WPT selection mismatch');
   const byEngine = {}, evidence = {};
   let implementation, trackedDiff;
   for (const engine of engines) {
