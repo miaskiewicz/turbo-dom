@@ -846,6 +846,23 @@ fn counter_symbols_setter_validates_grammar_and_system() {
 }
 
 #[test]
+fn counter_css_text_tracks_validated_live_descriptors() {
+    tests::init_v8();let isolate=&mut tests::new_isolate();
+    v8::scope!(let scope,isolate);let context=v8::Context::new(scope,Default::default());let scope=&mut v8::ContextScope::new(scope,context);
+    install_independent_html(scope,"<!doctype html><body></body>");
+    v8::tc_scope!(let scope,scope);
+    run_js(scope,r#"
+      const style=document.createElement('style');document.head.append(style);
+      style.textContent='@counter-style example { suffix:"s"; symbols:"a" "b"; system:cyclic; suffix:bogus invalid; additive-symbols:3 "a",1 "b" }';
+      const r=style.sheet.cssRules[0];
+      if(r.cssText!=='@counter-style example { system: cyclic; symbols: "a" "b"; additive-symbols: 3 "a", 1 "b"; suffix: "s"; }')throw Error(r.cssText);
+      r.prefix='"x"';r.symbols='"z"';r.suffix='"a" "b"';
+      if(r.cssText!=='@counter-style example { system: cyclic; symbols: "z"; additive-symbols: 3 "a", 1 "b"; prefix: "x"; suffix: "s"; }')throw Error(r.cssText);
+    "#);
+    branch_coverage::save(scope);reset();
+}
+
+#[test]
 fn counter_descriptors_validate_css_grammar() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();

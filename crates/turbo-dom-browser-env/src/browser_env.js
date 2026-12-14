@@ -3982,6 +3982,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function cssRuleText(record){
     if (record.atRule === 'keyframe'){var kt=declarationText(declarationRecord(record.style));return record.keyText+(kt?' { '+kt+' }':' { }');}
     if (record.atRule === 'keyframes') return keyframesText(record);
+    if (record.atRule === 'counter-style') return counterStyleText(record);
     if (record.kind === 'nested-declarations') return declarationText(declarationRecord(record.style));
     if (record.type === 1 && record.cssRules && cssItems(record.cssRules).length) return nestedStyleRuleText(record);
     if (record.type === 1 || record.type === 5) return cssRuleTextStyle(record);
@@ -4138,6 +4139,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page');cssForwardStyle(this,value);});
   // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
   var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
+  function counterStyleText(record){
+    var names=['system','symbols','additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],parts=[];$O.setPrototypeOf(parts,null);
+    for(var i=0;i<names.length;i++){var name=names[i];if($O.hasOwn(record.descriptors.map,name))$c.push(parts,name+': '+record.descriptors.map[name]+';');}
+    return '@counter-style '+record.counterName+' {'+(parts.length?' '+$c.join(parts,' ')+' ':' ')+'}';
+  }
   function counterStyleSet(record,name,value){
     var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);
     var current=cssNativeParse(d.map.system||'symbolic','counter-system');
@@ -4269,7 +4275,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(rule.type===5){rule.atRule='font-face';rule.style=cssDeclaration(body,null,rule,false,true);return;}
     if(rule.type===7)return fillKeyframesRule(rule,head,body,sheet);
     if(rule.type===6)return fillPageRule(rule,head,body,sheet);
-    if(rule.type===11){rule.atRule='counter-style';rule.counterName=$c.trim($c.replace(head,/^@counter-style\s*/i,''));rule.descriptors=parseAtRuleDescriptors(body);return;}
+    if(rule.type===11){rule.atRule='counter-style';rule.counterName=$c.trim($c.replace(head,/^@counter-style\s*/i,''));rule.descriptors=parseCounterStyleDescriptors(body);return;}
     if($c.test(/^@property\b/i,head))return fillPropertyRule(rule,head,body);
     if($c.test(/^@view-transition\b/i,head))return;
     rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
@@ -4308,6 +4314,18 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function parseAtRuleDescriptors(body){
     var map={__proto__:null},order=[];
     $c.forEach(cssParts($c.trim(body),';'),function(part){part=$c.trim(part);if(!part)return;var idx=$c.indexOf(part,':');if(idx<1)return;var name=$c.toLowerCase($c.trim($c.slice(part,0,idx))),value=$c.trim($c.slice(part,idx+1));if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=value;});
+    return {map:map,order:order};
+  }
+  function parseCounterStyleDescriptors(body){
+    var map={__proto__:null},order=[];$O.setPrototypeOf(order,null);
+    $c.forEach(cssParts($c.trim(body),';'),function(part){
+      part=$c.trim(part);var index=$c.indexOf(part,':');if(index<1)return;
+      var name=$c.toLowerCase($c.trim($c.slice(part,0,index))),text=$c.trim($c.slice(part,index+1)),parsed;
+      if(name==='system')parsed=cssNativeParse(text,'counter-system');
+      else if(name==='symbols')parsed=cssNativeParse(text,'counter-symbols');
+      else if($c.includes(['additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],name))parsed=cssNativeParse(name+'\u0000'+text,'counter-descriptor');
+      if(typeof parsed==='string'){if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=parsed;}
+    });
     return {map:map,order:order};
   }
   // Strip one pair of surrounding quotes (CSSPropertyRule.syntax is the unquoted descriptor).
