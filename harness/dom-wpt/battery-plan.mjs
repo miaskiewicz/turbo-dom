@@ -1,3 +1,4 @@
+import { isShadowQuery } from './range-shadow-query.mjs';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -60,7 +61,7 @@ export function plan(files, cohorts) {
       variant.url === `/${file.path.replace(/\.js$/, '.html')}`;
     const generatedWorker = /\.any\.js$/.test(file.path) &&
       variant.url === `/${file.path.replace(/\.js$/, '.worker.html')}`;
-    const supportedFormat = file.type === 'testharness' && (standardUrl || generatedWindow || generatedWorker);
+    const supportedFormat = file.type === 'testharness' && (standardUrl || generatedWindow || generatedWorker || isShadowQuery(file.path, variant.url));
     const support = {};
     for (const engine of ENGINES) {
       // A source-level Window review never grants worker support.
