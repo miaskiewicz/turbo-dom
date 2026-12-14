@@ -507,3 +507,20 @@ original fixture, since an empty iterator can otherwise make that subtest pass
 without executing its assertions. Both local outcomes remain provisional and
 saved results without this evidence are rejected. Reporter output is suppressed
 to prevent the sentinel from changing the fixture's paragraph collection.
+
+
+For a long WPT battery, pass `--journal PATH` to create a new JSONL journal.
+The runner writes and syncs each finished variant before the next starts. It
+records the selected variant list, source identity and binary hashes in the
+header, and writes a final marker only after checking source and binary hashes
+again. The path must not already exist. Inspect an interrupted file with
+`node harness/dom-wpt/run-journal.mjs PATH`. The inspection output is not a
+battery report; partial work is not accepted as a completed run. The journal
+preserves work but does not automatically resume it.
+
+Pass `--build-provenance PATH` with JSON containing `sourceCommit`,
+`trackedDiffSha256`, and a `commands` object with nonempty `parser`, `css`, and
+`native` build commands. The source values must match the run. The result
+records these as caller-supplied claims, not proof linking binaries to source.
+The runner hashes root and `native-css` native addons and all supplied probe
+binaries; the build record and release procedure must establish their origin.

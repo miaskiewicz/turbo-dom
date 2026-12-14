@@ -1,3 +1,5 @@
+import {createJournal} from './run-journal.mjs';
+import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
 import { selectCommonPlan, selectedListDigest, validateFrozenSelection } from './common-selection.mjs';
@@ -7,7 +9,7 @@ import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper
 import { HOST_ABORT_ASYNC, expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plan, readCohorts } from './battery-plan.mjs';
@@ -27,6 +29,8 @@ import { BLOBS as FRAME_BLOBS, framePlan, frameRequirements, validFrameEvidence 
 import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 export { dispatch } from './dispatch.mjs';
+
+export function recordReport(reports,journal,report) { if(journal) journal.record(reports.length,report); reports.push(report); }
 
 // These hosts do not capture arbitrary resource fetches, browsing contexts or
 // asynchronous task semantics. Reject such fixtures before executing a worker.
@@ -283,10 +287,14 @@ async function cli(args) {
   const repo = resolve(local, '../..');
   const status = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' });
   const diff = execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const addons = readdirSync(repo).filter(name => name.endsWith('.node')).sort().map(name => ({ name, sha256: createHash('sha256').update(readFileSync(join(repo, name))).digest('hex') }));
+  const addons = addonHashes(repo);
   const sourceState = { dirty: Boolean(status), status, trackedDiffSha256: createHash('sha256').update(diff).digest('hex'), addons, note: 'Untracked content and binary-to-source identity are not proven by these hashes.' };
   const implementation = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const claimPath=get('--build-provenance');
+  if(args.includes('--build-provenance') && (!claimPath || claimPath.startsWith('--'))) throw Error('build provenance requires a path');
+  const buildClaim=claimPath ? validateBuildClaim(JSON.parse(readFileSync(claimPath,'utf8')),implementation,sourceState.trackedDiffSha256) : undefined;
   if (engine === 'native') {
+    if (args.includes('--journal') || args.includes('--build-provenance')) throw Error('journal and build provenance apply to WPT hosts only');
     if (!tools.nativeProbe) throw new Error('native requires --native-probe');
     const native = spawnSync(tools.nativeProbe, args.includes('--native-self-test') ? ['--self-test'] : [], { encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
     if (native.error) throw new Error(native.error.message);
@@ -314,32 +322,44 @@ async function cli(args) {
     if (frozenPath) validateFrozenSelection(JSON.parse(readFileSync(frozenPath,'utf8')), variants, WPT_REVISION);
     selectionEvidence = {sha256:selectedListDigest(variants), planSha256:createHash('sha256').update(bytes).digest('hex'), variants:variants.length};
   }
+  const journalPath=get('--journal');
+  if(args.includes('--journal') && (!journalPath || journalPath.startsWith('--'))) throw Error('journal requires a path');
+  const journal=journalPath ? createJournal(journalPath,{revision:WPT_REVISION,scope,engine,implementation,sourceState,binaryHashes,...(buildClaim?{buildClaim}:{}),...(selectionEvidence?{selection:selectionEvidence}:{}),variants:variants.map(row=>({source:row.source,url:row.url,type:row.type}))}) : null;
   const reports = [];
+  const save=report=>recordReport(reports,journal,report);
   for (const row of variants) {
     const worker = dispatch(row, engine, tools, nodesDocuments);
     if (!worker || !existsSync(join(local, worker.script))) {
-      reports.push({ file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: row.type !== 'testharness' ? 'WPT test type has no adapter' : 'fixture or required adapter is not reviewed/available', results: [] });
+      save({ file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: row.type !== 'testharness' ? 'WPT test type has no adapter' : 'fixture or required adapter is not reviewed/available', results: [] });
       continue;
     }
     let resources;
     try { resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles)); }
-    catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
+    catch (error) { save(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const enforceResources = workerRequiresResources(worker.script, row);
     const expectedArg = enforceResources ? [JSON.stringify(resources)] : [];
     const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args, ...expectedArg], { encoding: 'utf8', timeout: workerBudget(worker,row), maxBuffer: 8 * 1024 * 1024 });
+    let report;
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
-      reports.push(prepareBatteryReport(result, engine, row, resources, enforceResources));
+      report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {
-      reports.push({ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
+      report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] };
     }
+    save(report);
   }
+  const finalCommit=execFileSync('git',['-C',repo,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const finalDiff=createHash('sha256').update(execFileSync('git',['-C',repo,'diff','--binary','HEAD'],{maxBuffer:64*1024*1024})).digest('hex');
+  if(finalCommit!==implementation || finalDiff!==sourceState.trackedDiffSha256) {journal?.close();throw Error('implementation changed during battery');}
+  const finalBinaries=Object.fromEntries(['chrome','probe','documentProbe','nativeProbe','asyncProbe','classicProbe'].filter(key=>tools[key]).map(key=>[key,createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
+  if(JSON.stringify(addonHashes(repo))!==JSON.stringify(addons) || JSON.stringify(finalBinaries)!==JSON.stringify(binaryHashes)) {journal?.close();throw Error('binary changed during battery');}
   const totals = summarizeBatteryReports(variants, reports, engine);
+  journal?.finish(totals);
   console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine,
     implementation, node: process.version,
-    binaryHashes, ...(selectionEvidence ? {selection:selectionEvidence} : {}), binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.', totals, reports }, null, 2));
+    binaryHashes, ...(buildClaim ? {buildClaim} : {}), ...(selectionEvidence ? {selection:selectionEvidence} : {}), binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.', totals, reports }, null, 2));
   if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));
