@@ -420,7 +420,9 @@ fn can_split_bidi(text: &str) -> bool {
         && text.chars().all(|ch| {
             ch == ' ' || ch.is_ascii_alphanumeric() || ('\u{05d0}'..='\u{05ea}').contains(&ch)
         })
-        && text.chars().any(|ch| ch.is_ascii_alphabetic())
+        && text
+            .chars()
+            .any(|ch| ch.is_ascii_alphanumeric() || ch == ' ')
         && text
             .chars()
             .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
@@ -501,6 +503,9 @@ mod tests {
         assert!(super::can_split_bidi("Aאב"));
         assert!(super::can_split_bidi("A אב"));
         assert!(super::can_split_bidi("A 123אב"));
+        assert!(super::can_split_bidi("אב 123"));
+        assert!(super::can_split_bidi("אב "));
+        assert!(!super::can_split_bidi("אב"));
         assert!(!super::can_split_bidi("A.אב"));
         assert!(!super::can_split_bidi("Aא\u{05b0}"));
         assert!(super::can_split_hebrew("אבג"));
