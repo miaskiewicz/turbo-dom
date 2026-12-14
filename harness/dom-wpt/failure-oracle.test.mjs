@@ -186,3 +186,8 @@ test('old window composed-path failures are not attributed', () => {
 test('old initEvent failures are not attributed', () => {
   const file='dom/events/Event-initEvent.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
 });
+
+
+test('guarded srcElement failure needs browser confirmation', () => {
+ const file='dom/events/event-src-element-nullable.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'src-element-assertion-probe',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+});

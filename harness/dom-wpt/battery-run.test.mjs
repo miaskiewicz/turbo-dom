@@ -445,3 +445,10 @@ test('old initEvent listener results are rejected on both local engines', async 
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/Event-initEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
+
+
+test('srcElement probe evidence is engine-specific and required', async () => {
+ const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+ for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'src-element-assertion-probe',assertion}},engine,file),'complete');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'src-element-assertion-probe',assertion:'wrong'}},engine,file),'harness-error');}
+ assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);
+});

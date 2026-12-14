@@ -1,3 +1,4 @@
+import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, SRC_SENTINEL, nativeSrcEvidence } from './cohorts/src-element-sentinel.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
 import { EVENT_WINDOW_BLOBS, CHANNEL_SOURCE, WHEEL_HANDLER_SOURCE, WHEEL_HANDLER_SHA, CUSTOM_EVENT_SOURCE, LISTENER_THIS_SOURCE, LISTENER_THIS_SHA } from './cohorts/npm-window-events.mjs';
@@ -19,7 +20,7 @@ import { EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET } from './cohorts/event
 // parser-time lifecycle or asynchronous callbacks remain outside this adapter.
 export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, INTERFACE_OBJECTS, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
-export function validReviewedEvent(file, resources) { if (file === WHEEL_HANDLER_SOURCE) return resources[file] === WHEEL_HANDLER_SHA; if (file === LISTENER_THIS_SOURCE) return resources[file] === LISTENER_THIS_SHA; return ![CUSTOM_EVENT_SOURCE, CHANNEL_SOURCE, INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
+export function validReviewedEvent(file, resources) { if (file === SRC_ELEMENT_SOURCE) return resources[file] === SRC_ELEMENT_SHA; if (file === WHEEL_HANDLER_SOURCE) return resources[file] === WHEEL_HANDLER_SHA; if (file === LISTENER_THIS_SOURCE) return resources[file] === LISTENER_THIS_SHA; return ![CUSTOM_EVENT_SOURCE, CHANNEL_SOURCE, INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
 export const LISTENER_ASSERTION_GUARD = `globalThis.__wptListenerErrors=[];window.addEventListener('error',e=>__wptListenerErrors.push(e.message));test(()=>{const nodes=[document.createElement('p'),document.createTextNode('x'),document.createDocumentFragment(),document.createComment('x'),document.createProcessingInstruction('x','x')];for(let i=0;i<nodes.length;i++)for(let k=0;k<2;k++){const n=nodes[i],name='__wpt_listener_'+i+'_'+k,fn=function(){assert_unreached(name)};n.addEventListener(name,k?{handleEvent:fn}:fn);n.dispatchEvent(new CustomEvent(name));}},'__wpt_listener_guard');`;
 export function validListenerAssertionEvidence(evidence) {
   const expected=[];for(let i=0;i<5;i++)for(let k=0;k<2;k++)expected.push(`Uncaught Error: assert_unreached: __wpt_listener_${i}_${k} Reached unreachable code`);
@@ -71,6 +72,13 @@ function cli([rootArg, file, executable, expectedArg]) {
       const evidence=JSON.parse(check.stdout);
       if(!validListenerAssertionEvidence(evidence)) { unsupported(file,'listener assertion reporting probe failed');return; }
     }
+    if(file===SRC_ELEMENT_SOURCE){
+      writeFileSync(document,html);writeFileSync(probe,makeGeneratedProbe([scripts[0],SRC_SENTINEL]));
+      const check=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+      const timeout=probeTimeoutResult(check,file,observed);if(timeout){process.stdout.write(JSON.stringify(timeout));return;}
+      if(check.error||check.status!==0) throw Error(check.error?.message||check.stderr||`exit ${check.status}`);
+      if(!nativeSrcEvidence(JSON.parse(check.stdout))){unsupported(file,'srcElement assertion probe failed');return;}
+    }
     let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html' && file !== CHANNEL_SOURCE,wheelSentinel:file === WHEEL_HANDLER_SOURCE,customEventSentinel:file === CUSTOM_EVENT_SOURCE});
     if(file===INTERFACE_OBJECTS) {
       const marker="done();dispatchEvent(new Event('load'));";
@@ -84,7 +92,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

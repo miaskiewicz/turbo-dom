@@ -288,3 +288,8 @@ test('old window composed-path listener reports are uncomparable for both local 
 test('old initEvent listener reports are uncomparable for both local engines', () => {
   const file='dom/events/Event-initEvent.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
 });
+
+
+test('guarded srcElement outcomes stay provisional', () => {
+ const file='dom/events/event-src-element-nullable.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'src-element-assertion-probe',assertion};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
+});

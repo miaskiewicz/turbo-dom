@@ -1,4 +1,5 @@
-import { HELD_SRC_ELEMENT_SOURCE, INIT_EVENT_SOURCE } from './cohorts/npm-window-events.mjs';
+import { INIT_EVENT_SOURCE } from './cohorts/npm-window-events.mjs';
+import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, npmSrcSentinel } from './cohorts/src-element-sentinel.mjs';
 import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { TAKE_RECORDS, OBSERVER_AUTHORED_BLOBS, OBSERVER_HELPER, OBSERVER_HELPER_SHA } from './cohorts/observer-authored-async.mjs';
 import { NPM_CLASSLIST, validNpmClassList, hasMutationObserver } from './cohorts/npm-classlist.mjs';
@@ -21,7 +22,7 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
-if ([HELD_SRC_ELEMENT_SOURCE, INIT_EVENT_SOURCE].includes(file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
+if (file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;
 if ((file === SHADOW_QUERY_SOURCE || variant !== null) && !isShadowQuery(file, variant)) throw new Error('unreviewed shadow query variant');
 const root = realpathSync(rootArg);
@@ -55,6 +56,7 @@ if (!same) {
   process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'worker resource mismatch',resourceMismatch:true,observedResources:resources,readErrors,resources,results:[],complete:null}), () => process.exit(0));
   await new Promise(() => {});
 }
+if (file === SRC_ELEMENT_SOURCE && (resources[file] !== SRC_ELEMENT_SHA || !npmSrcSentinel(scripts.find(x=>x.name==='resources/testharness.js')?.script ?? ''))) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'srcElement assertion probe failed',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (file === TAKE_RECORDS && (resources[file] !== OBSERVER_AUTHORED_BLOBS[file] || resources[OBSERVER_HELPER] !== OBSERVER_HELPER_SHA || resources['resources/testharness.js'] !== '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || resources['resources/testharnessreport.js'] !== '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae')) throw new Error('unreviewed takeRecords fixture, helper or harness bytes');
 if ((!validCreateDocument(file, resources) || !validCreateHtmlDocument(file, resources))) throw new Error('unreviewed document fixture or helper bytes');
 if (!validNpmDocumentConstructor(file, resources)) throw new Error('unreviewed Document constructor fixture bytes');
@@ -108,5 +110,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});
