@@ -10,3 +10,16 @@ export function validXmlCloneResources(resources) {
 }
 
 export const CASES = Object.freeze([]);
+
+// Native generated host: a seeded URL is evidence, not a browsing context.
+export const NATIVE_XML_CLONE_MODEL='native-seeded-http-xml-clone-v1';
+export const NATIVE_XML_CLONE_URL='http://wpt.test/dom/nodes/Document-cloneNode-base-url-xml.window.html';
+export function nativeXmlCloneProof(doc, location, Parser, url, model) {
+ if (doc.URL!==url || doc.baseURI!==url || location.href!==url || location.origin!=='http://wpt.test') throw Error('XML clone host URL mismatch');
+ const d=new Parser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"><head><base href="https://base.example/a/"/></head><body/></html>','application/xhtml+xml');
+ if(d.URL!==url || d.baseURI!=='https://base.example/a/' || d.cloneNode(false).baseURI!==url || d.cloneNode(true).baseURI!=='https://base.example/a/') throw Error('XML clone host proof mismatch');
+ return {model,url,cloneProof:'passed'};
+}
+export function validNativeXmlCloneEvidence(row) {
+ return row.variant===`/${XML_CLONE_SOURCE.replace(/\.js$/,'.html')}` && !!row.resources && validXmlCloneResources(row.resources) && row.windowHost?.model===NATIVE_XML_CLONE_MODEL && row.windowHost?.url===NATIVE_XML_CLONE_URL && row.windowHost?.cloneProof==='passed';
+}

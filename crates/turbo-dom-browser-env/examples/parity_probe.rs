@@ -8,6 +8,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .nth(1)
         .ok_or("pass a JavaScript probe path")?;
     let probe = std::fs::read_to_string(path)?;
+    let url_setup = match std::env::args().nth(2).as_deref() {
+        None => false,
+        Some("--wpt-xml-clone-http") => true,
+        Some(_) => return Err("unknown parity probe option".into()),
+    };
     let platform = v8::new_default_platform(0, false).make_shared();
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
@@ -35,6 +40,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let key = v8::String::new(scope, "__parityEngine").unwrap();
         let global = scope.get_current_context().global(scope);
         global.set(scope, key.into(), namespace.into());
+        if url_setup {
+            let setup = v8::String::new(scope, r#"(()=>{
+              const ns=__parityEngine;
+              if(typeof ns.seedNativeFrameLocation!=="function") throw Error("URL seed missing");
+              ns.seedNativeFrameLocation(document,new URL("http://wpt.test/dom/nodes/Document-cloneNode-base-url-xml.window.html"));
+              if(document.URL!=="http://wpt.test/dom/nodes/Document-cloneNode-base-url-xml.window.html" || location.href!==document.URL) throw Error("URL seed failed");
+            })()"#).ok_or("URL seed source too long")?;
+            v8::Script::compile(scope, setup, None)
+                .and_then(|code| code.run(scope))
+                .ok_or("URL seed setup failed")?;
+        }
         let css = v8::String::new(scope, "((ns)=>{delete globalThis.__parityEngine;globalThis.CSS={supports(...args){return args.length>1?ns.cssSupportsProperty(args[0],args[1]):ns.cssSupports(args[0]);}}})(__parityEngine)").unwrap();
         v8::Script::compile(scope, css, None)
             .and_then(|code| code.run(scope))
