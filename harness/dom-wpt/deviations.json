@@ -199,6 +199,30 @@
           "line": 932
         }
       ]
+    },
+    {
+      "id": "pi-emoji-target",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits U+1F600, and the exact XHTML WPT expects a ProcessingInstruction. The pinned direct Chrome 158 control instead throws InvalidCharacterError. Browser-env deliberately matches this specific observed Chrome behavior.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 64
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-emoji-chrome-158.json",
+        "sha256": "01956a529405816df60180a55a08ba554597279bfc2599ce5ed4b1160ed277e5",
+        "controlId": "emoji-target"
+      }
     }
   ]
 }
