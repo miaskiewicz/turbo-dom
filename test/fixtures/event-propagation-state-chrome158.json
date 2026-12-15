@@ -1,0 +1,90 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "0f93bdad37be3309e02533eddd072e9badde98a70bd7c161d84df93cc8cc6b01",
+  "result": {
+    "stopPropagation": [
+      true,
+      true,
+      0,
+      false,
+      1,
+      "y",
+      false,
+      false,
+      true
+    ],
+    "stopImmediatePropagation": [
+      true,
+      true,
+      0,
+      false,
+      1,
+      "y",
+      false,
+      false,
+      true
+    ],
+    "cancelBubble": [
+      true,
+      true,
+      0,
+      false,
+      1,
+      "y",
+      false,
+      false,
+      true
+    ],
+    "reentrant": [
+      "InvalidStateError",
+      [
+        "x",
+        true,
+        true
+      ],
+      "x",
+      null,
+      0,
+      0,
+      1
+    ],
+    "errors": [
+      "TypeError",
+      "TypeError"
+    ],
+    "descriptor": [
+      true,
+      true,
+      "function",
+      "function"
+    ],
+    "poison": [
+      0,
+      2,
+      true
+    ],
+    "standalone": [
+      [
+        1,
+        true
+      ],
+      [
+        1,
+        true
+      ],
+      [
+        0,
+        true
+      ],
+      [
+        0,
+        true
+      ]
+    ],
+    "activation": [
+      "ok",
+      2,
+      false
+    ]
+  }
+}
