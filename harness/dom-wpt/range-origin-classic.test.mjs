@@ -18,6 +18,35 @@ test('five real Range workers match Chrome URL, history, base, clone and opener 
 
 test('Range origin drift and descriptor changes fail closed', {skip:!root||!probe},()=>{for(const inject of [`history.replaceState(null,'','?drift=1')`,`window.opener=window`,`const b=document.createElement('base');b.href='../other/';document.head.append(b)`,`Object.defineProperty(Document.prototype,'URL',{configurable:true,get(){throw Error('guest getter')}})`]){const plan=nativeClassicPlan(root,files[0]);plan.scripts[plan.scripts.length-1]=`test(()=>{},'before');${inject};`;const data=runClassicProbe(plan,probe);assert.equal(data.outcome,'harness-error',inject);assert.equal(data.reason,'fixture origin changed',inject);assert.deepEqual(data.results,[]);assert.equal(data.complete,null);assert.equal(data.classicHost.parserTail,undefined);}});
 
+test('Range completion callbacks and queued tasks cannot change origin proof', {skip:!root||!probe},()=>{
+ for(const schedule of ['add_completion_callback','setTimeout'])for(const change of [`history.replaceState(null,'','?late=1')`,`window.opener=window`]){
+  const plan=nativeClassicPlan(root,files[0]);
+  plan.scripts[plan.scripts.length-1]=`test(()=>{},'before');${schedule}(()=>{${change}});`;
+  const data=runClassicProbe(plan,probe);
+  assert.equal(data.outcome,'harness-error',`${schedule}: ${change}`);assert.equal(data.reason,'fixture origin changed');
+  assert.deepEqual(data.results,[]);assert.equal(data.complete,null);assert.equal(data.classicHost.parserTail,undefined);
+  assert.deepEqual(data.partialResults.map(({name})=>name),['before']);
+ }
+});
+
+test('Range completion cannot retire parser lifecycle proof', {skip:!root||!probe},()=>{
+ const plan=nativeClassicPlan(root,files[0]);
+ plan.scripts[plan.scripts.length-1]=`test(()=>{},'before');add_completion_callback(()=>document.open());`;
+ const data=runClassicProbe(plan,probe);
+ assert.equal(data.outcome,'harness-error');assert.equal(data.reason,'host parser lifecycle retired');
+ assert.deepEqual(data.results,[]);assert.equal(data.complete,null);assert.equal(data.classicHost.parserTail,undefined);
+ assert.deepEqual(data.partialResults.map(({name})=>name),['before']);
+});
+
+test('Range completion cannot remove the parser body', {skip:!root||!probe},()=>{
+ const plan=nativeClassicPlan(root,files[0]);
+ plan.scripts[plan.scripts.length-1]=`test(()=>{},'before');add_completion_callback(()=>document.body.remove());`;
+ const data=runClassicProbe(plan,probe);
+ assert.equal(data.outcome,'harness-error');assert.equal(data.reason,'host parser lifecycle body changed');
+ assert.deepEqual(data.results,[]);assert.equal(data.complete,null);assert.equal(data.classicHost.parserTail,undefined);
+ assert.deepEqual(data.partialResults.map(({name})=>name),['before']);
+});
+
 test('old, missing and wrong Range origin evidence is rejected',()=>{for(const file of files){const model='preparsed-document-output-suppressed';for(const parserTail of ['one-lf-after-final-script-v1','staged-range-scripts-v2','staged-range-lifecycle-v3'])assert.equal(validClassicEvidence({model,parserTail},file,'browserEnv'),false);assert.equal(validClassicEvidence({model,parserTail:'staged-range-origin-v4'},file,'browserEnv'),false);assert.equal(validClassicEvidence({model,parserTail:'staged-range-origin-v4',origin:'http://wpt.test/wrong'},file,'browserEnv'),false);for(const other of files)if(other!==file)assert.equal(validClassicEvidence({model,parserTail:'staged-range-origin-v4',origin:'http://wpt.test/'+other},file,'browserEnv'),false);assert.equal(validClassicEvidence({model,parserTail:'staged-range-origin-v4',origin:'http://wpt.test/'+file},file,'browserEnv'),true)}});
 
 test('v3 probe and missing or forged origin proofs fail closed', {skip:!root||!probe},()=>{const dir=mkdtempSync(join(tmpdir(),'range-origin-proof-'));try{for(const mode of ['v3','missing','wrong']){const wrapper=join(dir,mode+'.cjs'),body=mode==='v3'?`const args=[...process.argv.slice(2,4),'--stage-range-lifecycle'];`:`const args=process.argv.slice(2);`;const alter=mode==='v3'?'':`const x=JSON.parse(out);${mode==='missing'?'delete x.classicOrigin;':"x.classicOrigin='http://wpt.test/wrong';"}out=JSON.stringify(x);`;writeFileSync(wrapper,`#!/usr/bin/env node\nconst {spawnSync}=require('node:child_process');${body}const r=spawnSync(${JSON.stringify(probe)},args,{encoding:'utf8'});let out=r.stdout;${alter}process.stdout.write(out);process.stderr.write(r.stderr);process.exit(r.status??1);`,{mode:0o755});const plan=nativeClassicPlan(root,files[0]);plan.scripts[plan.scripts.length-1]=`test(()=>{},'plain');`;const data=runClassicProbe(plan,wrapper);assert.equal(data.outcome,'harness-error',mode);assert.equal(data.reason,'missing deferred-tail proof',mode);assert.deepEqual(data.results,[]);assert.equal(data.complete,null);}}finally{rmSync(dir,{recursive:true,force:true})}});

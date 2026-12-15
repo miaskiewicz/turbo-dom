@@ -390,6 +390,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 partial_snapshot = Some(v8::Local::<v8::Function>::try_from(value)?);
             }
         }
+        let mut final_tail = None;
         if let Some(restore) = restore_tail {
             // Parser resumes after the script checkpoint, then delivers tail
             // mutations before the synthetic load event.
@@ -410,6 +411,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let Some(tail) = restore.call(scope, receiver.into(), &[]) else {
                 fail_with_partial!("deferred-tail restoration failed".to_string());
             };
+            final_tail = Some(tail);
             scope.perform_microtask_checkpoint();
             if scope.has_terminated() || scope.is_execution_terminating() {
                 fail_with_partial!("deferred-tail restoration failed".to_string());
@@ -493,6 +495,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             fail_with_partial!("classic completion failed".to_string());
         }
         let result = promise.result(scope).to_rust_string_lossy(scope);
+        // done() callbacks and queued tasks are guest code too. They must not
+        // retire the parser or change the origin after the last load guard.
+        if let Some(url) = fixture_url.as_deref() {
+            if !origin_guard.is_some_and(|guard| readiness_matches(scope, guard, url)) {
+                fail_with_partial!("fixture origin changed".to_string());
+            }
+        }
+        if let Some((document, token, _, _)) = lifecycle {
+            if !browser_env::host_parser_is_current(scope, document, token)
+                || !ready_guard.is_some_and(|guard| readiness_matches(scope, guard, "complete"))
+            {
+                fail_with_partial!("host parser lifecycle retired".to_string());
+            }
+        }
+        if let (Some(advance), Some(tail)) = (advance_range, final_tail) {
+            let receiver = v8::undefined(scope);
+            let stage = v8::Integer::new(scope, 5);
+            if advance
+                .call(scope, receiver.into(), &[stage.into(), tail])
+                .is_none()
+            {
+                fail_with_partial!("host parser lifecycle body changed".to_string());
+            }
+        }
         if defer_tail {
             let mut report: serde_json::Value = serde_json::from_str(&result)?;
             report
