@@ -1651,6 +1651,11 @@ export class Element extends Node {
 
   // ---- queries ----
   matches(sel) { return matchesSelector(this, sel); }
+  webkitMatchesSelector(sel) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument is required');
+    return matchesSelector(this, `${sel}`);
+  }
   closest(sel) { let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
   querySelector(sel) { return cachedQS(this, sel); }
   querySelectorAll(sel) { return cachedQSA(this, sel); }
@@ -1956,6 +1961,7 @@ export class Element extends Node {
 // not the plain strings/numbers HTML uses. A real subclass keeps these off every HTML
 // element (zero regression, zero hot-path cost — the wrappers are built on access only).
 // Instantiated by newElement() whenever the namespace is "svg".
+Object.defineProperty(Element.prototype, 'webkitMatchesSelector', {enumerable: true});
 classListGetAttribute = Element.prototype.getAttributeNS;
 classListSetAttribute = Element.prototype.setAttributeNS;
 
