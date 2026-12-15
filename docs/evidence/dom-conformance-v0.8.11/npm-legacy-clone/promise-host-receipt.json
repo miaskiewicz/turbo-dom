@@ -1,0 +1,15 @@
+{
+  "available": true,
+  "node": "v26.11.0",
+  "v8": "14.6.202.34-node.37",
+  "nodeAbi": "147",
+  "target": "darwin-arm64",
+  "apiVersion": 1,
+  "sourceSha256": "ffaf67e6b080bd489ae3f3b57af411fdd2b6fe1cfe3e8caea16010290610f912",
+  "buildConfigSha256": "0addadce5c14d4fa1b0c1a9882ad3986814b9c55e369ae6677e03c595cf71b47",
+  "builderSha256": "047366454b8ffc0a62c55682642e1eab72ce5a2b7b3fba5c46f03c32b19e0ce4",
+  "inventorySha256": "981c30fb960ce7b588154ddfc88957225a30caa49dddc62d1fae4babdcb9a661",
+  "targetResolverSha256": "caeaa142f095049b503af4696a811efd3ba5c794b0aaaeaf4e79bdc589ac2b3e",
+  "binarySha256": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+  "output": "/private/tmp/observable-product-builder-v2-hzup_eoq/native-promise/promise-host.node-v147.darwin-arm64.node"
+}

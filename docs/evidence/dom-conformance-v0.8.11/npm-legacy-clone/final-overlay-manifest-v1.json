@@ -1,0 +1,245 @@
+{
+  "sourceCommit": "175a343f441776f05eb5df45cc8599948500504f",
+  "sourceBase": "a4bd7fac0",
+  "stack": [
+    "097e8ca54460b9ec0ede477fcd13534e6728793c",
+    "2c1464a9c51f21c4d248cada96eaccad2a478e88",
+    "175a343f441776f05eb5df45cc8599948500504f"
+  ],
+  "historicalV1Manifest": {
+    "path": "validation-manifest.json",
+    "sourceCommit": "097e8ca54460b9ec0ede477fcd13534e6728793c",
+    "sha256": "508b4ff454684978864a2161e653c58baa27685c9e3dab618c3c915c59755634",
+    "note": "Unchanged historical feature checkpoint. Current hashes are in this overlay manifest."
+  },
+  "sourceSha256": {
+    "src/runtime/dom.mjs": "c3d46334434cceb695285e6d4955ab4a6f93f6f900c5dd346362cb84b80040b9",
+    "src/runtime/custom-elements.mjs": "e4445277c6524f1ddece012335f8f3f605adbd98e67a3f29c0629fc7621413c7",
+    "src/runtime/window.mjs": "4cbc61e14073f6214a6fbd5c737b19860cb10efbdd2ac4b4a1973be01176d2b6",
+    "src/runtime/css-default-capture.mjs": "74abe21b2e2015535bcc10b32f6a517e24152583ebbe2821dc11c0abc053823a",
+    "src/runtime/index.mjs": "01c2af947b77bd1ef2b3db72fdf3cf2b6ee09a16d3889d6dc5e51501042f5e4b",
+    "src/runtime/index.d.ts": "66a7fa3b80343127ff07e25c67cbe2cc745a2567e2be93ba65c3e792a05602ef",
+    "test/legacy-clone-node.test.mjs": "3b9a0db340c02030ec3e12b7e2a2240b75779da9752a6fd73b955c69ca568c39",
+    "scripts/legacy-clone-node-probe.js": "14cf336a7c98a826b3bfeb719280f392379359814fad0a660e38be56426b78ff",
+    "scripts/legacy-clone-node-chrome-control.mjs": "0ffe2c4d213872720f221e443d906baf986344e290f363127ee1d9f55fc1bd8a",
+    "scripts/legacy-clone-prefix-probe.js": "07d0924430b370b83ce9408b6a0d1c545ba9089fdd191c4ea2bcaf9766eb449a",
+    "scripts/legacy-clone-prefix-chrome-control.mjs": "3cec632c114ea3404d828591dc29299833b47bcf88a792988a42b35982df128f",
+    "test/fixtures/legacy-clone-node-chrome158-v1.json": "73e6b42b056f2b50e28fbeefacac62006a6875d6d1df02bee4a884c61f433d3f",
+    "test/fixtures/legacy-clone-prefix-chrome158-v1.json": "f0daf5857900d80e787daeca7efafef40287df0d21a9902258d948ca4877ca9a",
+    "harness/dom-wpt/deviations.json": "85e2abec1c5d2fb76782046c090c5fc3b22051e3d63ee14ef0ab7f59bce69e9b",
+    "scripts/agent/chrome-oracle-probes.json": "ff6fe3bf09dec04798b599b31c4e1dbc0807e70e1203b5536cc19fe556ab9eda"
+  },
+  "normalGates": [
+    {
+      "sourceCommit": "097e8ca54460b9ec0ede477fcd13534e6728793c",
+      "total": 2372,
+      "pass": 2369,
+      "fail": 0,
+      "skip": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.54
+    },
+    {
+      "sourceCommit": "2c1464a9c51f21c4d248cada96eaccad2a478e88",
+      "total": 2374,
+      "pass": 2371,
+      "fail": 0,
+      "skip": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.53
+    },
+    {
+      "sourceCommit": "175a343f441776f05eb5df45cc8599948500504f",
+      "total": 2376,
+      "pass": 2373,
+      "fail": 0,
+      "skip": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.52
+    }
+  ],
+  "focused": {
+    "tests": 30,
+    "pass": 30,
+    "fail": 0
+  },
+  "wpt": [
+    {
+      "mode": "chrome-158",
+      "file": "dom/nodes/Node-cloneNode.html",
+      "total": 135,
+      "pass": 135,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "createElement(dir)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(font)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frame)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frameset)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(param)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(unknown)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "Node with custom prototype",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "mode": "chrome-158",
+      "file": "dom/nodes/Node-cloneNode-svg.html",
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode-svg.html": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "mode": "spec",
+      "file": "dom/nodes/Node-cloneNode.html",
+      "total": 135,
+      "pass": 135,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "createElement(dir)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(font)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frame)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frameset)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(param)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(unknown)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "Node with custom prototype",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "mode": "spec",
+      "file": "dom/nodes/Node-cloneNode-svg.html",
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode-svg.html": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    }
+  ],
+  "freshPrefixControl": {
+    "probeSha256": "07d0924430b370b83ce9408b6a0d1c545ba9089fdd191c4ea2bcaf9766eb449a",
+    "collectorSha256": "3cec632c114ea3404d828591dc29299833b47bcf88a792988a42b35982df128f",
+    "sourceReviewer": "npm_event_signal",
+    "scope": "three HTML/SVG/foreign prefixed clone/import cases with inherited prefix setter and Object.prototype descriptor getters, restored finally",
+    "result": "all counters0 and no exception; exact npm matches in both modes"
+  },
+  "artifacts": {
+    "turbo-dom-parser.darwin-arm64.node": "7906cd39c9440fc86a175717dd05702317c6ea6b691c69d2edea44d951c99a49",
+    "native-css/turbo-dom-css.darwin-arm64.node": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e"
+  },
+  "requiredGenuinePromiseHost": true,
+  "packedFilesSha256": {
+    "wpt/summary.json": "a93d111f06764a3c12dab6a1bd68fbc182ad660ca95aebb56ad62e8fb083c96c",
+    "wpt/chrome-158-Node-cloneNode.html.json": "7a5e56e03e80281c6651cb546d89eae4c805e73318bcab55d26c78d71b28face",
+    "wpt/chrome-158-Node-cloneNode-svg.html.json": "86b680d0b504b9db0be651d2bafaed47c2125acbfe684ac5dd22237d13274458",
+    "wpt/spec-Node-cloneNode-svg.html.json": "63c9792893ad0fc7be7af6f59e86645bb5600b810db7363939ca48bdf7b6120e",
+    "wpt/spec-Node-cloneNode.html.json": "3b134246f260835816b8aef031da08fdc6352096728b7359a302aaf01ec17659",
+    "logs/legacy-clone-parser-build-v3.log": "b20782d9599a678c819518b25493012ebf757069e9c3c61e56f1a4c85f0e68e0",
+    "logs/legacy-clone-focused-v8.log": "4ed0d56c0fc019a5e666296a692dcd4fb46d2e663b31c16af93b60ca03996f12",
+    "logs/legacy-clone-wpt-v4.log": "adee4a8827e58ff2a3468ab286dd2d3cf47ca2027a268c1f98d2cb816129f53b",
+    "logs/legacy-clone-normal-commit-v1.log": "07cd5cbae82cc9407ce14bad63d94876da93a3fe0824a06cb03ff6489d1ee92b",
+    "logs/legacy-clone-normal-commit-v2.log": "dce71077423c023ff59c65dd84db578f6cb9f7e3dd9d89c9682fe43e1b702a63",
+    "logs/legacy-clone-normal-commit-v3.log": "69d4bfbd6416327115ca30608f3e0e5c1480cb6167db1b37cb994d86ff66b6f6",
+    "logs/legacy-clone-prefix-chrome-record-v1.log": "006e9d34a68328e9d3a5eb2322828be51979142f315fce664cd122536547c0e5"
+  },
+  "packedSha256": "227a2ee8d74ea8c122512e7e2f7558bf40f30b0a576d9ada8ef4f3de9e21a47a",
+  "limits": [
+    "No full401 rerun",
+    "Broader Element/HTMLElement parent remains shared; six scoped interfaces only",
+    "No full WebIDL legacy member or browsing-context claim",
+    "CSS addon reused; fresh normal parser build from final base with unchanged reviewed SDK",
+    "XML document base-URL WIP excluded"
+  ]
+}

@@ -15,3 +15,12 @@ The exact original WPT e4262470 clone fixtures were replayed unchanged in both m
 The 26 focused checks include real private brands, cross-window identity, cold/owned/parsed clone paths, imports/adoption, fake receivers/proxies with zero traps, poisoned public metadata and string/regex helpers, namespace round trips, native CSS capture and rejection of cross-kind/unknown prototypes. The separately merged four-table CSS trust repair remains its own dependency and test.
 
 `validation-manifest.json` pins the source, fresh parser, reused CSS addon and packed worker/log bytes. Initial rejected focused CSS API usage is retained in the logs before corrected passing tests. No SDK or V8 derivative source changed. Normal gate evidence will be retained in the follow-up proof commit.
+
+
+## Final reviewed overlay
+
+The original `validation-manifest.json` remains an immutable checkpoint for source commit `097e8ca54`; it does not claim final-source identity. `final-overlay-manifest-v1.json` pins the final stack through `175a343f4`, every current source/control hash, and exact final logs/worker outputs.
+
+The follow-up prefix fix uses captured `defineProperty` with a null-prototype descriptor to avoid an inherited `__prefix` setter while retaining the same ordinary own-data projection. A separate fresh pinned Chrome control also poisons `Object.prototype.get` and `.set` descriptor getters. All three HTML/SVG/foreign clone/import cases complete with zero guest calls; npm matches in both modes. The canonical module exports now use private WeakMap membership for `instanceof`, like the existing Text import contract. Window constructors retain ordinary per-window prototype identity; forged prototype objects and proxies cannot acquire the canonical brand.
+
+Final focused tests: 30/30 pass. The unchanged four original WPT workers still pass 139/139 rows per mode, exactly eight gains and zero regressions. The final normal commit hook passed 2,376 tests: 2,373 pass, zero ordinary failures, one skip and two existing TODOs; 100% lines/functions and 97.52% printed branches. All prior normal hooks and the final fresh parser build are archived separately. No hook or threshold was bypassed, and no WPT or assertion was changed. The genuine Promise147 host was required; its receipt is retained here and removed from the checkout's untracked state.
