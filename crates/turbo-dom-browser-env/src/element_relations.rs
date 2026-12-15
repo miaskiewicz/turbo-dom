@@ -137,6 +137,23 @@ mod tests {
     }
 
     #[test]
+    fn token_list_for_each_matches_array_prototype_and_live_iteration() {
+        check_contract(
+            r#"(()=>{
+              const el=document.createElement('span');el.className='a b c';const list=el.classList;
+              const descriptor=Object.getOwnPropertyDescriptor(DOMTokenList.prototype,'forEach');
+              const identity=list.forEach===Array.prototype.forEach&&descriptor.writable&&descriptor.enumerable&&descriptor.configurable;
+              const seen=[];list.forEach((v,i)=>{seen.push([v,i]);if(i===0){list.remove('b');list.add('d','e');}});
+              const live=JSON.stringify(seen)==='[["a",0],["c",1],["d",2]]';
+              const values=[];list.forEach.call({0:'x',2:'z',length:3},(v,i)=>values.push([v,i]));
+              const generic=JSON.stringify(values)==='[["x",0],["z",2]]';
+              let bad=false;try{list.forEach(null)}catch(e){bad=e instanceof TypeError;}
+              return JSON.stringify({identity,live,generic,bad});
+            })()"#,
+        );
+    }
+
+    #[test]
     fn svg_anchor_rel_list_matches_chrome158() {
         check_contract(
             r#"(()=>{

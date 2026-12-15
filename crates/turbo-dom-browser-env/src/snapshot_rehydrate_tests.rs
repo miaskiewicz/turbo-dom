@@ -11,6 +11,7 @@ const PAGE: &str = "<!doctype html><title>t</title><style>#a{color:rgb(1, 2, 3)}
 const SMOKE: &str = r"
 globalThis.__log = [];
 const a = document.getElementById('a');
+if (a.classList.forEach !== Array.prototype.forEach) throw new Error('DOMTokenList forEach realm identity');
 const p = document.createElement('p');
 p.textContent = 'new';
 a.appendChild(p);

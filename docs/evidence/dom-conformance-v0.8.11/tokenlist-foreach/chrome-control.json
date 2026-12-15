@@ -1,0 +1,38 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "identity": true,
+    "descriptor": [
+      true,
+      true,
+      true
+    ],
+    "seen": [
+      [
+        "a",
+        0
+      ],
+      [
+        "c",
+        1
+      ],
+      [
+        "d",
+        2
+      ]
+    ],
+    "generic": [
+      [
+        "x",
+        0
+      ],
+      [
+        "z",
+        2
+      ]
+    ],
+    "error": "TypeError",
+    "childIdentity": true,
+    "crossIdentity": false
+  }
+}
