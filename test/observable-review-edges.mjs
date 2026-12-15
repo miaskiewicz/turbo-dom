@@ -147,14 +147,14 @@ test('error reporting contains failing host output and hostile event mutations',
 
 test('borrowed scoped when preserves its genuine creation-window error origin after adoption', () => {
   const first=createEnvironment(undefined,{observable:true,domConformance:'spec'}).window,node=first.document.createElement('i'),second=createEnvironment(undefined,{observable:true}).window;
-  second.document.adoptNode(node);Object.defineProperty(node,'ownerDocument',{configurable:true,get(){throw Error('shadow owner')}});
+  second.document.adoptNode(node);let ownerReads=0;Object.defineProperty(node,'ownerDocument',{get(){ownerReads++;throw Error('shadow owner')}});
   const error=Error('node'),received=[[],[]];
   for(const [index,window] of [first,second].entries())window.addEventListener('error',event=>{received[index].push(event.error);event.preventDefault();});
   assert.equal(node.when,undefined);
   const observable=first.EventTarget.prototype.when.call(node,'x');assert.equal(observable instanceof first.Observable,true);
   observable.subscribe(()=>{throw error});
-  delete node.ownerDocument;assert.equal(node.ownerDocument,second.document);
-  node.dispatchEvent(new first.Event('x'));assert.deepEqual(received,[[error],[]]);
+  node.dispatchEvent(new first.Event('x'));assert.deepEqual(received,[[error],[]]);assert.equal(ownerReads,0);
+  assert.throws(()=>node.ownerDocument,/shadow owner/);
 });
 
 test('when keeps method metadata and rejects prototype-only fake targets', () => {
@@ -211,4 +211,39 @@ test('borrowed and extracted Window.when keep real receiver semantics',()=>{
     extracted.call(receiver,'fallback').subscribe(event=>{seen=event.target;},{signal:controller.signal});
     w.dispatchEvent(new w.Event('fallback'));assert.equal(seen,w);controller.abort();
   }
+});
+
+
+test('reportError keeps raw exception values and genuine nonconstructable Window receivers',()=>{
+  const first=createEnvironment(undefined,{observable:true}).window,second=createEnvironment(undefined,{observable:true}).window;
+  const received=[[],[]];
+  for(const [index,window] of [first,second].entries())window.addEventListener('error',event=>{received[index].push(event.error);event.preventDefault();});
+  const operation=first.reportError;
+  assert.equal(operation.name,'reportError');assert.equal(operation.length,1);assert.equal(Object.hasOwn(operation,'prototype'),false);
+  assert.throws(()=>new operation('new'),TypeError);assert.throws(()=>operation(),TypeError);
+  let traps=0;const proxy=new Proxy(first,{get(){traps++;throw Error('trap')}});
+  for(const fake of [{},new first.EventTarget(),Object.create(first),proxy])assert.throws(()=>operation.call(fake,'fake'),TypeError);
+  assert.equal(traps,0);
+  const values=[undefined,null,false,0,-0,NaN,1n,Symbol('raw'),{}];
+  for(const value of values)operation.call(first,value);
+  assert.equal(received[0].length,values.length);
+  for(const [index,value] of values.entries())assert.equal(Object.is(received[0][index],value),true);
+  assert.equal(new first.ErrorEvent('error',{error:undefined}).error,null);
+  operation.call(second,'second');operation.call(null,'null');operation.call(undefined,'undefined');
+  assert.deepEqual(received[1],['second']);assert.deepEqual(received[0].slice(-2),['null','undefined']);
+});
+
+test('internal Window reporters reject forged installation and preserve public constructor failures',async()=>{
+  const {installErrorReporting,windowErrorReporter}=await import('../src/runtime/error-reporting.mjs');
+  const {window:w}=createEnvironment(undefined,{observable:true});
+  for(const fake of [{},new w.EventTarget()]){
+    assert.throws(()=>installErrorReporting(fake,{}),TypeError);assert.throws(()=>windowErrorReporter(fake),TypeError);
+  }
+  const result=spawnSync(process.execPath,['--input-type=module','-e',`
+    const logs=[];console.error=error=>logs.push(error);
+    const {createEnvironment}=await import(${JSON.stringify(runtime)});const w=createEnvironment(undefined,{observable:true}).window;
+    Object.defineProperty(w.ErrorEvent.prototype,'type',{set(){throw Error('constructor failure')}});
+    w.reportError('original');process.stdout.write(JSON.stringify(logs));
+  `],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),['original']);
 });

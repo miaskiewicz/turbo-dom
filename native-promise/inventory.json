@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "apiVersion": 1,
+  "nodeVersion": "26.11.0",
+  "nodeAbi": "147",
+  "targets": [
+    "linux-x64-gnu",
+    "linux-arm64-gnu",
+    "darwin-arm64",
+    "win32-x64-msvc"
+  ],
+  "unsupportedTargets": [
+    "linux-x64-musl",
+    "darwin-x64"
+  ],
+  "v8Version": "14.6.202.34-node.37"
+}

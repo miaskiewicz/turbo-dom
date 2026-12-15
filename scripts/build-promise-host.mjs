@@ -24,6 +24,6 @@ const available=binding.apiVersion===1 && binding.nodeModuleVersion===Number(abi
 mkdirSync(root,{recursive:true});
 if(available)copyFileSync(built,output);else rmSync(output,{force:true});
 const sha=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
-const receipt={available,node:process.version,v8:process.versions.v8,nodeAbi:abi,target,sourceSha256:sha(resolve(root,'promise_host.cc')),binarySha256:sha(built),output:available?output:null};
+const receipt={available,node:process.version,v8:process.versions.v8,nodeAbi:abi,target,apiVersion:binding.apiVersion,sourceSha256:sha(resolve(root,'promise_host.cc')),buildConfigSha256:sha(resolve(root,'binding.gyp')),builderSha256:sha(fileURLToPath(import.meta.url)),inventorySha256:sha(resolve(root,'inventory.json')),targetResolverSha256:sha(fileURLToPath(new URL('../src/runtime/promise-host-target.mjs',import.meta.url))),binarySha256:sha(built),output:available?output:null};
 writeFileSync(resolve(root,`promise-host.${suffix}.json`),JSON.stringify(receipt,null,2)+'\n');console.log(receipt);
 if (required && !available) process.exitCode=2;

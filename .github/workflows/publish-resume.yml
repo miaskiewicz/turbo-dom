@@ -141,6 +141,17 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/css-artifacts.py bundle --artifacts artifacts
+      - name: Download the separately guarded optional ABI147 payloads
+        if: steps.published.outputs.skip != 'true' && hashFiles('native-promise/inventory.json') != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: promise-host-node147-*
+          path: promise-artifacts
+          run-id: ${{ needs.source.outputs.artifact_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Assemble the complete optional ABI inventory without replacing existing payloads
+        if: steps.published.outputs.skip != 'true' && hashFiles('native-promise/inventory.json') != ''
+        run: python scripts/promise-host-artifacts.py bundle --artifacts promise-artifacts
       # Only the WASM targets are built here. prepublishOnly would also rebuild the host
       # (linux-x64-gnu) addon over the ci one, so it is not run, and publish skips scripts.
       - name: Build parser and lazy CSS WASM targets
@@ -152,6 +163,9 @@ jobs:
       - name: glibc ceiling guard (the linux-gnu addons that ship)
         if: steps.published.outputs.skip != 'true'
         run: bash scripts/check-glibc-ceiling.sh turbo-dom-parser.linux-x64-gnu.node turbo-dom-parser.linux-arm64-gnu.node native-css/turbo-dom-css.linux-x64-gnu.node native-css/turbo-dom-css.linux-arm64-gnu.node
+      - name: Check optional GNU payload libc floor
+        if: steps.published.outputs.skip != 'true' && hashFiles('native-promise/inventory.json') != ''
+        run: bash scripts/check-glibc-ceiling.sh native-promise/promise-host.node-v147.linux-x64-gnu.node native-promise/promise-host.node-v147.linux-arm64-gnu.node
       - name: Publish @miaskiewicz/turbo-dom
         if: steps.published.outputs.skip != 'true'
         run: npm publish --access public --ignore-scripts

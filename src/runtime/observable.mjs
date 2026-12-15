@@ -5,7 +5,7 @@ import { AbortSignal as RuntimeAbortSignal } from './abort.mjs';
 import { signalAborted, signalReason, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
 
 import { promiseHost } from './promise-host.mjs';
-import { reportToHost } from './error-reporting.mjs';
+import { reportToHost, windowErrorReporter } from './error-reporting.mjs';
 let observableSupport;
 export function getObservableSupport() {
   if (!observableSupport) {
@@ -39,7 +39,7 @@ export function installObservable(window) {
     const error=new Error(`Observable host unavailable: ${host.reason}`);
     error.name='NotSupportedError';throw error;
   }
-  const types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: {prototype:window.EventTarget.prototype}, reportError: window.reportError };
+  const types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: {prototype:window.EventTarget.prototype}, reportError: windowErrorReporter(window) };
   createObservableTypes(types,host);
   windowTypes.set(window, types);
   const method=scopedWhen(window);

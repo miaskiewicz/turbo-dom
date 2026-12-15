@@ -1,9 +1,12 @@
-import { Event, addWindowEventListener, removeWindowEventListener, dispatchWindowErrorEvent } from './events.mjs';
+import { Event, addWindowEventListener, removeWindowEventListener, dispatchWindowErrorEvent, isWindowEventTarget } from './events.mjs';
 
 const hostLogError = globalThis.console?.error?.bind(globalThis.console);
 export function reportToHost(error) { try { hostLogError?.(error); } catch {} }
+const reporters = new WeakMap(), reporterGet = WeakMap.prototype.get, reporterSet = WeakMap.prototype.set, reporterApply = Reflect.apply;
+let setReportedException;
 export class ErrorEvent extends Event {
   #fields;
+  static { setReportedException = (event, error) => { event.#fields.error = error; }; }
   constructor(type, init = {}) {
     if (!arguments.length) throw new TypeError('Event type required');
     super(type, init);
@@ -28,7 +31,25 @@ for (const name of ['message', 'filename', 'lineno', 'colno', 'error']) {
 }
 Object.defineProperty(ErrorEvent.prototype, Symbol.toStringTag, {value:'ErrorEvent',configurable:true});
 
+export function windowErrorReporter(window) {
+  const reporter = reporterApply(reporterGet, reporters, [window]);
+  if (!reporter) throw new TypeError('Illegal invocation');
+  return reporter;
+}
+
+function reportOperation(window) {
+  const fallback = new WeakRef(window);
+  return {reportError(error) {
+    if (!arguments.length) throw new TypeError('An error is required');
+    const receiver = this ?? fallback.deref();
+    if (receiver === undefined) { reportToHost(error); return; }
+    const reporter = windowErrorReporter(receiver);
+    try { reporter(error); } catch { reportToHost(error); }
+  }}.reportError;
+}
+
 export function installErrorReporting(window, base) {
+  if (!isWindowEventTarget(window)) throw new TypeError('Illegal invocation');
   let handler = null, listener = null;
   Object.defineProperty(base, 'onerror', {enumerable:true, configurable:true,
     get() { return handler; },
@@ -41,7 +62,8 @@ export function installErrorReporting(window, base) {
       if (listener) addWindowEventListener(window, ['error', listener]);
     },
   });
-  base.reportError = makeReporter(window);
+  reporterApply(reporterSet, reporters, [window, makeReporter(window)]);
+  base.reportError = reportOperation(window);
 }
 
 function makeReporter(window) {
@@ -55,6 +77,7 @@ function makeReporter(window) {
     let message;
     try { message = 'Uncaught ' + String(error); } catch { message = 'Uncaught'; }
     const event = new ErrorEvent('error', {message,error,cancelable:true});
+    setReportedException(event, error);
     reporting = true;
     try {
       const result = dispatchWindowErrorEvent(window, event);

@@ -1,13 +1,14 @@
 """Offline controls for the actual CI job predicates and partial raster matrix."""
 import ast
 import itertools
+import json
 from pathlib import Path
 import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/ci.yml"
-FULL_JOBS = {"build", "test", "wasm", "layout", "raster", "v8", "msrv",
+FULL_JOBS = {"build", "promise-host", "test", "wasm", "layout", "raster", "v8", "msrv",
              "guards", "complexity-rust", "complexity-js", "coverage"}
 
 
@@ -66,11 +67,27 @@ class RasterSelectionTests(unittest.TestCase):
         dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
         self.assertRegex(dispatch, r"darwin:\n(?:        .*\n)*?        type: boolean\n        default: false")
         self.assertEqual(selected(self.jobs, "workflow_dispatch"), FULL_JOBS)
-        for name in ("build", "layout", "raster", "v8"):
+        for name in ("build", "promise-host", "layout", "raster", "v8"):
             with self.subTest(job=name):
                 self.assertIn("inputs.darwin", self.jobs[name])
         self.assertNotIn("cargo publish", self.text)
         self.assertNotIn("npm publish", self.text)
+
+    def test_optional_host_matrix_requires_real_release_targets_and_stays_out_of_partial_modes(self):
+        block = self.jobs["promise-host"]
+        matrix = re.search(r"fromJSON\(inputs.darwin && '([^']+)' \|\| '([^']+)'\)", block)
+        self.assertIsNotNone(matrix)
+        release = json.loads(matrix[1])
+        regular = json.loads(matrix[2])
+        plan = json.loads((ROOT / "native-promise/inventory.json").read_text())
+        self.assertEqual([row["target"] for row in release], plan["targets"])
+        self.assertEqual([row["target"] for row in regular], [target for target in plan["targets"] if target != "darwin-arm64"])
+        self.assertIn("node-version: " + plan["nodeVersion"], block)
+        self.assertIn("TURBO_DOM_PROMISE_HOST_REQUIRED: '1'", block)
+        self.assertIn("TURBO_DOM_PROMISE_HOST_EXPECTED_TARGET: ${{ matrix.target }}", block)
+        for raster, arm in [(True, False), (False, True), (True, True)]:
+            with self.subTest(raster=raster, arm=arm):
+                self.assertNotIn("promise-host", selected(self.jobs, "workflow_dispatch", raster=raster, arm=arm))
 
     def test_partial_input_is_manual_boolean_default_false(self):
         dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
@@ -79,7 +96,7 @@ class RasterSelectionTests(unittest.TestCase):
         self.assertNotIn("raster_only", reusable)
         self.assertNotIn("v8_arm64_only", reusable)
 
-    def test_full_pr_and_reusable_job_sets_are_unchanged(self):
+    def test_full_pr_and_reusable_job_sets_include_optional_host(self):
         for event, raster, arm in itertools.product(("pull_request", "workflow_call"), (False, True), (False, True)):
             with self.subTest(event=event, raster=raster, arm=arm):
                 self.assertEqual(selected(self.jobs, event, raster, arm), FULL_JOBS)
