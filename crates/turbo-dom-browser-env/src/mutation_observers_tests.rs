@@ -239,3 +239,33 @@ fn skipped_leaf_still_detects_later_smil_insertion() {
     );
     reset();
 }
+
+#[test]
+fn cross_document_observer_records_follow_mutation_order() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(
+        scope,
+        r#"(() => {
+      const a=document.implementation.createHTMLDocument('a'),b=document.implementation.createHTMLDocument('b');
+      const f=document.createElement('iframe');document.body.append(f);const c=f.contentDocument;f.remove();
+      const docs=[a,b,c],labels=new Map(docs.map((d,i)=>[d.body,String(i)]));globalThis.crossDocumentOrder=[];
+      globalThis.crossDocumentObserver=new MutationObserver(records=>{
+        crossDocumentOrder.push(records.map(r=>labels.get(r.target)+':'+r.attributeName).join(','));
+        if(crossDocumentOrder.length===1)b.body.setAttribute('from-callback','1');
+      });
+      for(const d of docs)crossDocumentObserver.observe(d.body,{attributes:true});
+      c.body.setAttribute('x','1');a.body.setAttribute('y','1');b.body.setAttribute('z','1');c.body.setAttribute('last','1');
+    })()"#,
+    );
+    scope.perform_microtask_checkpoint();
+    run_js_checked(
+        scope,
+        r#"if(JSON.stringify(crossDocumentOrder)!=='["2:x,0:y,1:z,2:last","1:from-callback"]')throw Error('wrong order: '+JSON.stringify(crossDocumentOrder));"#,
+    );
+    reset();
+}
