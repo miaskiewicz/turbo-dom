@@ -87,7 +87,7 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
   reason:'Synchronous DOM fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
 
-export const NATIVE_DEFERRED_TAIL_MODEL = 'one-lf-after-final-script-v1';
+export const NATIVE_DEFERRED_TAIL_MODEL = 'staged-range-scripts-v2';
 export const NATIVE_DEFERRED_TAIL_CASES = Object.freeze([
   'dom/ranges/Range-set.html',
   'dom/ranges/Range-compareBoundaryPoints.html',

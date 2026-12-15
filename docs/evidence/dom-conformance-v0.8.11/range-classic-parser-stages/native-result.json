@@ -1,0 +1,147 @@
+{
+  "sourceSha256": "82f54f26ea33ff72d6e4ea371d59b221cfe86a85be000662b7efcc7ddf04f675",
+  "oldBinarySha256": "2332e2e80ad0b5d5f50abf2256a395fb56adc5b358aa02fc1920cffaa200fc0a",
+  "candidateBinarySha256": "ab1ac7f87cef0060131b219990eb73663ce898b72db14b8b890bcadb7689a447",
+  "old": {
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "model": "one-lf-after-final-script-v1",
+    "boundaries": [
+      [
+        [
+          "DIV",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ]
+      ],
+      [
+        [
+          "DIV",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ]
+      ]
+    ]
+  },
+  "candidate": {
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "model": "staged-range-scripts-v2",
+    "boundaries": [
+      [
+        [
+          "DIV",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ]
+      ],
+      [
+        [
+          "DIV",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ],
+        [
+          "#text",
+          "\n"
+        ],
+        [
+          "SCRIPT",
+          null
+        ]
+      ]
+    ]
+  }
+}

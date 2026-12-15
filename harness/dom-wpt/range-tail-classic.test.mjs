@@ -39,8 +39,8 @@ test('range parser-tail Chrome control is pinned',()=>{
 
 test('all five pinned Range workers defer exactly one final LF', {skip:!root||!probe},()=>{
  for(const file of files){
-  const plan=nativeClassicPlan(root,file);assert.equal(plan.deferredTail,'one-lf-after-final-script-v1');plan.scripts[plan.scripts.length-1]=control;
-  const result=runClassicProbe(plan,probe);assert.equal(result.complete?.status,0,file);assert.equal(result.classicParserTail,'one-lf-after-final-script-v1');assert.equal(result.classicHost.parserTail,'one-lf-after-final-script-v1');
+  const plan=nativeClassicPlan(root,file);assert.equal(plan.deferredTail,'staged-range-scripts-v2');plan.scripts[plan.scripts.length-1]=control;
+  const result=runClassicProbe(plan,probe);assert.equal(result.complete?.status,0,file);assert.equal(result.classicParserTail,'staged-range-scripts-v2');assert.equal(result.classicHost.parserTail,'staged-range-scripts-v2');
   assert.deepEqual(result.results.map(({name,status})=>({name,status})),[{name:'before tail',status:0},{name:'after tail',status:0}],file);
  }
 });
@@ -51,7 +51,7 @@ test('Range tail checks detect early, missing, and duplicate insertion', {skip:!
   `new MutationObserver(()=>{const n=document.body.lastChild;if(n.nodeType===3&&n.data==='\\n')n.remove()}).observe(document.body,{childList:true});`,
   `Promise.resolve().then(()=>document.body.appendChild(document.createTextNode('\\n')));`,
  ];
- for(const injection of injections){const plan=nativeClassicPlan(root,files[0]);plan.scripts[plan.scripts.length-1]=injection+control;const result=runClassicProbe(plan,probe);assert.equal(result.complete?.status,0);assert.ok(result.results.some(row=>row.status===1),injection);}
+ for(const injection of injections){const plan=nativeClassicPlan(root,files[0]);plan.scripts[plan.scripts.length-1]=injection+control;const result=runClassicProbe(plan,probe);if(result.outcome==='harness-error'){assert.equal(result.complete,null);assert.deepEqual(result.results,[]);assert.equal(result.classicHost.parserTail,undefined)}else{assert.equal(result.complete?.status,0);assert.ok(result.results.some(row=>row.status===1),injection)}}
 });
 
 test('an old classic probe without tail proof is rejected', {skip:!root||!probe},()=>{
@@ -65,7 +65,7 @@ test('an old classic probe without tail proof is rejected', {skip:!root||!probe}
 test('removing, replacing, or moving the parser body fails closed', {skip:!root||!probe},()=>{
  for(const source of [`document.body.remove()`,`document.body.replaceWith(document.createElement('body'))`,`document.head.appendChild(document.body)`]){
   const plan=nativeClassicPlan(root,files[0]);plan.scripts[plan.scripts.length-1]=`test(()=>{},'before');${source};`;
-  const result=runClassicProbe(plan,probe);assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'deferred-tail restoration failed');
+  const result=runClassicProbe(plan,probe);assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'staged Range insertion failed');
   assert.deepEqual(result.results,[]);assert.equal(result.complete,null);assert.equal(result.classicHost.parserTail,undefined);
  }
 });
@@ -86,7 +86,8 @@ test('old Range reports lack required tail evidence in every consumer',()=>{
   const npm={...make('npm',item),reports:[]};
   const uncovered=applyRuntimeReports({records:[]},[row],{browserEnv:a,npm,chrome:b},expected);
   assert.ok(uncovered.records.some(record=>record.engine==='browserEnv'&&record.category==='runtime-unverified'));
-  host.parserTail='one-lf-after-final-script-v1';
+  host.parserTail='one-lf-after-final-script-v1';assert.equal(validClassicEvidence(host,file,'browserEnv'),false);
+  host.parserTail='staged-range-scripts-v2';
   assert.equal(validClassicEvidence(host,file,'browserEnv'),true);
   assert.equal(prepareBatteryReport(item,'browserEnv',row,resources).outcome,'complete');
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');

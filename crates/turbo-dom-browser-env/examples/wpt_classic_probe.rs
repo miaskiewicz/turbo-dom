@@ -10,7 +10,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scripts: Vec<String> = serde_json::from_str(&std::fs::read_to_string(path)?)?;
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
     let html = std::fs::read_to_string(html_path)?;
-    let defer_tail = std::env::args().nth(3).as_deref() == Some("--defer-final-lf");
+    let mode = std::env::args().nth(3);
+    let stage_range = mode.as_deref() == Some("--stage-range-scripts");
+    let defer_tail = stage_range || mode.as_deref() == Some("--defer-final-lf");
+    if stage_range && scripts.len() < 3 {
+        return Err("invalid staged Range scripts".into());
+    }
     let html = if defer_tail {
         let prefix = html
             .strip_suffix("</script>\n")
@@ -69,11 +74,45 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             None
         };
+        // The five pinned fixtures have three parser-blocking source scripts and
+        // a suppressed reporter. Keep future parser nodes private until their turn.
+        let advance_range = if stage_range {
+            let code = v8::String::new(scope, r#"(()=>{
+              const doc=document,body=doc.body,apply=Reflect.apply,append=Node.prototype.appendChild,remove=Node.prototype.removeChild,
+                contains=Node.prototype.contains,parent=Object.getOwnPropertyDescriptor(Node.prototype,'parentNode').get,
+                owner=Object.getOwnPropertyDescriptor(Node.prototype,'ownerDocument').get,
+                last=Object.getOwnPropertyDescriptor(Node.prototype,'lastChild').get,attr=Element.prototype.getAttribute,
+                nodes=Array.from(body.childNodes),originalParent=apply(parent,body,[]);
+              if(nodes.length!==9||nodes.map(n=>n.nodeName).join(',')!=='DIV,#text,SCRIPT,#text,SCRIPT,#text,SCRIPT,#text,SCRIPT'||
+                 nodes[1].data!=='\n'||nodes[3].data!=='\n'||nodes[5].data!=='\n'||nodes[7].data!=='\n'||
+                 apply(attr,nodes[0],['id'])!=='log'||apply(attr,nodes[2],['src'])!=='/resources/testharness.js'||
+                 apply(attr,nodes[4],['src'])!=='/resources/testharnessreport.js'||apply(attr,nodes[6],['src'])!=='../common.js'||
+                 apply(attr,nodes[8],['src'])!==null)throw Error('unexpected parser nodes');
+              for(let i=3;i<9;i++)apply(remove,body,[nodes[i]]);
+              let phase=1;
+              return stage=>{
+                if(stage!==phase++||!apply(contains,doc,[body])||apply(parent,body,[])!==originalParent)throw Error('parser body unavailable');
+                const start=stage===1?3:stage===2?5:stage===3?7:-1;
+                const anchor=stage===1?nodes[2]:stage===2?nodes[4]:stage===3?nodes[6]:nodes[8];
+                if(apply(last,body,[])!==anchor)throw Error('parser insertion point changed');
+                if(stage===4)return;
+                if(start<0||apply(parent,nodes[start],[])!==null||apply(parent,nodes[start+1],[])!==null||
+                   apply(owner,nodes[start],[])!==doc||apply(owner,nodes[start+1],[])!==doc)throw Error('parser nodes unavailable');
+                apply(append,body,[nodes[start]]);apply(append,body,[nodes[start+1]]);
+              };
+            })()"#).unwrap();
+            let value = v8::Script::compile(scope, code, None)
+                .and_then(|code| code.run(scope))
+                .ok_or("staged Range capture failed")?;
+            Some(v8::Local::<v8::Function>::try_from(value)?)
+        } else {
+            None
+        };
         let mut partial_snapshot: Option<v8::Local<v8::Function>> = None;
         macro_rules! fail_with_partial {
             ($reason:expr) => {{
                 let reason = $reason;
-                if scope.has_terminated() {
+                if scope.has_terminated() || scope.is_execution_terminating() {
                     return Err(format!("{reason}; execution terminated").into());
                 }
                 scope.reset();
@@ -104,6 +143,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }};
         }
         for (index, script) in scripts.iter().enumerate() {
+            if let Some(advance) = advance_range {
+                let stages: &[i32] = if index == 1 {
+                    &[1, 2]
+                } else if index == scripts.len() - 1 {
+                    &[3]
+                } else {
+                    &[]
+                };
+                for stage in stages {
+                    // Test-only interruption immediately before a parser checkpoint.
+                    if *stage == 1
+                        && std::env::var_os("TURBO_DOM_WPT_TEST_TERMINATE_STAGE").as_deref()
+                            == Some(std::ffi::OsStr::new("1"))
+                    {
+                        scope.terminate_execution();
+                    }
+                    scope.perform_microtask_checkpoint();
+                    if scope.has_terminated() || scope.is_execution_terminating() {
+                        fail_with_partial!("staged Range insertion failed".to_string());
+                    }
+                    let receiver = v8::undefined(scope);
+                    let stage = v8::Integer::new(scope, *stage);
+                    if advance
+                        .call(scope, receiver.into(), &[stage.into()])
+                        .is_none()
+                    {
+                        fail_with_partial!("staged Range insertion failed".to_string());
+                    }
+                    scope.perform_microtask_checkpoint();
+                    if scope.has_terminated() || scope.is_execution_terminating() {
+                        fail_with_partial!("staged Range insertion failed".to_string());
+                    }
+                }
+            }
             let source = v8::String::new(scope, script).ok_or("script exceeds V8 string limit")?;
             if v8::Script::compile(scope, source, None)
                 .and_then(|code| code.run(scope))
@@ -128,6 +201,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 fail_with_partial!("deferred-tail restoration failed".to_string());
             }
             let receiver = v8::undefined(scope);
+            if let Some(advance) = advance_range {
+                let stage = v8::Integer::new(scope, 4);
+                if advance
+                    .call(scope, receiver.into(), &[stage.into()])
+                    .is_none()
+                {
+                    fail_with_partial!("staged Range insertion failed".to_string());
+                }
+            }
             if restore.call(scope, receiver.into(), &[]).is_none() {
                 fail_with_partial!("deferred-tail restoration failed".to_string());
             }
@@ -164,7 +246,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .ok_or("invalid classic report")?
                 .insert(
                     "classicParserTail".into(),
-                    "one-lf-after-final-script-v1".into(),
+                    if stage_range {
+                        "staged-range-scripts-v2"
+                    } else {
+                        "one-lf-after-final-script-v1"
+                    }
+                    .into(),
                 );
             println!("{report}");
         } else {
