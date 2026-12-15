@@ -108,17 +108,23 @@ for (const name of ['target','srcElement','cancelBubble']) {
   eventDefine(Event.prototype, name, {__proto__:null, ...descriptor, enumerable: true});
 }
 
+const eventInitEvent = Event.prototype.initEvent;
 export class CustomEvent extends Event {
+  #detail;
   constructor(type, init = {}) {
     if (arguments.length === 0) throw new TypeError('Event type required');
     super(type, init, customTrust);
-    this.detail = init == null ? null : init.detail ?? null;
+    this.#detail = init == null ? null : init.detail ?? null;
   }
+  get detail() { return this.#detail; }
   initCustomEvent(type, bubbles = false, cancelable = false, detail = null) {
-    this.initEvent(type, bubbles, cancelable);
-    this.detail = detail;
+    if (!(#detail in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('initCustomEvent requires a type');
+    eventApply(eventInitEvent, this, [type, bubbles, cancelable]);
+    if (!eventApply(eventHas, dispatchingEvents, [this])) this.#detail = detail;
   }
 }
+eventDefine(CustomEvent.prototype, 'detail', {__proto__:null, enumerable:true});
 
 // Typed events. Real libraries (RTL/user-event) construct these by name; we copy
 // the init dict onto the instance so common props (button, key, relatedTarget…) read back.

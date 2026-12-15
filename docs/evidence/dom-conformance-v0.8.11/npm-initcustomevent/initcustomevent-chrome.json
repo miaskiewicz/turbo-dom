@@ -1,0 +1,40 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "errors": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "inDispatch": [
+      "x",
+      1,
+      1,
+      "TypeError"
+    ],
+    "after": [
+      "after",
+      true,
+      true,
+      7
+    ],
+    "overwritten": 0,
+    "reentry": [
+      "outer",
+      9,
+      [
+        [
+          "inner",
+          5
+        ]
+      ]
+    ],
+    "descriptor": [
+      "function",
+      true,
+      true,
+      true
+    ]
+  }
+}

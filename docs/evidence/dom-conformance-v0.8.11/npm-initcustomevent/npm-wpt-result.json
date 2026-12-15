@@ -1,0 +1,36 @@
+{
+  "file": "dom/events/CustomEvent.html",
+  "results": [
+    {
+      "name": "CustomEvent dispatching.",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "First parameter to initCustomEvent should be mandatory.",
+      "status": 1,
+      "message": "assert_throws_js: function \"function() {\n        e.initCustomEvent();\n    }\" threw object \"TypeError: initCustomEvent requires a type\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+    },
+    {
+      "name": "initCustomEvent's default parameter values.",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  },
+  "windowHost": {
+    "model": "split-vm-global-real-window",
+    "customSentinel": "captured-wpt-failure"
+  },
+  "variant": "/dom/events/CustomEvent.html",
+  "type": "testharness",
+  "resources": {
+    "dom/events/CustomEvent.html": "4aaf8d6fdedafb2522239727d463734e0053546f858dd346c643ef83936d7bf5",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "outcome": "complete"
+}
