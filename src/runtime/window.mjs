@@ -444,7 +444,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const legacyDomError = !documentUsesStandard(document,'legacy-domerror');
   const abortConstructors = scopedProfile ? conformanceAbortConstructors(document) : null;
   const textRealm=createWindowTextRealm(document);
-  const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true};
+  const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
@@ -464,6 +464,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
         return Reflect.construct(target, [document], newTarget);
       },
     }),
+    HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
     Text:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {

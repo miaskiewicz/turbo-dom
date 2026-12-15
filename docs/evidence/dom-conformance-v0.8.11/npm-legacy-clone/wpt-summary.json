@@ -1,0 +1,138 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Node-cloneNode.html",
+    "total": 135,
+    "pass": 135,
+    "fail": 0,
+    "changes": [
+      {
+        "name": "createElement(dir)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(font)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(frame)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(frameset)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(param)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(unknown)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Node with custom prototype",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "resources": {
+      "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Node-cloneNode-svg.html",
+    "total": 4,
+    "pass": 4,
+    "fail": 0,
+    "changes": [
+      {
+        "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "resources": {
+      "dom/nodes/Node-cloneNode-svg.html": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Node-cloneNode.html",
+    "total": 135,
+    "pass": 135,
+    "fail": 0,
+    "changes": [
+      {
+        "name": "createElement(dir)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(font)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(frame)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(frameset)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(param)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createElement(unknown)",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Node with custom prototype",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "resources": {
+      "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Node-cloneNode-svg.html",
+    "total": 4,
+    "pass": 4,
+    "fail": 0,
+    "changes": [
+      {
+        "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "resources": {
+      "dom/nodes/Node-cloneNode-svg.html": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  }
+]

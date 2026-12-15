@@ -151,6 +151,12 @@ export declare class HTMLAreaElement extends Element { private constructor(); re
 export declare class HTMLLinkElement extends Element { private constructor(); readonly relList: DOMTokenList; readonly sizes: DOMTokenList; }
 export declare class HTMLIFrameElement extends Element { private constructor(); readonly sandbox: DOMTokenList; }
 export declare class HTMLOutputElement extends Element { private constructor(); readonly htmlFor: DOMTokenList; }
+export declare class HTMLDirectoryElement extends Element { private constructor(); }
+export declare class HTMLFontElement extends Element { private constructor(); }
+export declare class HTMLFrameElement extends Element { private constructor(); }
+export declare class HTMLFrameSetElement extends Element { private constructor(); }
+export declare class HTMLParamElement extends Element { private constructor(); }
+export declare class HTMLUnknownElement extends Element { private constructor(); }
 export declare class HTMLFormElement extends Element { private constructor(); readonly relList: DOMTokenList; }
 export declare class HTMLLabelElement extends Element { private constructor(); htmlFor: string; }
 export declare class HTMLScriptElement extends Element { private constructor(); htmlFor: string; }

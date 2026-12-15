@@ -31,7 +31,7 @@ export const UNCUSTOMIZED = 'uncustomized';
 export const PRECUSTOMIZED = 'precustomized';
 export const CUSTOM = 'custom';
 import {isCssHostProxy} from './css-host-identity.mjs';
-import {customElementTreeAttribute, readPrivateElementAttributes, customElementTreeIsElement, customElementTreeIsFragment, customElementTreeChildren, customElementTreeShadow, customElementTreeNamespace, customElementTreeOwner, customElementTreeConnected, customElementTreeStateChanged, customElementTreeParsedIs} from './dom.mjs';
+import {customElementTreeAttribute, customElementTreeLocalName, readPrivateElementAttributes, customElementTreeIsElement, customElementTreeIsFragment, customElementTreeChildren, customElementTreeShadow, customElementTreeNamespace, customElementTreeOwner, customElementTreeConnected, customElementTreeStateChanged, customElementTreeParsedIs} from './dom.mjs';
 const cssPrototypeSet=new WeakSet(),cssPrototypeAdd=WeakSet.prototype.add,cssPrototypeHas=WeakSet.prototype.has;
 const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Object.defineProperty,ceConstruct=Reflect.construct,ceSetPrototype=Object.setPrototypeOf;
 const ceWeakGet=WeakMap.prototype.get,ceWeakSet=WeakMap.prototype.set,ceWeakDelete=WeakMap.prototype.delete;
@@ -40,6 +40,7 @@ const ceExplicitStates=new WeakMap(),ceExplicitIsValues=new WeakMap();
 const ceOwnDescriptor=Object.getOwnPropertyDescriptor, ceHasOwn=Object.hasOwn;
 const ceRegistryGet=Function.prototype.call.bind(ceWeakGet), ceRegistrySet=Function.prototype.call.bind(ceWeakSet);
 const ceArray=Array,ceArrayFrom=Array.from,ceString=String;
+const ceStringIndexOf=String.prototype.indexOf,ceRegexExec=RegExp.prototype.exec;
 const ceMap=Map, ceMapGet=Map.prototype.get,ceMapSet=Map.prototype.set,ceMapHas=Map.prototype.has,ceMapDelete=Map.prototype.delete;
 const ceMapSize=ceOwnDescriptor(Map.prototype, "size").get;
 export function documentCustomRegistry(doc) { return doc == null ? undefined : ceRegistryGet(ceRegistries, doc); }
@@ -81,7 +82,7 @@ const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-
   'font-face-format', 'font-face-name', 'missing-glyph']);
 const CE_FORBIDDEN = /[\x00\t\n\f\r \/>A-Z]/;
 export function isCustomName(name) {
-  return /^[a-z]/.test(name) && name.includes('-') && !CE_FORBIDDEN.test(name) && !RESERVED.has(name);
+  return !!cssApply(ceRegexExec,/^[a-z]/,[name]) && cssApply(ceStringIndexOf,name,['-'])!==-1 && !cssApply(ceRegexExec,CE_FORBIDDEN,[name]) && !cssApply(ceStateSetHas,RESERVED,[name]);
 }
 
 // A DOMException (or an Error named the same, in a host without DOMException) for a define() reject.
@@ -145,8 +146,8 @@ export function customElementState(el) {
   if (!customElementTreeIsElement(el) || customElementTreeNamespace(el) !== '') return UNCUSTOMIZED;
   const state = explicitCustomElementState(el);
   if (state !== undefined) return state;
-  const name = el.localName;
-  return (name.indexOf('-') !== -1 && isCustomName(name)) || parsedIs(el) !== null ? UNDEFINED : UNCUSTOMIZED;
+  const name = customElementTreeLocalName(el);
+  return (cssApply(ceStringIndexOf,name,['-']) !== -1 && isCustomName(name)) || parsedIs(el) !== null ? UNDEFINED : UNCUSTOMIZED;
 }
 
 // :defined — uncustomized or custom.
@@ -404,7 +405,7 @@ export function createCustomElement(doc, localName, is, synchronous) {
 // A clone (or import) of `source`: copy the state, queue an upgrade when a definition exists.
 export function clonedElement(source, copy) {
   copyCustomElementState(source, copy);
-  if (active(copy.ownerDocument)) tryUpgrade(copy);
+  if (active(customElementTreeOwner(copy))) tryUpgrade(copy);
 }
 
 // `node` was inserted: connectedCallback for custom elements (in any document — one adopted

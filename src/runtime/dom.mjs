@@ -845,9 +845,11 @@ export class Node extends EventTarget {
   // cloneNode = DOM "clone a node" into the node's own document; importNode clones into
   // another one. Every node type implements `__clone(document, deep)`.
   cloneNode(deep = false) {
-    const owner = this.#treeOwner;
+    if(!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if(isRuntimeShadowRoot(this)) throw domError('NotSupportedError','Cannot clone a ShadowRoot');
+    const owner=privateOwner(this);
     if (ceScope(owner)) return withReactions(METHOD.cloneNode, this, [deep]);
-    return this.__clone(owner, !!deep);
+    return cloneNodeInternal(this, owner, !!deep);
   }
 
   get textContent() {
@@ -955,7 +957,7 @@ function knownTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
+      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -1779,9 +1781,19 @@ function lazyElementAttribute(element, name, reader, absent = null) {
   const index = privateAttributeIndex(element), owner = privateOwner(element), buffer = owner && privateBuffer(owner);
   return index >= 0 && buffer ? cssOriginApply(reader, buffer, [index, name]) : absent;
 }
+function parsedElementAttributes(element, source) {
+  const rows=cssNativeAttrs(source), foreign=collectionElementNamespace(element)!=='';
+  for(let i=0;i<rows.length;i++) {
+    const row=rows[i];
+    if(row.prefix==='xmlns' || (foreign && row.prefix==='' && row.name==='xmlns')) row.namespace=XMLNS_NS;
+    else if(row.prefix==='xml') row.namespace=XML_NS;
+    else if(row.prefix==='xlink') row.namespace='http://www.w3.org/1999/xlink';
+  }
+  return rows;
+}
 function buildElementAttributes(element) {
   const index = privateAttributeIndex(element), owner = privateOwner(element), buffer = owner && privateBuffer(owner);
-  return index >= 0 && buffer ? cssNativeAttrs(cssOriginApply(treeBufferAttrs, buffer, [index])) : cssNativeArray();
+  return index>=0 && buffer ? parsedElementAttributes(element,cssOriginApply(treeBufferAttrs,buffer,[index])) : cssNativeArray();
 }
 
 const templateElements = new WeakSet();
@@ -2320,7 +2332,7 @@ export class Element extends Node {
   }
 
   __clone(doc, deep, importedRealm) {
-    const el = applyNodeCreationRealm(newElement(doc, this.localName, this.__ns), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
+    const el = applyNodeCreationRealm(newElement(doc, formControlName(this), collectionElementNamespace(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
     const prefix = privateElementPrefix(this); if (prefix !== null) { el.__prefix = prefix; setPrivateElementPrefix(el, prefix); }
     setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
     if (needsCeClone(this)) clonedElement(this, el);
@@ -2735,6 +2747,50 @@ export class HTMLAnchorElement extends Element {
 }
 
 
+const legacyElementToken = {}, legacyElementTypes = new WeakMap();
+const legacyNameExec=RegExp.prototype.exec;
+const legacyReservedNames=new Set(['annotation-xml','color-profile','font-face','font-face-src','font-face-uri','font-face-format','font-face-name','missing-glyph']);
+function legacyCustomName(name) {
+  const first=piCall(classCodeAt,name,0);
+  return first>=97 && first<=122 && piCall(piIndexOf,name,'-')>=0 && !cssOriginApply(legacyNameExec,/[\x00\t\n\f\r \/>A-Z]/,[name]) && !cssOriginApply(classListSetHas,legacyReservedNames,[name]);
+}
+function legacyElementClass(name) {
+  const Type = class extends Element {
+    constructor(token, document, tag) {
+      if (token !== legacyElementToken) throw new TypeError('Illegal constructor');
+      super(document, tag, '');
+      cssOriginApply(realmSet, legacyElementTypes, [this, Type]);
+    }
+  };
+  cssOriginDefine(Type, 'name', {value:name, configurable:true});
+  cssOriginDefine(Type, 'length', {value:0, configurable:true});
+  cssOriginDefine(Type.prototype, Symbol.toStringTag, {value:name, configurable:true});
+  cssOriginApply(cssOriginAdd, tokenElementConstructors, [Type]);
+  return Type;
+}
+export const HTMLDirectoryElement = legacyElementClass('HTMLDirectoryElement');
+export const HTMLFontElement = legacyElementClass('HTMLFontElement');
+export const HTMLFrameElement = legacyElementClass('HTMLFrameElement');
+export const HTMLFrameSetElement = legacyElementClass('HTMLFrameSetElement');
+export const HTMLParamElement = legacyElementClass('HTMLParamElement');
+export const HTMLUnknownElement = legacyElementClass('HTMLUnknownElement');
+const knownHtmlNames = new Set(('a abbr acronym address area article aside audio b base basefont bdi bdo big blockquote body br button canvas caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em embed fencedframe fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link listing main map mark marquee menu meta meter nav nobr noembed noframes noscript object ol optgroup option output p param picture plaintext pre progress q rb rp rt rtc ruby s samp script search section select selectedcontent slot small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr xmp').split(' '));
+function legacyElementType(tag, ns) {
+  if (ns !== '') return null;
+  switch(tag) {
+    case 'dir': return HTMLDirectoryElement;
+    case 'font': return HTMLFontElement;
+    case 'frame': return HTMLFrameElement;
+    case 'frameset': return HTMLFrameSetElement;
+    case 'param': return HTMLParamElement;
+  }
+  return cssOriginApply(classListSetHas, knownHtmlNames, [tag]) || legacyCustomName(tag) ? null : HTMLUnknownElement;
+}
+function applyLegacyElementRealm(node, realm) {
+  const Type = cssOriginApply(realmGet, legacyElementTypes, [node]);
+  if (Type) realmSetPrototype(node, realm ? realm.legacyPrototype(Type) : Type.prototype);
+}
+
 const hyperlinkTokens=['noopener','noreferrer','opener'];
 const linkRelTokens=['alternate','apple-touch-icon','apple-touch-icon-precomposed','canonical','compression-dictionary','dns-prefetch','icon','manifest','modulepreload','next','preconnect','prefetch','preload','prerender','stylesheet'];
 const sandboxTokens=['allow-downloads','allow-forms','allow-modals','allow-orientation-lock','allow-pointer-lock','allow-popups','allow-popups-to-escape-sandbox','allow-presentation','allow-same-origin','allow-scripts','allow-storage-access-by-user-activation','allow-top-navigation','allow-top-navigation-by-user-activation','allow-same-site-none-cookies'];
@@ -2841,6 +2897,8 @@ const isOption = (options) => (options !== null && typeof options === 'object' &
 // Element factory: SVG namespace → SVGElement, MathML → MathMLElement, everything else → Element. One place so
 // every construction site (buffer inflation, innerHTML, cloneNode, createElementNS) agrees.
 function newElement(doc, tag, ns) {
+  const Legacy=legacyElementType(tag,ns);
+  if(Legacy) { const node=new Legacy(legacyElementToken,doc,tag); applyLegacyElementRealm(node,nodeCreationRealm(node)); return node; }
   const Type=tokenElementType(tag,ns);if(Type)return new Type(Type===SVGAElement?svgAnchorToken:tokenElementToken,doc,tag);
   return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : new Element(doc, tag, ns);
 }
@@ -2994,7 +3052,7 @@ function parseFragmentBufferCached(binding, html, context) {
 function inflateOwnedElement(doc, buf, idx) {
   const tag = cssOriginApply(treeBufferTag, buf, [idx]);
   const node = newElement(doc, tag, cssOriginApply(treeBufferNamespace, buf, [idx]));
-  setPrivateAttributeRows(node, cssNativeAttrs(cssOriginApply(treeBufferAttrs, buf, [idx])));
+  setPrivateAttributeRows(node, parsedElementAttributes(node,cssOriginApply(treeBufferAttrs, buf, [idx])));
   // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
   if (node.__ns === '' && privateAttributeRows(node).length !== 0) parsedIsAttribute(node);
   if (tag === 'template') {
@@ -3507,7 +3565,7 @@ function inflateBufferElement(doc, buf, idx) {
 }
 function inflateNestedElement(doc, raw) {
   const node = newElement(doc, raw.name, raw.namespace || '');
-  setPrivateAttributeRows(node, cssNativeAttrs(raw.attrs));
+  setPrivateAttributeRows(node, parsedElementAttributes(node,raw.attrs));
   // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
   if (node.__ns === '' && raw.attrs.length !== 0) parsedIsAttribute(node);
   if (raw.name === 'template') {
@@ -3720,7 +3778,7 @@ function submitIfType(el, type) {
   if (type === 'submit') { const f = el.closest('form'); if (f) f.requestSubmit(); }
 }
 function needsCeClone(el) {
-  return el.__ns === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || el.localName.indexOf('-') !== -1);
+  return collectionElementNamespace(el) === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || piCall(piIndexOf,formControlName(el),'-') !== -1);
 }
 function attachElementShadow(host, mode, delegatesFocus, clonable) {
   const root = new ShadowRoot(host, mode, delegatesFocus, clonable);
@@ -3741,7 +3799,7 @@ function cloneElementShadow(source, copy, doc, importedRealm) {
 }
 function cloneDeep(source, el, doc,importedRealm) {
   setPrivateKids(el, cssNativeArray(cloneKids(source, el, doc,importedRealm)));
-  if (source.__ns === '' && source.localName === 'template') {
+  if (collectionElementNamespace(source) === '' && formControlName(source) === 'template') {
     const content = el.content;
     setPrivateKids(content, cssNativeArray(cloneKids(source.content, content, privateOwner(content),importedRealm)));
   }
@@ -4051,7 +4109,7 @@ function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentPar
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
 function cloneKids(source, parent, doc,importedRealm) {
   const src = internalChildren(source), kids = new Array(src.length);
-  for (let i = 0; i < src.length; i++) { const cl = src[i].__clone(doc, true,importedRealm); setPrivateParent(cl, parent); kids[i] = cl; }
+  for (let i = 0; i < src.length; i++) { const cl = cloneNodeInternal(src[i],doc,true,importedRealm); setPrivateParent(cl, parent); kids[i] = cl; }
   return kids;
 }
 
@@ -4944,8 +5002,10 @@ function materializeParserRecords(result, root, doc, htmlFragment, templateDocum
       const colon = piCall(piIndexOf, row.name, ':'), local = colon < 0 ? row.name : piCall(piSlice, row.name, colon + 1);
       const namespace = cssOriginDescriptor(row, 'namespace')?.value ?? null, short = nsShort(namespace);
       const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
-      const specific=tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
+      const legacy=legacyElementType(local,short);
+      const specific=legacy||tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
       node = constructXmlInstance(constructor, [owner, local, short], specific?specific.prototype:constructor.prototype);
+      if(legacy) {cssOriginApply(realmSet,legacyElementTypes,[node,legacy]);applyLegacyElementRealm(node,nodeCreationRealm(node));}
       if (colon >= 0) { const prefix = piCall(piSlice, row.name, 0, colon); cssOriginDefine(node, '__prefix', {value:prefix, writable:true, enumerable:true, configurable:true}); setPrivateElementPrefix(node, prefix); }
       setPrivateAttributeRows(node, cssNativeArray());
       for (let j = 0; j < row.attributes.length; j++) {
@@ -5826,7 +5886,7 @@ export class Document extends Node {
   // a clone created in THIS document (custom elements upgrade here, not in the source's)
   importNode(node, deep) {
     if (ceScope(this)) return withReactions(METHOD.importNode, this, [node, deep]);
-    return node.__clone(this, !!deep, textDocumentRealm(this));
+    return cloneNodeInternal(node,this,!!deep,textDocumentRealm(this));
   }
   adoptNode(node) {
     if (!isRuntimeDocument(this) || arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Document and Node');
@@ -6156,6 +6216,7 @@ function parseDocumentInRealm(html, realm) {
 export function customElementTreeAttribute(node, name, namespace) { return namespace===undefined ? snapshotApply(snapshotGetAttribute,node,[name]) : snapshotApply(snapshotGetAttributeNS,node,[namespace,name]); }
 export function customElementTreeIsElement(node) { return cssNativeElementBrand(node); }
 export function customElementTreeIsFragment(node) { return isRuntimeFragment(node); }
+export function customElementTreeLocalName(node) { return formControlName(node); }
 export function customElementTreeNamespace(node) { return collectionElementNamespace(node); }
 export function privateBaseInitialNoBase(doc) { const buffer = privateBuffer(doc); return !!buffer && !cssOriginApply(treeBufferMayHaveBaseName, buffer, []); }
 export function readPrivateTreeParent(node) { return privateParent(node); }
@@ -6236,6 +6297,17 @@ function asciiLowerTagName(name) { const lower = cssOriginApply(tagNameLowerCase
 function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag)); }
 
 
+const cloneElement=Element.prototype.__clone, cloneDocument=Document.prototype.__clone, cloneText=Text.prototype.__clone,
+  cloneCdata=CDATASection.prototype.__clone, cloneComment=Comment.prototype.__clone, clonePi=ProcessingInstruction.prototype.__clone,
+  cloneDoctype=DocumentType.prototype.__clone, cloneAttr=Attr.prototype.__clone, cloneFragment=DocumentFragment.prototype.__clone;
+function cloneNodeInternal(node,document,deep,realm) {
+  const method=cssNativeElementBrand(node)?cloneElement : isRuntimeDocument(node)?cloneDocument :
+    isRuntimeText(node)?(runtimeCdataBrand(node)?cloneCdata:cloneText) : runtimeCommentBrand(node)?cloneComment :
+    runtimePiBrand(node)?clonePi : isDocumentType(node)?cloneDoctype :
+    cssOriginApply(namespaceAttrHas,attrState,[node])?cloneAttr : cloneFragment;
+  return cssOriginApply(method,node,[document,deep,realm]);
+}
+
 function checkedCreationRealm(realm) {
   if (realm == null) return null;
   if (!cssOriginApply(cssOriginHas,creationRealmRecords,[realm])) throw new TypeError('Invalid creation realm');
@@ -6253,6 +6325,7 @@ function applyTextCreationRealm(node, realm, constructor) {
 }
 function applyNodeCreationRealm(node, realm) {
   if(nodeCreationRealm(node) === realm) return node;
+  applyLegacyElementRealm(node, realm);
   if (isRuntimeText(node)) return applyTextCreationRealm(node, realm, runtimeCdataBrand(node) ? CDATASection : Text);
   storeNodeCreationRealm(node, realm ?? null);
   return node;
@@ -6313,6 +6386,19 @@ export function createWindowTextRealm(document) {
   cssOriginApply(realmSet,realmConformanceOwners,[realm,document]);
   cssOriginApply(cssOriginAdd,creationRealmRecords,[realm]);
   const illegal = () => { throw new TypeError('Illegal constructor'); };
+  const legacyConstructors = new WeakMap();
+  const getLegacy = Type => {
+    let constructor=cssOriginApply(realmGet,legacyConstructors,[Type]);
+    if(!constructor) {
+      constructor=realmConstructor(Type,Element,Element.prototype,(_args,target)=>{
+        if(Type!==HTMLUnknownElement) { const custom=constructCustomElement(target); if(custom!==null)return custom; }
+        return illegal();
+      });
+      cssOriginApply(realmSet,legacyConstructors,[Type,constructor]);
+    }
+    return constructor;
+  };
+  realm.legacyPrototype = Type => getLegacy(Type).prototype;
   let TextConstructor, CdataConstructor, DocumentConstructor, XmlConstructor, ParserConstructor;
   const getText = () => {
     if (!TextConstructor) {
@@ -6379,7 +6465,9 @@ export function createWindowTextRealm(document) {
       if (isRuntimeDocument(inert)) pending[pending.length] = inert;
     }
   }
-  return {get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
+  return {get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
+    get HTMLFrameElement(){return getLegacy(HTMLFrameElement);},get HTMLFrameSetElement(){return getLegacy(HTMLFrameSetElement);},
+    get HTMLParamElement(){return getLegacy(HTMLParamElement);},get HTMLUnknownElement(){return getLegacy(HTMLUnknownElement);},get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
     get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
 }
 export function readNodeCreationWindow(node) { return nodeCreationRealm(node)?.window ?? null; }
