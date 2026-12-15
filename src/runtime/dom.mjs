@@ -2333,7 +2333,7 @@ export class Element extends Node {
 
   __clone(doc, deep, importedRealm) {
     const el = applyNodeCreationRealm(newElement(doc, formControlName(this), collectionElementNamespace(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
-    const prefix = privateElementPrefix(this); if (prefix !== null) { el.__prefix = prefix; setPrivateElementPrefix(el, prefix); }
+    const prefix = privateElementPrefix(this); if (prefix !== null) { cssOriginDefine(el,'__prefix',{__proto__:null,value:prefix,writable:true,enumerable:true,configurable:true}); setPrivateElementPrefix(el, prefix); }
     setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc, importedRealm);

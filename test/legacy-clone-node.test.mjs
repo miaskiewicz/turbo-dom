@@ -68,3 +68,17 @@ test('native clone class selection does not call replaced string or regex helper
  finally{String.prototype.indexOf=oldIndex;RegExp.prototype.exec=oldExec;}
  assert.equal(calls,0);assert.equal(copy.localName,'x-legacy-unknown');assert.notEqual(copy,source);
 });
+
+for(const mode of ['chrome-158','spec'])test(`prefixed clones do not invoke prototype storage setters in ${mode}`,()=>{
+ const {document,window}=createEnvironment(undefined,{domConformance:mode});
+ const nodes=[document.createElementNS('http://www.w3.org/1999/xhtml','p:font'),document.createElementNS('http://www.w3.org/2000/svg','s:g'),document.createElementNS('urn:test','u:item')];
+ const previous=Object.getOwnPropertyDescriptor(window.Element.prototype,'__prefix');let calls=0;
+ Object.defineProperty(window.Element.prototype,'__prefix',{__proto__:null,configurable:true,set(){calls++;throw Error('guest prefix setter');}});
+ try{
+  for(const node of nodes)for(const copy of [node.cloneNode(true),document.importNode(node,true)]) {
+   assert.equal(copy.prefix,node.prefix);assert.equal(copy.namespaceURI,node.namespaceURI);
+   assert.deepEqual(Object.getOwnPropertyDescriptor(copy,'__prefix'),{value:node.prefix,writable:true,enumerable:true,configurable:true});
+  }
+ }finally{if(previous)Object.defineProperty(window.Element.prototype,'__prefix',previous);else delete window.Element.prototype.__prefix;}
+ assert.equal(calls,0);
+});
