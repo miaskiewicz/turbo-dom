@@ -74,6 +74,37 @@ fn checkable_canceled_adoption_matches_chrome() {
 }
 
 #[test]
+fn checkable_morphed_cancel_matches_chrome() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("checkable-morphed-cancel-chrome.json")).unwrap();
+    assert_eq!(
+        oracle["chromeSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("checkable-morphed-cancel-probe.js"))
+        )
+    );
+    matches_chrome(
+        include_str!("checkable-morphed-cancel-probe.js"),
+        include_str!("checkable-morphed-cancel-chrome.json"),
+    );
+}
+
+#[test]
+#[ignore = "pre-existing radio indeterminate loss on cross-document adoption"]
+fn radio_indeterminate_survives_adoption() {
+    matches_chrome(
+        r#"JSON.stringify((()=>{const e=document.createElement('input');e.type='radio';e.indeterminate=true;document.body.append(e);document.implementation.createHTMLDocument('').body.append(e);return e.indeterminate})())"#,
+        r#"{"version":"158.0.8127.88","result":true}"#,
+    );
+}
+
+#[test]
 fn checkable_reentry_replacement_and_foreign_events_match_chrome() {
     matches_chrome(
         include_str!("checkable-reentry-probe.js"),
@@ -113,11 +144,9 @@ fn checkable_input_termination_stops_change_and_recovers() {
         .set(scope, key.into(), callback.into());
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, "globalThis.events=[];globalThis.e=document.createElement('input');e.type='checkbox';document.body.append(e);e.addEventListener('input',terminateInput);e.addEventListener('change',()=>events.push('change'));e.click()").unwrap();
-    assert!(
-        v8::Script::compile(scope, source, None)
-            .and_then(|script| script.run(scope))
-            .is_none()
-    );
+    assert!(v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .is_none());
     assert!(scope.has_terminated());
     scope.cancel_terminate_execution();
     scope.reset();

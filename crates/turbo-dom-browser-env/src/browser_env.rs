@@ -7651,6 +7651,22 @@ fn finish_click_activation(
             dispatch_synthetic(scope, current, "change", true, false);
         }
     } else {
+        // Canceled activation uses the input's current type, after listeners run.
+        if let Some(node) = checked_node {
+            let _owner = DomScope::for_object(scope, node);
+            let Some(current) = handle_of(scope, node) else {
+                return;
+            };
+            let Some(kind) = checkable_kind(current) else {
+                return;
+            };
+            if Some(kind) != click_check {
+                let value = kind == CheckKind::Checkbox && check_was.unwrap_or(false);
+                form_checked_state::set(current, value);
+                input_members::cancel_activation(current, false);
+                return;
+            }
+        }
         // A radio's former checked peer is restored in its current document. If
         // it moved to another group, the activated radio stays checked.
         let restore_node = if click_check == Some(CheckKind::Radio) {

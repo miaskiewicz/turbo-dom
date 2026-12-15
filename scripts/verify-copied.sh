@@ -619,6 +619,7 @@ OWNED="$OWNED svg_length_cy_chrome158.json svg_length_cy_probe.js svg_length_pai
 
 # Crate-authored checkable activation controls, pinned to Chrome 158.
 OWNED="$OWNED checkable_activation_tests.rs checkable-adoption-chrome.json checkable-adoption-probe.js checkable-cancel-adoption-chrome.json checkable-cancel-adoption-probe.js"
+OWNED="$OWNED checkable-morphed-cancel-probe.js checkable-morphed-cancel-chrome.json"
 OWNED="$OWNED checkable-input-adoption-chrome.json checkable-input-adoption-probe.js checkable-radio-peer-cancel-chrome.json checkable-radio-peer-cancel-probe.js"
 OWNED="$OWNED checkable-reentry-chrome.json checkable-reentry-probe.js checkable-transition-chrome.json checkable-transition-probe.js"
 OWNED="$OWNED detached-checkable-chrome.json detached-checkable-probe.js detached-checkable-edges-chrome.json detached-checkable-edges-probe.js"
