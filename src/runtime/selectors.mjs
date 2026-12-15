@@ -120,8 +120,13 @@ function trimWs(s) {
   while (b > a && isWs(s[b - 1])) b--;
   return s.slice(a, b);
 }
+class SelectorSyntaxError extends SyntaxError {
+  #brand;
+  static has(value) { return value !== null && (typeof value === 'object' || typeof value === 'function') && #brand in value; }
+}
+const SelectorDOMException = globalThis.DOMException;
 function syntax(src, why) {
-  return new SyntaxError(`'${src}' is not a valid selector: ${why}`);
+  return new SelectorSyntaxError(`'${src}' is not a valid selector: ${why}`);
 }
 
 // Scan from `start` (just past an opening `open`) to its matching `close`, honoring quotes,
@@ -531,7 +536,7 @@ function pseudoArgumentEnd(src, end, options) {
 // The attribute selector at `i` (src[i] is `[`): pushes its token, returns the next index.
 function scanAttrToken(src, i, tokens) {
   const { inner, end } = scanBalanced(src, i + 1, '[', ']');
-  if (end >= src.length) throw new SyntaxError(`unterminated attribute selector: ${src.slice(i)}`);
+  if (end >= src.length) throw new SelectorSyntaxError(`unterminated attribute selector: ${src.slice(i)}`);
   tokens.push({ k: 'attr', attr: parseAttr(inner, src) });
   return end + 1;
 }
@@ -565,7 +570,7 @@ function tokenizeScopeReference(src, i, c, tokens, options) {
     tokens.push({ k: 'pseudo', name: 'where', arg: ':scope' });
     return i + 1;
   }
-  throw new SyntaxError(`unexpected '${c}' in selector`);
+  throw new SelectorSyntaxError(`unexpected '${c}' in selector`);
 }
 function tokenize(src, options) {
   const tokens = [];
@@ -856,10 +861,19 @@ function parseComplex(src) {
 // pathological generator can't grow it without limit. Invalid selectors are not cached
 // (they throw every time, like the browser).
 const __selectorCache = new Map();
-export function parseSelectorList(selector) {
+export function parseSelectorList(selector, dom = false) {
   const hit = __selectorCache.get(selector);
   if (hit !== undefined) return hit;
-  const parsed = parseSource(selector, true);
+  let parsed;
+  if (dom) {
+    const text = String(selector);
+    try { parsed = parseSource(text, true); }
+    catch (error) {
+      if (!SelectorSyntaxError.has(error)) throw error;
+      if (typeof SelectorDOMException === 'function') throw new SelectorDOMException(error.message, 'SyntaxError');
+      const fallback = new Error(error.message); fallback.name = 'SyntaxError'; throw fallback;
+    }
+  } else parsed = parseSource(selector, true);
   if (__selectorCache.size > 10000) __selectorCache.clear();
   __selectorCache.set(selector, parsed);
   return parsed;
@@ -1577,7 +1591,7 @@ function cssLivePseudo(el, name) {
 // `el.matches(selector)`; `scope` is the `:scope` element (`el` by default; null in a
 // stylesheet, where `:scope` is `:root`). Throws SyntaxError on an invalid selector.
 export function matchesSelector(el, selector, scope = el) {
-  const list = parseSelectorList(selector);
+  const list = parseSelectorList(selector, true);
   const saved = currentScope;
   const savedCss = currentCssContext;
   currentScope = scope;
@@ -1661,7 +1675,7 @@ function queryWalk(root, selector, first) {
     visit(root);
     return out;
   }
-  const list = parseSelectorList(selector);
+  const list = parseSelectorList(selector, true);
   const single = list.length === 1 ? list[0] : null;
   const saved = currentScope;
   const savedCss = currentCssContext;

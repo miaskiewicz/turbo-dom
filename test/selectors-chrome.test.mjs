@@ -23,7 +23,7 @@ function elements(document) {
   return out;
 }
 
-const throws = (fn) => { try { fn(); return false; } catch (e) { assert.ok(e instanceof SyntaxError, String(e)); return true; } };
+const throws = (fn) => { try { fn(); return false; } catch (e) { assert.ok(e instanceof DOMException && e.name === 'SyntaxError', String(e)); return true; } };
 
 test('selector engine matches the Chrome 156 control (validity, matches, querySelectorAll)', () => {
   assert.ok(fixture.chrome.startsWith('156.'));

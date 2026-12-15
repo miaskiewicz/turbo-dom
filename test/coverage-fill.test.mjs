@@ -56,7 +56,7 @@ test('unknown pseudo is a SyntaxError; valid stateful ones never match (honest)'
   const { document } = fresh();
   document.body.innerHTML = '<div id="d"></div>';
   // Chrome 156 rejects an unknown pseudo-class (miaskiewicz/turbo-dom#18)
-  assert.throws(() => document.getElementById('d').matches(':totally-made-up'), SyntaxError);
+  assert.throws(() => document.getElementById('d').matches(':totally-made-up'), {name:'SyntaxError'});
   assert.equal(document.getElementById('d').matches(':hover'), false);
 });
 
@@ -390,7 +390,7 @@ test('option:checked matches selected options; :selected is not a pseudo-class',
   document.body.innerHTML = '<select><option>a</option><option selected>b</option></select>';
   assert.equal(document.querySelectorAll('option:checked').length, 1);
   // Chrome 156 rejects `:selected` (it was a runtime extension; miaskiewicz/turbo-dom#18)
-  assert.throws(() => document.querySelectorAll('option:selected'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('option:selected'), {name:'SyntaxError'});
 });
 
 test('dataset getOwnPropertyDescriptor is undefined for a missing attr', () => {
@@ -1499,8 +1499,8 @@ test('nth-child with empty arg + sibling skip over text/comment nodes', () => {
   assert.equal(items[0].nextElementSibling, items[1]);
   assert.equal(items[1].previousElementSibling, items[0]);
   // :nth-child() with an empty / garbage argument is a SyntaxError (Chrome 156)
-  assert.throws(() => document.querySelectorAll('li:nth-child()'), SyntaxError);
-  assert.throws(() => document.querySelectorAll('li:nth-child(foo)'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('li:nth-child()'), {name:'SyntaxError'});
+  assert.throws(() => document.querySelectorAll('li:nth-child(foo)'), {name:'SyntaxError'});
 });
 
 test(':root is the document element only, not a detached element', () => {

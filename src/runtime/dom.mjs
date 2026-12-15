@@ -1810,13 +1810,13 @@ export class Element extends Node {
   replaceWith(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
 
   // ---- queries ----
-  matches(sel) { return matchesSelector(this, sel); }
+  matches(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return matchesSelector(this, sel); }
   webkitMatchesSelector(sel) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('One argument is required');
     return matchesSelector(this, `${sel}`);
   }
-  closest(sel) { let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
+  closest(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
   querySelector(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
   querySelectorAll(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
   getElementsByTagName(tag) {
