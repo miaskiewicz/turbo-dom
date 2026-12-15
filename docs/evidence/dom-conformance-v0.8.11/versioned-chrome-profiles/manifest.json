@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "75a3d940f",
+  "baseCommit": "ce94adfe1",
+  "supportedChromeVersions": [
+    158
+  ],
+  "latestChromeVersion": 158,
+  "recordedChromeVersion": "158.0.8127.88",
+  "logs": [
+    {
+      "path": "/private/tmp/versioned-profile-normal-commit.log",
+      "sha256": "0b3d525d70390fea2fd3eed7ab27dd23ab63fe253e3159a2cf4dbf1b96ca9721",
+      "bytes": 209910
+    },
+    {
+      "path": "/private/tmp/versioned-profile-full-native.log",
+      "sha256": "51310ae69faf7883248edcc61d75b649d6640e8eb62e8c3ac02b18a1bd99e8ba",
+      "bytes": 185260
+    },
+    {
+      "path": "/private/tmp/versioned-profile-native-versions.log",
+      "sha256": "bc2bdab83659f5c7d0af2fa19f949be83ae3dd2f755a1bb0c43e6a51c3deb82c",
+      "bytes": 190
+    },
+    {
+      "path": "/private/tmp/versioned-profile-core-all.log",
+      "sha256": "81c375ba875182fd860cfca9860abc0bee23cf53b6a7db5574aa025ab00d75bc",
+      "bytes": 1219
+    }
+  ]
+}

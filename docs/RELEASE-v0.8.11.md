@@ -80,6 +80,8 @@ it is not a release-wide performance pass or completion of the later experiments
 
 ## Work checklist
 
+- [ ] Review versioned Chrome profile API, default/pinned selection, isolation and local validation proof.
+
 - [x] Branch from latest origin/main and update release versions.
 - [x] Create release notes and changelog stubs.
 - [x] Fix #665: DocumentFragment ownerDocument.
