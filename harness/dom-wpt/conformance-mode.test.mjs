@@ -106,3 +106,31 @@ test('npm guard environments attest the selected mode in both policies',{skip:!w
     }
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('native receipt parser rejects malformed, mixed, and stage-forged subprocess output',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'wpt-native-receipt-parser-'));
+  try {
+    const script=join(dir,'receipt-worker.mjs');
+    writeFileSync(script,`import {spawnSync} from 'node:child_process';
+      const stderr=JSON.parse(process.argv[2]).map(raw=>'turbo-dom-wpt-conformance:'+raw+'\\n').join('');
+      const run=spawnSync(process.execPath,['-e','process.stderr.write(process.argv[1])',stderr],{encoding:'utf8'});
+      if(run.status!==0)throw Error(run.stderr);console.log('{}');`);
+    const receipt=mode=>({engine:'browserEnv',mode,control:'pi-replacement-character',accepted:mode==='spec'});
+    const run=async rows=>{const result=await runWorker(script,[JSON.stringify(rows)],{timeout:10000});assert.equal(result.status,0,result.stderr);return result.execution};
+    for(const mode of ['spec','chrome-158']) {
+      const execution=await run([JSON.stringify(receipt(mode))]);
+      assert.equal(validModeEvidence(execution,'browserEnv',mode),true);
+      assert.equal(validModeEvidence(execution,'browserEnv',mode==='spec'?'chrome-158':'spec'),false);
+    }
+    const valid=JSON.stringify(receipt('spec'));
+    for(const bad of ['{broken','null','[]','"text"',JSON.stringify({...receipt('spec'),stage:'exit'}),JSON.stringify({...receipt('spec'),elapsedMs:0}),JSON.stringify({...receipt('spec'),engine:'npm'}),JSON.stringify({...receipt('spec'),accepted:false}),JSON.stringify({mode:'spec'})]) {
+      const execution=await run([valid,bad]);
+      assert.equal(validModeEvidence(execution,'browserEnv','spec'),false,bad);
+      assert.ok(execution.trace.some(row=>row.stage==='invalid-trace'),bad);
+      assert.equal(execution.trace.filter(row=>row.stage==='exit').length,1,'receipt cannot forge a tracer stage');
+    }
+    const mixed=await run([valid,JSON.stringify(receipt('chrome-158'))]);
+    assert.equal(validModeEvidence(mixed,'browserEnv','spec'),false);
+    assert.equal(validModeEvidence(mixed,'browserEnv','chrome-158'),false);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

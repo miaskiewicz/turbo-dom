@@ -6,7 +6,7 @@ const {performance} = require('node:perf_hooks');
 
 const start = performance.now();
 function trace(stage, detail = {}) {
-  try { writeSync(3, JSON.stringify({stage, elapsedMs:Math.round(performance.now()-start), ...detail})+'\n'); } catch {}
+  try { writeSync(3, JSON.stringify({...detail, stage, elapsedMs:Math.round(performance.now()-start)})+'\n'); } catch {}
 }
 trace('started', {pid:process.pid});
 const spawnSync = childProcess.spawnSync;
@@ -15,7 +15,18 @@ childProcess.spawnSync = function(executable, args, options) {
   const result = spawnSync.apply(this, arguments);
   for (const line of String(result.stderr ?? '').split('\n')) {
     if (line.startsWith('turbo-dom-wpt-conformance:')) {
-      try { trace('dom-conformance', JSON.parse(line.slice('turbo-dom-wpt-conformance:'.length))); } catch {}
+      try {
+        const receipt = JSON.parse(line.slice('turbo-dom-wpt-conformance:'.length));
+        if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt) ||
+            JSON.stringify(Object.keys(receipt).sort()) !== JSON.stringify(['accepted','control','engine','mode']) ||
+            receipt.engine !== 'browserEnv' || !['chrome-158','spec'].includes(receipt.mode) ||
+            receipt.control !== 'pi-replacement-character' || receipt.accepted !== (receipt.mode === 'spec')) {
+          throw Error('invalid native conformance receipt');
+        }
+        trace('dom-conformance', receipt);
+      } catch {
+        trace('invalid-trace', {reason:'malformed or invalid native conformance receipt'});
+      }
     }
   }
   trace('probe-end', {status:result.status, signal:result.signal, errorCode:result.error?.code ?? null});
