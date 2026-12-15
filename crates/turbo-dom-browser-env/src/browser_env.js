@@ -2749,7 +2749,9 @@
       if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol to a string');
       return String(value);
     }
-    function initializeEvent(receiver, type, init) {
+    var eventTrustedGetter = $gopd({get isTrusted(){return eventRecord(this).trusted;}},'isTrusted').get;
+    if(__ns.makeNativeFunction)eventTrustedGetter=__ns.makeNativeFunction(eventTrustedGetter,'get isTrusted',0);
+    function initializeEvent(receiver, type, init, sharedTrustedGetter) {
       var convertedType=eventString(type);
       if (init != null && typeof init !== 'object' && typeof init !== 'function') throw new TypeError('EventInit must be a dictionary');
       init = init || {};
@@ -2759,15 +2761,18 @@
         trusted:false, dispatching:false, passive:false, path:[]};
       state.initialized=true;
       setEventRecord(receiver,state);
-      var get = ({get isTrusted(){return eventRecord(this).trusted;}});
-      var trustedGetter=$gopd(get,'isTrusted').get;
-      if(__ns.makeNativeFunction)trustedGetter=__ns.makeNativeFunction(trustedGetter,'get isTrusted',0);
+      var trustedGetter=sharedTrustedGetter;
+      if (!trustedGetter) {
+        var get = ({get isTrusted(){return eventRecord(this).trusted;}});
+        trustedGetter=$gopd(get,'isTrusted').get;
+        if(__ns.makeNativeFunction)trustedGetter=__ns.makeNativeFunction(trustedGetter,'get isTrusted',0);
+      }
       $def(receiver,'isTrusted',{__proto__:null,get:trustedGetter,enumerable:true});
     }
     function Event(type, init = {}) {
       if (!new.target) throw new TypeError('Event requires new');
       if (!arguments.length) throw new TypeError('Event requires a type');
-      initializeEvent(this,type,init);
+      initializeEvent(this,type,init,new.target === Event ? eventTrustedGetter : null);
     }
     function eventMember(name, descriptor) {
       descriptor.enumerable=true;descriptor.configurable=true;

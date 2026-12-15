@@ -1104,6 +1104,21 @@ mod tests {
         reset();
     }
     #[test]
+    fn event_instances_share_their_trusted_getter() {
+        // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+        fixture(r#"(()=>{
+          const first=new Event('a'), second=new Event('b'), custom=new CustomEvent('a');
+          const descriptor=Object.getOwnPropertyDescriptor(first,'isTrusted');
+          if(descriptor.get!==Object.getOwnPropertyDescriptor(second,'isTrusted').get)throw Error('getter identity');
+          if(descriptor.get===Object.getOwnPropertyDescriptor(custom,'isTrusted').get)throw Error('different interface');
+          if(!descriptor.enumerable||descriptor.configurable||descriptor.set!==undefined||descriptor.get.name!=='get isTrusted'||descriptor.get.length!==0)throw Error('descriptor');
+          if(descriptor.get.call(second)!==false)throw Error('borrowed getter');
+          let error;try{descriptor.get.call({})}catch(e){error=e.name}if(error!=='TypeError')throw Error('brand');
+          return true;
+        })()"#);
+    }
+
+    #[test]
     fn empty_event_type_is_initialized_but_create_event_starts_uninitialized() {
         fixture(
             r#"(()=>{const targets=[document.createElement('div'),new EventTarget(),window];for(const target of targets){let n=0;target.addEventListener('',()=>n++);const fresh=document.createEvent('Event');let uninitialized=false;try{target.dispatchEvent(fresh)}catch(e){uninitialized=e.name==='InvalidStateError'}if(!uninitialized)throw Error('fresh event dispatched');fresh.initEvent('',false,false);if(!target.dispatchEvent(fresh)||!target.dispatchEvent(new Event(''))||n!==2)throw Error('empty event lost');}return true})()"#,
