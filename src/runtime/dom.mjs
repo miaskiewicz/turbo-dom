@@ -1280,7 +1280,13 @@ function namespaceLookupParent(node) {
 }
 function namespaceLookupAttrs(element) {
   let attrs = namespaceOwnData(element, '__attrs');
-  if (attrs === undefined) { attrs = snapshotApply(namespaceBuildAttrs, element, []); element.__attrs = attrs; }
+  if (attrs === undefined) {
+    attrs = snapshotApply(namespaceBuildAttrs, element, []);
+    const field = cssOriginDescriptor(element, '__attrs');
+    if (field && (!namespaceHasOwn(field, 'value') || !field.writable)) throw new TypeError('Invalid attribute storage');
+    if (field) element.__attrs = attrs;
+    else cssOriginDefine(element, '__attrs', {__proto__:null, value:attrs, writable:true, enumerable:true, configurable:true});
+  }
   if (!isNativeCssArray(attrs)) throw new TypeError('Invalid attribute storage');
   return attrs;
 }
