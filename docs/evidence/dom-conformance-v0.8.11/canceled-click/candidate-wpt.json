@@ -1,0 +1,104 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": "?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "208c7b16e390d8723d644be62930e37633e7865a6fe87293c6314b109400b99d"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "browserEnv",
+  "implementation": "b815d82d4eeaa18ee335ccaffc829f5a0f5c1128",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "probe": "64e6220ab37360cabf6bfc5e7fe95398ca6bdb51ddf657f40ee1f6d5834b86f0",
+    "documentProbe": "e3f6d6df90c1c3feecb2a2693ccc44e753b8949d8f9f0d66ef70bd04093f235f"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 4,
+    "fail": 2,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/events/Event-dispatch-click.tentative.html",
+      "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+      "resources": {
+        "dom/events/Event-dispatch-click.tentative.html": "5199b94f2ba763698c95e2097b314c97d5ecb6abbd2292861c6cf649e7f0ffef",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "disabled checkbox should not be checked from label click",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disabled radio should not be checked from label click",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disabled checkbox should not be checked from label click by dispatchEvent",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disabled radio should not be checked from label click by dispatchEvent",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "checkbox morphed into another type should not mutate checked state",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "radio morphed into another type should not steal the existing checked state",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}
