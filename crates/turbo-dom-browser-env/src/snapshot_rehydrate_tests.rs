@@ -175,6 +175,20 @@ fn install_from_snapshot_owns_its_isolate_and_runs_no_engine_script() {
     reset();
 }
 
+#[test]
+fn event_interface_descriptor_survives_snapshot() {
+    crate::browser_env::tests::init_v8();
+    let mut window = install_from_snapshot(PAGE).expect("a blob");
+    let (isolate, context) = window.parts();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Local::new(scope, context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert_eq!(eval(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(window,'Event');return !!d&&!d.enumerable&&d.writable&&d.configurable&&d.value===Event})()"), "true");
+    }
+    reset();
+}
+
 /// A second context of a snapshot isolate (an independent document) rehydrates too: the
 /// collection-record key the snapshot carried is handed out once per isolate, so both
 /// contexts share it, and the first window keeps working.

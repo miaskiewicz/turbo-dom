@@ -1104,6 +1104,46 @@ mod tests {
         reset();
     }
     #[test]
+    fn event_interface_is_a_non_enumerable_window_property() {
+        // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+        fixture(r#"(()=>{
+          const descriptor=Object.getOwnPropertyDescriptor(window,'Event');
+          if(!descriptor||descriptor.value!==Event||descriptor.enumerable||!descriptor.writable||!descriptor.configurable)throw Error('Event descriptor');
+          for(const key in window)if(key==='Event')throw Error('Event enumerated');
+          const saved=Event;if(!delete window.Event||window.Event!==undefined)throw Error('Event deletion');
+          Object.defineProperty(window,'Event',descriptor);
+          if(window.Event!==saved)throw Error('Event restore');
+          return true;
+        })()"#);
+    }
+
+    #[test]
+    fn event_install_preserves_a_nonconfigurable_host_property() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval_value(scope, "Object.defineProperty(globalThis,'Event',{value:1,writable:true,configurable:false,enumerable:true})");
+        crate::browser_env::install_checked(scope);
+        assert!(eval_value(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'Event');return typeof d.value==='function'&&d.writable&&!d.configurable&&d.enumerable})()").is_true());
+        super::super::reset();
+    }
+
+    #[test]
+    fn event_install_preserves_a_configurable_host_setter() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval_value(scope, "globalThis.eventHostCalls=0;globalThis.eventHostValue=undefined;Object.defineProperty(globalThis,'Event',{get(){return eventHostValue},set(value){eventHostCalls++;eventHostValue=value},configurable:true})");
+        crate::browser_env::install_checked(scope);
+        assert!(eval_value(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'Event');return typeof d.set==='function'&&eventHostCalls===1&&typeof Event==='function'})()").is_true());
+        super::super::reset();
+    }
+
+    #[test]
     fn event_instances_share_their_trusted_getter() {
         // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
         fixture(r#"(()=>{
