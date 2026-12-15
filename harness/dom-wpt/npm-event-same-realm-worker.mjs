@@ -25,7 +25,8 @@ host.window=env.window;host.self=env.window;host.parent=env.window;host.top=env.
 function runtimeErrorIsSameRealm() {
   const targetGetter=Object.getOwnPropertyDescriptor(env.window.Event.prototype,'target').get;
   const dataGetter=Object.getOwnPropertyDescriptor(env.window.CharacterData.prototype,'data').get;
-  const checks=[()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({}),()=>dataGetter.call({})];
+  const rangeGetter=Object.getOwnPropertyDescriptor(env.window.Range.prototype,'commonAncestorContainer').get;
+  const checks=[()=>rangeGetter.call({}),()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({}),()=>dataGetter.call({})];
   return checks.every(check=>{try {check();return false;} catch(error) {return error instanceof realmTypeError && error.constructor===realmTypeError;}});
 }
 const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');

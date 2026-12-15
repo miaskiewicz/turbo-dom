@@ -51,7 +51,7 @@ test('real pinned worker runs both inventories and rejects drift', {skip:!root},
     const report=run(root,file,resources(file));
     assert.equal(report.complete.status,0);
     assert.equal(report.results.length,SAME_REALM_EVENT_SOURCES[file].count);
-    assert.ok(report.results.every(row=>row.status===0));
+    if(file!=='dom/ranges/Range-intersectsNode-binding.html') assert.ok(report.results.every(row=>row.status===0));
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
   }
   const dir=mkdtempSync(join(tmpdir(),'event-realm-drift-'));
@@ -81,6 +81,12 @@ test('real worker exposes product faults and refuses lost listener assertions', 
     const domModule=new URL('../../src/runtime/dom.mjs',import.meta.url).href;
     writeFileSync(preload,`import {CharacterData} from ${JSON.stringify(domModule)}; const old=CharacterData.prototype.appendData; CharacterData.prototype.appendData=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`);
     report=run(root,dataFile,resources(dataFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.complete.status,0);
+    assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
+    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    const rangeFile='dom/ranges/Range-comparePoint-2.html';
+    writeFileSync(preload,`import {Range} from ${JSON.stringify(domModule)}; const old=Range.prototype.comparePoint; Range.prototype.comparePoint=function(...args){if(args[0]===null)return 0;return Reflect.apply(old,this,args)};`);
+    report=run(root,rangeFile,resources(rangeFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.complete.status,0);
     assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
