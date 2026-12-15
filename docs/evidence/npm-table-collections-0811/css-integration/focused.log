@@ -1,0 +1,24 @@
+✔ public GCS serves the cached row for a raw attribute poke but re-observes a certified setAttribute (255.243083ms)
+✔ public GCS refuses foreign proxy receiver, attrs, cache, buffer and dirty state without traps (10.503125ms)
+✔ public GCS refuses unknown CSSOM, adopted, rule and media proxies before traps (4.957875ms)
+✔ adopted native CSSOM stays live without replacing rule or media identity (8.101875ms)
+✔ snapshot provenance rejects forged and proxy snapshots before method reads (0.111708ms)
+✔ connected dirty state refreshes and removed same-owner focus does not poison other geometry (8.600167ms)
+✔ CSS captures the real four table interfaces (chrome) (8.82475ms)
+✔ CSS rejects unknown and poisoned table prototypes (chrome) (3.810167ms)
+✔ CSS captures the real four table interfaces (spec) (1.392ms)
+✔ CSS rejects unknown and poisoned table prototypes (spec) (2.743084ms)
+✔ table collection algorithms match Chrome158 (chrome) (6.796292ms)
+✔ table collection algorithms match Chrome158 (spec) (0.988833ms)
+✔ table interfaces survive lazy parsing, fragments and XML materialization (1.645375ms)
+✔ table accessors reject false receivers before guest conversions (0.290625ms)
+✔ table collections ignore guest names, ancestry and Array hooks (0.860583ms)
+✔ row deletion keeps custom-element disconnection reactions synchronous (0.867167ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 387.583542
