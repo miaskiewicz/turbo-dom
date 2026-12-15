@@ -2,7 +2,7 @@ import {SAME_REALM_EVENT_SOURCES} from './npm-event-same-realm.mjs';
 import {SAME_REALM_OBSERVABLE_SOURCES} from './npm-observable-same-realm.mjs';
 import {OBSERVABLE_ASYNC_CASES} from './cohorts/observable-async-window.mjs';
 
-export const GENERATED_VM_MODEL='npm-generated-vm-window-v1';
+export const GENERATED_VM_MODEL='npm-generated-vm-window-v2';
 export const GENERATED_VM_HARNESS='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 export function expectsGeneratedVm(engine,file) {
   return engine==='npm' && /\.(?:any|window)\.js$/.test(file) &&

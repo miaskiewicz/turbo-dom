@@ -1,3 +1,4 @@
+import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
 import {GENERATED_VM_MODEL,GENERATED_VM_HARNESS,GENERATED_VM_SENTINEL,consumeGeneratedVmProof} from './npm-generated-host.mjs';
 import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
 import { createHarnessTimeoutOwner } from './harness-timeout-owner.mjs';
@@ -161,9 +162,8 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     let generatedHost;
     if(admission && createHash('sha256').update(plan.harness).digest('hex')===GENERATED_VM_HARNESS) {
       let foreignError;
-      try { Object.getOwnPropertyDescriptor(env.window.Event.prototype,'target').get.call({}); }
-      catch(error) { foreignError=error; }
-      if(!(foreignError instanceof TypeError)) throw new UnsupportedGenerated('runtime error brand proof failed');
+      try { foreignError=runtimeEventBrandError(env.window); }
+      catch(error) { throw new UnsupportedGenerated('runtime event error proof failed: '+error.message); }
       context.__generatedVmForeignError=foreignError;
       try {
         if(vm.runInContext('__generatedVmForeignError instanceof TypeError',context)) throw new UnsupportedGenerated('runtime and VM error realms are not distinct');

@@ -30,6 +30,7 @@ test('ordinary npm generated rows need explicit split VM proof',()=>{
   assert.equal(validWindowHost('npm',{file}),false);
   const generatedHost={model:GENERATED_VM_MODEL,windowIsGlobal:true,defaultViewIsGlobal:false,runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
   assert.equal(validWindowHost('npm',{file,generatedHost}),true);
+  assert.equal(validWindowHost('npm',{file,generatedHost:{...generatedHost,model:'npm-generated-vm-window-v1'}}),false);
   for(const key of Object.keys(generatedHost)){
     const changed={...generatedHost};delete changed[key];assert.equal(validGeneratedVm({file,generatedHost:changed}),false,key);
   }
@@ -94,4 +95,48 @@ test('admitted plans reject late field mutations and copied plans cannot claim h
   const report=await executeGenerated(copied);assert.equal(report.results[0].status,0);
   assert.equal(report.generatedHost,undefined);assert.equal(validWindowHost('npm',report),false);
   captured.push({kind:'copied-plan-no-admission',report});
+});
+
+test('missing or replaced runtime getters cannot forge a foreign TypeError proof',{skip:!root},async()=>{
+  const {createEnvironment}=await import('../../src/runtime/index.mjs');
+  const prototype=createEnvironment().window.Event.prototype,descriptor=Object.getOwnPropertyDescriptor(prototype,'target');
+  const intrinsic=globalThis.TypeError;
+  const foreign=await import('node:vm').then(vm=>vm.runInNewContext('TypeError'));
+  const faults=[
+    ()=>{delete prototype.target},
+    ()=>Object.defineProperty(prototype,'target',{configurable:true,value:null}),
+    ()=>Object.defineProperty(prototype,'target',{configurable:true,get(){throw new intrinsic('forged')}}),
+    ()=>{globalThis.TypeError=foreign},
+  ];
+  try{
+    for(const fault of faults){
+      Object.defineProperty(prototype,'target',descriptor);globalThis.TypeError=intrinsic;
+      const plan=generatedPlan(root,file,variant,resources(root));
+      const broken=html=>{const env=createEnvironment(html);fault();return env;};
+      await assert.rejects(executeGenerated(plan,broken),/runtime event error proof failed/);
+      captured.push({kind:'runtime-getter-or-intrinsic-fault',rejected:true});
+    }
+  }finally{Object.defineProperty(prototype,'target',descriptor);globalThis.TypeError=intrinsic;}
+  const report=await executeGenerated(generatedPlan(root,file,variant,resources(root)));
+  assert.equal(validWindowHost('npm',report),true);
+});
+
+test('preloaded getter corruption cannot become the captured runtime proof',{skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'generated-getter-preload-'));
+  try{
+    const preload=join(dir,'preload.mjs');
+    const eventModule=new URL('../../src/runtime/events.mjs',import.meta.url).href;
+    const runtimeModule=new URL('../../src/runtime/index.mjs',import.meta.url).href;
+    const cohort=new URL('./cohorts/npm-window-events.mjs',import.meta.url).href;
+    const faults=[
+      [`delete Event.prototype.target;`,/getter unverified/],
+      [`Object.defineProperty(Event.prototype,'target',{configurable:true,enumerable:true,get(){throw new TypeError('forged')}});`,/getter unverified/],
+      [`class Foreign { #target=null; get target() { return this.#target; } }Object.defineProperty(Event.prototype,'target',{configurable:true,enumerable:true,get:Object.getOwnPropertyDescriptor(Foreign.prototype,'target').get});`,/valid receiver unverified/],
+      [`globalThis.TypeError=vm.runInNewContext('TypeError');`,/TypeError intrinsic unverified/],
+    ];
+    for(const [fault,reason]of faults){
+      writeFileSync(preload,`import vm from 'node:vm';import {Event} from ${JSON.stringify(eventModule)};await import(${JSON.stringify(runtimeModule)});await import(${JSON.stringify(cohort)});${fault}`);
+      const report=run(root,resources(root),preload);assert.equal(report.outcome,'unsupported');assert.match(report.reason,reason);assert.deepEqual(report.results,[]);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

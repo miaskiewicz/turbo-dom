@@ -1,0 +1,20 @@
+✔ real synchronous native Window retains genuine failed WPT assertions (656.840459ms)
+✔ real native virtual scheduler catches lost cancellation and wrong delay order (653.761542ms)
+✔ real virtual timer preserves failed callback assertions (219.116334ms)
+✔ virtual task budget refuses incomplete work without inventing passes (196.625833ms)
+✔ ordinary npm generated rows need explicit split VM proof (0.546291ms)
+✔ real pinned generated fixture retains all WPT rows and host failures (154.596292ms)
+✔ real generated host refuses missing, weakened and foreign-error assertions (347.702625ms)
+✔ generated worker rejects unexecuted resources, refreshed harness bytes and root escapes (323.823875ms)
+✔ generated execution uses frozen bytes after on-disk fixture mutation (15.89175ms)
+✔ admitted plans reject late field mutations and copied plans cannot claim host proof (17.898417ms)
+✔ missing or replaced runtime getters cannot forge a foreign TypeError proof (20.668166ms)
+✔ preloaded getter corruption cannot become the captured runtime proof (455.286791ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1834.852541
