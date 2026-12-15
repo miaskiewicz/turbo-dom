@@ -247,6 +247,30 @@
         "sha256": "9262970bec4e3ba47c4372def961f30959606a402c587e2c2305eb81dd7feac5",
         "controlId": "upper-plane-target"
       }
+    },
+    {
+      "id": "pi-feminine-target",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"\u00aa\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production excludes U+00AA, and the exact XHTML WPT expects InvalidCharacterError. The pinned direct Chrome 158 control instead accepts that target. Browser-env deliberately matches this specific observed Chrome behavior.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 66
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json",
+        "sha256": "bd54a5e42b2166dd67f0c3fdb50eac1a817b39b3128ce3308e4adb36d394c64e",
+        "controlId": "feminine-target"
+      }
     }
   ]
 }

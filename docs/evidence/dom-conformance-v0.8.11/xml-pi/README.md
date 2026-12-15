@@ -23,3 +23,7 @@ The [DOM Standard](https://dom.spec.whatwg.org/#dom-document-createprocessingins
 ## Validated deviation: pi-upper-plane-target
 
 The [DOM Standard](https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction) uses XML Name validation. The exact subtest is `Should get a ProcessingInstruction for target "󯿿" and data "x".` in `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml` and `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`. XML NameStartChar includes U+EFFFF; pinned Chrome 158 rejects it with `InvalidCharacterError` in HTML, XML and XHTML. Browser-env deliberately matches this exact target. The oracle is `harness/dom-wpt/oracles/xml-pi-upper-plane-chrome-158.json`; its collector is `scripts/xml-pi-eff-ff-chrome-control.mjs`. Chrome accepts other supplementary code points, including U+10000. No broader parity is claimed.
+
+## Validated deviation: pi-feminine-target
+
+The [DOM Standard](https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction) uses XML Name validation. The exact subtest is `Should throw an INVALID_CHARACTER_ERR for target "ª" and data "x".` in `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml` and `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`. XML NameStartChar excludes U+00AA; pinned Chrome 158 accepts it in HTML, XML and XHTML. Browser-env deliberately matches this exact target. The oracle is `harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json`; its collector is `scripts/xml-pi-feminine-chrome-control.mjs`. No broader name parity is claimed.

@@ -687,3 +687,31 @@ fn processing_instruction_upper_plane_target_matches_recorded_chrome() {
         "\u{10000}"
     );
 }
+
+#[test]
+fn processing_instruction_feminine_target_matches_recorded_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(oracle["controls"][0]["chromeObserved"]["nodeName"], "ª");
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify([document,new DOMParser().parseFromString('<root/>','application/xml'),new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')].map(d=>{const pi=d.createProcessingInstruction('\u00aa','x');return [pi.target,pi.data,pi.ownerDocument===d]}))"#
+        ),
+        r#"[["ª","x",true],["ª","x",true],["ª","x",true]]"#
+    );
+    assert_eq!(
+        evaluate(
+            r#"(()=>{try{document.createProcessingInstruction('\u00ab','x');return 'accepted'}catch(e){return e.name}})()"#
+        ),
+        "InvalidCharacterError"
+    );
+    assert_eq!(
+        evaluate(
+            r#"(()=>{try{document.createProcessingInstruction('\u00aa','?>');return 'accepted'}catch(e){return e.name}})()"#
+        ),
+        "InvalidCharacterError"
+    );
+}
