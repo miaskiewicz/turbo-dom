@@ -726,6 +726,9 @@ authored script. It records that `window` is the context global while
 document and Node constructor, and verifies a genuine runtime TypeError belongs
 to a different realm. The guard neither aliases Error constructors nor changes
 WPT scripts, helpers, setup, assertions, parser order or document output behavior.
+The v2 receipt also requires the actual VM intrinsic error prototype and native
+constructor, without relying on replaceable `instanceof` behavior. Joint, proxy
+and script constructor aliases fail closed. The held v1 receipt is rejected.
 A changed source, missing/altered receipt or wrong measured topology fails closed.
 Both pass and fail rows remain provisional Window-host outcomes, excluded from
 ordinary parity totals. This one-time topology measurement does not prove complete

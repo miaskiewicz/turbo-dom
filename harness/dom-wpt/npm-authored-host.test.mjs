@@ -30,8 +30,8 @@ test('authored receipt measures actual VM/native Window split without Error alia
     assert.equal(provisionalHost('npm',{script:'nodes-npm-authored-worker.mjs',args:[file]}),'npm-authored-split-vm-topology');
     assert.equal(validWindowHost('npm',{file,resources}),false);
     for(const key of Object.keys(proof)){const bad=structuredClone(row);delete bad.authoredHost[key];assert.equal(validWindowHost('npm',bad),false,key);}
-    for(const mutate of [r=>r.variant='/'+file+'?x',r=>r.resources[file]='0'.repeat(64),r=>r.authoredHost.runtimeErrorRealm='vm',r=>r.authoredHost.documentDefaultViewIsGlobal=true,r=>r.authoredHost.model='foreign']){const bad=structuredClone(row);mutate(bad);assert.equal(validWindowHost('npm',bad),false);}
-    ctx.TypeError=TypeError;assert.throws(()=>measureAuthoredVm(env,ctx,file,resources),/topology unverified/);
+    for(const mutate of [r=>r.variant='/'+file+'?x',r=>r.resources[file]='0'.repeat(64),r=>r.authoredHost.runtimeErrorRealm='vm',r=>r.authoredHost.documentDefaultViewIsGlobal=true,r=>r.authoredHost.model='npm-authored-split-vm-topology-v1']){const bad=structuredClone(row);mutate(bad);assert.equal(validWindowHost('npm',bad),false);}
+    ctx.TypeError=TypeError;assert.throws(()=>measureAuthoredVm(env,ctx,file,resources),/(?:topology|TypeError intrinsic) unverified/);
   }finally{env.reset();}
 });
 test('a same-source foreign private getter fails even before canonical capture',async()=>{
@@ -42,6 +42,20 @@ test('a same-source foreign private getter fails even before canonical capture',
     const isolated=await import('./runtime-event-error-proof.mjs?forged-before-capture');
     assert.throws(()=>isolated.runtimeEventBrandError(env.window),/valid receiver unverified/);
   }finally{Object.defineProperty(prototype,'target',original);env.reset();}
+});
+test('constructor aliases before capture cannot certify the runtime intrinsic',async()=>{
+  const env=createEnvironment(''),Native=globalThis.TypeError,original=Object.getOwnPropertyDescriptor(Native.prototype,'constructor');
+  try{
+    const Foreign=vm.runInNewContext('TypeError'),Script=function TypeError(){};Script.prototype=Native.prototype;
+    for(const [name,alias] of [['foreign',Foreign],['proxy',new Proxy(Native,{})],['script',Script],['deleted',undefined]]){
+      try{
+        if(alias===undefined)delete Native.prototype.constructor;
+        else{Object.defineProperty(Native.prototype,'constructor',{...original,value:alias});globalThis.TypeError=alias;}
+        const isolated=await import('./runtime-event-error-proof.mjs?before-capture-'+name);
+        assert.throws(()=>isolated.runtimeEventBrandError(env.window),/runtime TypeError intrinsic unverified/,name);
+      }finally{Object.defineProperty(Native.prototype,'constructor',original);globalThis.TypeError=Native;}
+    }
+  }finally{Object.defineProperty(Native.prototype,'constructor',original);globalThis.TypeError=Native;env.reset();}
 });
 test('authored receipt remains provisional in ingestion and totals',()=>{
   const env=createEnvironment('');try{
@@ -83,13 +97,14 @@ test('real authored results retain original arrays and meaningful npm failures',
     for(const patch of [
       `import vm from 'node:vm';const run=vm.runInContext;vm.runInContext=function(source,ctx,options){if(options?.filename==='npm-authored-topology.js')ctx.TypeError=TypeError;return Reflect.apply(run,this,arguments)}`,
       `import vm from 'node:vm';globalThis.TypeError=vm.runInNewContext('TypeError');`,
+      `import vm from 'node:vm';const run=vm.runInContext;vm.runInContext=function(source,ctx,options){if(options?.filename==='npm-authored-topology.js'){ctx.TypeError=TypeError;Object.defineProperty(TypeError,Symbol.hasInstance,{value:()=>false,configurable:true})}return Reflect.apply(run,this,arguments)}`,
       `import vm from 'node:vm';const run=vm.runInContext;vm.runInContext=function(source,ctx,options){if(options?.filename==='npm-authored-topology.js')ctx.window={};return Reflect.apply(run,this,arguments)}`,
       `import {Event} from ${JSON.stringify(runtime)};Object.defineProperty(Event.prototype,'target',{configurable:true,get(){return null}});`,
       `import {Event} from ${JSON.stringify(runtime)};delete Event.prototype.target;`,
       `import {Event} from ${JSON.stringify(runtime)};Object.defineProperty(Event.prototype,'target',{configurable:true,get(){throw new TypeError('forged')}});`,
       `import {Event} from ${JSON.stringify(runtime)};const Fake=class {#target=null;get target() { return this.#target; }};Object.defineProperty(Event.prototype,'target',{...Object.getOwnPropertyDescriptor(Fake.prototype,'target'),enumerable:true});`,
     ]){
-      const preload=join(dir,'bad-topology.mjs');writeFileSync(preload,`await import(${JSON.stringify(new URL('./cohorts/npm-window-events.mjs',import.meta.url).href)});\n`+patch);const {child}=run(root,file,resourcesFor(root,file),preload);assert.notEqual(child.status,0);assert.match(child.stderr,/(?:authored VM topology unverified|runtime (?:Event|TypeError).*unverified)/);
+      const preload=join(dir,'bad-topology.mjs');writeFileSync(preload,`await import(${JSON.stringify(new URL('./cohorts/npm-window-events.mjs',import.meta.url).href)});\n`+patch);const {child}=run(root,file,resourcesFor(root,file),preload);assert.notEqual(child.status,0);assert.match(child.stderr,/(?:authored VM (?:topology|TypeError intrinsic) unverified|runtime (?:Event|TypeError).*unverified)/);
     }
     const target='dom/traversal/TreeWalker-basic.html',expected=resourcesFor(root,target),copy=join(dir,'changed');
     for(const name of Object.keys(expected)){const path=join(copy,name);mkdirSync(dirname(path),{recursive:true});copyFileSync(join(root,name),path);}

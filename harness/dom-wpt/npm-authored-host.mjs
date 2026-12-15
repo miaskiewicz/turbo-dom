@@ -2,7 +2,8 @@ import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
 // Exact frozen authored routes with no earlier host receipt. This is a topology
 // receipt, not parser timing, complete Window semantics or error-realm parity.
 import vm from 'node:vm';
-export const AUTHORED_VM_MODEL='npm-authored-split-vm-topology-v1';
+const prototypeOf=Object.getPrototypeOf,own=Object.getOwnPropertyDescriptor,toSource=Function.prototype.toString,apply=Reflect.apply;
+export const AUTHORED_VM_MODEL='npm-authored-split-vm-topology-v2';
 export const AUTHORED_VM_SOURCES=Object.freeze({
   "dom/collections/HTMLCollection-as-prototype.html": "a7d839cd7d1f912b9544ba61e16351fbd1d9318bc723d8f247ba65a4196c1a02",
   "dom/collections/HTMLCollection-delete.html": "cba1c51ff331a744d8b012b3595290f01f606c8fc62f0d1eaba6e595d2bdb63a",
@@ -209,20 +210,19 @@ export function validAuthoredVm(row) {
     row.resources?.[row.file]===AUTHORED_VM_SOURCES[row.file] && proof.sourceSha256===AUTHORED_VM_SOURCES[row.file] && proof.measurementBoundary==='before-first-script' &&
     (row.variant===undefined || row.variant==='/'+row.file) && proof.windowIsGlobal===true &&
     proof.documentDefaultViewIsGlobal===false && proof.runtimeDocumentMatches===true &&
-    proof.nodeConstructorMatches===true && proof.runtimeErrorRealm==='foreign-to-vm';
+    proof.nodeConstructorMatches===true && proof.runtimeErrorRealm==='foreign-to-vm' && proof.vmTypeErrorIntrinsic==='engine-prototype-checked';
 }
 export function measureAuthoredVm(env,context,file,resources) {
   const foreign=runtimeEventBrandError(env.window);
-  const previous=Object.getOwnPropertyDescriptor(context,'__authoredTopologyError');
-  Object.defineProperty(context,'__authoredTopologyError',{value:foreign,writable:true,configurable:true});
-  let topology;
-  try {topology=vm.runInContext(`({windowIsGlobal:window===globalThis,
+  const measured=vm.runInContext(`(()=>{let intrinsicError;try{null.authoredVmIntrinsic}catch(error){intrinsicError=error}return {
+    vmError:intrinsicError,vmTypeError:TypeError,windowIsGlobal:window===globalThis,
     documentDefaultViewIsGlobal:document.defaultView===globalThis,
     runtimeDocumentMatches:document.defaultView.document===document,
-    nodeConstructorMatches:Node===document.defaultView.Node,
-    runtimeErrorRealm:__authoredTopologyError instanceof TypeError?'vm':'foreign-to-vm'})`,context,{filename:'npm-authored-topology.js',timeout:5000});}
-  finally {if(previous)Object.defineProperty(context,'__authoredTopologyError',previous);else delete context.__authoredTopologyError;}
-  const proof={model:AUTHORED_VM_MODEL,measurementBoundary:'before-first-script',sourceSha256:resources[file],...topology};
+    nodeConstructorMatches:Node===document.defaultView.Node};})()`,context,{filename:'npm-authored-topology.js',timeout:5000});
+  const {vmError,vmTypeError,...topology}=measured,vmPrototype=prototypeOf(vmError),vmConstructor=own(vmPrototype,'constructor')?.value;
+  if(typeof vmConstructor!=='function' || vmConstructor!==vmTypeError || vmConstructor.prototype!==vmPrototype || apply(toSource,vmConstructor,[])!=='function TypeError() { [native code] }')throw Error('authored VM TypeError intrinsic unverified');
+  const proof={model:AUTHORED_VM_MODEL,measurementBoundary:'before-first-script',sourceSha256:resources[file],...topology,
+    vmTypeErrorIntrinsic:'engine-prototype-checked',runtimeErrorRealm:prototypeOf(foreign)===vmPrototype?'vm':'foreign-to-vm'};
   if(!validAuthoredVm({file,resources,authoredHost:proof}))throw Error('authored VM topology unverified');
   return proof;
 }

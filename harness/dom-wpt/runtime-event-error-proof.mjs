@@ -3,11 +3,11 @@ import {Event as RuntimeEvent} from '../../src/runtime/events.mjs';
 const own=Object.getOwnPropertyDescriptor,apply=Reflect.apply,toSource=Function.prototype.toString,prototypeOf=Object.getPrototypeOf;
 let runtimeTypeErrorPrototype;
 try { null.runtimeEventIntrinsic; } catch(error) { runtimeTypeErrorPrototype=prototypeOf(error); }
-const RuntimeTypeError=own(runtimeTypeErrorPrototype,'constructor').value;
+const RuntimeTypeError=own(runtimeTypeErrorPrototype,'constructor')?.value;
 const canonicalGetter=own(RuntimeEvent.prototype,'target')?.get;
 const getterSource='get target() { return this.#target; }';
 export function runtimeEventBrandError(window) {
-  if(globalThis.TypeError!==RuntimeTypeError || own(runtimeTypeErrorPrototype,'constructor')?.value!==RuntimeTypeError)throw Error('runtime TypeError intrinsic unverified');
+  if(typeof RuntimeTypeError!=='function' || RuntimeTypeError.prototype!==runtimeTypeErrorPrototype || apply(toSource,RuntimeTypeError,[])!=='function TypeError() { [native code] }' || globalThis.TypeError!==RuntimeTypeError || own(runtimeTypeErrorPrototype,'constructor')?.value!==RuntimeTypeError)throw Error('runtime TypeError intrinsic unverified');
   if(window?.Event!==RuntimeEvent)throw Error('runtime Event constructor unverified');
   const descriptor=own(RuntimeEvent.prototype,'target'),getter=descriptor?.get;
   if(typeof getter!=='function' || getter!==canonicalGetter || descriptor.set!==undefined || descriptor.enumerable!==true || descriptor.configurable!==true || apply(toSource,getter,[])!==getterSource)throw Error('runtime Event target getter unverified');
