@@ -6151,7 +6151,7 @@
     {
       "source": "dom/nodes/DOMImplementation-createDocumentType.html",
       "variant": "/dom/nodes/DOMImplementation-createDocumentType.html",
-      "auditEvidence": "doctype-generation/README.md (generator false pass; local routes held)",
+      "auditEvidence": "doctype-generation/README.md (generator false pass; source-pinned guarded route provisional)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
@@ -6245,7 +6245,7 @@
     {
       "source": "dom/nodes/DOMImplementation-hasFeature.html",
       "variant": "/dom/nodes/DOMImplementation-hasFeature.html",
-      "auditEvidence": "hasfeature-generation/README.md (generator false pass; local routes held)",
+      "auditEvidence": "hasfeature-generation/README.md (generator false pass; source-pinned guarded route provisional)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",

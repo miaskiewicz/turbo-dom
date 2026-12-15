@@ -1,3 +1,4 @@
+import {DOCTYPE_GENERATION_SOURCE} from './doctype-generation-proof.mjs';
 import {FEATURE_GENERATION_SOURCE} from './feature-generation-proof.mjs';
 import {COLLECTION_ITERABLE_SOURCE} from './collection-iteration-proof.mjs';
 import {TOKENLIST_ITERATION_SOURCE} from './tokenlist-iteration-proof.mjs';
@@ -41,6 +42,7 @@ const ENGINES = ['npm', 'browserEnv', 'chrome'];
 export function provisionalHost(engine, route) {
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===TOKENLIST_ITERATION_SOURCE) return 'guarded-tokenlist-iteration';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===FEATURE_GENERATION_SOURCE) return 'guarded-feature-generation';
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===DOCTYPE_GENERATION_SOURCE) return 'guarded-doctype-generation';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===COLLECTION_ITERABLE_SOURCE) return 'guarded-collection-iteration';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===NODELIST_ITERABLE_SOURCE) return 'guarded-nodelist-iteration';
   if (engine==='npm' && route?.args?.[0]===XML_CLONE_SOURCE) return 'runtime-domparser-split-window';

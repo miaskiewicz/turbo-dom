@@ -1,5 +1,5 @@
 import {heldCreateDocument} from './createdocument-generation-held.mjs';
-import {heldDoctype} from './doctype-generation-held.mjs';
+import {DOCTYPE_GENERATION_SOURCE, DOCTYPE_PROOF_EVIDENCE, validDoctypeResources, guardDoctypeScript, DOCTYPE_SENTINEL, consumeDoctypeSentinel} from './doctype-generation-proof.mjs';
 import {FEATURE_GENERATION_SOURCE, FEATURE_PROOF_EVIDENCE, validFeatureResources, guardFeatureScript, FEATURE_SENTINEL, consumeFeatureSentinel} from './feature-generation-proof.mjs';
 import {COLLECTION_SENTINEL, consumeCollectionSentinel} from './collection-iteration-proof.mjs';
 import { isPiOutputSource, validPiOutputResources, PI_SENTINEL, consumePiSentinel } from './pi-output-proof.mjs';
@@ -64,7 +64,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false, probeCollection = false, probeFeature = false) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false, probeCollection = false, probeFeature = false, probeDoctype = false) {
   return `(async()=>{
     if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
     if (${probeTagNameParser} && (!('DOMParser' in window) || typeof DOMParser !== 'function')) return JSON.stringify({outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null});
@@ -94,6 +94,12 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
       try { (0,eval)(${JSON.stringify(FEATURE_SENTINEL)});passed=(${consumeFeatureSentinel.toString()})(__wptResults,before); } catch {}
       if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'hasFeature assertion sentinel failed',results:__wptResults,complete:null}); }
       if (__wptResults.length!==137) return JSON.stringify({outcome:'harness-error',reason:'hasFeature generated subtest count mismatch',results:__wptResults,complete:null});
+    }
+    if (${probeDoctype} && !topLevelError) {
+      const before=__wptResults.length;let passed=false;
+      try { (0,eval)(${JSON.stringify(DOCTYPE_SENTINEL)});passed=(${consumeDoctypeSentinel.toString()})(__wptResults,before); } catch {}
+      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'createDocumentType assertion sentinel failed',results:__wptResults,complete:null}); }
+      if (__wptResults.length!==82) return JSON.stringify({outcome:'harness-error',reason:'createDocumentType generated subtest count mismatch',results:__wptResults,complete:null});
     }
     if (${probeCollection} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
@@ -147,7 +153,6 @@ export function documentProbeTimedOut(run) { return run.error?.code === 'ETIMEDO
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: nodes-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
   if (heldCreateDocument('browserEnv',file)) { unsupported(file, 'generated subtests unverified'); return; }
-  if (heldDoctype('browserEnv',file)) { unsupported(file, 'generated subtests unverified'); return; }
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the node document adapter'); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
@@ -157,6 +162,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   }
   const {frozen,observed} = snapshot;
   if (file===FEATURE_GENERATION_SOURCE && !validFeatureResources(observed)) { unsupported(file, 'hasFeature fixture or harness changed'); return; }
+  if (file===DOCTYPE_GENERATION_SOURCE && !validDoctypeResources(observed)) { unsupported(file, 'createDocumentType fixture or harness changed'); return; }
   if (file===TOKENLIST_ITERATION_SOURCE && !validTokenListResources(observed)) { unsupported(file, 'DOMTokenList fixture or harness changed'); return; }
   if (file===NODELIST_ITERABLE_SOURCE && !validNodeListResources(observed)) { unsupported(file, 'NodeList fixture or harness changed'); return; }
   if (!validPiOutputResources(file,observed)) { unsupported(file, 'PI fixture or harness changed'); return; }
@@ -183,6 +189,9 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (file===FEATURE_GENERATION_SOURCE && !item) {
       try { script=guardFeatureScript(script); } catch(error) { unsupported(file,error.message); return; }
     }
+    if (file===DOCTYPE_GENERATION_SOURCE && !item) {
+      try { script=guardDoctypeScript(script); } catch(error) { unsupported(file,error.message); return; }
+    }
     if (file===TOKENLIST_ITERATION_SOURCE && !item) {
       try { script=guardTokenListScript(script); } catch(error) { unsupported(file,error.message); return; }
     }
@@ -198,13 +207,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, !isPiOutputSource(file) && file !== TOKENLIST_ITERATION_SOURCE && file !== NODELIST_ITERABLE_SOURCE && file !== FEATURE_GENERATION_SOURCE && file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE, file === NODELIST_ITERABLE_SOURCE, file === TOKENLIST_ITERATION_SOURCE, false, isPiOutputSource(file), false, file === FEATURE_GENERATION_SOURCE));
+    writeFileSync(probe, makeDocumentProbe(scripts, !isPiOutputSource(file) && file !== TOKENLIST_ITERATION_SOURCE && file !== NODELIST_ITERABLE_SOURCE && file !== FEATURE_GENERATION_SOURCE && file !== DOCTYPE_GENERATION_SOURCE && file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE, file === NODELIST_ITERABLE_SOURCE, file === TOKENLIST_ITERATION_SOURCE, false, isPiOutputSource(file), false, file === FEATURE_GENERATION_SOURCE, file === DOCTYPE_GENERATION_SOURCE));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(isPiOutputSource(file) || file === TOKENLIST_ITERATION_SOURCE || file === NODELIST_ITERABLE_SOURCE || file === FEATURE_GENERATION_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...((isPiOutputSource(file) && data.outcome === undefined) || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{...(isPiOutputSource(file) ? {assertion:"captured-pi-failure"} : {}),model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === FEATURE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE && data.outcome === undefined ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(isPiOutputSource(file) || file === TOKENLIST_ITERATION_SOURCE || file === NODELIST_ITERABLE_SOURCE || file === FEATURE_GENERATION_SOURCE || file === DOCTYPE_GENERATION_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...((isPiOutputSource(file) && data.outcome === undefined) || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{...(isPiOutputSource(file) ? {assertion:"captured-pi-failure"} : {}),model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === FEATURE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE && data.outcome === undefined ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
