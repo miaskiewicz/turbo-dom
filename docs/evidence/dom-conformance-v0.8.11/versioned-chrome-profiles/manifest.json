@@ -1,5 +1,4 @@
 {
-  "sourceCommit": "75a3d940f",
   "baseCommit": "ce94adfe1",
   "supportedChromeVersions": [
     158
@@ -8,24 +7,67 @@
   "recordedChromeVersion": "158.0.8127.88",
   "logs": [
     {
-      "path": "/private/tmp/versioned-profile-normal-commit.log",
-      "sha256": "0b3d525d70390fea2fd3eed7ab27dd23ab63fe253e3159a2cf4dbf1b96ca9721",
-      "bytes": 209910
+      "path": "original-normal-hook.log.gz",
+      "sha256": "a092d9b7208350cee37be251ad0c5c338fcfec9d4539cde5ec0181a28f1a6489",
+      "rawSha256": "0b3d525d70390fea2fd3eed7ab27dd23ab63fe253e3159a2cf4dbf1b96ca9721",
+      "rawBytes": 209910
     },
     {
-      "path": "/private/tmp/versioned-profile-full-native.log",
-      "sha256": "51310ae69faf7883248edcc61d75b649d6640e8eb62e8c3ac02b18a1bd99e8ba",
-      "bytes": 185260
+      "path": "full-native.log.gz",
+      "sha256": "b712403b853b2e2542e5b6c721e10b065b22231bb73f408039724534a200ee6a",
+      "rawSha256": "51310ae69faf7883248edcc61d75b649d6640e8eb62e8c3ac02b18a1bd99e8ba",
+      "rawBytes": 185260
     },
     {
-      "path": "/private/tmp/versioned-profile-native-versions.log",
-      "sha256": "bc2bdab83659f5c7d0af2fa19f949be83ae3dd2f755a1bb0c43e6a51c3deb82c",
-      "bytes": 190
+      "path": "native-versions.log.gz",
+      "sha256": "ed7af56cbad383e99be15715271eeb123964237a82f0676ed5912018f7cbf00e",
+      "rawSha256": "bc2bdab83659f5c7d0af2fa19f949be83ae3dd2f755a1bb0c43e6a51c3deb82c",
+      "rawBytes": 190
     },
     {
-      "path": "/private/tmp/versioned-profile-core-all.log",
-      "sha256": "81c375ba875182fd860cfca9860abc0bee23cf53b6a7db5574aa025ab00d75bc",
-      "bytes": 1219
+      "path": "core-focused.log.gz",
+      "sha256": "a850070689d888d3da7aaa1583ba195a68116fe93ca9d8b8fb35f72010364e55",
+      "rawSha256": "81c375ba875182fd860cfca9860abc0bee23cf53b6a7db5574aa025ab00d75bc",
+      "rawBytes": 1219
+    },
+    {
+      "path": "combined-harness.log.gz",
+      "sha256": "00e033fcd53917c2df57b4633767dab6fcf9f1061ab46461fe4f200faa9d20af",
+      "rawSha256": "a8c8c02c27f53ac5c4dfbcdf2d5d6e556d6c5860cede43c2e366ebec76bab099",
+      "rawBytes": 66895
+    },
+    {
+      "path": "combined-required-npm.log.gz",
+      "sha256": "8d41918766d9a61cbeb633be3e682f42681dad5125111b6e7c8b656f4f1200db",
+      "rawSha256": "8a3f5813ce917010a41c60995892c28970c9949e18327ff4ab386fd96873274f",
+      "rawBytes": 209199
     }
-  ]
+  ],
+  "originalSourceCommit": "75a3d940f",
+  "sourceCommit": "8d9afe8ec",
+  "integratedBaseCommit": "7f3c4bcaa",
+  "combinedValidation": {
+    "harness": {
+      "tests": 838,
+      "pass": 573,
+      "fail": 0,
+      "skipped": 265
+    },
+    "npm": {
+      "tests": 2328,
+      "pass": 2325,
+      "fail": 0,
+      "skipped": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.49,
+      "promiseHostRequired": true
+    },
+    "native": {
+      "pass": 1740,
+      "fail": 0,
+      "ignored": 10
+    }
+  }
 }
