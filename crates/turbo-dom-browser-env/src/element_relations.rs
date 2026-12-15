@@ -133,6 +133,68 @@ mod tests {
     }
 
     #[test]
+    fn svg_anchor_rel_list_matches_chrome158() {
+        check_contract(
+            r#"(()=>{
+              const n='http://www.w3.org/2000/svg',a=document.createElementNS(n,'a'),g=document.createElementNS(n,'g'),h=document.createElement('a');
+              const d=Object.getOwnPropertyDescriptor(SVGAElement.prototype,'relList'),list=a.relList;
+              const surface=a.constructor.name==='SVGAElement'&&a instanceof SVGGraphicsElement&&Object.prototype.toString.call(list)==='[object DOMTokenList]'&&list===a.relList&&g.relList===undefined&&d.enumerable&&d.configurable&&d.get.length===0&&d.set.length===1;
+              a.relList='noopener noreferrer';const assign=a.getAttribute('rel')==='noopener noreferrer'&&list.length===2;
+              list.add('external');const mutate=a.getAttribute('rel')==='noopener noreferrer external'&&list.supports('noopener')&&!list.supports('external');
+              let brands=true;for(const value of [g,h,{}])try{d.get.call(value);brands=false}catch(e){brands=brands&&e instanceof TypeError;}
+              const borrowed=d.get.call(a)===list;
+              return JSON.stringify({surface,assign,mutate,brands,borrowed});
+            })()"#,
+        );
+    }
+
+    #[test]
+    fn svg_anchor_rel_list_foreign_realm_and_adoption() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html_checked(scope, "<!doctype html><body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html_checked(scope, "<!doctype html><body>");
+        }
+        let key = v8::String::new(scope, "child").unwrap();
+        parent.global(scope).set(scope, key.into(), child.global(scope).into());
+        run_js_checked(scope, r#"(() => {
+          const n='http://www.w3.org/2000/svg',a=child.document.createElementNS(n,'a');
+          const own=Object.getOwnPropertyDescriptor(SVGAElement.prototype,'relList').get;
+          const foreign=Object.getOwnPropertyDescriptor(child.SVGAElement.prototype,'relList').get;
+          const list=own.call(a);if(list!==foreign.call(a))throw Error('foreign list identity');
+          a.setAttribute('rel','noopener');const clone=a.cloneNode(false);
+          if(own.call(clone).value!=='noopener')throw Error('clone lost rel');
+          document.adoptNode(a);if(own.call(a)!==list||list.value!=='noopener')throw Error('adopt lost rel');
+          Object.defineProperty(Element.prototype,'namespaceURI',{get(){throw Error('poison')}});
+          Object.defineProperty(Element.prototype,'localName',{get(){throw Error('poison')}});
+          if(own.call(a)!==list)throw Error('poisoned receiver check');
+          let rejected=false;try{own.call(document.createElementNS(n,'g'))}catch(e){rejected=e instanceof TypeError}if(!rejected)throw Error('wrong brand');
+        })()"#);
+        reset();
+    }
+
+    #[test]
+    fn svg_anchor_rel_list_foreign_realm_survives_snapshot() {
+        super::super::tests::init_v8();
+        snapshot_blob().expect("browser environment snapshot");
+        struct Restore(bool);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+            }
+        }
+        let _restore = Restore(SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true)));
+        svg_anchor_rel_list_foreign_realm_and_adoption();
+    }
+
+    #[test]
     fn aria_references_use_frozen_caches_and_native_attribute_invalidation() {
         check_contract(
             r#"(()=>{

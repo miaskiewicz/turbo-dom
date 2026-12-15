@@ -59,6 +59,9 @@
   // lowercase supported tokens, null for a list without any (supports() throws), undefined for
   // the lists whose supported tokens the supports() method above knows by attribute.
   const lists = [[g.Element.prototype,'classList','class',tag],[g.Element.prototype,'part','part',tag],[g.HTMLIFrameElement.prototype,'sandbox','sandbox',iframe],[g.HTMLFormElement.prototype,'relList','rel',ns.domAccessor('nodeType',false,'HTML:form')],[g.HTMLOutputElement.prototype,'htmlFor','for',ns.domAccessor('nodeType',false,'HTML:output')],[g.HTMLElement.prototype,'focusGroup','focusgroup',elementSpace('http://www.w3.org/1999/xhtml')],[g.SVGElement.prototype,'focusGroup','focusgroup',elementSpace('http://www.w3.org/2000/svg')],[g.MathMLElement.prototype,'focusGroup','focusgroup',elementSpace('http://www.w3.org/1998/Math/MathML')]];
+  const nodeLocal=Function.prototype.call.bind(Object.getOwnPropertyDescriptor(g.Element.prototype,'localName').get);
+  function svgAnchor(){let valid=false;try{valid=nodeKind(this)===1&&nodeSpace(this)==='http://www.w3.org/2000/svg'&&nodeLocal(this)==='a';}catch{}if(!valid)throw new TypeError('Illegal invocation');}
+  tokenList(g.SVGAElement.prototype,'relList','rel',svgAnchor,['noopener','noreferrer','opener']);
   // html_reflections.js adds the HTML interfaces' remaining token lists (turbo-dom#323).
   ns.defineTokenList = (owner, name, attribute, check, supported) => { tokenList(owner, name, attribute, check, supported); };
   for (const [owner,name,attribute,check] of lists) tokenList(owner,name,attribute,check,undefined);

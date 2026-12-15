@@ -11,8 +11,7 @@ fn interest_invokers_match_chrome156() {
     let actual = run(PROBE);
     let mut out = Vec::new();
     let mut expected = expected;
-    // KNOWN_GAP: the engine has no SVGAElement interface (SVG `a` elements are SVGElement
-    // instances), so SVGAElement.prototype.interestForElement is absent; SVG `a` interest
+    // KNOWN_GAP: SVGAElement.prototype.interestForElement remains absent. SVG `a` interest
     // behavior itself (hover/focus) is covered by the probe and matches.
     assert_eq!(
         expected["surface"]["svgInterface"],
@@ -37,7 +36,7 @@ fn interest_invokers_match_chrome156() {
     );
     assert_eq!(
         actual["surface"]["svgInterface"],
-        serde_json::json!(["undefined", null])
+        serde_json::json!(["function", null])
     );
     expected["surface"]["svgInterface"] = actual["surface"]["svgInterface"].clone();
     differences("result", &actual, &expected, &mut out);

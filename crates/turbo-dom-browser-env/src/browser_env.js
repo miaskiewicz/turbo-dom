@@ -3294,7 +3294,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // the shared members (SVGGraphicsElement / SVGGeometryElement / SVGText* / SVGGradient),
     // and the honest typed-geometry stubs. Projection (below) gives each its prototype chain.
     'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
-    'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+    'SVGAElement','SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
     'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
     'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
     'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
@@ -7199,7 +7199,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // like every other interface: illegal-constructor native functions whose prototype chain
       // is built by the defineInterface calls below.
       'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
-      'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+      'SVGAElement','SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
       'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
       'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
       'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
@@ -7265,7 +7265,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // captured from real Chrome 158 (svg_interfaces_chrome158.json). SVGSVGElement also
     // inherits SVGGraphicsElement while keeping its SVGElement mixins.
     var svgInterfaceByName = Object.create(null);
-    [['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
+    [['a','SVGAElement'],['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
      ['ellipse','SVGEllipseElement'],['line','SVGLineElement'],['polygon','SVGPolygonElement'],['polyline','SVGPolylineElement'],
      ['use','SVGUseElement'],['text','SVGTextElement'],['tspan','SVGTSpanElement'],['defs','SVGDefsElement'],
      ['image','SVGImageElement'],['clipPath','SVGClipPathElement'],['linearGradient','SVGLinearGradientElement'],
@@ -7279,7 +7279,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
      ['SVGPathElement','SVGGeometryElement'],['SVGRectElement','SVGGeometryElement'],['SVGCircleElement','SVGGeometryElement'],
      ['SVGEllipseElement','SVGGeometryElement'],['SVGLineElement','SVGGeometryElement'],['SVGPolygonElement','SVGGeometryElement'],
      ['SVGPolylineElement','SVGGeometryElement'],['SVGGElement','SVGGraphicsElement'],['SVGUseElement','SVGGraphicsElement'],
-     ['SVGDefsElement','SVGGraphicsElement'],['SVGImageElement','SVGGraphicsElement'],['SVGSymbolElement','SVGGraphicsElement'],
+     ['SVGAElement','SVGGraphicsElement'],['SVGDefsElement','SVGGraphicsElement'],['SVGImageElement','SVGGraphicsElement'],['SVGSymbolElement','SVGGraphicsElement'],
      ['SVGTextElement','SVGTextPositioningElement'],['SVGTSpanElement','SVGTextPositioningElement'],
      ['SVGLinearGradientElement','SVGGradientElement'],['SVGRadialGradientElement','SVGGradientElement'],
      ['SVGClipPathElement','SVGElement'],['SVGStopElement','SVGElement'],['SVGMarkerElement','SVGElement'],
