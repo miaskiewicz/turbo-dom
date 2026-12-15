@@ -1,3 +1,4 @@
+import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -114,7 +115,14 @@ test('generated title failures require evidence for both hosts', () => {
     const [a,b]=pair(),file='dom/events/Event-constructors.any.js'; a.engine=engine;
     for(const report of [a,b]) {report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
     assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
-    a.reports[0].windowHost={model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:false};
+    const oldHost={model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:false};
+    a.reports[0].windowHost=oldHost;
+    if(engine==='npm') {
+      assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+      a.reports[0].windowHost={...SAME_REALM_EVENT_EVIDENCE,assertionSentinel:'altered'};
+      assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+      a.reports[0].windowHost=SAME_REALM_EVENT_EVIDENCE;
+    }
     assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
   }
 });
@@ -165,7 +173,7 @@ test('wheel sentinel failure needs host evidence', () => {
 
 
 test('CustomEvent failure requires synthetic assertion evidence', () => {
-  const file='dom/events/CustomEvent.html';for(const [engine,host] of [['npm',{model:'split-vm-global-real-window',customSentinel:'captured-wpt-failure'}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost=host;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+  const file='dom/events/CustomEvent.html';for(const [engine,host] of [['npm',{...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');if(engine==='npm'){a.reports[0].windowHost=SAME_REALM_EVENT_EVIDENCE;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}a.reports[0].windowHost=host;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
 
 
@@ -205,7 +213,7 @@ test('held npm-only failures are not attributed', () => {
 test('constructible failures require guard evidence',async()=>{
  const {CONSTRUCTIBLE_SOURCE,CONSTRUCTIBLE_GUARD}=await import('./constructible-listener-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CONSTRUCTIBLE_SOURCE;report.reports[0].resources={[CONSTRUCTIBLE_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
-test('guarded init event results remain provisional',()=>{for(const file of ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html']) for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}const host={model:engine==='npm'?'split-vm-global-real-window':'init-event-assertion-probe',initAssertions:'captured-wpt-failures',...(engine==='npm'&&file.endsWith('Event-initEvent.html')?{exceptionRealm:'vm-runtime-split'}:{})};for(const report of [a,b])report.reports[0].resources={[file]:'a'.repeat(64)};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost=host;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}});
+test('guarded init event results remain provisional',()=>{for(const file of ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html']) for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}const host=engine==='npm'&&file.endsWith('Event-initEvent.html')?SAME_REALM_EVENT_EVIDENCE:{model:engine==='npm'?'split-vm-global-real-window':'init-event-assertion-probe',initAssertions:'captured-wpt-failures'};for(const report of [a,b])report.reports[0].resources={[file]:'a'.repeat(64)};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');if(engine==='npm'&&file.endsWith('Event-initEvent.html')){a.reports[0].windowHost={model:'split-vm-global-real-window',initAssertions:'captured-wpt-failures',exceptionRealm:'vm-runtime-split'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}a.reports[0].windowHost=host;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}});
 test('legacy activation failure stays provisional with proof',async()=>{
  const {LEGACY_ACTIVATION_SOURCE:file}=await import('./legacy-activation-sentinel.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:engine==='npm'?'split-vm-global':'native-window'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
