@@ -1763,8 +1763,8 @@ export class Element extends Node {
     return matchesSelector(this, `${sel}`);
   }
   closest(sel) { let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
-  querySelector(sel) { return cachedQS(this, sel); }
-  querySelectorAll(sel) { return cachedQSA(this, sel); }
+  querySelector(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
+  querySelectorAll(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
   getElementsByTagName(tag) {
     const self = this, raw = String(tag), t = raw.toLowerCase();
     let cv = -1, ca; // version-cache the subtree walk within this collection (live; re-walk on mutation)
@@ -2122,8 +2122,8 @@ export class DocumentFragment extends Node {
   static { isRuntimeFragment = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #fragmentBrand in value; }
   get nodeType() { return DOCUMENT_FRAGMENT_NODE; }
   get nodeName() { return '#document-fragment'; }
-  querySelector(sel) { return cachedQS(this, sel); }
-  querySelectorAll(sel) { return cachedQSA(this, sel); }
+  querySelector(sel) { void this.#fragmentBrand; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
+  querySelectorAll(sel) { void this.#fragmentBrand; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
   get children() { if (this.__childrenList) return this.__childrenList; const self = this; return (this.__childrenList = liveHTMLCollection(() => self.__children().filter((n) => n.nodeType === ELEMENT_NODE))); }
   // ParentNode element traversal (template content, fragments)
   get firstElementChild() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
@@ -4616,8 +4616,8 @@ export class Document extends Node {
     (this.__idCache || (this.__idCache = new Map())).set(id, { v, el: found });
     return found;
   }
-  querySelector(sel) { return cachedQS(this, sel); }
-  querySelectorAll(sel) { return cachedQSA(this, sel); }
+  querySelector(sel) { void this.#htmlDocument; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
+  querySelectorAll(sel) { void this.#htmlDocument; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
   // version-keyed cache: getElementsBy* is called repeatedly within a single
   // query (e.g. RTL getByLabelText calls element.labels per element, each doing
   // document.getElementsByTagName('label')). Without caching that's O(n²) tree
