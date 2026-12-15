@@ -1042,10 +1042,10 @@
   }
   function typeChanged(control) {
     if (!isInput(control)) return;
-    const selection = mapGet(controls, control);
-    if (!selection) return;
     const type = inputType(control);
-    if (selection.type === type) return;
+    opaqueEach(control, state => { if (state.type !== type) opaqueDisconnect(state); });
+    const selection = mapGet(controls, control);
+    if (!selection || selection.type === type) return;
     selection.type = type;
     const changed = selection.start !== 0 || selection.end !== 0 || selection.direction !== 'none';
     selection.start = selection.end = 0; selection.direction = 'none';
@@ -1305,6 +1305,7 @@
       const state = create(null);
       state.opaque = true; state.startContainer = null; state.endContainer = null;
       state.start = start; state.end = end; state.control = this; state.value = value;
+      state.type = owner === 'HTMLInputElement' ? inputType(this) : 'textarea';
       state.wasConnected = connected(this);
       // AbstractRange's accessors read these through the private record.
       define(state, 'startOffset', {__proto__: null, get: () => opaqueRefresh(state).start});

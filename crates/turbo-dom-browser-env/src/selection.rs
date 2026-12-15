@@ -1475,6 +1475,58 @@ fn install_hooks<'s>(
 pub(super) mod tests {
     use super::*;
 
+    // Chrome 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    #[test]
+    fn opaque_ranges_disconnect_on_effective_input_type_change() {
+        let actual = run_probe(
+            r#"(() => {
+              const out = [];
+              for (const [from, to, method] of [
+                ['text', 'search', 'property'], ['text', 'text', 'property'],
+                ['text', 'TEXT', 'attribute'], ['text', 'bogus', 'attribute'],
+                ['bogus', 'bad', 'attribute'], ['search', '', 'remove'],
+                ['text', 'color', 'property'], ['text', 'tel', 'property'],
+              ]) {
+                const input = document.createElement('input');
+                input.type = from; input.value = 'Hello'; document.body.append(input);
+                const first = input.createValueRange(1, 4), second = input.createValueRange(2, 3);
+                if (method === 'remove') input.removeAttribute('type');
+                else if (method === 'attribute') input.setAttribute('type', to);
+                else input.type = to;
+                out.push([input.type, first.startOffset, first.endOffset, second.startOffset, second.endOffset]);
+                input.remove();
+              }
+              return out;
+            })()"#,
+            "<!doctype html><body></body>",
+        );
+        assert_eq!(actual, serde_json::json!([
+            ["search", 0, 0, 0, 0], ["text", 1, 4, 2, 3],
+            ["text", 1, 4, 2, 3], ["text", 1, 4, 2, 3],
+            ["text", 1, 4, 2, 3], ["text", 0, 0, 0, 0],
+            ["color", 0, 0, 0, 0], ["tel", 0, 0, 0, 0]
+        ]));
+    }
+
+    #[test]
+    fn detached_opaque_range_type_changes_ignore_guest_getter() {
+        let actual = run_probe(
+            r#"(() => {
+              let calls = 0;
+              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'type').set;
+              const input = document.createElement('input'); input.value = 'Hello';
+              const old = input.createValueRange(1, 4);
+              Object.defineProperty(input, 'type', { get() { calls++; throw Error('getter'); }, configurable: true });
+              setter.call(input, 'search'); const first = [old.startOffset, old.endOffset];
+              setter.call(input, 'text'); const fresh = input.createValueRange(2, 3);
+              setter.call(input, 'tel');
+              return [first, [old.startOffset, old.endOffset], [fresh.startOffset, fresh.endOffset], calls];
+            })()"#,
+            "<!doctype html><body></body>",
+        );
+        assert_eq!(actual, serde_json::json!([[0, 0], [0, 0], [0, 0], 0]));
+    }
+
     #[test]
     fn checked_install_rejects_missing_hook() {
         super::super::tests::init_v8();
