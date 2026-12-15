@@ -44,5 +44,5 @@ try {
   if (variant) { const url=new URL(page.url()); if (url.pathname+url.search !== variant) throw new Error('shadow query URL mismatch'); }
   await page.waitForFunction(()=>window.__wptComplete!==null,null,{timeout:10000});
   const data=await page.evaluate(()=>({results:window.__wptResults,complete:window.__wptComplete}));
-  process.stdout.write(JSON.stringify({file,browserVersion:browser.version(),resources:observed,chromeDelivery:await delivery.finish(),...data}));
+  process.stdout.write(JSON.stringify({file,variant:variant ?? '/'+file,browserVersion:browser.version(),resources:observed,chromeDelivery:await delivery.finish(),...data}));
 } finally { if(browser) await browser.close(); server.close(); }

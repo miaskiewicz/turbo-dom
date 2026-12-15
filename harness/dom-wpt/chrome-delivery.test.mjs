@@ -21,7 +21,8 @@ test('retained real Chrome controls bind five routes and both worker helper load
   assert.equal(proof.chromeExecutableSha256,executable);
   assert.equal(proof.wptRevision,WPT_REVISION);
   for (const [file, hash] of Object.entries(proof.sourceHashes)) assert.equal(sha(readFileSync(new URL('./'+file,import.meta.url))),hash,file);
-  assert.equal(proof.reports.length,5);
+  assert.equal(proof.reports.length,7);
+  assert.equal(new Set(proof.reports.map(row=>row.worker)).size,5);
   for (const {worker,report} of proof.reports) {
     assert.equal(report.browserVersion,'158.0.8127.88');
     assert.equal(report.chromeDelivery.route,worker);
@@ -80,5 +81,20 @@ test('valid delivery does not excuse dropped or duplicate Chrome subtests', () =
     const [candidate,chrome]=pair(fixture());mutation(chrome.reports[0]);
     assert.equal(validChromeDelivery(chrome.reports[0]),true);
     assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+  }
+});
+
+test('queried authored routes preserve identity through ingestion even without a worker variant label', () => {
+  const controls=proof.reports.filter(row=>row.report.variant.includes('?mode='));
+  assert.equal(controls.length,2);
+  for (const {report} of controls) {
+    assert.equal(validChromeDelivery(report),true);
+    assert.ok(report.chromeDelivery.responses.some(row=>row.mainDocument&&row.path===report.variant));
+    const row={source:report.file,url:report.variant,type:'testharness'};
+    assert.equal(prepareBatteryReport(report,'chrome',row,report.resources,true).outcome,'complete');
+    const unlabeled=structuredClone(report);delete unlabeled.variant;
+    assert.equal(prepareBatteryReport(unlabeled,'chrome',row,report.resources,true).outcome,'complete');
+    const other=controls.find(control=>control.report.variant!==report.variant).report;
+    assert.equal(prepareBatteryReport(unlabeled,'chrome',{...row,url:other.variant},report.resources,true).outcome,'harness-error');
   }
 });

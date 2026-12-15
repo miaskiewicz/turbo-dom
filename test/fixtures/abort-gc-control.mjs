@@ -1,5 +1,5 @@
 import { AbortSignal, AbortController } from '../../src/runtime/abort.mjs';
-import { signalSubscription } from '../../src/runtime/abort-signal-state.mjs';
+import { signalSubscription, weakSignalSubscription } from '../../src/runtime/abort-signal-state.mjs';
 const controllers = [], requests = [], counts = {}, reason = {exact:true};
 function make(Signal, Controller, mode, name) {
   const controller = new Controller(); controllers.push(controller);
@@ -25,6 +25,13 @@ for (const [family, Signal, Controller] of [['runtime', AbortSignal, AbortContro
     cases[name] = make(Signal, Controller, mode, name);
   }
 }
+function makeWeakTarget() {
+  const controller = new globalThis.AbortController(), target = {};
+  controllers.push(controller);
+  weakSignalSubscription(controller.signal, target, () => { counts['weak-target'] = (counts['weak-target'] || 0) + 1; });
+  return new WeakRef(target);
+}
+cases['weak-target'] = makeWeakTarget();
 async function collect() { for (let index = 0; index < 50; index++) { await new Promise(resolve => setImmediate(resolve)); globalThis.gc(); } }
 await collect();
 const before = Object.fromEntries(Object.entries(cases).map(([name, ref]) => [name, !!ref.deref()]));

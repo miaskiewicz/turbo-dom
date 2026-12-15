@@ -5,8 +5,8 @@
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "sourceHashes": {
     "chrome-delivery.mjs": "e724c0cc929db7454cc133dd221ca26ebf81641cac910e9aba80f88aeba7fa3b",
-    "chrome-delivery-proof.mjs": "6754c5f058290b550aca19f43abc7712a4bdee6fd81d6316cf67bf04baace280",
-    "chrome-worker.mjs": "f284285bdc56c118e5fc365b4849085d28daa11003dd4fff1fe5877cd4820e39",
+    "chrome-delivery-proof.mjs": "a93006ab0e6b73d6c2a894e49dd8cbbf49d98c7d919d079ab60c3fbafdb17bc4",
+    "chrome-worker.mjs": "94a71e065d4a85a460640553d09b6f2d4da50b353291e4e8f5b6f8e87960b8cb",
     "generated-chrome-worker.mjs": "26f346982fdb7c4f0f6776c7a2c1ede97c5346f1448e1de6dbeca03fc16e4f91",
     "xml-chrome-worker.mjs": "9faf75fc9d5664f2445ed005b935a8a17efd98b79ab2e1ff230dce15b4a2358b",
     "abort-any-window.mjs": "e70e8fb6f9da3bfef22c1835579470b39a8ef3ad29780f57808b0e0a98526a19",
@@ -17,6 +17,7 @@
       "worker": "chrome-worker.mjs",
       "report": {
         "file": "dom/nodes/Document-createTreeWalker.html",
+        "variant": "/dom/nodes/Document-createTreeWalker.html",
         "browserVersion": "158.0.8127.88",
         "resources": {
           "dom/nodes/Document-createTreeWalker.html": "12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d",
@@ -27,7 +28,7 @@
           "schema": 1,
           "model": "playwright-response-bodies-v1",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:60918",
+          "fixtureOrigin": "http://127.0.0.1:61689",
           "resourceRole": "upstream-wpt-sha256",
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
@@ -49,7 +50,7 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:60918/dom/nodes/Document-createTreeWalker.html",
+              "url": "http://127.0.0.1:61689/dom/nodes/Document-createTreeWalker.html",
               "path": "/dom/nodes/Document-createTreeWalker.html",
               "status": 200,
               "mainDocument": true,
@@ -60,7 +61,18 @@
               "kind": "upstream"
             },
             {
-              "url": "http://127.0.0.1:60918/resources/testharness.js",
+              "url": "http://127.0.0.1:61689/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61689/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -73,17 +85,6 @@
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
               "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
-            },
-            {
-              "url": "http://127.0.0.1:60918/resources/testharnessreport.js",
-              "path": "/resources/testharnessreport.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript",
-              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
-              "bytes": 1231,
-              "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
             }
           ],
           "notRequested": [],
@@ -121,8 +122,7 @@
         "complete": {
           "status": 0,
           "message": null
-        },
-        "variant": "/dom/nodes/Document-createTreeWalker.html"
+        }
       }
     },
     {
@@ -139,7 +139,7 @@
           "schema": 1,
           "model": "playwright-response-bodies-v1",
           "route": "generated-chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:60922",
+          "fixtureOrigin": "http://127.0.0.1:61692",
           "resourceRole": "upstream-wpt-sha256",
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
@@ -166,7 +166,7 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:60922/dom/events/EventTarget-constructible.any.html",
+              "url": "http://127.0.0.1:61692/dom/events/EventTarget-constructible.any.html",
               "path": "/dom/events/EventTarget-constructible.any.html",
               "status": 200,
               "mainDocument": true,
@@ -176,29 +176,7 @@
               "kind": "generated"
             },
             {
-              "url": "http://127.0.0.1:60922/resources/testharnessreport.js",
-              "path": "/resources/testharnessreport.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript; charset=utf-8",
-              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
-              "bytes": 1231,
-              "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:60922/dom/events/EventTarget-constructible.any.js",
-              "path": "/dom/events/EventTarget-constructible.any.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript; charset=utf-8",
-              "sha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
-              "bytes": 1971,
-              "resource": "dom/events/EventTarget-constructible.any.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:60922/resources/testharness.js",
+              "url": "http://127.0.0.1:61692/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -211,6 +189,28 @@
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
               "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            },
+            {
+              "url": "http://127.0.0.1:61692/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61692/dom/events/EventTarget-constructible.any.js",
+              "path": "/dom/events/EventTarget-constructible.any.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
+              "bytes": 1971,
+              "resource": "dom/events/EventTarget-constructible.any.js",
+              "kind": "upstream"
             }
           ],
           "notRequested": [],
@@ -258,7 +258,7 @@
           "schema": 1,
           "model": "playwright-response-bodies-v1",
           "route": "xml-chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:60928",
+          "fixtureOrigin": "http://127.0.0.1:61696",
           "resourceRole": "upstream-wpt-sha256",
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
@@ -280,7 +280,7 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:60928/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "url": "http://127.0.0.1:61696/dom/nodes/Attr-prefix-xhtml.xhtml",
               "path": "/dom/nodes/Attr-prefix-xhtml.xhtml",
               "status": 200,
               "mainDocument": true,
@@ -291,7 +291,7 @@
               "kind": "upstream"
             },
             {
-              "url": "http://127.0.0.1:60928/resources/testharness.js",
+              "url": "http://127.0.0.1:61696/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -306,7 +306,7 @@
               "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
             },
             {
-              "url": "http://127.0.0.1:60928/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:61696/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -317,7 +317,7 @@
               "kind": "upstream"
             },
             {
-              "url": "http://127.0.0.1:60928/dom/nodes/attributes.js",
+              "url": "http://127.0.0.1:61696/dom/nodes/attributes.js",
               "path": "/dom/nodes/attributes.js",
               "status": 200,
               "mainDocument": false,
@@ -367,7 +367,7 @@
           "schema": 1,
           "model": "playwright-response-bodies-v1",
           "route": "abort-any-window.mjs",
-          "fixtureOrigin": "http://127.0.0.1:60931",
+          "fixtureOrigin": "http://127.0.0.1:61698",
           "resourceRole": "upstream-wpt-sha256",
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
@@ -394,7 +394,7 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:60931/dom/abort/abort-signal-any.any.html",
+              "url": "http://127.0.0.1:61698/dom/abort/abort-signal-any.any.html",
               "path": "/dom/abort/abort-signal-any.any.html",
               "status": 200,
               "mainDocument": true,
@@ -404,18 +404,7 @@
               "kind": "generated"
             },
             {
-              "url": "http://127.0.0.1:60931/resources/testharnessreport.js",
-              "path": "/resources/testharnessreport.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript; charset=utf-8",
-              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
-              "bytes": 1231,
-              "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:60931/resources/testharness.js",
+              "url": "http://127.0.0.1:61698/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -430,7 +419,18 @@
               "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
             },
             {
-              "url": "http://127.0.0.1:60931/dom/abort/abort-signal-any.any.js",
+              "url": "http://127.0.0.1:61698/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61698/dom/abort/abort-signal-any.any.js",
               "path": "/dom/abort/abort-signal-any.any.js",
               "status": 200,
               "mainDocument": false,
@@ -441,7 +441,7 @@
               "kind": "upstream"
             },
             {
-              "url": "http://127.0.0.1:60931/dom/abort/resources/abort-signal-any-tests.js",
+              "url": "http://127.0.0.1:61698/dom/abort/resources/abort-signal-any-tests.js",
               "path": "/dom/abort/resources/abort-signal-any-tests.js",
               "status": 200,
               "mainDocument": false,
@@ -549,7 +549,7 @@
           "schema": 1,
           "model": "playwright-response-bodies-v1",
           "route": "dedicated-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:60936",
+          "fixtureOrigin": "http://127.0.0.1:61703",
           "resourceRole": "upstream-wpt-sha256",
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
@@ -580,7 +580,7 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:60936/dom/abort/AbortSignal.any.worker.html",
+              "url": "http://127.0.0.1:61703/dom/abort/AbortSignal.any.worker.html",
               "path": "/dom/abort/AbortSignal.any.worker.html",
               "status": 200,
               "mainDocument": true,
@@ -590,7 +590,7 @@
               "kind": "generated"
             },
             {
-              "url": "http://127.0.0.1:60936/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:61703/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -601,7 +601,7 @@
               "kind": "upstream"
             },
             {
-              "url": "http://127.0.0.1:60936/resources/testharness.js",
+              "url": "http://127.0.0.1:61703/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -616,7 +616,7 @@
               "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
             },
             {
-              "url": "http://127.0.0.1:60936/resources/testharness.js",
+              "url": "http://127.0.0.1:61703/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -631,7 +631,7 @@
               "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
             },
             {
-              "url": "http://127.0.0.1:60936/dom/abort/AbortSignal.any.worker.js",
+              "url": "http://127.0.0.1:61703/dom/abort/AbortSignal.any.worker.js",
               "path": "/dom/abort/AbortSignal.any.worker.js",
               "status": 200,
               "mainDocument": false,
@@ -641,7 +641,7 @@
               "kind": "generated"
             },
             {
-              "url": "http://127.0.0.1:60936/dom/abort/AbortSignal.any.js",
+              "url": "http://127.0.0.1:61703/dom/abort/AbortSignal.any.js",
               "path": "/dom/abort/AbortSignal.any.js",
               "status": 200,
               "mainDocument": false,
@@ -666,6 +666,200 @@
           },
           {
             "name": "signal returned by AbortSignal.abort() should not fire abort event",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "chrome-worker.mjs",
+      "report": {
+        "file": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+        "variant": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/ranges/Range-in-shadow-after-the-shadow-removed.html": "634a4713e1ade0ba3d8cd39ed2fd6ff1bbc25387e6184c2c303ecec3f7822b15",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:61707",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:61707/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "path": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "634a4713e1ade0ba3d8cd39ed2fd6ff1bbc25387e6184c2c303ecec3f7822b15",
+              "bytes": 1763,
+              "resource": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61707/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61707/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "Range in shadow should stay in the shadow after the host is removed",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Range in shadow should stay in the shadow after the host parent is removed",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "chrome-worker.mjs",
+      "report": {
+        "file": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+        "variant": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/ranges/Range-in-shadow-after-the-shadow-removed.html": "634a4713e1ade0ba3d8cd39ed2fd6ff1bbc25387e6184c2c303ecec3f7822b15",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:61710",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:61710/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "path": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "634a4713e1ade0ba3d8cd39ed2fd6ff1bbc25387e6184c2c303ecec3f7822b15",
+              "bytes": 1763,
+              "resource": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61710/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:61710/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "Range in shadow should stay in the shadow after the host is removed",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Range in shadow should stay in the shadow after the host parent is removed",
             "status": 0,
             "message": null
           }

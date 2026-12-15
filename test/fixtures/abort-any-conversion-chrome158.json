@@ -1,6 +1,6 @@
 {
   "browserVersion": "158.0.8127.88",
-  "probeSha256": "1a7e505ca266a00e28e0cd82ad70c500a376da9192baa0ea332c58fab301a60e",
+  "probeSha256": "857f0e65f38f5ef44e9d73719ba76d270c69b395d3cc68ac3a0e5853a77268a4",
   "result": {
     "already": "real",
     "live": "live",
@@ -28,6 +28,11 @@
       "TypeError",
       "TypeError"
     ],
-    "noIterator": "TypeError"
+    "noIterator": "TypeError",
+    "callableReason": "callable",
+    "nullIterators": [
+      "TypeError",
+      "TypeError"
+    ]
   }
 }

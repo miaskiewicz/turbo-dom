@@ -20,5 +20,17 @@
   out.nextReason = AbortSignal.any(iterable).reason; out.nextLog = nextLog;
   out.badIterators = [() => 1, () => ({next(){return 1;}}), () => ({next:1})].map(method => {try {AbortSignal.any({[Symbol.iterator]:method}); return 'ok';} catch (error) {return error.name;}});
   try {AbortSignal.any({}); out.noIterator = 'ok';} catch (error) {out.noIterator = error.name;}
+  const callableSequence = function() {};
+  callableSequence[Symbol.iterator] = function() {
+    const iterator = function() {}; let index = 0;
+    iterator.next = function() {
+      const step = function() {}; step.done = index++ > 0;
+      if (!step.done) step.value = AbortSignal.abort('callable');
+      return step;
+    };
+    return iterator;
+  };
+  out.callableReason = AbortSignal.any(callableSequence).reason;
+  out.nullIterators = [() => null, () => ({next(){return null;}})].map(method => {try {AbortSignal.any({[Symbol.iterator]:method}); return 'ok';} catch (error) {return error.name;}});
   return out;
 })

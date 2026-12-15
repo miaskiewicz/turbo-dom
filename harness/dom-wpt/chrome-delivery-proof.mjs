@@ -13,7 +13,7 @@ export function collectChromeDeliveryControls(root, chrome, playwright) {
   const reports = [];
   for (const {worker,report:control} of previous.reports) {
     for (const [file, hash] of Object.entries(control.resources)) if (sha(readFileSync(resolve(root,file))) !== hash) throw Error('upstream resource changed: '+file);
-    const args = worker === 'chrome-worker.mjs' ? [root,control.file,chrome,playwright,JSON.stringify(control.resources)] :
+    const args = worker === 'chrome-worker.mjs' ? [root,control.file,chrome,playwright,...(control.variant.includes('?')?[control.variant]:[]),JSON.stringify(control.resources)] :
       worker === 'abort-any-window.mjs' ? [root,'chrome',control.file,control.variant,chrome,playwright] :
       worker === 'dedicated-worker.mjs' ? [root,control.file,control.variant,chrome,playwright] :
       [root,control.file,control.variant,chrome,playwright,JSON.stringify(control.resources)];

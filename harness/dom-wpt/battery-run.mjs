@@ -104,7 +104,7 @@ export function workerRequiresResources(script, row) {
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
-  let outcome = checkedBatteryOutcome(result, engine, row.source);
+  let outcome = checkedBatteryOutcome({...result,file:row.source,variant:row.url}, engine, row.source);
   const missingChromeDelivery = engine === 'chrome' && !validChromeDelivery({...result,file:row.source,variant:row.url});
   const missingLoad = !validPrecreatedLoad(engine, { ...result, file:row.source });
   const missingWindow = expectsWindowHost(engine,row.source) && !validWindowHost(engine,{...result,file:row.source});

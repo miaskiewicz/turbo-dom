@@ -27,7 +27,7 @@ original resource hashes alone do not prove the instrumented bytes. A complete
 instrumented run is not an untouched-WPT run, independent execution attestation,
 or proof that observers have no effect on a fixture.
 
-The retained five-route control uses the pinned Chrome 158 executable and pinned
+The retained five-route control includes both frozen open/closed query variants and uses the pinned Chrome 158 executable and pinned
 WPT resource hashes. Its source hashes bind the capture code. Regenerate it with:
 
 ```sh
