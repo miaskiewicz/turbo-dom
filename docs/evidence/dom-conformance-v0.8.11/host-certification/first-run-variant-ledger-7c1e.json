@@ -289,6 +289,7 @@
     {
       "source": "dom/collections/HTMLCollection-as-prototype.html",
       "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+      "auditEvidence": "htmlcollection-prototype/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -575,6 +576,7 @@
     {
       "source": "dom/collections/HTMLCollection-own-props.html",
       "variant": "/dom/collections/HTMLCollection-own-props.html",
+      "auditEvidence": "htmlcollection-own/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",

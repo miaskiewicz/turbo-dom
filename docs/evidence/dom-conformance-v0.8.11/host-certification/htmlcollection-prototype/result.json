@@ -1,0 +1,93 @@
+{
+  "hashes": {
+    "dom/collections/HTMLCollection-as-prototype.html": "a7d839cd7d1f912b9544ba61e16351fbd1d9318bc723d8f247ba65a4196c1a02",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "HTMLCollection as a prototype should not allow getting .length on the base object",
+            1,
+            "assert_throws_js: function \"function() {\n    obj.length;\n  }\" did not throw"
+          ],
+          [
+            "HTMLCollection as a prototype and setting own properties",
+            0,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "HTMLCollection as a prototype should not allow getting .length on the base object",
+            0,
+            null
+          ],
+          [
+            "HTMLCollection as a prototype and setting own properties",
+            1,
+            "assert_equals: expected (string) \"foo\" but got (object) Element node <p id=\"named\"></p>"
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "HTMLCollection as a prototype should not allow getting .length on the base object",
+            1,
+            "assert_throws_js: function \"function() {\n    obj.length;\n  }\" did not throw"
+          ],
+          [
+            "HTMLCollection as a prototype and setting own properties",
+            1,
+            "broken collection"
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "HTMLCollection as a prototype should not allow getting .length on the base object",
+            0,
+            null
+          ],
+          [
+            "HTMLCollection as a prototype and setting own properties",
+            1,
+            "broken collection"
+          ]
+        ]
+      }
+    }
+  }
+}

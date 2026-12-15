@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "4251e55116988344c0b91f6d4396c04c374674aa",
+  "trackedAndUntrackedStatus": "clean",
+  "command": "touch crates/turbo-dom/src/lib.rs crates/turbo-dom-layout/src/lib.rs crates/turbo-dom-browser-env/src/lib.rs; source /private/tmp/turbo-surf-v0810-sdk/env.sh; export CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true; cargo build --offline -p turbo-dom-browser-env --features host-internals --example wpt_document_probe",
+  "binary": "/private/tmp/dom-audit-document-4251e551",
+  "sha256": "180c1cb72baea0bc614a57adfdfee0924ff271c17f43d003e301e5f7e0c6782e",
+  "limits": "Generated files were compared after the build to retained trees verified for the first run; symlinks were excluded. This does not certify adapter semantics or prove inputs could not change during the build.",
+  "generatedInputCheck": {
+    "method": "post-build SHA-256 file-by-file comparison, excluding symlinks, against retained final-run generated trees",
+    "v8": {
+      "files": 170,
+      "missing": 0,
+      "extra": 0,
+      "changed": 0,
+      "reference": "/private/tmp/turbo-dom-final-v8-generated"
+    },
+    "tinySkia": {
+      "files": 189,
+      "missing": 0,
+      "extra": 0,
+      "changed": 0,
+      "reference": "/private/tmp/turbo-dom-final-tiny-generated"
+    },
+    "sdkArchiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "sdkBindingSha256": "bf963f8bbf30922dd5792f836042dcae7f1cd9a1f23fb894e408c9be5a82ba34"
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "hashes": {
+    "dom/collections/HTMLCollection-own-props.html": "5374e557a9148dbe65874ebc33a6030bb84935e714157c9f34dc14cd93a99611",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Setting non-array index while named property exists (loose)",
+            0
+          ],
+          [
+            "Setting non-array index while named property exists (strict)",
+            0
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (loose)",
+            0
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (strict)",
+            0
+          ],
+          [
+            "Setting array index while indexed property exists (loose)",
+            0
+          ],
+          [
+            "Setting array index while indexed property exists (strict)",
+            0
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (loose)",
+            0
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (strict)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Setting non-array index while named property exists (loose)",
+            0
+          ],
+          [
+            "Setting non-array index while named property exists (strict)",
+            0
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (loose)",
+            0
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (strict)",
+            0
+          ],
+          [
+            "Setting array index while indexed property exists (loose)",
+            0
+          ],
+          [
+            "Setting array index while indexed property exists (strict)",
+            0
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (loose)",
+            0
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (strict)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Setting non-array index while named property exists (loose)",
+            1
+          ],
+          [
+            "Setting non-array index while named property exists (strict)",
+            1
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (loose)",
+            1
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (strict)",
+            1
+          ],
+          [
+            "Setting array index while indexed property exists (loose)",
+            1
+          ],
+          [
+            "Setting array index while indexed property exists (strict)",
+            1
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (loose)",
+            1
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (strict)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Setting non-array index while named property exists (loose)",
+            1
+          ],
+          [
+            "Setting non-array index while named property exists (strict)",
+            1
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (loose)",
+            1
+          ],
+          [
+            "Setting non-array index while named property doesn't exist (strict)",
+            1
+          ],
+          [
+            "Setting array index while indexed property exists (loose)",
+            1
+          ],
+          [
+            "Setting array index while indexed property exists (strict)",
+            1
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (loose)",
+            1
+          ],
+          [
+            "Setting array index while indexed property doesn't exist (strict)",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}
