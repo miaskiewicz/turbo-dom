@@ -28,7 +28,7 @@
     "functions": 100,
     "branchesPrinted": 97.45
   },
-  "rawSha256": "e1c5be2e9916e71b36d55244fdb3039e88c3ba36e1324371be26cf0dee61a965",
+  "rawSha256": "378035c2d40abb8bdc0e0bffb03b2e8ab7f9132716532a4ffabc252da56df46f",
   "rawFilesSha256": {
     "wpt/spec-TreeWalker-currentNode.html.json": "e0db0963e03cb6142ff49acd1b51ac426b43a806fe2be6e0225a9f54389dd963",
     "wpt/spec-TreeWalker-previousSiblingLastChildSkip.html.json": "118443c071c7b0ccbb3ee99d72b8251e334ea91d26dbc1be65c3e11f169d7fd2",
@@ -62,12 +62,24 @@
     "logs/treewalker-chrome-record-v1.log": "639a8467c3dbe7821c93e8665e53efd758065268d544724da0bccf2975cfd0d5",
     "logs/treewalker-chrome-record-v2.log": "464b93170f46f1d603db2161739fe88a1bbc44e67871e267346499045fe989a8",
     "logs/treewalker-wpt-final-v1.log": "4fac0ace7061f7a101164eec520752bf4bcd5528a4f3d6739a4e95b7897fa6b8",
-    "promise-host-receipt.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4"
+    "promise-host-receipt.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "logs/treewalker-normal-commit-v1.log": "d7756a70d17f8abe342cc07af54ecf77564bb7a4cc2f9441831185ded8a7ac59"
   },
   "limits": [
     "Three TypeError identities differ under Node VM adapters; genuine direct npm errors remain TypeError.",
     "Classic/document adapted-host observations remain provisional.",
     "Chrome WPT comparison uses retained fresh pinned wire oracle; only27custom control rows freshly recorded.",
     "No full401, native build parity, or controlled performance claim."
-  ]
+  ],
+  "featureSourceCommit": "dc1d62417",
+  "normalHook": {
+    "tests": 2309,
+    "pass": 2306,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.47
+  }
 }
