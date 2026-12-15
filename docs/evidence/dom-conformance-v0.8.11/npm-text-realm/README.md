@@ -41,16 +41,45 @@ Method functions and host builtins also remain shared. This does not claim full
 JavaScript realm isolation or broad storage hardening. The exposed parentNode,
 __kids and attribute storage model is unchanged.
 
-The latest uncommitted full coverage run passed 1,905 tests, with zero failures,
-one skip and two existing TODOs. Lines and functions were 100%; branches were
-97.31%. The hook is run again for the source commit. The npm cache was placed in
-/private/tmp because the sandbox cannot write the default cache. No Rust build
-was run for this change.
+Reviewed source commit `a7bfba9078e3fdd5ec6c327257f47df3a43efaaf` is rebased
+on integration base `0d56a4093d3d48a77399998723cc9b0f1491b05b`. The original
+normal source hooks passed before rebase. The fresh rebased full coverage gate
+passed 1,959 tests with zero failures, one skip and two existing TODOs. Lines and
+functions were 100%; branches were 97.32%. The gzip log and exact hashes are
+retained in coverage-a7bfba907.log.gz and validation-a7bfba907.json. The gate ran
+outside the sandbox because a required native-fetch test listens on 127.0.0.1.
+The npm cache was placed in /private/tmp. No test was skipped to work around that
+restriction. No Rust build was run for this change.
 
-bench.mjs records seven-round medians and source/addon hashes. The retained
-alternating run predates only the cold Attr-origin hook. It used the exact dcf0ec12d
-runtime as baseline. Warm environment create/reset went from 7.59 to 27.64 us;
-Text factory from 0.101 to 0.244 us; scalar clone from 0.049 to 0.357 us; native CSS
-capture from 51.47 to 51.53 us. The earlier eager design took about 58 us per setup.
-The remaining cost is real. No timing threshold or speed parity is claimed.
-Final source/rebase evidence is recorded separately when ready.
+Five original pinned WPT variants passed 23/23 on the clean reviewed commit:
+adoption.window.html, Document-adoptNode.html, Document-importNode.html,
+Node-mutation-adoptNode.html and Element-tagName-adopt.html. Their fixture/helper
+hashes and named statuses match retained exact Chrome report rows. The selected
+Chrome rows come from the earlier archives whose hashes are recorded in
+chrome-wpt-extract.json. This WPT comparison is not a new browser run. The two
+new direct realm controls above are fresh pinned Chrome captures.
+
+bench.mjs records seven-round medians and exact source/addon hashes. The final
+three alternating before/after pairs compare the exact integration base with
+the reviewed source. Source hashes are checked against both commits; each pair
+loaded the same native CSS addon bytes. bench-paired-rebased.json retains the
+raw runs, timestamps and load averages. The existing clone sample also resolves
+the text through body/children getters in both runs. No timing threshold is
+asserted.
+
+| Operation | Baseline us | Reviewed us | Extra us |
+| --- | ---: | ---: | ---: |
+| Warm environment create/reset | 7.875 | 28.579 | 20.704 |
+| createTextNode | 0.147 | 0.299 | 0.152 |
+| Scalar Text clone | 0.088 | 0.409 | 0.321 |
+| Native CSS capture | 59.097 | 58.855 | -0.242 |
+
+The roughly 20 us setup cost is real (3.63x the shared-class baseline). The eager
+first design took about 58 us per setup; private origin slots, descriptor
+templates and lazy genuine constructors reduced it to about 29 us. Text factory
+and clone reads also cost more. Native capture was unchanged at this resolution.
+No speed parity is claimed. The earlier pre-cold-Attr timing remains historical
+in bench-paired-before-cold-attr-hook.json; it is not the final source result.
+
+Loaded addon hashes identify local artifacts. Their source-to-binary identity is
+not independently certified. This fix changes JavaScript only.

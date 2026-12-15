@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "a7bfba9078e3fdd5ec6c327257f47df3a43efaaf",
+  "integrationBase": "0d56a4093d3d48a77399998723cc9b0f1491b05b",
+  "coverage": {
+    "command": "npm_config_cache=/private/tmp/npm-text-realm-cache npm run test:cov",
+    "execution": "outside sandbox, required local 127.0.0.1 fetch test",
+    "exitCode": 0,
+    "tests": 1962,
+    "pass": 1959,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "linesPercent": 100,
+    "functionsPercent": 100,
+    "branchesPercent": 97.32,
+    "rawStdoutSha256": "2494f82c75db70b851bbb1eb8d217ffc3ba836d74b6dfa2660b2f05ef9b8dd70",
+    "gzipSha256": "388d376c9438fb6d5526eccb15e0c2a0b17ae719c8317db5c02881f14eb2bff3"
+  },
+  "wpt": {
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "variants": 5,
+    "pass": 23,
+    "fail": 0,
+    "allResourceHashesAndNamedStatusesMatchRetainedChrome": true,
+    "freshBrowserRun": false
+  },
+  "directControls": [
+    {
+      "path": "test/fixtures/text-realm-chrome158.json",
+      "sha256": "5920aad0695a2c24f8156d945b8c1b79a0e8a1e2fcbd88b68791d4856275ad07",
+      "browser": "158.0.8127.88",
+      "v8": "15.8.62.31",
+      "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+      "probeSha256": "651709e97217660a73fc4765b8c4649d6872774f0946e88636599544ad19a9a2",
+      "collectorSha256": "f625f09971d6014c151515d0435ae77578a8b94acde2bfa2adad2a753569ed8b"
+    },
+    {
+      "path": "test/fixtures/text-factory-realm-chrome158-v2.json",
+      "sha256": "df5b3d829d0b1090c9354611e1249da0f963472bd0f24dfab184edf9aa204c6b",
+      "browser": "158.0.8127.88",
+      "v8": "15.8.62.31",
+      "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+      "probeSha256": "a888f161ca0565533e96f9624d8d0b08729352c235648babea10edba3c731c17",
+      "collectorSha256": "85c5fc1e18addb97e6188cf955ae83844ed0c93c7a49df59c87b5a32c9855bf4"
+    }
+  ],
+  "note": "No Rust build was run. Loaded addon hashes identify artifacts; source-to-binary identity is not independently proven. Broader shared prototypes and host builtins remain outside the bounded Text realm fix."
+}
