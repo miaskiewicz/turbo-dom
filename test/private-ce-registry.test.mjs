@@ -68,3 +68,26 @@ test('registry lifecycle matches pinned Chrome', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(result)), chrome.result);
   } finally { env.reset(); }
 });
+
+test('registry maps do not escape through patched collection methods', () => {
+  const env = createEnvironment('<!doctype html><body></body>');
+  const registry = env.window.customElements;
+  class XPrivate extends env.window.HTMLElement {}
+  const captured = [];
+  const mapSet = Map.prototype.set, mapGet = Map.prototype.get, weakSet = WeakMap.prototype.set, weakGet = WeakMap.prototype.get;
+  try {
+    Map.prototype.set = function(key, value) { if (key === 'x-secret-map') captured.push(this, value); return Reflect.apply(mapSet, this, [key, value]); };
+    Map.prototype.get = function(key) { const result = Reflect.apply(mapGet, this, [key]); if (key === 'x-secret-map') captured.push(this, result); return result; };
+    WeakMap.prototype.set = function(key, value) { if (key === XPrivate) captured.push(this, value); return Reflect.apply(weakSet, this, [key, value]); };
+    WeakMap.prototype.get = function(key) { const result = Reflect.apply(weakGet, this, [key]); if (key === XPrivate) captured.push(this, result); return result; };
+    registry.define('x-secret-map', XPrivate);
+    assert.equal(registry.get('x-secret-map'), XPrivate);
+    assert.equal(registry.getName(XPrivate), 'x-secret-map');
+    new XPrivate();
+  } finally {
+    Map.prototype.set = mapSet; Map.prototype.get = mapGet;
+    WeakMap.prototype.set = weakSet; WeakMap.prototype.get = weakGet;
+    env.reset();
+  }
+  assert.deepEqual(captured, []);
+});

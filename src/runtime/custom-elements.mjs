@@ -16,8 +16,8 @@
 // only on the rare elements that need them, so plain elements carry nothing.
 //
 // Pay-for-what-you-use: the DOM's hooks (dom.mjs) run only once the document has a
-// registry with a definition (`Document.__ceRegistry`, set when `window.customElements` is
-// first touched); until then every mutation path is unchanged.
+// registry with a definition, held in private document state after `window.customElements`
+// is first touched. Unarmed documents do not queue reactions.
 //
 // Reactions are queued per element and run when the outermost DOM call returns, element by
 // element, like Chrome's [CEReactions] (see "reactions" below; miaskiewicz/turbo-dom#29 item
@@ -37,9 +37,12 @@ const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Obje
 const ceWeakGet=WeakMap.prototype.get,ceWeakSet=WeakMap.prototype.set,ceWeakDelete=WeakMap.prototype.delete;
 const ceReactionQueues=new WeakMap(),ceDefinitions=new WeakMap(),ceRegistries=new WeakMap();
 const ceOwnDescriptor=Object.getOwnPropertyDescriptor, ceHasOwn=Object.hasOwn;
-export function documentCustomRegistry(doc) { return doc == null ? undefined : cssApply(ceWeakGet, ceRegistries, [doc]); }
+const ceRegistryGet=Function.prototype.call.bind(ceWeakGet), ceRegistrySet=Function.prototype.call.bind(ceWeakSet);
+const ceMap=Map, ceMapGet=Map.prototype.get,ceMapSet=Map.prototype.set,ceMapHas=Map.prototype.has,ceMapDelete=Map.prototype.delete;
+const ceMapSize=ceOwnDescriptor(Map.prototype, "size").get;
+export function documentCustomRegistry(doc) { return doc == null ? undefined : ceRegistryGet(ceRegistries, doc); }
 export function setDocumentCustomRegistry(doc, registry) {
-  cssApply(ceWeakSet, ceRegistries, [doc, registry]);
+  ceRegistrySet(ceRegistries, doc, registry);
   // Preserve the old armed marker without exposing the private registry.
   const descriptor = ceOwnDescriptor(doc, "__ceRegistry");
   if (descriptor && ceHasOwn(descriptor, "value") && descriptor.writable) cssDefine(doc, "__ceRegistry", {__proto__:null, value: registry === undefined ? undefined : null});
@@ -95,9 +98,9 @@ function isConstructor(v) {
 function validateDefine(reg, name, ctor) {
   if (!isConstructor(ctor)) throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': constructor argument is not a constructor");
   if (!isCustomName(name)) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': "${name}" is not a valid custom element name`, 'SyntaxError');
-  if (reg.defs.has(name)) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': the name "${name}" has already been used with this registry`, 'NotSupportedError');
-  for (const existing of reg.defs.values())
-    if (existing.ctor === ctor) throw ceError("Failed to execute 'define' on 'CustomElementRegistry': this constructor has already been used with this registry", 'NotSupportedError');
+  if (cssApply(ceMapHas, reg.defs, [name])) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': the name "${name}" has already been used with this registry`, 'NotSupportedError');
+  for (let i=0;i<reg.defList.length;i++)
+    if (reg.defList[i].ctor === ctor) throw ceError("Failed to execute 'define' on 'CustomElementRegistry': this constructor has already been used with this registry", 'NotSupportedError');
   // Later in Chrome's algorithm: the constructor's prototype must be an object (a bound function,
   // which is a constructor but has no own prototype, fails here).
   const proto = ctor.prototype;
@@ -193,14 +196,14 @@ function report(doc, error) {
 // The live registry state of a document, when it has at least one definition.
 function active(doc) {
   const reg = doc && documentCustomRegistry(doc);
-  return reg !== undefined && reg !== null && reg.defs.size !== 0 ? reg : null;
+  return reg !== undefined && reg !== null && cssApply(ceMapSize, reg.defs, []) !== 0 ? reg : null;
 }
 
 function lookup(reg, localName, is) {
-  const autonomous = reg.defs.get(localName);
+  const autonomous = cssApply(ceMapGet, reg.defs, [localName]);
   if (autonomous !== undefined && autonomous.localName === localName) return autonomous;
   if (is === null) return null;
-  const customized = reg.defs.get(is);
+  const customized = cssApply(ceMapGet, reg.defs, [is]);
   return customized !== undefined && customized.localName === localName ? customized : null;
 }
 
@@ -216,7 +219,7 @@ function definitionOf(el) {
 // the outermost DOM call of the current script level runs them when it returns, element by
 // element (each element's whole queue, then the next element). dom.mjs opens a scope
 // (`withReactions`) around the DOM calls that can queue reactions, only when a document
-// involved has custom element hooks armed (`__ceRegistry !== undefined`). Constructors and
+// involved has custom element hooks armed. Constructors and
 // callbacks run with no scope open (`reactionDepth === 0`), so a DOM call they make opens
 // its own scope and runs its reactions before returning to them. A reaction queued with no
 // scope open (a single-step DOM call such as setAttribute) runs right away — the same
@@ -333,7 +336,7 @@ function eachElement(root, visit) {
 // defined C makes a new custom element; during an upgrade it returns the element being
 // upgraded. Returns null for a constructor that is not defined (the caller's fallback).
 export function constructCustomElement(newTarget) {
-  const def = definitions.get(newTarget);
+  const def = ceGet(definitions, newTarget);
   if (def === undefined || documentCustomRegistry(def.registry.document) !== def.registry) return null;
   const proto = newTarget.prototype;
   const stack = def.stack;
@@ -387,7 +390,7 @@ export function createCustomElement(doc, localName, is, synchronous) {
 }
 
 // ------------------------------------------------------------- DOM hooks ----
-// Called by dom.mjs only when `doc.__ceRegistry` is set (one predicted-false read otherwise).
+// Called by dom.mjs only when the document has its hooks armed.
 // They queue reactions; the enclosing withReactions scope runs them.
 
 // A clone (or import) of `source`: copy the state, queue an upgrade when a definition exists.
@@ -471,8 +474,8 @@ function upgradeExistingCandidates(document, reg, localName, def) {
 
 // The window's registry over `document`: define / get / getName / whenDefined / upgrade.
 export function makeCustomElements(document) {
-  const reg = { document, defs: new Map() };
-  const waiters = new Map();
+  const reg = { __proto__:null, document, defs: new ceMap(), defList: ceList() };
+  const waiters = new ceMap();
   if (document) setDocumentCustomRegistry(document, reg);
   return {
     define(name, ctor, options) {
@@ -480,19 +483,20 @@ export function makeCustomElements(document) {
       validateDefine(reg, name, ctor);
       const localName = options && options.extends != null ? String(options.extends) : name;
       const def = buildDefinition(reg, name, localName, ctor);
-      reg.defs.set(name, def);
-      definitions.set(ctor, def);
+      cssApply(ceMapSet, reg.defs, [name, def]);
+      cePush(reg.defList, def);
+      ceSet(definitions, ctor, def);
       upgradeExistingCandidates(document, reg, localName, def);
-      const w = waiters.get(name);
-      if (w) { w.forEach((resolve) => resolve(ctor)); waiters.delete(name); }
+      const w = cssApply(ceMapGet, waiters, [name]);
+      if (w) { for (let i=0;i<w.length;i++) w[i](ctor); cssApply(ceMapDelete, waiters, [name]); }
     },
-    get(name) { const def = reg.defs.get(String(name)); return def ? def.ctor : undefined; },
-    getName(ctor) { for (const [n, def] of reg.defs) if (def.ctor === ctor) return n; return null; },
+    get(name) { const def = cssApply(ceMapGet, reg.defs, [String(name)]); return def ? def.ctor : undefined; },
+    getName(ctor) { for (let i=0;i<reg.defList.length;i++) if (reg.defList[i].ctor === ctor) return reg.defList[i].name; return null; },
     whenDefined(name) {
       name = String(name);
-      const def = reg.defs.get(name);
+      const def = cssApply(ceMapGet, reg.defs, [name]);
       if (def) return Promise.resolve(def.ctor);
-      return new Promise((resolve) => { const a = waiters.get(name) || []; a.push(resolve); waiters.set(name, a); });
+      return new Promise((resolve) => { const a = cssApply(ceMapGet, waiters, [name]) || ceList(); cePush(a, resolve); cssApply(ceMapSet, waiters, [name, a]); });
     },
     upgrade(root) {
       if (!root || typeof root.__children !== 'function') return;
