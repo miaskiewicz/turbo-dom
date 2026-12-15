@@ -616,6 +616,12 @@ OWNED="$OWNED svg_host_viewport_chrome158.json svg_host_viewport_chrome158_v2.js
 OWNED="$OWNED svg_invalid_viewbox_chrome158.json svg_invalid_viewbox_chrome158_v2.json svg_invalid_viewbox_chrome158_v3.json svg_invalid_viewbox_probe.js"
 OWNED="$OWNED svg_length_cy_chrome158.json svg_length_cy_probe.js svg_length_paint_chrome158.json svg_length_paint_probe.js"
 
+# Crate-authored checkable activation controls, pinned to Chrome 158.
+OWNED="$OWNED checkable_activation_tests.rs checkable-adoption-chrome.json checkable-adoption-probe.js checkable-cancel-adoption-chrome.json checkable-cancel-adoption-probe.js"
+OWNED="$OWNED checkable-input-adoption-chrome.json checkable-input-adoption-probe.js checkable-radio-peer-cancel-chrome.json checkable-radio-peer-cancel-probe.js"
+OWNED="$OWNED checkable-reentry-chrome.json checkable-reentry-probe.js checkable-transition-chrome.json checkable-transition-probe.js"
+OWNED="$OWNED detached-checkable-chrome.json detached-checkable-probe.js detached-checkable-edges-chrome.json detached-checkable-edges-probe.js"
+
 # Bounded paused SVG animation sampling and its Chrome control (#650).
 OWNED="$OWNED svg_smil.js svg_smil_seek_probe.js svg_smil_seek_chrome158.json svg_smil_realms_probe.js svg_smil_realms_chrome158.json svg_smil_lifecycle_probe.js svg_smil_lifecycle_chrome158.json svg_smil_live_probe.js svg_smil_live_chrome158.json svg_smil_repeat_probe.js svg_smil_repeat_chrome158.json"
 # Crate-authored decoder implementation and controls (#659); 7ac01e80, 8cdaf07f.
