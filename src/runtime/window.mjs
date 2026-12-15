@@ -1,3 +1,4 @@
+import { setEventClock } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { readLocationURL, initialLocationURL } from './navigation.mjs';
 import { registerDocumentURLReader } from './url-reflection.mjs';
@@ -389,7 +390,7 @@ const performanceNow = typeof hostPerformance?.now === 'function'
 // to override — turbo-dom never shadows it.)
 let __clock = null;
 function now() { return __clock ? __clock() : performanceNow(); }
-export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; }
+export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; setEventClock(__clock); }
 
 // base64 without depending on the Node `Buffer` global — prefer the platform
 // btoa/atob, then Buffer (Node), then a pure-JS fallback so a bare-isolate page

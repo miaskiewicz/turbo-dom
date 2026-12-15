@@ -1,6 +1,23 @@
 // Event system — implemented fully (it's small and load-bearing; laziness saves
 // nothing here). Capture + target + bubble phases, composedPath, stop/prevent.
 
+// The embedder clock is shared with window.performance; capture host methods
+// before page code can replace them. The clock is shared across windows; on
+// hosts without performance.now, Date.now uses epoch time instead.
+const eventHostPerformance = globalThis.performance;
+const eventHostNow = eventHostPerformance?.now;
+const eventHostDateNow = Date.now;
+const eventHostTime = typeof eventHostNow === 'function' ? eventHostNow.bind(eventHostPerformance) : eventHostDateNow;
+const eventFinite = Number.isFinite;
+let configuredEventClock = null;
+export function setEventClock(fn) { configuredEventClock = fn; }
+function eventTimestamp() {
+  if (configuredEventClock) {
+    try { const value = configuredEventClock(); if (typeof value === 'number' && eventFinite(value)) return value; } catch {}
+  }
+  try { const value = eventHostTime(); return typeof value === 'number' && eventFinite(value) ? value : 0; } catch { return 0; }
+}
+
 const PHASE_NONE = 0;
 const PHASE_CAPTURING = 1;
 const PHASE_AT_TARGET = 2;
@@ -39,7 +56,7 @@ export function installEventNodeBrand(brand) {
 
 let setEventTarget;
 export class Event {
-  #target = null;
+  #target = null; #timeStamp;
   static { setEventTarget = (event, target) => { event.#target = target; }; }
   static NONE = PHASE_NONE;
   static CAPTURING_PHASE = PHASE_CAPTURING;
@@ -62,9 +79,10 @@ export class Event {
     this.currentTarget = null;
     this.eventPhase = PHASE_NONE;
     this.defaultPrevented = false;
-    this.timeStamp = 0;
+    this.#timeStamp = eventTimestamp();
   }
 
+  get timeStamp() { return this.#timeStamp; }
   get target() { return this.#target; }
   get srcElement() { return this.#target; }
 
@@ -103,7 +121,7 @@ export class Event {
   }
 }
 
-for (const name of ['target','srcElement','cancelBubble']) {
+for (const name of ['target','srcElement','cancelBubble','timeStamp']) {
   const descriptor = Object.getOwnPropertyDescriptor(Event.prototype, name);
   eventDefine(Event.prototype, name, {__proto__:null, ...descriptor, enumerable: true});
 }

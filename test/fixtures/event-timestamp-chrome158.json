@@ -1,0 +1,13 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "e79ba830e89a6d8047f8685b65bc373193f3e63afc70621e68ad4f45e9f33397",
+  "result": {
+    "ordered": true,
+    "positive": true,
+    "guestCalls": 0,
+    "accessor": true,
+    "own": false,
+    "unchanged": true,
+    "brand": "TypeError"
+  }
+}

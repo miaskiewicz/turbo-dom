@@ -52,7 +52,7 @@ test('real pinned worker runs both inventories and rejects drift', {skip:!root},
     const report=run(root,file,resources(file));
     assert.equal(report.complete.status,0);
     assert.equal(report.results.length,SAME_REALM_EVENT_SOURCES[file].count);
-    if(!['dom/ranges/Range-intersectsNode-binding.html','dom/traversal/TreeWalker-acceptNode-filter.html','dom/events/Event-constructors.any.js'].includes(file)) assert.ok(report.results.every(row=>row.status===0));
+    if(!['dom/ranges/Range-intersectsNode-binding.html','dom/traversal/TreeWalker-acceptNode-filter.html'].includes(file)) assert.ok(report.results.every(row=>row.status===0));
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
     if(file==='dom/traversal/TreeWalker-acceptNode-filter.html') assert.equal(report.results.find(row=>row.name==='Testing with raw function filter').status,0);
   }
