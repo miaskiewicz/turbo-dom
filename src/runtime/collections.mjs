@@ -1,6 +1,8 @@
 // Live collections. Each reads its backing array on every access, so they
 // reflect mutations immediately — the exact place happy-dom bleeds liveness bugs.
 
+const collectionArrayValues = Array.prototype.values;
+const collectionIterableKey = key => key === 'forEach' || key === 'entries' || key === 'keys' || key === 'values';
 function stringKeyMethod(key, getArray, extra, tag) {
   if (key === 'length') return getArray().length;
   if (key === 'item') return function item(i) {
@@ -8,10 +10,12 @@ function stringKeyMethod(key, getArray, extra, tag) {
     const index = i >>> 0;
     return getArray()[index] ?? null;
   };
-  if (key === 'forEach') return (cb, thisArg) => getArray().forEach(cb, thisArg);
-  if (key === 'entries') return () => getArray().entries();
-  if (key === 'keys') return () => getArray().keys();
-  if (key === 'values') return () => getArray()[Symbol.iterator]();
+  if (tag !== 'HTMLCollection') {
+    if (key === 'forEach') return (cb, thisArg) => getArray().forEach(cb, thisArg);
+    if (key === 'entries') return () => getArray().entries();
+    if (key === 'keys') return () => getArray().keys();
+    if (key === 'values') return () => getArray()[Symbol.iterator]();
+  }
   if (key === 'toString') return () => `[object ${tag}]`;
   if (Object.hasOwn(extra, key)) return extra[key](getArray());
   return undefined;
@@ -55,16 +59,16 @@ function makeLive(getArray, extra = {}, tag = 'NodeList', named = false) {
         if (named) return collectionNamedItem(getArray(), key) ?? undefined;
         return undefined;
       }
-      if (key === Symbol.iterator) return () => getArray()[Symbol.iterator]();
+      if (key === Symbol.iterator) return collectionArrayValues;
       return undefined;
     },
     has(_t, key) {
       if (typeof key === 'string') {
         const index = collectionIndex(key);
         if (index !== null) return index < getArray().length;
-        return key === 'length' || key === 'item' || key === 'forEach' || Object.hasOwn(extra, key) || Reflect.has(_t, key) || (named && collectionNamedItem(getArray(), key) !== null);
+        return key === 'length' || key === 'item' || (tag !== 'HTMLCollection' && collectionIterableKey(key)) || Object.hasOwn(extra, key) || Reflect.has(_t, key) || (named && collectionNamedItem(getArray(), key) !== null);
       }
-      return false;
+      return key === Symbol.iterator;
     },
     ownKeys() {
       const arr = getArray();
@@ -79,7 +83,7 @@ function makeLive(getArray, extra = {}, tag = 'NodeList', named = false) {
       if (typeof key === 'string') {
         const index = collectionIndex(key);
         if (index !== null) return index < arr.length ? { configurable: true, enumerable: true, value: arr[index] } : undefined;
-        if (named && !['length','item','forEach','entries','keys','values','toString'].includes(key) && !Object.hasOwn(extra, key) && !Reflect.has(_t, key)) {
+        if (named && key !== 'length' && key !== 'item' && key !== 'toString' && (tag === 'HTMLCollection' || !collectionIterableKey(key)) && !Object.hasOwn(extra, key) && !Reflect.has(_t, key)) {
           const value = collectionNamedItem(arr, key);
           if (value !== null) return { configurable: true, enumerable: false, writable: false, value };
         }

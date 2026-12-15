@@ -1,0 +1,55 @@
+{
+  "file": "dom/collections/HTMLCollection-iterator.html",
+  "results": [
+    {
+      "name": "HTMLCollection has length method.",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "HTMLCollection does not have iterable's values method.",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "HTMLCollection does not have iterable's entries method.",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "HTMLCollection does not have iterable's forEach method.",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "HTMLCollection has Symbol.iterator.",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "HTMLCollection is iterable via for-of loop.",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  },
+  "resources": {
+    "dom/collections/HTMLCollection-iterator.html": "bb8f7c95f0eda0085ab3aa7e73c2e62a5de2c0cff877bdd5fdcb323c9d89d9cf",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "windowHost": {
+    "model": "guarded-collection-count-and-captured-assertion-v1",
+    "source": "exact-transformed",
+    "guard": "loop-count",
+    "assertion": "captured-wpt-failure",
+    "output": "suppressed"
+  },
+  "outputSuppressed": true,
+  "variant": "/dom/collections/HTMLCollection-iterator.html",
+  "type": "testharness",
+  "outcome": "complete"
+}

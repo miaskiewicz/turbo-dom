@@ -1,0 +1,78 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "removed": [
+      "a"
+    ],
+    "remaining": [
+      "b"
+    ],
+    "before": [
+      [
+        "forEach",
+        false,
+        "undefined"
+      ],
+      [
+        "entries",
+        false,
+        "undefined"
+      ],
+      [
+        "keys",
+        false,
+        "undefined"
+      ],
+      [
+        "values",
+        false,
+        "undefined"
+      ]
+    ],
+    "symbols": [
+      true,
+      true
+    ],
+    "first": "one",
+    "rest": [
+      "two",
+      "three"
+    ],
+    "named": true,
+    "namedIn": true,
+    "own": true,
+    "enumerable": false,
+    "valuesNamed": true,
+    "valuesIn": true,
+    "valuesOwn": true,
+    "valuesEnumerable": false,
+    "iteratorIsFunction": true,
+    "iteratorIdentity": true,
+    "iteratorStable": true,
+    "borrowed": [
+      "a"
+    ],
+    "nodeMethods": [
+      [
+        "forEach",
+        true,
+        "function"
+      ],
+      [
+        "entries",
+        true,
+        "function"
+      ],
+      [
+        "keys",
+        true,
+        "function"
+      ],
+      [
+        "values",
+        true,
+        "function"
+      ]
+    ]
+  }
+}

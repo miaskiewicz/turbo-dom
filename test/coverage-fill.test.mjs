@@ -200,7 +200,7 @@ test('live collection traps handle symbol + non-index keys', () => {
   const c = document.getElementsByTagName('i');
   assert.equal(c[Symbol('x')], undefined);                          // get: symbol fallthrough
   assert.equal(c.noSuchProp, undefined);                             // get: unknown string key
-  assert.equal(Symbol.iterator in c, false);                         // has: non-string key
+  assert.equal(Symbol.iterator in c, true);                          // has: iterator
   assert.equal(Object.getOwnPropertyDescriptor(c, 'item'), undefined); // descriptor: non-index string
 });
 
@@ -1672,7 +1672,7 @@ test('live collection has trap covers item/forEach/named keys', () => {
   document.body.innerHTML = '<form><input name="fld"></form>';
   const coll = document.querySelector('form').elements;
   assert.equal('item' in coll, true);
-  assert.equal('forEach' in coll, true);
+  assert.equal('forEach' in coll, false);
   assert.equal('0' in coll, true);
   assert.equal('99' in coll, false);
   assert.equal('length' in coll, true);

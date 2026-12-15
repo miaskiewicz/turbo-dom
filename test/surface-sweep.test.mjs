@@ -549,9 +549,9 @@ test('setAttributeNode / removeAttributeNode (React 19 singleton release)', () =
   const prev = el.setAttributeNode(second);
   assert.equal(prev.value, 'v');
   assert.equal(el.getAttribute('data-k'), 'v2');
-  // React reads node.attributes (detached copy) then removeAttributeNode each
+  // Snapshot the live attributes before removing each one
   el.setAttribute('id', 'x');
-  for (const attr of el.attributes) el.removeAttributeNode(attr);
+  for (const attr of Array.from(el.attributes)) el.removeAttributeNode(attr);
   assert.equal(el.attributes.length, 0);
   // removeAttributeNode returns the removed Attr
   el.setAttribute('a', '1');
@@ -832,7 +832,7 @@ test('Event phase constants + returnValue', () => {
 });
 
 // --------------------------------------------- HTMLCollection namedItem/iter ----
-test('HTMLCollection namedItem + entries/keys/values/forEach', () => {
+test('HTMLCollection namedItem and iterator', () => {
   const { document } = fresh();
   const root = document.getElementById('root');
   root.innerHTML = '<p id="first"></p><p name="second"></p>';
@@ -840,16 +840,11 @@ test('HTMLCollection namedItem + entries/keys/values/forEach', () => {
   assert.equal(ps.namedItem('first').getAttribute('id'), 'first');
   assert.equal(ps.namedItem('second').getAttribute('name'), 'second');
   assert.equal(ps.namedItem('nope'), null);
-  // iteration helpers
-  const keys = [...ps.keys()];
-  assert.deepEqual(keys, [0, 1]);
-  const vals = [...ps.values()];
-  assert.equal(vals.length, 2);
-  const entries = [...ps.entries()];
-  assert.equal(entries[0][0], 0);
-  let count = 0;
-  ps.forEach(() => count++);
-  assert.equal(count, 2);
+  assert.equal(ps.keys, undefined);
+  assert.equal(ps.values, undefined);
+  assert.equal(ps.entries, undefined);
+  assert.equal(ps.forEach, undefined);
+  assert.equal([...ps].length, 2);
   assert.equal(ps.toString(), '[object HTMLCollection]');
 });
 
