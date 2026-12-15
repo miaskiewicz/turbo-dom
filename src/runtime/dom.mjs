@@ -4578,7 +4578,8 @@ export class Document extends Node {
     const raw = String(tag);
     if (!validLocalName(raw)) throw invalidName(raw);
     if (!this.#htmlDocument) return newElement(this, raw, nsShort(this.#contentType === 'application/xhtml+xml' ? HTML_NS : null));
-    const name = raw.toLowerCase();
+    const flags = raw === attributeNameLast ? attributeNameLastFlags : raw === attributeNameSecond ? attributeNameSecondFlags : raw === attributeNameThird ? attributeNameThirdFlags : raw === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(raw);
+    const name = flags === 1 ? raw : asciiLowerAttributeName(raw);
     if (documentCustomRegistry(this) === undefined && options === undefined) return new Element(this, name, '');
     return createCustomElement(this, name, isOption(options), true);
   }
