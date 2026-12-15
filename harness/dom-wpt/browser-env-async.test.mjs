@@ -42,8 +42,10 @@ test('native scheduler refuses incomplete virtual timers', {skip:!process.env.WP
   try {
     const path=join(root,'probe.js');writeFileSync(path,makeAsyncProbe([harness,`async_test(t=>setTimeout(()=>t.done(),6000),'late')`]));
     const run=spawnSync(process.env.WPT_ASYNC_PROBE,[path],{encoding:'utf8',timeout:15000});
-    assert.notEqual(run.status,0);
-    assert.match(run.stderr,/incomplete|budget/);
+    assert.equal(run.status,0,run.stderr);
+    const result=JSON.parse(run.stdout);
+    assert.equal(result.outcome,'harness-error');assert.match(result.reason,/incomplete|budget/);
+    assert.equal(result.complete,null);assert.deepEqual(result.results,[]);
   } finally {rmSync(root,{recursive:true,force:true})}
 });
 

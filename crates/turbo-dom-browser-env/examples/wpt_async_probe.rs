@@ -143,7 +143,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 break;
             }
             if start.elapsed() > Duration::from_secs(10) {
-                return Err("WPT wall-clock budget exceeded".into());
+                fail_with_partial!("virtual wall-clock budget exceeded");
             }
             let receiver = v8::undefined(scope).into();
             let Some(value) = take.call(scope, receiver, &[]) else {
@@ -165,12 +165,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if scope.has_terminated() {
             return Err("virtual execution terminated".into());
         }
+        if promise.state() == v8::PromiseState::Pending {
+            fail_with_partial!("virtual incomplete or task budget exceeded");
+        }
         if promise.state() != v8::PromiseState::Fulfilled {
-            return Err(if promise.state() == v8::PromiseState::Pending {
-                "WPT incomplete or task budget exceeded".into()
-            } else {
-                promise.result(scope).to_rust_string_lossy(scope).into()
-            });
+            return Err(promise.result(scope).to_rust_string_lossy(scope).into());
         }
         println!("{}", promise.result(scope).to_rust_string_lossy(scope));
         browser_env::reset();

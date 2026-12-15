@@ -399,8 +399,8 @@ The native virtual-clock probe retains delivered rows as diagnostic
 `partialResults` on ordinary script-evaluation and completion errors. Those
 reports remain `harness-error` with empty counted results. A one-shot native
 snapshot also retains delivered rows on ordinary Rust-driven timer or queue
-errors. Proof/setup errors, failed snapshots, task-budget exhaustion, and
-termination may still lose rows. The probe installs a termination fault only when
+errors, pending runs, and task or wall-clock budget exhaustion. Proof/setup
+errors, failed snapshots, and termination may still lose rows. The probe installs a termination fault only when
 `TURBO_DOM_WPT_TEST_TERMINATE=1`; normal runs do not expose it. The direct V8
 termination control checks the timer path, not all host callbacks. The virtual
 clock remains provisional.

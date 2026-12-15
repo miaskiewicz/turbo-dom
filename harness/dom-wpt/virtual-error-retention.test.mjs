@@ -36,11 +36,11 @@ test('virtual worker forwards script and completion faults without proof', {skip
  const names=[file,'resources/testharness.js','resources/testharnessreport.js'];
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'virtual-worker-fault-'));
- try {for(const [stage,source] of [['script',`test(()=>{},'before');throw Error('boom')`],['completion',`test(()=>{},'before');globalThis.done=()=>{throw Error('done')}`],['timer',`test(()=>{},'before');async_test(t=>{setTimeout(()=>{throw Error('timer')},0)},'pending')`]]){
+ try {for(const [stage,source] of [['script',`test(()=>{},'before');throw Error('boom')`],['completion',`test(()=>{},'before');globalThis.done=()=>{throw Error('done')}`],['timer',`test(()=>{},'before');async_test(t=>{setTimeout(()=>{throw Error('timer')},0)},'pending')`],['pending',`test(()=>{},'before');async_test(t=>{},'pending')`]]){
   const wrap=join(dir,stage+'.cjs'),inject=`if(i===1)scripts[i]=${JSON.stringify(source)};`;
   writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
   const worker=new URL('./browser-env-async.mjs',import.meta.url);const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
-  assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,stage==='script'?'virtual script failed':stage==='timer'?'virtual timer task failed':'virtual completion failed');assert.equal(data.windowHost,undefined);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
+  assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,stage==='script'?'virtual script failed':stage==='timer'?'virtual timer task failed':stage==='pending'?'virtual incomplete or task budget exceeded':'virtual completion failed');assert.equal(data.windowHost,undefined);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
  }}finally{rmSync(dir,{recursive:true,force:true})}
 });
 
@@ -80,5 +80,22 @@ test('virtual worker does not report completion on direct V8 termination', {skip
   writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
   const worker=new URL('./browser-env-async.mjs',import.meta.url),env={...process.env,TURBO_DOM_WPT_TEST_TERMINATE:'1'};
   const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000,env});assert.notEqual(run.status,0);assert.equal(run.stdout,'');assert.match(run.stderr,/execution terminated/);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('virtual unfinished runs retain only diagnostic rows', {skip:!root||!probe},()=>{
+ const pending=partial(execute([harness(),`test(()=>{},'before');async_test(t=>{},'pending')`]));
+ assert.equal(pending.reason,'virtual incomplete or task budget exceeded');
+ assert.deepEqual(pending.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
+ const dir=mkdtempSync(join(tmpdir(),'virtual-budget-'));
+ try {const file=join(dir,'probe.js');writeFileSync(file,`__wptRegisterSnapshot(()=>JSON.stringify([{name:'before',status:0,message:null}]));delete globalThis.__wptRegisterSnapshot;globalThis.__wptTakeTask=()=>()=>{};(async()=>{await new Promise(()=>{})})()`);
+  const run=spawnSync(probe,[file],{encoding:'utf8',timeout:15000});const budget=partial(run);assert.equal(budget.reason,'virtual incomplete or task budget exceeded');assert.deepEqual(budget.partialResults,[{name:'before',status:0,message:null}]);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('virtual wall-clock budget keeps rows diagnostic', {skip:!probe,timeout:16000},()=>{
+ const dir=mkdtempSync(join(tmpdir(),'virtual-wall-budget-'));
+ try {const file=join(dir,'probe.js');writeFileSync(file,`__wptRegisterSnapshot(()=>JSON.stringify([{name:'before',status:0,message:null}]));delete globalThis.__wptRegisterSnapshot;const word=new Int32Array(new SharedArrayBuffer(4));globalThis.__wptTakeTask=()=>()=>Atomics.wait(word,0,0,10050);(async()=>{await new Promise(()=>{})})()`);
+  const run=spawnSync(probe,[file],{encoding:'utf8',timeout:14500});const data=partial(run);assert.equal(data.reason,'virtual wall-clock budget exceeded');assert.deepEqual(data.partialResults,[{name:'before',status:0,message:null}]);
  } finally {rmSync(dir,{recursive:true,force:true});}
 });
