@@ -4,7 +4,7 @@ import { captureCssFactsBudget, reuseCssFactsBudget, createCssFactsNavigatorFrom
 import { customElementState, isNativeCssCustomPrototype } from './custom-elements.mjs';
 import { matchesSelector } from './selectors.mjs';
 import { readNativeCssBuffer } from './buffer.mjs';
-import { Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute, nativeCssTextRealmPrototype } from './dom.mjs';
+import { nativeCssNodeKind, nativeCssTextRealmPrototype, readPrivateElementAttributes, readPrivateElementAttributeCount, Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCache, readNativeCssCacheEntry, validateNativeCssCache, readNativeCssDocumentBuffer, readNativeCssInert, readNativeCssVersion, nativeCssInertAccessorIsOriginal } from './dom.mjs';
 // Bounded transient DOM facts. Only stable weak IDs survive capture; no CSS or
 // layout policy is evaluated here and native models receive primitive DTOs only.
 import {
@@ -18,6 +18,7 @@ import {
   ShadowRoot,
   SVGElement,
   MathMLElement,
+  HTMLAnchorElement,
   HTMLInputElement,
   HTMLTextAreaElement,
 } from './dom.mjs';
@@ -58,7 +59,7 @@ const bufferMethods = objectFromEntries(
     .filter((name) => name !== 'constructor' && name !== 'soa')
     .map((name) => [name, descriptor(Buffer.prototype, name).value]),
 );
-const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Document];
+const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLAnchorElement, HTMLInputElement, HTMLTextAreaElement, Document];
 const originalPrototypes = new NativeWeakSet();
 const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.prototype.add;
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
@@ -79,16 +80,16 @@ function sameDescriptor(left,right) {
 }
 function originalValue(object,name,value) { const field=descriptor(object,name); return field!==undefined&&hasOwn(field,'value')&&field.value===value; }
 
-const nodeFields = '__listeners ownerDocument parentNode __idx __kids';
+const nodeFields = '__listeners';
 function constructionFields(Constructor) {
-  if ([Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
+  if ([Element, SVGElement, MathMLElement, HTMLAnchorElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
     return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );
   if ([Text, Comment, ProcessingInstruction].includes(Constructor)) return `${nodeFields} _data`.split(' ');
   if (Constructor === DocumentType) return `${nodeFields} name publicId systemId`.split(' ');
   if (Constructor === Document)
-    return `${nodeFields} __buf __version __cache __active defaultView __mo __moPending __ceRegistry __inert`.split(' ');
+    return `${nodeFields} __active defaultView __mo __moPending __ceRegistry`.split(' ');
   return nodeFields.split(' ');
 }
 function readCssBufferInput(document) {
@@ -128,9 +129,15 @@ function unsupported(reason) {
   throw new CssDomSnapshotCapabilityError(reason);
 }
 function data(value, key, optional = false) {
+  if ((key === '__cache' || key === '__buf' || key === '__inert' || key === '__version') && isNativeCssNode(value)) {
+    try { const field = key === '__cache' ? readNativeCssCache(value) : key === '__buf' ? readNativeCssDocumentBuffer(value) : key === '__inert' ? readNativeCssInert(value) : readNativeCssVersion(value); if (key === '__version' && field === undefined) unsupported('unknown __version'); return field; } catch { unsupported(`unknown ${key}`); }
+  }
+  if ((key === 'parentNode' || key === 'ownerDocument' || key === '__kids' || key === '__idx') && isNativeCssNode(value)) {
+    try { return key === 'parentNode' ? readNativeCssParent(value) : key === 'ownerDocument' ? readNativeCssOwner(value) : key === '__kids' ? readNativeCssKids(value) : readNativeCssIndex(value); } catch { unsupported(`unknown ${key}`); }
+  }
   const property = descriptor(value, key);
   if (!property && optional) return undefined;
-  if (!property || !hasOwn(property,'value')) unsupported(`unknown ${key}`);
+  if (!property || !hasOwn(property,'value') || (key === '__version' && property.value === undefined)) unsupported(`unknown ${key}`);
   return property.value;
 }
 function ancestor(value, target) {
@@ -171,9 +178,10 @@ function guardHelpers() {
 }
 function guardInflation(document) {
   guardHelpers();
+  if (!nativeCssInertAccessorIsOriginal()) unsupported('constructor field __inert');
   originalMethod(document, '__nodeAt', nodeAt);
   originalMethod(document, '__templateDocument', templateDocument);
-  plainArray(data(document, '__cache'));
+  try { validateNativeCssCache(document); } catch { unsupported('unknown __cache'); }
   for (const base of [NativeArray.prototype, NativeObject.prototype]) {
     if (ownNames(base).some(indexed)) unsupported('indexed prototype storage');
   }
@@ -248,7 +256,7 @@ function validateTemplate(state, index) {
     if (cssFocusTarget(inert) === undefined || readCssBufferInput(inert).buffer !== state.buffer)
       unsupported('foreign inert owner');
     originalMethod(inert, '__nodeAt', nodeAt);
-    plainArray(data(inert, '__cache'));
+    try { validateNativeCssCache(inert); } catch { unsupported('unknown __cache'); }
   }
   // Native template construction materializes only its content-fragment handle,
   // never the inert fragment's descendants.
@@ -256,9 +264,9 @@ function validateTemplate(state, index) {
 }
 function validateInertCache(state, index, inert) {
   const children = childIndices(state, index, true);
-  const cache = inert && inert !== true ? data(inert, '__cache') : data(state.document, '__cache');
+  const cache = inert && inert !== true ? inert : state.document;
   for (const child of children) {
-    const property = descriptor(cache, `${child.index}`);
+    let property; try { property = readNativeCssCacheEntry(cache, child.index); } catch { unsupported('unknown __cache'); }
     if (property && !hasOwn(property,'value')) unsupported('unknown inert cached node');
   }
 }
@@ -275,9 +283,9 @@ function physicalChildren(state, parent) {
   return inflateChildren(state, parent, index);
 }
 function inflateChildren(state, parent, index) {
-  const indices = childIndices(state, index), cache = data(state.document, '__cache');
+  const indices = childIndices(state, index), cache = state.document;
   for (const child of indices) {
-    const cached = descriptor(cache, `${child.index}`);
+    let cached; try { cached = readNativeCssCacheEntry(cache, child.index); } catch { unsupported('unknown __cache'); }
     if (cached && !hasOwn(cached, 'value')) unsupported('unknown cached node');
     if (cached?.value !== undefined && !isNativeCssNode(cached.value)) unsupported('foreign cached wrapper');
     if (child.type === 1) validateTemplate(state, child.index);
@@ -302,23 +310,10 @@ function ownedAttributes(state, stored) {
   return result;
 }
 function rawAttributes(state, element) {
-  const stored = data(element, '__attrs');
-  if (stored !== undefined) return ownedAttributes(state, stored);
-  const index = data(element, '__attrIdx');
-  if (index < 0 || !state.buffer) return [];
-  const start = number(state, 'attrStart', index),
-    count = number(state, 'attrCount', index),
-    result = [];
-  if (count > state.limits.maxAttributes - state.used.maxAttributes)
-    throw new CssDomSnapshotLimitError('maxAttributes');
-  for (let offset = 0; offset < count && start >= 0; offset++)
-    result.push({
-      name: table(state, 'attrNames', number(state, 'attrNameId', start + offset)),
-      value: table(state, 'attrValues', number(state, 'attrValueId', start + offset)),
-      prefix: table(state, 'attrPrefixes', number(state, 'attrPrefixId', start + offset)),
-    });
-  return result;
+  if(readPrivateElementAttributeCount(element)>state.limits.maxAttributes-state.used.maxAttributes) throw new CssDomSnapshotLimitError('maxAttributes');
+  return ownedAttributes(state,readPrivateElementAttributes(element));
 }
+
 function attributes(state, element) {
   const result = [];
   for (const raw of rawAttributes(state, element)) {
@@ -357,7 +352,7 @@ function nodeKind(node) {
     [ShadowRoot, 'shadow'],
     [DocumentFragment, 'fragment'],
   ];
-  for (const [Constructor, kind] of classes) if (ancestor(node, Constructor.prototype)) return kind;
+  for (const [Constructor, kind] of classes) if (ancestor(node, Constructor.prototype)) {if(nativeCssNodeKind(node)!==kind)unsupported('native node kind mismatch');return kind;}
   unsupported('foreign node');
 }
 function stableId(allocator, node) {

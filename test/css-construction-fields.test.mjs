@@ -56,3 +56,16 @@ test('new ancestry is walked on every read, including before guard initializatio
   finally { delete Element.prototype.__sheet; }
   assert.equal(check(), undefined);
 });
+
+test('parent snapshot rejects hostile prototypes without invoking traps', async () => {
+  const {readNativeCssParent} = await import('../src/runtime/dom.mjs');
+  const doc = new Document(), element = doc.createElement('x');
+  let calls = 0;
+  const proxy = new Proxy(Element.prototype, {
+    getOwnPropertyDescriptor() { calls++; throw Error('descriptor'); },
+    getPrototypeOf() { calls++; throw Error('prototype'); },
+  });
+  Object.setPrototypeOf(element, proxy);
+  assert.throws(() => readNativeCssParent(element), /Unknown node prototype/);
+  assert.equal(calls, 0);
+});

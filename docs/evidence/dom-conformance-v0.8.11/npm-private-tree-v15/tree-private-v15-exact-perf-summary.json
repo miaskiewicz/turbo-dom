@@ -1,0 +1,348 @@
+{
+  "baseline": "clean8f5769ae7",
+  "candidate": "frozen v15 patch4fafdcdde7a292be09fe35b5a478ce227b2fbbf1383418fb2a4cb85d5a1e186d",
+  "candidateDomSha256": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+  "parserSha256": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4",
+  "method": "isolated fresh process per root/workload; five samples each; both root orders; exact observed output equality asserted",
+  "acceptance": "No blanket performance acceptance; residual selector cost requires parent decision",
+  "reports": [
+    {
+      "artifact": "tree-authority-v15-exact8f-perf.json",
+      "sha256": "2ca394280b81865af9feb87f33e65c3645a9d8b7c7f406f1f554b8ad3d1721c8",
+      "reverse": false,
+      "cases": [
+        {
+          "name": "write16",
+          "count": 1000000,
+          "baselineMedianMs": 61.71333299999998,
+          "candidateMedianMs": 36.98233300000001,
+          "deltaPct": -40.07399827197792,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "plain-match16",
+          "count": 1000000,
+          "baselineMedianMs": 47.51200000000003,
+          "candidateMedianMs": 52.37245800000002,
+          "deltaPct": 10.229958747263822,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "any-ns-match16",
+          "count": 1000000,
+          "baselineMedianMs": 46.555667,
+          "candidateMedianMs": 53.55879199999998,
+          "deltaPct": 15.042475924574305,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "serialize16",
+          "count": 10000,
+          "baselineMedianMs": 19.866833,
+          "candidateMedianMs": 20.326415999999995,
+          "deltaPct": 2.31331788010698,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "append-remove",
+          "count": 100000,
+          "baselineMedianMs": 31.581625000000003,
+          "candidateMedianMs": 31.517499999999984,
+          "deltaPct": -0.20304528345206352,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "move",
+          "count": 100000,
+          "baselineMedianMs": 64.256667,
+          "candidateMedianMs": 64.10154200000001,
+          "deltaPct": -0.2414146379549731,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        }
+      ]
+    },
+    {
+      "artifact": "tree-authority-v15-exact8f-reverse-perf.json",
+      "sha256": "dcd8682e754042d9441aa5caa5059bd568a8f064226c7137a3da676ee2848814",
+      "reverse": true,
+      "cases": [
+        {
+          "name": "write16",
+          "count": 1000000,
+          "baselineMedianMs": 62.163583999999986,
+          "candidateMedianMs": 36.996207999999996,
+          "deltaPct": -40.485722316139295,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "plain-match16",
+          "count": 1000000,
+          "baselineMedianMs": 48.40145799999999,
+          "candidateMedianMs": 51.16983299999998,
+          "deltaPct": 5.719610760485749,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "any-ns-match16",
+          "count": 1000000,
+          "baselineMedianMs": 47.187375,
+          "candidateMedianMs": 51.601834,
+          "deltaPct": 9.355169682568686,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "serialize16",
+          "count": 10000,
+          "baselineMedianMs": 19.017832999999996,
+          "candidateMedianMs": 19.31020799999999,
+          "deltaPct": 1.5373728436883116,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "append-remove",
+          "count": 100000,
+          "baselineMedianMs": 32.957125000000005,
+          "candidateMedianMs": 31.705042000000006,
+          "deltaPct": -3.7991268959291724,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        },
+        {
+          "name": "move",
+          "count": 100000,
+          "baselineMedianMs": 63.52916699999997,
+          "candidateMedianMs": 64.362209,
+          "deltaPct": 1.3112748668655083,
+          "candidateSources": {
+            "dom.mjs": "a309a8eed7bb54acd51062117e79028cac483bfa64d8ca538ae9874208c276b5",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "ac0a486c59f0b35dc3aa3670aed95579f17825a3f30bb4c8b7298e63c949b044",
+            "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+            "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+            "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088"
+          },
+          "baselineSources": {
+            "dom.mjs": "417f5aac3773d685f1f6b28ce79e568ce8bdee526559155f1901d331ad3103f6",
+            "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+            "selectors.mjs": "53a7bbbc4b36c0b4c5ced004bc73c53bc187ebb44687bf828013c45b63813a34",
+            "html-serialize.mjs": "bd9024e487051df216a6f2cf74a5d0ff233757768c09a5c47a11c12fe5bfcf25",
+            "url-reflection.mjs": "9cbd154fc5e6f243790834045baeeb6310a20dfc346f6cc8b1163c97707005be",
+            "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+            "attribute-match-value.mjs": null,
+            "window-url-state.mjs": null
+          }
+        }
+      ]
+    }
+  ]
+}

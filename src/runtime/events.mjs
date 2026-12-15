@@ -267,6 +267,7 @@ export function registerEventTargetConformance(target, document) {
   eventApply(trustSet, targetConformanceOwners, [target, document]); return target;
 }
 export class EventTarget {
+  __listeners = null;
   static [Symbol.hasInstance](value) { return Reflect.apply(ordinaryHasInstance, this, [value]) || (this === EventTarget && signalStates.has(value)); }
   constructor() {
     // type -> array of { callback, capture, once, passive }. Lazily created on

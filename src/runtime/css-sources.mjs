@@ -1,5 +1,5 @@
 // Mechanical source/use capture. CSS grammar and applicability belong to Rust.
-import { Node, Element, Text } from './dom.mjs';
+import { Node, Element, Text, isNativeCssNode, readNativeCssParent } from './dom.mjs';
 import { cssFocusTarget } from './css-invalidation.mjs';
 import { cssSheetSnapshot } from './cssom.mjs';
 
@@ -11,6 +11,9 @@ const identity = (value) => value;
 const UNKNOWN = Symbol('unknown CSS source provenance');
 
 function own(node, key) {
+  if (key === 'parentNode' && isNativeCssNode(node)) {
+    try { return readNativeCssParent(node); } catch { return UNKNOWN; }
+  }
   const value = descriptor(node, key);
   return value === undefined ? undefined : 'value' in value ? value.value : UNKNOWN;
 }

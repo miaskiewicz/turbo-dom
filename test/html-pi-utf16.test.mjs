@@ -85,3 +85,28 @@ test('UTF-16 wire accepts a genuine cross-realm fixed typed array', async () => 
     assert.equal(div.firstChild.data,'\ud800');
   } finally {setParser(original);}
 });
+
+test('malformed PI wire metadata cannot mutate existing children', () => {
+  const original=getParser(), magic=0x50493136;
+  const bad=[
+    new Uint32Array([0,1,0,11,0,0,0,0]),
+    new Uint32Array([magic,0]),
+    new Uint32Array([magic,1000001]),
+    new Uint32Array([magic,1,0,11,0,1,0,0,65]),
+    new Uint32Array([magic,1,0,11,0,0,1,0,65]),
+    new Uint32Array([magic,1,0,11,0,1,0,0,65536]),
+    new Uint32Array([magic,2,0,11,0,0,0,0,1,1,0,0,0,0]),
+    new Uint32Array([magic,2,0,11,0,0,0,0,1,7,1,0,0,0]),
+    new Uint32Array([magic,2,0,11,0,0,0,0,1,1,1,0,0,2]),
+    new Uint32Array([magic,2,0,11,0,0,0,0,1,1,1,0,0,1,9,0,0]),
+  ];
+  try {
+    for (const value of bad) {
+      setParser({...original,parseHtmlPiFragmentUnits(){return value;}});
+      const {document}=createEnvironment('<html><body></body></html>'), target=document.createElement('div');
+      target.innerHTML='<b>old</b>'; const old=target.firstChild;
+      assert.throws(()=>{target.innerHTML='<?p \ud800?>';},TypeError);
+      assert.equal(target.firstChild,old); assert.equal(target.innerHTML,'<b>old</b>');
+    }
+  } finally {setParser(original);}
+});

@@ -25,3 +25,13 @@ test('collection membership and named descriptors ignore poisoned includes',()=>
  const old=Array.prototype.includes;try {Array.prototype.includes=function(){calls++;throw Error('poisoned')};assert.equal('entries' in n,true);assert.equal('values' in c,true);assert.equal(Object.getOwnPropertyDescriptor(c,'values').value,root.firstChild);} finally {Array.prototype.includes=old;}
  assert.equal(calls,0);
 });
+
+
+test('NamedNodeMap exposes iteration but no NodeList methods',()=>{
+ const {document}=createEnvironment(), element=document.createElement('i');
+ element.setAttribute('a','1');const attributes=element.attributes;
+ for(const name of ['forEach','entries','keys','values']) {
+  assert.equal(attributes[name],undefined,name);assert.equal(name in attributes,false,name);
+ }
+ assert.deepEqual([...attributes].map(attr=>attr.name),['a']);
+});

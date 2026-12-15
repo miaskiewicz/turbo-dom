@@ -60,29 +60,29 @@ test('Attr attachment reads private metadata and policy', () => {
   assert.equal(owner.getAttribute('p:x'),null);assert.equal(owner.getAttribute('q:x'),'new');assert.equal(calls,0);
 });
 
-test('Attr attachment rejects accessor row metadata without invoking it', () => {
+test('Attr attachment ignores accessor metadata on diagnostic copies', () => {
   const {document}=createEnvironment(), owner=document.createElement('x');owner.setAttributeNS('urn:a','p:x','old');
   const attr=owner.getAttributeNodeNS('urn:a','x'), row=owner.__attrs[0];owner.removeAttributeNode(attr);
   let calls=0;Object.defineProperty(row,'prefix',{get(){calls++;return 'p';},set(){calls++;}});
-  assert.throws(()=>document.createElement('y').setAttributeNode(attr),/Invalid node storage/);assert.equal(calls,0);
+  const target=document.createElement('y');target.setAttributeNode(attr);assert.equal(target.getAttribute('p:x'),'old');assert.equal(calls,0);
 });
 
-test('cold Attr metadata and missing namespace ignore guest getters',()=>{
+test('cold private Attr metadata and missing namespace ignore guest getters',()=>{
   const {document}=createEnvironment(),owner=document.createElement('x');owner.setAttributeNS('urn:a','p:x','old');
   const replacement=document.createAttributeNS('urn:a','q:x');replacement.value='new';let calls=0;
   Object.defineProperty(owner.__attrs[0],'prefix',{get(){calls++;return 'p';},configurable:true});
-  assert.throws(()=>owner.setAttributeNodeNS(replacement),/Invalid node storage/);assert.equal(calls,0);
+  owner.setAttributeNodeNS(replacement);assert.equal(owner.getAttribute('p:x'),'new');assert.equal(calls,0);
   const plain=document.createElement('x');plain.setAttribute('a','value');
   const prior=Object.getOwnPropertyDescriptor(Object.prototype,'namespace');
   Object.defineProperty(Object.prototype,'namespace',{configurable:true,get(){calls++;throw new Error('inherited namespace');}});
   try {assert.equal(plain.getAttribute('a'),'value');assert.equal(plain.getAttributeNode('a').namespaceURI,null);assert.equal(calls,0);}
   finally {if(prior)Object.defineProperty(Object.prototype,'namespace',prior);else delete Object.prototype.namespace;}
 });
-test('cold Attr metadata rejects non-string primitive fields',()=>{
+test('diagnostic non-string fields cannot change cold Attr metadata',()=>{
   const {document}=createEnvironment();
   for(const [key,value,name]of[['namespace',{},'x'],['prefix',0,'x'],['name',undefined,'p:undefined']]){
     const owner=document.createElement('x');owner.setAttribute('x','old');const row=owner.__attrs[0];
     if(key==='name')row.prefix='p';row[key]=value;
-    assert.throws(()=>owner.getAttributeNode(name),/Invalid attribute storage/);
+    const attr=owner.getAttributeNode('x');assert.equal(attr.name,'x');assert.equal(attr.namespaceURI,null);assert.equal(attr.value,'old');if(name!=='x')assert.equal(owner.getAttributeNode(name),null);
   }
 });

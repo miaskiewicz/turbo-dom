@@ -33,14 +33,14 @@ test('real UTF-16 document parser matches pinned Chrome', async () => {
   }
 });
 
-test('UTF-16 reset assigns document storage once with no lossy intermediate tree', () => {
+test('UTF-16 reset bypasses page storage hooks and preserves units', () => {
   const original=getParser(),source='<!doctype html><?p \ud800?><html><body>\udc00</body></html>';
   try {setParser({...original,parseHtmlPiDocumentUnits(){return documentWire();}});
     const env=createEnvironment('<!doctype html><body>old</body>'),doc=env.document,seen=[],backing={};
     for(const key of ['__kids','__cache','__version']){
       backing[key]=doc[key];Object.defineProperty(doc,key,{configurable:true,get(){return backing[key]},set(value){backing[key]=value;seen.push(key);if(key==='__kids')assert.equal(value[1].data,'\ud800');}});
     }
-    env.reset(source);assert.deepEqual(seen,['__kids','__cache','__version']);assert.equal(doc.body.textContent,'\udc00');
+    env.reset(source);assert.deepEqual(seen,[]);assert.equal(doc.childNodes[1].data,'\ud800');assert.equal(doc.body.textContent,'\udc00');
   } finally {setParser(original);}
 });
 
@@ -100,4 +100,26 @@ test('UTF-16 reset keeps old wrappers and uses a separate template document', ()
   const template=doc.querySelector('template'),span=template.content.firstChild;
   assert.equal(old.textContent,oldBase.textContent);assert.equal(children.item(0)===old,childrenBase.item(0)===oldBase);assert.equal(span.textContent,'\udc00');
   assert.equal(span.ownerDocument,template.content.ownerDocument);assert.notEqual(span.ownerDocument,doc);
+});
+
+test('invalid document trees cannot replace the existing document', () => {
+  const original=getParser(), doc={parent:-1,type:9,value:'CSS1Compat'}, html={parent:0,type:1,name:'html',ns:1};
+  const bad=[
+    wire([{...doc,value:'invalid'},html]),
+    wire([doc,{...html,name:'svg'}]),
+    wire([doc,{...html,ns:2}]),
+    wire([doc,html,html]),
+    wire([doc,{parent:0,type:3,value:'bad'},html]),
+    wire([doc,html,{parent:0,type:10,name:'html',attrs:[{value:''},{value:''}]}]),
+    wire([doc,{parent:0,type:10,name:'html',attrs:[{name:'bad',value:''},{value:''}]},html]),
+    wire([doc,{parent:0,type:9,value:'CSS1Compat'},html]),
+  ];
+  const env=createEnvironment('<!doctype html><body>old</body>'),body=env.document.body;
+  try {
+    for (const value of bad) {
+      setParser({...original,parseHtmlPiDocumentUnits(){return value;}});
+      assert.throws(()=>env.reset('<?p \ud800?>'),TypeError);
+      assert.equal(env.document.body,body); assert.equal(body.textContent,'old');
+    }
+  } finally {setParser(original);}
 });

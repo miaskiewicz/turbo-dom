@@ -43,13 +43,13 @@ test('default adapter installs retained matching once across unchanged fresh cap
   assert.equal(compiles,1);assert.equal(resolves,1);assert.equal(installs,1);
  } finally {adapter.dispose();}
 });
-test('raw attrs, states, focus, text, order and membership each invalidate selector token',()=>{
+test('private attr edits, states, focus, text, order and membership invalidate selector token',()=>{
  const {document,read}=setup(),div=document.querySelector('div'),input=document.querySelector('input'),aside=document.querySelector('aside');
  let token=read();
  const change=(action)=>{action();const next=read();assert.notEqual(next,token);assert.equal(read(),next);token=next;};
  change(()=>div.setAttribute('title','b'));
  const attr=div.__attrs.find(row=>row.name==='title'),version=document.__version;
- change(()=>{attr.value='c';});assert.equal(document.__version,version);
+ attr.value='c';assert.equal(read(),token);assert.equal(document.__version,version);change(()=>div.setAttribute('title','c'));
  change(()=>{input.checked=true;});change(()=>input.focus());change(()=>input.blur());
  change(()=>{div.firstChild._data='changed';});
  change(()=>document.body.insertBefore(aside,div));
@@ -80,12 +80,12 @@ test('fresh navigator validation still rejects tightened limits on otherwise ide
  }
  assert.equal(read(),token);
 });
-test('fresh native capture still refuses accessor and proxy poisoning without invoking hooks',()=>{
+test('fresh native capture ignores accessor and proxy public attribute copies',()=>{
  const {document,read}=setup();const token=read(),div=document.querySelector('div');void div.attributes.length;
  const attr=div.__attrs.find(row=>row.name==='title'),original=Object.getOwnPropertyDescriptor(attr,'value');let hooks=0;
  Object.defineProperty(attr,'value',{configurable:true,get(){hooks++;return'a';}});
- assert.throws(read,/unknown|accessor/);assert.equal(hooks,0);Object.defineProperty(attr,'value',original);
+ assert.equal(read(),token);assert.equal(hooks,0);Object.defineProperty(attr,'value',original);
  assert.equal(read(),token);
  const attrs=div.__attrs;div.__attrs=new Proxy(attrs,{get(){hooks++;throw Error('proxy');},getOwnPropertyDescriptor(){hooks++;throw Error('proxy');}});
- assert.throws(read,/foreign|unknown/);assert.equal(hooks,0);div.__attrs=attrs;assert.equal(read(),token);
+ assert.equal(read(),token);assert.equal(hooks,0);div.__attrs=attrs;assert.equal(read(),token);
 });

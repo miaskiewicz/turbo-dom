@@ -9,12 +9,12 @@ test('namespace lookup does not invoke inherited attribute-storage setters', () 
   finally {if(old)Object.defineProperty(prototype,'__attrs',old);else delete prototype.__attrs;}
   assert.equal(result,null);assert.equal(calls,0);
 });
-test('namespace lookup refuses accessor and locked attribute storage without calls',()=>{
+test('namespace lookup ignores accessor and locked public attribute storage without calls',()=>{
   const doc=new Document();let calls=0;
   const accessor=doc.createElement('x');Object.defineProperty(accessor,'__attrs',{configurable:true,get(){calls++;throw Error('guest');}});
-  assert.throws(()=>accessor.lookupNamespaceURI(null),TypeError);
+  assert.equal(accessor.lookupNamespaceURI(null),null);
   const locked=doc.createElement('x');Object.defineProperty(locked,'__attrs',{value:undefined,writable:false,configurable:true});
-  assert.throws(()=>locked.lookupNamespaceURI(null),TypeError);
+  assert.equal(locked.lookupNamespaceURI(null),null);
   const writable=doc.createElement('x');Object.defineProperty(writable,'__attrs',{value:undefined,writable:true,configurable:false});
   assert.equal(writable.lookupNamespaceURI(null),null);assert.equal(Object.getOwnPropertyDescriptor(writable,'__attrs').configurable,false);assert.equal(calls,0);
 });

@@ -1,4 +1,5 @@
-import { selectorForeignAttributeNameInsensitive, matchForeignSelectorAttribute } from './dom.mjs';
+import {matchAttributeValue} from './attribute-match-value.mjs';
+import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -946,16 +947,13 @@ export function specificity(item) {
 function isHtml(el) {
   return activeFacts ? selectorNamespace(el) === 'http://www.w3.org/1999/xhtml' : !el.__ns;
 }
-function attrList(el) {
-  if (activeFacts) return activeFacts.attrs(el);
-  return el.__attrs ?? (el.__buildAttrs ? (el.__attrs = el.__buildAttrs()) : []);
-}
 // The no-namespace attribute `name` (foreign elements: skip prefixed attributes such as
 // xlink:href), or null.
-function plainAttr(el, name) {
+function plainAttr(el, name, fold=false) {
   if (activeFacts && isHtml(el)) return activeFacts.attribute(el, name);
-  const at = attrList(el);
-  for (let i = 0; i < at.length; i++) if (at[i].name === name && !at[i].prefix && at[i].namespace == null) return at[i].value;
+  if(!activeFacts) return readPrivateElementPlainAttribute(el,name,fold);
+  const at = activeFacts.attrs(el);
+  for (let i = 0; i < at.length; i++) if (at[i].name === name && !at[i].prefix && at[i].namespaceURI == null) return at[i].value;
   return null;
 }
 function rawChildren(node) {
@@ -1188,32 +1186,20 @@ function isRtl(el) {
 }
 
 // ── matching ────────────────────────────────────────────────────────────────
-const MATCH_VALUE_OPS = {
-  equals: (v, t) => v === t,
-  prefix: (v, t) => t !== '' && v.startsWith(t),
-  suffix: (v, t) => t !== '' && v.endsWith(t),
-  substr: (v, t) => t !== '' && v.includes(t),
-  includes: (v, t) => t !== '' && !/\s/.test(t) && v.split(/[ \t\n\r\f]+/).includes(t),
-  dash: (v, t) => v === t || v.startsWith(t + '-'),
-};
-function matchValue(m, got, ci) {
-  if (m.op === 'present') return true;
-  const v = ci ? got.toLowerCase() : got;
-  const t = ci ? m.value.toLowerCase() : m.value;
-  return (MATCH_VALUE_OPS[m.op] || MATCH_VALUE_OPS.dash)(v, t);
-}
-function matchAttrAnyNs(el, name, match, ci) {
-  const at = attrList(el);
-  for (let i = 0; i < at.length; i++) if (at[i].name === name && matchValue(match, at[i].value, ci)) return true;
+function matchValue(m, got, ci) { return matchAttributeValue(m.op,got,m.value,ci); }
+
+function matchAttrAnyNs(el, name, match, ci, fold=false) {
+  if(activeFacts) { const at=activeFacts.attrs(el); for(let i=0;i<at.length;i++) if(at[i].name===name && matchValue(match,at[i].value,ci)) return true; }
+  else return matchesPrivateElementAttributeValue(el,name,match.op,match.value,ci,fold);
   return false;
 }
 const IMPLICIT_CI_TYPE = new Set(['input', 'button', 'ol']);
 function matchAttr(el, a) {
   const html = isHtml(el);
   const name = html ? a.lname : a.name;
-  if (!html && !activeFacts && selectorForeignAttributeNameInsensitive(el)) return matchForeignSelectorAttribute(el,name,a.ns === 'any',value=>matchValue(a.match,value,a.ci === true));
-  if (a.ns === 'any') return matchAttrAnyNs(el, name, a.match, a.ci === true);
-  const raw = plainAttr(el, name);
+  const fold=!html && !activeFacts && selectorForeignAttributeNameInsensitive(el);
+  if (a.ns === 'any') return matchAttrAnyNs(el, name, a.match, a.ci === true,fold);
+  const raw = plainAttr(el, name,fold);
   if (raw === null) return false;
   if (a.match.op === 'present') return true;
   return matchValue(a.match, raw, a.ci === true || (html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el))));

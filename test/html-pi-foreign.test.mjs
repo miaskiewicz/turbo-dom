@@ -49,12 +49,12 @@ test('foreign PI context rejects a poisoned ancestor namespace', async () => {
   } finally {setParser(original);}
 });
 
-test('annotation-xml PI encoding rejects untrusted attribute storage', async () => {
+test('annotation-xml PI encoding ignores untrusted public attribute copies', async () => {
   const {getParser,setParser}=await import('../src/runtime/index.mjs'); const original=getParser(); let calls=0;
   try {setParser({...original,parseHtmlPiFragment(){calls++;return {nodes:[{parent:-1,nodeType:11}]};}});
     const {document}=createEnvironment('<html><body></body></html>');
     const el=document.createElementNS('http://www.w3.org/1998/Math/MathML','annotation-xml');el.setAttribute('encoding','text/html');
     let touched=false; Object.defineProperty(el.__attrs[0], 'prefix', {get(){touched=true;throw Error('getter');}});
-    el.innerHTML='<?p?>';assert.equal(calls,0);assert.equal(touched,false);
+    el.innerHTML='<?p?>';assert.equal(calls,1);assert.equal(touched,false);
   } finally {setParser(original);}
 });

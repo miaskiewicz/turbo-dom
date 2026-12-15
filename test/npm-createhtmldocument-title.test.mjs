@@ -58,10 +58,16 @@ test('namespace array accessors are rejected without invoking them',()=>{
 });
 
 
-test('fallback state is stored in own writable data fields',()=>{
+test('fallback tree state uses private storage',()=>{
  const {document}=createEnvironment(),doc=document.implementation.createHTMLDocument('x\r'),title=doc.head.firstElementChild,child=title.firstChild;
- for(const [object,names] of [[doc,['__buf','__cache']],[title,['__idx','__attrIdx','__kids','parentNode','ownerDocument']],[child,['parentNode','ownerDocument']]]) {
-  for(const name of names) {const d=Object.getOwnPropertyDescriptor(object,name);assert.ok(d,`${name} missing`);assert.equal('value' in d,true,`${name} accessor`);assert.equal(d.writable,true,`${name} not writable`);}
+ for(const [object,names] of [[doc,['__buf','__cache','__version']],[title,['__idx','__kids','parentNode','ownerDocument']],[child,['parentNode','ownerDocument']]]) {
+  for(const name of names) assert.equal(Object.hasOwn(object,name),false,`${name} unexpectedly own`);
  }
- assert.equal(child.parentNode,title);assert.equal(child.ownerDocument,doc);
+ const attrIndex=Object.getOwnPropertyDescriptor(title,'__attrIdx');assert.ok(attrIndex && attrIndex.writable);
+ assert.equal(child.parentNode,title);assert.equal(child.ownerDocument,doc);assert.equal(child.data,'x\r');
+});
+
+test('createHTMLDocument invalidates document selector results after mutation',()=>{
+ const {document}=createEnvironment(),doc=document.implementation.createHTMLDocument('x'),base=doc.createElement('base');
+ assert.equal(doc.querySelectorAll('base').length,0);doc.head.append(base);assert.equal(doc.querySelectorAll('base').length,1);base.remove();assert.equal(doc.querySelectorAll('base').length,0);
 });

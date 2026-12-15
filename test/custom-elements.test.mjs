@@ -86,7 +86,7 @@ test('embedder reports override the state and invalidate caches', () => {
   copyCustomElementState(document.body, plain);
   assert.equal(customElementState(plain), 'uncustomized');
   const detached = document.createElement('x-z');
-  detached.ownerDocument = null;
+  Object.defineProperty(detached, 'ownerDocument', {configurable:true,value:null});
   assert.equal(setCustomElementState(detached, 'custom'), true);
 });
 

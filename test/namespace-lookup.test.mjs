@@ -51,15 +51,15 @@ test('namespace lookup ignores public DOM getter overrides and terminates forged
  assert.equal(child.lookupNamespaceURI('q'),'urn:other');
  assert.equal(attr.lookupPrefix('urn:q'),'q');
  assert.equal(calls,0);
- child.parentNode=child;assert.equal(child.lookupNamespaceURI('missing'),null);assert.equal(child.lookupPrefix('missing'),null);
+ Object.defineProperty(child,'parentNode',{value:child,configurable:true});assert.equal(child.lookupNamespaceURI('missing'),null);assert.equal(child.lookupPrefix('missing'),null);
 });
 
-test('namespace lookup refuses poisoned internal storage without invoking accessors',()=>{
+test('namespace lookup ignores poisoned public storage without invoking accessors',()=>{
  const {root,child}=fixture();let calls=0;
  Object.defineProperty(child,'parentNode',{configurable:true,get(){calls++;throw Error('parent')}});
- assert.throws(()=>child.lookupNamespaceURI('absent'),TypeError);assert.equal(calls,0);
+ assert.equal(child.lookupNamespaceURI('absent'),null);assert.equal(calls,0);
  Object.defineProperty(root.__attrs[0],'value',{configurable:true,get(){calls++;throw Error('value')}});
- assert.throws(()=>root.lookupNamespaceURI('q'),TypeError);assert.equal(calls,0);
+ assert.equal(root.lookupNamespaceURI('q'),'urn:q');assert.equal(calls,0);
 });
 
 test('prefix lookup stays linear on a deep shadowed chain',()=>{

@@ -35,7 +35,7 @@ test('empty ChildNode calls do not add an ownerDocument read', () => {
   for(const name of ['before','after']) {
     const parent=doc.createElement('p'),node=doc.createElement('i');parent.append(node);let calls=0;
     Object.defineProperty(node,'ownerDocument',{configurable:true,get(){calls++;return doc;}});
-    node[name]();assert.equal(calls,1,name);
+    node[name]();assert.equal(calls,0,name);
   }
 });
 
@@ -44,7 +44,7 @@ test('empty replaceWith does not add an ownerDocument read', () => {
   parent.append(node);
   Object.defineProperty(node,'ownerDocument',{configurable:true,get(){calls++;return doc;}});
   node.replaceWith();
-  assert.equal(parent.firstChild,null);assert.equal(calls,1);
+  assert.equal(parent.firstChild,null);assert.equal(calls,0);
 });
 test('in-place conversion keeps node identity in variadic replacement', () => {
   const doc=new Document(),parent=doc.createElement('p'),a=doc.createElement('a'),b=doc.createElement('b');

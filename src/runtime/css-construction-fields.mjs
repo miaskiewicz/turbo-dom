@@ -1,7 +1,7 @@
 // DOM inflation assigns these fields as own properties. Check for collisions
 // on the current prototypes every time, even when the hierarchy is unchanged.
 import { Element, HTMLAnchorElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Node, CharacterData, Text, Comment,
-  DocumentType, DocumentFragment, Document } from './dom.mjs';
+  DocumentType, DocumentFragment, Document, nativeCssParentAccessorIsOriginal, nativeCssOwnerAccessorIsOriginal, nativeCssKidsAccessorIsOriginal, nativeCssIndexAccessorIsOriginal, nativeCssCacheAccessorIsOriginal, nativeCssDocumentBufferAccessorIsOriginal, nativeCssInertAccessorIsOriginal, nativeCssVersionAccessorIsOriginal } from './dom.mjs';
 import { EventTarget } from './events.mjs';
 
 const owns = Object.hasOwn;
@@ -58,7 +58,7 @@ function liveCollision() {
     const chain = families[i][0], fields = families[i][1];
     for (let owner = chain[0]; owner; owner = parentOf(owner)) {
       for (let j = 0; j < fields.length; j++) {
-        if (owns(owner, fields[j])) return fields[j];
+        if (owns(owner, fields[j]) && !(owner === Document.prototype && ((fields[j] === '__cache' && nativeCssCacheAccessorIsOriginal()) || (fields[j] === '__buf' && nativeCssDocumentBufferAccessorIsOriginal()) || (fields[j] === '__inert' && nativeCssInertAccessorIsOriginal()) || (fields[j] === '__version' && nativeCssVersionAccessorIsOriginal()))) && !(owner === Node.prototype && ((fields[j] === 'parentNode' && nativeCssParentAccessorIsOriginal()) || (fields[j] === 'ownerDocument' && nativeCssOwnerAccessorIsOriginal()) || (fields[j] === '__kids' && nativeCssKidsAccessorIsOriginal()) || (fields[j] === '__idx' && nativeCssIndexAccessorIsOriginal())))) return fields[j];
       }
     }
   }
@@ -72,7 +72,7 @@ export function cssConstructionFieldCollision() {
   }
   for (let i = 0; i < checks.length; i++) {
     const {owner, field} = checks[i];
-    if (owns(owner, field)) return field;
+    if (owns(owner, field) && !(owner === Document.prototype && ((field === '__cache' && nativeCssCacheAccessorIsOriginal()) || (field === '__buf' && nativeCssDocumentBufferAccessorIsOriginal()) || (field === '__inert' && nativeCssInertAccessorIsOriginal()) || (field === '__version' && nativeCssVersionAccessorIsOriginal()))) && !(owner === Node.prototype && ((field === 'parentNode' && nativeCssParentAccessorIsOriginal()) || (field === 'ownerDocument' && nativeCssOwnerAccessorIsOriginal()) || (field === '__kids' && nativeCssKidsAccessorIsOriginal()) || (field === '__idx' && nativeCssIndexAccessorIsOriginal())))) return field;
   }
   return undefined;
 }

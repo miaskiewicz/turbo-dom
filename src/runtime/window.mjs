@@ -3,8 +3,7 @@ import { DOMError } from './dom-error.mjs';
 import { documentConformance } from './conformance.mjs';
 import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
-import { readLocationURL, initialLocationURL } from './navigation.mjs';
-import { registerDocumentURLReader } from './url-reflection.mjs';
+import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
 import { NodeFilter } from './node-filter.mjs';
 import { installVisibilityStyleReader } from './check-visibility.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
@@ -177,6 +176,7 @@ class TurboFormData {
 // `el instanceof HTMLXElement` is true only for elements with the matching
 // localName (matcher = string or RegExp). Avoids aliasing every interface to
 // Element (which made `instanceof HTMLAnchorElement` true for ALL elements).
+const interfaceHasInstance = Function.prototype[Symbol.hasInstance];
 function tagClass(matcher) {
   const test = typeof matcher === 'string' ? (n) => n === matcher : (n) => matcher.test(n);
   // a customized built-in's super() (custom-elements.mjs) returns the element being
@@ -191,7 +191,10 @@ function tagClass(matcher) {
   // the tag matcher below, not the prototype chain.
   C.prototype = Element.prototype;
   Object.defineProperty(C, Symbol.hasInstance, {
-    value: (o) => o != null && o.nodeType === 1 && test(o.localName),
+    value: function (o) {
+      if (this !== C) return eventWindowApply(interfaceHasInstance, this, [o]);
+      return o != null && o.nodeType === 1 && test(o.localName);
+    },
   });
   return C;
 }
@@ -285,6 +288,7 @@ function materializeLazy(t, k, lazy, touched) {
   return undefined;
 }
 
+const windowURLTokens = new WeakMap();
 const cssWindowBases = new WeakMap(), cssInstalledWindows = new WeakMap(), cssInstalledTargets = new WeakMap(), cssCodecGetterOrigins = new WeakMap();
 const cssWindowApply=Reflect.apply, cssWindowGet=WeakMap.prototype.get, cssWindowSet=WeakMap.prototype.set, cssWindowDelete=WeakMap.prototype.delete;
 const cssWindowDescriptor=Object.getOwnPropertyDescriptor, cssWindowOwn=Object.hasOwn, cssWindowFinite=Number.isFinite;
@@ -379,12 +383,12 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
   const touched = new Set();
-  let windowProxy, internalLocation = null, deletedGlobals, fragmentOriginal = true;
+  let windowProxy, deletedGlobals, fragmentOriginal = true;
   const isDeleted = key => deletedGlobals !== undefined && eventWindowApply(windowSetHas, deletedGlobals, [key]);
   // Non-string URL options keep their existing lazy conversion; the private move
   // seam must fail closed until navigation has materialized them.
-  const initialDocumentURL = typeof url === 'string' ? initialLocationURL(url) : undefined;
-  registerDocumentURLReader(document, () => internalLocation ? readLocationURL(internalLocation) : initialDocumentURL);
+  const urlState = createWindowURLState(document, url, cssWindowApply(cssWindowGet, windowURLTokens, [document]));
+  cssWindowApply(cssWindowSet, windowURLTokens, [document, urlState]);
 
   // Per-env globals: only the ~11 that capture document/url/windowProxy. Everything
   // stateless (constructors, timers, stateless window methods) lives in the shared
@@ -452,11 +456,11 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   }
   const lazy = {
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
-    origin: () => new URL(url).origin,
+    origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
-    location: () => (internalLocation = makeLocation(url, (oldURL, newURL) => {
+    location: () => { const location = makeLocation(resolveWindowURLToken(urlState), (oldURL, newURL) => {
       queueNavigationEvent(Object.assign(new Event('hashchange'), { oldURL, newURL }));
-    }, state => queueNavigationEvent(new PopStateEvent('popstate', { state })))),
+    }, state => queueNavigationEvent(new PopStateEvent('popstate', { state }))); setWindowURLLocation(urlState, location); return location; },
     history: () => makeHistory(windowProxy.location),
     // per-env so matchMedia can evaluate queries against THIS window's viewport
     matchMedia: () => makeMatchMedia(windowProxy),
@@ -532,7 +536,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     globalKeys: [...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
-      internalLocation = null;
+      setWindowURLLocation(urlState, null);
       for (const k of touched) delete base[k];
       touched.clear();
     },

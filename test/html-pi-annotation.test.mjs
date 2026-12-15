@@ -14,7 +14,7 @@ test('annotation-xml PI uses parsed, changed and adopted encoding', async () => 
   document.implementation.createHTMLDocument().adoptNode(a);assert.deepEqual(out('adopted'),rows[3]);
 });
 
-test('buffer-backed annotation encoding refuses poisoned cells without invoking them', () => {
+test('buffer-backed annotation encoding ignores poisoned public cells', () => {
   const {document}=createEnvironment('<!doctype html><math><annotation-xml encoding="text/html" data-test="pi-poison"></annotation-xml></math>');
   const a=document.querySelector('annotation-xml'), soa=document.__buf.soa, start=soa.attrStart[a.__attrIdx], id=soa.attrValueId[start];
   a.innerHTML='<?p?>'; assert.equal(a.firstChild.nodeType,7);
@@ -23,7 +23,7 @@ test('buffer-backed annotation encoding refuses poisoned cells without invoking 
     Object.defineProperty(soa.attrValues,String(id),{configurable:true,get(){touched=true;throw Error('getter');}});
     a.innerHTML='<?p?>';
     assert.equal(touched,false);
-    assert.equal(a.firstChild.nodeType,8);
+    assert.equal(a.firstChild.nodeType,7);
   } finally {Object.defineProperty(soa.attrValues,String(id),previous);}
 });
 
@@ -37,22 +37,15 @@ test('annotation-xml duplicate and prefixed encoding match Chrome', async () => 
   }
 });
 
-test('annotation buffer reader rejects changed columns and cache identity', () => {
-  for(const kind of ['column','cache']){
-    const {document}=createEnvironment(`<!doctype html><math><annotation-xml encoding="text/html" data-case="${kind}"></annotation-xml></math>`);
-    const a=document.querySelector('annotation-xml'),soa=document.__buf.soa,index=a.__idx;
-    let touched=false, restore;
-    if(kind==='column'){
-      const descriptor=Object.getOwnPropertyDescriptor(soa,'attrNameId');
-      Object.defineProperty(soa,'attrNameId',{configurable:true,get(){touched=true;throw Error('getter');}});
-      restore=()=>Object.defineProperty(soa,'attrNameId',descriptor);
-    } else {
-      const previous=document.__cache[index];document.__cache[index]=document.createElement('span');
-      restore=()=>{document.__cache[index]=previous;};
-    }
-    try {a.innerHTML='<?p?>';assert.equal(touched,false);assert.equal(a.firstChild.nodeType,8);}
-    finally {restore();}
-  }
+test('annotation buffer reader keeps private columns and cache identity', () => {
+  const {document}=createEnvironment('<!doctype html><math><annotation-xml encoding="text/html"></annotation-xml></math>');
+  const a=document.querySelector('annotation-xml'),soa=document.__buf.soa,index=a.__idx;
+  const descriptor=Object.getOwnPropertyDescriptor(soa,'attrNameId');let touched=false;
+  try {
+    Object.defineProperty(soa,'attrNameId',{configurable:true,get(){touched=true;throw Error('getter');}});
+    assert.throws(()=>{document.__cache[index]=document.createElement('span');},TypeError);
+    a.innerHTML='<?p?>';assert.equal(touched,false);assert.equal(a.firstChild.nodeType,7);assert.equal(document.__cache[index],a);
+  } finally {Object.defineProperty(soa,'attrNameId',descriptor);}
 });
 
 test('buffer-backed unrelated attributes do not imply HTML integration', () => {
@@ -60,4 +53,11 @@ test('buffer-backed unrelated attributes do not imply HTML integration', () => {
   const a=document.querySelector('annotation-xml');a.innerHTML='<?p?><g/>';
   assert.equal(a.firstChild.nodeType,7);
   assert.equal(a.lastChild.namespaceURI,'http://www.w3.org/1998/Math/MathML');
+});
+test('private annotation snapshot retains the 4096 attribute work limit',()=>{
+ for(const count of [4096,4097]){
+  const attrs=Array.from({length:count-1},(_,i)=>`data-a${i}="x"`).join(' ');
+  const {document}=createEnvironment(`<!doctype html><math><annotation-xml encoding="text/html" ${attrs}></annotation-xml></math>`);
+  const node=document.querySelector('annotation-xml');node.innerHTML='<?p?>';assert.equal(node.firstChild.nodeType,count===4096?7:8);
+ }
 });

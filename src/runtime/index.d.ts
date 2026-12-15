@@ -115,6 +115,7 @@ export interface CheckVisibilityOptions {
   visibilityProperty?: boolean;
 }
 export declare class Element extends Node {
+  hasAttributes(): boolean;
   /** Throws when automatic skipped-content state is required but unavailable. */
   checkVisibility(options?: CheckVisibilityOptions): boolean;
 }

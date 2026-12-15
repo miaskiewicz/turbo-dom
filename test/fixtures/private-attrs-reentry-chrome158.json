@@ -1,0 +1,53 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "private-attrs-reentry-probe.js",
+  "probeSha256": "604616316b5dc6cd68f9781f8a8a15a7ff4c487ddce472facc5b89eace7ade5a",
+  "collector": "private-attrs-reentry-chrome-control.mjs",
+  "collectorSha256": "81f565c94aae974f384a6af77e6a345744032e75fd56ad0a7c92cc218a0eb4e4",
+  "capturedAtUtc": "2026-12-15T12:28:31.731Z",
+  "result": [
+    {
+      "mode": "owner-getter",
+      "calls": 0,
+      "error": null,
+      "removed": true,
+      "detached": true,
+      "owner": true,
+      "value": "old"
+    },
+    {
+      "mode": "remove-method",
+      "calls": 0,
+      "error": null,
+      "removed": true,
+      "detached": true,
+      "owner": true,
+      "value": "old"
+    },
+    {
+      "mode": "input-type",
+      "calls": 0,
+      "error": null,
+      "value": "text",
+      "start": 0,
+      "records": [
+        [
+          "type",
+          "checkbox"
+        ]
+      ]
+    }
+  ]
+}

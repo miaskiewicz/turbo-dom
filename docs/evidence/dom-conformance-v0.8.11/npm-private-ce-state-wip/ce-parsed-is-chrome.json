@@ -1,0 +1,36 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "events": [
+      "b:removed",
+      "b:changed",
+      "b:clone"
+    ],
+    "states": [
+      [
+        "removed",
+        true,
+        false,
+        null
+      ],
+      [
+        "changed",
+        true,
+        false,
+        "x-c"
+      ],
+      [
+        "added",
+        false,
+        false,
+        "x-b"
+      ],
+      [
+        "clone",
+        true,
+        false,
+        "x-c"
+      ]
+    ]
+  }
+}

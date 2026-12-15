@@ -11,9 +11,8 @@
 // local name is a valid custom element name, or that was created with an `is` value (the
 // parser's `is` attribute, `createElement(name, {is})`, a clone of one), is "undefined";
 // every other element is "uncustomized". A later `is` attribute edit never changes it.
-// `el.__ce` holds an explicit state (unset = the creation-time one) and `el.__ceIs` an `is`
-// value the buffer cannot tell (created, cloned and innerHTML-parsed elements); both live
-// only on the rare elements that need them, so plain elements carry nothing.
+// Explicit state and `is` values live in private maps only for elements that need them.
+// An absent state means the creation-time state.
 //
 // Pay-for-what-you-use: the DOM's hooks (dom.mjs) run only once the document has a
 // registry with a definition, held in private document state after `window.customElements`
@@ -32,12 +31,15 @@ export const UNCUSTOMIZED = 'uncustomized';
 export const PRECUSTOMIZED = 'precustomized';
 export const CUSTOM = 'custom';
 import {isCssHostProxy} from './css-host-identity.mjs';
+import {customElementTreeAttribute, readPrivateElementAttributes, customElementTreeIsElement, customElementTreeIsFragment, customElementTreeChildren, customElementTreeShadow, customElementTreeNamespace, customElementTreeOwner, customElementTreeConnected, customElementTreeStateChanged, customElementTreeParsedIs} from './dom.mjs';
 const cssPrototypeSet=new WeakSet(),cssPrototypeAdd=WeakSet.prototype.add,cssPrototypeHas=WeakSet.prototype.has;
-const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Object.defineProperty;
+const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Object.defineProperty,ceConstruct=Reflect.construct,ceSetPrototype=Object.setPrototypeOf;
 const ceWeakGet=WeakMap.prototype.get,ceWeakSet=WeakMap.prototype.set,ceWeakDelete=WeakMap.prototype.delete;
 const ceReactionQueues=new WeakMap(),ceDefinitions=new WeakMap(),ceRegistries=new WeakMap();
+const ceExplicitStates=new WeakMap(),ceExplicitIsValues=new WeakMap();
 const ceOwnDescriptor=Object.getOwnPropertyDescriptor, ceHasOwn=Object.hasOwn;
 const ceRegistryGet=Function.prototype.call.bind(ceWeakGet), ceRegistrySet=Function.prototype.call.bind(ceWeakSet);
+const ceArray=Array,ceArrayFrom=Array.from,ceString=String;
 const ceMap=Map, ceMapGet=Map.prototype.get,ceMapSet=Map.prototype.set,ceMapHas=Map.prototype.has,ceMapDelete=Map.prototype.delete;
 const ceMapSize=ceOwnDescriptor(Map.prototype, "size").get;
 export function documentCustomRegistry(doc) { return doc == null ? undefined : ceRegistryGet(ceRegistries, doc); }
@@ -48,9 +50,12 @@ export function setDocumentCustomRegistry(doc, registry) {
   if (descriptor && ceHasOwn(descriptor, "value") && descriptor.writable) cssDefine(doc, "__ceRegistry", {__proto__:null, value: registry === undefined ? undefined : null});
 }
 const ceGet=(map,key)=>cssApply(ceWeakGet,map,[key]);
+export function explicitCustomElementState(el) { return ceGet(ceExplicitStates, el); }
+export function explicitCustomElementIs(el) { return ceGet(ceExplicitIsValues, el); }
 const ceSet=(map,key,value)=>cssApply(ceWeakSet,map,[key,value]);
 const ceList=()=>({__proto__:null,length:0});
 const cePush=(list,value)=>{list[list.length++]=value;};
+const cePop=(list)=>{const index=list.length-1, value=list[index]; delete list[index]; list.length=index; return value;};
 const ceDefinition=el=>ceGet(ceDefinitions,el);
 export function isNativeCssCustomPrototype(value){return cssApply(cssPrototypeHas,cssPrototypeSet,[value]);}
 function recordCssPrototype(value){
@@ -64,6 +69,7 @@ function recordCssPrototype(value){
 }
 
 const STATES = new Set([UNDEFINED, FAILED, UNCUSTOMIZED, PRECUSTOMIZED, CUSTOM]);
+const ceStateSetHas = Set.prototype.has;
 
 // Chrome's customElements.define accepts far more than the HTML spec's PotentialCustomElementName
 // production. Empirically (Chrome 158): a name is valid iff it starts with ASCII [a-z], contains a
@@ -87,7 +93,7 @@ function ceError(msg, errName) {
 // function (and any non-function) is NOT a constructor, though `typeof` is 'function'.
 function isConstructor(v) {
   if (typeof v !== 'function') return false;
-  try { Reflect.construct(function () {}, [], v); return true; } catch { return false; }
+  try { ceConstruct(function () {}, [], v); return true; } catch { return false; }
 }
 
 // customElements.define()'s validation steps, in Chrome's order: a non-constructor (TypeError), an
@@ -109,35 +115,35 @@ function validateDefine(reg, name, ctor) {
 
 // The `is` value the parser saw (the immutable buffer's attribute, whatever later edits did).
 function parsedIs(el) {
-  const doc = el.ownerDocument, buf = doc && doc.__buf;
-  return el.__attrIdx >= 0 && buf ? buf.attrGet(el.__attrIdx, 'is') : null;
+  return customElementTreeParsedIs(el);
 }
 
 // Keep the parser's `is` value when the element loses its buffer link (adoption).
 export function freezeParsedIs(el) {
   const is = parsedIs(el);
   if (is === null) return;
-  el.__ceIs = is;
-  if (el.__ce === undefined) el.__ce = UNDEFINED;
+  ceSet(ceExplicitIsValues, el, is);
+  if (explicitCustomElementState(el) === undefined) ceSet(ceExplicitStates, el, UNDEFINED);
 }
 
 // A fragment-parsed (innerHTML) element: its `is` attribute is its `is` value.
 export function parsedIsAttribute(el) {
-  const attrs = el.__attrs;
+  const attrs = readPrivateElementAttributes(el);
   for (let i = 0; i < attrs.length; i++) {
-    if (attrs[i].name === 'is' && attrs[i].prefix === '') { el.__ceIs = attrs[i].value; el.__ce = UNDEFINED; return; }
+    if (attrs[i].name === 'is' && attrs[i].prefix === '') { ceSet(ceExplicitIsValues, el, attrs[i].value); ceSet(ceExplicitStates, el, UNDEFINED); return; }
   }
 }
 
 // The element's `is` value (HTML: read once, at creation).
 export function isValue(el) {
-  return el.__ceIs !== undefined ? el.__ceIs : parsedIs(el);
+  const is = explicitCustomElementIs(el);
+  return is !== undefined ? is : parsedIs(el);
 }
 
 // The element's custom element state: the recorded one, else the creation-time state.
 export function customElementState(el) {
-  if (!el || el.nodeType !== 1 || el.__ns !== '') return UNCUSTOMIZED;
-  const state = el.__ce;
+  if (!customElementTreeIsElement(el) || customElementTreeNamespace(el) !== '') return UNCUSTOMIZED;
+  const state = explicitCustomElementState(el);
   if (state !== undefined) return state;
   const name = el.localName;
   return (name.indexOf('-') !== -1 && isCustomName(name)) || parsedIs(el) !== null ? UNDEFINED : UNCUSTOMIZED;
@@ -154,21 +160,20 @@ export function isDefinedCustomElementState(state) {
   return state === UNCUSTOMIZED || state === CUSTOM;
 }
 export function isKnownCustomElementState(state) {
-  return STATES.has(state);
+  return cssApply(ceStateSetHas, STATES, [state]);
 }
 
 // Record an element's state (an embedder's upgrade report, or this module's own). Returns
 // whether the state changed; a change bumps the DOM version so cached queries and
 // computed styles see it. Non-elements and non-HTML elements are ignored.
 export function setCustomElementState(el, state) {
-  if (!STATES.has(state)) throw new TypeError(`unknown custom element state: ${state}`);
-  if (!el || el.nodeType !== 1 || el.__ns !== '') return false;
+  if (!cssApply(ceStateSetHas, STATES, [state])) throw new TypeError(`unknown custom element state: ${state}`);
+  if (!customElementTreeIsElement(el) || customElementTreeNamespace(el) !== '') return false;
   const before = customElementState(el);
-  el.__ce = state;
+  ceSet(ceExplicitStates, el, state);
   if (state !== CUSTOM) cssApply(ceWeakDelete, ceDefinitions, [el]);
   if (before === state) return false;
-  const doc = el.ownerDocument;
-  if (doc) doc.__touch();
+  customElementTreeStateChanged(el);
   return true;
 }
 
@@ -176,8 +181,8 @@ export function setCustomElementState(el, state) {
 // element or was created with an `is` value, else uncustomized; the `is` value travels.
 export function copyCustomElementState(source, copy) {
   const is = isValue(source);
-  if (is !== null) copy.__ceIs = is;
-  if (customElementState(source) !== UNCUSTOMIZED) copy.__ce = UNDEFINED;
+  if (is !== null) ceSet(ceExplicitIsValues, copy, is);
+  if (customElementState(source) !== UNCUSTOMIZED) ceSet(ceExplicitStates, copy, UNDEFINED);
 }
 
 // ---------------------------------------------------------------- registry ----
@@ -209,7 +214,7 @@ function lookup(reg, localName, is) {
 
 function definitionOf(el) {
   if (customElementState(el) !== UNDEFINED) return null;
-  const reg = active(el.ownerDocument);
+  const reg = active(customElementTreeOwner(el));
   return reg && lookup(reg, el.localName, isValue(el));
 }
 
@@ -284,10 +289,10 @@ function enqueueOwn(el, def, name, args) {
 }
 
 function runConstruct(el, def) {
-  def.stack.push(el);
+  cePush(def.stack, el);
   let result, error, threw = false;
-  try { result = Reflect.construct(def.ctor, []); } catch (e) { threw = true; error = e; }
-  def.stack.pop();
+  try { result = ceConstruct(def.ctor, []); } catch (e) { threw = true; error = e; }
+  cePop(def.stack);
   if (!threw && result !== el) {
     threw = true;
     error = new TypeError('Custom element constructors must call super() first and must not return a different object');
@@ -297,19 +302,19 @@ function runConstruct(el, def) {
 
 function enqueueInitialReactions(el, def) {
   if (def.attributeChangedCallback !== undefined) {
-    for (const name of def.observed) {
-      const value = el.getAttribute(name);
+    for (let i=0;i<def.observed.length;i++) {
+      const name=def.observed[i], value = customElementTreeAttribute(el,name);
       if (value !== null) enqueueOwn(el, def, 'attributeChangedCallback', [name, null, value, null]);
     }
   }
-  if (el.isConnected) enqueueOwn(el, def, 'connectedCallback', []);
+  if (customElementTreeConnected(el)) enqueueOwn(el, def, 'connectedCallback', []);
 }
 
 function upgrade(el, def) {
   if (customElementState(el) !== UNDEFINED) return;
   setCustomElementState(el, PRECUSTOMIZED);
   const fail = runConstruct(el, def);
-  if (fail) { setCustomElementState(el, FAILED); report(el.ownerDocument, fail.error); return; }
+  if (fail) { setCustomElementState(el, FAILED); report(customElementTreeOwner(el), fail.error); return; }
   ceSet(ceDefinitions, el, def);
   setCustomElementState(el, CUSTOM);
   enqueueInitialReactions(el, def);
@@ -322,14 +327,17 @@ function tryUpgrade(el) {
 }
 
 // Shadow-including inclusive descendants in shadow-including tree order (elements only).
-function eachElement(root, visit) {
-  if (root.nodeType === 1) {
+function eachElement(root, visit, element = customElementTreeIsElement(root)) {
+  if (element) {
     visit(root);
-    const shadow = root.__shadow;
-    if (shadow) eachElement(shadow, visit);
+    const shadow = customElementTreeShadow(root);
+    if (shadow) eachElement(shadow, visit, false);
   }
-  const kids = root.__children();
-  for (let i = 0; i < kids.length; i++) if (kids[i].nodeType === 1 || kids[i].nodeType === 11) eachElement(kids[i], visit);
+  const kids = customElementTreeChildren(root);
+  for (let i = 0; i < kids.length; i++) {
+    const child = kids[i], isElement = customElementTreeIsElement(child);
+    if (isElement || customElementTreeIsFragment(child)) eachElement(child, visit, isElement);
+  }
 }
 
 // The HTML element constructors (HTMLElement and the tag interfaces): `new C()` for a
@@ -342,15 +350,15 @@ export function constructCustomElement(newTarget) {
   const stack = def.stack;
   if (stack.length === 0) {
     const el = def.registry.document.__newHtmlElement(def.localName);
-    if (def.localName !== def.name) el.__ceIs = def.name;
-    Object.setPrototypeOf(el, proto);
+    if (def.localName !== def.name) ceSet(ceExplicitIsValues, el, def.name);
+    ceSetPrototype(el, proto);
     ceSet(ceDefinitions, el, def);
-    el.__ce = CUSTOM;
+    ceSet(ceExplicitStates, el, CUSTOM);
     return el;
   }
   const el = stack[stack.length - 1];
   if (el === ALREADY_CONSTRUCTED) throw new TypeError("Failed to construct 'HTMLElement': This instance is already constructed");
-  Object.setPrototypeOf(el, proto);
+  ceSetPrototype(el, proto);
   stack[stack.length - 1] = ALREADY_CONSTRUCTED;
   return el;
 }
@@ -359,7 +367,7 @@ export function constructCustomElement(newTarget) {
 // attributes)?
 function isFreshElement(el, doc, localName) {
   return !(!el || el.nodeType !== 1 || el.localName !== localName || el.ownerDocument !== doc || el.parentNode
-    || el.__children().length !== 0 || (el.__attrs !== undefined && el.__attrs.length !== 0));
+    || el.__children().length !== 0 || (readPrivateElementAttributes(el).length !== 0));
 }
 
 // HTML "create an element" for an HTML element of `doc` (createElement, cloneNode):
@@ -370,7 +378,7 @@ export function createCustomElement(doc, localName, is, synchronous) {
   const def = reg && lookup(reg, localName, is);
   if (def && def.localName === def.name && synchronous) {
     try {
-      const el = Reflect.construct(def.ctor, []);
+      const el = ceConstruct(def.ctor, []);
       if (!isFreshElement(el, doc, localName)) {
         throw new TypeError(`Failed to execute 'createElement' on 'Document': The result must be a fresh <${localName}> element`);
       }
@@ -378,12 +386,12 @@ export function createCustomElement(doc, localName, is, synchronous) {
     } catch (error) {
       report(doc, error);
       const el = doc.__newHtmlElement(localName);
-      el.__ce = FAILED;
+      ceSet(ceExplicitStates, el, FAILED);
       return el;
     }
   }
   const el = doc.__newHtmlElement(localName);
-  if (is !== null) { el.__ceIs = is; el.__ce = UNDEFINED; }
+  if (is !== null) { ceSet(ceExplicitIsValues, el, is); ceSet(ceExplicitStates, el, UNDEFINED); }
   // a customized built-in upgrades synchronously; a fresh element queues no reactions
   if (def) upgrade(el, def);
   return el;
@@ -402,10 +410,10 @@ export function clonedElement(source, copy) {
 // `node` was inserted: connectedCallback for custom elements (in any document — one adopted
 // into a document without a registry stays custom), try to upgrade the others.
 export function insertedNode(node) {
-  if (!node.isConnected) return;
-  const upgrades = active(node.ownerDocument) !== null;
+  if (!customElementTreeConnected(node)) return;
+  const upgrades = active(customElementTreeOwner(node)) !== null;
   eachElement(node, (el) => {
-    if (el.__ce === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'connectedCallback', []); }
+    if (explicitCustomElementState(el) === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'connectedCallback', []); }
     else if (upgrades) tryUpgrade(el);
   });
 }
@@ -431,20 +439,21 @@ export function queueMovedCustomElement(el) {
 
 // `node` was removed from a connected tree: disconnectedCallback for custom elements.
 export function removedNode(node) {
-  eachElement(node, (el) => { if (el.__ce === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'disconnectedCallback', []); } });
+  eachElement(node, (el) => { if (explicitCustomElementState(el) === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'disconnectedCallback', []); } });
 }
 
 // An attribute of `el` changed (`oldValue` null when it was added).
+function observesAttribute(def,name) { for(let i=0;i<def.observed.length;i++) if(def.observed[i]===name) return true; return false; }
 export function attributeChanged(el, name, oldValue, namespace = null) {
-  const def = el.__ce === CUSTOM ? ceDefinition(el) : undefined;
-  if (def === undefined || def.attributeChangedCallback === undefined || !def.observed.includes(name)) return;
-  enqueueCallback(el, def, 'attributeChangedCallback', [name, oldValue, el.getAttributeNS(namespace, name), namespace]);
+  const def = explicitCustomElementState(el) === CUSTOM ? ceDefinition(el) : undefined;
+  if (def === undefined || def.attributeChangedCallback === undefined || !observesAttribute(def,name)) return;
+  enqueueCallback(el, def, 'attributeChangedCallback', [name, oldValue, customElementTreeAttribute(el,name,namespace), namespace]);
 }
 
 // `node` was adopted from `oldDocument`: adoptedCallback for custom elements.
 export function adoptedNode(node, oldDocument, newDocument) {
   eachElement(node, (el) => {
-    if (el.__ce === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'adoptedCallback', [oldDocument, newDocument]); }
+    if (explicitCustomElementState(el) === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'adoptedCallback', [oldDocument, newDocument]); }
   });
 }
 
@@ -453,7 +462,7 @@ export function adoptedNode(node, oldDocument, newDocument) {
 function buildDefinition(reg, name, localName, ctor) {
   const proto = ctor.prototype;
   recordCssPrototype(proto);
-  const def = { __proto__: null, registry: reg, name, localName, ctor, stack: [], observed: [] };
+  const def = { __proto__: null, registry: reg, name, localName, ctor, stack: ceList(), observed: [] };
   for (const key of ['connectedCallback', 'disconnectedCallback', 'connectedMoveCallback', 'adoptedCallback', 'attributeChangedCallback']) {
     const fn = proto[key];
     if (key === 'connectedMoveCallback' && fn !== undefined && typeof fn !== 'function') throw new TypeError('connectedMoveCallback must be callable');
@@ -461,7 +470,7 @@ function buildDefinition(reg, name, localName, ctor) {
   }
   if (def.attributeChangedCallback !== undefined) {
     const observed = ctor.observedAttributes;
-    if (observed != null) def.observed = Array.from(observed, String);
+    if (observed != null) def.observed = cssApply(ceArrayFrom,ceArray,[observed,ceString]);
   }
   return def;
 }

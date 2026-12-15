@@ -150,12 +150,11 @@ test('unknown and foreign owners are errors without invoking descriptor accessor
   const input = request(view, [target], [query(0)]);
   assert.throws(() => collector.collect(view.nodes, { ...input, ownerDocument: undefined }, limits(view)), CssMatchFactsCapabilityError);
   assert.throws(() => collector.collect(view.nodes, { ...input, ownerDocument: foreign }, limits(view)), /foreign CSS element owner/);
-  const descriptor = Object.getOwnPropertyDescriptor(target, 'ownerDocument');
   let reads = 0;
   Object.defineProperty(target, 'ownerDocument', { configurable: true, get() { reads++; throw new Error('must not read owner getter'); } });
   assert.throws(() => collector.collect(view.nodes, input, limits(view)), CssMatchFactsCapabilityError);
   assert.equal(reads, 0);
-  Object.defineProperty(target, 'ownerDocument', descriptor);
+  delete target.ownerDocument;
   const error = new Error('original reflection error');
   const proxy = new Proxy(target, { getOwnPropertyDescriptor() { throw error; } });
   const nodes = view.nodes.map((node) => node.element === target ? { ...node, element: proxy } : node);
@@ -216,12 +215,11 @@ test('scene protocol errors and unknown data never become false matching answers
   assert.throws(() => run(view.nodes, { ...input, targetIds: Array(view.nodes.length + 1).fill(input.targetIds[0]) }), resource('nodes'));
   const changed = view.nodes.map((row) => row.element === targets[0] ? { ...row, parent: 0 } : row);
   assert.throws(() => run(changed), /parent mismatch/);
-  const parentDescriptor = Object.getOwnPropertyDescriptor(targets[0], 'parentNode');
   let reads = 0;
   Object.defineProperty(targets[0], 'parentNode', { configurable: true, get() { reads++; throw new Error('unknown parent getter'); } });
   assert.throws(() => run(), CssMatchFactsCapabilityError);
   assert.equal(reads, 0);
-  Object.defineProperty(targets[0], 'parentNode', parentDescriptor);
+  delete targets[0].parentNode;
   const original = targets[0].getAttribute;
   targets[0].getAttribute = () => undefined;
   assert.throws(() => run(), /unknown attribute/);
@@ -260,9 +258,9 @@ test('ancestor walks work independently of record order and reject cyclic facts'
   assert.deepEqual(positives(collector.collect(reversed, input, limits(view)), 0), [view.ids.get(target)]);
   assert.throws(() => collector.collect(reversed, input, limits(view, 100, 0)), resource('ancestorDepth'));
   const left = document.createElement('i'), right = document.createElement('i');
-  left.parentNode = right; right.parentNode = left;
+  Object.defineProperty(left, 'parentNode', {configurable:true, value:right}); Object.defineProperty(right, 'parentNode', {configurable:true, value:left});
   const cycle = [{ id: 0, parent: 1, element: left }, { id: 1, parent: 0, element: right }];
-  assert.throws(() => collector.collect(cycle, { ownerDocument: document, sheetRootIds: [], targetIds: [0], selectorQueries: [query(0)], scopeQueries: [] }, { maxNodes: 2, maxAnswers: 100, maxAncestorDepth: 10 }), /cyclic/);
+  assert.throws(() => collector.collect(cycle, { ownerDocument: document, sheetRootIds: [], targetIds: [0], selectorQueries: [query(0)], scopeQueries: [] }, { maxNodes: 2, maxAnswers: 100, maxAncestorDepth: 10 }), /unknown parentNode/);
 });
 
 test('scope domains and request cardinalities are bounded before sparse result allocation', () => {
@@ -285,4 +283,11 @@ test('scope domains and request cardinalities are bounded before sparse result a
   assert.throws(() => compileCssMatchFacts(metadata([], [{ id: 1, start: {} }])), TypeError);
   assert.throws(() => collector.collect(view.nodes, { ...empty, selectorQueries: null }, limits(view)), TypeError);
   assert.deepEqual(compileCssMatchFacts(metadata([{ id: 0, units: 'button' }])).collect(view.nodes, request(view, [], [query(0)]), limits(view)).selectorAnswers[0].matches, []);
+});
+
+test('plain data scene ownership remains usable without native wrappers', () => {
+  const owner={}, element={nodeType:1,ownerDocument:owner,parentNode:null,localName:'x',namespaceURI:'http://www.w3.org/1999/xhtml',getAttribute(){return null;}};
+  const collector=compileCssMatchFacts(metadata([]));
+  const result=collector.collect([{id:0,parent:null,element}],{ownerDocument:owner,sheetRootIds:[],targetIds:[],selectorQueries:[],scopeQueries:[]},{maxNodes:1,maxAnswers:1,maxAncestorDepth:1});
+  assert.deepEqual(result,{domains:[],selectorAnswers:[],scopeAnswers:[]});
 });

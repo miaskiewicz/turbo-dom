@@ -7,6 +7,7 @@ export function readLocationURL(location) {
   const read = navigationApply(navigationGet, locationReaders, [location]);
   return read ? navigationApply(navigationHref, read(), []) : null;
 }
+export function resolveInitialLocationURL(value) { return navigationApply(navigationHref,new navigationURL(value),[]); }
 export function initialLocationURL(value) {
   try { return navigationApply(navigationHref, new navigationURL(value), []); }
   catch { return undefined; }

@@ -1,3 +1,5 @@
+import {documentConformance,copyDocumentConformance} from './conformance.mjs';
+import {matchAttributeValue} from './attribute-match-value.mjs';
 // Layer 2 — lazy node inflation + copy-on-write tree + live collections + identity.
 //
 // The native parser hands us an immutable nested "buffer" (plain JS objects).
@@ -6,7 +8,7 @@
 // Mutation promotes the affected node to fully-owned (COW). Reads are transparent
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
-import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, installDocumentBaseIntrinsics } from './url-reflection.mjs';
+import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, prepareDocumentBaseMutation, prepareDocumentBaseAttribute, unresolvedDocumentBaseURL, anyPendingDocumentBaseURL, installDocumentBaseIntrinsics } from './url-reflection.mjs';
 import { registerOpaqueValueRange, opaqueValueRangeControl, opaqueValueRangeStart, opaqueValueRangeEnd, disconnectOpaqueValueRange, disconnectOpaqueValueRanges, hasActiveOpaqueRanges, forEachOpaqueControl, replaceOpaqueValueRanges, opaqueValueOffsets, opaqueInputType, opaqueInputTypeSupported } from './opaque-range.mjs';
 import { orderPiAttributes } from './pi-order.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
@@ -17,7 +19,6 @@ import {
   EventTarget, Event, CustomEvent, installEventNodeBrand,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
-import { documentConformance, copyDocumentConformance } from './conformance.mjs';
 import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
@@ -105,12 +106,18 @@ function cachedQS(node, sel) {
   cache.set(sel, { v, r, s: st });
   return r;
 }
-import { Buffer, parsedCompatibilityMode, readNativeCssBuffer } from './buffer.mjs';
+import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
+const treeBufferFirst = Buffer.prototype.firstChild, treeBufferNext = Buffer.prototype.nextSib;
+const treeBufferType = Buffer.prototype.nodeType, treeBufferTag = Buffer.prototype.tagName, treeBufferMayHaveBase = Buffer.prototype.mayHaveBaseTag, treeBufferMayHaveBaseName = Buffer.prototype.mayHaveBaseName;
+const treeBufferText = Buffer.prototype.text, treeBufferPublicId = Buffer.prototype.publicId;
+const treeBufferSystemId = Buffer.prototype.systemId, treeBufferNamespace = Buffer.prototype.ns, treeBufferLimit = Buffer.prototype.nodeLimit, treeBufferParent = Buffer.prototype.parent;
+const treeBufferAttributeCount = Buffer.prototype.attributeCount, treeBufferAttrGetPlain = Buffer.prototype.attrGetPlain, treeBufferAttrGet = Buffer.prototype.attrGet, treeBufferAttrHas = Buffer.prototype.attrHas, treeBufferAttrs = Buffer.prototype.attrs;
+const treeInteger = Number.isSafeInteger;
 import { makeCanvasStub } from './stubs.mjs';
 import {
   constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode, queueMovedCustomElement,
-  attributeChanged, adoptedNode, freezeParsedIs, parsedIsAttribute, reactionDepth, withReactions,
-  documentCustomRegistry, setDocumentCustomRegistry,
+  attributeChanged, adoptedNode, freezeParsedIs, parsedIsAttribute, reactionDepth, withReactions, isNativeCssCustomPrototype,
+  documentCustomRegistry, setDocumentCustomRegistry, explicitCustomElementState, explicitCustomElementIs,
 } from './custom-elements.mjs';
 
 // Custom element reactions ([CEReactions], custom-elements.mjs): a DOM call that can queue
@@ -132,11 +139,12 @@ const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.o
 const realmHasInstance = Function.prototype[Symbol.hasInstance];
 const realmProxy = Proxy, realmWeakSet = WeakSet, realmReflectSet = Reflect.set, realmReflectDefine = Reflect.defineProperty, realmReflectDelete = Reflect.deleteProperty, realmReflectSetPrototype = Reflect.setPrototypeOf;
 let runtimeCdataBrand, runtimeXmlBrand, nodeCreationRealm, storeNodeCreationRealm;
+let runtimeCommentBrand,runtimePiBrand;
 let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment, isRuntimeShadowRoot;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
-  try { return cssTrackingEnabled(cssNodeDescriptor(element, 'ownerDocument')?.value); }
+  try { return cssTrackingEnabled(readNativeCssOwner(element)); }
   catch { return false; }
 }
 
@@ -171,8 +179,15 @@ function domError(name, message) {
 // DOM pre-insert / replace validity step 2: `node` must not be a host-including inclusive
 // ancestor of `parent` (inserting a node into its own subtree would build a parent cycle).
 function assertNotAncestor(parent, node) {
-  for (let n = parent; n; n = n.parentNode || (n.__isShadowRoot ? n.host : null)) {
+  let steps = 0, seen = null;
+  for (let n = parent; n; n = privateHostParent(n)) {
     if (n === node) throw domError('HierarchyRequestError', 'The new child element contains the parent.');
+    // Normal shallow trees avoid an allocation; a corrupted cycle cannot hang a call.
+    if (++steps === 64) seen = new namespaceSeenCtor();
+    if (seen) {
+      if (snapshotApply(namespaceSeenHas, seen, [n])) throw domError('HierarchyRequestError', 'Invalid cyclic ancestry.');
+      snapshotApply(namespaceSeenAdd, seen, [n]);
+    }
   }
 }
 // A DocumentType can only be inserted into a Document. Both checks use
@@ -184,14 +199,14 @@ function assertDoctypeParent(parent, node) {
 // Does inserting `node` into `parent` run inside a [CEReactions] scope (a custom element
 // registry on either document, and not already in one)?
 function insertNeedsReactions(parent, node) {
-  return (documentCustomRegistry(parent.ownerDocument) !== undefined || documentCustomRegistry(node.ownerDocument) !== undefined) && reactionDepth === 0;
+  return (documentCustomRegistry(privateOwner(parent)) !== undefined || documentCustomRegistry(privateOwner(node)) !== undefined) && reactionDepth === 0;
 }
 function hasCeRegistry(doc) {
   return doc !== null && documentCustomRegistry(doc) !== undefined;
 }
 function hasCeConnected(parent) {
-  const doc = parent.ownerDocument;
-  return doc !== null && documentCustomRegistry(doc) !== undefined && parent.isConnected;
+  const doc = privateOwner(parent);
+  return doc !== null && documentCustomRegistry(doc) !== undefined && isRuntimeDocument(privateTreeRoot(parent, true));
 }
 // The previous sibling of a node just inserted into `kids` (at `i` before `ref`, or last).
 function insertedPrevious(kids, ref, i) {
@@ -237,7 +252,7 @@ function assertInsertableAt(sc, node) {
   }
 }
 function resolveInsertRef(sc, so, node) {
-  let ref = isTextNode(sc) ? sc : (sc.__children()[so] ?? null);
+  let ref = isTextNode(sc) ? sc : (internalChildren(sc)[so] ?? null);
   const parent = ref ? ref.parentNode : sc;
   if (isTextNode(sc)) ref = sc.splitText(so);
   if (node === ref) ref = ref.nextSibling;
@@ -383,8 +398,10 @@ function focusedInRoot(active, root) {
 }
 
 function clearDisconnectedFocus(doc) {
-  const active = doc && cssNodeDescriptor(doc, '__active')?.value;
-  if (active && !active.isConnected) doc.__setActive(null, false);
+  const field = doc && cssNodeDescriptor(doc, '__active');
+  const active = field?.value;
+  if (field?.writable && cssNativeNodeBrand(active) && !isRuntimeDocument(privateTreeRoot(active, true)))
+    cssOriginApply(METHOD.setActive, doc, [null, false]);
 }
 
 // Original-storage certificates are lexical and read-only to CSS consumers.
@@ -400,29 +417,42 @@ const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInsta
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const controlStateGet = WeakMap.prototype.get, controlStateSet = WeakMap.prototype.set;
 const checkedState = new WeakMap(), selectedState = new WeakMap();
-let textControlState, ensureTextControlState, clearTextControlValue;
+let textControlState, ensureTextControlState, clearTextControlValue, privateAttributeIndex, setPrivateAttributeIndex, privateAttributeRows, setPrivateAttributeRows, privateAttributeSnapshot, clearPrivateAttributeSnapshot;
 
 const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
 const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
 const readSelected = node => cssOriginApply(controlStateGet, selectedState, [node]);
 const writeSelected = (node, value) => cssOriginApply(controlStateSet, selectedState, [node, value]);
-const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
+const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty, attributeFreeze=Object.freeze;
+const cssArrayPrototype = Array.prototype, cssSetPrototype = Object.setPrototypeOf;
 function cssNativeArray(source) {
   const result = [];
+  cssSetPrototype(result, null);
+  if (source) for (let index=0;index<source.length;index++) result[index] = source[index];
+  cssSetPrototype(result, cssArrayPrototype);
   cssOriginApply(cssOriginAdd, cssNativeArrays, [result]);
-  if (source) for (let index=0;index<source.length;index++) cssOriginDefine(result,index,{value:source[index],writable:true,enumerable:true,configurable:true});
   return result;
 }
-function cssNativeAttribute(row) { cssOriginApply(cssOriginAdd, cssNativeAttributes, [row]); return row; }
+function cssNativeAttribute(row) {
+  const namespace=cssOriginDescriptor(row,'namespace')?.value;
+  if(typeof row.name!=='string' || typeof row.value!=='string' || typeof row.prefix!=='string' || (namespace!=null && typeof namespace!=='string')) throw new TypeError('Invalid native attribute');
+  cssSetPrototype(row,null); cssOriginApply(cssOriginAdd,cssNativeAttributes,[row]); return row;
+}
+function attributeInputField(row,key) {
+  const field=cssOriginDescriptor(row,key);
+  if(field && !namespaceHasOwn(field,'value')) throw new TypeError('Invalid attribute input');
+  return field?.value;
+}
 function cssNativeAttrs(source) {
-  const result = cssNativeArray();
-  for (let index=0;index<source.length;index++) {
-    const row = source[index];
-    result.push(cssNativeAttribute({name:row.name,value:row.value,prefix:row.prefix ?? '',...(row.namespace === undefined ? {} : {namespace:row.namespace})}));
+  const result=cssNativeArray();
+  for(let index=0;index<source.length;index++) {
+    const row=source[index], namespace=attributeInputField(row,'namespace');
+    piAppend(result,cssNativeAttribute({name:attributeInputField(row,'name'),value:attributeInputField(row,'value'),prefix:attributeInputField(row,'prefix') ?? '',...(namespace===undefined ? {} : {namespace})}));
   }
   return result;
 }
-let cssNativeNodeBrand, cssNativeElementBrand, collectionElementDocument, collectionElementIsHtml, collectionElementNamespace, setCollectionElementDocument;
+
+let cssNativeNodeBrand, cssNativeElementBrand, collectionElementDocument, collectionElementIsHtml, collectionElementNamespace, setCollectionElementDocument, privateParent, setPrivateParent, privateOwner, setPrivateOwner, privateKids, setPrivateKids, internalChildren, mutableChildren, invalidatePrivateKids, privateKidsSnapshot, privateIndex, setPrivateIndex, privateNodeAt, privateCacheWrite, privateCacheSnapshot, privateCacheEntry, treeCacheDescriptor, privateBuffer, setPrivateBuffer, treeBufferDescriptor, privateInert, setPrivateInert, treeInertDescriptor, privateTemplateDocument, privateVersion, setPrivateVersion, treeVersionDescriptor;
 export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
@@ -452,8 +482,25 @@ function constructXmlInstance(constructor, args, prototype) {
 
 export class Node extends EventTarget {
   #cssNative;
+  #treeParent = null;
+  #treeOwner = null;
+  #treeIndex = -1;
+  #treeKids = null;
+  #treeKidsSnapshot = null;
   #creationRealm;
   static {
+    privateIndex = node => node.#treeIndex;
+    setPrivateIndex = (node, index) => { node.#treeIndex = index; };
+    privateKids = node => node.#treeKids;
+    setPrivateKids = (node, kids) => { node.#treeKids = kids === null ? null : treePrivateArray(kids); node.#treeKidsSnapshot = null; };
+    invalidatePrivateKids = node => { node.#treeKidsSnapshot = null; };
+    mutableChildren = node => node.#ensureChildren();
+    internalChildren = node => { node.#ensureChildren(); return node.#childrenSnapshot(); };
+    privateKidsSnapshot = node => node.#childrenSnapshot();
+    privateOwner = node => node.#treeOwner;
+    setPrivateOwner = (node, owner) => { node.#treeOwner = owner; };
+    privateParent = node => node.#treeParent;
+    setPrivateParent = (node, parent) => { node.#treeParent = parent; };
     cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
     nodeCreationRealm = value => cssNativeNodeBrand(value) ? value.#creationRealm : null;
     storeNodeCreationRealm = (value, realm) => { value.#creationRealm = realm; };
@@ -480,37 +527,58 @@ export class Node extends EventTarget {
       cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
       this.#cssNative = record;
     } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
+    this.#treeOwner = ownerDocument || null;
     this.#creationRealm = checkedCreationRealm(creationRealm === undefined ? textDocumentRealm(ownerDocument) : creationRealm);
-    this.ownerDocument = ownerDocument || null;
-    this.parentNode = null;
-    this.__idx = -1;              // backing buffer index, or -1 if owned/created
-    this.__kids = null;          // owned child array once inflated/promoted
   }
+
+  get parentNode() { return this.#treeParent; }
+  get ownerDocument() { return this.#treeOwner; }
+  get __idx() { return this.#treeIndex; }
 
   get baseURI() { return documentBaseURL(this.ownerDocument || this); }
 
   // Lazy inflation: walk the SoA buffer's firstChild/nextSib for this node, build
   // handles on first access, memoize for identity. Mutation then operates on __kids
   // (COW promotion). A buffer-backed read and an owned read are indistinguishable.
-  __children() {
-    if (this.__kids) return this.__kids;
-    const kids = cssNativeArray();
-    const doc = this.ownerDocument;
-    if (this.__idx >= 0 && doc && doc.__buf) {
-      const buf = doc.__buf;
-      for (let c = buf.firstChild(this.__idx); c !== -1; c = buf.nextSib(c)) {
-        const nt = buf.nodeType(c); // read once, pass to __nodeAt (was re-read in its switch)
-        // template content fragment is not a child — it's `.content`
-        if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;
-        const child = doc.__nodeAt(c, nt);
+  #ensureChildren() {
+    if (this.#treeKids) return this.#treeKids;
+    const kids = treePrivateArray();
+    const doc = this.#treeOwner;
+    if (this.#treeIndex >= 0 && doc && privateBuffer(doc)) {
+      const buf = privateBuffer(doc);
+      const limit = cssOriginApply(treeBufferLimit, buf, []), entries = treePrivateArray(); let steps = 0;
+      for (let c = cssOriginApply(treeBufferFirst, buf, [this.#treeIndex]); c !== -1; c = cssOriginApply(treeBufferNext, buf, [c])) {
+        if (!treeInteger(c) || c < 0 || c >= limit || ++steps > limit) throw new TypeError('Invalid parser child chain');
+        const parentIndex = cssOriginApply(treeBufferParent, buf, [c]);
+        if (parentIndex !== undefined && parentIndex !== this.#treeIndex) throw new TypeError('Invalid parser parent edge');
+        const nt = cssOriginApply(treeBufferType, buf, [c]);
+        if (nt !== ELEMENT_NODE && nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== PROCESSING_INSTRUCTION_NODE && nt !== DOCUMENT_TYPE_NODE && nt !== DOCUMENT_FRAGMENT_NODE)
+          throw new TypeError('Invalid parser node type');
+        if ((nt === ELEMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_FRAGMENT_NODE) && typeof cssOriginApply(treeBufferTag, buf, [c]) !== 'string')
+          throw new TypeError('Invalid parser tag');
+        if ((nt === TEXT_NODE || nt === COMMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_TYPE_NODE) && typeof cssOriginApply(treeBufferText, buf, [c]) !== 'string')
+          throw new TypeError('Invalid parser text');
+        treePrivateAppend(entries, c); treePrivateAppend(entries, nt);
+      }
+      for (let i=0; i<entries.length; i+=2) {
+        const c = entries[i], nt = entries[i+1];
+        if (nt === DOCUMENT_FRAGMENT_NODE && cssOriginApply(treeBufferTag, buf, [c]) === 'content') continue;
+        const child = privateNodeAt(doc, c, nt);
         applyNodeCreationRealm(child, nodeCreationRealm(this));
-        child.parentNode = this;
-        kids.push(child);
+        setPrivateParent(child, this);
+        treePrivateAppend(kids, child);
       }
     }
-    this.__kids = kids;
+    this.#treeKids = kids;
     return kids;
   }
+  #childrenSnapshot() {
+    if (this.#treeKids === null) return null;
+    if (this.#treeKidsSnapshot === null) this.#treeKidsSnapshot = treeFreeze(cssNativeArray(this.#treeKids));
+    return this.#treeKidsSnapshot;
+  }
+  get __kids() { return this.#childrenSnapshot(); }
+  __children() { this.#ensureChildren(); return this.#childrenSnapshot(); }
 
   get childNodes() {
     // the NodeList reads __children() live, so one cached object per node is
@@ -518,30 +586,38 @@ export class Node extends EventTarget {
     // (React/RTL hit this constantly).
     if (this.__childNodesList) return this.__childNodesList;
     const self = this;
-    return (this.__childNodesList = liveNodeList(() => self.__children()));
+    return (this.__childNodesList = liveNodeList(() => { internalChildren(self); return privateKidsSnapshot(self); }));
   }
-  get firstChild() { const k = this.__children(); return k[0] ?? null; }
-  get lastChild() { const k = this.__children(); return k[k.length - 1] ?? null; }
-  hasChildNodes() { return this.__children().length > 0; }
+  get firstChild() { const k = mutableChildren(this); return k[0] ?? null; }
+  get lastChild() { const k = mutableChildren(this); return k[k.length - 1] ?? null; }
+  hasChildNodes() { return mutableChildren(this).length > 0; }
 
   get nextSibling() {
-    const p = this.parentNode; if (!p) return null;
-    const k = p.__children(); const i = k.indexOf(this);
+    const p = privateParent(this); if (!p) return null;
+    const k = mutableChildren(p); const i = treeIndexOf(k, this);
     return i >= 0 ? k[i + 1] ?? null : null;
   }
   get previousSibling() {
-    const p = this.parentNode; if (!p) return null;
-    const k = p.__children(); const i = k.indexOf(this);
+    const p = privateParent(this); if (!p) return null;
+    const k = mutableChildren(p); const i = treeIndexOf(k, this);
     return i > 0 ? k[i - 1] : null;
   }
   get parentElement() {
-    return this.parentNode && this.parentNode.nodeType === ELEMENT_NODE ? this.parentNode : null;
+    const p = privateParent(this);
+    return p && cssNativeElementBrand(p) ? p : null;
   }
 
   // ---- mutation (COW promotion happens implicitly: __children() owns the array) ----
-  appendChild(node) { return this.insertBefore(node, null); }
+  appendChild(node) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('Expected Node');
+    return cssOriginApply(METHOD.insertBefore, this, [node, null]);
+  }
 
   insertBefore(node, ref) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
+    if (ref == null) ref = null;
     if (this.#cssNative === undefined) {
       if (isCharacterData(this) || isDocumentType(this)) {
         if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
@@ -556,31 +632,47 @@ export class Node extends EventTarget {
     // DOM "pre-insert": check the reference child before touching the tree, and a node
     // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
     assertNotAncestor(this, node);
-    if (ref && ref.parentNode !== this) throw domError('NotFoundError', 'The reference is not a child.');
+    if (ref && privateParent(ref) !== this) throw domError('NotFoundError', 'The reference is not a child.');
     assertDoctypeParent(this, node);
-    if (ref === node) ref = node.nextSibling;
-    if (node.nodeType === DOCUMENT_FRAGMENT_NODE) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }
-    if (node.parentNode) node.parentNode.removeChild(node);
-    insertSingle(this, node, ref);
+    if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(this,[node])) {
+      assertNotAncestor(this,node);
+      if(ref && privateParent(ref)!==this) throw domError('NotFoundError','The reference is not a child.');
+      assertDoctypeParent(this,node);
+    }
+    if (ref === node) {
+      const kids = mutableChildren(this), index = treeIndexOf(kids, node);
+      ref = kids[index + 1] ?? null;
+    }
+    if (isRuntimeFragment(node)) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }
+    const oldParent = privateParent(node);
+    if (oldParent) cssOriginApply(METHOD.removeChild, oldParent, [node]);
+    insertSingle(this, node, ref, oldParent !== null);
     return node;
   }
 
   removeChild(node) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Node');
-    if (documentCustomRegistry(this.ownerDocument) !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);
-    const kids = this.__children();
-    const i = kids.indexOf(node);
+    const doc = privateOwner(this);
+    if (documentCustomRegistry(doc) !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);
+    if(anyPendingDocumentBaseURL()) {
+      if(privateParent(node)!==this) throw domError('NotFoundError', 'The node is not a child.');
+      prepareDocumentBaseMutation(this,null,node);
+    }
+    const kids = mutableChildren(this);
+    const i = treeIndexOf(kids, node);
     if (i === -1) throw domError('NotFoundError', 'The node is not a child.');
     const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;
+    opaqueBeforeRemoval(node, true);
     if (liveRanges.length !== 0) liveRemove(this, node, i);
     if (liveIterators.length !== 0) iteratorRemove(node);
     const ce = hasCeConnected(this);
-    kids.splice(i, 1);
-    node.parentNode = null;
-    clearDisconnectedFocus(this.ownerDocument);
+    treeRemove(kids, i);
+    invalidatePrivateKids(this);
+    setPrivateParent(node, null);
+    clearDisconnectedFocus(doc);
     if (moQuiet === 0) notifyMutation(this, 'childList', null, node, next, null, null, previous);
-    else this.__touch(null, node);
+    else cssOriginApply(METHOD.touch, this, [null, node]);
     if (ce) removedNode(node);
     return node;
   }
@@ -589,22 +681,31 @@ export class Node extends EventTarget {
   // next sibling (or the new node's own next sibling when that is it) — so replacing a
   // node with itself leaves it in place (miaskiewicz/turbo-dom#34)
   replaceChild(newNode, oldNode) {
-    if (this.#cssNative === undefined && isRuntimeDocument(this)
-        && (arguments.length < 2 || !cssNativeNodeBrand(newNode) || !cssNativeNodeBrand(oldNode))) throw new TypeError('Expected Node');
-    if ((documentCustomRegistry(this.ownerDocument) !== undefined || documentCustomRegistry(newNode.ownerDocument) !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2 || !cssNativeNodeBrand(newNode) || !cssNativeNodeBrand(oldNode)) throw new TypeError('Expected Node');
+    if ((documentCustomRegistry(privateOwner(this)) !== undefined || documentCustomRegistry(privateOwner(newNode)) !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
     assertNotAncestor(this, newNode);
-    if (oldNode.parentNode !== this) throw domError('NotFoundError', 'The node is not a child.');
+    if (privateParent(oldNode) !== this) throw domError('NotFoundError', 'The node is not a child.');
     assertDoctypeParent(this, newNode);
+    if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(this,[newNode],oldNode)) {
+      assertNotAncestor(this,newNode);
+      if(privateParent(oldNode)!==this) throw domError('NotFoundError','The node is not a child.');
+      assertDoctypeParent(this,newNode);
+    }
     const documentParent = this.#cssNative === undefined && isRuntimeDocument(this);
-    let ref = documentParent ? documentNextSibling(this, oldNode) : oldNode.nextSibling;
-    if (ref === newNode) ref = documentParent ? documentNextSibling(this, newNode) : newNode.nextSibling;
+    let ref = privateNextSibling(oldNode);
+    if (ref === newNode) ref = privateNextSibling(newNode);
     if (documentParent) assertDocumentInsertion(this, [newNode], ref, [oldNode]);
-    this.removeChild(oldNode);
-    this.insertBefore(newNode, ref);
+    cssOriginApply(METHOD.removeChild, this, [oldNode]);
+    cssOriginApply(METHOD.insertBefore, this, [newNode, ref]);
     return oldNode;
   }
 
-  remove() { if (this.parentNode) this.parentNode.removeChild(this); }
+  remove() {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    const parent = privateParent(this);
+    if (parent) cssOriginApply(METHOD.removeChild, parent, [this]);
+  }
 
   isSameNode(other) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
@@ -624,39 +725,29 @@ export class Node extends EventTarget {
       if (n === this) return true;
       if (snapshotApply(namespaceSeenHas, seen, [n])) return false;
       snapshotApply(namespaceSeenAdd, seen, [n]);
-      n = namespaceOwnData(n, 'parentNode');
+      n = privateParent(n);
       if (n != null && !cssNativeNodeBrand(n)) throw new TypeError('Invalid node storage');
     }
     return false;
   }
 
   get isConnected() {
-    let n = this;
-    for (;;) {
-      while (n.parentNode) n = n.parentNode;
-      // a node inside a shadow tree is connected iff its host is connected
-      if (n.__isShadowRoot) { n = n.host; continue; }
-      return n.nodeType === DOCUMENT_NODE;
-    }
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    const root = privateTreeRoot(this, true);
+    return root !== null && isRuntimeDocument(root);
   }
   getRootNode(options) {
-    let n = this;
-    if (options && options.composed) {
-      // climb through shadow boundaries to the topmost root (document/detached)
-      for (;;) {
-        while (n.parentNode) n = n.parentNode;
-        if (n.__isShadowRoot) { n = n.host; continue; }
-        return n;
-      }
-    }
-    // non-composed: stop at the enclosing shadow root if there is one
-    while (n.parentNode) n = n.parentNode;
-    return n;
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (options != null && typeof options !== 'object' && typeof options !== 'function') throw new TypeError('Options must be a dictionary');
+    const composed = options == null ? false : !!options.composed;
+    const root = privateTreeRoot(this, composed);
+    if (root === null) throw new TypeError('Invalid cyclic ancestry');
+    return root;
   }
   // DOM normalize: an empty Text is removed; a Text takes the data of the Text siblings
   // after it (one characterData change), which are then removed (childList records).
   normalize() {
-    const kids = this.__children();
+    const kids = mutableChildren(this);
     for (let i = 0; i < kids.length;) {
       const k = kids[i];
       if (k.nodeType === TEXT_NODE) {
@@ -706,7 +797,7 @@ export class Node extends EventTarget {
     // document order via a flat walk from the common root
     const root = this.getRootNode();
     const order = [];
-    (function walk(n) { order.push(n); for (const c of (n.__children ? n.__children() : [])) walk(c); })(root);
+    (function walk(n) { order.push(n); for (const c of (n.__children ? internalChildren(n) : [])) walk(c); })(root);
     const a = order.indexOf(this), b = order.indexOf(other);
     if (a === -1 || b === -1) return 33 | (disconnectedOrder(root) < disconnectedOrder(other.getRootNode()) ? 4 : 2);
     return a < b ? 4 : 2;
@@ -724,14 +815,14 @@ export class Node extends EventTarget {
     // this is one predicted-false read for every other element on the hot path.
     const sheet = this.__sheet;
     if (sheet && sheet.cssRules.length) return sheetTextContent(this, sheet);
-    return collectTextContent(this.__children());
+    return collectTextContent(internalChildren(this));
   }
   set textContent(value) {
     if (this.#cssNative === undefined && (isRuntimeDocument(this) || isDocumentType(this))) { if (value != null) `${value}`; return; }
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }
-    const removed = observed(this) ? this.__children().slice() : null;
+    const removed = observed(this) ? cssNativeArray(internalChildren(this)) : null;
     const removedBases = this.__detachKids();
-    this.__kids = cssNativeArray();
+    setPrivateKids(this, cssNativeArray());
     this.__touch(null, removedBases);
     const text = valueToTextNode(this.ownerDocument, value, nodeCreationRealm(this));
     if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }
@@ -741,7 +832,7 @@ export class Node extends EventTarget {
   // bump the document version so getElementsBy* caches invalidate after direct
   // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass
   // insertBefore/removeChild.
-  __touch(added = null, removed = null) { syncOpaqueControls('childList', removed); const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
+  __touch(added = null, removed = null) { syncOpaqueControls('childList', removed); const d = privateOwner(this); if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? privateVersion(d) : undefined; setPrivateVersion(d, ++VERSION); documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
 
   // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite
   // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these
@@ -751,14 +842,15 @@ export class Node extends EventTarget {
   // handles. Base discovery separately skips base-free buffer-backed subtrees so
   // the ordinary React container-clear path retains lazy inflation.
   __detachKids() {
-    disconnectOpaqueSubtree(this, false);
+    prepareDocumentBaseMutation(this,null,true);
     const removedBases = removedDocumentBaseChildren(this);
-    const kids = this.__kids;
+    const kids = privateKids(this);
     if (!kids) return removedBases;
+    opaqueBeforeRemoval(this, false);
     if (liveRanges.length !== 0) liveReplaceAll(this);
-    if (liveIterators.length !== 0) iteratorRemoveAll(this, kids);
-    const doc = this.ownerDocument, ce = doc !== null && documentCustomRegistry(doc) !== undefined && kids.length !== 0 && this.isConnected;
-    for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;
+    if (liveIterators.length !== 0) iteratorRemoveAll(this, privateKidsSnapshot(this));
+    const doc = privateOwner(this), ce = kids.length !== 0 && hasCeConnected(this);
+    for (let i = 0; i < kids.length; i++) setPrivateParent(kids[i], null);
     clearDisconnectedFocus(doc);
     if (ce) for (let i = 0; i < kids.length; i++) removedNode(kids[i]);
     return removedBases;
@@ -794,18 +886,101 @@ for (const [name, value] of Object.entries({
 // where b already follows a) — insertBefore(b, b) then throws NotFoundError.
 // Mirrors rtdom Tree::viable_next_sibling.
 function viableNextSibling(node, nodes) {
-  let s = node.nextSibling;
-  while (s && nodes.includes(s)) s = s.nextSibling;
+  let s = privateNextSibling(node);
+  while (s && treeIndexOf(nodes, s) !== -1) s = privateNextSibling(s);
   return s;
 }
 
 // ----------------------------------------------------- CharacterData ----
+// Internal CSS snapshots never trust an overridden public parent accessor.
+const treeParentDescriptor = cssOriginDescriptor(Node.prototype, 'parentNode');
+const treeOwnerDescriptor = cssOriginDescriptor(Node.prototype, 'ownerDocument');
+const treeKidsDescriptor = cssOriginDescriptor(Node.prototype, '__kids');
+const treeIndexDescriptor = cssOriginDescriptor(Node.prototype, '__idx');
+const treeGetPrototype = Object.getPrototypeOf, treeFreeze = Object.freeze, treeSetPrototype = Object.setPrototypeOf;
+function treeIndexOf(array, value) { for (let i=0; i<array.length; i++) if (array[i] === value) return i; return -1; }
+function treeRemove(array, index) { for (let i=index; i+1<array.length; i++) array[i] = array[i+1]; array.length--; }
+function treeInsert(array, index, value) { for (let i=array.length; i>index; i--) array[i] = array[i-1]; array[index] = value; }
+function treePrivateAppend(array, value) { array[array.length] = value; }
+function treePrivateArray(source) {
+  const array = []; treeSetPrototype(array, null);
+  if (source) for (let i = 0; i < source.length; i++) treePrivateAppend(array, source[i]);
+  return array;
+}
+const treeWeakSet = WeakSet, treeWeakSetHas = WeakSet.prototype.has, treeWeakSetAdd = WeakSet.prototype.add;
+let treeNativePrototypes;
+function knownTreePrototype(value) {
+  value=nativeCssTextRealmPrototype(value) || value;
+  if (!treeNativePrototypes) {
+    treeNativePrototypes = new treeWeakSet();
+    const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
+      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
+    for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
+  }
+  return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
+}
+function treeAccessorIsOriginal(name, original) {
+  const descriptor = cssOriginDescriptor(Node.prototype, name);
+  return !!descriptor && descriptor.get === original.get && descriptor.set === original.set;
+}
+export function nativeCssParentAccessorIsOriginal() { return treeAccessorIsOriginal('parentNode', treeParentDescriptor); }
+export function nativeCssOwnerAccessorIsOriginal() { return treeAccessorIsOriginal('ownerDocument', treeOwnerDescriptor); }
+export function nativeCssKidsAccessorIsOriginal() { return treeAccessorIsOriginal('__kids', treeKidsDescriptor); }
+export function nativeCssIndexAccessorIsOriginal() { return treeAccessorIsOriginal('__idx', treeIndexDescriptor); }
+function readNativeCssTreeField(node, name, original, read) {
+  if (!cssNativeNodeBrand(node)) throw new TypeError('Invalid native node');
+  let current = node;
+  while (current !== Node.prototype) {
+    if (current !== node && !knownTreePrototype(current)) throw new TypeError('Unknown node prototype');
+    if (cssOriginDescriptor(current, name)) throw new TypeError(`Overridden ${name}`);
+    current = treeGetPrototype(current);
+    if (current === null) throw new TypeError('Invalid node prototype');
+  }
+  if (!treeAccessorIsOriginal(name, original)) throw new TypeError(`Overridden ${name}`);
+  return read(node);
+}
+export function readNativeCssParent(node) { return readNativeCssTreeField(node, 'parentNode', treeParentDescriptor, privateParent); }
+export function readNativeCssOwner(node) { return readNativeCssTreeField(node, 'ownerDocument', treeOwnerDescriptor, privateOwner); }
+export function readNativeCssKids(node) { return readNativeCssTreeField(node, '__kids', treeKidsDescriptor, privateKidsSnapshot); }
+export function readNativeCssIndex(node) { return readNativeCssTreeField(node, '__idx', treeIndexDescriptor, privateIndex); }
+export function nativeCssCacheAccessorIsOriginal() { return treeAccessorIsOriginalAt(Document.prototype, '__cache', treeCacheDescriptor); }
+export function nativeCssDocumentBufferAccessorIsOriginal() { return treeAccessorIsOriginalAt(Document.prototype, '__buf', treeBufferDescriptor); }
+export function nativeCssInertAccessorIsOriginal() { return treeAccessorIsOriginalAt(Document.prototype, '__inert', treeInertDescriptor); }
+export function nativeCssVersionAccessorIsOriginal() { return treeAccessorIsOriginalAt(Document.prototype, '__version', treeVersionDescriptor); }
+function treeAccessorIsOriginalAt(owner, name, original) {
+  const descriptor = cssOriginDescriptor(owner, name);
+  return !!descriptor && descriptor.get === original.get && descriptor.set === original.set;
+}
+function readNativeCssDocumentField(document, name, descriptor, read) {
+  if (!isRuntimeDocument(document)) throw new TypeError('Invalid native document');
+  let current = document;
+  while (current !== Document.prototype && nativeCssTextRealmPrototype(current)!==Document.prototype) {
+    if (current !== document && !knownTreePrototype(current)) throw new TypeError('Unknown document prototype');
+    if (cssOriginDescriptor(current, name)) throw new TypeError(`Overridden ${name}`);
+    current = treeGetPrototype(current);
+    if (current === null) throw new TypeError('Invalid document prototype');
+  }
+  if (!treeAccessorIsOriginalAt(Document.prototype, name, descriptor)) throw new TypeError(`Overridden ${name}`);
+  return read(document);
+}
+export function readNativeCssCache(document) { return readNativeCssDocumentField(document, '__cache', treeCacheDescriptor, privateCacheSnapshot); }
+const treeValid = () => true;
+export function readNativeCssCacheEntry(document, index) {
+  if (!treeInteger(index) || index < 0) throw new TypeError('Invalid cache index');
+  readNativeCssDocumentField(document, '__cache', treeCacheDescriptor, treeValid);
+  return privateCacheEntry(document, index);
+}
+export function validateNativeCssCache(document) { return readNativeCssDocumentField(document, '__cache', treeCacheDescriptor, treeValid); }
+export function readNativeCssDocumentBuffer(document) { return readNativeCssDocumentField(document, '__buf', treeBufferDescriptor, privateBuffer); }
+export function readNativeCssInert(document) { return readNativeCssDocumentField(document, '__inert', treeInertDescriptor, privateInert); }
+export function readNativeCssVersion(document) { return readNativeCssDocumentField(document, '__version', treeVersionDescriptor, privateVersion); }
+
 const characterSiblingIndex = Array.prototype.indexOf;
 function characterElementSibling(node, step) {
-  const parent = namespaceOwnData(node, 'parentNode');
+  const parent = privateParent(node);
   if (!cssNativeNodeBrand(parent)) return null;
-  const children = cssOriginApply(labelChildren, parent, []);
-  const index = cssOriginApply(characterSiblingIndex, children, [node]);
+  const children = internalChildren(parent);
+  const index = treeIndexOf(children,node);
   if (index < 0) return null;
   for (let i = index + step; i >= 0 && i < children.length; i += step) {
     if (cssNativeElementBrand(children[i])) return children[i];
@@ -814,6 +989,7 @@ function characterElementSibling(node, step) {
 }
 export class CharacterData extends Node {
   #characterDataBrand;
+  _data;
   static { isCharacterData = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #characterDataBrand in value; }
   constructor(ownerDocument, data, creationRealm = undefined) { super(ownerDocument, undefined, '', creationRealm); this._data = data ?? ''; }
   get nextElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, 1); }
@@ -929,6 +1105,8 @@ export class CDATASection extends Text {
 }
 
 export class Comment extends CharacterData {
+  #commentBrand;
+  static {runtimeCommentBrand=node=>#commentBrand in node;}
   get nodeType() { return COMMENT_NODE; }
   get nodeName() { return '#comment'; }
   __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new Comment(doc, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
@@ -1034,7 +1212,7 @@ export class ProcessingInstruction extends CharacterData {
   #owner;
   #attrs = null;
   #attrsMode;
-  static { rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
+  static {runtimePiBrand=node=>#target in node; rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
   constructor(...args) {
     const token = args[0], ownerDocument = args[1], target = args[2], data = args[3];
     if (token !== processingInstructionToken) throw new TypeError('Illegal constructor');
@@ -1121,6 +1299,7 @@ for (const name of ['hasAttributes', 'getAttributeNames', 'getAttribute', 'hasAt
 
 export class DocumentType extends Node {
   #documentTypeBrand;
+  name; publicId; systemId;
   static { isDocumentType = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #documentTypeBrand in value; }
   constructor(ownerDocument, name, publicId, systemId) {
     super(ownerDocument);
@@ -1315,76 +1494,58 @@ Object.defineProperty(ClassList.prototype, Symbol.iterator, {value:Array.prototy
 
 // Keep the existing Attr snapshot reads while routing writes through the same
 // conversion, mutation and lifecycle hooks as setAttribute.
-const attributeSnapshotSources = new WeakMap();
 const attributeSnapshotCache = new WeakMap();
 const attrState = new WeakMap();
 const attributeStateGet = WeakMap.prototype.get, attributeStateSet = WeakMap.prototype.set;
 const attrToken = Symbol('Attr');
+function attributeState(attr) { return cssOriginApply(controlStateGet, attrState, [attr]); }
+function attributeStateName(state) { return state.prefix ? `${state.prefix}:${state.localName}` : state.localName; }
+function attributeOwner(state) { return state.owner && attributeRowIndex(privateAttributeRows(state.owner), row => row === state.source) >= 0 ? state.owner : null; }
 function qualifiedAttributeName(a) { return a.prefix ? `${a.prefix}:${a.name}` : a.name; }
-function attributeNamespace(a) { return namespaceLookupAttrNamespace(a); }
+function attributeNamespace(a) { return a.namespace ?? (a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null); }
 function normalizeAttributeNamespace(ns) { if (ns == null) return null; ns = `${ns}`; return ns === '' ? null : ns; }
 const snapshotApply = Reflect.apply;
-let snapshotSetAttribute, snapshotSetAttributeNS, snapshotRemoveAttributeNS, snapshotGetAttributeNode, snapshotGetAttributeNodeNS, snapshotSetAttributeNode, snapshotSetAttributeNodeNS, snapshotRemoveAttributeNode;
+let snapshotSetAttribute, snapshotSetAttributeNS, snapshotRemoveAttributeNS, snapshotGetAttribute, snapshotGetAttributeNS, snapshotRemoveAttributeNode, namedAttributeIntrinsics,snapshotGetAttributeNode,snapshotGetAttributeNodeNS,snapshotSetAttributeNode,snapshotSetAttributeNodeNS;
 export class Attr extends Node {
   constructor(token, document, source, owner = null) {
     if (token !== attrToken) throw new TypeError('Illegal constructor');
-    super(document);
-    const localName=namespaceOwnData(source,'name'), prefix=namespaceOwnData(source,'prefix') ?? '', namespace=namespaceLookupAttrNamespace(source);
-    if(typeof localName!=='string'||typeof prefix!=='string'||(namespace!==null&&typeof namespace!=='string'))throw new TypeError('Invalid attribute storage');
-    snapshotApply(attributeStateSet, attrState, [this, {source, owner, localName, prefix, namespace}]);
-    snapshotApply(attributeStateSet,attributeSnapshotSources,[this,source]); snapshotApply(attributeStateSet,attributeSnapshotCache,[source,this]);
+    super(document); cssOriginApply(controlStateSet, attrState, [this, {source, owner, localName:source.name, prefix:source.prefix || '', namespace:attributeNamespace(source)}]);
+    cssOriginApply(controlStateSet, attributeSnapshotCache, [source, this]);
   }
   get nodeType() { return 2; }
-  get name() { const state = snapshotApply(attributeStateGet, attrState, [this]); return state.prefix ? `${state.prefix}:${state.localName}` : state.localName; }
-  get nodeName() { return this.name; }
-  get localName() { return snapshotApply(attributeStateGet, attrState, [this]).localName; }
-  get prefix() { return snapshotApply(attributeStateGet, attrState, [this]).prefix || null; }
-  get namespaceURI() { return snapshotApply(attributeStateGet, attrState, [this]).namespace; }
+  get name() { return attributeStateName(attributeState(this)); }
+  get nodeName() { return attributeStateName(attributeState(this)); }
+  get localName() { return attributeState(this).localName; }
+  get prefix() { return attributeState(this).prefix || null; }
+  get namespaceURI() { return attributeState(this).namespace; }
   get specified() { return true; }
-  get ownerElement() { return attachedAttributeOwner(snapshotApply(attributeStateGet, attrState, [this])); }
-  get value() { return snapshotApply(attributeStateGet, attrState, [this]).source.value; }
-  set value(value) {
-    const serialized = `${value}`, state = snapshotApply(attributeStateGet, attrState, [this]), {source} = state, owner = attachedAttributeOwner(state);
-    const old = source.value; source.value = serialized;
-    if (owner) {
-      resetNewlySelectable(owner, qualifiedAttributeName(source), old);
-      notifyMutation(owner, 'attributes', null, null, null, state.localName, old, null, state.namespace);
-    }
-  }
-  get nodeValue() { return this.value; }
-  set nodeValue(value) { this.value = value == null ? '' : value; }
-  get textContent() { return this.value; }
-  set textContent(value) { this.value = value == null ? '' : value; }
-  __clone(doc) { const state = snapshotApply(attributeStateGet, attrState, [this]); return new Attr(attrToken, doc, cssNativeAttribute({name:state.localName,prefix:state.prefix,namespace:state.namespace,value:state.source.value})); }
+  get ownerElement() { return attributeOwner(attributeState(this)); }
+  get value() { return attributeState(this).source.value; }
+  set value(value) { setAttributeValue(this,value); }
+  get nodeValue() { return attributeState(this).source.value; }
+  set nodeValue(value) { setAttributeValue(this,value == null ? '' : value); }
+  get textContent() { return attributeState(this).source.value; }
+  set textContent(value) { setAttributeValue(this,value == null ? '' : value); }
+  __clone(doc) { const state = attributeState(this); return new Attr(attrToken, doc, cssNativeAttribute({name:state.localName,prefix:state.prefix,namespace:state.namespace,value:state.source.value})); }
 }
-function attachedAttributeOwner(state) {
-  const {owner,source} = state;
-  if (!owner) return null;
-  const rows = namespaceLookupAttrs(owner);
-  for (let i=0;i<rows.length;i++) if (namespaceLookupRow(rows,i) === source) return owner;
-  return null;
+function setAttributeValue(attr,value) {
+  const state=attributeState(attr);
+  if(!state) throw new TypeError('Illegal invocation');
+  const serialized=`${value}`, {source}=state;
+  let owner=attributeOwner(state);
+  if(owner) { const before=owner; prepareDocumentBaseAttribute(owner,source.name,attributeNamespace(source)); owner=attributeOwner(state); if(owner && owner!==before) throw new TypeError('Attribute owner changed during URL conversion'); }
+  if(owner) { const namespace=attributeNamespace(source), name=qualifiedAttributeName(source); if(namespace!==null) snapshotApply(snapshotSetAttributeNS,owner,[namespace,name,serialized]); else snapshotApply(snapshotSetAttribute,owner,[name,serialized]); }
+  else source.value=serialized;
 }
-function attributeSnapshot(owner, _row, source, coldPrefix) {
-  const cached = snapshotApply(attributeStateGet,attributeSnapshotCache,[source]);
-  if (cached) return cached;
-  const attr = applyNodeCreationRealm(new Attr(attrToken, collectionElementDocument(owner), source, owner), nodeCreationRealm(owner));
-  if (coldPrefix !== undefined) snapshotApply(attributeStateGet, attrState, [attr]).prefix = coldPrefix;
+function attributeSnapshot(owner, source, prefixOverride) {
+  const cached=cssOriginApply(controlStateGet,attributeSnapshotCache,[source]); if(cached) return cached;
+  const attr=applyNodeCreationRealm(new Attr(attrToken,privateOwner(owner),source,owner),nodeCreationRealm(owner));
+  if(prefixOverride!==undefined) attributeState(attr).prefix=prefixOverride;
   return attr;
 }
-// DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers null namespace.
-function qualifiedAttributeIndex(owner, rows, name) {
-  let first = -1;
-  for (let i=0;i<rows.length;i++) if (qualifiedAttributeName(rows[i]) === name) {
-    if (attributeNamespace(rows[i]) === null) return first < 0 || documentConformance(collectionElementDocument(owner)) !== 'spec' ? i : first;
-    if (first < 0) first = i;
-  }
-  return first;
-}
-function qualifiedAttributeRow(owner, rows, name) { const i=qualifiedAttributeIndex(owner,rows,name); return i<0 ? undefined : rows[i]; }
-
 const namespaceChildren = Node.prototype.__children;
 const namespaceSeenCtor = WeakSet, namespaceSeenHas = WeakSet.prototype.has, namespaceSeenAdd = WeakSet.prototype.add;
-const namespaceHasOwn = Object.hasOwn, namespaceAttrHas = WeakMap.prototype.has, namespaceAttrGet = WeakMap.prototype.get;
+const namespaceHasOwn = Object.hasOwn, namespaceAttrHas = WeakMap.prototype.has;
 let namespaceBuildAttrs;
 function namespaceOwnData(node, key) {
   const descriptor = cssOriginDescriptor(node, key);
@@ -1392,39 +1553,19 @@ function namespaceOwnData(node, key) {
   return descriptor?.value;
 }
 function namespaceLookupParent(node) {
-  const parent = namespaceOwnData(node, 'parentNode');
+  const parent = privateParent(node);
   return cssNativeElementBrand(parent) ? parent : null;
 }
-function namespaceLookupAttrs(element) {
-  let attrs = namespaceOwnData(element, '__attrs');
-  if (attrs === undefined) {
-    attrs = snapshotApply(namespaceBuildAttrs, element, []);
-    const field = cssOriginDescriptor(element, '__attrs');
-    if (field && (!namespaceHasOwn(field, 'value') || !field.writable)) throw new TypeError('Invalid attribute storage');
-    if (field) element.__attrs = attrs;
-    else cssOriginDefine(element, '__attrs', {__proto__:null, value:attrs, writable:true, enumerable:true, configurable:true});
-  }
-  if (!isNativeCssArray(attrs)) throw new TypeError('Invalid attribute storage');
-  return attrs;
-}
-function namespaceLookupRow(attrs, index) {
-  const row = namespaceOwnData(attrs, `${index}`);
-  if (!isNativeCssAttribute(row)) throw new TypeError('Invalid attribute storage');
-  return row;
-}
+function namespaceLookupAttrs(element) { return ensureElementAttributes(element); }
+
+function namespaceLookupRow(attrs,index) { return attrs[index]; }
 function namespaceLookupAttrNamespace(attr) {
   const namespace = namespaceOwnData(attr, 'namespace');
   return namespace ?? (namespaceOwnData(attr, 'prefix') === 'xlink' ? 'http://www.w3.org/1999/xlink' : null);
 }
 function namespaceLookupStart(node) {
   if (cssNativeElementBrand(node)) return node;
-  if (snapshotApply(namespaceAttrHas, attrState, [node])) {
-    const {owner, source} = snapshotApply(namespaceAttrGet, attrState, [node]);
-    if (!owner) return null;
-    const attrs = namespaceLookupAttrs(owner);
-    for (let i=0; i<attrs.length; i++) if (namespaceLookupRow(attrs, i) === source) return owner;
-    return null;
-  }
+  if (snapshotApply(namespaceAttrHas, attrState, [node])) return attributeOwner(attributeState(node));
   if (isRuntimeDocument(node)) {
     const children = snapshotApply(namespaceChildren, node, []);
     for (let i=0; i<children.length; i++) if (cssNativeElementBrand(children[i])) return children[i];
@@ -1453,59 +1594,126 @@ function namespaceLookupUri(element, prefix) {
   return null;
 }
 
-export function selectorForeignAttributeNameInsensitive(element) {
-  const owner = collectionElementDocument(element);
-  return !collectionElementIsHtml(element) && isHtmlDocument(owner) && documentConformance(owner) !== 'spec';
-}
-function asciiAttributeNameEqual(a,b) {
-  if(a.length!==b.length)return false;
-  for(let i=0;i<a.length;i++) {
-    let x=cssOriginApply(attributeNameCodeAt,a,[i]), y=cssOriginApply(attributeNameCodeAt,b,[i]);
-    if(x>=65&&x<=90)x+=32;if(y>=65&&y<=90)y+=32;if(x!==y)return false;
-  }
-  return true;
-}
-// DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign names in HTML.
-export function matchForeignSelectorAttribute(element,name,anyNamespace,match) {
-  const rows=namespaceLookupAttrs(element);
-  for(let i=0;i<rows.length;i++) {
-    const row=namespaceLookupRow(rows,i), local=namespaceOwnData(row,'name');
-    if((!anyNamespace && namespaceLookupAttrNamespace(row)!==null) || !asciiAttributeNameEqual(local,name))continue;
-    const result=match(namespaceOwnData(row,'value'));
-    if(result || !anyNamespace)return result;
-  }
-  return false;
+function setAttributeNodeInternal(owner, attr) {
+  if(!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
+  const state = attributeState(attr);
+  if (!state) throw new TypeError('Expected Attr');
+  let previousOwner = attributeOwner(state);
+  if (previousOwner && previousOwner !== owner) throw domError('InUseAttributeError', 'Attribute is already in use');
+  prepareDocumentBaseAttribute(owner,state.source.name,attributeNamespace(state.source));
+  previousOwner=attributeOwner(state);
+  if(previousOwner && previousOwner!==owner) throw domError('InUseAttributeError','Attribute is already in use');
+  const attrs = privateAttributeRows(owner) ?? (setPrivateAttributeRows(owner, buildElementAttributes(owner)));
+  const index = attributeRowIndex(attrs, row => attributeNamespace(row) === state.namespace && row.name === state.localName);
+  const spec=index>=0 && documentConformance(privateOwner(owner))==='spec';
+  const previous = index < 0 ? null : attributeSnapshot(owner,attrs[index],spec ? undefined : state.prefix);
+  if (previous === attr) return attr;
+  const old = previous ? attributeState(previous).source.value : null;
+  state.source.name=state.localName; state.source.namespace=state.namespace;
+  state.source.prefix=index>=0 && !spec ? attrs[index].prefix : state.prefix; // DOM-DEVIATION:attribute-node-prefix: Chrome retains the element slot prefix.
+  if (index < 0) piAppend(attrs, state.source); else { attributeState(previous).owner=null; attrs[index] = state.source; }
+  state.owner = owner; setPrivateOwner(attr, privateOwner(owner));
+  resetNewlySelectable(owner, qualifiedAttributeName(state.source), old,attributeNamespace(state.source));
+  notifyMutation(owner, 'attributes', null, null, null, state.source.name, old, null, attributeNamespace(state.source));
+  return previous;
 }
 
-function setAttributeNodeInternal(owner, attr, _namespaced) {
-  if (!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
-  const state = snapshotApply(namespaceAttrGet, attrState, [attr]);
-  if (!state) throw new TypeError('Expected Attr');
-  for (const key of ['name','prefix','namespace','value']) namespaceOwnData(state.source,key);
-  const previousOwner = attachedAttributeOwner(state);
-  if (previousOwner && previousOwner !== owner) throw domError('InUseAttributeError', 'Attribute is already in use');
-  const attrs = namespaceLookupAttrs(owner);
-  let index = -1;
-  for (let i=0;i<attrs.length;i++) { const row = namespaceLookupRow(attrs,i); if (namespaceLookupAttrNamespace(row) === state.namespace && namespaceOwnData(row,'name') === state.localName) { index=i; break; } }
-  const spec = documentConformance(collectionElementDocument(owner)) === 'spec';
-  // DOM-DEVIATION:attribute-node-prefix: Chrome preserves the element slot name.
-  const previous = index < 0 ? null : attributeSnapshot(owner, {}, attrs[index], spec ? undefined : state.prefix);
-  if (previous === attr) return attr;
-  const old = previous ? snapshotApply(attributeStateGet, attrState, [previous]).source.value : null;
-  state.source.name = state.localName; state.source.namespace = state.namespace;
-  state.source.prefix = index >= 0 && !spec ? namespaceOwnData(attrs[index],'prefix') || '' : state.prefix;
-  if (index < 0) piAppend(attrs, state.source); else attrs[index] = state.source;
-  state.owner = owner; attr.ownerDocument = collectionElementDocument(owner);
-  resetNewlySelectable(owner, qualifiedAttributeName(state.source), old);
-  notifyMutation(owner, 'attributes', null, null, null, state.localName, old, null, state.namespace);
-  return previous;
+function attributeRowIndex(rows, match) { for (let i=0;i<rows.length;i++) if (match(rows[i])) return i; return -1; }
+function attributeRowFind(rows, match) { const i=attributeRowIndex(rows, match); return i<0 ? undefined : rows[i]; }
+function attributeRowRemove(rows, index) { const attr=cssOriginApply(controlStateGet,attributeSnapshotCache,[rows[index]]); if(attr) attributeState(attr).owner=null; for (let i=index;i<rows.length-1;i++) rows[i]=rows[i+1]; rows.length--; }
+function qualifiedAttributeIndex(element,rows,name) {
+  let first=-1;
+  for(let i=0;i<rows.length;i++) if(qualifiedAttributeName(rows[i])===name) {
+    if(attributeNamespace(rows[i])===null) return first<0 || documentConformance(privateOwner(element))!=='spec' ? i : first; // DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers the plain row.
+    if(first<0) first=i;
+  }
+  return first;
+}
+function qualifiedAttributeRow(element,rows,name) { const index=qualifiedAttributeIndex(element,rows,name); return index<0 ? undefined : rows[index]; }
+function attributeRowsMap(rows, convert) { const result=[]; for(let i=0;i<rows.length;i++) piAppend(result,convert(rows[i])); return result; }
+function ensureElementAttributes(element) { return privateAttributeRows(element) ?? setPrivateAttributeRows(element, buildElementAttributes(element)); }
+function attributeProjection() { const rows=privateAttributeRows(this); return rows===undefined ? undefined : cssNativeAttrs(rows); }
+function ignoreAttributeProjection() {}
+
+function asciiAttributeNameEqual(a,b) {
+  if(a===b) return true;
+  if(a.length!==b.length) return false;
+  for(let i=0;i<a.length;i++) { let x=cssOriginApply(attributeNameCodeAt,a,[i]), y=cssOriginApply(attributeNameCodeAt,b,[i]); if(x>=65 && x<=90) x+=32; if(y>=65 && y<=90) y+=32; if(x!==y) return false; }
+  return true;
+}
+export function selectorForeignAttributeNameInsensitive(element) { const owner=privateOwner(element); return !collectionElementIsHtml(element) && isHtmlDocument(owner) && documentConformance(owner)!=='spec'; } // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign attribute names in HTML.
+function readPrivateFoldedAttribute(element,name) {
+  const rows=ensureElementAttributes(element);
+  for(let i=0;i<rows.length;i++){const row=rows[i];if(asciiAttributeNameEqual(row.name,name)&&row.prefix===''&&row.namespace==null)return row.value;}
+  return null;
+}
+export function readPrivateElementPlainAttribute(element,name,fold=false) {
+  if(fold)return readPrivateFoldedAttribute(element,name);
+  const rows=privateAttributeRows(element);if(rows===undefined)return lazyElementAttribute(element,name,treeBufferAttrGetPlain);
+  for(let i=0;i<rows.length;i++){const row=rows[i];if(row.name===name&&row.prefix===''&&row.namespace==null)return row.value;}
+  return null;
+}
+function matchesPrivateFoldedAttribute(element,name,operation,wanted,ci) {
+  const rows=ensureElementAttributes(element);
+  for(let i=0;i<rows.length;i++)if(asciiAttributeNameEqual(rows[i].name,name)&&matchAttributeValue(operation,rows[i].value,wanted,ci))return true;
+  return false;
+}
+export function matchesPrivateElementAttributeValue(element,name,operation,wanted,ci,fold=false) {
+  if(fold)return matchesPrivateFoldedAttribute(element,name,operation,wanted,ci);
+  const rows=ensureElementAttributes(element);
+  for(let i=0;i<rows.length;i++)if(rows[i].name===name&&matchAttributeValue(operation,rows[i].value,wanted,ci))return true;
+  return false;
+}
+export function readPrivateElementAttributeCount(element) {
+  const rows=privateAttributeRows(element); if(rows!==undefined) return rows.length;
+  const index=privateAttributeIndex(element), owner=privateOwner(element), buffer=owner && privateBuffer(owner);
+  return index>=0 && buffer ? cssOriginApply(treeBufferAttributeCount,buffer,[index]) : 0;
+}
+export function readPrivateElementAttributes(element) { return privateAttributeSnapshot(element); }
+export function nativeCssNodeKind(node) {
+  if(!cssNativeNodeBrand(node))return null;
+  if(cssNativeElementBrand(node))return 'element';
+  if(isRuntimeText(node))return 'text';
+  if(runtimeCommentBrand(node)||runtimePiBrand(node))return 'comment';
+  if(isDocumentType(node))return 'doctype';
+  if(isRuntimeShadowRoot(node))return 'shadow';
+  if(isRuntimeFragment(node))return 'fragment';
+  return null;
+}
+export function readPrivateElementNamespace(element) { return nsUri(collectionElementNamespace(element)); }
+function lazyElementAttribute(element, name, reader, absent = null) {
+  const index = privateAttributeIndex(element), owner = privateOwner(element), buffer = owner && privateBuffer(owner);
+  return index >= 0 && buffer ? cssOriginApply(reader, buffer, [index, name]) : absent;
+}
+function buildElementAttributes(element) {
+  const index = privateAttributeIndex(element), owner = privateOwner(element), buffer = owner && privateBuffer(owner);
+  return index >= 0 && buffer ? cssNativeAttrs(cssOriginApply(treeBufferAttrs, buffer, [index])) : cssNativeArray();
 }
 
 const templateElements = new WeakSet();
 let rehomeCollectionElement;
 export class Element extends Node {
   #textState;
+  #attributeIndex = -1;
+  #attributeRows;
+  #attributeSnapshot;
+  #attributesMap;
+  localName; __ns; __attrIdx; __content; shadowRoot;
+  __childNodesList; __childrenList; __qaCache; __qsCache; __computedStyle; __shadow; __sheet;
   static {
+    privateAttributeRows = element => element.#attributeRows;
+    setPrivateAttributeRows = (element, rows) => { element.#attributeRows = rows; element.#attributeSnapshot=undefined; return rows; };
+    clearPrivateAttributeSnapshot = element => { element.#attributeSnapshot=undefined; };
+    privateAttributeSnapshot = element => {
+      if(element.#attributeSnapshot===undefined) { const result=cssNativeAttrs(ensureElementAttributes(element)); for(let i=0;i<result.length;i++) attributeFreeze(result[i]); element.#attributeSnapshot=attributeFreeze(result); }
+      return element.#attributeSnapshot;
+    };
+    privateAttributeIndex = element => element.#attributeIndex;
+    setPrivateAttributeIndex = (element, index) => {
+      element.#attributeIndex = index;
+      const field = cssOriginDescriptor(element, '__attrIdx');
+      if (field && namespaceHasOwn(field, 'value') && field.writable) cssOriginDefine(element, '__attrIdx', {__proto__:null, value:index});
+    };
     textControlState = element => element.#textState;
     ensureTextControlState = element => element.#textState ??= {__proto__: null, value: undefined, start: undefined, end: undefined, direction: undefined};
     clearTextControlValue = element => { if (element.#textState) element.#textState.value = undefined; };
@@ -1513,14 +1721,13 @@ export class Element extends Node {
       setCollectionElementDocument(node, document);
     };
     installCollectionAccessors((element, name) => {
-      const attrs = element.__attrs;
+      const attrs = privateAttributeRows(element);
       if (attrs !== undefined) {
-        for (const entry of attrs) if (entry.name === name && !entry.prefix && attributeNamespace(entry) === null) return entry.value;
+        for (let i=0;i<attrs.length;i++) { const entry=attrs[i]; if (entry.name === name && !entry.prefix && attributeNamespace(entry) === null) return entry.value; }
         return null;
       }
-      const buffer = collectionElementDocument(element)?.__buf;
-      return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
-    }, element => collectionElementIsHtml(element), element => documentConformance(collectionElementDocument(element)) === 'spec');
+      return lazyElementAttribute(element, name, treeBufferAttrGet);
+    }, element => collectionElementIsHtml(element),element=>documentConformance(privateOwner(element))==='spec');
   }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
@@ -1536,7 +1743,7 @@ export class Element extends Node {
     if(namespace===''&&localName==='template')cssOriginApply(cssOriginAdd,templateElements,[this]);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
-    this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
+    cssOriginDefine(this, '__attrs', {__proto__:null, get:attributeProjection, set:ignoreAttributeProjection, enumerable:true, configurable:true});
     this.__attrIdx = -1;              // buffer index for lazy attr inflation
     this.__content = undefined;       // <template> contents (a fragment in the inert document), lazy
     this.shadowRoot = null;           // open shadow root, if attached
@@ -1559,7 +1766,7 @@ export class Element extends Node {
   // read. <meta>'s `content` reflects its attribute; no other element has the property.
   get content() {
     if (this.__ns === '') {
-      if (cssOriginApply(cssOriginHas,templateElements,[this])) return this.__content ?? (this.__content = applyNodeCreationRealm(new DocumentFragment(xmlTemplateDocument(collectionElementDocument(this))), nodeCreationRealm(this)));
+      if (cssOriginApply(cssOriginHas,templateElements,[this])) return this.__content ?? (this.__content = applyNodeCreationRealm(new DocumentFragment(privateTemplateDocument(privateOwner(this))), nodeCreationRealm(this)));
       if (this.localName === 'meta') return this.getAttribute('content') ?? '';
     }
     return undefined;
@@ -1585,28 +1792,30 @@ export class Element extends Node {
   // attrs inflate lazily: a buffer-backed element leaves __attrs undefined and
   // builds the array from the SoA only when an attribute is first touched (many
   // elements are inflated for traversal but never have attrs read).
-  __buildAttrs() { const doc = collectionElementDocument(this), buf = doc && doc.__buf; return (this.__attrIdx >= 0 && buf) ? cssNativeAttrs(buf.attrs(this.__attrIdx)) : cssNativeArray(); }
+  __buildAttrs() { return buildElementAttributes(this); }
   getAttribute(name) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('One argument required');
     if (typeof name !== 'string') name = `${name}`;
     name = attributeReadName(this, name);
-    const at = this.__attrs;
+    const at = privateAttributeRows(this);
     if (at !== undefined) return qualifiedAttributeRow(this,at,name)?.value ?? null;
-    const doc = this.ownerDocument, buf = doc && doc.__buf;        // lazy: read column, don't materialize
-    return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, name) : null;
+    return lazyElementAttribute(this, name, treeBufferAttrGet);
   }
   hasAttribute(name) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('One argument required');
     if (typeof name !== 'string') name = `${name}`;
     name = attributeReadName(this, name);
-    const at = this.__attrs;
+    const at = privateAttributeRows(this);
     if (at !== undefined) { for (let i = 0; i < at.length; i++) if (qualifiedAttributeName(at[i]) === name) return true; return false; }
-    const doc = this.ownerDocument, buf = doc && doc.__buf;
-    return (this.__attrIdx >= 0 && buf) ? buf.attrHas(this.__attrIdx, name) : false;
+    return lazyElementAttribute(this, name, treeBufferAttrHas, false);
   }
-  getAttributeNames() { return (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => qualifiedAttributeName(a)); }
+  hasAttributes() {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    return readPrivateElementAttributeCount(this)!==0;
+  }
+  getAttributeNames() { return attributeRowsMap(ensureElementAttributes(this), (a) => qualifiedAttributeName(a)); }
   setAttribute(name, value) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2) throw new TypeError('Two arguments required');
@@ -1616,21 +1825,26 @@ export class Element extends Node {
       if (flags === 0) throw invalidName(name);
       if (flags === 2 && collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
     }
-    if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
-    const a = qualifiedAttributeRow(this,this.__attrs,name);
+    prepareDocumentBaseAttribute(this,name);
+    if (privateAttributeRows(this) === undefined) setPrivateAttributeRows(this, buildElementAttributes(this));
+    const a = qualifiedAttributeRow(this,privateAttributeRows(this),name);
     const old = a ? a.value : null;
     if (a) a.value = value;
-    else this.__attrs.push(cssNativeAttribute({ name, value, prefix: '' }));
-    resetNewlySelectable(this, name, old);
+    else piAppend(privateAttributeRows(this), cssNativeAttribute({ name, value, prefix: '' }));
+    resetNewlySelectable(this, name, old,a ? attributeNamespace(a) : null);
     notifyMutation(this, 'attributes', null, null, null, a ? a.name : name, old, null, a ? attributeNamespace(a) : null);
   }
   removeAttribute(name) {
-    if (!this.__ns) name = ('' + name).toLowerCase();
-    if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
-    const a = qualifiedAttributeRow(this,this.__attrs,name);
-    if (a) { const index=this.__attrs.indexOf(a); piRemove(this.__attrs,index); }
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    name=attributeReadName(this, `${name}`);
+    prepareDocumentBaseAttribute(this,name);
+    if (privateAttributeRows(this) === undefined) setPrivateAttributeRows(this, buildElementAttributes(this));
+    const attrs=privateAttributeRows(this), index=qualifiedAttributeIndex(this,attrs,name);
+    if(index<0) return;
+    const a=attrs[index]; attributeRowRemove(attrs,index);
     if (a) {
-      resetNewlySelectable(this, name, a.value);
+      resetNewlySelectable(this, name, a.value,attributeNamespace(a));
       notifyMutation(this, 'attributes', null, null, null, a.name, a.value, null, attributeNamespace(a));
     }
   }
@@ -1641,8 +1855,9 @@ export class Element extends Node {
     if (force !== undefined) force = !!force;
     if (!validAttributeName(name)) throw invalidName(name);
     if (collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
-    const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
-    const found = qualifiedAttributeRow(this,attrs,name);
+    prepareDocumentBaseAttribute(this,name);
+    const attrs = privateAttributeRows(this) ?? (setPrivateAttributeRows(this, buildElementAttributes(this)));
+    const found=qualifiedAttributeRow(this,attrs,name);
     if (found) {
       if (force === true) return true;
       snapshotApply(snapshotRemoveAttributeNS, this, [attributeNamespace(found), found.name]);
@@ -1653,21 +1868,18 @@ export class Element extends Node {
     return true;
   }
   get attributes() {
-    if (this.__attributesMap != null) return this.__attributesMap;
-    // Live NamedNodeMap (memoized for identity): length/indexing read __attrs on
-    // every access, so a captured reference shrinks as attributes are removed —
-    // React 19's releaseSingletonInstance `while (attrs.length)` loop terminates.
-    const rows = () => namespaceLookupAttrs(this);
-    const item = index => { const attrs=rows(); return index<attrs.length ? attributeSnapshot(this,{},namespaceLookupRow(attrs,index)) : undefined; };
-    return this.__attributesMap ?? (this.__attributesMap = liveNamedNodeMap({
-      length: () => rows().length, item,
-      getNamedItem: name => snapshotApply(snapshotGetAttributeNode,this,[name]),
-      getNamedItemNS: (ns,name) => snapshotApply(snapshotGetAttributeNodeNS,this,[ns,name]),
-      setNamedItem: attr => snapshotApply(snapshotSetAttributeNode,this,[attr]),
-      setNamedItemNS: attr => snapshotApply(snapshotSetAttributeNodeNS,this,[attr]),
-      removeNamedItem: name => { const attr=snapshotApply(snapshotGetAttributeNode,this,[name]); if(!attr)throw domError('NotFoundError','Attribute not found'); return snapshotApply(snapshotRemoveAttributeNode,this,[attr]); },
-      removeNamedItemNS: (ns,name) => { const attr=snapshotApply(snapshotGetAttributeNodeNS,this,[ns,name]); if(!attr)throw domError('NotFoundError','Attribute not found'); return snapshotApply(snapshotRemoveAttributeNode,this,[attr]); },
-    }));
+    if(this.#attributesMap) return this.#attributesMap;
+    const rows=()=>ensureElementAttributes(this);
+    const item=index=>{const attrs=rows();return index<attrs.length ? attributeSnapshot(this,attrs[index]) : undefined;};
+    const native=namedAttributeIntrinsics;
+    return this.#attributesMap=liveNamedNodeMap({length:()=>rows().length,item,
+      getNamedItem:name=>snapshotApply(native.get,this,[name]),
+      getNamedItemNS:(ns,name)=>snapshotApply(native.getNS,this,[ns,name]),
+      setNamedItem:attr=>snapshotApply(native.set,this,[attr]),
+      setNamedItemNS:attr=>snapshotApply(native.setNS,this,[attr]),
+      removeNamedItem:name=>{const attr=snapshotApply(native.get,this,[name]);if(!attr)throw domError('NotFoundError','Attribute not found');return snapshotApply(native.remove,this,[attr]);},
+      removeNamedItemNS:(ns,name)=>{const attr=snapshotApply(native.getNS,this,[ns,name]);if(!attr)throw domError('NotFoundError','Attribute not found');return snapshotApply(native.remove,this,[attr]);},
+    });
   }
 
   get id() { return this.getAttributeNS(null, 'id') || ''; }
@@ -1911,7 +2123,7 @@ export class Element extends Node {
     const d = this.ownerDocument, v = d ? (d.__version || 0) : 0;
     if (this.__childrenArr !== undefined && this.__childrenArrV === v) return this.__childrenArr;
     this.__childrenArrV = v;
-    return (this.__childrenArr = this.__children().filter((n) => n.nodeType === ELEMENT_NODE));
+    return (this.__childrenArr = internalChildren(this).filter((n) => n.nodeType === ELEMENT_NODE));
   }
   get children() {
     if (this.__childrenList) return this.__childrenList;
@@ -1925,13 +2137,13 @@ export class Element extends Node {
   // when text nodes sit between elements). Reads __children() live — no cache.
   get nextElementSibling() {
     const p = this.parentNode; if (!p) return null;
-    const k = p.__children(); let i = k.indexOf(this); if (i < 0) return null;
+    const k = internalChildren(p); let i = k.indexOf(this); if (i < 0) return null;
     for (i++; i < k.length; i++) if (k[i].nodeType === ELEMENT_NODE) return k[i];
     return null;
   }
   get previousElementSibling() {
     const p = this.parentNode; if (!p) return null;
-    const k = p.__children(); let i = k.indexOf(this);
+    const k = internalChildren(p); let i = k.indexOf(this);
     for (i--; i >= 0; i--) if (k[i].nodeType === ELEMENT_NODE) return k[i];
     return null;
   }
@@ -2009,7 +2221,7 @@ export class Element extends Node {
   __clone(doc, deep, importedRealm) {
     const el = applyNodeCreationRealm(newElement(doc, this.localName, this.__ns), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
     if (this.__prefix !== undefined) el.__prefix = this.__prefix;
-    el.__attrs = cssNativeAttrs(this.__attrs ?? (this.__attrs = this.__buildAttrs()));
+    setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc, importedRealm);
     return el;
@@ -2105,57 +2317,74 @@ export class Element extends Node {
 
   // Attribute rows store local name, prefix and namespace separately.
   getAttributeNS(ns, name) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
     ns = normalizeAttributeNamespace(ns); name = `${name}`;
-    if (ns === null && (name === 'id' || name === 'class') && this.__attrs === undefined) {
-      const buffer = this.ownerDocument?.__buf;
-      return this.__attrIdx >= 0 && buffer ? buffer.attrGetPlain(this.__attrIdx, name) : null;
+    if (ns === null && (name === 'id' || name === 'class') && privateAttributeRows(this) === undefined) {
+      return lazyElementAttribute(this, name, treeBufferAttrGetPlain);
     }
-    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => attributeNamespace(x) === ns && x.name === name);
+    const a = attributeRowFind(ensureElementAttributes(this), x => attributeNamespace(x) === ns && x.name === name);
     return a ? a.value : null;
   }
-  hasAttributeNS(ns, name) { return this.getAttributeNS(ns, name) !== null; }
+  hasAttributeNS(ns, name) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    return snapshotApply(snapshotGetAttributeNS,this,[ns,name]) !== null;
+  }
   setAttributeNS(ns, name, value) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 3) throw new TypeError('Three arguments required');
     ns = normalizeAttributeNamespace(ns); name = `${name}`; value = `${value}`;
     const {prefix, local} = splitQualifiedName(name);
     if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid attribute namespace');
-    const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
-    let a = attrs.find(x => attributeNamespace(x) === ns && x.name === local);
+    prepareDocumentBaseAttribute(this,local,ns);
+    const attrs = privateAttributeRows(this) ?? (setPrivateAttributeRows(this, buildElementAttributes(this)));
+    let a = attributeRowFind(attrs, x => attributeNamespace(x) === ns && x.name === local);
     const old = a ? a.value : null;
     if (a) a.value = value;
-    else { a = cssNativeAttribute({name:local, value, prefix:prefix || '', namespace:ns}); attrs.push(a); }
-    resetNewlySelectable(this, name, old);
+    else { a = cssNativeAttribute({name:local, value, prefix:prefix || '', namespace:ns}); piAppend(attrs, a); }
+    resetNewlySelectable(this, name, old,ns);
     notifyMutation(this, 'attributes', null, null, null, local, old, null, ns);
   }
   removeAttributeNS(ns, name) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
     ns = normalizeAttributeNamespace(ns); name = `${name}`;
-    const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
-    const index = attrs.findIndex(x => attributeNamespace(x) === ns && x.name === name);
+    prepareDocumentBaseAttribute(this,name,ns);
+    const attrs = privateAttributeRows(this) ?? (setPrivateAttributeRows(this, buildElementAttributes(this)));
+    const index = attributeRowIndex(attrs, x => attributeNamespace(x) === ns && x.name === name);
     if (index < 0) return;
-    const a = attrs[index]; attrs.splice(index, 1);
-    resetNewlySelectable(this, qualifiedAttributeName(a), a.value);
+    const a = attrs[index]; attributeRowRemove(attrs, index);
+    resetNewlySelectable(this, qualifiedAttributeName(a), a.value,ns);
     notifyMutation(this, 'attributes', null, null, null, a.name, a.value, null, ns);
   }
   getAttributeNode(name) {
-    name = `${name}`; if (!this.__ns && isHtmlDocument(this.ownerDocument)) name = name.toLowerCase();
-    const a = qualifiedAttributeRow(this,this.__attrs ?? (this.__attrs = this.__buildAttrs()),name);
-    return a ? attributeSnapshot(this, {}, a) : null;
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    name = attributeReadName(this, `${name}`);
+    const a = qualifiedAttributeRow(this,ensureElementAttributes(this),name);
+    return a ? attributeSnapshot(this,a) : null;
   }
   getAttributeNodeNS(ns, name) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
     ns = normalizeAttributeNamespace(ns); name = `${name}`;
-    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => attributeNamespace(x) === ns && x.name === name);
-    return a ? attributeSnapshot(this, {}, a) : null;
+    const a = attributeRowFind(ensureElementAttributes(this), x => attributeNamespace(x) === ns && x.name === name);
+    return a ? attributeSnapshot(this,a) : null;
   }
   // Attr-node methods are thin shims over the name-based API (no real Attr class).
   // node.attributes is a LIVE NamedNodeMap (see the getter), so React 19's
   // releaseSingletonInstance `while (attrs.length) removeAttributeNode(attrs[0])`
   // shrinks the map each pass and terminates — not a snapshot that loops forever.
-  setAttributeNode(attr) { return setAttributeNodeInternal(this, attr, false); }
-  setAttributeNodeNS(attr) { return setAttributeNodeInternal(this, attr, true); }
+  setAttributeNode(attr) { return setAttributeNodeInternal(this,attr); }
+  setAttributeNodeNS(attr) { return setAttributeNodeInternal(this,attr); }
   removeAttributeNode(attr) {
-    const state = snapshotApply(attributeStateGet, attrState, [attr]);
-    if (!state || attr.ownerElement !== this) throw domError('NotFoundError', 'Attribute is not owned by this element');
-    this.removeAttributeNS(attr.namespaceURI, attr.localName);
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    const state = attributeState(attr);
+    if (!state || attributeOwner(state) !== this) throw domError('NotFoundError', 'Attribute is not owned by this element');
+    prepareDocumentBaseAttribute(this,state.source.name,attributeNamespace(state.source));
+    if(attributeOwner(state)!==this) throw domError('NotFoundError','Attribute is not owned by this element');
+    snapshotApply(snapshotRemoveAttributeNS, this, [attributeNamespace(state.source), state.source.name]);
     return attr;
   }
 
@@ -2233,9 +2462,9 @@ export class Element extends Node {
     const root = this.getRootNode();
     if (!root.__isShadowRoot) return [];
     const slotName = this.getAttribute('name') || '';
-    const out = collectAssigned(root.host.__children(), slotName);
+    const out = collectAssigned(internalChildren(root.host), slotName);
     if (out.length === 0 && options && options.flatten) {
-      return this.__children().filter((n) => n.nodeType === ELEMENT_NODE || isTextNode(n));
+      return internalChildren(this).filter((n) => n.nodeType === ELEMENT_NODE || isTextNode(n));
     }
     return out;
   }
@@ -2273,15 +2502,7 @@ const opaqueControlSnapshots = new WeakMap(), textControlInterfaceToken = {}, Op
 let isInputControl, isTextareaControl;
 const opaqueConnectedGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected').get;
 const opaqueBufferAttribute = Buffer.prototype.attrGetPlain;
-function textControlAttribute(control, name) {
-  const attrs = control.__attrs;
-  if (attrs !== undefined) {
-    for (const attr of attrs) if (attr.name === name && attributeNamespace(attr) === null) return attr.value;
-    return null;
-  }
-  const buffer = collectionElementDocument(control)?.__buf;
-  return control.__attrIdx >= 0 && buffer ? cssOriginApply(opaqueBufferAttribute, buffer, [control.__attrIdx, name]) : null;
-}
+function textControlAttribute(control, name) { return readPrivateElementPlainAttribute(control,name); }
 function createControlValueRange(control, start, end, count, input) {
   if (!(input ? isInputControl(control) : isTextareaControl(control))) throw new TypeError('Illegal invocation');
   if (count < 2) throw new TypeError('Two offsets required');
@@ -2325,30 +2546,11 @@ function updateOpaqueValue(control, start, end, oldValue, newValue) {
   replaceOpaqueValueRanges(control, start, end, oldValue, newValue);
   cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control]).value = newValue;
 }
-function disconnectOpaqueSubtree(root, includeRoot = true) {
-  if (!hasActiveOpaqueRanges()) return;
-  const pending = {__proto__:null, 0:root}, seen = new OpaqueWeakSet();
-  let count = 1;
-  while (count !== 0) {
-    const node = pending[--count];
-    if (!cssNativeNodeBrand(node) || cssOriginApply(cssOriginHas, seen, [node])) continue;
-    cssOriginApply(cssOriginAdd, seen, [node]);
-    if (node !== root || includeRoot) {
-      if (isInputControl(node) || isTextareaControl(node)) disconnectOpaqueValueRanges(node);
-      const shadow = cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]);
-      if (shadow) pending[count++] = shadow;
-    }
-    // Only materialized child handles can own a live range. Avoid guest getters.
-    const kids = cssOriginDescriptor(node, '__kids')?.value;
-    if (kids && isNativeCssArray(kids)) for (let i = 0; i < kids.length; i++) pending[count++] = kids[i];
-  }
-}
 function syncOpaqueControls(type, removed) {
   if (!hasActiveOpaqueRanges()) return;
-  const roots = type === 'childList' ? recordNodes(removed) : EMPTY_NODES;
-  for (const root of roots) disconnectOpaqueSubtree(root);
   forEachOpaqueControl(control => {
     const snapshot = cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control]);
+    if(!snapshot)return;
     const currentType = isInputControl(control) ? inputControlType(control) : null;
     if (snapshot.type !== currentType) { disconnectOpaqueValueRanges(control); return; }
     const value = textControlValue(control);
@@ -2453,18 +2655,18 @@ export class DocumentFragment extends Node {
       }
     }
   }
-  get children() { if (this.__childrenList) return this.__childrenList; const self = this; return (this.__childrenList = liveHTMLCollection(() => self.__children().filter((n) => n.nodeType === ELEMENT_NODE))); }
+  get children() { if (this.__childrenList) return this.__childrenList; const self = this; return (this.__childrenList = liveHTMLCollection(() => internalChildren(self).filter((n) => n.nodeType === ELEMENT_NODE))); }
   // ParentNode element traversal (template content, fragments)
-  get firstElementChild() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
-  get lastElementChild() { return this.__children().findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
-  get childElementCount() { return this.__children().filter((n) => n.nodeType === ELEMENT_NODE).length; }
+  get firstElementChild() { return internalChildren(this).find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
+  get lastElementChild() { return internalChildren(this).findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
+  get childElementCount() { return internalChildren(this).filter((n) => n.nodeType === ELEMENT_NODE).length; }
   replaceChildren(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
   moveBefore(node, child) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); if (arguments.length < 2) throw new TypeError('Two arguments required'); parentMoveBefore(this, node, child); }
   append(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   __clone(doc, deep, importedRealm) {
     const f = applyNodeCreationRealm(new DocumentFragment(doc), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
-    if (deep) f.__kids = cssNativeArray(cloneKids(this, f, doc, importedRealm)); // direct __kids build (see Element.__clone)
+    if (deep) setPrivateKids(f, cssNativeArray(cloneKids(this, f, doc, importedRealm))); // direct __kids build (see Element.__clone)
     return f;
   }
 }
@@ -2494,7 +2696,7 @@ export class ShadowRoot extends DocumentFragment {
   getElementById(id) {
     let found = null;
     const visit = (node) => {
-      const kids = node.__children();
+      const kids = internalChildren(node);
       for (let i = 0; i < kids.length; i++) {
         const c = kids[i];
         if (c.nodeType !== ELEMENT_NODE) continue;
@@ -2562,15 +2764,17 @@ function parseFragmentBufferCached(binding, html, context) {
 // Inflate a fragment subtree into FULLY-OWNED nodes of `doc`, straight from the SoA columns
 // (the lazy twin of __inflateNested — same owned shape, read from the buffer not a JS tree).
 function inflateOwnedElement(doc, buf, idx) {
-  const tag = buf.tagName(idx);
-  const node = newElement(doc, tag, buf.ns(idx));
-  node.__attrs = cssNativeAttrs(buf.attrs(idx));
+  const tag = cssOriginApply(treeBufferTag, buf, [idx]);
+  const node = newElement(doc, tag, cssOriginApply(treeBufferNamespace, buf, [idx]));
+  setPrivateAttributeRows(node, cssNativeAttrs(cssOriginApply(treeBufferAttrs, buf, [idx])));
   // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
-  if (node.__ns === '' && node.__attrs.length !== 0) parsedIsAttribute(node);
+  if (node.__ns === '' && privateAttributeRows(node).length !== 0) parsedIsAttribute(node);
   if (tag === 'template') {
-    for (let c = buf.firstChild(idx); c !== -1; c = buf.nextSib(c)) {
-      if (buf.nodeType(c) === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') {
-        node.__content = inflateOwnedFromBuffer(doc.__templateDocument(), buf, c, DOCUMENT_FRAGMENT_NODE);
+    const limit = cssOriginApply(treeBufferLimit, buf, []); let steps = 0;
+    for (let c = cssOriginApply(treeBufferFirst, buf, [idx]); c !== -1; c = cssOriginApply(treeBufferNext, buf, [c])) {
+      if (!treeInteger(c) || c < 0 || c >= limit || ++steps > limit) throw new TypeError('Invalid parser child chain');
+      if (cssOriginApply(treeBufferType, buf, [c]) === DOCUMENT_FRAGMENT_NODE && cssOriginApply(treeBufferTag, buf, [c]) === 'content') {
+        node.__content = inflateOwnedFromBuffer(privateTemplateDocument(doc), buf, c, DOCUMENT_FRAGMENT_NODE);
         break;
       }
     }
@@ -2584,7 +2788,7 @@ function inflateOwnedKids(doc, buf, idx, node) {
     // a template's `content` fragment is not a child — it's `.content` (handled above)
     if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;
     const child = inflateOwnedFromBuffer(doc, buf, c, nt);
-    child.parentNode = node;
+    setPrivateParent(child, node);
     kids.push(child);
   }
   return kids;
@@ -2593,14 +2797,14 @@ function inflateOwnedFromBuffer(doc, buf, idx, nt) {
   let node;
   switch (nt) {
     case ELEMENT_NODE: node = inflateOwnedElement(doc, buf, idx); break;
-    case TEXT_NODE: node = new Text(doc, buf.text(idx)); break;
-    case COMMENT_NODE: node = new Comment(doc, buf.text(idx)); break;
-    case PROCESSING_INSTRUCTION_NODE: node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, doc, buf.tagName(idx), buf.text(idx)], ProcessingInstruction.prototype); break;
-    case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, buf.text(idx), buf.publicId(idx), buf.systemId(idx)); break;
+    case TEXT_NODE: node = new Text(doc, cssOriginApply(treeBufferText, buf, [idx])); break;
+    case COMMENT_NODE: node = new Comment(doc, cssOriginApply(treeBufferText, buf, [idx])); break;
+    case PROCESSING_INSTRUCTION_NODE: node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, doc, cssOriginApply(treeBufferTag, buf, [idx]), cssOriginApply(treeBufferText, buf, [idx])], ProcessingInstruction.prototype); break;
+    case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, cssOriginApply(treeBufferText, buf, [idx]), cssOriginApply(treeBufferPublicId, buf, [idx]), cssOriginApply(treeBufferSystemId, buf, [idx])); break;
     case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
     default: node = new Comment(doc, ''); break;
   }
-  if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== PROCESSING_INSTRUCTION_NODE && nt !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateOwnedKids(doc, buf, idx, node));
+  if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== PROCESSING_INSTRUCTION_NODE && nt !== DOCUMENT_TYPE_NODE) setPrivateKids(node, cssNativeArray(inflateOwnedKids(doc, buf, idx, node)));
   return node;
 }
 // The html5lib context string for a fragment parse: "" (no element / body context),
@@ -2652,54 +2856,28 @@ function htmlPiOwnValue(object, name) {
 }
 const htmlPiSafeInteger = Number.isSafeInteger;
 function htmlPiBufferedEncoding(context, index) {
+  let value;
   try {
-    const owner = collectionElementDocument(context), buffer = owner && htmlPiOwnValue(owner, '__buf');
-    if (!buffer || !htmlPiSafeInteger(index) || index < 0 || htmlPiOwnValue(context, '__idx') !== index) return undefined;
-    const cache = htmlPiOwnValue(owner, '__cache');
-    if (!isNativeCssArray(cache) || htmlPiOwnValue(cache, `${index}`) !== context) return undefined;
-    const input = readNativeCssBuffer(buffer), fields = input.fields;
-    const cell = (name, at) => {
-      const column = htmlPiOwnValue(fields, name);
-      if (!column || !htmlPiSafeInteger(at) || at < 0) return undefined;
-      return htmlPiOwnValue(column, `${at}`);
-    };
-    if (cell('nodeType', index) !== 1 || cell('ns', index) !== 2
-      || cell('tagNames', cell('tagId', index)) !== 'annotation-xml') return undefined;
-    const start = cell('attrStart', index), count = cell('attrCount', index);
-    if (!htmlPiSafeInteger(start) || !htmlPiSafeInteger(count) || count < 0 || count > 4096) return undefined;
-    if (count === 0) return null;
-    if (start < 0) return undefined;
-    for (let i = 0; i < count; i++) {
-      const name = cell('attrNames', cell('attrNameId', start + i));
-      const prefix = cell('attrPrefixes', cell('attrPrefixId', start + i));
-      const value = cell('attrValues', cell('attrValueId', start + i));
-      if (typeof name !== 'string' || typeof prefix !== 'string' || typeof value !== 'string') return undefined;
-      if (name === 'encoding' && prefix === '') return value;
-    }
-    return null;
-  } catch { return undefined; }
+    const owner = collectionElementDocument(context), buffer = owner && privateBuffer(owner);
+    if (!buffer || !htmlPiSafeInteger(index) || index < 0 || privateIndex(context) !== index) return undefined;
+    const cached = privateCacheEntry(owner, index);
+    if (!cached || !piHasOwn(cached, 'value') || cached.value !== context) return undefined;
+    if (cssOriginApply(treeBufferType, buffer, [index]) !== 1 || cssOriginApply(treeBufferNamespace, buffer, [index]) !== 'math'
+      || cssOriginApply(treeBufferTag, buffer, [index]) !== 'annotation-xml') return undefined;
+    const count = cssOriginApply(treeBufferAttributeCount, buffer, [index]);
+    if (!htmlPiSafeInteger(count) || count > 4096) return undefined;
+    value=cssOriginApply(treeBufferAttrGetPlain, buffer, [index, 'encoding']);
+  } catch {}
+  return value;
 }
 function htmlPiEncoding(context) {
-  const field = cssOriginDescriptor(context, '__attrs');
-  if (!field || !piHasOwn(field, 'value')) return undefined;
-  const attrs = field.value;
-  if (attrs === undefined) {
-    const index = htmlPiOwnValue(context, '__attrIdx');
-    return index === -1 ? null : htmlPiBufferedEncoding(context, index);
-  }
-  if (!isNativeCssArray(attrs) || attrs.length > 4096) return undefined;
-  for (let i = 0; i < attrs.length; i++) {
-    const row = htmlPiOwnValue(attrs, `${i}`);
-    if (!isNativeCssAttribute(row)) return undefined;
-    const name = htmlPiOwnValue(row, 'name'), value = htmlPiOwnValue(row, 'value');
-    const prefixField = cssOriginDescriptor(row, 'prefix'), namespaceField = cssOriginDescriptor(row, 'namespace');
-    if ((prefixField && !piHasOwn(prefixField, 'value')) || (namespaceField && !piHasOwn(namespaceField, 'value'))) return undefined;
-    const prefix = prefixField?.value, namespace = namespaceField?.value;
-    if (typeof name !== 'string' || typeof value !== 'string') return undefined;
-    if (name === 'encoding' && (prefix === '' || prefix === undefined) && (namespace === null || namespace === undefined)) return value;
-  }
+  const attrs=privateAttributeRows(context);
+  if(attrs===undefined) { const index=privateAttributeIndex(context); return index===-1 ? null : htmlPiBufferedEncoding(context,index); }
+  if(attrs.length>4096) return undefined;
+  for(let i=0;i<attrs.length;i++) { const row=attrs[i]; if(row.name==='encoding' && row.prefix==='' && attributeNamespace(row)===null) return row.value; }
   return null;
 }
+
 function htmlPiFormAncestor(context) {
   let node = context;
   for (let count = 0; node !== null && count < 1024; count++) {
@@ -2712,9 +2890,7 @@ function htmlPiFormAncestor(context) {
       if (ns.value !== namespace) return undefined;
       if (name.value === 'form' && namespace === '') return true;
     }
-    const parent = cssOriginDescriptor(node, 'parentNode');
-    if (!parent || !piHasOwn(parent, 'value')) return undefined;
-    node = parent.value;
+    node = privateParent(node);
   }
   return node === null ? false : undefined;
 }
@@ -2810,7 +2986,7 @@ export function prepareHtmlPiDocumentUnits(source) {
 }
 function buildHtmlPiDocumentKids(doc, result, buffer) {
   const fragment=constructXmlInstance(DocumentFragment,[doc],DocumentFragment.prototype);
-  fragment.__kids=cssNativeArray();
+  setPrivateKids(fragment, cssNativeArray());
   let inert;
   const templateDocument=owner=>{
     if(owner!==doc) return owner;
@@ -2818,8 +2994,9 @@ function buildHtmlPiDocumentKids(doc, result, buffer) {
     return inert;
   };
   materializeParserRecords(result,fragment,doc,true,templateDocument);
-  for(let i=0;i<fragment.__kids.length;i++) fragment.__kids[i].parentNode=doc;
-  return {children:fragment.__kids,inert};
+  const children=internalChildren(fragment);
+  for(let i=0;i<children.length;i++) setPrivateParent(children[i],doc);
+  return {children,inert};
 }
 export function loadHtmlDocument(doc, soa, exact) {
   if (!exact) return doc.__load(soa);
@@ -2850,11 +3027,11 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
     ? htmlPiFormAncestor(context) : undefined;
   if (formAncestor !== undefined) {
     const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
-    fragment.__kids = cssNativeArray();
+    setPrivateKids(fragment, cssNativeArray());
     const result = cssOriginApply(piParser, binding, [unitMode ? htmlPiToUnits(source) : source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace, encoding]);
     materializeParserRecords(unitMode ? htmlPiMaterializeUnits(result) : result, fragment, doc, true);
-    nodes = fragment.__kids;
-    for (let i = 0; i < nodes.length; i++) nodes[i].parentNode = null;
+    nodes = internalChildren(fragment);
+    for (let i = 0; i < nodes.length; i++) setPrivateParent(nodes[i], null);
   } else {
     nodes = typeof binding.parseFragmentBuffer === 'function'
       ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
@@ -2869,110 +3046,175 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
 // innerHTML: the parsed nodes replace all of `target`'s children (created first, so their
 // upgrades queue before the old children's disconnectedCallbacks, as in Chrome).
 function replaceAllWithMarkup(target, context, html) {
-  const kids = parseMarkup(context, html, target.ownerDocument, nodeCreationRealm(target));
-  const removed = observed(target) ? target.__children().slice() : null;
+  const kids = parseMarkup(context, html, privateOwner(target),nodeCreationRealm(target));
+  prepareBaseInsertionURLs(target,kids,true);
+  const removed = observed(target) ? cssNativeArray(internalChildren(target)) : null;
   const removedBases = target.__detachKids();
-  for (let i = 0; i < kids.length; i++) kids[i].parentNode = target;
-  target.__kids = cssNativeArray(kids);
+  for (let i = 0; i < kids.length; i++) setPrivateParent(kids[i], target);
+  setPrivateKids(target, cssNativeArray(kids));
   target.__touch(kids, removedBases);
-  if (removed !== null && (kids.length !== 0 || removed.length !== 0)) notifyMutation(target, 'childList', kids.slice(), removed, null, null, null, null);
+  if (removed !== null && (kids.length !== 0 || removed.length !== 0)) notifyMutation(target, 'childList', cssNativeArray(kids), removed, null, null, null, null);
 }
 
 function replaceChildrenCore(...nodes) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     nodes = convertNodeArguments(nodes);
-    if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
+    if (ceScope(privateOwner(this))) return withReactions(METHOD.replaceChildren, this, nodes);
     for (let i=0; i<nodes.length; i++) { assertNotAncestor(this, nodes[i]); assertDoctypeParent(this, nodes[i]); }
-    const doc = this.ownerDocument;
-    let added = nodesToTreeNodes(doc, nodes, nodeCreationRealm(this));
+    const doc = privateOwner(this);
+    let added = nodesToTreeNodes(doc, nodes,nodeCreationRealm(this));
+    if(prepareBaseInsertionURLs(this,added,true)) for(let i=0;i<added.length;i++) { assertNotAncestor(this,added[i]); assertDoctypeParent(this,added[i]); }
     if (isRuntimeDocument(this)) {
       added = prepareDocumentVariadic(added);
       assertDocumentInsertion(this, added, null, EMPTY_NODES);
     }
-    if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
-    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
+    if (observed(this)) { insertBatch(this, added, null, cssNativeArray(internalChildren(this))); return; }
+    const removedBases = cssOriginApply(METHOD.detachKids, this, []);
+    setPrivateKids(this, cssNativeArray());
+    cssOriginApply(METHOD.touch, this, [null, removedBases]);
+    for (let i=0; i<added.length; i++) cssOriginApply(METHOD.appendChild, this, [added[i]]);
 }
 
+function privateMoveElements(root,kind,includeRoot=false) {
+  const result=cssNativeArray(),pending=treePrivateArray();treePrivateAppend(pending,root);
+  while(pending.length){
+    const at=pending.length-1,node=pending[at];pending.length=at;
+    if((node!==root||includeRoot)&&cssNativeElementBrand(node)&&(kind===null||labelKind(node)===kind))piAppend(result,node);
+    const children=internalChildren(node);
+    for(let i=children.length-1;i>=0;i--)treePrivateAppend(pending,children[i]);
+  }
+  return result;
+}
+function privateMoveAncestor(node,kind) {
+  for(let parent=privateParent(node);parent;parent=privateParent(parent))if(labelKind(parent)===kind)return parent;
+  return null;
+}
+function privateMoveForm(input) {
+  const id=readPrivateElementPlainAttribute(input,'form');
+  if(id===null)return privateMoveAncestor(input,'form');
+  if(id==='')return null;
+  const elements=privateMoveElements(privateTreeRoot(input,false),null,true);
+  for(let i=0;i<elements.length;i++)if(readPrivateElementPlainAttribute(elements[i],'id')===id)return labelKind(elements[i])==='form'?elements[i]:null;
+  return null;
+}
+function privateOptionDisabled(option) {
+  if(readPrivateElementPlainAttribute(option,'disabled')!==null)return true;
+  for(let parent=privateParent(option);parent&&labelKind(parent)!=='select';parent=privateParent(parent))if(labelKind(parent)==='optgroup'&&readPrivateElementPlainAttribute(parent,'disabled')!==null)return true;
+  return false;
+}
+function privateSelectedForMove(option) {
+  const selected=readSelected(option),own=selected===undefined?readPrivateElementPlainAttribute(option,'selected')!==null:selected;
+  const select=privateMoveAncestor(option,'select');
+  if(!select||readPrivateElementPlainAttribute(select,'multiple')!==null)return own;
+  const options=privateMoveElements(select,'option');let first=null;
+  for(let i=0;i<options.length;i++){
+    const candidate=options[i],state=readSelected(candidate);
+    if(state===undefined?readPrivateElementPlainAttribute(candidate,'selected')!==null:state)return own;
+    if(first===null&&!privateOptionDisabled(candidate))first=candidate;
+  }
+  return first===option;
+}
+function privateSelectAfterMove(option) {
+  writeSelected(option,true);touchCssState(privateOwner(option));
+  const select=privateMoveAncestor(option,'select');
+  if(!select)return;
+  const memo=cssOriginDescriptor(select,'__autoSelected');
+  if(!memo)cssOriginDefine(select,'__autoSelected',{__proto__:null,value:undefined,writable:true,configurable:true,enumerable:true});else if(namespaceHasOwn(memo,'value')&&memo.writable)cssOriginDefine(select,'__autoSelected',{__proto__:null,value:undefined});
+  if(readPrivateElementPlainAttribute(select,'multiple')===null){const options=privateMoveElements(select,'option');for(let i=0;i<options.length;i++)if(options[i]!==option)writeSelected(options[i],false);}
+}
 function excludeOtherRadios(input) {
-  if (input.localName !== 'input' || input.type !== 'radio' || !input.checked) return;
-  for (const other of input.__radioGroup()) if (other !== input) writeChecked(other, false);
+  if(labelKind(input)!=='input'||inputControlType(input)!=='radio'||!(readChecked(input)??(readPrivateElementPlainAttribute(input,'checked')!==null)))return;
+  const name=readPrivateElementPlainAttribute(input,'name');if(!name)return;
+  const root=privateTreeRoot(input,false);if(root===null)throw new TypeError('Invalid cyclic ancestry');
+  const form=privateMoveForm(input),inputs=privateMoveElements(root,'input',true);
+  for(let i=0;i<inputs.length;i++){const other=inputs[i];if(other!==input&&inputControlType(other)==='radio'&&readPrivateElementPlainAttribute(other,'name')===name&&privateMoveForm(other)===form)writeChecked(other,false);}
 }
 function movedCustomSubtree(node) {
-  if (node.nodeType === ELEMENT_NODE) {
+  if(cssNativeElementBrand(node)) {
     queueMovedCustomElement(node);
-    if (node.__shadow) movedCustomSubtree(node.__shadow);
+    const shadow=cssOriginApply(documentBaseMapGet,documentBaseShadowRoots,[node]);
+    if(shadow)movedCustomSubtree(shadow);
   }
-  for (const child of node.__children()) movedCustomSubtree(child);
+  const children=internalChildren(node);
+  for(let i=0;i<children.length;i++)movedCustomSubtree(children[i]);
 }
-function parentMoveBefore(parent, node, child) {
-  if (!cssNativeNodeBrand(node) || (child != null && !cssNativeNodeBrand(child))) throw new TypeError('Expected Node');
-  if (!node.parentNode || node.ownerDocument !== (parent.ownerDocument || parent) || node.getRootNode({ composed: true }) !== parent.getRootNode({ composed: true }) || (node.nodeType !== ELEMENT_NODE && !isCharacterData(node))) throw domError('HierarchyRequestError', 'Invalid move.');
-  assertNotAncestor(parent, node);
-  if (child != null && child.parentNode !== parent) throw domError('NotFoundError', 'The reference is not a child.');
-  if (ceScope(parent.ownerDocument)) { withReactions(parentMoveBefore, null, [parent, node, child]); return; }
+function parentMoveBefore(parent,node,child) {
+  if(!cssNativeNodeBrand(node)||(child!=null&&!cssNativeNodeBrand(child)))throw new TypeError('Expected Node');
+  const document=privateOwner(parent)||parent;
+  if(!privateParent(node)||privateOwner(node)!==document||privateTreeRoot(node,true)!==privateTreeRoot(parent,true)||(!cssNativeElementBrand(node)&&!isCharacterData(node)))throw domError('HierarchyRequestError','Invalid move.');
+  assertNotAncestor(parent,node);
+  if(child!=null&&privateParent(child)!==parent)throw domError('NotFoundError','The reference is not a child.');
+  if(ceScope(privateOwner(parent))){withReactions(parentMoveBefore,null,[parent,node,child]);return;}
   child ??= null;
-  if (isRuntimeDocument(parent)) assertDocumentInsertion(parent, [node], child, EMPTY_NODES);
-  if (child === node) child = node.nextSibling;
-  const options = node.localName === 'option' ? [node] : collectByTag(node, 'option');
-  for (const option of options) writeSelected(option, option.selected);
-  const old = node.parentNode, kids = old.__children(), index = kids.indexOf(node);
-  const next = kids[index + 1] ?? null, previous = kids[index - 1] ?? null;
-  if (liveRanges.length !== 0) liveRemove(old, node, index);
-  if (liveIterators.length !== 0) iteratorRemove(node);
-  kids.splice(index, 1);
-  node.parentNode = null;
-  notifyMutation(old, 'childList', null, node, next, null, null, previous);
-  insertSingle(parent, node, child, true);
-  if (node.isConnected && hasCeRegistry(parent.ownerDocument)) movedCustomSubtree(node);
-  const inputs = node.localName === 'input' ? [node] : collectByTag(node, 'input');
-  for (const input of inputs) excludeOtherRadios(input);
-  for (const option of options) if (option.selected) option.selected = true;
+  if(child===node)child=privateNextSibling(node);
+  if(anyPendingDocumentBaseURL())prepareBaseInsertionURLs(parent,[node]);
+  if(isRuntimeDocument(parent))assertDocumentInsertion(parent,[node],child,EMPTY_NODES);
+  const options=privateMoveElements(node,'option',true);
+  for(let i=0;i<options.length;i++)writeSelected(options[i],privateSelectedForMove(options[i]));
+  const old=privateParent(node);
+  if(!old||privateOwner(node)!==document||privateTreeRoot(node,true)!==privateTreeRoot(parent,true))throw domError('HierarchyRequestError','Invalid move.');
+  assertNotAncestor(parent,node);
+  if(child!==null&&privateParent(child)!==parent)throw domError('NotFoundError','The reference is not a child.');
+  const kids=mutableChildren(old),index=treeIndexOf(kids,node);
+  const next=kids[index+1]??null,previous=kids[index-1]??null;
+  opaqueBeforeRemoval(node,true);
+  if(liveRanges.length!==0)liveRemove(old,node,index);
+  if(liveIterators.length!==0)iteratorRemove(node);
+  treeRemove(kids,index);invalidatePrivateKids(old);setPrivateParent(node,null);
+  notifyMutation(old,'childList',null,node,next,null,null,previous);
+  insertSingle(parent,node,child,true,true);
+  if(isRuntimeDocument(privateTreeRoot(node,true))&&hasCeRegistry(privateOwner(parent)))movedCustomSubtree(node);
+  const inputs=privateMoveElements(node,'input',true);
+  for(const input of inputs)excludeOtherRadios(input);
+  for(let i=0;i<options.length;i++)if(privateSelectedForMove(options[i]))privateSelectAfterMove(options[i]);
 }
 
 // ParentNode append / ChildNode before / after / replaceWith share one reaction scope.
 function parentAppend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
-  if (ceScope(parent.ownerDocument)) { withReactions(parentAppend, null, [parent, nodes]); return; }
-  let added = nodesToTreeNodes(parent.ownerDocument, nodes, nodeCreationRealm(parent));
+  if (ceScope(privateOwner(parent))) { withReactions(parentAppend, null, [parent, nodes]); return; }
+  let added = nodesToTreeNodes(privateOwner(parent), nodes,nodeCreationRealm(parent));
   const documentParent = isRuntimeDocument(parent);
+  if(documentParent) prepareBaseInsertionURLs(parent,added);
   if (documentParent) added = prepareDocumentVariadic(added);
   insertBatch(parent, added, null, EMPTY_NODES, false, documentParent);
 }
 function parentPrepend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
-  if (ceScope(parent.ownerDocument)) { withReactions(parentPrepend, null, [parent, nodes]); return; }
-  let added = nodesToTreeNodes(parent.ownerDocument, nodes, nodeCreationRealm(parent));
+  if (ceScope(privateOwner(parent))) { withReactions(parentPrepend, null, [parent, nodes]); return; }
+  let added = nodesToTreeNodes(privateOwner(parent), nodes,nodeCreationRealm(parent));
   const documentParent = isRuntimeDocument(parent);
+  if(documentParent) prepareBaseInsertionURLs(parent,added);
   if (documentParent) added = prepareDocumentVariadic(added);
   insertBatch(parent, added, viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true, documentParent);
 }
 function childBefore(child, nodes) {
   if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
-  const p = child.parentNode;
+  const p = privateParent(child);
   if (!p) return;
-  if (ceScope(child.ownerDocument)) { withReactions(childBefore, null, [child, nodes]); return; }
-  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes, nodeCreationRealm(child))), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
+  if (ceScope(privateOwner(child))) { withReactions(childBefore, null, [child, nodes]); return; }
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(privateOwner(child), nodes,nodeCreationRealm(child))), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
 }
 function childAfter(child, nodes) {
   if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
-  const p = child.parentNode;
+  const p = privateParent(child);
   if (!p) return;
-  if (ceScope(child.ownerDocument)) { withReactions(childAfter, null, [child, nodes]); return; }
-  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes, nodeCreationRealm(child))), viableNextSibling(child, nodes), EMPTY_NODES);
+  if (ceScope(privateOwner(child))) { withReactions(childAfter, null, [child, nodes]); return; }
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(privateOwner(child), nodes,nodeCreationRealm(child))), viableNextSibling(child, nodes), EMPTY_NODES);
 }
 // DOM "replaceWith": the node is removed before the replacements go in (a node passed among
 // its own replacements just moves; turbo-dom#40)
 function childReplaceWith(child, nodes) {
   if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
-  const p = child.parentNode;
+  const p = privateParent(child);
   if (!p) return;
-  if (ceScope(child.ownerDocument)) { withReactions(childReplaceWith, null, [child, nodes]); return; }
-  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes, nodeCreationRealm(child))), viableNextSibling(child, nodes), nodes.includes(child) ? EMPTY_NODES : [child]);
+  if (ceScope(privateOwner(child))) { withReactions(childReplaceWith, null, [child, nodes]); return; }
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(privateOwner(child), nodes,nodeCreationRealm(child))), viableNextSibling(child, nodes), treeIndexOf(nodes, child) !== -1 ? EMPTY_NODES : [child]);
 }
 
 // outerHTML setter: the parsed markup replaces the element (no-op when detached).
@@ -2988,14 +3230,14 @@ function setOuterHTML(el, html) {
 // ChildNode before()/prepend(): the first preceding sibling of `child` (null: from the
 // end) that is not one of the nodes being moved.
 function viablePreviousSibling(parent, child, nodes) {
-  let n = child === null ? null : child.previousSibling;
-  while (n !== null && nodes.includes(n)) n = n.previousSibling;
+  let n = child === null ? null : privatePreviousSibling(child);
+  while (n !== null && treeIndexOf(nodes, n) !== -1) n = privatePreviousSibling(n);
   return n;
 }
 
 // childList records are batched by insertBatch while this is non-zero.
 let moQuiet = 0;
-const observed = (node) => { const d = node.ownerDocument, state = d && mutationDocumentState(d); return !!state && state.count !== 0; };
+const observed = (node) => { const d = privateOwner(node), state = d && mutationDocumentState(d); return !!state && state.count !== 0; };
 
 // DOM "insert a fragment" / "replace all" for the multi-node APIs: the nodes leave their old
 // parents (recorded there), \`replaced\` children of \`parent\` go, and the nodes go in before
@@ -3004,29 +3246,31 @@ const observed = (node) => { const d = node.ownerDocument, state = d && mutation
 // container's children (the template `content` fragment is not a child).
 const isContentFragment = (c) => c.nodeType === DOCUMENT_FRAGMENT_NODE && c.name === 'content';
 function inflateBufferNode(doc, idx, nt) {
-  const buf = doc.__buf;
-  if (nt === undefined) nt = buf.nodeType(idx);
+  const buf = privateBuffer(doc);
+  if (nt === undefined) nt = cssOriginApply(treeBufferType, buf, [idx]);
   let node;
   switch (nt) {
     case ELEMENT_NODE: node = inflateBufferElement(doc, buf, idx); break;
-    case TEXT_NODE: node = new Text(doc, buf.text(idx)); break;
-    case COMMENT_NODE: node = new Comment(doc, buf.text(idx)); break;
-    case PROCESSING_INSTRUCTION_NODE: node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, doc, buf.tagName(idx), buf.text(idx)], ProcessingInstruction.prototype); break;
-    case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, buf.text(idx), buf.publicId(idx), buf.systemId(idx)); break;
+    case TEXT_NODE: node = new Text(doc, cssOriginApply(treeBufferText, buf, [idx])); break;
+    case COMMENT_NODE: node = new Comment(doc, cssOriginApply(treeBufferText, buf, [idx])); break;
+    case PROCESSING_INSTRUCTION_NODE: node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, doc, cssOriginApply(treeBufferTag, buf, [idx]), cssOriginApply(treeBufferText, buf, [idx])], ProcessingInstruction.prototype); break;
+    case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, cssOriginApply(treeBufferText, buf, [idx]), cssOriginApply(treeBufferPublicId, buf, [idx]), cssOriginApply(treeBufferSystemId, buf, [idx])); break;
     case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
     default: node = new Comment(doc, ''); break;
   }
-  node.__idx = idx;
+  setPrivateIndex(node, idx);
   return node;
 }
 function inflateBufferElement(doc, buf, idx) {
-  const tag = buf.tagName(idx);
-  const node = newElement(doc, tag, buf.ns(idx));
-  node.__attrIdx = idx;
+  const tag = cssOriginApply(treeBufferTag, buf, [idx]);
+  const node = newElement(doc, tag, cssOriginApply(treeBufferNamespace, buf, [idx]));
+  setPrivateAttributeIndex(node, idx);
   if (tag === 'template') {
-    for (let c = buf.firstChild(idx); c !== -1; c = buf.nextSib(c)) {
-      if (buf.nodeType(c) === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') {
-        node.__content = doc.__templateDocument().__nodeAt(c);
+    const limit = cssOriginApply(treeBufferLimit, buf, []); let steps = 0;
+    for (let c = cssOriginApply(treeBufferFirst, buf, [idx]); c !== -1; c = cssOriginApply(treeBufferNext, buf, [c])) {
+      if (!treeInteger(c) || c < 0 || c >= limit || ++steps > limit) throw new TypeError('Invalid parser child chain');
+      if (cssOriginApply(treeBufferType, buf, [c]) === DOCUMENT_FRAGMENT_NODE && cssOriginApply(treeBufferTag, buf, [c]) === 'content') {
+        node.__content = privateNodeAt(privateTemplateDocument(doc), c);
         break;
       }
     }
@@ -3035,12 +3279,12 @@ function inflateBufferElement(doc, buf, idx) {
 }
 function inflateNestedElement(doc, raw) {
   const node = newElement(doc, raw.name, raw.namespace || '');
-  node.__attrs = cssNativeAttrs(raw.attrs);
+  setPrivateAttributeRows(node, cssNativeAttrs(raw.attrs));
   // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
   if (node.__ns === '' && raw.attrs.length !== 0) parsedIsAttribute(node);
   if (raw.name === 'template') {
     const contentRaw = raw.children.find(isContentFragment);
-    if (contentRaw) node.__content = doc.__templateDocument().__inflateNested(contentRaw);
+    if (contentRaw) node.__content = privateTemplateDocument(doc).__inflateNested(contentRaw);
   }
   return node;
 }
@@ -3049,7 +3293,7 @@ function inflateNestedKids(doc, raw, node) {
   for (const rc of raw.children) {
     if (isContentFragment(rc)) continue;
     const child = doc.__inflateNested(rc);
-    child.parentNode = node;
+    setPrivateParent(child, node);
     kids.push(child);
   }
   return kids;
@@ -3058,38 +3302,36 @@ function inflateNestedKids(doc, raw, node) {
 // fragment) or the node itself (removed from its old parent).
 function detachForInsert(nodes, documentParent = false) {
   const flat = [];
-  for (const n of nodes) {
-    if (documentParent ? isRuntimeFragment(n) : n.nodeType === DOCUMENT_FRAGMENT_NODE) {
-      const kids = n.__children().slice();
+  for (let index = 0; index < nodes.length; index++) {
+    const n = nodes[index];
+    if (isRuntimeFragment(n)) {
+      const kids = internalChildren(n);
       moQuiet++;
-      try { for (const k of kids) n.removeChild(k); } finally { moQuiet--; }
+      try { for (let i = 0; i < kids.length; i++) cssOriginApply(METHOD.removeChild, n, [kids[i]]); } finally { moQuiet--; }
       if (kids.length !== 0) notifyMutation(n, 'childList', EMPTY_NODES, kids, null, null, null, null);
-      for (const k of kids) flat.push(k);
+      for (let i = 0; i < kids.length; i++) documentAppend(flat, kids[i]);
     } else {
-      if (n.parentNode) n.parentNode.removeChild(n);
-      flat.push(n);
+      const parent = privateParent(n);
+      if (parent) cssOriginApply(METHOD.removeChild, parent, [n]);
+      documentAppend(flat, n);
     }
   }
   // A repeated node occupies only its last position in the temporary fragment.
   if (flat.length < 2) return flat;
-  const seen = new namespaceSeenCtor();
-  let duplicate = false;
-  for (const node of flat) {
-    if (snapshotApply(namespaceSeenHas, seen, [node])) duplicate = true;
-    else snapshotApply(namespaceSeenAdd, seen, [node]);
-  }
-  if (!duplicate) return flat;
-  const last = new namespaceSeenCtor(), result = [];
+  const seen = new namespaceSeenCtor(), backwards = [];
   for (let index = flat.length - 1; index >= 0; index--) {
     const node = flat[index];
-    if (!snapshotApply(namespaceSeenHas, last, [node])) {
-      snapshotApply(namespaceSeenAdd, last, [node]);
-      result.push(node);
+    if (!snapshotApply(namespaceSeenHas, seen, [node])) {
+      snapshotApply(namespaceSeenAdd, seen, [node]);
+      documentAppend(backwards, node);
     }
   }
-  result.reverse();
+  if (backwards.length === flat.length) return flat;
+  const result = [];
+  for (let index = backwards.length - 1; index >= 0; index--) documentAppend(result, backwards[index]);
   return result;
 }
+
 // Collect text content from children (hot-path: single text child returns directly).
 function collectTextContent(kids) {
   if (kids.length === 1 && isTextNode(kids[0])) return kids[0].data;
@@ -3106,17 +3348,16 @@ const labelLowercase = String.prototype.toLowerCase;
 const labelKinds = new WeakMap(), labelDocumentRoots = new WeakSet();
 let labelRoot, labelChildren;
 function registerLabelKind(element, name, namespace) {
-  if (namespace === '' && (name === 'label' || labelableNames[name] === true)) cssOriginApply(documentBaseMapSet, labelKinds, [element, name]);
+  if (namespace === '' && (name === 'label' || name === 'form' || name === 'option' || name === 'optgroup' || labelableNames[name] === true)) cssOriginApply(documentBaseMapSet, labelKinds, [element, name]);
 }
 function labelKind(element) { return cssOriginApply(documentBaseMapGet, labelKinds, [element]); }
 function labelAttribute(element, name) {
-  const attrs = element.__attrs;
+  const attrs = privateAttributeRows(element);
   if (attrs !== undefined) {
     for (let i = 0; i < attrs.length; i++) if (attrs[i].name === name) return attrs[i].value;
     return null;
   }
-  const buffer = element.ownerDocument.__buf;
-  return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
+  return lazyElementAttribute(element, name, treeBufferAttrGet);
 }
 function walkLabelDescendants(root, visit, leave) {
   const frames = {__proto__: null, 0: {kids: cssOriginApply(labelChildren, root, []), index: 0, node: null}};
@@ -3138,7 +3379,7 @@ function walkLabelDescendants(root, visit, leave) {
 function findLabelDescendant(root, predicate) { return walkLabelDescendants(root, predicate, null); }
 function isLabelable(el) {
   const kind = labelKind(el);
-  return kind !== undefined && kind !== 'label'
+  return labelableNames[kind] === true
     && !(kind === 'input' && cssOriginApply(labelLowercase, labelAttribute(el, 'type') || '', []) === 'hidden');
 }
 function associatedLabelControl(label) {
@@ -3165,7 +3406,7 @@ function explicitLabelControl(label, id) {
 // maps every control -> its labels in document order and is stored on the root (document OR
 // shadow root), keyed on the owning document's `__version`; one walk serves every `.labels`
 // read of that root until the next mutation bumps the version. The build walks only
-// `root.__children()`, so each tree's associations stay scoped — shadow encapsulation holds.
+// `internalChildren(root)`, so each tree's associations stay scoped — shadow encapsulation holds.
 function collectAssociatedLabels(el, out) {
   const root = associationRoot(el);
   if (!root) return;
@@ -3252,13 +3493,13 @@ function submitIfType(el, type) {
   if (type === 'submit') { const f = el.closest('form'); if (f) f.requestSubmit(); }
 }
 function needsCeClone(el) {
-  return el.__ns === '' && (el.__ce !== undefined || el.__ceIs !== undefined || el.__attrIdx >= 0 || el.localName.indexOf('-') !== -1);
+  return el.__ns === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || el.localName.indexOf('-') !== -1);
 }
-function cloneDeep(source, el, doc, importedRealm) {
-  el.__kids = cssNativeArray(cloneKids(source, el, doc, importedRealm));
+function cloneDeep(source, el, doc,importedRealm) {
+  setPrivateKids(el, cssNativeArray(cloneKids(source, el, doc,importedRealm)));
   if (source.__ns === '' && source.localName === 'template') {
     const content = el.content;
-    content.__kids = cssNativeArray(cloneKids(source.content, content, content.ownerDocument, importedRealm));
+    setPrivateKids(content, cssNativeArray(cloneKids(source.content, content, privateOwner(content),importedRealm)));
   }
 }
 function selectValue(el) {
@@ -3308,7 +3549,7 @@ function valueToTextNode(doc, value, realm) {
 }
 // <style> textContent when CSSOM sheet has injected rules (predicted-false path).
 function sheetTextContent(el, sheet) {
-  const kids = el.__children();
+  const kids = internalChildren(el);
   let css = '';
   for (let i = 0; i < kids.length; i++) if (kids[i].nodeType === TEXT_NODE) css += kids[i].data;
   for (let i = 0; i < sheet.cssRules.length; i++) css += (css ? '\n' : '') + sheet.cssRules[i].cssText;
@@ -3329,16 +3570,103 @@ function normalizeTextRun(parent, kids, k, i) {
 }
 // Single-node insert into `parent` before `ref` (null = append). Called after pre-insert
 // validation and removal from the old parent. Module-scope helper — no per-call closure.
-function insertSingle(parent, node, ref, moving = false) {
-  const kids = parent.__children();
-  const i = ref ? kids.indexOf(ref) : -1;
-  if (node.ownerDocument !== parent.ownerDocument) adopt(node, parent.ownerDocument);
+// Only live, connected controls in the removed shadow-including subtree disconnect.
+// Walk private parent links from registered controls, avoiding subtree inflation.
+function privateHostParent(node) {
+  return privateParent(node) ?? cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]) ?? null;
+}
+function privateTreeRoot(node, composed) {
+  let steps = 0, seen = null;
+  for (;;) {
+    if (++steps === 64) seen = new namespaceSeenCtor();
+    if (seen) {
+      if (cssOriginApply(namespaceSeenHas, seen, [node])) return null;
+      cssOriginApply(namespaceSeenAdd, seen, [node]);
+    }
+    const parent = privateParent(node);
+    const next = parent ?? (composed ? cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]) : null);
+    if (!next) return node;
+    node = next;
+  }
+}
+function opaqueConnected(node) {
+  const seen = new namespaceSeenCtor();
+  while (node) {
+    if (isRuntimeDocument(node)) return true;
+    if (cssOriginApply(namespaceSeenHas, seen, [node])) return false;
+    cssOriginApply(namespaceSeenAdd, seen, [node]);
+    node = privateHostParent(node);
+  }
+  return false;
+}
+function opaqueBeforeRemoval(root, includeRoot) {
+  if (!hasActiveOpaqueRanges() || !opaqueConnected(root)) return;
+  const kids = privateKids(root);
+  // A known leaf without a shadow root can only contain a range on itself.
+  // Parser-backed nodes with uninflated children remain on the general path.
+  if (includeRoot && !cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [root]) &&
+      (kids === null ? privateIndex(root) < 0 : kids.length === 0)) {
+    disconnectOpaqueValueRanges(root);
+    return;
+  }
+  forEachOpaqueControl(control => {
+    const seen = new namespaceSeenCtor();
+    let previous = null, node = control;
+    while (node) {
+      if (node === root) {
+        // Replacing light children leaves the root's own shadow tree connected.
+        if (includeRoot || (previous !== null && privateParent(previous) === root)) disconnectOpaqueValueRanges(control);
+        return;
+      }
+      if (cssOriginApply(namespaceSeenHas, seen, [node])) return;
+      cssOriginApply(namespaceSeenAdd, seen, [node]);
+      previous = node;
+      node = privateHostParent(node);
+    }
+  });
+}
+function pendingBaseInsertionSource(parent,nodes) {
+  if(unresolvedDocumentBaseURL(parent)) return true;
+  for(let i=0;i<nodes.length;i++) { const from=privateParent(nodes[i]); if(from && unresolvedDocumentBaseURL(from)) return true; }
+  return false;
+}
+function snapshotBaseInsertionSources(nodes) {
+  const before=treePrivateArray();
+  for(let i=0;i<nodes.length;i++) treePrivateAppend(before,{__proto__:null,node:nodes[i],parent:privateParent(nodes[i]),owner:privateOwner(nodes[i])});
+  return before;
+}
+function assertBaseInsertionSources(parent,owner,before) {
+  if(privateOwner(parent)!==owner) throw new TypeError('Tree changed during URL conversion');
+  for(let i=0;i<before.length;i++) if(privateParent(before[i].node)!==before[i].parent || privateOwner(before[i].node)!==before[i].owner) throw new TypeError('Tree changed during URL conversion');
+}
+function prepareBaseInsertionURLs(parent,nodes,removed=null) {
+  if(!anyPendingDocumentBaseURL() || !pendingBaseInsertionSource(parent,nodes)) return false;
+  const owner=privateOwner(parent), before=snapshotBaseInsertionSources(nodes);
+  let resolved=prepareDocumentBaseMutation(parent,nodes,removed);
+  for(let i=0;i<before.length;i++) if(before[i].parent) resolved=prepareDocumentBaseMutation(before[i].parent,null,before[i].node) || resolved;
+  if(resolved) assertBaseInsertionSources(parent,owner,before);
+  return resolved;
+}
+
+function insertSingle(parent, node, ref, detached,moving=false) {
+  const doc = privateOwner(parent), adopting = privateOwner(node) !== doc;
+  if (adopting) adopt(node, doc);
+  const kids = mutableChildren(parent);
+  // Detachment/adoption can still run page code. Recheck after those paths and
+  // before the private link write, so reentry cannot create a cycle.
+  if (detached || adopting) {
+    assertNotAncestor(parent, node);
+    if (ref !== null && privateParent(ref) !== parent) throw domError('NotFoundError', 'The reference is not a child.');
+  }
+  const i = ref === null ? -1 : treeIndexOf(kids, ref);
+  if (ref !== null && i < 0) throw domError('NotFoundError', 'The reference is not a child.');
   if (liveRanges.length !== 0) liveInsert(parent, ref ? i : kids.length, 1);
-  if (ref) kids.splice(i, 0, node); else kids.push(node);
-  node.parentNode = parent;
+  if (ref) treeInsert(kids, i, node); else treePrivateAppend(kids, node);
+  invalidatePrivateKids(parent);
+  setPrivateParent(node, parent);
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
-  else parent.__touch(node);
-  if (!moving && hasCeRegistry(parent.ownerDocument)) insertedNode(node);
+  else cssOriginApply(METHOD.touch, parent, [node]);
+  if (!moving && hasCeRegistry(doc)) insertedNode(node);
 }
 function compareBoundaryByHow(r, source, how) {
   const thisEnd = how === 1 || how === 2, srcEnd = how === 2 || how === 3;
@@ -3346,9 +3674,25 @@ function compareBoundaryByHow(r, source, how) {
     thisEnd ? rangeState(r).endContainer : rangeState(r).startContainer, thisEnd ? rangeState(r).endOffset : rangeState(r).startOffset,
     srcEnd ? rangeState(source).endContainer : rangeState(source).startContainer, srcEnd ? rangeState(source).endOffset : rangeState(source).startOffset);
 }
+function privateNextSibling(node) {
+  const parent = privateParent(node);
+  if (!parent) return null;
+  const kids = mutableChildren(parent), index = treeIndexOf(kids, node);
+  return index < 0 ? null : kids[index + 1] ?? null;
+}
+function privatePreviousSibling(node) {
+  const parent = privateParent(node);
+  if (!parent) return null;
+  const kids = mutableChildren(parent), index = treeIndexOf(kids, node);
+  return index > 0 ? kids[index - 1] : null;
+}
 function resolveBefore(parent, ref, afterRef) {
   if (!afterRef) return ref;
-  return ref === null ? parent.firstChild : ref.nextSibling;
+  if (ref === null) return mutableChildren(parent)[0] ?? null;
+  const owner = privateParent(ref);
+  if (!owner) return null;
+  const kids = mutableChildren(owner), index = treeIndexOf(kids, ref);
+  return index < 0 ? null : kids[index + 1] ?? null;
 }
 function documentNextSibling(parent, node) {
   const children = cssOriginApply(namespaceChildren, parent, []);
@@ -3358,14 +3702,20 @@ function documentNextSibling(parent, node) {
 function insertBeforeDocument(parent, node, ref) {
   if (insertNeedsReactions(parent, node)) return withReactions(METHOD.insertBefore, parent, [node, ref]);
   assertNotAncestor(parent, node);
-  if (ref && ref.parentNode !== parent) throw domError('NotFoundError', 'The reference is not a child.');
+  if (ref && privateParent(ref) !== parent) throw domError('NotFoundError', 'The reference is not a child.');
   assertDocumentInsertion(parent, [node], ref, EMPTY_NODES);
+  if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(parent,[node])) {
+    assertNotAncestor(parent,node);
+    if(ref && privateParent(ref)!==parent) throw domError('NotFoundError','The reference is not a child.');
+    assertDocumentInsertion(parent,[node],ref,EMPTY_NODES);
+  }
   if (ref === node) {
     ref = documentNextSibling(parent, node);
   }
   if (isRuntimeFragment(node)) { insertBatch(parent, [node], ref, EMPTY_NODES); return node; }
-  if (node.parentNode) node.parentNode.removeChild(node);
-  insertSingle(parent, node, ref);
+  const oldParent = privateParent(node);
+  if (oldParent) cssOriginApply(METHOD.removeChild, oldParent, [node]);
+  insertSingle(parent, node, ref, oldParent !== null);
   return node;
 }
 // Chrome empties fragment and multi-argument inputs before Document validation.
@@ -3419,24 +3769,30 @@ function assertDocumentInsertion(parent, nodes, ref, replaced, afterRef = false)
 function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentParent = undefined) {
   if (documentParent === undefined) documentParent = isRuntimeDocument(parent);
   if (documentParent) assertDocumentInsertion(parent, nodes, ref, replaced, afterRef);
-  for (const n of nodes) { assertNotAncestor(parent, n); assertDoctypeParent(parent, n); }
+  for (let i = 0; i < nodes.length; i++) { assertNotAncestor(parent, nodes[i]); assertDoctypeParent(parent, nodes[i]); }
+  if(prepareBaseInsertionURLs(parent,nodes,replaced)) {
+    if(ref!==null && privateParent(ref)!==parent) throw domError('NotFoundError','The reference is not a child.');
+    if(documentParent) assertDocumentInsertion(parent,nodes,ref,replaced,afterRef);
+    for(let i=0;i<nodes.length;i++) { assertNotAncestor(parent,nodes[i]); assertDoctypeParent(parent,nodes[i]); }
+  }
   const flat = detachForInsert(nodes, documentParent);
-  const before = resolveBefore(parent, ref, afterRef);
-  const gone = replaced.filter((c) => c.parentNode === parent);
+  const before = resolveBefore(parent, ref, afterRef), gone = [];
+  for (let i = 0; i < replaced.length; i++) if (privateParent(replaced[i]) === parent) documentAppend(gone, replaced[i]);
   let previous;
   moQuiet++;
   try {
-    for (const c of gone) parent.removeChild(c);
-    previous = before === null ? parent.lastChild : before.previousSibling;
-    for (const n of flat) parent.insertBefore(n, before);
+    for (let i = 0; i < gone.length; i++) cssOriginApply(METHOD.removeChild, parent, [gone[i]]);
+    const kids = mutableChildren(parent), index = before === null ? kids.length : treeIndexOf(kids, before);
+    previous = index > 0 ? kids[index - 1] : null;
+    for (let i = 0; i < flat.length; i++) cssOriginApply(METHOD.insertBefore, parent, [flat[i], before]);
   } finally { moQuiet--; }
   if (flat.length !== 0 || gone.length !== 0) notifyMutation(parent, 'childList', flat, gone, before, null, null, previous);
 }
 
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
-function cloneKids(source, parent, doc, importedRealm) {
-  const src = source.__children(), kids = new Array(src.length);
-  for (let i = 0; i < src.length; i++) { const cl = src[i].__clone(doc, true, importedRealm); cl.parentNode = parent; kids[i] = cl; }
+function cloneKids(source, parent, doc,importedRealm) {
+  const src = internalChildren(source), kids = new Array(src.length);
+  for (let i = 0; i < src.length; i++) { const cl = src[i].__clone(doc, true,importedRealm); setPrivateParent(cl, parent); kids[i] = cl; }
   return kids;
 }
 
@@ -3455,7 +3811,7 @@ function collectAssigned(kids, slotName) {
 function findSlot(shadowRoot, name) {
   let found = null;
   const visit = (node) => {
-    const kids = node.__children();
+    const kids = internalChildren(node);
     for (let i = 0; i < kids.length; i++) {
       const c = kids[i];
       if (c.nodeType !== ELEMENT_NODE) continue;
@@ -3484,7 +3840,7 @@ function collectByTag(root, raw, tag = raw) {
   const all = raw === '*';
   const colon = raw.indexOf(':') !== -1;
   const visit = (node) => {
-    const kids = node.__children();
+    const kids = internalChildren(node);
     for (let i = 0; i < kids.length; i++) {
       const c = kids[i];
       if (c.nodeType !== ELEMENT_NODE) continue;
@@ -3534,7 +3890,7 @@ function collectByClass(root, classes) {
   const out = [];
   if (classes.length === 0) return out;
   const visit = (node) => {
-    const kids = node.__children();
+    const kids = internalChildren(node);
     for (let i = 0; i < kids.length; i++) {
       const c = kids[i];
       if (c.nodeType !== ELEMENT_NODE) continue;
@@ -3588,7 +3944,7 @@ function synthHeight(el) {
   const v = doc.__version || 0;
   const c = el.__rh;
   if (c && c.v === v) return c.h;
-  const kids = el.__children ? el.__children() : [];
+  const kids = el.__children ? internalChildren(el) : [];
   let stacked = 0;
   for (let i = 0; i < kids.length; i++) { const k = kids[i]; if (k.nodeType === ELEMENT_NODE) stacked += synthHeight(k); }
   const h = stacked ? Math.max(LINE_HEIGHT, stacked) : synthTextHeight(el);
@@ -3598,9 +3954,9 @@ function synthHeight(el) {
 
 // child index of `node` within its parent (per spec: the node's "index")
 function nodeIndex(node) {
-  const p = node.parentNode;
+  const p = privateParent(node);
   if (!p) return 0;
-  return p.__children().indexOf(node);
+  return treeIndexOf(mutableChildren(p), node);
 }
 
 // Range — DOM Range boundary-point algorithms (DOM §5.2–5.5, miaskiewicz/turbo-dom#207).
@@ -3608,12 +3964,12 @@ function nodeIndex(node) {
 // CharacterData node. Not live: a mutation made outside the range's own methods does not
 // update its boundary points. Zero geometry (no layout).
 const isCharData = (n) => isTextNode(n) || n.nodeType === COMMENT_NODE || n.nodeType === PROCESSING_INSTRUCTION_NODE;
-const nodeLength = (n) => (n.nodeType === DOCUMENT_TYPE_NODE ? 0 : isCharData(n) ? n.length : n.__children().length);
-function rootOf(n) { while (n.parentNode) n = n.parentNode; return n; }
-const isInclusiveAncestor = (a, n) => { for (; n; n = n.parentNode) if (n === a) return true; return false; };
+const nodeLength = (n) => (n.nodeType === DOCUMENT_TYPE_NODE ? 0 : isCharData(n) ? n.length : internalChildren(n).length);
+function rootOf(n) { while (privateParent(n)) n = privateParent(n); return n; }
+const isInclusiveAncestor = (a, n) => { for (; n; n = privateParent(n)) if (n === a) return true; return false; };
 // tree order: true when `a` precedes `b` (same root assumed).
 function precedes(a, b) {
-  const chain = (n) => { const c = []; for (; n; n = n.parentNode) c.unshift(n); return c; };
+  const chain = (n) => { const c = treePrivateArray(); for (; n; n = privateParent(n)) treeInsert(c, 0, n); return c; };
   const ca = chain(a), cb = chain(b);
   let i = 0;
   while (i < ca.length && i < cb.length && ca[i] === cb[i]) i++;
@@ -3627,7 +3983,7 @@ function compareBoundary(nA, oA, nB, oB) {
   if (precedes(nB, nA)) return -compareBoundary(nB, oB, nA, oA);
   if (isInclusiveAncestor(nA, nB)) {
     let child = nB;
-    while (child.parentNode !== nA) child = child.parentNode;
+    while (privateParent(child) !== nA) child = privateParent(child);
     if (nodeIndex(child) < oA) return 1;
   }
   return -1;
@@ -3637,7 +3993,7 @@ function checkPoint(node, offset) {
   if (offset > nodeLength(node)) throw domError('IndexSizeError', `There is no child at offset ${offset}.`);
 }
 function parentOrThrow(node) {
-  const p = node.parentNode;
+  const p = privateParent(node);
   if (!p) throw domError('InvalidNodeTypeError', 'The node has no parent.');
   return p;
 }
@@ -3820,7 +4176,7 @@ export class Range {
     const common = cssOriginApply(rangeMethods.common, this, []);
     const firstPartial = isInclusiveAncestor(sc, ec) ? null : childOfAncestor(sc, common);
     const lastPartial = isInclusiveAncestor(ec, sc) ? null : childOfAncestor(ec, common);
-    const contained = common.__children().filter((c) => cssOriginApply(rangeMethods.contains, this, [c]));
+    const contained = internalChildren(common).filter((c) => cssOriginApply(rangeMethods.contains, this, [c]));
     assertNoDoctype(contained);
     const [newNode, newOffset] = move ? cssOriginApply(rangeMethods.collapsePoint, this, []) : [null, 0];
     extractSpanBody(rangeState(this).doc, frag, move, firstPartial, lastPartial, contained, sc, so, ec, eo);
@@ -3838,7 +4194,7 @@ export class Range {
     if (sc === ec && isCharData(sc)) { sc.replaceData(so, eo - so, ''); cssOriginApply(rangeMethods.collapse, this, [true]); return; }
     // contained nodes whose parent is not contained, in tree order
     const doomed = [];
-    (function walk(r, n) { for (const c of n.__children()) { if (cssOriginApply(rangeMethods.contains, r, [c])) doomed.push(c); else walk(r, c); } })(this, cssOriginApply(rangeMethods.common, this, []));
+    (function walk(r, n) { for (const c of internalChildren(n)) { if (cssOriginApply(rangeMethods.contains, r, [c])) doomed.push(c); else walk(r, c); } })(this, cssOriginApply(rangeMethods.common, this, []));
     const [newNode, newOffset] = cssOriginApply(rangeMethods.collapsePoint, this, []);
     if (isCharData(sc)) sc.replaceData(so, sc.length - so, '');
     for (const n of doomed) n.parentNode.removeChild(n);
@@ -3883,7 +4239,7 @@ export class Range {
     const sc = rangeState(this).startContainer, so = rangeState(this).startOffset, ec = rangeState(this).endContainer, eo = rangeState(this).endOffset;
     if (sc === ec && isTextNode(sc)) return sc.data.slice(so, eo);
     let s = isTextNode(sc) ? sc.data.slice(so) : '';
-    (function walk(r, n) { for (const c of n.__children()) { if (isTextNode(c) && cssOriginApply(rangeMethods.contains, r, [c])) s += c.data; walk(r, c); } })(this, cssOriginApply(rangeMethods.common, this, []));
+    (function walk(r, n) { for (const c of internalChildren(n)) { if (isTextNode(c) && cssOriginApply(rangeMethods.contains, r, [c])) s += c.data; walk(r, c); } })(this, cssOriginApply(rangeMethods.common, this, []));
     if (isTextNode(ec)) s += ec.data.slice(0, eo);
     return s;
   }
@@ -3894,11 +4250,11 @@ export class Range {
     const sc = rangeState(this).startContainer;
     let context = sc.nodeType === ELEMENT_NODE ? sc : isCharData(sc) ? sc.parentElement : null;
     if (context !== null && context.__ns === '' && context.localName === 'html') context = null;
-    const doc = sc.ownerDocument, realm = textDocumentRealm(rangeState(this).doc);
-    const frag = applyNodeCreationRealm(doc.createDocumentFragment(), realm);
-    const nodes = parseMarkup(context, html, doc, realm);
-    for (const n of nodes) n.parentNode = frag;
-    frag.__kids = cssNativeArray(nodes);
+    const doc=privateOwner(sc),realm=textDocumentRealm(rangeState(this).doc);
+    const frag=applyNodeCreationRealm(doc.createDocumentFragment(),realm);
+    const nodes=parseMarkup(context,html,doc,realm);
+    for(const n of nodes)setPrivateParent(n,frag);
+    setPrivateKids(frag,cssNativeArray(nodes));
     return frag;
   }
   getBoundingClientRect() { return new DOMRect(); }
@@ -4045,7 +4401,7 @@ const iteratorChildren = Node.prototype.__children;
 const iteratorContains = Node.prototype.contains;
 function childrenOf(node) { return cssOriginApply(iteratorChildren, node, []); }
 function siblingOf(node, offset) {
-  const parent = node.parentNode;
+  const parent = privateParent(node);
   if (!parent) return null;
   const siblings = childrenOf(parent);
   return siblings[cssOriginApply(iteratorIndexOf, siblings, [node]) + offset] ?? null;
@@ -4065,14 +4421,14 @@ function nextTree(node, root, skipChildren = false) {
   while (node && node !== root) {
     const sibling = siblingOf(node, 1);
     if (sibling) return sibling;
-    node = node.parentNode;
+    node = privateParent(node);
   }
   return null;
 }
 function previousTree(node, root) {
   if (node === root) return null;
   const sibling = siblingOf(node, -1);
-  if (!sibling) return node.parentNode;
+  if (!sibling) return privateParent(node);
   node = sibling;
   while (childrenOf(node).length) node = cssOriginApply(iteratorAt, childrenOf(node), [-1]);
   return node;
@@ -4107,7 +4463,7 @@ export class NodeIterator {
     }
     let node = siblingOf(removed, -1);
     if (node) while (childrenOf(node).length) node = cssOriginApply(iteratorAt, childrenOf(node), [-1]);
-    else node = removed.parentNode;
+    else node = privateParent(removed);
     return { node, before: false };
   }
   #remove(node) {
@@ -4184,13 +4540,13 @@ export class TreeWalker {
   }
   __flat() {
     const out = [];
-    (function walk(n) { for (const c of (n.__children ? n.__children() : [])) { out.push(c); walk(c); } })(this.root);
+    (function walk(n) { for (const c of (n.__children ? internalChildren(n) : [])) { out.push(c); walk(c); } })(this.root);
     return out.filter((n) => this.__show(n) === 1);
   }
   nextNode() { const all = this.__flat(); const i = all.indexOf(this.currentNode); const next = all[i + 1] ?? (this.currentNode === this.root ? all[0] : null); this.currentNode = next; this.referenceNode = next; return next ?? null; }
   previousNode() { const all = this.__flat(); const i = all.indexOf(this.currentNode); const prev = i > 0 ? all[i - 1] : null; if (prev) { this.currentNode = prev; this.referenceNode = prev; } return prev ?? null; }
-  firstChild() { const k = (this.currentNode.__children ? this.currentNode.__children() : []).filter((n) => this.__show(n) === 1); if (k[0]) { this.currentNode = k[0]; return k[0]; } return null; }
-  lastChild() { const k = (this.currentNode.__children ? this.currentNode.__children() : []).filter((n) => this.__show(n) === 1); const last = k[k.length - 1]; if (last) { this.currentNode = last; return last; } return null; }
+  firstChild() { const k = (this.currentNode.__children ? internalChildren(this.currentNode) : []).filter((n) => this.__show(n) === 1); if (k[0]) { this.currentNode = k[0]; return k[0]; } return null; }
+  lastChild() { const k = (this.currentNode.__children ? internalChildren(this.currentNode) : []).filter((n) => this.__show(n) === 1); const last = k[k.length - 1]; if (last) { this.currentNode = last; return last; } return null; }
   parentNode() { const p = this.currentNode.parentNode; if (p && p !== this.root.parentNode) { this.currentNode = p; return p; } return null; }
   nextSibling() { const root = this.#root, current = this.currentNode; if (current === root) return null; let n = current.nextSibling; while (n && this.__show(n) !== 1) n = n.nextSibling; if (n) this.currentNode = n; return n ?? null; }
   previousSibling() { const root = this.#root, current = this.currentNode; if (current === root) return null; let n = current.previousSibling; while (n && this.__show(n) !== 1) n = n.previousSibling; if (n) this.currentNode = n; return n ?? null; }
@@ -4214,7 +4570,7 @@ function parseXmlDocument(source, type, realm) {
   assignDocumentTextRealm(doc, realm);
   const declaration = cssOriginDescriptor(result, 'declaration')?.value;
   if (declaration) cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
-  doc.__kids = cssNativeArray();
+  setPrivateKids(doc, cssNativeArray());
   materializeParserRecords(result, doc, doc, false);
   return doc;
 }
@@ -4230,23 +4586,23 @@ function materializeParserRecords(result, root, doc, htmlFragment, templateDocum
       const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
       node = constructXmlInstance(constructor, [owner, local, short], constructor.prototype);
       if (colon >= 0) cssOriginDefine(node, '__prefix', {value:piCall(piSlice, row.name, 0, colon), writable:true, enumerable:true, configurable:true});
-      node.__attrs = cssNativeArray();
+      setPrivateAttributeRows(node, cssNativeArray());
       for (let j = 0; j < row.attributes.length; j++) {
         const attr = row.attributes[j], separator = piCall(piIndexOf, attr.name, ':');
         const name = separator < 0 ? attr.name : piCall(piSlice, attr.name, separator + 1);
         const prefix = separator < 0 ? '' : piCall(piSlice, attr.name, 0, separator);
         const namespace = cssOriginDescriptor(attr, 'namespace')?.value ?? null;
-        piAppend(node.__attrs, cssNativeAttribute({name, value:attr.value, prefix, namespace}));
+        piAppend(privateAttributeRows(node), cssNativeAttribute({name, value:attr.value, prefix, namespace}));
       }
-      if (htmlFragment && node.__ns === '' && node.__attrs.length !== 0) parsedIsAttribute(node);
+      if (htmlFragment && node.__ns === '' && privateAttributeRows(node).length !== 0) parsedIsAttribute(node);
     } else if (row.nodeType === TEXT_NODE) node = constructXmlInstance(Text, [owner, row.value], Text.prototype);
     else if (row.nodeType === CDATA_SECTION_NODE) node = constructXmlInstance(CDATASection, [cdataToken, owner, row.value], CDATASection.prototype);
     else if (row.nodeType === COMMENT_NODE) node = constructXmlInstance(Comment, [owner, row.value], Comment.prototype);
     else if (row.nodeType === PROCESSING_INSTRUCTION_NODE) node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, owner, row.name, row.value], ProcessingInstruction.prototype);
     else if (row.nodeType === DOCUMENT_TYPE_NODE) node = constructXmlInstance(DocumentType, [owner, row.name, row.publicId, row.systemId], DocumentType.prototype);
     else throw new TypeError('Invalid XML parser node');
-    if (parent.__kids === null) parent.__kids = cssNativeArray();
-    piAppend(parent.__kids, node); node.parentNode = parent;
+    if (privateKids(parent) === null) setPrivateKids(parent, cssNativeArray());
+    treePrivateAppend(privateKids(parent), node); invalidatePrivateKids(parent); setPrivateParent(node, parent);
     if (row.nodeType === ELEMENT_NODE && cssOriginDescriptor(row, 'namespace')?.value === HTML_NS && node.localName === 'template') {
       node.__content = constructXmlInstance(DocumentFragment, [templateDocument(owner)], DocumentFragment.prototype);
       cssOriginApply(cssOriginAdd, templateContents, [node.__content]);
@@ -4424,6 +4780,7 @@ function sanitizeInputValue(type, v) {
 }
 
 // Unknown input types fall back to text, for which selection applies.
+const selectionSetHas=Set.prototype.has;
 const nonSelectableInputs = new Set([
   'hidden', 'date', 'month', 'week', 'time', 'datetime-local', 'number', 'range',
   'color', 'checkbox', 'radio', 'file', 'submit', 'image', 'reset', 'button', 'email',
@@ -4431,7 +4788,7 @@ const nonSelectableInputs = new Set([
 function textControlValue(el) {
   return textControlState(el)?.value ?? (isTextareaControl(el) ? collectTextContent(cssOriginApply(labelChildren, el, [])).replace(/\r\n?/g, '\n') : normalizeControlValue(el, textControlAttribute(el, 'value') ?? ''));
 }
-function inputControlType(el) { return opaqueInputType(textControlAttribute(el, 'type')); }
+function inputControlType(el) { return opaqueInputType(readPrivateElementPlainAttribute(el,'type')); }
 function normalizeControlValue(el, value) {
   if (isInputControl(el)) {
     const type = opaqueInputType(textControlAttribute(el, 'type'));
@@ -4444,11 +4801,11 @@ function normalizeControlValue(el, value) {
   return String(value);
 }
 function supportsTextSelection(el) {
-  return isTextareaControl(el) || (isInputControl(el) && !nonSelectableInputs.has(inputControlType(el)));
+  return isTextareaControl(el) || (isInputControl(el) && !cssOriginApply(selectionSetHas,nonSelectableInputs,[inputControlType(el)]));
 }
-function resetNewlySelectable(el, name, oldValue) {
-  if (name === 'type' && isInputControl(el) && oldValue !== null &&
-      nonSelectableInputs.has(oldValue.toLowerCase()) && supportsTextSelection(el)) {
+function resetNewlySelectable(el, name, oldValue, namespace=null) {
+  if (namespace===null && name === 'type' && isInputControl(el) && oldValue !== null &&
+      cssOriginApply(selectionSetHas,nonSelectableInputs,[asciiLowerAttributeName(oldValue)]) && supportsTextSelection(el)) {
     const state = ensureTextControlState(el);
     state.start = state.end = 0;
     state.direction = 'none';
@@ -4505,19 +4862,20 @@ function makeDataset(el) {
 // Materialize an element's lazy attrs off the OLD buffer before we sever the buffer link,
 // and freeze the parser's `is` value on HTML elements (it outlives the buffer link).
 function materializeElementAttrs(node) {
-  if (node.__attrs === undefined && node.__attrIdx >= 0) node.__attrs = node.__buildAttrs();
-  if (node.__attrIdx >= 0 && node.__ns === '') freezeParsedIs(node);
-  node.__attrIdx = -1;
+  if (privateAttributeRows(node) === undefined && privateAttributeIndex(node) >= 0) setPrivateAttributeRows(node, buildElementAttributes(node));
+  if (privateAttributeIndex(node) >= 0 && node.__ns === '') freezeParsedIs(node);
+  setPrivateAttributeIndex(node, -1);
 }
 function documentBaseShadowOwnerChanged(node, doc) {
   if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node])) cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]);
 }
 function rehomeAttributeOwners(node, doc) {
-  if (node.nodeType !== ELEMENT_NODE) { if (node.nodeType === PROCESSING_INSTRUCTION_NODE) rehomeProcessingInstruction(node, doc); return; }
-  if (node.__attrs === undefined) return;
-  for (const source of node.__attrs) {
-    const attr = attributeSnapshotCache.get(source);
-    if (attr) attr.ownerDocument = doc;
+  if (!cssNativeElementBrand(node)) { rehomeProcessingInstruction(node, doc); return; }
+  if (privateAttributeRows(node) === undefined) return;
+  for (let i=0; i<privateAttributeRows(node).length; i++) {
+    const source = privateAttributeRows(node)[i];
+    const attr = cssOriginApply(controlStateGet, attributeSnapshotCache, [source]);
+    if (attr) setPrivateOwner(attr, doc);
   }
 }
 function adoptTemplateContents(node, doc) {
@@ -4526,34 +4884,36 @@ function adoptTemplateContents(node, doc) {
   if (isRuntimeFragment(content)) adoptInto(content,xmlTemplateDocument(doc));
 }
 function adoptInto(node, doc) {
-  if (node.ownerDocument === doc) return;
-  const old = node.ownerDocument;
+  const old = privateOwner(node);
+  if (old === doc) return;
   // a document and its inert template document share one buffer: keep the lazy links
-  if (old.__buf !== null && old.__buf === doc.__buf) { rehome(node, doc); return; }
+  if (privateBuffer(old) !== null && privateBuffer(old) === privateBuffer(doc)) { rehome(node, doc); return; }
   transferMutationTarget(node, old, doc);
-  if (node.__idx >= 0) old.__cache[node.__idx] = undefined; // the old document no longer holds it
-  if (node.nodeType === ELEMENT_NODE) materializeElementAttrs(node);
-  const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
-  node.__idx = -1;
-  node.ownerDocument = doc;
+  if (privateIndex(node) >= 0) privateCacheWrite(old, privateIndex(node), undefined); // the old document no longer holds it
+  if (cssNativeElementBrand(node)) materializeElementAttrs(node);
+  const kids = internalChildren(node); // inflate off the OLD buffer
+  setPrivateIndex(node, -1);
+  setPrivateOwner(node, doc);
   rehomeAttributeOwners(node, doc);
   rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
-  for (const c of kids) adoptInto(c, doc);
-  if (node.__shadow) adoptInto(node.__shadow, doc); // shadow-including descendants
+  for (let i = 0; i < kids.length; i++) adoptInto(kids[i], doc);
+  const shadow = cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]);
+  if (shadow) adoptInto(shadow, doc); // shadow-including descendants
   adoptTemplateContents(node,doc);
 }
 // Same buffer: switch the owner of the inflated nodes; the rest inflate in `doc` later
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
-  transferMutationTarget(node, node.ownerDocument, doc);
-  node.ownerDocument = doc;
+  transferMutationTarget(node, privateOwner(node), doc);
+  setPrivateOwner(node, doc);
   rehomeAttributeOwners(node, doc);
   rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
-  const kids = node.__kids;
+  const kids = privateKids(node);
   if (kids) for (let i = 0; i < kids.length; i++) rehome(kids[i], doc);
-  if (node.__shadow) rehome(node.__shadow, doc);
+  const shadow = cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]);
+  if (shadow) rehome(shadow, doc);
   adoptTemplateContents(node,doc);
 }
 
@@ -4563,9 +4923,9 @@ function rehome(node, doc) {
 // into a document without a registry arms that document's hooks (`__ceRegistry = null`:
 // no definitions, but its custom elements still get connected / disconnected callbacks).
 function adopt(node, doc) {
-  const old = node.ownerDocument;
+  const old = privateOwner(node);
   adoptInto(node, doc);
-  old.__version = ++VERSION;
+  setPrivateVersion(old, ++VERSION);
   touchCssState(old);
   touchCssState(doc);
   if (documentCustomRegistry(old) !== undefined || documentCustomRegistry(doc) !== undefined) {
@@ -4582,14 +4942,15 @@ const EMPTY_NODES = []; // shared read-only addedNodes/removedNodes for empty re
 // only bumps __version and returns. The MutationRecord object + its node arrays
 // are built solely when an observer is actually registered.
 function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null, attributeNamespace = null, ownerOverride = null) {
-  const doc = ownerOverride ?? target.ownerDocument;
+  if(type==='attributes' && cssNativeElementBrand(target)) clearPrivateAttributeSnapshot(target);
+  const doc = ownerOverride ?? privateOwner(target);
   if (!doc) return;
   // bump the DOM version on every structural/attribute mutation — invalidates
   // the document's getElementsBy* caches. Unconditional (independent of observers).
-  syncOpaqueControls(type, removed);
-  const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? doc.__version : undefined;
-  doc.__version = ++VERSION;
-  updateDocumentBase(target, type, attributeName, added, removed);
+  syncOpaqueControls(type,removed);
+  const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? privateVersion(doc) : undefined;
+  setPrivateVersion(doc, ++VERSION);
+  updateDocumentBase(target, type, attributeName, added, removed, attributeNamespace);
   if (tracked) noteCssMutation(doc, target, previousVersion);
   const mo = mutationDocumentState(doc);
   if (mo && mo.count !== 0) {
@@ -4599,9 +4960,9 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   // attributeChangedCallback: queued after the mutation record, like Chrome
   if (type === 'attributes' && documentCustomRegistry(doc) !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
 }
-function updateDocumentBase(target, type, attributeName, added, removed) {
+function updateDocumentBase(target, type, attributeName, added, removed, namespace=null) {
   if (type === 'childList') documentBaseTreeChanged(target, added, removed);
-  else if (type === 'attributes') documentBaseAttributeChanged(target, attributeName);
+  else if (type === 'attributes') documentBaseAttributeChanged(target, attributeName, namespace);
 }
 // One node, or the node list of a batched change (insertBatch, innerHTML, textContent).
 function recordNodes(nodes) {
@@ -4620,7 +4981,7 @@ const moSetAdd = Set.prototype.add, moSetDelete = Set.prototype.delete;
 const moSetForEach = Set.prototype.forEach, moSetClear = Set.prototype.clear;
 const moWeakGet = WeakMap.prototype.get, moWeakSet = WeakMap.prototype.set;
 const moWeakSetAdd = WeakSet.prototype.add, moWeakSetHas = WeakSet.prototype.has, moWeakSetDelete = WeakSet.prototype.delete;
-const moSort = Array.prototype.sort;
+const moSort = Array.prototype.sort, moIncludes = Array.prototype.includes, moArrayFrom = Array.from, moArray = Array, moIterator = Symbol.iterator;
 const moResolved = Promise.resolve(), moThen = Promise.prototype.then;
 const moQueue = typeof queueMicrotask === 'function' ? queueMicrotask : callback => cssOriginApply(moThen, moResolved, [callback]);
 const moStates = new MutationWeakMap(), moDocuments = new MutationWeakMap();
@@ -4662,7 +5023,7 @@ function removeMutationRegistration(reg, moving = false) {
 function registerTransientObservers(doc, target, removed) {
   const nodes = recordNodes(removed);
   if (!nodes.length) return;
-  for (let ancestor = target; ancestor; ancestor = ancestor.parentNode) {
+  for (let ancestor = target; ancestor; ancestor = privateParent(ancestor)) {
     const entries = weakGet(mutationDocumentState(doc).targets, ancestor);
     if (!entries) continue;
     setEach(entries, reg => {
@@ -4673,7 +5034,7 @@ function registerTransientObservers(doc, target, removed) {
         const node = nodes[i];
         if (!cssOriginApply(moWeakSetHas, source.transientTargets, [node])) {
           cssOriginApply(moWeakSetAdd, source.transientTargets, [node]);
-          addMutationRegistration(doc, {obs: reg.obs, target: node, options: reg.options, source});
+          addMutationRegistration(doc, {__proto__:null, obs:reg.obs, target:node, options:reg.options, source, transientTargets:null, document:null});
         }
       }
       scheduleMutationObserver(reg.obs);
@@ -4696,14 +5057,14 @@ function transferMutationTarget(node, oldDoc, newDoc) {
 function queueRecords(doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace) {
   const byObserver = new MutationWeakMap(), interested = moCreate(null);
   interested.length = 0;
-  for (let ancestor = target; ancestor; ancestor = ancestor.parentNode) {
+  for (let ancestor = target; ancestor; ancestor = privateParent(ancestor)) {
     const entries = weakGet(mutationDocumentState(doc).targets, ancestor);
     if (!entries) continue;
     setEach(entries, reg => {
       const options = reg.options;
       if (ancestor !== target && !options.subtree) return;
       if (type === 'childList' && !options.childList) return;
-      if (type === 'attributes' && (!options.attributes || (options.attributeFilter && (attributeNamespace !== null || !options.attributeFilter.includes(attributeName))))) return;
+      if (type === 'attributes' && (!options.attributes || (options.attributeFilter && (attributeNamespace !== null || !cssOriginApply(moIncludes, options.attributeFilter, [attributeName]))))) return;
       if (type === 'characterData' && !options.characterData) return;
       const value = recordOldValue(options, type, oldValue);
       let entry = weakGet(byObserver, reg.obs);
@@ -4718,7 +5079,7 @@ function queueRecords(doc, target, type, added, removed, nextSibling, attributeN
   const addedNodes = recordNodes(added), removedNodes = recordNodes(removed);
   for (let i = 0; i < interested.length; i++) {
     const {observer, oldValue: value} = interested[i];
-    observer.__enqueue({
+    enqueueMutationRecord(observer, {
       type, target, addedNodes, removedNodes,
       previousSibling: previousSibling || null, nextSibling: nextSibling || null,
       attributeName: attributeName || null, attributeNamespace, oldValue: value,
@@ -4742,42 +5103,80 @@ function scheduleMutationObserver(obs) {
     for (let i = 0; i < notify.length; i++) {
       const observer = notify[i], state = observerState(observer);
       setEach(state.transients, reg => removeMutationRegistration(reg));
-      const records = observer.takeRecords();
-      if (records.length) { try { observer.__cb(records, observer); } catch (e) { /* report separately from the mutator */ } }
+      const records = takeMutationRecords(observer);
+      if (records.length) { try { cssOriginApply(state.callback, observer, [records, observer]); } catch (e) { /* report separately from the mutator */ } }
     }
   });
 }
 
+function registerMutationObserver(document, obs, target, options) {
+  const state = mutationDocumentState(document), entries = state && weakGet(state.targets, target);
+  let previous;
+  if (entries) setEach(entries, reg => { if (reg.obs === obs && !reg.source) previous = reg; });
+  if (previous) {
+    setEach(observerState(obs).transients, reg => { if (reg.source === previous) removeMutationRegistration(reg); });
+    previous.transientTargets = null;
+    previous.options = options;
+  } else addMutationRegistration(document, {__proto__:null, obs, target, options, source:null, transientTargets:null, document:null});
+}
+function enqueueMutationRecord(observer, record) {
+  const state = observerState(observer);
+  if (!state) throw new TypeError('Illegal invocation');
+  treePrivateAppend(state.records, record);
+}
+function takeMutationRecords(observer) {
+  const state = observerState(observer);
+  if (!state) throw new TypeError('Illegal invocation');
+  const records = cssNativeArray(state.records); state.records = treePrivateArray();
+  return records;
+}
 export class MutationObserver {
   constructor(callback) {
-    this.__cb = callback; this.__records = [];
-    weakSet(moStates, this, {id: nextMutationObserverId++, registrations: new MutationSet(), transients: new MutationSet()});
+    if (typeof callback !== 'function') throw new TypeError('MutationObserver callback must be callable');
+    weakSet(moStates, this, {id: nextMutationObserverId++, registrations: new MutationSet(), transients: new MutationSet(), records:treePrivateArray(), callback});
   }
   observe(target, options = {}) {
+    if (!observerState(this)) throw new TypeError('Illegal invocation');
+    if (!cssNativeNodeBrand(target)) throw new TypeError('Expected Node');
+    const filterValue = options.attributeFilter;
+    let filter = null;
+    if (filterValue !== undefined) {
+      if (filterValue === null) throw new TypeError('attributeFilter must be iterable');
+      const iterator = filterValue[moIterator];
+      if (typeof iterator !== 'function') throw new TypeError('attributeFilter must be iterable');
+      const iterable = {[moIterator]() { return cssOriginApply(iterator, filterValue, []); }};
+      filter = cssOriginApply(moArrayFrom, moArray, [iterable, value => `${value}`]);
+    }
+    const attributeOldValue = options.attributeOldValue, attributes = options.attributes;
+    const characterData = options.characterData, characterDataOldValue = options.characterDataOldValue;
+    const childList = options.childList, subtree = options.subtree;
     const opts = {
-      childList: !!options.childList,
-      attributes: options.attributes ?? (options.attributeFilter || options.attributeOldValue ? true : false),
-      characterData: options.characterData ?? (options.characterDataOldValue ? true : false),
-      subtree: !!options.subtree,
-      attributeOldValue: !!options.attributeOldValue,
-      characterDataOldValue: !!options.characterDataOldValue,
-      attributeFilter: options.attributeFilter || null,
+      childList: !!childList,
+      attributes: attributes === undefined ? filter !== null || attributeOldValue !== undefined : !!attributes,
+      characterData: characterData === undefined ? characterDataOldValue !== undefined : !!characterData,
+      subtree: !!subtree,
+      attributeOldValue: !!attributeOldValue,
+      characterDataOldValue: !!characterDataOldValue,
+      attributeFilter: filter,
     };
-    const doc = target.ownerDocument || target;
-    doc.__moRegister(this, target, opts);
+    if ((!opts.childList && !opts.attributes && !opts.characterData) ||
+        (!opts.attributes && (opts.attributeOldValue || filter !== null)) ||
+        (!opts.characterData && opts.characterDataOldValue)) throw new TypeError('Invalid MutationObserver options');
+    registerMutationObserver(privateOwner(target) || target, this, target, opts);
   }
   disconnect() {
     const state = observerState(this);
     setEach(state.registrations, reg => removeMutationRegistration(reg));
-    this.__records = [];
+    state.records = treePrivateArray();
   }
-  takeRecords() { const r = this.__records; this.__records = []; return r; }
-  __enqueue(rec) { this.__records.push(rec); }
+  takeRecords() { return takeMutationRecords(this); }
+  __enqueue(rec) { enqueueMutationRecord(this, rec); }
 }
 
 // ----------------------------------------------------------- Document ----
 let documentParentElements;
 export class Document extends Node {
+  __active; defaultView; __mo; __moPending; __ceRegistry;
   #parentElements;
   #parentCollection;
   #compatMode = 'CSS1Compat';
@@ -4786,7 +5185,35 @@ export class Document extends Node {
   #xmlInterface = false;
   #implementation;
   #cssTracked = 0;
+  #treeVersion = undefined;
+  #treeBuffer = null;
+  #treeInert = undefined;
+  #treeCache = treePrivateArray();
+  #treeCacheSnapshot = null;
+  #cacheSnapshot() {
+    if (this.#treeCacheSnapshot === null) this.#treeCacheSnapshot = treeFreeze(cssNativeArray(this.#treeCache));
+    return this.#treeCacheSnapshot;
+  }
+  get __version() { return this.#treeVersion; }
+  get __buf() { return this.#treeBuffer; }
+  get __inert() { return this.#treeInert; }
+  get __cache() { return this.#cacheSnapshot(); }
   static {
+    privateVersion = document => document.#treeVersion;
+    setPrivateVersion = (document, value) => { document.#treeVersion = value; };
+    treeVersionDescriptor = cssOriginDescriptor(this.prototype, '__version');
+    privateTemplateDocument = document => document.#templateDocument();
+    privateInert = document => document.#treeInert;
+    setPrivateInert = (document, value) => { document.#treeInert = value; };
+    treeInertDescriptor = cssOriginDescriptor(this.prototype, '__inert');
+    privateBuffer = document => document.#treeBuffer;
+    setPrivateBuffer = (document, buffer) => { document.#treeBuffer = buffer; };
+    treeBufferDescriptor = cssOriginDescriptor(this.prototype, '__buf');
+    privateCacheWrite = (document, index, value) => { document.#treeCache[index] = value; document.#treeCacheSnapshot = null; };
+    privateCacheSnapshot = document => document.#cacheSnapshot();
+    privateCacheEntry = (document, index) => cssOriginDescriptor(document.#treeCache, index);
+    treeCacheDescriptor = cssOriginDescriptor(this.prototype, '__cache');
+    privateNodeAt = (document, index, type) => document.#nodeAt(index, type);
     runtimeXmlBrand = document => isRuntimeDocument(document) && document.#xmlInterface;
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
     documentParentElements = document => {
@@ -4802,23 +5229,23 @@ export class Document extends Node {
     isQuirksDocument = (document) => document.#compatMode === 'BackCompat';
     createHtmlPiInertDocument = (buffer, mode, owner) => {
       const inert = copyDocumentConformance(owner,constructXmlInstance(Document, [], Document.prototype));
-      assignDocumentTextRealm(inert, textDocumentRealm(owner));
-      inert.__buf=buffer; inert.#compatMode=mode; inert.#htmlDocument=true; inert.__inert=true;
-      cssOriginDefine(inert,'__version',{value:++VERSION,writable:true,enumerable:true,configurable:true});
+      assignDocumentTextRealm(inert,textDocumentRealm(owner));
+      setPrivateBuffer(inert,buffer); inert.#compatMode=mode; inert.#htmlDocument=true; setPrivateInert(inert,true);
+      setPrivateVersion(inert,++VERSION);
       return inert;
     };
     xmlTemplateDocument = document => {
-      const inert = document.__inert;
+      const inert = privateInert(document);
       if (inert === true) return document;
       if (inert !== undefined) return inert;
       const doc = copyDocumentConformance(document,constructXmlInstance(Document, [], Document.prototype));
-      assignDocumentTextRealm(doc, textDocumentRealm(document));
-      doc.__buf = document.__buf;
+      assignDocumentTextRealm(doc,textDocumentRealm(document));
+      setPrivateBuffer(doc, privateBuffer(document));
       doc.#compatMode = document.#compatMode;
       doc.#htmlDocument = document.#htmlDocument;
-      doc.__inert = true;
-      cssOriginDefine(doc, '__version', {value:++VERSION, writable:true, enumerable:true, configurable:true});
-      return (document.__inert = doc);
+      setPrivateInert(doc, true);
+      setPrivateVersion(doc, ++VERSION);
+      setPrivateInert(document, doc); return doc;
     };
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
     cssFocusStatus = (document) => {
@@ -4830,37 +5257,35 @@ export class Document extends Node {
       document.#cssTracked = (document.#cssTracked & 1) | (focused ? 2 : 0);
       return previous !== !!focused;
     };
-    installCssTrackingArm((document) => { document.#cssTracked |= 1; }, cssFocusStatus);
+    installCssTrackingArm((document) => { document.#cssTracked |= 1; }, cssFocusStatus, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCacheEntry, readNativeCssVersion);
   }
   constructor() {
     super(null);
     cssOriginApply(cssOriginAdd, labelDocumentRoots, [this]);
-    this.ownerDocument = this;
-    this.__buf = null;            // SoA buffer accessor
-    this.__cache = cssNativeArray();            // idx -> handle (identity memoization / nodeAt)
+    setPrivateOwner(this, this);
     this.__active = null;         // activeElement
     this.defaultView = null;      // set by environment (window)
     this.__mo = null;             // registered MutationObservers (lazy — most files never observe())
     this.__moPending = null;      // observers with queued records awaiting microtask
     cssOriginDefine(this, "__ceRegistry", {__proto__:null, value:undefined, writable:true, enumerable:true, configurable:true});
-    this.__inert = undefined;     // the template contents owner document (lazy), or true on that document
   }
   // HTML "appropriate template contents owner document": one inert document per document
   // (itself for an inert one) — no browsing context and no registry, so template contents
   // and their clones never upgrade; it shares the buffer, so buffer-backed contents inflate
   // lazily from it and move to and from the document without being materialized.
-  __templateDocument() {
-    const inert = this.__inert;
+  __templateDocument() { return this.#templateDocument(); }
+  #templateDocument() {
+    const inert = this.#treeInert;
     if (inert === true) return this;
     if (inert !== undefined) return inert;
-    const doc = copyDocumentConformance(this, new Document());
-    assignDocumentTextRealm(doc, textDocumentRealm(this));
-    doc.__buf = this.__buf;
+    const doc = copyDocumentConformance(this,new Document());
+    assignDocumentTextRealm(doc,textDocumentRealm(this));
+    setPrivateBuffer(doc, privateBuffer(this));
     doc.#compatMode = this.#compatMode;
     doc.#htmlDocument = this.#htmlDocument;
-    doc.__inert = true;
-    doc.__version = ++VERSION;
-    return (this.__inert = doc);
+    setPrivateInert(doc, true);
+    setPrivateVersion(doc, ++VERSION);
+    return (this.#treeInert = doc);
   }
   replaceChildren(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
   moveBefore(node, child) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); if (arguments.length < 2) throw new TypeError('Two arguments required'); parentMoveBefore(this, node, child); }
@@ -4871,40 +5296,27 @@ export class Document extends Node {
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
     const copy = this.#xmlInterface ? new XMLDocument(xmlDocumentToken, this.#contentType) : new Document();
-    copyDocumentConformance(this, copy);
-    assignDocumentTextRealm(copy, textDocumentRealm(this));
+    copyDocumentConformance(this,copy);
+    assignDocumentTextRealm(copy,textDocumentRealm(this));
     copy.#contentType = this.#contentType;
     copy.#compatMode = this.#compatMode;
     copy.#htmlDocument = this.#htmlDocument;
-    if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy, undefined));
+    if (deep) setPrivateKids(copy, cssNativeArray(cloneKids(this, copy, copy,undefined)));
     refreshDocumentBase(copy);
     return copy;
   }
 
   // ---- MutationObserver registry ----
-  __moRegister(obs, target, options) {
-    const state = mutationDocumentState(this);
-    const entries = state && weakGet(state.targets, target);
-    let previous;
-    if (entries) setEach(entries, reg => { if (reg.obs === obs && !reg.source) previous = reg; });
-    if (previous) {
-      setEach(observerState(obs).transients, reg => {
-        if (reg.source === previous) removeMutationRegistration(reg);
-      });
-      previous.transientTargets = null;
-      previous.options = options;
-    } else addMutationRegistration(this, { obs, target, options });
-  }
-
   // nodeAt: one handle per buffer index, memoized → preserves === identity.
   // `nt` (nodeType) may be passed by callers that already read it (__children),
   // avoiding a second buffer read; other callers leave it undefined.
-  __nodeAt(idx, nt) {
+  __nodeAt(idx, nt) { return this.#nodeAt(idx, nt); }
+  #nodeAt(idx, nt) {
     if (idx < 0) return null;
-    const cached = this.__cache[idx];
+    const cached = this.#treeCache[idx];
     if (cached !== undefined) return cached;
     const node = inflateBufferNode(this, idx, nt);
-    this.__cache[idx] = node;
+    this.#treeCache[idx] = node; this.#treeCacheSnapshot = null;
     return node;
   }
 
@@ -4919,7 +5331,7 @@ export class Document extends Node {
       case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(this); break;
       default: node = new Comment(this, ''); break;
     }
-    if (raw.nodeType !== TEXT_NODE && raw.nodeType !== COMMENT_NODE && raw.nodeType !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateNestedKids(this, raw, node));
+    if (raw.nodeType !== TEXT_NODE && raw.nodeType !== COMMENT_NODE && raw.nodeType !== DOCUMENT_TYPE_NODE) setPrivateKids(node, cssNativeArray(inflateNestedKids(this, raw, node)));
     return node;
   }
 
@@ -4928,31 +5340,31 @@ export class Document extends Node {
     const piDocument = token === htmlPiDocumentLoadToken ? exact : null;
     this.#htmlDocument = true;
     this.#contentType = 'text/html';
-    this.__buf = piDocument ? piDocument.buffer : new Buffer(soa);
+    this.#treeBuffer = piDocument ? piDocument.buffer : new Buffer(soa);
     // Older injected parser bindings have no metadata and retain their prior default.
-    this.#compatMode = piDocument ? piDocument.mode : parsedCompatibilityMode(this.__buf.soa);
-    this.__idx = 0;          // node 0 is the document
-    this.__kids = piDocument ? piDocument.children : null;      // drop overlay
-    this.__cache = cssNativeArray();       // drop node cache
+    this.#compatMode = piDocument ? piDocument.mode : parsedCompatibilityMode(this.#treeBuffer.soa);
+    setPrivateIndex(this, 0);          // node 0 is the document
+    setPrivateKids(this, piDocument ? piDocument.children : null);
+    this.#treeCache = treePrivateArray(); this.#treeCacheSnapshot = null;
     this.__active = null;
     this.#cssTracked &= 1;
     const mutationState = mutationDocumentState(this);
     if (mutationState) setEach(mutationState.registrations, reg => removeMutationRegistration(reg));
     this.__mo = [];          // retained for compatibility with the lazy runtime marker
     this.__moPending = null;
-    this.__version = ++VERSION; // invalidate getElementsBy* caches
+    setPrivateVersion(this, ++VERSION); // invalidate getElementsBy* caches
     this.__tagCache = null;
     this.__classCache = null;
     setDocumentCustomRegistry(this, undefined); // the window globals reset with the document
-    this.__inert = piDocument ? piDocument.inert : undefined;      // a new buffer gets a new template contents owner document
+    this.#treeInert = piDocument ? piDocument.inert : undefined;
     touchCssState(this);
     if (piDocument) refreshDocumentBase(this); else initializeDocumentBase(this);
   }
 
-  get documentElement() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
-  get doctype() { return this.__children().find((n) => n.nodeType === DOCUMENT_TYPE_NODE) ?? null; }
-  get head() { const root = this.documentElement; return root ? root.__children().find((n) => n.nodeType === ELEMENT_NODE && n.namespaceURI === HTML_NS && n.localName === 'head') ?? null : null; }
-  get body() { const root = this.documentElement; return root && root.namespaceURI === HTML_NS && root.localName === 'html' ? root.__children().find((n) => n.nodeType === ELEMENT_NODE && n.namespaceURI === HTML_NS && (n.localName === 'body' || n.localName === 'frameset')) ?? null : null; }
+  get documentElement() { return internalChildren(this).find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
+  get doctype() { return internalChildren(this).find((n) => n.nodeType === DOCUMENT_TYPE_NODE) ?? null; }
+  get head() { const root = this.documentElement; return root ? internalChildren(root).find((n) => n.nodeType === ELEMENT_NODE && n.namespaceURI === HTML_NS && n.localName === 'head') ?? null : null; }
+  get body() { const root = this.documentElement; return root && root.namespaceURI === HTML_NS && root.localName === 'html' ? internalChildren(root).find((n) => n.nodeType === ELEMENT_NODE && n.namespaceURI === HTML_NS && (n.localName === 'body' || n.localName === 'frameset')) ?? null : null; }
   get activeElement() { return focusedInRoot(this.__active, this) || this.body || null; }
   __setActive(el, focused = true) {
     const tracked = (this.#cssTracked & 1) !== 0;
@@ -5066,10 +5478,11 @@ export class Document extends Node {
     if (!isRuntimeDocument(this) || arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Document and Node');
     if (isRuntimeDocument(node)) throw domError('NotSupportedError', 'Cannot adopt a Document');
     if (isRuntimeShadowRoot(node)) throw domError('HierarchyRequestError', 'Cannot adopt a ShadowRoot');
-    if (attrState.has(node) && node.ownerElement) node.ownerElement.removeAttributeNode(node);
-    if ((documentCustomRegistry(this) !== undefined || documentCustomRegistry(node.ownerDocument) !== undefined) && reactionDepth === 0) return withReactions(METHOD.adoptNode, this, [node]);
-    if (node.parentNode) node.parentNode.removeChild(node);
-    if (node.ownerDocument !== this) adopt(node, this);
+    if (cssOriginApply(namespaceAttrHas, attrState, [node])) { const state=attributeState(node); let owner=attributeOwner(state); if(owner) { prepareDocumentBaseAttribute(owner,state.source.name,attributeNamespace(state.source)); owner=attributeOwner(state); if(owner) snapshotApply(snapshotRemoveAttributeNode,owner,[node]); } }
+    if ((documentCustomRegistry(this) !== undefined || documentCustomRegistry(privateOwner(node)) !== undefined) && reactionDepth === 0) return withReactions(METHOD.adoptNode, this, [node]);
+    const parent = privateParent(node);
+    if (parent) cssOriginApply(METHOD.removeChild, parent, [node]);
+    if (privateOwner(node) !== this) adopt(node, this);
     return node;
   }
 
@@ -5117,7 +5530,7 @@ export class Document extends Node {
     if (cache) { const c = cache.get(id); if (c !== undefined && c.v === v) return c.el; }
     let found = null;
     const visit = (node) => {
-      const kids = node.__children();
+      const kids = internalChildren(node);
       for (let i = 0; i < kids.length; i++) {
         const c = kids[i];
         if (c.nodeType !== ELEMENT_NODE) continue;
@@ -5200,8 +5613,8 @@ export class Document extends Node {
     if (!name) return;
     const value = pair.slice(eq + 1).trim();
     const attrs = parts.map((a) => a.trim().toLowerCase());
-    const maxAge = attrs.find((a) => a.startsWith('max-age='));
-    const expires = attrs.find((a) => a.startsWith('expires='));
+    const maxAge = attributeRowFind(attrs, (a) => a.startsWith('max-age='));
+    const expires = attributeRowFind(attrs, (a) => a.startsWith('expires='));
     const deleted = (maxAge && parseInt(maxAge.slice(8), 10) <= 0) ||
       (expires && new Date(expires.slice(8)).getTime() <= Date.now());
     if (deleted) this.__cookieJar.delete(name);
@@ -5232,7 +5645,10 @@ htmlPiDocumentLoad = Document.prototype.__load;
 const setterOf = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).set;
 Object.assign(METHOD, {
   insertBefore: Node.prototype.insertBefore,
+  appendChild: Node.prototype.appendChild,
   removeChild: Node.prototype.removeChild,
+  detachKids: Node.prototype.__detachKids,
+  touch: Node.prototype.__touch,
   replaceChild: Node.prototype.replaceChild,
   replaceChildren: replaceChildrenCore,
   cloneNode: Node.prototype.cloneNode,
@@ -5246,6 +5662,7 @@ Object.assign(METHOD, {
   surroundContents: Range.prototype.surroundContents,
   importNode: Document.prototype.importNode,
   adoptNode: Document.prototype.adoptNode,
+  setActive: Document.prototype.__setActive,
 });
 
 const xmlDocumentToken = Symbol('XMLDocument');
@@ -5292,15 +5709,14 @@ export class DOMImplementation {
     const hasTitle = title !== undefined, text = hasTitle ? `${title}` : '';
     const plain = hasTitle && createHtmlPlainTitle(text);
     const source = hasTitle ? `<!doctype html><html><head><title>${plain ? text : ''}</title></head><body></body></html>` : '<!doctype html><html><head></head><body></body></html>';
-    const soa = parseBufferForRuntime(source), doc = copyDocumentConformance(this.#document, new InternalHTMLDocument());
+    const soa = parseBufferForRuntime(source), doc = copyDocumentConformance(this.#document,new InternalHTMLDocument());
     xmlSetPrototype(doc, Document.prototype);
-    assignDocumentTextRealm(doc, textDocumentRealm(this.#document));
-    cssOriginDefine(doc, '__version', {value:undefined,writable:true,enumerable:true,configurable:true});
+    assignDocumentTextRealm(doc,textDocumentRealm(this.#document));
     cssOriginDefine(doc, '__tagCache', {value:undefined,writable:true,enumerable:true,configurable:true});
     cssOriginDefine(doc, '__classCache', {value:undefined,writable:true,enumerable:true,configurable:true});
     cssOriginApply(htmlPiDocumentLoad, doc, [soa]);
     if (hasTitle && !plain) {
-      const buffer = doc.__buf;
+      const buffer = privateBuffer(doc);
       const html = cssOriginApply(createHtmlNextSibling,buffer,[cssOriginApply(createHtmlFirstChild,buffer,[0])]);
       const head = cssOriginApply(createHtmlFirstChild,buffer,[html]);
       const index = cssOriginApply(createHtmlFirstChild,buffer,[head]);
@@ -5309,10 +5725,10 @@ export class DOMImplementation {
           cssOriginApply(createHtmlNodeType,buffer,[head]) !== ELEMENT_NODE || cssOriginApply(createHtmlTagName,buffer,[head]) !== 'head' ||
           cssOriginApply(createHtmlNodeType,buffer,[index]) !== ELEMENT_NODE || cssOriginApply(createHtmlTagName,buffer,[index]) !== 'title' || !createHtmlNamespaces(buffer,html,head,index)) throw new TypeError('Invalid HTML parser result');
       const element = constructXmlInstance(Element,[doc,'title',''],Element.prototype);
-      element.__idx=index; element.__attrIdx=index;
-      const child=constructXmlInstance(Text,[doc,text],Text.prototype); child.parentNode=element;
-      element.__kids=cssNativeArray(); cssOriginDefine(element.__kids,0,{__proto__:null,value:child,writable:true,enumerable:true,configurable:true});
-      cssOriginDefine(doc.__cache,index,{__proto__:null,value:element,writable:true,enumerable:true,configurable:true});
+      setPrivateIndex(element,index); setPrivateAttributeIndex(element,index);
+      const child=constructXmlInstance(Text,[doc,text],Text.prototype); setPrivateParent(child,element);
+      setPrivateKids(element,cssNativeArray([child]));
+      privateCacheWrite(doc,index,element);
     }
     return doc;
   }
@@ -5341,8 +5757,8 @@ export class DOMImplementation {
       if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid namespace');
     }
     const content = ns === HTML_NS ? 'application/xhtml+xml' : ns === SVG_NS ? 'image/svg+xml' : 'application/xml';
-    const doc = copyDocumentConformance(this.#document, new XMLDocument(xmlDocumentToken, content));
-    assignDocumentTextRealm(doc, textDocumentRealm(this.#document));
+    const doc = copyDocumentConformance(this.#document,new XMLDocument(xmlDocumentToken, content));
+    assignDocumentTextRealm(doc,textDocumentRealm(this.#document));
     if (doctype) doc.appendChild(doctype);
     if (name) doc.appendChild(doc.createElementNS(ns, name));
     return doc;
@@ -5368,20 +5784,46 @@ function parseDocumentInRealm(html, realm) {
 }
 
 // The lifecycle is engine work: author-shadowed element names must not run here.
-function documentBaseHref() {
-  const at = this.__attrs;
-  if (at !== undefined) { for (let i = 0; i < at.length; i++) if (at[i].name === 'href') return at[i].value; return null; }
-  const doc = this.ownerDocument, buf = doc && doc.__buf;
-  return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, 'href') : null;
+
+export function customElementTreeAttribute(node, name, namespace) { return namespace===undefined ? snapshotApply(snapshotGetAttribute,node,[name]) : snapshotApply(snapshotGetAttributeNS,node,[namespace,name]); }
+export function customElementTreeIsElement(node) { return cssNativeElementBrand(node); }
+export function customElementTreeIsFragment(node) { return isRuntimeFragment(node); }
+export function customElementTreeNamespace(node) { return collectionElementNamespace(node); }
+export function privateBaseInitialNoBase(doc) { const buffer = privateBuffer(doc); return !!buffer && !cssOriginApply(treeBufferMayHaveBaseName, buffer, []); }
+export function readPrivateTreeParent(node) { return privateParent(node); }
+export function privateBaseElement(node) { return cssOriginApply(cssOriginHas,documentBaseElements,[node]); }
+export function privateBaseShadowRoot(node) { return cssOriginApply(documentBaseMapGet,documentBaseShadowRoots,[node]); }
+export function privateBaseShadowHost(node) { return cssOriginApply(documentBaseMapGet,documentBaseShadowHosts,[node]); }
+export function privateBaseShadowDocument(doc) { return cssOriginApply(cssOriginHas,documentBaseShadowDocuments,[doc]); }
+export function privateBaseOwner(node) { return privateOwner(node); }
+export function privateBaseChildren(node) { return internalChildren(node); }
+export function privateBaseRoot(node) { return privateTreeRoot(node, false); }
+export function privateBaseLeaf(node) { const kids = privateKids(node); return kids === null ? privateIndex(node) < 0 : kids.length === 0; }
+export function privateBaseChildrenEmpty(node) {
+  if (privateBaseLeaf(node)) return true;
+  if (privateKids(node) !== null) return false;
+  const doc = privateOwner(node), buffer = doc && privateBuffer(doc);
+  return !!buffer && !cssOriginApply(treeBufferMayHaveBase, buffer, []);
 }
-installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, documentBaseHref,
-  node => cssOriginApply(cssOriginHas, documentBaseElements, [node]),
-  node => cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]),
-  node => cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]),
-  doc => cssOriginApply(cssOriginHas, documentBaseShadowDocuments, [doc]));
+export function customElementTreeOwner(node) { return privateOwner(node); }
+export function customElementTreeParsedIs(node) {
+  const index = privateIndex(node), doc = privateOwner(node), buffer = doc && privateBuffer(doc);
+  return index >= 0 && buffer ? cssOriginApply(treeBufferAttrGet, buffer, [index, 'is']) : null;
+}
+export function customElementTreeConnected(node) { return isRuntimeDocument(privateTreeRoot(node, true)); }
+export function customElementTreeStateChanged(node) {
+  const doc = privateOwner(node);
+  if (doc) { setPrivateVersion(doc, ++VERSION); if (cssTrackingEnabled(doc)) noteCssStateChange(doc); }
+}
+export function customElementTreeChildren(node) { return internalChildren(node); }
+export function customElementTreeShadow(node) { return cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]); }
+installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, snapshotGetAttribute,
+  privateBaseElement, privateBaseShadowRoot, privateBaseShadowHost, privateBaseShadowDocument);
 labelRoot = Node.prototype.getRootNode;
 labelChildren = Node.prototype.__children;
 namespaceBuildAttrs = Element.prototype.__buildAttrs;
+snapshotGetAttribute = Element.prototype.getAttribute;
+snapshotGetAttributeNS = Element.prototype.getAttributeNS;
 snapshotSetAttribute = Element.prototype.setAttribute;
 snapshotGetAttributeNode = Element.prototype.getAttributeNode;
 snapshotGetAttributeNodeNS = Element.prototype.getAttributeNodeNS;
@@ -5390,6 +5832,8 @@ snapshotSetAttributeNodeNS = Element.prototype.setAttributeNodeNS;
 snapshotRemoveAttributeNode = Element.prototype.removeAttributeNode;
 snapshotSetAttributeNS = Element.prototype.setAttributeNS;
 snapshotRemoveAttributeNS = Element.prototype.removeAttributeNS;
+snapshotRemoveAttributeNode = Element.prototype.removeAttributeNode;
+namedAttributeIntrinsics={__proto__:null,get:Element.prototype.getAttributeNode,getNS:Element.prototype.getAttributeNodeNS,set:Element.prototype.setAttributeNode,setNS:Element.prototype.setAttributeNodeNS,remove:Element.prototype.removeAttributeNode};
 installHyperlinkComponents(Element.prototype);
 
 // HTML tag queries fold ASCII only; non-ASCII code points stay unchanged.
@@ -5423,7 +5867,7 @@ function retargetMaterializedRealm(node, realm) {
   const pending=cssNativeArray();pending[0]=node;
   for(let at=0;at<pending.length;at++) {
     const current=pending[at];applyNodeCreationRealm(current,realm);
-    const children=namespaceOwnData(current,'__kids');
+    const children=privateKids(current);
     if(children)for(let i=0;i<children.length;i++)pending[pending.length]=children[i];
     const content=namespaceOwnData(current,'__content');
     if(isRuntimeFragment(content))pending[pending.length]=content;
@@ -5528,16 +5972,16 @@ export function createWindowTextRealm(document) {
     if(cssOriginApply(cssOriginHas,seen,[node]))continue;
     cssOriginApply(cssOriginAdd,seen,[node]);
     if (nodeCreationRealm(node) === null) applyNodeCreationRealm(node, realm);
-    const children = namespaceOwnData(node, '__kids');
+    const children = privateKids(node);
     if (children) for (let i=0;i<children.length;i++) pending[pending.length] = children[i];
     const content=namespaceOwnData(node,'__content'), shadow=namespaceOwnData(node,'__shadow');
     if(isRuntimeFragment(content))pending[pending.length]=content;
     if(isRuntimeShadowRoot(shadow))pending[pending.length]=shadow;
     if (isRuntimeDocument(node)) {
       assignDocumentTextRealm(node, realm);
-      const cache = namespaceOwnData(node, '__cache');
+      const cache = privateCacheSnapshot(node);
       if (cache) for (let i=0;i<cache.length;i++) if (cache[i]) pending[pending.length] = cache[i];
-      const inert = namespaceOwnData(node, '__inert');
+      const inert = privateInert(node);
       if (isRuntimeDocument(inert)) pending[pending.length] = inert;
     }
   }

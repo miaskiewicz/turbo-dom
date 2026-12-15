@@ -17,7 +17,7 @@ test('Node.contains validates its receiver and nullable Node argument like Chrom
 test('Node.contains avoids guest parent getters and stops forged cycles',()=>{
  const doc=new Document(),element=doc.createElement('x'),child=doc.createElement('y');doc.appendChild(element);element.appendChild(child);
  let calls=0;Object.defineProperty(child,'parentNode',{configurable:true,get(){calls++;throw Error('guest')}});
- assert.throws(()=>doc.contains(child),TypeError);assert.equal(calls,0);
- const a=doc.createElement('a'),b=doc.createElement('b');a.parentNode=b;b.parentNode=a;
+ assert.equal(doc.contains(child),true);assert.equal(calls,0);
+ const a=doc.createElement('a'),b=doc.createElement('b');Object.defineProperty(a,'parentNode',{value:b});Object.defineProperty(b,'parentNode',{value:a});
  assert.equal(doc.contains(a),false);
 });

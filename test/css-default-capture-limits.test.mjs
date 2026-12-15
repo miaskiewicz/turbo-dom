@@ -25,20 +25,34 @@ test('empty genuine no-buffer Document admits zero text and attrs then resets wo
 test('real template contents remain inert across materialization and buffer-cache recapture',()=>{
  const {document}=createEnvironment('<body><template><b title="inert">hidden</b></template><p>shown</p>');
  const template=document.querySelector('template');assert.equal(template.content.querySelector('b').textContent,'hidden');
- const body=document.body;body.__kids=null;const capture=createDefaultCssCapture();const snapshot=capture.capture(document,policy);
+ const body=document.body;const capture=createDefaultCssCapture();const snapshot=capture.capture(document,policy);
  assert.equal(snapshot.records.some(row=>row.tag==='b'),false);assert.equal(snapshot.records.some(row=>row.text==='hidden'),false);assert.equal(snapshot.records.some(row=>row.tag==='template'),true);
  const owner=document.__inert;assert.ok(owner instanceof Document);assert.notEqual(owner,document);
- body.__kids=null;const saved=document.__inert;document.__inert=new Document();assert.throws(()=>capture.capture(document,policy),/foreign inert owner/);document.__inert=saved;
+ const fresh=createEnvironment('<body><template><b>hidden</b></template></body>').document;
+ Object.defineProperty(fresh,'__inert',{configurable:true,value:new Document()});assert.throws(()=>capture.capture(fresh,policy),/unknown __inert/);
  assert.equal(capture.capture(document,policy).records.some(row=>row.tag==='p'),true);
+});
+test('lazy template buffer validates both absent and materialized inert caches',()=>{
+ const markup='<body><template><b>hidden</b></template><p>shown</p>', capture=createDefaultCssCapture();
+ const fresh=createEnvironment(markup).document;
+ assert.equal(fresh.__inert,undefined);
+ assert.equal(capture.capture(fresh,policy).records.some(row=>row.tag==='template'),true);
+ const other=createEnvironment(markup).document, buffer=other.__buf, html=buffer.firstChild(0);
+ const body=buffer.nextSib(buffer.firstChild(html)), template=buffer.firstChild(body);
+ const wrapper=other.__nodeAt(template);
+ assert.equal(wrapper.localName,'template');assert.ok(other.__inert instanceof Document);
+ const rows=capture.capture(other,policy).records;
+ assert.equal(rows.some(row=>row.tag==='template'),true);assert.equal(rows.some(row=>row.tag==='b'),false);
 });
 test('real namespace creation is preserved while tampered namespace refuses',()=>{
  const {document}=createEnvironment('<body>');const element=document.createElementNS('urn:actual','test');document.body.append(element);const capture=createDefaultCssCapture();assert.equal(capture.capture(document,policy).records.find(row=>row.element===element).namespace,'urn:actual');
  element.__ns='unknown-native-namespace';assert.throws(()=>capture.capture(document,policy),/unknown namespace/);
 });
 test('owned cache accessors refuse without getter calls and native method failures preserve identity',()=>{
- const {document}=environment();const body=document.body,html=document.documentElement;const original=Object.getOwnPropertyDescriptor(document.__cache,String(body.__idx));let calls=0;
- Object.defineProperty(document.__cache,String(body.__idx),{configurable:true,get(){calls++;throw Error('cache getter');}});html.__kids=null;
- assert.throws(()=>createDefaultCssCapture().capture(document,policy),/unknown cached node/);assert.equal(calls,0);Object.defineProperty(document.__cache,String(body.__idx),original);
+ const {document}=environment();let calls=0;
+ assert.ok(Object.isFrozen(document.__cache));
+ Object.defineProperty(document,'__cache',{configurable:true,get(){calls++;throw Error('cache getter');}});
+ assert.throws(()=>createDefaultCssCapture().capture(document,policy),/unknown __cache/);assert.equal(calls,0);delete document.__cache;
  const error=new Error('limits original');const caps=new Proxy(policy,{get(target,key){if(key==='maxNodes')throw error;return Reflect.get(target,key);}});assert.throws(()=>createDefaultCssCapture().capture(document,caps),caught=>caught===error);
 });
 test('assigned-slot composed paths consume the same aggregate quota including shadow hosts',()=>{
@@ -54,7 +68,7 @@ test('same-owner detached focus ancestry is depth-bounded and cycles refuse hone
  const input=document.createElement('input');parent.appendChild(input);input.focus();assert.notEqual(document.__active,input);document.__setActive(input);const capture=createDefaultCssCapture();
  limited(()=>capture.capture(document,{...policy,maxDepth:3}),'maxDepth');
  assert.equal(capture.capture(document,policy).records.some(row=>row.element===input),false);
- input.parentNode=input;assert.throws(()=>capture.capture(document,policy),/cyclic focused ancestry/);
+ Object.defineProperty(input,'parentNode',{configurable:true,writable:true,value:input});assert.throws(()=>capture.capture(document,policy),/unknown parentNode/);
 });
 test('the same capture tracks a new document buffer after an environment reset',()=>{
  const env=environment(),capture=createDefaultCssCapture();
@@ -78,17 +92,17 @@ test('native reads check element kind, ownership, and original parent edges',()=
  const {document,window}=environment(),element=document.getElementById('x');
  assert.throws(()=>window.getComputedStyle(document.createTextNode('text')),/requires an Element/);
  const other=environment().document;
- element.ownerDocument=null;
- assert.throws(()=>window.getComputedStyle(element),/foreign owner document/);
+ Object.defineProperty(element,'ownerDocument',{configurable:true,writable:true,value:null});
+ assert.throws(()=>window.getComputedStyle(element),/unknown ownerDocument/);
  element.ownerDocument=other;
- assert.throws(()=>createDefaultCssCapture().capture(document,policy),/foreign node owner/);
- element.ownerDocument=document;
- element.parentNode=element;
- assert.throws(()=>nativeCssConnected(element,document,policy.maxDepth),/cyclic element ancestry/);
- assert.throws(()=>createDefaultCssCapture().capture(document,policy),/unknown physical parent/);
+ assert.throws(()=>createDefaultCssCapture().capture(document,policy),/unknown ownerDocument/);
+ delete element.ownerDocument;
+ Object.defineProperty(element,'parentNode',{configurable:true,writable:true,value:element});
+ assert.throws(()=>nativeCssConnected(element,document,policy.maxDepth),/unknown parentNode/);
+ assert.throws(()=>createDefaultCssCapture().capture(document,policy),/unknown parentNode/);
  element.parentNode={};
- assert.throws(()=>nativeCssConnected(element,document,policy.maxDepth),/foreign element ancestor/);
- element.parentNode=document.body;
+ assert.throws(()=>nativeCssConnected(element,document,policy.maxDepth),/unknown parentNode/);
+ delete element.parentNode;
  assert.equal(nativeCssConnected(element,document,policy.maxDepth),true);
 });
 test('native capture checks shadow host edges and does not cross foreign documents',()=>{
@@ -103,17 +117,17 @@ test('native capture checks shadow host edges and does not cross foreign documen
  root.host=host;
  assert.equal(createDefaultCssCapture().capture(document,policy).roots.length,2);
 });
-test('native capture validates materialized attributes and text before using their values',()=>{
+test('native capture ignores public attribute copies and validates text values',()=>{
  const {document}=environment(),element=document.getElementById('x');
  const capture=createDefaultCssCapture();
  element.setAttribute('title','updated');
  const attrs=element.__attrs, attribute=attrs.find(row=>row.name==='title');
  const index=attrs.indexOf(attribute);
  attrs[index]={name:'title',value:'foreign'};
- assert.throws(()=>capture.capture(document,policy),/foreign original attribute/);
+ assert.ok(capture.capture(document,policy).records.length); assert.equal(element.getAttribute('title'),'updated');
  attrs[index]=attribute;
  attribute.value=42;
- assert.throws(()=>capture.capture(document,policy),/unknown attribute/);
+ assert.ok(capture.capture(document,policy).records.length); assert.equal(element.getAttribute('title'),'updated');
  attribute.value='updated';
  const text=element.firstChild;
  text._data=null;
@@ -174,17 +188,17 @@ test('selector state follows genuine control data and rejects unknown state desc
  bump();assert.throws(()=>window.getComputedStyle(control),/changed native nodeType/);
 });
 test('native capture treats stale buffered wrappers and invalid node data as unavailable',()=>{
- const {document}=environment(),body=document.body,html=document.documentElement;
- const index=body.__idx,capture=createDefaultCssCapture(),buffer=document.__buf;
- const original=document.__cache[index],type=buffer.soa.nodeType[index];
- html.__kids=null;
- document.__cache[index]={};
- assert.throws(()=>capture.capture(document,policy),/foreign cached wrapper/);
- document.__cache[index]=original;
+ const {document}=environment(),buffer=document.__buf,capture=createDefaultCssCapture();
+ const htmlIndex=buffer.firstChild(0),index=buffer.nextSib(buffer.firstChild(htmlIndex));
+ const type=buffer.soa.nodeType[index], cache=document.__cache;
+ assert.throws(()=>{cache[index]={};},TypeError);
+ Object.defineProperty(document,'__cache',{configurable:true,value:{}});
+ assert.throws(()=>capture.capture(document,policy),/unknown __cache/);
+ delete document.__cache;
  buffer.soa.nodeType[index]=0;
  assert.throws(()=>capture.capture(document,policy),/unknown buffered node type/);
  buffer.soa.nodeType[index]=type;
- assert.ok(capture.capture(document,policy).records.some(row=>row.element===body));
+ assert.ok(capture.capture(document,policy).records.some(row=>row.tag==='body'));
 });
 test('a connected focused element needs a genuine element wrapper and admitted state getter',()=>{
  const {document,window}=createEnvironment('<body><style>input:focus{color:red}</style><input>');
@@ -227,22 +241,25 @@ test('native selector snapshots reject nonprimitive and inherited private state 
  }finally{if(old)Object.defineProperty(proto,'__selected',old);else delete proto.__selected;}
  assert.ok(capture.capture(document,policy));
 });
-test('genuine owned node arrays still reject changed storage and duplicate node edges',()=>{
+test('child snapshots cannot be changed and forged storage refuses capture',()=>{
  const {document}=environment(),body=document.body,children=body.childNodes;
  assert.ok(children.length);
  const capture=createDefaultCssCapture(),storage=body.__kids;
- const proto=Object.getPrototypeOf(storage);
- try{
-  Object.setPrototypeOf(storage,null);
-  assert.throws(()=>capture.capture(document,policy),/unknown array storage/);
- }finally{Object.setPrototypeOf(storage,proto);}
- storage.push(storage[0]);
- assert.throws(()=>capture.capture(document,policy),/duplicate\/cyclic node/);
- storage.pop();
- storage.push({});
- assert.throws(()=>capture.capture(document,policy),/foreign node wrapper/);
- storage.pop();
+ assert.ok(Object.isFrozen(storage));
+ assert.throws(()=>Object.setPrototypeOf(storage,null),TypeError);
+ assert.throws(()=>storage.push(storage[0]),TypeError);
+ Object.defineProperty(body,'__kids',{configurable:true,value:[{}]});
+ assert.throws(()=>capture.capture(document,policy),/unknown __kids/);
+ delete body.__kids;
  assert.ok(capture.capture(document,policy));
+});
+test('lazy inflation ignores an overridden document node lookup',()=>{
+ const {document}=createEnvironment('<body><a></a><b></b>'),body=document.body;
+ let calls=0;
+ document.__nodeAt=()=>{calls++;throw Error('guest');};
+ try { body.__children(); } finally { delete document.__nodeAt; }
+ assert.equal(calls,0);assert.notEqual(body.childNodes[0],body.childNodes[1]);
+ assert.ok(createDefaultCssCapture().capture(document,policy));
 });
 test('materialized element namespace, tag and native kind descriptors remain checked',()=>{
  const {document}=environment(),element=document.getElementById('x'),capture=createDefaultCssCapture();
@@ -282,10 +299,10 @@ test('detached focus requires same-owner native ancestry and cannot forge connec
  for(const kind of ['foreign-owner','foreign-parent','missing-member']){
   const {document}=createEnvironment(`<body><p>${kind}</p>`),input=document.createElement('input');
   document.__setActive(input);
-  if(kind==='foreign-owner')input.ownerDocument=createEnvironment('<p>other</p>').document;
-  if(kind==='foreign-parent')input.parentNode={};
-  if(kind==='missing-member')input.parentNode=document.body;
-  const expected=kind==='foreign-owner'?/foreign focus owner/:kind==='foreign-parent'?/foreign focus ancestor/:/connected focus missing/;
+  if(kind==='foreign-owner')Object.defineProperty(input,'ownerDocument',{configurable:true,value:createEnvironment('<p>other</p>').document});
+  if(kind==='foreign-parent')Object.defineProperty(input,'parentNode',{configurable:true,value:{}});
+  if(kind==='missing-member')Object.defineProperty(input,'parentNode',{configurable:true,value:document.body});
+  const expected=kind==='foreign-owner'?/unknown ownerDocument/:/unknown parentNode/;
   assert.throws(()=>createDefaultCssCapture().capture(document,policy),expected);
  }
 });

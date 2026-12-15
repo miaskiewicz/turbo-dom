@@ -166,8 +166,8 @@ test('descriptor uncertainty, corrupted text and cycles refuse bounded capture',
   Object.defineProperty(style, '__shadow', { configurable: true, writable: true, value: document });
   assert.equal(captureCssSources(document).status, 'unsupported');
   style.__shadow = undefined;
-  style.__kids.push(style);
-  assert.equal(captureCssSources(document).status, 'unsupported');
+  assert.throws(() => style.__kids.push(style), TypeError);
+  assert.notEqual(captureCssSources(document).status, 'unsupported');
 });
 test('foreign sheet ownership remains captured uncached and explicit callbacks map identities', () => {
   const { document, style } = scene();
@@ -204,4 +204,19 @@ test('exposes exact source-store tokens separately from scan-required document p
   assert.deepEqual(after.provenance.stores[0].mediaFingerprint, ['print']);
   document.adoptedStyleSheets = [{ media: [], disabled: false, ownerNode: null, cssRules: [] }];
   assert.equal(captureCssSources(document).provenance.stores[1].snapshot, null);
+});
+
+test('corrupt parser graph with a shared child cannot certify CSS sources', () => {
+  const source=createEnvironment('<body><div><i></i></div><div></div></body>').document, soa=source.__buf.soa;
+  const html=soa.firstChild[0],body=soa.nextSib[soa.firstChild[html]],first=soa.firstChild[body],second=soa.nextSib[first];
+  const child=soa.firstChild[first],saved=soa.firstChild[second],document=new source.constructor();
+  try {soa.firstChild[second]=child;document.__load(soa);} finally {soa.firstChild[second]=saved;}
+  assert.throws(()=>captureCssSources(document),/Invalid parser parent edge/);
+});
+
+
+test('a forged shadow edge cannot certify duplicate CSS traversal', () => {
+  const {document}=createEnvironment('<body><div></div></body>'),node=document.querySelector('div');
+  node.__shadow=node;
+  assert.equal(captureCssSources(document).status,'unsupported');
 });
