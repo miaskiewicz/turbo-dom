@@ -395,6 +395,12 @@ separate object. Both passing and failing results need confirmation. Reports
 require the `split-vm-global-real-window` host evidence and keep these results
 out of ordinary pass/fail totals and covered-variant counts.
 
+The native virtual-clock probe retains delivered rows as diagnostic
+`partialResults` on ordinary script-evaluation and completion errors. Those
+reports remain `harness-error` with empty counted results. Timer-callback errors
+in the Rust driver, proof/setup errors, and termination may still lose rows.
+The virtual clock remains provisional.
+
 Three exact generated MutationObserver fixtures run on the native virtual-clock
 host. Their assertions use detached nodes and V8 microtask checkpoints, followed
 by zero-delay task boundaries. No frame, network or elapsed-time behavior is

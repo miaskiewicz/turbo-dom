@@ -32,12 +32,26 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     let completed; const completion=new Promise(resolve=>{completed=resolve});
     const scripts=${JSON.stringify(scripts)};
+    let partial,safeStringify,safeCreate,safeApply,safeSetPrototypeOf;
+    const partialFailure=reason=>{
+      const report=safeCreate(null),empty=[];safeSetPrototypeOf(empty,null);
+      report.outcome='harness-error';report.reason=reason;
+      report.results=empty;report.partialResults=partial;report.complete=null;
+      return safeStringify(report);
+    };
     for(let i=0;i<scripts.length;i++){
-      if (${scriptCheckpoints} && i > 0) await new Promise(resolve=>setTimeout(resolve,0));
-      (0,eval)(scripts[i]);
+      try {
+        if (${scriptCheckpoints} && i > 0) await new Promise(resolve=>setTimeout(resolve,0));
+        (0,eval)(scripts[i]);
+      } catch(error) {
+        if(i===0) throw error;
+        return partialFailure('virtual script failed');
+      }
       if(i===0){
+        partial=[];Object.setPrototypeOf(partial,null);
+        safeStringify=JSON.stringify;safeCreate=Object.create;safeApply=Reflect.apply;safeSetPrototypeOf=Object.setPrototypeOf;
         setup({explicit_done:true});
-        add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
+        add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=safeCreate(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;safeApply(push,target,[{name,status,message}]);partial[partial.length]=row});
         add_completion_callback((_,s)=>{__wptComplete={status:s.status,message:s.message};completed()});
         if (${historicalSentinel}) {
           const before=__wptResults.length;
@@ -49,11 +63,17 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
           (0,eval)(${JSON.stringify(ABORT_PROOF_SCRIPT)});
           if (!(${consumeAbortProof.toString()})(__wptResults,before)) throw new Error('abort listener assertion proof failed');
         }
+        partial.length=0; // Internal proof rows are not fixture results.
       }
     }
-    done();dispatchEvent(new Event('load'));
-    await completion;
-    return JSON.stringify({results:__wptResults,complete:__wptComplete,...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})});
+    try {
+      done();dispatchEvent(new Event('load'));
+      await completion;
+      return JSON.stringify({results:__wptResults,complete:__wptComplete,...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})});
+    } catch(error) {
+      if(!partial) throw error;
+      return partialFailure('virtual completion failed');
+    }
   })()`;
 }
 

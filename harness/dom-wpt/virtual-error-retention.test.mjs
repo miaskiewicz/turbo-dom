@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { makeAsyncProbe } from './browser-env-async.mjs';
+import { summarizeBatteryReports } from './battery-run.mjs';
+const root=process.env.WPT_CHECKOUT, probe=process.env.WPT_ASYNC_PROBE;
+const harness=()=>readFileSync(join(root,'resources/testharness.js'),'utf8');
+function execute(scripts,options={},timeout=10000){const dir=mkdtempSync(join(tmpdir(),'virtual-error-'));try{const file=join(dir,'probe.js');writeFileSync(file,makeAsyncProbe(scripts,options));return spawnSync(probe,[file],{encoding:'utf8',timeout,maxBuffer:8*1024*1024})}finally{rmSync(dir,{recursive:true,force:true})}}
+function partial(run){assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.outcome,'harness-error');assert.equal(data.complete,null);assert.deepEqual(data.results,[]);return data;}
+test('virtual host retains delivered rows outside totals after script error', {skip:!root||!probe},()=>{
+ const data=partial(execute([harness(),`test(()=>{},'pass');test(()=>assert_true(false),'fail');__wptResults=[];JSON.stringify=()=>{throw Error('poison')};throw Error('boom')`]));
+ assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'pass',status:0},{name:'fail',status:1}]);
+ const totals=summarizeBatteryReports([{type:'testharness'}],[{...data,file:'dom/nodes/MutationObserver-callback-order.window.js',clock:'virtual'}],'browserEnv');assert.equal(totals.harnessError,1);assert.equal(totals.pass+totals.fail+totals.virtualClockPass+totals.virtualClockFail,0);
+});
+test('virtual host excludes abort sentinel rows on error', {skip:!root||!probe},()=>{
+ const data=partial(execute([harness(),`test(()=>{},'real');throw Error('boom')`],{abortSentinel:true}));
+ assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'real',status:0}]);assert.equal(data.windowHost,undefined);
+});
+test('virtual completion errors keep diagnostic rows', {skip:!root||!probe},()=>{
+ for(const [stage,inject] of [['done',`globalThis.done=()=>{throw {get message(){throw Error('read')}}}`],['load',`globalThis.dispatchEvent=()=>{throw Error('load')}`],['serialize',`JSON.stringify=()=>{throw Error('serialize')}`]]){
+  const data=partial(execute([harness(),`test(()=>{},'before');${inject}`]));assert.equal(data.reason,'virtual completion failed',stage);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}],stage);
+ }
+});
+test('virtual task throws and timeouts do not fabricate completion', {skip:!root||!probe},()=>{
+ const thrown=execute([harness(),`async_test(t=>{setTimeout(()=>{throw Error('task')},0)},'pending')`]);assert.notEqual(thrown.status,0);assert.equal(thrown.stdout,'');
+ const timeout=execute([harness(),`async_test(t=>{setTimeout(()=>{while(true){}},0)},'pending')`],{},1000);assert.equal(timeout.error?.code,'ETIMEDOUT');assert.equal(timeout.stdout,'');
+});
+
+test('virtual worker forwards script and completion faults without proof', {skip:!root||!probe},()=>{
+ const file='dom/abort/AbortSignal.any.js',variant='/dom/abort/AbortSignal.any.html';
+ const names=[file,'resources/testharness.js','resources/testharnessreport.js'];
+ const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+ const dir=mkdtempSync(join(tmpdir(),'virtual-worker-fault-'));
+ try {for(const [stage,source] of [['script',`test(()=>{},'before');throw Error('boom')`],['completion',`test(()=>{},'before');globalThis.done=()=>{throw Error('done')}`]]){
+  const wrap=join(dir,stage+'.cjs'),inject=`if(i===1)scripts[i]=${JSON.stringify(source)};`;
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
+  const worker=new URL('./browser-env-async.mjs',import.meta.url);const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
+  assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,stage==='script'?'virtual script failed':'virtual completion failed');assert.equal(data.windowHost,undefined);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
+ }}finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+test('virtual callback keeps sink order and excludes failed delivery', {skip:!root||!probe},()=>{
+ const stub=`let cb;globalThis.setup=()=>{};globalThis.add_result_callback=f=>cb=f;globalThis.add_completion_callback=()=>{};globalThis.emit=()=>{const order=[];const sink={get push(){order.push('push');return function(){if(order.join(',')!=='sink,push,name,status,message')throw Error('wrong order')}}};Object.defineProperty(globalThis,'__wptResults',{configurable:true,get(){order.push('sink');return sink}});cb({get name(){order.push('name');return 'first'},get status(){order.push('status');return 0},get message(){order.push('message');return null}});Object.defineProperty(globalThis,'__wptResults',{configurable:true,value:{push(){throw Error('sink failed')}},writable:true});cb({name:'not delivered',status:1,message:null})};`;
+ const data=partial(execute([stub,'emit();']));assert.deepEqual(data.partialResults,[{name:'first',status:0,message:null}]);
+});
