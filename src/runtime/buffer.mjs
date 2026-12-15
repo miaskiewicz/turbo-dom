@@ -105,7 +105,17 @@ export function utf8Decode(bytes) {
   }
   return out;
 }
-const STR_DECODER = typeof TextDecoder !== 'undefined' ? new TextDecoder() : { decode: utf8Decode };
+// Each table entry is a string, so a leading U+FEFF is content, not a byte-order mark.
+function stringDecoder() {
+  if (typeof TextDecoder !== 'undefined') {
+    try {
+      const decoder = new TextDecoder('utf-8', {ignoreBOM: true});
+      if (decoder.decode(new Uint8Array([0xef, 0xbb, 0xbf, 0x61])) === '\ufeffa') return decoder;
+    } catch { /* Use the internal decoder when the host lacks this option. */ }
+  }
+  return {decode: utf8Decode};
+}
+const STR_DECODER = stringDecoder();
 
 export class Buffer {
   #cssInput;

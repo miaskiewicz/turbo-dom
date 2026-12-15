@@ -27,7 +27,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 4183
+          "line": 4198
         }
       ]
     },
@@ -99,7 +99,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1000
+          "line": 1010
         }
       ]
     },
@@ -126,7 +126,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 953
+          "line": 963
         }
       ]
     },
@@ -153,7 +153,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 890
+          "line": 900
         }
       ]
     },
@@ -180,7 +180,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 910
+          "line": 920
         }
       ]
     }

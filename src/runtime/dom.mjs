@@ -72,14 +72,24 @@ function cachedQSA(node, sel) {
 // memoize the className → class-list split (pure; the regex split showed up per
 // getElementsByClassName call in profiles)
 const __classSplit = new Map();
+const classApply = Reflect.apply, classMapGet = Map.prototype.get, classMapSet = Map.prototype.set, classMapClear = Map.prototype.clear;
+const classMapSize = Object.getOwnPropertyDescriptor(Map.prototype, 'size').get;
+const classCodeAt = String.prototype.charCodeAt, classSlice = String.prototype.slice, classIndexOf = String.prototype.indexOf;
+function classSpace(code) { return code === 9 || code === 10 || code === 12 || code === 13 || code === 32; }
 function splitClasses(cls) {
-  let c = __classSplit.get(cls);
-  if (c === undefined) {
-    c = cls.split(/\s+/).filter(Boolean);
-    if (__classSplit.size > 2000) __classSplit.clear();
-    __classSplit.set(cls, c);
+  let tokens = classApply(classMapGet, __classSplit, [cls]);
+  if (tokens !== undefined) return tokens;
+  tokens = {__proto__: null, length: 0};
+  let i = 0;
+  while (i < cls.length) {
+    while (i < cls.length && classSpace(classApply(classCodeAt, cls, [i]))) i++;
+    const start = i;
+    while (i < cls.length && !classSpace(classApply(classCodeAt, cls, [i]))) i++;
+    if (i > start) tokens[tokens.length++] = classApply(classSlice, cls, [start, i]);
   }
-  return c;
+  if (classApply(classMapSize, __classSplit, []) > 2000) classApply(classMapClear, __classSplit, []);
+  classApply(classMapSet, __classSplit, [cls, tokens]);
+  return tokens;
 }
 function cachedQS(node, sel) {
   const doc = node.ownerDocument || node;
@@ -1626,6 +1636,8 @@ export class Element extends Node {
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByTag(self, raw, t)); });
   }
   getElementsByClassName(cls) {
+    if (arguments.length === 0) throw new TypeError('Class name required');
+    cls = `${cls}`;
     const self = this, classes = splitClasses(cls);
     let cv = -1, ca;
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByClass(self, classes)); });
@@ -2026,6 +2038,8 @@ export class ShadowRoot extends DocumentFragment {
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByTag(self, raw, t)); });
   }
   getElementsByClassName(cls) {
+    if (arguments.length === 0) throw new TypeError('Class name required');
+    cls = `${cls}`;
     const self = this, classes = splitClasses(cls);
     let cv = -1, ca;
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByClass(self, classes)); });
@@ -2824,15 +2838,16 @@ function elHasClass(el, cls) {
   if (!cn) return false;
   if (cn === cls) return true;
   const L = cls.length;
-  let idx = cn.indexOf(cls);
+  let idx = classApply(classIndexOf, cn, [cls]);
   while (idx !== -1) {
-    if ((idx === 0 || cn.charCodeAt(idx - 1) <= 32) && (idx + L === cn.length || cn.charCodeAt(idx + L) <= 32)) return true;
-    idx = cn.indexOf(cls, idx + 1);
+    if ((idx === 0 || classSpace(classApply(classCodeAt, cn, [idx - 1]))) && (idx + L === cn.length || classSpace(classApply(classCodeAt, cn, [idx + L])))) return true;
+    idx = classApply(classIndexOf, cn, [cls, idx + 1]);
   }
   return false;
 }
 function collectByClass(root, classes) {
   const out = [];
+  if (classes.length === 0) return out;
   const visit = (node) => {
     const kids = node.__children();
     for (let i = 0; i < kids.length; i++) {
@@ -4301,6 +4316,8 @@ export class Document extends Node {
     return coll;
   }
   getElementsByClassName(cls) {
+    if (arguments.length === 0) throw new TypeError('Class name required');
+    cls = `${cls}`;
     const m = this.__classColl || (this.__classColl = new Map());
     let coll = m.get(cls);
     if (!coll) { const self = this; const classes = splitClasses(cls); coll = liveHTMLCollection(() => self.__byClass(cls, classes)); m.set(cls, coll); }
