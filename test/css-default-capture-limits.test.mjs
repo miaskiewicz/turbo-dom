@@ -142,7 +142,9 @@ test('capture detects unavailable native helpers and recovers after restoration'
  expectRefusal(WeakMap.prototype,'delete',()=>{Object.defineProperty(WeakMap.prototype,'delete',{configurable:true,get(){return undefined}})},/overridden collection helper/);
  expectRefusal(Array,Symbol.species,()=>{Object.defineProperty(Array,Symbol.species,{value:Array,configurable:true})},/overridden array constructor\/species/);
  expectRefusal(String.prototype,'charCodeAt',()=>{delete String.prototype.charCodeAt},/overridden string helper/);
- expectRefusal(Document.prototype,'__nodeAt',()=>{delete Document.prototype.__nodeAt},/missing __nodeAt/);
+ // The browser-visible Document prototype is now local to its window.
+ const localDocument=Object.getPrototypeOf(document);
+ expectRefusal(localDocument,'__nodeAt',()=>{delete localDocument.__nodeAt},/unknown native prototype/);
  expectRefusal(Object.prototype,'7',()=>{Object.defineProperty(Object.prototype,'7',{value:undefined,writable:true,configurable:true})},/indexed prototype storage/);
  expectRefusal(Document.prototype,'__inert',()=>{Object.defineProperty(Document.prototype,'__inert',{value:undefined,writable:true,configurable:true})},/constructor field __inert/);
  assert.equal(capture.capture(document,policy).records.some(row=>row.tag==='b'),true);

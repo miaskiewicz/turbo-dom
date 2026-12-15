@@ -123,6 +123,13 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
+const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap();
+const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set;
+const realmConstruct = Reflect.construct, realmSetPrototype = Object.setPrototypeOf;
+const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.ownKeys, realmCreate = Object.create, realmPrototypeOf = Object.getPrototypeOf;
+const realmHasInstance = Function.prototype[Symbol.hasInstance];
+const realmProxy = Proxy, realmWeakSet = WeakSet, realmReflectSet = Reflect.set, realmReflectDefine = Reflect.defineProperty, realmReflectDelete = Reflect.deleteProperty, realmReflectSetPrototype = Reflect.setPrototypeOf;
+let runtimeCdataBrand, runtimeXmlBrand, nodeCreationRealm, storeNodeCreationRealm;
 let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment, isRuntimeShadowRoot;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
@@ -434,13 +441,20 @@ cssOriginDefine(XmlInternalTarget, 'prototype', {value:Object.create(null)});
 function constructXmlInstance(constructor, args, prototype) {
   const instance = xmlConstruct(constructor, args, XmlInternalTarget);
   xmlSetPrototype(instance, prototype);
+  if (constructor === Text || constructor === CDATASection) {
+    const owner = constructor === Text ? args[0] : args[1];
+    applyTextCreationRealm(instance, textDocumentRealm(owner), constructor);
+  }
   return instance;
 }
 
 export class Node extends EventTarget {
   #cssNative;
+  #creationRealm;
   static {
     cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
+    nodeCreationRealm = value => cssNativeNodeBrand(value) ? value.#creationRealm : null;
+    storeNodeCreationRealm = (value, realm) => { value.#creationRealm = realm; };
     installEventNodeBrand(cssNativeNodeBrand);
     cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative !== undefined;
     collectionElementDocument = value => {
@@ -457,13 +471,14 @@ export class Node extends EventTarget {
     };
   }
 
-  constructor(ownerDocument, nativeKind = undefined, nativeNamespace = '') {
+  constructor(ownerDocument, nativeKind = undefined, nativeNamespace = '', creationRealm = undefined) {
     super();
     if (nativeKind === cssNativeElementKind && nativeNamespace !== '') {
       const record = { document: ownerDocument, namespace: nativeNamespace };
       cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
       this.#cssNative = record;
     } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
+    this.#creationRealm = creationRealm === undefined ? textDocumentRealm(ownerDocument) : creationRealm;
     this.ownerDocument = ownerDocument || null;
     this.parentNode = null;
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
@@ -486,6 +501,7 @@ export class Node extends EventTarget {
         // template content fragment is not a child — it's `.content`
         if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;
         const child = doc.__nodeAt(c, nt);
+        applyNodeCreationRealm(child, nodeCreationRealm(this));
         child.parentNode = this;
         kids.push(child);
       }
@@ -715,7 +731,7 @@ export class Node extends EventTarget {
     const removedBases = this.__detachKids();
     this.__kids = cssNativeArray();
     this.__touch(null, removedBases);
-    const text = valueToTextNode(this.ownerDocument, value);
+    const text = valueToTextNode(this.ownerDocument, value, nodeCreationRealm(this));
     if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }
     if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(this, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);
   }
@@ -797,7 +813,7 @@ function characterElementSibling(node, step) {
 export class CharacterData extends Node {
   #characterDataBrand;
   static { isCharacterData = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #characterDataBrand in value; }
-  constructor(ownerDocument, data) { super(ownerDocument); this._data = data ?? ''; }
+  constructor(ownerDocument, data, creationRealm = undefined) { super(ownerDocument, undefined, '', creationRealm); this._data = data ?? ''; }
   get nextElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, 1); }
   get previousElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, -1); }
   get data() { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); return this._data; }
@@ -849,6 +865,12 @@ export class CharacterData extends Node {
 
 export class Text extends CharacterData {
   #textBrand;
+  constructor(...args) {
+    const ownerDocument = args[0], data = args[1];
+    super(ownerDocument, data, args[2]);
+    const realm = nodeCreationRealm(this);
+    if (new.target === Text && realm) realmSetPrototype(this, realm.textPrototype);
+  }
   static { isRuntimeText = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #textBrand in value; }
   get nodeType() { return TEXT_NODE; }
   get nodeName() { return '#text'; }
@@ -870,7 +892,8 @@ export class Text extends CharacterData {
     if (arguments.length < 1) throw new TypeError('splitText requires an argument');
     offset = clampData(this, offset);
     const rest = this._data.slice(offset);
-    const node = this.nodeType === CDATA_SECTION_NODE ? new CDATASection(cdataToken, this.ownerDocument, rest) : new Text(this.ownerDocument, rest);
+    const realm = nodeCreationRealm(this);
+    const node = this.nodeType === CDATA_SECTION_NODE ? new CDATASection(cdataToken, this.ownerDocument, rest, realm) : new Text(this.ownerDocument, rest, realm);
     const parent = this.parentNode;
     if (parent) {
       parent.insertBefore(node, this.nextSibling);
@@ -879,26 +902,34 @@ export class Text extends CharacterData {
     this.__replace(offset, this._data.length - offset, '');
     return node;
   }
-  __clone(doc) { return new Text(doc, this._data); }
+  __clone(doc, _deep, importedRealm) {
+    return new Text(doc, this._data, importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
+  }
 }
 
 const cdataToken = Symbol('CDATASection');
 const isTextNode = (node) => node.nodeType === TEXT_NODE || node.nodeType === CDATA_SECTION_NODE;
 export class CDATASection extends Text {
+  #cdataBrand;
+  static { runtimeCdataBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cdataBrand in value; }
   constructor(...args) {
     const token = args[0], ownerDocument = args[1], data = args[2];
     if (token !== cdataToken) throw new TypeError('Illegal constructor');
-    super(ownerDocument, data);
+    super(ownerDocument, data, args[3]);
+    const realm = nodeCreationRealm(this);
+    if (new.target === CDATASection && realm) realmSetPrototype(this, realm.cdataPrototype);
   }
   get nodeType() { return CDATA_SECTION_NODE; }
   get nodeName() { return '#cdata-section'; }
-  __clone(doc) { return new CDATASection(cdataToken, doc, this._data); }
+  __clone(doc, _deep, importedRealm) {
+    return new CDATASection(cdataToken, doc, this._data, importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
+  }
 }
 
 export class Comment extends CharacterData {
   get nodeType() { return COMMENT_NODE; }
   get nodeName() { return '#comment'; }
-  __clone(doc) { return new Comment(doc, this._data); }
+  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new Comment(doc, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
 }
 
 const processingInstructionToken = Symbol('ProcessingInstruction');
@@ -1067,7 +1098,7 @@ export class ProcessingInstruction extends CharacterData {
     if (i < 0 && (force === undefined || !!force)) { piAppend(attrs, [name, '']); this.#write(attrs); }
     else if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); this.#write(attrs); }
   }
-  __clone(doc) { return new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data); }
+  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
 }
 
 for (const name of ['hasAttributes', 'getAttributeNames', 'getAttribute', 'hasAttribute', 'setAttribute', 'removeAttribute', 'toggleAttribute']) {
@@ -1086,7 +1117,7 @@ export class DocumentType extends Node {
   before(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
   after(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
   replaceWith(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
-  __clone(doc) { return new DocumentType(doc, this.name, this.publicId, this.systemId); } // turbo-dom#35
+  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new DocumentType(doc, this.name, this.publicId, this.systemId), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); } // turbo-dom#35
 }
 
 // InsertAdjacent uses ASCII case-insensitive positions.
@@ -1308,7 +1339,7 @@ export class Attr extends Node {
   __clone(doc) { const state = attrState.get(this); return new Attr(attrToken, doc, cssNativeAttribute({...state.source})); }
 }
 function attributeSnapshot(owner, _row, source) {
-  return attributeSnapshotCache.get(source) ?? new Attr(attrToken, owner.ownerDocument, source, owner);
+  return attributeSnapshotCache.get(source) ?? applyNodeCreationRealm(new Attr(attrToken, owner.ownerDocument, source, owner), nodeCreationRealm(owner));
 }
 
 const namespaceChildren = Node.prototype.__children;
@@ -1455,7 +1486,7 @@ export class Element extends Node {
   // read. <meta>'s `content` reflects its attribute; no other element has the property.
   get content() {
     if (this.__ns === '') {
-      if (this.localName === 'template') return this.__content ?? (this.__content = new DocumentFragment(this.ownerDocument.__templateDocument()));
+      if (this.localName === 'template') return this.__content ?? (this.__content = applyNodeCreationRealm(new DocumentFragment(this.ownerDocument.__templateDocument()), nodeCreationRealm(this)));
       if (this.localName === 'meta') return this.getAttribute('content') ?? '';
     }
     return undefined;
@@ -1893,16 +1924,16 @@ export class Element extends Node {
       default: throw domError('SyntaxError', `The value provided ('${position}') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.`);
     }
     if (parent === null || parent.nodeType === DOCUMENT_NODE) throw domError('NoModificationAllowedError', 'The element has no parent.');
-    const nodes = parseMarkup(parent.nodeType === ELEMENT_NODE ? parent : null, html, this.ownerDocument);
+    const nodes = parseMarkup(parent.nodeType === ELEMENT_NODE ? parent : null, html, this.ownerDocument, nodeCreationRealm(this));
     insertBatch(parent, nodes, ref, EMPTY_NODES);
   }
 
-  __clone(doc, deep) {
-    const el = newElement(doc, this.localName, this.__ns);
+  __clone(doc, deep, importedRealm) {
+    const el = applyNodeCreationRealm(newElement(doc, this.localName, this.__ns), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
     if (this.__prefix !== undefined) el.__prefix = this.__prefix;
     el.__attrs = cssNativeAttrs(this.__attrs ?? (this.__attrs = this.__buildAttrs()));
     if (needsCeClone(this)) clonedElement(this, el);
-    if (deep) cloneDeep(this, el, doc);
+    if (deep) cloneDeep(this, el, doc, importedRealm);
     return el;
   }
 
@@ -2065,7 +2096,7 @@ export class Element extends Node {
     if (arguments.length < 2) throw new TypeError('Two arguments required');
     const convertedPosition = `${position}`, convertedText = `${text}`;
     const p = adjacentPosition(convertedPosition);
-    insertAdjacentNode(this, p, this.ownerDocument.createTextNode(convertedText));
+    insertAdjacentNode(this, p, applyTextCreationRealm(this.ownerDocument.createTextNode(convertedText), nodeCreationRealm(this), Text));
   }
 
   // commonly-reflected properties
@@ -2353,9 +2384,9 @@ export class DocumentFragment extends Node {
   moveBefore(node, child) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); if (arguments.length < 2) throw new TypeError('Two arguments required'); parentMoveBefore(this, node, child); }
   append(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
-  __clone(doc, deep) {
-    const f = new DocumentFragment(doc);
-    if (deep) f.__kids = cssNativeArray(cloneKids(this, f, doc)); // direct __kids build (see Element.__clone)
+  __clone(doc, deep, importedRealm) {
+    const f = applyNodeCreationRealm(new DocumentFragment(doc), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
+    if (deep) f.__kids = cssNativeArray(cloneKids(this, f, doc, importedRealm)); // direct __kids build (see Element.__clone)
     return f;
   }
 }
@@ -2370,6 +2401,7 @@ export class ShadowRoot extends DocumentFragment {
   static { isRuntimeShadowRoot = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #shadowBrand in value; }
   constructor(host, mode = 'open', delegatesFocus = false) {
     super(host.ownerDocument);
+    applyNodeCreationRealm(this, nodeCreationRealm(host));
     this.host = host;
     this.mode = mode;
     this.delegatesFocus = !!delegatesFocus;
@@ -2425,10 +2457,10 @@ function convertNodeArguments(nodes) {
   variadicSetPrototype(converted, variadicArrayPrototype);
   return converted;
 }
-function toNode(doc, n) { return typeof n === 'string' ? new Text(doc, n) : n; }
-function nodesToTreeNodes(doc, nodes) {
+function toNode(doc, n, realm) { return typeof n === 'string' ? new Text(doc, n, realm) : n; }
+function nodesToTreeNodes(doc, nodes, realm) {
   // The rest or conversion array is private and has an own slot for each item.
-  for (let i=0; i<nodes.length; i++) if (typeof nodes[i] === 'string') nodes[i] = toNode(doc, nodes[i]);
+  for (let i=0; i<nodes.length; i++) if (typeof nodes[i] === 'string') nodes[i] = toNode(doc, nodes[i], realm);
   return nodes;
 }
 
@@ -2704,7 +2736,7 @@ function buildHtmlPiDocumentKids(doc, result, buffer) {
   let inert;
   const templateDocument=owner=>{
     if(owner!==doc) return owner;
-    if(!inert) inert=createHtmlPiInertDocument(buffer,result.nodes[0].value);
+    if(!inert) inert=createHtmlPiInertDocument(buffer,result.nodes[0].value,doc);
     return inert;
   };
   materializeParserRecords(result,fragment,doc,true,templateDocument);
@@ -2718,7 +2750,7 @@ export function loadHtmlDocument(doc, soa, exact) {
   const prepared={buffer,children:built.children,inert:built.inert,mode:exact.nodes[0].value};
   return cssOriginApply(htmlPiDocumentLoad,doc,[soa,prepared,htmlPiDocumentLoadToken]);
 }
-function parseMarkup(context, html, doc) {
+function parseMarkup(context, html, doc, realm = context === null ? textDocumentRealm(doc) : nodeCreationRealm(context)) {
   const source = String(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
   if (source === '') return [];
@@ -2750,6 +2782,7 @@ function parseMarkup(context, html, doc) {
       ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
       : nestedFragmentNodes(doc, binding.parseFragment(source, name));
   }
+  for (let i=0;i<nodes.length;i++) retargetMaterializedRealm(nodes[i], realm);
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
   if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes);
   return nodes;
@@ -2758,7 +2791,7 @@ function parseMarkup(context, html, doc) {
 // innerHTML: the parsed nodes replace all of `target`'s children (created first, so their
 // upgrades queue before the old children's disconnectedCallbacks, as in Chrome).
 function replaceAllWithMarkup(target, context, html) {
-  const kids = parseMarkup(context, html, target.ownerDocument);
+  const kids = parseMarkup(context, html, target.ownerDocument, nodeCreationRealm(target));
   const removed = observed(target) ? target.__children().slice() : null;
   const removedBases = target.__detachKids();
   for (let i = 0; i < kids.length; i++) kids[i].parentNode = target;
@@ -2773,7 +2806,7 @@ function replaceChildrenCore(...nodes) {
     if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
     for (let i=0; i<nodes.length; i++) { assertNotAncestor(this, nodes[i]); assertDoctypeParent(this, nodes[i]); }
     const doc = this.ownerDocument;
-    let added = nodesToTreeNodes(doc, nodes);
+    let added = nodesToTreeNodes(doc, nodes, nodeCreationRealm(this));
     if (isRuntimeDocument(this)) {
       added = prepareDocumentVariadic(added);
       assertDocumentInsertion(this, added, null, EMPTY_NODES);
@@ -2823,7 +2856,7 @@ function parentAppend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentAppend, null, [parent, nodes]); return; }
-  let added = nodesToTreeNodes(parent.ownerDocument, nodes);
+  let added = nodesToTreeNodes(parent.ownerDocument, nodes, nodeCreationRealm(parent));
   const documentParent = isRuntimeDocument(parent);
   if (documentParent) added = prepareDocumentVariadic(added);
   insertBatch(parent, added, null, EMPTY_NODES, false, documentParent);
@@ -2832,7 +2865,7 @@ function parentPrepend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentPrepend, null, [parent, nodes]); return; }
-  let added = nodesToTreeNodes(parent.ownerDocument, nodes);
+  let added = nodesToTreeNodes(parent.ownerDocument, nodes, nodeCreationRealm(parent));
   const documentParent = isRuntimeDocument(parent);
   if (documentParent) added = prepareDocumentVariadic(added);
   insertBatch(parent, added, viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true, documentParent);
@@ -2843,7 +2876,7 @@ function childBefore(child, nodes) {
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childBefore, null, [child, nodes]); return; }
-  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes)), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes, nodeCreationRealm(child))), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
 }
 function childAfter(child, nodes) {
   if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
@@ -2851,7 +2884,7 @@ function childAfter(child, nodes) {
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childAfter, null, [child, nodes]); return; }
-  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes)), viableNextSibling(child, nodes), EMPTY_NODES);
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes, nodeCreationRealm(child))), viableNextSibling(child, nodes), EMPTY_NODES);
 }
 // DOM "replaceWith": the node is removed before the replacements go in (a node passed among
 // its own replacements just moves; turbo-dom#40)
@@ -2861,7 +2894,7 @@ function childReplaceWith(child, nodes) {
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childReplaceWith, null, [child, nodes]); return; }
-  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes)), viableNextSibling(child, nodes), nodes.includes(child) ? EMPTY_NODES : [child]);
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes, nodeCreationRealm(child))), viableNextSibling(child, nodes), nodes.includes(child) ? EMPTY_NODES : [child]);
 }
 
 // outerHTML setter: the parsed markup replaces the element (no-op when detached).
@@ -2870,7 +2903,7 @@ function setOuterHTML(el, html) {
   if (parent === null) return;
   if (parent.nodeType === DOCUMENT_NODE) throw domError('NoModificationAllowedError', 'The element\'s parent is the document.');
   if (ceScope(el.ownerDocument)) { withReactions(setOuterHTML, null, [el, html]); return; }
-  const nodes = parseMarkup(parent.nodeType === ELEMENT_NODE ? parent : null, html, el.ownerDocument);
+  const nodes = parseMarkup(parent.nodeType === ELEMENT_NODE ? parent : null, html, el.ownerDocument, nodeCreationRealm(el));
   insertBatch(parent, nodes, el.nextSibling, [el]);
 }
 
@@ -3143,11 +3176,11 @@ function submitIfType(el, type) {
 function needsCeClone(el) {
   return el.__ns === '' && (el.__ce !== undefined || el.__ceIs !== undefined || el.__attrIdx >= 0 || el.localName.indexOf('-') !== -1);
 }
-function cloneDeep(source, el, doc) {
-  el.__kids = cssNativeArray(cloneKids(source, el, doc));
+function cloneDeep(source, el, doc, importedRealm) {
+  el.__kids = cssNativeArray(cloneKids(source, el, doc, importedRealm));
   if (source.__ns === '' && source.localName === 'template') {
     const content = el.content;
-    content.__kids = cssNativeArray(cloneKids(source.content, content, content.ownerDocument));
+    content.__kids = cssNativeArray(cloneKids(source.content, content, content.ownerDocument, importedRealm));
   }
 }
 function selectValue(el) {
@@ -3192,8 +3225,8 @@ function computeAutoSelected(sel) {
   return first; // the chosen default, or null when every option is disabled
 }
 
-function valueToTextNode(doc, value) {
-  return value === '' || value == null ? null : doc.createTextNode(String(value));
+function valueToTextNode(doc, value, realm) {
+  return value === '' || value == null ? null : new Text(doc, String(value), realm);
 }
 // <style> textContent when CSSOM sheet has injected rules (predicted-false path).
 function sheetTextContent(el, sheet) {
@@ -3323,9 +3356,9 @@ function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentPar
 }
 
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
-function cloneKids(source, parent, doc) {
+function cloneKids(source, parent, doc, importedRealm) {
   const src = source.__children(), kids = new Array(src.length);
-  for (let i = 0; i < src.length; i++) { const cl = src[i].__clone(doc, true); cl.parentNode = parent; kids[i] = cl; }
+  for (let i = 0; i < src.length; i++) { const cl = src[i].__clone(doc, true, importedRealm); cl.parentNode = parent; kids[i] = cl; }
   return kids;
 }
 
@@ -3783,8 +3816,9 @@ export class Range {
     const sc = rangeState(this).startContainer;
     let context = sc.nodeType === ELEMENT_NODE ? sc : isCharData(sc) ? sc.parentElement : null;
     if (context !== null && context.__ns === '' && context.localName === 'html') context = null;
-    const frag = rangeState(this).doc.createDocumentFragment();
-    const nodes = parseMarkup(context, html, rangeState(this).doc);
+    const doc = sc.ownerDocument, realm = textDocumentRealm(rangeState(this).doc);
+    const frag = applyNodeCreationRealm(doc.createDocumentFragment(), realm);
+    const nodes = parseMarkup(context, html, doc, realm);
     for (const n of nodes) n.parentNode = frag;
     frag.__kids = cssNativeArray(nodes);
     return frag;
@@ -4094,11 +4128,12 @@ Object.defineProperty(TreeWalker.prototype, Symbol.toStringTag, {value: 'TreeWal
 
 // DOMParser — HTML and XML share the installed parser binding.
 let xmlTemplateDocument;
-function parseXmlDocument(source, type) {
+function parseXmlDocument(source, type, realm) {
   const binding = getParser(), parse = binding.parseXml;
   if (typeof parse !== 'function') throw domError('NotSupportedError', 'XML parsing is not available in this parser binding.');
   const result = cssOriginApply(parse, binding, [source]);
   const doc = constructXmlInstance(XMLDocument, [xmlDocumentToken, type], XMLDocument.prototype);
+  assignDocumentTextRealm(doc, realm);
   const declaration = cssOriginDescriptor(result, 'declaration')?.value;
   if (declaration) cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
   doc.__kids = cssNativeArray();
@@ -4147,9 +4182,10 @@ export class DOMParser {
     if (!(#brand in this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2) throw new TypeError('Two arguments required');
     str = `${str}`; type = `${type}`;
-    if (type === 'text/html') return parseDocument(str);
+    const realm = cssOriginApply(realmGet, parserTextRealms, [this]);
+    if (type === 'text/html') return parseDocument(str, realm);
     if (type !== 'text/xml' && type !== 'application/xml' && type !== 'application/xhtml+xml' && type !== 'image/svg+xml') throw new TypeError('Invalid MIME type');
-    return parseXmlDocument(str, type);
+    return parseXmlDocument(str, type, realm);
   }
 }
 
@@ -4666,6 +4702,7 @@ export class Document extends Node {
   #implementation;
   #cssTracked = 0;
   static {
+    runtimeXmlBrand = document => isRuntimeDocument(document) && document.#xmlInterface;
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
     documentParentElements = document => {
       let cache = document.#parentElements;
@@ -4678,8 +4715,9 @@ export class Document extends Node {
     isRuntimeDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document;
     isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
     isQuirksDocument = (document) => document.#compatMode === 'BackCompat';
-    createHtmlPiInertDocument = (buffer, mode) => {
+    createHtmlPiInertDocument = (buffer, mode, owner) => {
       const inert = constructXmlInstance(Document, [], Document.prototype);
+      assignDocumentTextRealm(inert, textDocumentRealm(owner));
       inert.__buf=buffer; inert.#compatMode=mode; inert.#htmlDocument=true; inert.__inert=true;
       cssOriginDefine(inert,'__version',{value:++VERSION,writable:true,enumerable:true,configurable:true});
       return inert;
@@ -4689,6 +4727,7 @@ export class Document extends Node {
       if (inert === true) return document;
       if (inert !== undefined) return inert;
       const doc = constructXmlInstance(Document, [], Document.prototype);
+      assignDocumentTextRealm(doc, textDocumentRealm(document));
       doc.__buf = document.__buf;
       doc.#compatMode = document.#compatMode;
       doc.#htmlDocument = document.#htmlDocument;
@@ -4730,6 +4769,7 @@ export class Document extends Node {
     if (inert === true) return this;
     if (inert !== undefined) return inert;
     const doc = new Document();
+    assignDocumentTextRealm(doc, textDocumentRealm(this));
     doc.__buf = this.__buf;
     doc.#compatMode = this.#compatMode;
     doc.#htmlDocument = this.#htmlDocument;
@@ -4746,10 +4786,11 @@ export class Document extends Node {
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
     const copy = this.#xmlInterface ? new XMLDocument(xmlDocumentToken, this.#contentType) : new Document();
+    assignDocumentTextRealm(copy, textDocumentRealm(this));
     copy.#contentType = this.#contentType;
     copy.#compatMode = this.#compatMode;
     copy.#htmlDocument = this.#htmlDocument;
-    if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
+    if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy, undefined));
     refreshDocumentBase(copy);
     return copy;
   }
@@ -4915,7 +4956,7 @@ export class Document extends Node {
   // a clone created in THIS document (custom elements upgrade here, not in the source's)
   importNode(node, deep) {
     if (ceScope(this)) return withReactions(METHOD.importNode, this, [node, deep]);
-    return node.__clone(this, !!deep);
+    return node.__clone(this, !!deep, textDocumentRealm(this));
   }
   adoptNode(node) {
     if (!isRuntimeDocument(this) || arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Document and Node');
@@ -5149,6 +5190,7 @@ export class DOMImplementation {
     const source = hasTitle ? `<!doctype html><html><head><title>${plain ? text : ''}</title></head><body></body></html>` : '<!doctype html><html><head></head><body></body></html>';
     const soa = parseBufferForRuntime(source), doc = new InternalHTMLDocument();
     xmlSetPrototype(doc, Document.prototype);
+    assignDocumentTextRealm(doc, textDocumentRealm(this.#document));
     cssOriginDefine(doc, '__version', {value:undefined,writable:true,enumerable:true,configurable:true});
     cssOriginDefine(doc, '__tagCache', {value:undefined,writable:true,enumerable:true,configurable:true});
     cssOriginDefine(doc, '__classCache', {value:undefined,writable:true,enumerable:true,configurable:true});
@@ -5196,6 +5238,7 @@ export class DOMImplementation {
     }
     const content = ns === HTML_NS ? 'application/xhtml+xml' : ns === SVG_NS ? 'image/svg+xml' : 'application/xml';
     const doc = new XMLDocument(xmlDocumentToken, content);
+    assignDocumentTextRealm(doc, textDocumentRealm(this.#document));
     if (doctype) doc.appendChild(doctype);
     if (name) doc.appendChild(doc.createElementNS(ns, name));
     return doc;
@@ -5211,9 +5254,10 @@ for (const constructor of [XMLDocument, DOMImplementation, ProcessingInstruction
 }
 
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
-export function parseDocument(html) {
+export function parseDocument(html, realm) {
   const source = String(html), soa = parseBufferForRuntime(source), exact = prepareHtmlPiDocumentUnits(source);
   const doc = new Document();
+  assignDocumentTextRealm(doc, realm);
   loadHtmlDocument(doc, soa, exact);
   return doc;
 }
@@ -5242,3 +5286,162 @@ installHyperlinkComponents(Element.prototype);
 const tagNameLowerCase = String.prototype.toLowerCase;
 function asciiLowerTagName(name) { const lower = cssOriginApply(tagNameLowerCase, name, []); return lower === name ? name : asciiLowerAttributeName(name); }
 function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag)); }
+
+
+function textDocumentRealm(document) {
+  return cssOriginApply(realmGet, documentTextRealms, [document]) ?? null;
+}
+function applyTextCreationRealm(node, realm, constructor) {
+  const prototype=realm ? (constructor === CDATASection ? realm.cdataPrototype : realm.textPrototype) : constructor.prototype;
+  if(nodeCreationRealm(node) === realm && realmPrototypeOf(node) === prototype) return node;
+  storeNodeCreationRealm(node, realm ?? null);
+  realmSetPrototype(node, prototype);
+  return node;
+}
+function applyNodeCreationRealm(node, realm) {
+  if(nodeCreationRealm(node) === realm) return node;
+  if (isRuntimeText(node)) return applyTextCreationRealm(node, realm, runtimeCdataBrand(node) ? CDATASection : Text);
+  storeNodeCreationRealm(node, realm ?? null);
+  return node;
+}
+function retargetMaterializedRealm(node, realm) {
+  const pending=cssNativeArray();pending[0]=node;
+  for(let at=0;at<pending.length;at++) {
+    const current=pending[at];applyNodeCreationRealm(current,realm);
+    const children=namespaceOwnData(current,'__kids');
+    if(children)for(let i=0;i<children.length;i++)pending[pending.length]=children[i];
+    const content=namespaceOwnData(current,'__content');
+    if(isRuntimeFragment(content))pending[pending.length]=content;
+  }
+}
+function assignDocumentTextRealm(document, realm, keepPrototype = false) {
+  if (!realm) return document;
+  cssOriginApply(realmSet, documentTextRealms, [document, realm]);
+  storeNodeCreationRealm(document, realm);
+  if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : realm.documentPrototype);
+  return document;
+}
+function realmConstructor(constructor, parent, prototypeParent, handler) {
+  const bound = function (...args) {
+    if (!new.target) throw new TypeError('Illegal constructor');
+    return handler(args, new.target);
+  };
+  let template=cssOriginApply(realmGet,realmTemplates,[constructor]);
+  if(!template) {
+    const raw=realmDescriptors(constructor.prototype), keys=realmKeys(raw), descriptors={__proto__:null};
+    for(let i=0;i<keys.length;i++) descriptors[keys[i]]={__proto__:null,...raw[keys[i]]};
+    template={__proto__:null,descriptors,keys};
+    cssOriginApply(realmSet,realmTemplates,[constructor,template]);
+  }
+  const prototype = realmCreate(prototypeParent, template.descriptors);
+  const constructorDescriptor={__proto__:null,value:bound,writable:true,enumerable:false,configurable:true};
+  cssOriginDefine(prototype, 'constructor', constructorDescriptor);
+  cssOriginDefine(bound, 'name', {__proto__:null,value:constructor.name,configurable:true});
+  cssOriginDefine(bound, 'length', {__proto__:null,value:constructor.length,configurable:true});
+  const state = {__proto__:null,dirty:false};
+  let visible;
+  visible = new realmProxy(prototype, {__proto__:null,
+    set(target,key,value,receiver) { if (receiver === visible) state.dirty=true; return realmReflectSet(target,key,value,receiver); },
+    defineProperty(target,key,descriptor) {state.dirty=true;return realmReflectDefine(target,key,descriptor);},
+    deleteProperty(target,key) {state.dirty=true;return realmReflectDelete(target,key);},
+    setPrototypeOf(target,parent) {state.dirty=true;return realmReflectSetPrototype(target,parent);},
+  });
+  cssOriginApply(realmSet,textRealmPrototypes,[visible,{__proto__:null,canonical:constructor.prototype,state,target:prototype,parent:prototypeParent,template,constructorDescriptor}]);
+  cssOriginDefine(bound, 'prototype', {__proto__:null,value:visible,writable:false});
+  realmSetPrototype(bound, parent);
+  return bound;
+}
+// Window Text families own their prototypes. Adoption never changes these records.
+export function createWindowTextRealm(document) {
+  const realm = {__proto__:null};
+  const illegal = () => { throw new TypeError('Illegal constructor'); };
+  let TextConstructor, CdataConstructor, DocumentConstructor, XmlConstructor, ParserConstructor;
+  const getText = () => {
+    if (!TextConstructor) {
+      TextConstructor=realmConstructor(Text,CharacterData,CharacterData.prototype,(args,target) => {
+        const data=args[0] === undefined ? '' : `${args[0]}`;
+        return realmConstruct(Text,[document,data,realm],target);
+      });
+      cssOriginDefine(realm,'textPrototype',{__proto__:null,value:TextConstructor.prototype,configurable:true});
+    }
+    return TextConstructor;
+  };
+  const getCdata = () => {
+    if (!CdataConstructor) {
+      const Text=getText();
+      CdataConstructor=realmConstructor(CDATASection,Text,Text.prototype,illegal);
+      cssOriginDefine(realm,'cdataPrototype',{__proto__:null,value:CdataConstructor.prototype,configurable:true});
+    }
+    return CdataConstructor;
+  };
+  const getDocument = () => {
+    if (!DocumentConstructor) {
+      DocumentConstructor=realmConstructor(Document,Node,Node.prototype,(_args,target) => assignDocumentTextRealm(realmConstruct(Document,[],target),realm,true));
+      cssOriginDefine(realm,'documentPrototype',{__proto__:null,value:DocumentConstructor.prototype,configurable:true});
+    }
+    return DocumentConstructor;
+  };
+  const getXml = () => {
+    if (!XmlConstructor) {
+      const Document=getDocument();
+      XmlConstructor=realmConstructor(XMLDocument,Document,Document.prototype,illegal);
+      cssOriginDefine(realm,'xmlPrototype',{__proto__:null,value:XmlConstructor.prototype,configurable:true});
+    }
+    return XmlConstructor;
+  };
+  const getParser = () => {
+    if (!ParserConstructor) ParserConstructor=realmConstructor(DOMParser,Function.prototype,Object.prototype,(_args,target) => {
+      const parser=realmConstruct(DOMParser,[],target);
+      cssOriginApply(realmSet,parserTextRealms,[parser,realm]);
+      return parser;
+    });
+    return ParserConstructor;
+  };
+  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['xmlPrototype',getXml]]) {
+    cssOriginDefine(realm,name,{__proto__:null,configurable:true,get(){return get().prototype;}});
+  }
+  assignDocumentTextRealm(document, realm);
+  // Only visit existing handles; keep untouched parser nodes lazy.
+  const pending = cssNativeArray(), seen = new realmWeakSet(); pending[0] = document;
+  for (let at=0;at<pending.length;at++) {
+    const node = pending[at];
+    if(cssOriginApply(cssOriginHas,seen,[node]))continue;
+    cssOriginApply(cssOriginAdd,seen,[node]);
+    if (nodeCreationRealm(node) === null) applyNodeCreationRealm(node, realm);
+    const children = namespaceOwnData(node, '__kids');
+    if (children) for (let i=0;i<children.length;i++) pending[pending.length] = children[i];
+    if (isRuntimeDocument(node)) {
+      assignDocumentTextRealm(node, realm);
+      const cache = namespaceOwnData(node, '__cache');
+      if (cache) for (let i=0;i<cache.length;i++) if (cache[i]) pending[pending.length] = cache[i];
+      const inert = namespaceOwnData(node, '__inert');
+      if (isRuntimeDocument(inert)) pending[pending.length] = inert;
+    }
+  }
+  return {get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
+    get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
+}
+export function readNodeCreationWindow(node) { return nodeCreationRealm(node)?.window ?? null; }
+// Runtime imports use native brands even when a window owns the visible prototype.
+for (const [constructor, brand] of [[Text,isRuntimeText], [CDATASection,runtimeCdataBrand],
+  [Document,isRuntimeDocument], [XMLDocument,runtimeXmlBrand]]) {
+  cssOriginDefine(constructor, Symbol.hasInstance, {__proto__:null,configurable:true,value:function (value) {
+    return this === constructor ? brand(value) : cssOriginApply(realmHasInstance, this, [value]);
+  }});
+}
+
+export function nativeCssTextRealmPrototype(value) {
+  const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);
+  if (!record) return null;
+  if (record.state.dirty) {
+    const keys=record.template.keys;
+    if (realmPrototypeOf(record.target) !== record.parent || realmKeys(record.target).length !== keys.length) return null;
+    for (let i=0;i<keys.length;i++) {
+      const current=cssOriginDescriptor(record.target,keys[i]), original=keys[i] === 'constructor' ? record.constructorDescriptor : record.template.descriptors[keys[i]];
+      if (!current || current.value !== original.value || current.get !== original.get || current.set !== original.set ||
+          current.writable !== original.writable || current.enumerable !== original.enumerable || current.configurable !== original.configurable) return null;
+    }
+    record.state.dirty=false;
+  }
+  return record.canonical;
+}

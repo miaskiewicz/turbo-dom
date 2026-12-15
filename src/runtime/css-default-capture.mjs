@@ -4,7 +4,7 @@ import { captureCssFactsBudget, reuseCssFactsBudget, createCssFactsNavigatorFrom
 import { customElementState, isNativeCssCustomPrototype } from './custom-elements.mjs';
 import { matchesSelector } from './selectors.mjs';
 import { readNativeCssBuffer } from './buffer.mjs';
-import { Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute } from './dom.mjs';
+import { Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute, nativeCssTextRealmPrototype } from './dom.mjs';
 // Bounded transient DOM facts. Only stable weak IDs survive capture; no CSS or
 // layout policy is evaluated here and native models receive primitive DTOs only.
 import {
@@ -64,7 +64,7 @@ const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.p
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
   for (let current=Constructor.prototype;current;current=prototype(current)) apply(prototypeAdd,originalPrototypes,[current]);
 }
-function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
+function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !nativeCssTextRealmPrototype(value) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
 const builtinGuards = [];
 for (const [owner,names] of [[NativeMap.prototype,['get','set','has','delete']],[NativeWeakMap.prototype,['get','set','has','delete']],[NativeSet.prototype,['add','has']],[Array,['from']],[RegExp.prototype,['test','exec']]]) {
   for (const name of names) builtinGuards.push({owner,name,original:descriptor(owner,name)});
@@ -134,7 +134,7 @@ function data(value, key, optional = false) {
   return property.value;
 }
 function ancestor(value, target) {
-  for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target) return true; }
+  for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target || nativeCssTextRealmPrototype(current) === target) return true; }
   return false;
 }
 function indexed(name) {

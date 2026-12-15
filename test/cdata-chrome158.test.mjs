@@ -18,7 +18,9 @@ test('CDATASection matches Chrome 158 construction and data checks', () => {
   assert.throws(() => doc.createCDATASection(']]>'), { name: 'InvalidCharacterError' });
   assert.throws(() => Document.prototype.createCDATASection.call({}, 'x'), TypeError);
   const html = createEnvironment('<html><body></body></html>');
-  assert.equal(html.window.CDATASection, CDATASection);
+  assert.notEqual(html.window.CDATASection, CDATASection);
+  assert.equal(html.window.CDATASection.prototype.constructor, html.window.CDATASection);
+  assert.equal(Object.getPrototypeOf(html.window.CDATASection.prototype), html.window.Text.prototype);
   assert.throws(() => html.document.createCDATASection('x'), { name: 'NotSupportedError' });
   assert.throws(() => html.document.cloneNode().createCDATASection('x'), { name: 'NotSupportedError' });
 });

@@ -29,7 +29,7 @@ import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
   Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
-  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker,
+  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
   EventTarget, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
@@ -355,6 +355,14 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   // module-level STATIC_BASE, built ONCE — not rebuilt per createWindow (per test
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
+  const textRealm=createWindowTextRealm(document);
+  const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,XMLDocument:true,DOMParser:true};
+  const materializeTextRealm=(target,key) => {
+    if(pendingTextRealm[key]) {
+      pendingTextRealm[key]=false;
+      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
+    }
+  };
   const base = {
     document,
     // Each constructor keeps the document of its own window.
@@ -363,12 +371,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
         return Reflect.construct(target, [document], newTarget);
       },
     }),
-    Text: new Proxy(Text, {
-      construct(target, args, newTarget) {
-        const data = args[0] === undefined ? '' : `${args[0]}`;
-        return Reflect.construct(target, [document, data], newTarget);
-      },
-    }),
+    Text:undefined, CDATASection:undefined, Document:undefined, XMLDocument:undefined, DOMParser:undefined,
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {
         return Reflect.construct(target, [document], newTarget);
@@ -417,11 +420,11 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     __proto__:windowHandlerPrototype,
     get(t, k) {
       if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return windowProxy;
-      if (k in t) return t[k];
+      if (k in t) {materializeTextRealm(t,k);return t[k];}
       if (k in STATIC_BASE) return STATIC_BASE[k];
       return materializeLazy(t, k, lazy, touched);
     },
-    set(t, k, v) { if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
+    set(t, k, v) { materializeTextRealm(t,k); if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
     has(t, k) {
       return k in t || k in STATIC_BASE || k in lazy || k in SHARED_LAZY ||
         k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top';
@@ -429,17 +432,20 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // so vi.spyOn(window, 'scrollTo'/'open'/…) finds STATIC_BASE methods as own
     // props; spyOn then defineProperty's the spy onto base (target), shadowing it.
     getOwnPropertyDescriptor(t, k) {
+      materializeTextRealm(t,k);
       const own = Object.getOwnPropertyDescriptor(t, k);
       if (own) return k === 'DocumentFragment' && fragmentOriginal ? {__proto__:null,...own,enumerable:false} : own;
       if (k in STATIC_BASE) return { configurable: true, enumerable: windowInterfaceGlobals[k] !== 1, writable: true, value: STATIC_BASE[k] };
       return undefined;
     },
     defineProperty(t, k, descriptor) {
+      materializeTextRealm(t,k);
       if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; }
       if (!materializeStatic(t, k, deletedGlobals)) return false;
       return windowReflectDefine(t, k, descriptor);
     },
     deleteProperty(t, k) {
+      if (pendingTextRealm[k]) pendingTextRealm[k]=false;
       if (!windowReflectDelete(t, k)) return false;
       if (k === 'DocumentFragment') fragmentOriginal = false;
       if (windowHasOwn(STATIC_BASE, k) || windowHasOwn(lazy, k) || windowHasOwn(SHARED_LAZY, k)) {
@@ -461,6 +467,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
   registerWindowEventTarget(windowProxy, document);
   document.defaultView = windowProxy;
+  textRealm.setWindow(windowProxy);
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {
     if (!visibilityStyleReader) visibilityStyleReader = lazy.getComputedStyle();

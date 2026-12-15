@@ -84,5 +84,7 @@
   "scripts/takerecords-checkpoint-chrome-control.mjs": "eec57e98cd005fff3b13e281ae3a5fb710ffe051299987e627343039b1fe0ad8",
   "scripts/svg-smil-live-chrome-control.mjs": "3389163694728144f3b0304c07f83969d9dc1857be1697087d1e58277aefb36c",
   "scripts/fragment-id-chrome-control.mjs": "772a7418a280841b37d575f0cc3d2c803ab377bec118793205d30f4baf486891",
-  "scripts/parent-traversal-chrome-control.mjs": "67ff9550ebe19dcfb142fea4cf3a9d95a4500db46f6ff2d585efc5947a216c44"
+  "scripts/parent-traversal-chrome-control.mjs": "67ff9550ebe19dcfb142fea4cf3a9d95a4500db46f6ff2d585efc5947a216c44",
+  "scripts/text-realm-chrome-control.mjs": "f625f09971d6014c151515d0435ae77578a8b94acde2bfa2adad2a753569ed8b",
+  "scripts/text-factory-realm-chrome-control.mjs": "85c5fc1e18addb97e6188cf955ae83844ed0c93c7a49df59c87b5a32c9855bf4"
 }

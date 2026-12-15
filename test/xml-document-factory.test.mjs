@@ -14,7 +14,9 @@ test('XML document factory preserves namespaces, doctype, and metadata', () => {
     assert.equal(XMLDocument.length, 0);
     assert.equal(ProcessingInstruction.length, 0);
     assert.equal(Object.prototype.toString.call(impl), '[object DOMImplementation]');
-    assert.equal(env.window.XMLDocument, XMLDocument);
+    assert.notEqual(env.window.XMLDocument, XMLDocument);
+    assert.equal(env.window.XMLDocument.prototype.constructor, env.window.XMLDocument);
+    assert.equal(Object.getPrototypeOf(env.window.XMLDocument.prototype), env.window.Document.prototype);
     assert.throws(() => impl.createDocumentType('x',''), TypeError);
     assert.throws(() => impl.createDocumentType(Symbol(),'',''), TypeError);
     assert.throws(() => impl.createDocumentType('x',Symbol(),''), TypeError);

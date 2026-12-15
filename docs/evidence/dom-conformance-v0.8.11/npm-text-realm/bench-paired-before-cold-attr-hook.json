@@ -1,0 +1,262 @@
+{
+  "startedAt": "2026-12-15T13:48:58Z",
+  "loadBefore": [
+    6.99609375,
+    7.96875,
+    8.4453125
+  ],
+  "runs": [
+    {
+      "which": "before",
+      "wallSeconds": 0.3689839839935303,
+      "result": {
+        "node": "v26.11.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "runtime": "file:///private/tmp/textrealm-baseline/src/runtime/index.mjs",
+        "sourceSha256": {
+          "dom.mjs": "344854cae08a506418c1681037a37c87c3081ebe3b846890a91c3606177d7571",
+          "window.mjs": "37fba61fe4b3749ef23238f7fb8731d9559518691859bde604e412edc1a1e1eb",
+          "css-default-capture.mjs": "1224eac8c4c755a682360a3a8f4eb9ae7c7051d8624f4d75a55b91fc27eb589c"
+        },
+        "nativeCssSha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+        "benchSha256": "94f4fe3f6e1ce374103a4325e08a59f2ef9bab54d807e52487d52549ef16fab2",
+        "note": "Seven round medians after30 warmups.200 environment create/reset calls,500 native captures,10,000 factory and clone reads per round. GC between rounds when --expose-gc is set. Baseline has shared classes and lacks corrected realm identity. Scalar clone includes resolving the text through body/children getters in both runs. No timing threshold asserted.",
+        "gc": true,
+        "rows": [
+          {
+            "operation": "createEnvironment",
+            "ms": 0.007385625000000004,
+            "count": 200
+          },
+          {
+            "operation": "createTextNode",
+            "ms": 8.763749999999959e-05,
+            "count": 10000
+          },
+          {
+            "operation": "cloneText",
+            "ms": 4.851669999999899e-05,
+            "count": 10000
+          },
+          {
+            "operation": "nativeCapture",
+            "ms": 0.05205558399999995,
+            "count": 500
+          }
+        ]
+      }
+    },
+    {
+      "which": "after",
+      "wallSeconds": 0.4246866703033447,
+      "result": {
+        "node": "v26.11.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "runtime": "file:///Users/grzegorz/.codex/worktrees/npm-adoption/turbo-dom/src/runtime/index.mjs",
+        "sourceSha256": {
+          "dom.mjs": "c24a913efa95779d3bfaa6a22c8800fdad3bf228af02f972ee18568b0b713fee",
+          "window.mjs": "51b50e276086c5383134bcdd8ac0ebeb800bd97dbd38b3b07a5243fb3627fd51",
+          "css-default-capture.mjs": "e27577c6231a5d4bc132ef1f567ee829d2ed9a7205ab41edf3239dbce040c7c1"
+        },
+        "nativeCssSha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+        "benchSha256": "94f4fe3f6e1ce374103a4325e08a59f2ef9bab54d807e52487d52549ef16fab2",
+        "note": "Seven round medians after30 warmups.200 environment create/reset calls,500 native captures,10,000 factory and clone reads per round. GC between rounds when --expose-gc is set. Baseline has shared classes and lacks corrected realm identity. Scalar clone includes resolving the text through body/children getters in both runs. No timing threshold asserted.",
+        "gc": true,
+        "rows": [
+          {
+            "operation": "createEnvironment",
+            "ms": 0.026948749999999962,
+            "count": 200
+          },
+          {
+            "operation": "createTextNode",
+            "ms": 0.00024609169999999947,
+            "count": 10000
+          },
+          {
+            "operation": "cloneText",
+            "ms": 0.0003569500000000005,
+            "count": 10000
+          },
+          {
+            "operation": "nativeCapture",
+            "ms": 0.05148000000000002,
+            "count": 500
+          }
+        ]
+      }
+    },
+    {
+      "which": "after",
+      "wallSeconds": 0.433276891708374,
+      "result": {
+        "node": "v26.11.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "runtime": "file:///Users/grzegorz/.codex/worktrees/npm-adoption/turbo-dom/src/runtime/index.mjs",
+        "sourceSha256": {
+          "dom.mjs": "c24a913efa95779d3bfaa6a22c8800fdad3bf228af02f972ee18568b0b713fee",
+          "window.mjs": "51b50e276086c5383134bcdd8ac0ebeb800bd97dbd38b3b07a5243fb3627fd51",
+          "css-default-capture.mjs": "e27577c6231a5d4bc132ef1f567ee829d2ed9a7205ab41edf3239dbce040c7c1"
+        },
+        "nativeCssSha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+        "benchSha256": "94f4fe3f6e1ce374103a4325e08a59f2ef9bab54d807e52487d52549ef16fab2",
+        "note": "Seven round medians after30 warmups.200 environment create/reset calls,500 native captures,10,000 factory and clone reads per round. GC between rounds when --expose-gc is set. Baseline has shared classes and lacks corrected realm identity. Scalar clone includes resolving the text through body/children getters in both runs. No timing threshold asserted.",
+        "gc": true,
+        "rows": [
+          {
+            "operation": "createEnvironment",
+            "ms": 0.027638749999999986,
+            "count": 200
+          },
+          {
+            "operation": "createTextNode",
+            "ms": 0.00024279160000000103,
+            "count": 10000
+          },
+          {
+            "operation": "cloneText",
+            "ms": 0.0003538541000000009,
+            "count": 10000
+          },
+          {
+            "operation": "nativeCapture",
+            "ms": 0.053588750000000004,
+            "count": 500
+          }
+        ]
+      }
+    },
+    {
+      "which": "before",
+      "wallSeconds": 0.3792121410369873,
+      "result": {
+        "node": "v26.11.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "runtime": "file:///private/tmp/textrealm-baseline/src/runtime/index.mjs",
+        "sourceSha256": {
+          "dom.mjs": "344854cae08a506418c1681037a37c87c3081ebe3b846890a91c3606177d7571",
+          "window.mjs": "37fba61fe4b3749ef23238f7fb8731d9559518691859bde604e412edc1a1e1eb",
+          "css-default-capture.mjs": "1224eac8c4c755a682360a3a8f4eb9ae7c7051d8624f4d75a55b91fc27eb589c"
+        },
+        "nativeCssSha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+        "benchSha256": "94f4fe3f6e1ce374103a4325e08a59f2ef9bab54d807e52487d52549ef16fab2",
+        "note": "Seven round medians after30 warmups.200 environment create/reset calls,500 native captures,10,000 factory and clone reads per round. GC between rounds when --expose-gc is set. Baseline has shared classes and lacks corrected realm identity. Scalar clone includes resolving the text through body/children getters in both runs. No timing threshold asserted.",
+        "gc": true,
+        "rows": [
+          {
+            "operation": "createEnvironment",
+            "ms": 0.007729999999999962,
+            "count": 200
+          },
+          {
+            "operation": "createTextNode",
+            "ms": 0.00011477919999999955,
+            "count": 10000
+          },
+          {
+            "operation": "cloneText",
+            "ms": 7.47124999999997e-05,
+            "count": 10000
+          },
+          {
+            "operation": "nativeCapture",
+            "ms": 0.05146674999999999,
+            "count": 500
+          }
+        ]
+      }
+    },
+    {
+      "which": "before",
+      "wallSeconds": 0.3631758689880371,
+      "result": {
+        "node": "v26.11.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "runtime": "file:///private/tmp/textrealm-baseline/src/runtime/index.mjs",
+        "sourceSha256": {
+          "dom.mjs": "344854cae08a506418c1681037a37c87c3081ebe3b846890a91c3606177d7571",
+          "window.mjs": "37fba61fe4b3749ef23238f7fb8731d9559518691859bde604e412edc1a1e1eb",
+          "css-default-capture.mjs": "1224eac8c4c755a682360a3a8f4eb9ae7c7051d8624f4d75a55b91fc27eb589c"
+        },
+        "nativeCssSha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+        "benchSha256": "94f4fe3f6e1ce374103a4325e08a59f2ef9bab54d807e52487d52549ef16fab2",
+        "note": "Seven round medians after30 warmups.200 environment create/reset calls,500 native captures,10,000 factory and clone reads per round. GC between rounds when --expose-gc is set. Baseline has shared classes and lacks corrected realm identity. Scalar clone includes resolving the text through body/children getters in both runs. No timing threshold asserted.",
+        "gc": true,
+        "rows": [
+          {
+            "operation": "createEnvironment",
+            "ms": 0.007586875000000006,
+            "count": 200
+          },
+          {
+            "operation": "createTextNode",
+            "ms": 0.00010068330000000003,
+            "count": 10000
+          },
+          {
+            "operation": "cloneText",
+            "ms": 4.946670000000068e-05,
+            "count": 10000
+          },
+          {
+            "operation": "nativeCapture",
+            "ms": 0.05007491600000003,
+            "count": 500
+          }
+        ]
+      }
+    },
+    {
+      "which": "after",
+      "wallSeconds": 0.4488053321838379,
+      "result": {
+        "node": "v26.11.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "runtime": "file:///Users/grzegorz/.codex/worktrees/npm-adoption/turbo-dom/src/runtime/index.mjs",
+        "sourceSha256": {
+          "dom.mjs": "c24a913efa95779d3bfaa6a22c8800fdad3bf228af02f972ee18568b0b713fee",
+          "window.mjs": "51b50e276086c5383134bcdd8ac0ebeb800bd97dbd38b3b07a5243fb3627fd51",
+          "css-default-capture.mjs": "e27577c6231a5d4bc132ef1f567ee829d2ed9a7205ab41edf3239dbce040c7c1"
+        },
+        "nativeCssSha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+        "benchSha256": "94f4fe3f6e1ce374103a4325e08a59f2ef9bab54d807e52487d52549ef16fab2",
+        "note": "Seven round medians after30 warmups.200 environment create/reset calls,500 native captures,10,000 factory and clone reads per round. GC between rounds when --expose-gc is set. Baseline has shared classes and lacks corrected realm identity. Scalar clone includes resolving the text through body/children getters in both runs. No timing threshold asserted.",
+        "gc": true,
+        "rows": [
+          {
+            "operation": "createEnvironment",
+            "ms": 0.028891670000000005,
+            "count": 200
+          },
+          {
+            "operation": "createTextNode",
+            "ms": 0.0002441624999999988,
+            "count": 10000
+          },
+          {
+            "operation": "cloneText",
+            "ms": 0.00036297500000000014,
+            "count": 10000
+          },
+          {
+            "operation": "nativeCapture",
+            "ms": 0.051529750000000034,
+            "count": 500
+          }
+        ]
+      }
+    }
+  ],
+  "finishedAt": "2026-12-15T13:49:00Z",
+  "loadAfter": [
+    6.515625,
+    7.85302734375,
+    8.4013671875
+  ]
+}
