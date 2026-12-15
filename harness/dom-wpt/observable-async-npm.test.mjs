@@ -30,7 +30,7 @@ test('npm route is scoped to reviewed Window blobs',options,async()=>{
   const { isReviewedAsync }=await import('./battery-run.mjs');
   const source='dom/observable/tentative/observable-every.any.js',url='/dom/observable/tentative/observable-every.any.html';
   const row={source,url,support:{npm:'reviewed'}};
-  assert.equal(dispatch(row,'npm',{})?.script,'observable-async-npm.mjs');
+  assert.equal(dispatch(row,'npm',{})?.script,'npm-event-same-realm-worker.mjs');
   assert.equal(dispatch({...row,url:'/dom/observable/tentative/observable-every.worker.html'},'npm',{}),null);
   const bytes=readFileSync(join(wpt,source));assert.equal(isReviewedAsync(row,'npm',bytes),true);
   assert.equal(isReviewedAsync(row,'npm',Buffer.concat([bytes,Buffer.from(' ')])),false);

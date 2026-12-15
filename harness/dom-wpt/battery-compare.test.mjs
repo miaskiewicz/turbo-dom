@@ -1,4 +1,5 @@
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
+import { observableEvidence, observableExecutedSourceSha256 } from './npm-observable-same-realm.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
@@ -554,7 +555,7 @@ test('guarded observable passive comparison needs exact marker and remains provi
  for(const engine of ['npm','browserEnv'])for(const status of [0,1]){
   const [a,b]=pair();a.engine=engine;for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');}a.reports[0].results[0].status=status;
   for(const windowHost of [undefined,{model:'observable-passive-guard',assertion:'bad'}]){a.reports[0].windowHost=windowHost;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');}
-  a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
+  if(engine==='npm'){a.reports[0].clock='node-real';a.reports[0].outputSuppressed=true;a.reports[0].executedSourceSha256=observableExecutedSourceSha256(file);a.reports[0].windowHost=observableEvidence(file);}else a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
  }
 });
 
@@ -573,7 +574,7 @@ test('guarded observable map comparison needs exact marker and remains provision
  for(const engine of ['npm','browserEnv'])for(const status of [0,1]){
   const [a,b]=pair();a.engine=engine;for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');}a.reports[0].results[0].status=status;
   for(const windowHost of [undefined,{model:'observable-map-guard',assertion:'bad'}]){a.reports[0].windowHost=windowHost;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');}
-  a.reports[0].windowHost={model:'observable-map-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
+  if(engine==='npm'){a.reports[0].clock='node-real';a.reports[0].outputSuppressed=true;a.reports[0].executedSourceSha256=observableExecutedSourceSha256(file);a.reports[0].windowHost=observableEvidence(file);}else a.reports[0].windowHost={model:'observable-map-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
  }
 });
 

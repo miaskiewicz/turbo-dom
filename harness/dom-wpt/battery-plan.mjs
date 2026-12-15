@@ -1,3 +1,4 @@
+import { SAME_REALM_OBSERVABLE_SOURCES } from './npm-observable-same-realm.mjs';
 import { ABORT_PROOF_SOURCES } from './abort-listener-proof.mjs';
 import { SAME_REALM_EVENT_SOURCES } from './npm-event-same-realm.mjs';
 import { FORM_DATA_HOST_SOURCE } from './form-data-host-proof.mjs';
@@ -45,6 +46,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if(engine==='npm' && Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,route?.args?.[0])) return 'node-main-realm-observable';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === 'dom/nodes/name-validation.html') return 'suppressed-harness-output';
   if (engine === 'browserEnv' && route?.script === 'browser-env-generated.mjs' && ABORT_PROOF_SOURCES.includes(route.args?.[0])) return 'abort-listener-assertion-proof';
   if (engine === 'npm' && Object.hasOwn(SAME_REALM_EVENT_SOURCES,route?.args?.[0])) return 'node-main-realm-distinct-window';

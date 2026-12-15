@@ -1,3 +1,6 @@
+import { SAME_REALM_OBSERVABLE_SOURCES, observableEvidence, observableExecutedSourceSha256, validObservableResources } from './npm-observable-same-realm.mjs';
+import { guardObservableMap, OBSERVABLE_MAP_SOURCE } from './observable-map-guard.mjs';
+import { guardObservablePassive, OBSERVABLE_PASSIVE_SOURCE } from './observable-passive-guard.mjs';
 import { SIGNAL_GUARD_SOURCE, guardSignal, SIGNAL_GUARD } from './signal-listener-guard.mjs';
 import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
 import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
@@ -12,21 +15,32 @@ import {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel} from './cohorts/npm-wi
 import {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_EVENT_SOURCES,SAME_REALM_CUSTOM_PROOF,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const [root,file,expectedArg]=process.argv.slice(2);
+const reviewedSources={...SAME_REALM_EVENT_SOURCES,...SAME_REALM_OBSERVABLE_SOURCES};
+const observable=Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,file);
 const write=value=>process.stdout.write(JSON.stringify(value),()=>process.exit(0));
-if (!Object.hasOwn(SAME_REALM_EVENT_SOURCES,file)) {write({file,outcome:'unsupported',reason:'unreviewed same-realm fixture',results:[],complete:null});await new Promise(()=>{});}
+if (!Object.hasOwn(reviewedSources,file)) {write({file,outcome:'unsupported',reason:'unreviewed same-realm fixture',results:[],complete:null});await new Promise(()=>{});}
 let snapshot;
 try {snapshot=snapshotResources(root,file,JSON.parse(expectedArg));}
 catch(error) {write({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,resources:error.observedResources??{},results:[],complete:null});await new Promise(()=>{});}
 const resources=snapshot.observed;
-if (!validSameRealmResources(file,resources)) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
+if (!(observable ? validObservableResources(file,resources) : validSameRealmResources(file,resources))) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
 const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.frozen.get('/resources/testharness.js').toString('utf8');
-const generatedTitle=SAME_REALM_EVENT_SOURCES[file].generatedTitle;
-const generatedScript=SAME_REALM_EVENT_SOURCES[file].generatedScript === true;
+const generatedTitle=reviewedSources[file].generatedTitle;
+const generatedScript=reviewedSources[file].generatedScript === true;
 if(generatedTitle && !source.startsWith('// META: title='+generatedTitle+'\n')) {write({file,outcome:'unsupported',reason:'generated title metadata changed',resources,results:[],complete:null});await new Promise(()=>{});}
 const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : generatedScript ? '<!doctype html>' : source), host=globalThis, nativeSetTimeout=setTimeout, realmTypeError=TypeError;
 if(generatedTitle && env.document.title!==generatedTitle) {write({file,outcome:'unsupported',reason:'generated title unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
 if (file===SIGNAL_GUARD_SOURCE && !validRuntimeAbortProvider(env.window)) {write({file,outcome:'unsupported',reason:'runtime abort provider proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
-const excluded=new Set(['globalThis','TypeError','Error','Object','Array','Function','Promise','Symbol','Reflect']);
+const realmRangeError=RangeError;
+if(observable) {
+  let engineTypeError,engineRangeError;
+  try {Reflect.ownKeys(null);}catch(error){engineTypeError=Object.getPrototypeOf(error).constructor;}
+  try {new Array(-1);}catch(error){engineRangeError=Object.getPrototypeOf(error).constructor;}
+  const engineError=Object.getPrototypeOf(engineTypeError.prototype).constructor;
+  if(TypeError!==engineTypeError||RangeError!==engineRangeError||Error!==engineError) {write({file,outcome:'unsupported',reason:'Observable intrinsic error constructors changed',resources,results:[],complete:null});await new Promise(()=>{});}
+}
+const excluded=new Set(['globalThis','TypeError','Error','RangeError','SyntaxError','ReferenceError','EvalError','URIError','AggregateError','Object','Array','Function','Promise','Symbol','Reflect']);
+if(observable && (typeof env.window.Observable!=='function' || typeof env.window.Subscriber!=='function' || !validRuntimeAbortProvider(env.window))) {write({file,outcome:'unsupported',reason:'Observable runtime provider unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
 for(const key of env.globalKeys) if(typeof key==='string' && !excluded.has(key)) {
   try {Object.defineProperty(host,key,{value:env.window[key],writable:true,configurable:true,enumerable:true});} catch {}
 }
@@ -38,12 +52,34 @@ function runtimeErrorIsSameRealm() {
   const staticGetter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(env.window.StaticRange.prototype),'startContainer').get;
   const walkerGetter=Object.getOwnPropertyDescriptor(env.window.TreeWalker.prototype,'root').get;
   const checks=[()=>walkerGetter.call({}),()=>staticGetter.call({}),()=>rangeGetter.call({}),()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({}),()=>dataGetter.call({})];
-  if(SAME_REALM_EVENT_SOURCES[file].customSentinel) { const getter=Object.getOwnPropertyDescriptor(env.window.CustomEvent.prototype,'detail').get; checks.push(()=>getter.call({})); }
+  if(observable) checks.push(()=>env.window.Observable.prototype.subscribe.call({}),()=>env.window.Observable.from({}));
+  if(reviewedSources[file].customSentinel) { const getter=Object.getOwnPropertyDescriptor(env.window.CustomEvent.prototype,'detail').get; checks.push(()=>getter.call({})); }
   return checks.every(check=>{try {check();return false;} catch(error) {return error instanceof realmTypeError && error.constructor===realmTypeError;}});
 }
 const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');
-if (!runtimeErrorIsSameRealm() || foreignError instanceof realmTypeError || host.window===host || host.self!==host.window || env.document.defaultView!==host.window || TypeError!==realmTypeError) {
+if (!runtimeErrorIsSameRealm() || RangeError!==realmRangeError || foreignError instanceof realmTypeError || host.window===host || host.self!==host.window || env.document.defaultView!==host.window || TypeError!==realmTypeError) {
   write({file,outcome:'unsupported',reason:'same-realm host identity proof failed',resources,results:[],complete:null});await new Promise(()=>{});
+}
+if(observable) {
+  const reasons=[new Error('observable-observer-sentinel'),new Error('observable-source-sentinel'),new Error('observable-late-sentinel')],observed=[];
+  const listener=event=>{
+    const index=reasons.indexOf(event.error);
+    if(index<0)return;
+    observed.push({index,genuine:event instanceof env.window.ErrorEvent,trusted:event.isTrusted,cancelable:event.cancelable,target:event.target===env.window});
+    // Only the three deliberately generated proof errors are canceled.
+    event.preventDefault();
+  };
+  env.window.addEventListener('error',listener);
+  try {let sink;new env.window.Observable(value=>{sink=value}).subscribe(()=>{throw reasons[0]});sink.next(null);sink.error(reasons[1]);sink.error(reasons[2]);}
+  finally {env.window.removeEventListener('error',listener);}
+  if(observed.length!==3 || observed.some((row,index)=>row.index!==index||!row.genuine||row.trusted!==true||row.cancelable!==true||!row.target)) {write({file,outcome:'unsupported',reason:'Observable global error reporting proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
+}
+if(observable) {
+  const order=['sync'];
+  const cancelled=host.setTimeout(()=>order.push('cancelled'),0);host.clearTimeout(cancelled);
+  Promise.resolve().then(()=>order.push('microtask'));
+  await new Promise(resolve=>host.setTimeout(()=>{order.push('task');resolve()},0));
+  if(JSON.stringify(order)!=='["sync","microtask","task"]') {write({file,outcome:'unsupported',reason:'Observable real-task ordering proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 }
 vm.runInThisContext(harness,{filename:'testharness.js',timeout:5000});
 for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in host)) {try {host[key]=env.window[key];} catch {}}
@@ -73,6 +109,12 @@ const assertion=sentinels.find(row=>row.name==='__same_realm_assertion'), foreig
 if(sentinels.length!==2 || assertion?.status!==1 || assertion.message!=='assert_unreached: same-realm-sentinel Reached unreachable code' || foreign?.status!==1 || !foreign.message?.includes('same-realm-foreign') || !foreign.message?.includes('expected instance of function')) {
   write({file,outcome:'unsupported',reason:'same-realm assertion proof failed',resources,results:[],complete:null});await new Promise(()=>{});
 }
+if(observable) {
+  host.__sameRealmForeignRangeError=vm.runInNewContext('new RangeError("same-realm-foreign-range")');
+  vm.runInThisContext(`test(()=>assert_throws_js(RangeError,()=>{throw __sameRealmForeignRangeError}),'__same_realm_foreign_range');`,{filename:'observable-range-sentinel.js',timeout:5000});
+  const rows=results.splice(0);
+  if(rows.length!==1 || rows[0].status!==1 || !rows[0].message?.includes('same-realm-foreign-range') || !rows[0].message?.includes('expected instance of function')) {write({file,outcome:'unsupported',reason:'same-realm RangeError assertion proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
+}
 // Check listener assertion delivery in this same host, not a split VM.
 const listenerScript=file===INIT_EVENT_SOURCE ? initSentinel(file) : `(()=>{const t=async_test('__wpt_init_listener_Event');t.step(()=>{const e=new Event('type');const target=document.createElement('div');target.addEventListener('type',t.step_func(()=>assert_unreached('__wpt_init_listener_Event')));target.dispatchEvent(e)});t.done()})();`;
 vm.runInThisContext(listenerScript,{filename:'same-realm-listener-sentinel.js',timeout:5000});
@@ -80,21 +122,28 @@ const listenerRows=results.splice(0);
 if (!validInitSentinel(INIT_EVENT_SOURCE,{results:listenerRows,complete:null},false)) {
   write({file,outcome:'unsupported',reason:'same-realm listener proof failed',resources,results:[],complete:null});await new Promise(()=>{});
 }
-if(SAME_REALM_EVENT_SOURCES[file].customSentinel) {
+if(observable) {
+  vm.runInThisContext(`(()=>{const t=async_test('__wpt_observable_listener');t.step(()=>{const target=new EventTarget();target.when('same-realm').subscribe(t.step_func(()=>assert_unreached('observable listener sentinel')));target.dispatchEvent(new Event('same-realm'))});t.done()})();`,{filename:'observable-listener-sentinel.js',timeout:5000});
+  const rows=results.splice(0);
+  if(rows.length!==1 || rows[0].name!=='__wpt_observable_listener' || rows[0].status!==1 || rows[0].message!=='assert_unreached: observable listener sentinel Reached unreachable code') {write({file,outcome:'unsupported',reason:'Observable listener proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
+}
+if(reviewedSources[file].customSentinel) {
   vm.runInThisContext(CUSTOM_EVENT_SENTINEL,{filename:'same-realm-custom-sentinel.js',timeout:5000});
   const customRows=results.splice(0);
   if(!consumeCustomEventSentinel(customRows,0)) {write({file,outcome:'unsupported',reason:'same-realm custom event proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 }
-const blocks=(generatedTitle || generatedScript) ? [[null,'',file===SIGNAL_GUARD_SOURCE ? guardSignal(source,resources) : source]] : [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
+const blocks=(generatedTitle || generatedScript) ? [[null,'',file===SIGNAL_GUARD_SOURCE ? guardSignal(source,resources) : observable && file===OBSERVABLE_MAP_SOURCE ? guardObservableMap(source,resources) : observable && file===OBSERVABLE_PASSIVE_SOURCE ? guardObservablePassive(source,resources) : source]] : [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
 if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
+const executedSourceSha256=createHash('sha256').update(blocks[0][2]).digest('hex');
+if(observable && executedSourceSha256!==observableExecutedSourceSha256(file)) {write({file,outcome:'unsupported',reason:'Observable executed source differs from reviewed guard',resources,results:[],complete:null});await new Promise(()=>{});}
 if(!earlyFixture) {try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
 catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}}
 else results=earlyRows;
 host.done();env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([completion,new Promise(resolve=>nativeSetTimeout(resolve,10000))]);
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
-const expected=SAME_REALM_EVENT_SOURCES[file];
+const expected=reviewedSources[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
-const windowHost=file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
-write({file,resources,results,complete,windowHost});
+const windowHost=observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
+write({file,resources,results,complete,windowHost,...(observable ? {clock:'node-real',outputSuppressed:true,executedSourceSha256} : {})});
 await new Promise(()=>{});

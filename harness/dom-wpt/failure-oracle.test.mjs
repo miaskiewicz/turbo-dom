@@ -1,4 +1,5 @@
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
+import { observableEvidence, observableExecutedSourceSha256 } from './npm-observable-same-realm.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
@@ -289,7 +290,7 @@ test('guarded observable passive failure needs exact marker and stays provisiona
  for(const engine of ['npm','browserEnv']){
   const [a,b]=pair();a.engine=engine;for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');battery.reports[0].resources={[file]:'a'.repeat(64)};}a.totals={fail:0,windowHostFail:1};
   for(const windowHost of [undefined,{model:'observable-passive-guard',assertion:'bad'}]){a.reports[0].windowHost=windowHost;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
-  a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+  if(engine==='npm'){a.reports[0].clock='node-real';a.reports[0].outputSuppressed=true;a.reports[0].executedSourceSha256=observableExecutedSourceSha256(file);a.reports[0].windowHost=observableEvidence(file);}else a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
  }
 });
 
@@ -308,7 +309,7 @@ test('guarded observable map failure needs exact marker and stays provisional',a
  for(const engine of ['npm','browserEnv']){
   const [a,b]=pair();a.engine=engine;for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');battery.reports[0].resources={[file]:'a'.repeat(64)};}a.totals={fail:0,windowHostFail:1};
   for(const windowHost of [undefined,{model:'observable-map-guard',assertion:'bad'}]){a.reports[0].windowHost=windowHost;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
-  a.reports[0].windowHost={model:'observable-map-guard',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+  if(engine==='npm'){a.reports[0].clock='node-real';a.reports[0].outputSuppressed=true;a.reports[0].executedSourceSha256=observableExecutedSourceSha256(file);a.reports[0].windowHost=observableEvidence(file);}else a.reports[0].windowHost={model:'observable-map-guard',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
  }
 });
 
