@@ -324,6 +324,7 @@ function clearDisconnectedFocus(doc) {
 // Public internal fields remain compatible; foreign replacement is refused.
 const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet(), documentBaseElements = new WeakSet();
 const documentBaseShadowRoots = new WeakMap(), documentBaseShadowHosts = new WeakMap(), documentBaseShadowDocuments = new WeakSet();
+const xmlDeclarations = new WeakMap();
 const documentBaseMapGet = WeakMap.prototype.get, documentBaseMapSet = WeakMap.prototype.set;
 const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
 const cssNativeElementKind = {};
@@ -364,6 +365,16 @@ function disconnectedOrder(root) {
   let order = disconnectedTreeOrder.get(root);
   if (order === undefined) { order = nextDisconnectedTreeOrder++; disconnectedTreeOrder.set(root, order); }
   return order;
+}
+
+// XML parser instances are built without inheriting author-set prototype setters.
+const xmlConstruct = Reflect.construct, xmlSetPrototype = Object.setPrototypeOf;
+const XmlInternalTarget = cssOriginApply(Function.prototype.bind, Object, [null]);
+cssOriginDefine(XmlInternalTarget, 'prototype', {value:Object.create(null)});
+function constructXmlInstance(constructor, args, prototype) {
+  const instance = xmlConstruct(constructor, args, XmlInternalTarget);
+  xmlSetPrototype(instance, prototype);
+  return instance;
 }
 
 export class Node extends EventTarget {
@@ -815,7 +826,7 @@ const cdataToken = Symbol('CDATASection');
 const isTextNode = (node) => node.nodeType === TEXT_NODE || node.nodeType === CDATA_SECTION_NODE;
 export class CDATASection extends Text {
   constructor(...args) {
-    const [token, ownerDocument, data] = args;
+    const token = args[0], ownerDocument = args[1], data = args[2];
     if (token !== cdataToken) throw new TypeError('Illegal constructor');
     super(ownerDocument, data);
   }
@@ -929,7 +940,7 @@ export class ProcessingInstruction extends CharacterData {
   #attrs = null;
   static { rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
   constructor(...args) {
-    const [token, ownerDocument, target, data] = args;
+    const token = args[0], ownerDocument = args[1], target = args[2], data = args[3];
     if (token !== processingInstructionToken) throw new TypeError('Illegal constructor');
     super(ownerDocument, data); this.#target = target; this.#owner = ownerDocument;
   }
@@ -1235,7 +1246,7 @@ export class Element extends Node {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
-    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement) {
+    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== XmlInternalTarget) {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
@@ -3289,20 +3300,65 @@ class TreeWalker {
   detach() {}
 }
 
-// DOMParser — parses a string into a real Document via the native parser.
+// DOMParser — HTML and XML share the installed parser binding.
+let xmlTemplateDocument;
+function parseXmlDocument(source, type) {
+  const binding = getParser(), parse = binding.parseXml;
+  if (typeof parse !== 'function') throw domError('NotSupportedError', 'XML parsing is not available in this parser binding.');
+  const result = cssOriginApply(parse, binding, [source]);
+  const doc = constructXmlInstance(XMLDocument, [xmlDocumentToken, type], XMLDocument.prototype), parents = [doc];
+  const declaration = cssOriginDescriptor(result, 'declaration')?.value;
+  if (declaration) cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
+  doc.__kids = cssNativeArray();
+  for (let i = 1; i < result.nodes.length; i++) {
+    const row = result.nodes[i], parent = parents[row.parent], owner = parent === doc ? doc : parent.ownerDocument;
+    let node;
+    if (row.nodeType === ELEMENT_NODE) {
+      const colon = piCall(piIndexOf, row.name, ':'), local = colon < 0 ? row.name : piCall(piSlice, row.name, colon + 1);
+      const namespace = cssOriginDescriptor(row, 'namespace')?.value ?? null, short = nsShort(namespace);
+      const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
+      node = constructXmlInstance(constructor, [owner, local, short], constructor.prototype);
+      if (colon >= 0) cssOriginDefine(node, '__prefix', {value:piCall(piSlice, row.name, 0, colon), writable:true, enumerable:true, configurable:true});
+      node.__attrs = cssNativeArray();
+      for (let j = 0; j < row.attributes.length; j++) {
+        const attr = row.attributes[j], separator = piCall(piIndexOf, attr.name, ':');
+        const name = separator < 0 ? attr.name : piCall(piSlice, attr.name, separator + 1);
+        const prefix = separator < 0 ? '' : piCall(piSlice, attr.name, 0, separator);
+        const namespace = cssOriginDescriptor(attr, 'namespace')?.value ?? null;
+        piAppend(node.__attrs, cssNativeAttribute({name, value:attr.value, prefix, namespace}));
+      }
+    } else if (row.nodeType === TEXT_NODE) node = constructXmlInstance(Text, [owner, row.value], Text.prototype);
+    else if (row.nodeType === CDATA_SECTION_NODE) node = constructXmlInstance(CDATASection, [cdataToken, owner, row.value], CDATASection.prototype);
+    else if (row.nodeType === COMMENT_NODE) node = constructXmlInstance(Comment, [owner, row.value], Comment.prototype);
+    else if (row.nodeType === PROCESSING_INSTRUCTION_NODE) node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, owner, row.name, row.value], ProcessingInstruction.prototype);
+    else if (row.nodeType === DOCUMENT_TYPE_NODE) node = constructXmlInstance(DocumentType, [owner, row.name, row.publicId, row.systemId], DocumentType.prototype);
+    else throw new TypeError('Invalid XML parser node');
+    if (parent.__kids === null) parent.__kids = cssNativeArray();
+    piAppend(parent.__kids, node); node.parentNode = parent;
+    if (row.nodeType === ELEMENT_NODE && cssOriginDescriptor(row, 'namespace')?.value === HTML_NS && node.localName === 'template') {
+      node.__content = constructXmlInstance(DocumentFragment, [xmlTemplateDocument(owner)], DocumentFragment.prototype);
+      piAppend(parents, node.__content);
+    } else piAppend(parents, node);
+  }
+  return doc;
+}
 export class DOMParser {
-  parseFromString(str, type = 'text/html') {
-    if (type === 'text/html') return parseDocument(String(str));
-    // XML-ish: parse as a fragment wrapped in a document
-    const doc = parseDocument(`<!doctype html><html><body>${str}</body></html>`);
-    return doc;
+  #brand;
+  parseFromString(str, type) {
+    if (!(#brand in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    str = `${str}`; type = `${type}`;
+    if (type === 'text/html') return parseDocument(str);
+    if (type !== 'text/xml' && type !== 'application/xml' && type !== 'application/xhtml+xml' && type !== 'image/svg+xml') throw new TypeError('Invalid MIME type');
+    return parseXmlDocument(str, type);
   }
 }
 
 // XMLSerializer — serializes a node back to markup.
 export class XMLSerializer {
   serializeToString(node) {
-    if (node.nodeType === DOCUMENT_NODE || node.nodeType === DOCUMENT_FRAGMENT_NODE) return serializeInner(node, true);
+    if (node.nodeType === DOCUMENT_NODE) return (cssOriginApply(documentBaseMapGet, xmlDeclarations, [node]) || '') + serializeInner(node, true);
+    if (node.nodeType === DOCUMENT_FRAGMENT_NODE) return serializeInner(node, true);
     return serializeOuter(node, true);
   }
 }
@@ -3802,6 +3858,18 @@ export class Document extends Node {
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
     isRuntimeDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document;
     isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
+    xmlTemplateDocument = document => {
+      const inert = document.__inert;
+      if (inert === true) return document;
+      if (inert !== undefined) return inert;
+      const doc = constructXmlInstance(Document, [], Document.prototype);
+      doc.__buf = document.__buf;
+      doc.#compatMode = document.#compatMode;
+      doc.#htmlDocument = document.#htmlDocument;
+      doc.__inert = true;
+      cssOriginDefine(doc, '__version', {value:++VERSION, writable:true, enumerable:true, configurable:true});
+      return (document.__inert = doc);
+    };
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
     cssFocusStatus = (document) => {
       if (typeof document !== 'object' || document === null || !(#cssTracked in document)) return undefined;
@@ -4181,7 +4249,7 @@ const xmlDocumentToken = Symbol('XMLDocument');
 const domImplementationToken = Symbol('DOMImplementation');
 export class XMLDocument extends Document {
   constructor(...args) {
-    const [token, contentType = 'application/xml'] = args;
+    const token = args[0], contentType = args[1] === undefined ? 'application/xml' : args[1];
     if (token !== xmlDocumentToken) throw new TypeError('Illegal constructor');
     super(); setXmlDocument(this, contentType);
   }

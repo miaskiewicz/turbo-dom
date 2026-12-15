@@ -54,3 +54,19 @@ export declare function parseFragment(html: string, context?: string | undefined
  * root, its children the parsed nodes.
  */
 export declare function parseFragmentBuffer(html: string, context?: string | undefined | null): JsSoa
+
+/** A flat XML document record emitted by the native parser. */
+export interface XmlAttribute { name: string; namespace?: string | null; value: string }
+export interface XmlNode {
+  parent: number
+  nodeType: number
+  name: string
+  namespace?: string | null
+  value: string
+  publicId: string
+  systemId: string
+  attributes: Array<XmlAttribute>
+}
+export interface XmlResult { nodes: Array<XmlNode>; declaration?: string | null; wellFormed: boolean }
+/** Parse XML using the same builder as browser-env. */
+export declare function parseXml(source: string): XmlResult

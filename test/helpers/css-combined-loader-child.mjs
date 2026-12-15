@@ -4,7 +4,7 @@ const [root,scenario]=process.argv.slice(2),require=createRequire(import.meta.ur
 const runtime=await import(pathToFileURL(`${root}/src/runtime/index.mjs`));
 const {createEnvironment,getParser,setParser}=runtime;
 const html='<style>p{color:red}</style><p>sample</p>';
-let selected,first,after,beforeCss,error,originError,facadeKeys,iteratorCalls,exportGetterCalls=0;
+let selected,first,after,beforeCss,error,originError,facadeKeys,iteratorCalls,xmlProbe,exportGetterCalls=0;
 const originalLoad=Module._load;
 if(scenario.startsWith('export-')) {
  Module._load=function(spec,...args){
@@ -30,6 +30,7 @@ try {
  const env=createEnvironment(html,scenario==='js'?{}:{cssBackend:'rust'});
  beforeCss=Object.keys(require.cache).filter(path=>path.endsWith('.node'));
  first=env.document.querySelector('p').textContent;
+ if(scenario==='native'){const doc=new env.window.DOMParser().parseFromString('<r><?p a="b"?></r>','application/xml');xmlProbe=[doc.documentElement.localName,doc.documentElement.firstChild.nodeType,doc.documentElement.firstChild.getAttribute('a')];}
  try {after=env.window.getComputedStyle(env.document.querySelector('p')).color;}
  catch(failure){originError={name:failure.name,message:failure.message};}
  if(scenario==='mixed'){
@@ -48,4 +49,4 @@ try {
  facadeKeys=Object.keys(getParser()).sort();
 } catch(failure){error={name:failure.name,message:failure.message,code:failure.code};}
 Module._load=originalLoad;
-console.log(JSON.stringify({exportGetterCalls,iteratorCalls,first,after,beforeCss,error,originError,facadeKeys,selectedPreserved:selected?selected===getParser():null,nativeModules:Object.keys(require.cache).filter(path=>path.endsWith('.node'))}));
+console.log(JSON.stringify({exportGetterCalls,iteratorCalls,xmlProbe,first,after,beforeCss,error,originError,facadeKeys,selectedPreserved:selected?selected===getParser():null,nativeModules:Object.keys(require.cache).filter(path=>path.endsWith('.node'))}));

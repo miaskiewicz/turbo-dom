@@ -32,6 +32,7 @@ pub mod serialize;
 pub mod stubs;
 pub mod svg;
 pub mod tree;
+pub mod xml_documents;
 
 #[cfg(test)]
 mod bench;

@@ -8,6 +8,12 @@ export interface ParserBinding {
   parse(html: string): unknown;
   parseBuffer(html: string): unknown;
   parseFragment(html: string, context?: string): unknown;
+  /** XML capability is required by DOMParser for XML MIME types. */
+  parseXml?(source: string): {
+    nodes: Array<{parent: number; nodeType: number; name: string; namespace?: string | null; value: string; publicId: string; systemId: string; attributes: Array<{name: string; namespace?: string | null; value: string}>}>;
+    declaration?: string | null;
+    wellFormed: boolean;
+  };
   [key: string]: unknown;
 }
 

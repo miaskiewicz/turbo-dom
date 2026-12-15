@@ -9,12 +9,14 @@ const VOID = new Set([
 // Elements whose content is raw text (not escaped).
 const RAW_TEXT = new Set(['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext']);
 
-function escapeText(s) {
-  return s.replace(/&/g, '&amp;').replace(/ /g, '&nbsp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function escapeText(s, xml) {
+  const escaped = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return xml ? escaped : escaped.replace(/ /g, '&nbsp;');
 }
-// attribute values also escape < and > (Chrome 156)
-function escapeAttr(s) {
-  return s.replace(/&/g, '&amp;').replace(/ /g, '&nbsp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// XML keeps NBSP literal and encodes attribute whitespace as character references.
+function escapeAttr(s, xml) {
+  const escaped = s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return xml ? escaped.replace(/\t/g, '&#9;').replace(/\n/g, '&#10;').replace(/\r/g, '&#13;') : escaped.replace(/ /g, '&nbsp;');
 }
 
 // The element tag (HTML / SVG / MathML elements serialize their local name, other
@@ -25,13 +27,13 @@ function elementTag(node, html) {
   const ns = node.__ns;
   return html || ns === 'svg' || ns === 'math' ? node.localName : node.tagName;
 }
-function serializeAttrs(node, out) {
+function serializeAttrs(node, out, xml) {
   // __attrs is lazy: buffer-backed elements leave it undefined (store __attrIdx).
   // Build from the SoA on first touch, matching every other __attrs read site.
   const attrs = node.__attrs ?? (node.__attrs = node.__buildAttrs());
   for (const a of attrs) {
     const name = a.prefix ? `${a.prefix}:${a.name}` : a.name;
-    out.push(` ${name}="${escapeAttr(a.value)}"`);
+    out.push(` ${name}="${escapeAttr(a.value, xml)}"`);
   }
 }
 // An element: its tag, attributes and children. Only HTML elements can be void or
@@ -41,11 +43,14 @@ function serializeElement(node, out, xml) {
   const local = node.localName;
   const tag = elementTag(node, html);
   out.push('<' + tag);
-  serializeAttrs(node, out);
-  out.push('>');
-  if (html && VOID.has(local)) return;
+  serializeAttrs(node, out, xml);
+  if (!xml && html && VOID.has(local)) { out.push('>'); return; }
   const kidsHost = html && local === 'template' && node.content ? node.content : node;
-  serializeChildren(kidsHost, out, xml);
+  const children = kidsHost.childNodes;
+  if (xml && html && VOID.has(local) && children.length === 0) { out.push(' />'); return; }
+  if (xml && !html && children.length === 0) { out.push('/>'); return; }
+  out.push('>');
+  for (const child of children) serializeNode(child, out, xml);
   out.push(`</${tag}>`);
 }
 
@@ -60,7 +65,7 @@ function serializeNode(node, out, xml) {
     case 3: { // text
       // raw text keys on the parent's prefix-free local name (Chrome 156: <h:script> escapes)
       const parent = node.parentNode, parentTag = parent && parent.__prefix === undefined && parent.localName;
-      out.push(RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data));
+      out.push(!xml && RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data, xml));
       break;
     }
     case 7: // processing instruction

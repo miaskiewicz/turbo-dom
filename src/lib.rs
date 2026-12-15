@@ -27,6 +27,9 @@ mod css_used;
 #[cfg(feature = "wasm-runtime")]
 pub mod spike;
 
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+mod xml_bridge;
+
 // ---------------------------------------------------------------------------
 // napi-rs front-end (native addon)
 // ---------------------------------------------------------------------------
@@ -201,6 +204,12 @@ mod napi_front {
         }
     }
 
+    /// Parse XML into flat document records shared with the wasm binding.
+    #[napi(js_name = "parseXml")]
+    pub fn parse_xml(source: String) -> crate::xml_bridge::XmlResult {
+        crate::xml_bridge::parse(&source)
+    }
+
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
     #[napi(js_name = "parseBuffer")]
     pub fn parse_buffer(html: String) -> JsSoa {
@@ -230,6 +239,13 @@ mod napi_front {
 mod wasm_front {
     use crate::core;
     use wasm_bindgen::prelude::*;
+
+    /// Parse XML into flat document records shared with the native binding.
+    #[wasm_bindgen(js_name = parseXml)]
+    pub fn parse_xml(source: &str) -> Result<JsValue, JsValue> {
+        serde_wasm_bindgen::to_value(&crate::xml_bridge::parse(source))
+            .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
 
     /// Same contract as the native addon, marshaled via serde → JS object.
     #[wasm_bindgen]

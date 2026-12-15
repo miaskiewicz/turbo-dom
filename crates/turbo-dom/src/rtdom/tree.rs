@@ -761,6 +761,28 @@ impl Tree {
         Self::from_soa(buf, compat_mode)
     }
 
+    /// Create an empty, no-quirks XML document without an HTML parse.
+    #[must_use]
+    pub fn empty_xml_document() -> Tree {
+        let buf = Soa {
+            node_type: vec![9],
+            ns: vec![0],
+            tag_id: vec![0],
+            parent: vec![-1],
+            first_child: vec![-1],
+            next_sib: vec![-1],
+            text_id: vec![-1],
+            pub_id: vec![-1],
+            sys_id: vec![-1],
+            attr_start: vec![-1],
+            attr_count: vec![0],
+            ..Soa::default()
+        };
+        let mut tree = Self::from_soa(buf, "CSS1Compat");
+        tree.html_document = false;
+        tree
+    }
+
     /// Set the document type used for selector name matching.
     /// XML documents compare element names case-sensitively.
     pub fn set_html_document(&mut self, html: bool) {
