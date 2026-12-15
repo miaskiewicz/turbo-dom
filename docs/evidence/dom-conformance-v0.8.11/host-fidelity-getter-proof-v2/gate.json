@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "0ef004e9f0701f0eb76d8610db58b3402f76d9b5",
+  "kind": "Normal local pre-commit test:cov; raw coverage retained and integer-audited with installed Node collector",
+  "tests": 2232,
+  "pass": 2229,
+  "fail": 0,
+  "skipped": 1,
+  "todo": 2,
+  "rawProfiles": 398,
+  "measuredSourceFiles": 70,
+  "totals": {
+    "totalLineCount": 24984,
+    "totalBranchCount": 18221,
+    "totalFunctionCount": 4205,
+    "coveredLineCount": 24984,
+    "coveredBranchCount": 17747,
+    "coveredFunctionCount": 4205,
+    "coveredLinePercent": 100,
+    "coveredBranchPercent": 97.39860600406125,
+    "coveredFunctionPercent": 100
+  },
+  "exactBranchCheck": {
+    "coveredTimes1000": "17747000",
+    "totalTimes973": "17729033",
+    "passed": true
+  },
+  "sourceVerified": "Every measured runtime source SHA matches committed source",
+  "limits": "Measured JS runtime coverage is not WPT-host behavior coverage. No new native build or full401run."
+}

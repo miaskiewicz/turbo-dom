@@ -1,0 +1,8 @@
+{
+  "status": "v1 generated VM proof superseded; resource inventory and other controls remain historical",
+  "sourceCommit": "2570602c1",
+  "defect": "Missing getter could supply module-side TypeError",
+  "replacement": "../host-fidelity-getter-proof-v2",
+  "model": "npm-generated-vm-window-v2",
+  "replacementSourceCommit": "0ef004e9f0701f0eb76d8610db58b3402f76d9b5"
+}
