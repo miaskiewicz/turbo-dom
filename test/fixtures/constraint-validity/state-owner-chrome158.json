@@ -1,0 +1,82 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "validity-state-owner-probe.js",
+  "probeSha256": "0b4fd236dc8ef2acee69c4e5a9d1777429288ae411a85316c6a3a779417aab67",
+  "collector": "validity-state-owner-chrome-control.mjs",
+  "collectorSha256": "69dc5528dda9fe5a842f525fb6422c185ab1f96bbd9e820576f53f8825f3c3ae",
+  "capturedAtUtc": "2026-12-15T17:18:56.832Z",
+  "result": [
+    {
+      "kind": "input",
+      "before": true,
+      "after": [
+        false,
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "kind": "textarea",
+      "before": true,
+      "after": [
+        false,
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "kind": "checkbox",
+      "before": true,
+      "after": [
+        false,
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "kind": "option",
+      "before": true,
+      "after": [
+        false,
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "kind": "rangeText",
+      "before": true,
+      "after": [
+        false,
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "kind": "reset",
+      "before": true,
+      "after": [
+        false,
+        false,
+        true
+      ],
+      "calls": 0
+    }
+  ]
+}

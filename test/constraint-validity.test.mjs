@@ -141,3 +141,29 @@ test('internal validity flags ignore public ValidityState getters and global Num
     finally {env.reset()}
   }
 });
+
+
+for(const [kind,title] of [['state','native state checkpoints ignore own ownerDocument'],['invalid','native invalid events match Chrome with shadowed owners']]) {
+  test(title,()=>{
+    const source=readFileSync(new URL('../scripts/validity-'+kind+'-owner-probe.js',import.meta.url),'utf8');
+    const oracle=JSON.parse(readFileSync(new URL('./fixtures/constraint-validity/'+(kind==='state'?'state':'invalid')+'-owner-chrome158.json',import.meta.url),'utf8'));
+    assert.equal(createHash('sha256').update(source).digest('hex'),oracle.probeSha256);
+    for(const domConformance of ['chrome-158','spec']) {
+      const env=createEnvironment('<!doctype html><body></body>',{domConformance});
+      try {assert.deepEqual(new Function('document',`return ${source}`)(env.document),oracle.result);}
+      finally {env.reset()}
+    }
+  });
+}
+
+test('native invalid events stay protected during dispatch and lose trust on JS redispatch',()=>{
+  const env=createEnvironment('<!doctype html><body></body>');
+  try {
+    const input=env.document.createElement('input');input.required=true;const observed=[];let saved;
+    input.addEventListener('invalid',event=>{saved=event;observed.push(event.isTrusted);if(observed.length===1)assert.throws(()=>input.dispatchEvent(event),{name:'InvalidStateError'});});
+    assert.equal(input.checkValidity(),false);
+    input.dispatchEvent(saved);
+    assert.deepEqual(observed,[true,false]);
+    assert.equal(saved.isTrusted,false);
+  } finally {env.reset()}
+});

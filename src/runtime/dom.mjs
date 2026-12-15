@@ -19,7 +19,7 @@ import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
-  EventTarget, Event, CustomEvent, installEventNodeBrand,
+  EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
 import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
@@ -507,7 +507,7 @@ export class Node extends EventTarget {
     cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
     nodeCreationRealm = value => cssNativeNodeBrand(value) ? value.#creationRealm : null;
     storeNodeCreationRealm = (value, realm) => { value.#creationRealm = realm; };
-    installEventNodeBrand(cssNativeNodeBrand);
+    installEventNodeBrand(cssNativeNodeBrand, privateOwner);
     cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative !== undefined;
     collectionElementDocument = value => {
       const stored = value.#cssNative;
@@ -1948,7 +1948,7 @@ export class Element extends Node {
       state.start = state.end = value.length;
       state.direction = 'none';
     }
-    touchCssState(this.ownerDocument);
+    touchCssState(privateOwner(this));
   }
   get defaultValue() { return isTextareaControl(this) ? this.textContent : this.getAttribute('value') ?? ''; }
   set defaultValue(v) {
@@ -2001,7 +2001,7 @@ export class Element extends Node {
     state.value = next;
     state.dirty = true;
     if (next !== value) { state.start = state.end = next.length; state.direction = 'none'; }
-    touchCssState(this.ownerDocument);
+    touchCssState(privateOwner(this));
     setReplacementSelection(this, mode, oldStart, oldEnd, start, end, replacementEnd);
   }
   select() {
@@ -2009,7 +2009,7 @@ export class Element extends Node {
   }
 
   get checked() { const value = readChecked(this); return value !== undefined ? value : this.hasAttribute('checked'); }
-  set checked(x) { writeChecked(this, !!x); if (x) excludeOtherRadios(this); touchCssState(this.ownerDocument); }
+  set checked(x) { writeChecked(this, !!x); if (x) excludeOtherRadios(this); touchCssState(privateOwner(this)); }
   get defaultChecked() { return this.hasAttribute('checked'); }
   set defaultChecked(x) { if (x) this.setAttribute('checked', ''); else this.removeAttribute('checked'); }
 
@@ -2086,7 +2086,7 @@ export class Element extends Node {
   }
   set selected(x) {
     writeSelected(this, !!x);
-    touchCssState(this.ownerDocument);
+    touchCssState(privateOwner(this));
     // explicit selectedness changed: invalidate the parent <select>'s auto-default
     // memo (these state writes don't bump Document.__version). Single-select also
     // deselects the others (exclusive).
@@ -2253,8 +2253,8 @@ export class Element extends Node {
     // React's tracked value too, hiding the change and suppressing onChange.
     if (t === 'checkbox') {
       const old = this.checked; writeChecked(this, !old);
-      touchCssState(this.ownerDocument);
-      return { undo: () => { writeChecked(this, old); touchCssState(this.ownerDocument); }, fireChange: true };
+      touchCssState(privateOwner(this));
+      return { undo: () => { writeChecked(this, old); touchCssState(privateOwner(this)); }, fireChange: true };
     }
     if (t === 'radio') {
       if (this.checked) return null;
@@ -2262,8 +2262,8 @@ export class Element extends Node {
       const prev = group.find((r) => r.checked) || null;
       group.forEach((r) => { writeChecked(r, false); });
       writeChecked(this, true);
-      touchCssState(this.ownerDocument);
-      return { undo: () => { writeChecked(this, false); if (prev) writeChecked(prev, true); touchCssState(this.ownerDocument); }, fireChange: true };
+      touchCssState(privateOwner(this));
+      return { undo: () => { writeChecked(this, false); if (prev) writeChecked(prev, true); touchCssState(privateOwner(this)); }, fireChange: true };
     }
     return null;
   }
@@ -2511,7 +2511,7 @@ export class Element extends Node {
     if (!this.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }))) return;
     for (const el of this.elements) resetControl(el);
     syncOpaqueControls('reset', null);
-    touchCssState(this.ownerDocument);
+    touchCssState(privateOwner(this));
   }
 }
 
@@ -5848,7 +5848,6 @@ snapshotRemoveAttributeNS = Element.prototype.removeAttributeNS;
 snapshotRemoveAttributeNode = Element.prototype.removeAttributeNode;
 namedAttributeIntrinsics={__proto__:null,get:Element.prototype.getAttributeNode,getNS:Element.prototype.getAttributeNodeNS,set:Element.prototype.setAttributeNode,setNS:Element.prototype.setAttributeNodeNS,remove:Element.prototype.removeAttributeNode};
 installHyperlinkComponents(Element.prototype);
-const formDispatch=EventTarget.prototype.dispatchEvent;
 const formTextData=Object.getOwnPropertyDescriptor(CharacterData.prototype,'data').get;
 function formControlText(element) {
   const stack=[],initial=privateBaseChildren(element);let text='';
@@ -5873,7 +5872,7 @@ installFormValidationInternals({
   parent:readPrivateTreeParent,
   children:privateBaseChildren,
   text:formControlText,
-  dispatch:(element,event)=>cssOriginApply(formDispatch,element,[event]),
+  dispatch:(element,event)=>dispatchTrustedEvent(element,event),
 });
 
 // HTML tag queries fold ASCII only; non-ASCII code points stay unchanged.

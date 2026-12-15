@@ -1,0 +1,823 @@
+{
+  "baseCommit": "f31facfb0",
+  "featureCommit": "d092a3427",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "runtimeSha256": {
+    "cssom-state.mjs": "4190f3e6243dd49fbc27cbee8efa85e17232acbe4e864acbd46d9742b506b09b",
+    "opaque-range.mjs": "4e68bfd03f65b43374f35ada1c164f73955438afe3825a9cb8eee100071a3471",
+    "css-default-sources.mjs": "c44fcc07c41467443421cd139fc3789752b4e9dc3a44c9af8ac5144dbef29cd1",
+    "window.mjs": "7ab6e2885d196aa5cf2e3b0d91e271308e105c8172313ea9cde51de158819a41",
+    "css-shared-adapter.mjs": "0c09ee39db36fb1150bb1b9e6c6ead74470d1351552ada9a24b787676419302a",
+    "node-filter.mjs": "f98536766e0ebf47c2345b8d7ce29b3cab882e8740b24890078e76ceb614b549",
+    "html-serialize.mjs": "6d5af4e3c6c96c18e990508da2d129c6c909189f33381b54cdcf57799d383d3a",
+    "css-shared-routing.mjs": "a6715bab179cee401598369e80a56b830af3ba9032d0cf42f55dc68d3e734bde",
+    "css-selector-input.mjs": "cdf428d374827ee70706a3a8bc2187bb67211f1cf858ca2e8183a5093a7edc24",
+    "abort.mjs": "68cfc60545e7288186f5a886bb936ae1e52ed32425b0dceb76838f4b3bb37860",
+    "css-construction-fields.mjs": "8a565592fbafc1ec1e7b9d45569a1f96d044a875f13e79df23e23b041e9ce671",
+    "css-matching-integrity.mjs": "b72c8713364f4f94a8017afa3368fb9cb7a7d5ef28fb6c6d507fe3d6dc2024a9",
+    "abort-signal-state.mjs": "5f161ce82ec80fdecef5e2155ebf6baa0089da9eeba047ae753423bc5a0693f8",
+    "color.mjs": "5ec8851f8cf51b8ffc07449b9f55e87dd14270bae85ea9c5f430a12aea8c5e00",
+    "buffer.mjs": "d804ed6b246d2cd586329e5f6992425217f754165496aa5e26a8146d2481f495",
+    "form-intrinsics.mjs": "1ec2ff50efb39c01d7c092a2d9b52d73ca78a477ea09d212b523083913d4412a",
+    "pi-order.mjs": "80bdd29eaa52d9883b82beb420e0f90436ccb01983d2b6cdd69c920a65e58ca4",
+    "css-shorthand-table.mjs": "8a9924d4373b5d37e6263d92c7649140959b58602d9befa38b6990f114b7eceb",
+    "dom.mjs": "73c53f1ecf6282b1d38718cab4d2ac7fd3009b811f4669a2a76b30e3530075e3",
+    "collections.mjs": "299356196a5564860faa3b0438076df894f884a9622e6ae37336b7ec9eeaaa49",
+    "css-artifact.mjs": "e8f34ee694f1eca1c24cb3a8f512d3c2471af3acb0f28da58488e395fcfb966e",
+    "window-url-state.mjs": "91c328dd4a23c55bf018f5d8106a0848c239b4d755aa901f5678cbf0ee901088",
+    "css-default.mjs": "66a648d02beb8c3e92abd6ec0428e22a240461ea8c20bd4f60ef2bb3f23958a7",
+    "css-copied-attributes.mjs": "b8c8eb2ee830eeb90df264522e70ee2d5e1466aa1b2db74ee6fc3a1da55518bf",
+    "stubs.mjs": "dbc2157798fac77db8e09d750c45975d9a41d902936f061372246bf7a4fbd51b",
+    "css-backend.mjs": "0ede6bf8f1f9783d72d86fc5f1aca25384c436458faf87bd8adc6f520b01416a",
+    "css-shared-scene.mjs": "1603be8385c7b91704b1cf8b5b1fe1a604b8af03fb152ddaff05e39e4f3b16bf",
+    "navigation.mjs": "d45f503fa3cc6dedd82c2cd784631c3a6645a0f65346c68bc9e011ea769140d6",
+    "css-request-protocol.mjs": "1950caad8eba4563f90f1b8219bdd7d115d776b17d548c891884ea7a115b94ca",
+    "css-host-identity.mjs": "c5bf0f3ed58cad013db43d3154e1e81113f8f19133acb8a7357261bd41618396",
+    "css-native-input-equality.mjs": "8a0d24c06c0f141b7557c3d5d2bf41b3c28378b3cf8c672c584f542b2d253bd2",
+    "svg.mjs": "6e2dfd48306157b84f95f3ee9ed46d6ad0932f276251c5ee6c2906118909ac92",
+    "parser-origin.mjs": "8b62531fad87b9b5cf3ef0cf6465f52d304eb60568395378a68225fb45dfebda",
+    "url-reflection.mjs": "50a1b37df3c44f37ccd3ff7dee39e257ccaa96da45569c10be3917519e057afa",
+    "css-native-style-state.mjs": "a5334069a1e603f6c28a562bd852647f880b8dd3c2dacfdb74137c069ef84bad",
+    "css-rust-wire.mjs": "d0d2ce65a0b8cb62eff295239bf818fdefc13316fd9cd057cc1091b70eda0d0b",
+    "conformance.mjs": "ce97a7c2be424e2f9966c4fd031b6e244547c8291c90b443d1f296bb6c5163e1",
+    "dom-error.mjs": "043367d51de9bb2bb10bcdb0141211f42fca9e1c7087d6b5432b34db1f83824c",
+    "css-default-profile.mjs": "01a3c06204e13ffd5392b505af8135fe3497e2ad0c8d78ebb005ba64e35dc521",
+    "css-native-assembly.mjs": "3ca6c3adf617c4b4a26c4e1623a38dca3bd25ebb2bd34fe2b690b7767045c7ce",
+    "css-sources.mjs": "0eefb34afb724c27fed71f65b2ed6975950a8f370e603ed7321cc44616a6d5a2",
+    "css-shared-codec.mjs": "5b66457a4f0806cfb0dd7fb58148772609aa2f50b63fb6eff292fd18f496c484",
+    "css-gcs-factory.mjs": "11bb6b8f257a1a193b546e82990ff60684405efb587f54e25a76278715963388",
+    "css-match-facts.mjs": "1f20d1735d2a708927974225f34b3e4a822297ac6374cdfd5b98475c58bce0a9",
+    "dom-rect.mjs": "68fef19f3bde49726cf9b7ec923deeec2d4205f1f9ea2d2541951f498db681d1",
+    "css-shared-shadow-facts.mjs": "04a0e6021bc09e8667ccdd94f83862e6533189d62e20bee62d0b20ec5d7e7da6",
+    "cssom.mjs": "b30a1865d9ea660fb19789f33308a4fa7fc650b7c69251e0ac3d547e98bf8964",
+    "css-facts-navigator.mjs": "dc2a5da52aa55b19e0f7ef7530989a13843b82cda8d8668960c0fe60ce0d0b57",
+    "parser.mjs": "a371e9f095e620884b944cd7a62dfa70713fce497b7b625cd84c841f67c91d95",
+    "check-visibility.mjs": "29116287ba3dfaf2666ce17110c00f4856a3dcec5450c46702b9c3fd035a07f3",
+    "css-computed-proxy.mjs": "b7b48641591aefb259c2ac0ede6330af093c3827e51ae2d3cd8bb4d9bdb70e5f",
+    "index.mjs": "4deb27ed8e4f3c124b49c8a40a106e326f97659c5ce146f6bd1035be831b0cd9",
+    "css-shorthand.mjs": "11539e5c5f71f34d44e7450213af31d3be585564e0ef658a855e293928a6eb56",
+    "selectors.mjs": "585790a982d7ec3a5bf8bc36b808d4c04c9d9ce6619ea266a8f94d011efff70e",
+    "form-control-value.mjs": "bf21202b016f9de6c4fb44eaa1d6631f9adc9ea99888c5f519718e97a9bd8032",
+    "form-validity.mjs": "418243900aa655699e031377d10f91def251be91725c46dcd71174df34b5c213",
+    "css-shared-container.mjs": "034ad6ef588a8acf8c94a9217b502b83b5f627c7989f0b1191ffd986acbb5d02",
+    "css-element-signature.mjs": "440cb3da906cff59e3a11c471bbb6c4ab8eb0ddcf6f7c70564fe22d459143426",
+    "css-result-protocol.mjs": "b48b1b758f0c9eb433ff3f5c5157ce1732f53c63b06888380bb54c05e7f0cb51",
+    "custom-elements.mjs": "137837e9449b10ebb6f803b39724a22532eb8f931abcac4d0820fdcdfdbdaba2",
+    "css-shared-programs.mjs": "ded4983016903048c1f8a2a40b88d265cdabfa92d88e01ed0414323ad7a38694",
+    "css-default-capture.mjs": "c3ac732a7f3fb06d0623b29827a85e4a30aca4c08d6ae75627cdf8b81258930b",
+    "cascade.mjs": "73c6d8ef3c2b645f3b394516424c5c118f08f97683d3bfdd448e53b938d0c8ff",
+    "css-window-environment.mjs": "64a1541301570a50927198eba48f1e5269aa54f78f3e7b4e6cae4a5108d371e6",
+    "attribute-match-value.mjs": "e5c2583bc1683ece612ba8d479bc582a1aa773ba6eceba8e46276b283d3d0ee5",
+    "css-shared-composition.mjs": "e323412294d9006b77b0499445f4d48524a23a699223ef36efbc94d231ab8ace",
+    "css-invalidation.mjs": "cd579aa3fcd1694fd1024070757bf53bbe18fd7f6bc100fc7283f1630e5dfb35",
+    "css-native-loader.mjs": "52101d4a7f4367be5e3e25f5170d5befad37f06fb214ef81848e48a5a483683f",
+    "events.mjs": "ca82c5fc2df1f3858c30aa18df382e54db6353dd6a1dcdd34d9bd71acaa9a5f4"
+  },
+  "reports": [
+    {
+      "mode": "chrome-158",
+      "npmExecution": {
+        "command": [
+          "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+          "harness/dom-wpt/nodes-npm-authored-worker.mjs",
+          "/private/tmp/wpt-e4262470",
+          "dom/nodes/getElementById-namespaced-id.html",
+          "{\"dom/nodes/getElementById-namespaced-id.html\":\"fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47\",\"resources/testharness.js\":\"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\",\"resources/testharnessreport.js\":\"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}"
+        ],
+        "cwd": "/Users/grzegorz/.codex/worktrees/npm-validity-private/turbo-dom",
+        "envOverride": {
+          "TURBO_DOM_WPT_CONFORMANCE": "chrome-158"
+        },
+        "result": {
+          "file": "dom/nodes/getElementById-namespaced-id.html",
+          "results": [
+            {
+              "name": "append a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "change a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "remove a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "replace a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            }
+          ],
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "resources": {
+            "dom/nodes/getElementById-namespaced-id.html": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+            "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+            "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+          }
+        },
+        "trace": [
+          {
+            "stage": "dom-conformance",
+            "engine": "npm",
+            "mode": "chrome-158",
+            "control": "pi-replacement-character",
+            "accepted": false
+          }
+        ],
+        "stderr": "",
+        "exitStatus": 0
+      },
+      "chrome": {
+        "file": "dom/nodes/getElementById-namespaced-id.html",
+        "variant": "/dom/nodes/getElementById-namespaced-id.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/getElementById-namespaced-id.html": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:64533",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:64533/dom/nodes/getElementById-namespaced-id.html",
+              "path": "/dom/nodes/getElementById-namespaced-id.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+              "bytes": 1642,
+              "resource": "dom/nodes/getElementById-namespaced-id.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64533/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64533/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "append a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "change a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "replace a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "mode": "chrome-158",
+      "npmExecution": {
+        "command": [
+          "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+          "harness/dom-wpt/nodes-npm-authored-worker.mjs",
+          "/private/tmp/wpt-e4262470",
+          "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+          "{\"dom/nodes/moveBefore/moveBefore-radio-groups.html\":\"07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f\",\"resources/testharness.js\":\"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\",\"resources/testharnessreport.js\":\"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}"
+        ],
+        "cwd": "/Users/grzegorz/.codex/worktrees/npm-validity-private/turbo-dom",
+        "envOverride": {
+          "TURBO_DOM_WPT_CONFORMANCE": "chrome-158"
+        },
+        "result": {
+          "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+          "results": [
+            {
+              "name": "A radio moved into a shadow root leaves the document's radio button group",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A radio moved out of a shadow root joins the document's radio button group",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "Required radio group validity is updated when the checked radio moves to another tree",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A required radio moved into a group with a checked radio matches :valid",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A required radio moved into a group without a checked radio matches :invalid",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A radio moved within the same tree stays in its radio button group",
+              "status": 0,
+              "message": null
+            }
+          ],
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "resources": {
+            "dom/nodes/moveBefore/moveBefore-radio-groups.html": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+            "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+            "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+          }
+        },
+        "trace": [
+          {
+            "stage": "dom-conformance",
+            "engine": "npm",
+            "mode": "chrome-158",
+            "control": "pi-replacement-character",
+            "accepted": false
+          }
+        ],
+        "stderr": "",
+        "exitStatus": 0
+      },
+      "chrome": {
+        "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+        "variant": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/moveBefore/moveBefore-radio-groups.html": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:64537",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:64537/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+              "path": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+              "bytes": 6127,
+              "resource": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64537/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64537/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "8676504bc3f0850fb6c85f6410e963a9b196d2206be26e7728896aac6d35db5f",
+              "bytes": 198673,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "252778a077267ae4a065e192eb96aa4d506c74cc06640c1b172508fb56485ae9",
+              "appendBytes": 253,
+              "appendSha256": "adc664bebd0ca37cce63488bb9671c93a464500ed4ecabd4348eef197fa91b48"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "A radio moved into a shadow root leaves the document's radio button group",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A radio moved out of a shadow root joins the document's radio button group",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Required radio group validity is updated when the checked radio moves to another tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A required radio moved into a group with a checked radio matches :valid",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A required radio moved into a group without a checked radio matches :invalid",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A radio moved within the same tree stays in its radio button group",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "mode": "spec",
+      "npmExecution": {
+        "command": [
+          "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+          "harness/dom-wpt/nodes-npm-authored-worker.mjs",
+          "/private/tmp/wpt-e4262470",
+          "dom/nodes/getElementById-namespaced-id.html",
+          "{\"dom/nodes/getElementById-namespaced-id.html\":\"fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47\",\"resources/testharness.js\":\"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\",\"resources/testharnessreport.js\":\"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}"
+        ],
+        "cwd": "/Users/grzegorz/.codex/worktrees/npm-validity-private/turbo-dom",
+        "envOverride": {
+          "TURBO_DOM_WPT_CONFORMANCE": "spec"
+        },
+        "result": {
+          "file": "dom/nodes/getElementById-namespaced-id.html",
+          "results": [
+            {
+              "name": "append a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "change a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "remove a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "replace a namespaced ID preserves ID lookup and form association",
+              "status": 0,
+              "message": null
+            }
+          ],
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "resources": {
+            "dom/nodes/getElementById-namespaced-id.html": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+            "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+            "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+          }
+        },
+        "trace": [
+          {
+            "stage": "dom-conformance",
+            "engine": "npm",
+            "mode": "spec",
+            "control": "pi-replacement-character",
+            "accepted": true
+          }
+        ],
+        "stderr": "",
+        "exitStatus": 0
+      },
+      "chrome": {
+        "file": "dom/nodes/getElementById-namespaced-id.html",
+        "variant": "/dom/nodes/getElementById-namespaced-id.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/getElementById-namespaced-id.html": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:64533",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:64533/dom/nodes/getElementById-namespaced-id.html",
+              "path": "/dom/nodes/getElementById-namespaced-id.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+              "bytes": 1642,
+              "resource": "dom/nodes/getElementById-namespaced-id.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64533/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64533/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "append a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "change a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "replace a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "mode": "spec",
+      "npmExecution": {
+        "command": [
+          "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+          "harness/dom-wpt/nodes-npm-authored-worker.mjs",
+          "/private/tmp/wpt-e4262470",
+          "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+          "{\"dom/nodes/moveBefore/moveBefore-radio-groups.html\":\"07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f\",\"resources/testharness.js\":\"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\",\"resources/testharnessreport.js\":\"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}"
+        ],
+        "cwd": "/Users/grzegorz/.codex/worktrees/npm-validity-private/turbo-dom",
+        "envOverride": {
+          "TURBO_DOM_WPT_CONFORMANCE": "spec"
+        },
+        "result": {
+          "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+          "results": [
+            {
+              "name": "A radio moved into a shadow root leaves the document's radio button group",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A radio moved out of a shadow root joins the document's radio button group",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "Required radio group validity is updated when the checked radio moves to another tree",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A required radio moved into a group with a checked radio matches :valid",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A required radio moved into a group without a checked radio matches :invalid",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+              "status": 0,
+              "message": null
+            },
+            {
+              "name": "A radio moved within the same tree stays in its radio button group",
+              "status": 0,
+              "message": null
+            }
+          ],
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "resources": {
+            "dom/nodes/moveBefore/moveBefore-radio-groups.html": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+            "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+            "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+          }
+        },
+        "trace": [
+          {
+            "stage": "dom-conformance",
+            "engine": "npm",
+            "mode": "spec",
+            "control": "pi-replacement-character",
+            "accepted": true
+          }
+        ],
+        "stderr": "",
+        "exitStatus": 0
+      },
+      "chrome": {
+        "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+        "variant": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/moveBefore/moveBefore-radio-groups.html": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:64537",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:64537/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+              "path": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+              "bytes": 6127,
+              "resource": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64537/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:64537/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "8676504bc3f0850fb6c85f6410e963a9b196d2206be26e7728896aac6d35db5f",
+              "bytes": 198673,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "252778a077267ae4a065e192eb96aa4d506c74cc06640c1b172508fb56485ae9",
+              "appendBytes": 253,
+              "appendSha256": "adc664bebd0ca37cce63488bb9671c93a464500ed4ecabd4348eef197fa91b48"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "A radio moved into a shadow root leaves the document's radio button group",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A radio moved out of a shadow root joins the document's radio button group",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Required radio group validity is updated when the checked radio moves to another tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A required radio moved into a group with a checked radio matches :valid",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A required radio moved into a group without a checked radio matches :invalid",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A radio moved within the same tree stays in its radio button group",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ],
+  "controls": [
+    "test/fixtures/constraint-validity/state-owner-chrome158.json",
+    "test/fixtures/constraint-validity/invalid-owner-chrome158.json"
+  ],
+  "note": "Follow-up genuine owner checkpoints/dispatch and native trusted invalid events. Actual worker mode overrides+fd3 PI receipts; unchanged WPT bytes. Prior reports remain historical."
+}

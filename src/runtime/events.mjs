@@ -48,14 +48,14 @@ function makeTrustToken() {
   return token;
 }
 const eventTrust = makeTrustToken(), customTrust = makeTrustToken(), popTrust = makeTrustToken();
-let nodeBrand = null, windowBrand = null;
+let nodeBrand = null, windowBrand = null, nodeOwner = null;
 export function installEventWindowBrand(brand) {
   if (windowBrand !== null || typeof brand !== 'function') throw new TypeError('Event window brand already installed or invalid');
   windowBrand = brand;
 }
-export function installEventNodeBrand(brand) {
-  if (nodeBrand !== null || typeof brand !== 'function') throw new TypeError('Event node brand already installed or invalid');
-  nodeBrand = brand;
+export function installEventNodeBrand(brand, owner) {
+  if (nodeBrand !== null || typeof brand !== 'function' || typeof owner !== 'function') throw new TypeError('Event node brand already installed or invalid');
+  nodeBrand = brand; nodeOwner = owner;
 }
 
 let setEventTarget;
@@ -366,7 +366,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   try {
     setEventTarget(event, target);
     const path = [];
-    const doc = windowTarget ? null : target.ownerDocument || target;
+    const doc = windowTarget ? null : domTarget ? nodeOwner(target) || target : target.ownerDocument || target;
     const useShadow = !!(doc && doc.__hasShadow);
     let hasListener;
     if (windowTarget) { path.push(target); hasListener = hasListenerFor(target, event.type); }
