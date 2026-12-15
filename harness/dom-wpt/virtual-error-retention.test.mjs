@@ -99,3 +99,48 @@ test('virtual wall-clock budget keeps rows diagnostic', {skip:!probe,timeout:160
   const run=spawnSync(probe,[file],{encoding:'utf8',timeout:14500});const data=partial(run);assert.equal(data.reason,'virtual wall-clock budget exceeded');assert.deepEqual(data.partialResults,[{name:'before',status:0,message:null}]);
  } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('virtual timer reports same-realm errors and runs later tasks, but stays diagnostic', {skip:!root||!probe},()=>{
+ for(const handler of [`e=>{events.push(e.message);e.preventDefault()}`,`e=>{events.push(e.message)}`,`e=>{events.push(e.message);throw Error('error handler')}`]){
+  const data=partial(execute([harness(),`globalThis.events=[];addEventListener('error',${handler});const n=document.createElement('i');new MutationObserver(()=>events.push('observer')).observe(n,{attributes:true});test(()=>{},'before');const a=async_test('later');setTimeout(()=>{Promise.resolve().then(()=>events.push('promise'));n.setAttribute('x','1');throw Error('timer boom')},0);setTimeout(()=>{a.step(()=>assert_array_equals(events,['Uncaught Error: timer boom','promise','observer']));a.done()},0);`]));
+  assert.equal(data.reason,'virtual timer task failed');
+  assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0},{name:'later',status:0}]);
+ }
+});
+
+test('virtual timer fails closed on foreign callback and task budget exhaustion', {skip:!root||!probe},()=>{
+ const foreign=partial(execute([harness(),`test(()=>{},'before');const f=document.createElement('iframe');document.body.append(f);const a=async_test('pending');setTimeout(f.contentWindow.Function('throw Error("foreign")'),0);setTimeout(()=>a.done(),0);`]));
+ assert.equal(foreign.reason,'virtual timer task failed');assert.deepEqual(foreign.partialResults.map(({name})=>name),['before']);
+ const budget=partial(execute([harness(),`test(()=>{},'before');async_test('pending');setTimeout(()=>{throw Error('timer')},0);function again(){setTimeout(again,0)}setTimeout(again,0);`]));
+ assert.equal(budget.reason,'virtual timer task failed');assert.deepEqual(budget.partialResults.map(({name})=>name),['before']);
+});
+
+
+test('virtual worker keeps continued timer rows diagnostic', {skip:!root||!probe},()=>{
+ const file='dom/abort/AbortSignal.any.js',variant='/dom/abort/AbortSignal.any.html';
+ const names=[file,'resources/testharness.js','resources/testharnessreport.js'];
+ const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+ const dir=mkdtempSync(join(tmpdir(),'virtual-worker-timer-'));
+ try {
+  const wrap=join(dir,'wrap.cjs');
+  const source=`test(()=>{},'before');const a=async_test('later');setTimeout(()=>{throw Error('timer')},0);setTimeout(()=>a.done(),0);`;
+  const inject=`if(i===1)scripts[i]=${JSON.stringify(source)};`;
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
+  const worker=new URL('./browser-env-async.mjs',import.meta.url);
+  const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
+  const data=partial(run);assert.equal(data.reason,'virtual timer task failed');assert.equal(data.windowHost,undefined);
+  assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0},{name:'later',status:0}]);
+  const totals=summarizeBatteryReports([{type:'testharness'}],[{...data,file,clock:'virtual'}],'browserEnv');
+  assert.equal(totals.harnessError,1);assert.equal(totals.pass+totals.fail+totals.virtualClockPass+totals.virtualClockFail,0);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('timer error Chrome evidence stays pinned',()=>{
+ const evidence=new URL('../../docs/evidence/dom-conformance-v0.8.11/virtual-timer-errors/',import.meta.url);
+ const source=readFileSync(new URL('chrome-control.cjs',evidence)),result=readFileSync(new URL('chrome-158.json',evidence));
+ assert.equal(createHash('sha256').update(source).digest('hex'),'faf7ce8f3585282ce3a7850177910541b6413059a1cc888fffb6dd5b77e21897');
+ assert.equal(createHash('sha256').update(result).digest('hex'),'9ef9d25ceea924e5376657ed92b179b7c3ef96cbae33b8ebb115aa14e3626191');
+ const value=JSON.parse(result);assert.equal(value.chromeSha256,'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97');
+ assert.equal(value.harnessSha256,'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa');
+ assert.deepEqual(value.result,{rows:[['before',0,null],['later',0,null]],complete:[1,'Uncaught Error: timer boom'],events:['Uncaught Error: timer boom','later timer']});
+});

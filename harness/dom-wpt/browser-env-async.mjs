@@ -4,7 +4,8 @@ import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbor
 import { snapshotResources } from './resource-snapshot.mjs';
 // Bounded virtual-timer adapter for exact, reviewed generated Window tests.
 // This models ordered timer tasks and microtask checkpoints, not wall-clock time,
-// networking, frames, navigation, rendering, or uncaught timer error events.
+// networking, frames, navigation, or rendering. Same-realm timer throws dispatch
+// error events; such runs remain diagnostic and never enter totals.
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,7 +28,7 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
       queue.sort((a,b)=>a.due-b.due||a.id-b.id);
       if(queue[0].due>5000)return null;
       const task=queue.shift();now=task.due;
-      return ()=>Reflect.apply(task.fn,globalThis,task.args);
+      return [()=>Reflect.apply(task.fn,globalThis,task.args),task.fn];
     };
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     let completed; const completion=new Promise(resolve=>{completed=resolve});

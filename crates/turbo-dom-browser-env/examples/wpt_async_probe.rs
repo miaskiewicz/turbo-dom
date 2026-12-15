@@ -131,6 +131,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .map_err(|_| "invalid task queue")?;
         let start = Instant::now();
+        let mut timer_failed = false;
         for _ in 0..10_000 {
             if scope.has_terminated() {
                 return Err("virtual execution terminated".into());
@@ -152,10 +153,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if value.is_null_or_undefined() {
                 break;
             }
+            // The adapter supplies the original callback as well as its task wrapper.
+            // Frames are not supported here; do not report an error to the wrong Window.
+            let (task, same_realm) = if let Ok(pair) = v8::Local::<v8::Array>::try_from(value) {
+                let task = pair.get_index(scope, 0).ok_or("invalid queued task")?;
+                let callback = pair.get_index(scope, 1).ok_or("invalid timer callback")?;
+                let callback = v8::Local::<v8::Function>::try_from(callback)
+                    .map_err(|_| "invalid timer callback")?;
+                let same_realm =
+                    callback.get_creation_context(scope) == Some(scope.get_current_context());
+                (task, same_realm)
+            } else {
+                // Raw test probes may supply a task without callback metadata.
+                (value, false)
+            };
             let task =
-                v8::Local::<v8::Function>::try_from(value).map_err(|_| "invalid queued task")?;
+                v8::Local::<v8::Function>::try_from(task).map_err(|_| "invalid queued task")?;
             if browser_env::engine_task_scope(scope, task).is_none() {
-                fail_with_partial!("virtual timer task failed");
+                if scope.has_terminated() {
+                    return Err("virtual execution terminated".into());
+                }
+                let Some(error) = scope.exception() else {
+                    fail_with_partial!("virtual timer task failed");
+                };
+                if !same_realm {
+                    fail_with_partial!("virtual timer task failed");
+                }
+                scope.reset();
+                browser_env::report_host_exception(scope, error);
+                if scope.has_terminated() {
+                    return Err("virtual execution terminated".into());
+                }
+                if scope.has_caught() {
+                    fail_with_partial!("virtual timer error reporting failed");
+                }
+                timer_failed = true;
             }
         }
         if scope.has_terminated() {
@@ -164,6 +196,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         scope.perform_microtask_checkpoint();
         if scope.has_terminated() {
             return Err("virtual execution terminated".into());
+        }
+        if timer_failed {
+            fail_with_partial!("virtual timer task failed");
         }
         if promise.state() == v8::PromiseState::Pending {
             fail_with_partial!("virtual incomplete or task budget exceeded");

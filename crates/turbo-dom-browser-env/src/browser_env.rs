@@ -7148,6 +7148,14 @@ pub fn dispatch_host_event_did_listeners_throw(
     get_bool_prop(scope, record, "threw")
 }
 
+/// Report a host callback exception to the current Window's error handler.
+/// Embedders should call this only after clearing the caught V8 exception.
+pub fn report_host_exception(scope: &mut v8::PinScope, error: v8::Local<v8::Value>) {
+    if !scope.is_execution_terminating() {
+        custom_elements::report_value(scope, error);
+    }
+}
+
 /// turbo-dom#484 timer regression: bracket an engine-task entry so the
 /// per-listener microtask drain fires for a dispatch inside `callback` even
 /// when it looks like a page-script `target.dispatchEvent` (Chrome 156's HTML
