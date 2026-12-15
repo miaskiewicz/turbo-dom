@@ -72,7 +72,8 @@
     throw new TypeErrorValue("Failed to convert value to 'NodeFilter'.");
   };
   // Run the "filter a node" steps: whatToShow bit mask first, then the active-flag-guarded
-  // callback. Returns FILTER_ACCEPT / FILTER_REJECT / FILTER_SKIP.
+  // callback. Preserve its unsigned-short result: each walker algorithm handles
+  // values other than the three constants according to its own steps.
   const filterNode = (state, node) => {
     if (state.active) throw new Exception("Failed to execute the filter: the request is recursive.", 'InvalidStateError');
     const bit = 1 << (apply(nodeTypeOf, node, []) - 1);
@@ -85,7 +86,7 @@
     } finally {
       state.active = false;
     }
-    return result === FILTER_ACCEPT || result === FILTER_REJECT ? result : FILTER_SKIP;
+    return result;
   };
 
   const accessor = (proto, name, get, set) => define(proto, name, {
