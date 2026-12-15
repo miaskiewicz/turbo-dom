@@ -4398,6 +4398,7 @@
     {
       "source": "dom/nodes/CharacterData-remove.html",
       "variant": "/dom/nodes/CharacterData-remove.html",
+      "auditEvidence": "characterdata-remove/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
