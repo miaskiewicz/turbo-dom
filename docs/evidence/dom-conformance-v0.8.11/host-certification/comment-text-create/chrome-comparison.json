@@ -1,0 +1,34 @@
+{
+  "Comment": {
+    "chromeVariant": "/dom/nodes/Document-createComment.html",
+    "resourcesMatch": true,
+    "comparisons": {
+      "npm": {
+        "chromeNamesAndOrderMatch": true,
+        "chromeStatusMismatches": 0,
+        "count": 6
+      },
+      "native": {
+        "chromeNamesAndOrderMatch": true,
+        "chromeStatusMismatches": 0,
+        "count": 6
+      }
+    }
+  },
+  "TextNode": {
+    "chromeVariant": "/dom/nodes/Document-createTextNode.html",
+    "resourcesMatch": true,
+    "comparisons": {
+      "npm": {
+        "chromeNamesAndOrderMatch": true,
+        "chromeStatusMismatches": 0,
+        "count": 6
+      },
+      "native": {
+        "chromeNamesAndOrderMatch": true,
+        "chromeStatusMismatches": 0,
+        "count": 6
+      }
+    }
+  }
+}

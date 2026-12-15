@@ -1,0 +1,150 @@
+{
+  "hashes": {
+    "dom/nodes/Document-createComment.html": "7c779fb3a3e847a7b776f1a014b2f24781ef3a9bd0228edcc68805a57e7bdab8",
+    "dom/nodes/Document-createComment-createTextNode.js": "5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createComment(\"\\v\")",
+            0
+          ],
+          [
+            "createComment(\"a -- b\")",
+            0
+          ],
+          [
+            "createComment(\"a-\")",
+            0
+          ],
+          [
+            "createComment(\"-b\")",
+            0
+          ],
+          [
+            "createComment(null)",
+            0
+          ],
+          [
+            "createComment(undefined)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createComment(\"\\v\")",
+            0
+          ],
+          [
+            "createComment(\"a -- b\")",
+            0
+          ],
+          [
+            "createComment(\"a-\")",
+            0
+          ],
+          [
+            "createComment(\"-b\")",
+            0
+          ],
+          [
+            "createComment(null)",
+            0
+          ],
+          [
+            "createComment(undefined)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createComment(\"\\v\")",
+            1
+          ],
+          [
+            "createComment(\"a -- b\")",
+            1
+          ],
+          [
+            "createComment(\"a-\")",
+            1
+          ],
+          [
+            "createComment(\"-b\")",
+            1
+          ],
+          [
+            "createComment(null)",
+            1
+          ],
+          [
+            "createComment(undefined)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createComment(\"\\v\")",
+            1
+          ],
+          [
+            "createComment(\"a -- b\")",
+            1
+          ],
+          [
+            "createComment(\"a-\")",
+            1
+          ],
+          [
+            "createComment(\"-b\")",
+            1
+          ],
+          [
+            "createComment(null)",
+            1
+          ],
+          [
+            "createComment(undefined)",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

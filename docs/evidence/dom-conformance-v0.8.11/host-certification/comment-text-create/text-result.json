@@ -1,0 +1,150 @@
+{
+  "hashes": {
+    "dom/nodes/Document-createTextNode.html": "939a6330119af3ba4d91b255668771473ea390803560df8ad83c02aaebe5a3db",
+    "dom/nodes/Document-createComment-createTextNode.js": "5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createTextNode(\"\\v\")",
+            0
+          ],
+          [
+            "createTextNode(\"a -- b\")",
+            0
+          ],
+          [
+            "createTextNode(\"a-\")",
+            0
+          ],
+          [
+            "createTextNode(\"-b\")",
+            0
+          ],
+          [
+            "createTextNode(null)",
+            0
+          ],
+          [
+            "createTextNode(undefined)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createTextNode(\"\\v\")",
+            0
+          ],
+          [
+            "createTextNode(\"a -- b\")",
+            0
+          ],
+          [
+            "createTextNode(\"a-\")",
+            0
+          ],
+          [
+            "createTextNode(\"-b\")",
+            0
+          ],
+          [
+            "createTextNode(null)",
+            0
+          ],
+          [
+            "createTextNode(undefined)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createTextNode(\"\\v\")",
+            1
+          ],
+          [
+            "createTextNode(\"a -- b\")",
+            1
+          ],
+          [
+            "createTextNode(\"a-\")",
+            1
+          ],
+          [
+            "createTextNode(\"-b\")",
+            1
+          ],
+          [
+            "createTextNode(null)",
+            1
+          ],
+          [
+            "createTextNode(undefined)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createTextNode(\"\\v\")",
+            1
+          ],
+          [
+            "createTextNode(\"a -- b\")",
+            1
+          ],
+          [
+            "createTextNode(\"a-\")",
+            1
+          ],
+          [
+            "createTextNode(\"-b\")",
+            1
+          ],
+          [
+            "createTextNode(null)",
+            1
+          ],
+          [
+            "createTextNode(undefined)",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}
