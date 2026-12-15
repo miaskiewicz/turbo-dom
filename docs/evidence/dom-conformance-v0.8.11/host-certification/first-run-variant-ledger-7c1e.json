@@ -434,6 +434,7 @@
     {
       "source": "dom/collections/HTMLCollection-iterator.html",
       "variant": "/dom/collections/HTMLCollection-iterator.html",
+      "auditEvidence": "htmlcollection-iterator/README.md (partial fault control with for-of blind spot; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
