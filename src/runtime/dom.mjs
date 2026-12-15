@@ -1820,9 +1820,9 @@ export class Element extends Node {
   querySelector(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
   querySelectorAll(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
   getElementsByTagName(tag) {
-    const self = this, raw = String(tag), t = raw.toLowerCase();
-    let cv = -1, ca; // version-cache the subtree walk within this collection (live; re-walk on mutation)
-    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByTag(self, raw, t)); });
+    const self = this, raw = String(tag), t = isHtmlDocument(collectionElementDocument(this)) ? asciiLowerTagName(raw) : raw;
+    let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
+    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); });
   }
   getElementsByClassName(cls) {
     if (arguments.length === 0) throw new TypeError('Class name required');
@@ -2230,9 +2230,9 @@ export class ShadowRoot extends DocumentFragment {
     return found;
   }
   getElementsByTagName(tag) {
-    const self = this, raw = String(tag), t = raw.toLowerCase();
-    let cv = -1, ca; // version-cache the subtree walk within this collection (live; re-walk on mutation)
-    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByTag(self, raw, t)); });
+    const self = this, raw = String(tag), t = isHtmlDocument(namespaceOwnData(this, 'ownerDocument')) ? asciiLowerTagName(raw) : raw;
+    let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
+    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); });
   }
   getElementsByClassName(cls) {
     if (arguments.length === 0) throw new TypeError('Class name required');
@@ -4744,7 +4744,7 @@ export class Document extends Node {
     const raw = String(tag);
     const m = this.__tagColl || (this.__tagColl = new Map());
     let coll = m.get(raw);
-    if (!coll) { const self = this, t = raw.toLowerCase(); coll = liveHTMLCollection(() => self.__byTag(raw, t)); m.set(raw, coll); }
+    if (!coll) { coll = makeDocumentTagCollection(this, raw); m.set(raw, coll); }
     return coll;
   }
   getElementsByClassName(cls) {
@@ -4907,3 +4907,8 @@ snapshotSetAttribute = Element.prototype.setAttribute;
 snapshotSetAttributeNS = Element.prototype.setAttributeNS;
 snapshotRemoveAttributeNS = Element.prototype.removeAttributeNS;
 installHyperlinkComponents(Element.prototype);
+
+// HTML tag queries fold ASCII only; non-ASCII code points stay unchanged.
+const tagNameLowerCase = String.prototype.toLowerCase;
+function asciiLowerTagName(name) { const lower = cssOriginApply(tagNameLowerCase, name, []); return lower === name ? name : asciiLowerAttributeName(name); }
+function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag)); }

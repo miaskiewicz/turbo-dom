@@ -1,0 +1,15 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "fbb281fb02f282cfa727ab193c24f336878d1ce5692dd529f67aca60a0d327b5",
+  "result": {
+    "htmlFirst": [
+      1,
+      1,
+      1
+    ],
+    "xmlFirst": [
+      0,
+      0
+    ]
+  }
+}
