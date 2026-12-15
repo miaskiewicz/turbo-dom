@@ -31,6 +31,7 @@ test('ordinary npm generated rows need explicit split VM proof',()=>{
   const generatedHost={model:GENERATED_VM_MODEL,windowIsGlobal:true,defaultViewIsGlobal:false,runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
   assert.equal(validWindowHost('npm',{file,generatedHost}),true);
   assert.equal(validWindowHost('npm',{file,generatedHost:{...generatedHost,model:'npm-generated-vm-window-v1'}}),false);
+  assert.equal(validWindowHost('npm',{file,generatedHost:{...generatedHost,model:'npm-generated-vm-window-v2'}}),false);
   for(const key of Object.keys(generatedHost)){
     const changed={...generatedHost};delete changed[key];assert.equal(validGeneratedVm({file,generatedHost:changed}),false,key);
   }
@@ -121,6 +122,15 @@ test('missing or replaced runtime getters cannot forge a foreign TypeError proof
   assert.equal(validWindowHost('npm',report),true);
 });
 
+test('VM constructor aliases cannot hide behind Symbol.hasInstance',{skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'generated-vm-alias-'));
+  try{
+    const preload=join(dir,'preload.mjs');
+    writeFileSync(preload,`import vm from 'node:vm';const original=vm.runInContext;vm.runInContext=function(code,context,options){if(options?.filename==='generated-vm-intrinsic-proof.js')code="globalThis.TypeError=__generatedVmForeignError.constructor;Object.defineProperty(TypeError,Symbol.hasInstance,{configurable:true,value:()=>false});"+code;return Reflect.apply(original,this,[code,context,options])};`);
+    const report=run(root,resources(root),preload);assert.equal(report.outcome,'unsupported');assert.match(report.reason,/VM error intrinsics/);assert.deepEqual(report.results,[]);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
 test('preloaded getter corruption cannot become the captured runtime proof',{skip:!root},()=>{
   const dir=mkdtempSync(join(tmpdir(),'generated-getter-preload-'));
   try{
@@ -133,6 +143,10 @@ test('preloaded getter corruption cannot become the captured runtime proof',{ski
       [`Object.defineProperty(Event.prototype,'target',{configurable:true,enumerable:true,get(){throw new TypeError('forged')}});`,/getter unverified/],
       [`class Foreign { #target=null; get target() { return this.#target; } }Object.defineProperty(Event.prototype,'target',{configurable:true,enumerable:true,get:Object.getOwnPropertyDescriptor(Foreign.prototype,'target').get});`,/valid receiver unverified/],
       [`globalThis.TypeError=vm.runInNewContext('TypeError');`,/TypeError intrinsic unverified/],
+      [`{const Native=TypeError,Foreign=vm.runInNewContext('TypeError');Object.defineProperty(Native.prototype,'constructor',{configurable:true,writable:true,value:Foreign});globalThis.TypeError=Foreign}`,/TypeError intrinsic unverified/],
+      [`{const Native=TypeError,Alias=new Proxy(Native,{construct(){return new Error('forged')}});Object.defineProperty(Native.prototype,'constructor',{configurable:true,writable:true,value:Alias});globalThis.TypeError=Alias}`,/TypeError intrinsic unverified/],
+      [`{const Native=TypeError,Alias=function TypeError(){return new Error('forged')};Alias.prototype=Native.prototype;Object.defineProperty(Native.prototype,'constructor',{configurable:true,writable:true,value:Alias});globalThis.TypeError=Alias}`,/TypeError intrinsic unverified/],
+      [`delete TypeError.prototype.constructor;globalThis.TypeError=undefined;`,/TypeError intrinsic unverified/],
     ];
     for(const [fault,reason]of faults){
       writeFileSync(preload,`import vm from 'node:vm';import {Event} from ${JSON.stringify(eventModule)};await import(${JSON.stringify(runtimeModule)});await import(${JSON.stringify(cohort)});${fault}`);

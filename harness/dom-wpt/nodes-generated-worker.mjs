@@ -166,7 +166,14 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
       catch(error) { throw new UnsupportedGenerated('runtime event error proof failed: '+error.message); }
       context.__generatedVmForeignError=foreignError;
       try {
-        if(vm.runInContext('__generatedVmForeignError instanceof TypeError',context)) throw new UnsupportedGenerated('runtime and VM error realms are not distinct');
+        const vmIntrinsics=vm.runInContext(`(()=>{
+          let prototype;try {null.generatedVmIntrinsic}catch(error){prototype=Object.getPrototypeOf(error)}
+          const constructor=Object.getOwnPropertyDescriptor(prototype,'constructor')?.value;
+          return typeof constructor==='function' && constructor===TypeError && constructor.prototype===prototype &&
+            Function.prototype.toString.call(constructor)==='function TypeError() { [native code] }' &&
+            Object.getPrototypeOf(__generatedVmForeignError)!==prototype;
+        })()`,context,{filename:'generated-vm-intrinsic-proof.js',timeout:5000});
+        if(!vmIntrinsics)throw new UnsupportedGenerated('runtime and VM error intrinsics are unverified');
         const before=results.length;
         vm.runInContext(GENERATED_VM_SENTINEL,context,{filename:'generated-vm-host-sentinel.js',timeout:5000});
         if(!consumeGeneratedVmProof(results,before)) throw new UnsupportedGenerated('generated VM assertion proof failed');
