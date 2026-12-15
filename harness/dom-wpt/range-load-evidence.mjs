@@ -1,3 +1,4 @@
+import {validNativeLoadData} from './native-load-proof.mjs';
 import { RANGE_SHADOW_TENTATIVE_CASES } from './cohorts/range-shadow-tentative.mjs';
 export const RANGE_LOAD_CASES = Object.freeze([
   ...RANGE_SHADOW_TENTATIVE_CASES,
@@ -11,9 +12,9 @@ export const RANGE_LOAD_CASES = Object.freeze([
 ]);
 
 export const RANGE_LOAD_MODEL = 'synthetic-range-load-v1';
-export function rangeLoadHost(engine, file) { return {model:RANGE_LOAD_MODEL, engine, source:file, document:'preparsed'}; }
+export function rangeLoadHost(engine, file, data) { return {model:RANGE_LOAD_MODEL, engine, source:file, document:'preparsed',...(engine==='browserEnv'&&validNativeLoadData(data)?{nativeLoadProof:data.nativeLoadProof,nativeLoadAssertions:data.nativeLoadAssertions}:{})}; }
 export function expectsRangeLoad(engine, file) { return ['npm','browserEnv'].includes(engine) && RANGE_LOAD_CASES.includes(file); }
-export function validRangeLoad(engine, row) { if (!expectsRangeLoad(engine,row.file)) return true; const host=row.loadHost; return host?.model===RANGE_LOAD_MODEL && host.engine===engine && host.source===row.file && host.document==='preparsed'; }
+export function validRangeLoad(engine, row) { if (!expectsRangeLoad(engine,row.file)) return true; const host=row.loadHost; return host?.model===RANGE_LOAD_MODEL && host.engine===engine && host.source===row.file && host.document==='preparsed' && (engine!=='browserEnv'||validNativeLoadData(host)); }
 
 export const RANGE_LOAD_SHA256 = Object.freeze({
   'dom/ranges/Range-cloneContents-around-shadow.tentative.html':'bbea4ffbf59385d66838821defceaff34462c78dfb78aab5b29f4f8a78dc756a',

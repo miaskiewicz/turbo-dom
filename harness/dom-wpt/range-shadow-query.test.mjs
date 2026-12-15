@@ -1,3 +1,4 @@
+import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SOURCE, VARIANTS, isShadowQuery, allowedShadowRequest, validShadowQueryEvidence } from './range-shadow-query.mjs';
@@ -34,7 +35,7 @@ test('document, window and served URL retain the exact query', () => {
 });
 
 test('native evidence must bind the exact query', () => {
-  const row={file:SOURCE,variant:VARIANTS[0],queryHost:{model:'synthetic-location-search',variant:VARIANTS[0]}};
+  const row={file:SOURCE,variant:VARIANTS[0],queryHost:{model:'synthetic-location-search',variant:VARIANTS[0],...nativeLoadReceipt()}};
   assert.equal(validShadowQueryEvidence('browserEnv',row),true);
   assert.equal(validShadowQueryEvidence('browserEnv',{...row,queryHost:{...row.queryHost,variant:VARIANTS[1]}}),false);
   assert.equal(validShadowQueryEvidence('browserEnv',{...row,queryHost:null}),false);
@@ -57,7 +58,7 @@ test('native query outcomes require evidence and stay provisional', async () => 
   const row={source:SOURCE,url:VARIANTS[0],type:'testharness'};
   const data={file:SOURCE,resources:{},results:[{name:'a',status:0}],complete:{status:0},classicHost:{model:'preparsed-document-output-suppressed'}};
   assert.equal(prepareBatteryReport(data,'browserEnv',row,{}).outcome,'harness-error');
-  const report=prepareBatteryReport({...data,queryHost:{model:'synthetic-location-search',variant:row.url}},'browserEnv',row,{});
+  const report=prepareBatteryReport({...data,queryHost:{model:'synthetic-location-search',variant:row.url,...nativeLoadReceipt()}},'browserEnv',row,{});
   assert.equal(report.outcome,'complete');
   const totals=summarizeBatteryReports([row],[report],'browserEnv');
   assert.equal(totals.pass,0);

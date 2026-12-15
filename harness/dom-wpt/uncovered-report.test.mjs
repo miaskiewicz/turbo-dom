@@ -1,3 +1,5 @@
+import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
+import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import {removedImageResources} from './test-support/chrome-delivery-fixture.mjs';
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
@@ -91,7 +93,7 @@ test('classic traversal result remains uncovered pending host confirmation', asy
   const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const rows=[{source,url,type:'testharness'}];
-  let report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[{...item,classicHost:{model:'preparsed-document-output-suppressed'}}]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
+  let report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[{...item,classicHost:nativeClassicReceipt()}]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
   assert.equal(report.records[0].category,'runtime-classic-host-needs-confirmation');
   report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[item]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
   assert.equal(report.records[0].category,'runtime-unverified');
@@ -189,7 +191,7 @@ test('createDocument stays uncovered for both adapted hosts', async () => {
   const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   for (const engine of ['browserEnv','npm']) for (const status of [0,1]) {
-    const result={...item,results:[{name:'a',status}],classicHost:{model:'preparsed-document-output-suppressed'},outputSuppressed:true,windowHost:{model:'guarded-createdocument-generation-and-captured-assertion-v1',source:'exact-transformed',guard:'generation-count',assertion:'captured-wpt-failure',output:'suppressed'}};
+    const result={...item,results:[{name:'a',status}],classicHost:nativeClassicReceipt(),outputSuppressed:true,windowHost:{model:'guarded-createdocument-generation-and-captured-assertion-v1',source:'exact-transformed',guard:'generation-count',assertion:'captured-wpt-failure',output:'suppressed'}};
     const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[]),chrome:make('chrome',[item])};
     reports[engine]=make(engine,[result]);
     let report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],reports,expected);
@@ -213,7 +215,7 @@ test('createHTMLDocument stays uncovered for both adapted hosts', async () => {
   const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   for (const engine of ['browserEnv','npm']) for (const status of [0,1]) {
-    const result={...item,results:[{name:'a',status}],classicHost:{model:'preparsed-document-output-suppressed'}};
+    const result={...item,results:[{name:'a',status}],classicHost:nativeClassicReceipt()};
     const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[]),chrome:make('chrome',[item])};
     reports[engine]=make(engine,[result]);
     let report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],reports,expected);
@@ -234,7 +236,7 @@ test('native event subclass stays uncovered', async () => {
   const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   for (const engine of ['browserEnv']) for (const status of [0,1]) {
-    const result={...item,results:[{name:'a',status}],classicHost:{model:'preparsed-document-output-suppressed'}};
+    const result={...item,results:[{name:'a',status}],classicHost:nativeClassicReceipt()};
     const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[]),chrome:make('chrome',[item])};
     reports[engine]=make(engine,[result]);
     let report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],reports,expected);
@@ -342,7 +344,7 @@ test('old npm takeRecords report remains unverified', async () => {
   const make=(engine,reports)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'x',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?reports.map(row=>chromeDeliveryFixture(row)):reports});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   assert.equal(expected.has(`npm\0${source}\0${url}`),true);
-  const result=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[]),npm:make('npm',[{...item,classicHost:{model:'preparsed-document-output-suppressed'}}]),chrome:make('chrome',[item])},expected);
+  const result=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[]),npm:make('npm',[{...item,classicHost:nativeClassicReceipt()}]),chrome:make('chrome',[item])},expected);
   assert.equal(result.records.find(row=>row.engine==='npm').category,'runtime-unverified');
 });
 
@@ -463,7 +465,7 @@ test('native cloneNode outcomes remain uncovered', async () => {
   const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const run=native=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected).records.find(r=>r.engine==='browserEnv');
-  for(const status of [0,1]){const results=[{name:'a',status}];assert.equal(run({...item,results}).category,'runtime-unverified');assert.equal(run({...item,results,classicHost:{model:'preparsed-document-output-suppressed'}}).category,'runtime-classic-host-needs-confirmation');}
+  for(const status of [0,1]){const results=[{name:'a',status}];assert.equal(run({...item,results}).category,'runtime-unverified');assert.equal(run({...item,results,classicHost:nativeClassicReceipt()}).category,'runtime-classic-host-needs-confirmation');}
 });
 
 test('npm XML clone results remain uncovered',async()=>{
@@ -481,7 +483,7 @@ test('range load results need exact host evidence and remain uncovered', async (
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   for(const engine of ['npm','browserEnv']) for(const status of [0,1]) {
     const run=loadHost=>{const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[]),chrome:make('chrome',[{...item,browserVersion:'158.0.8127.88'}])};reports[engine]=make(engine,[{...item,loadHost,results:[{name:'a',status}]}]);return applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],reports,expected).records.find(row=>row.engine===engine).category;};
-    assert.equal(run(undefined),'runtime-unverified');assert.equal(run(rangeLoadHost(engine,source)),'runtime-synthetic-range-load-needs-confirmation');
+    assert.equal(run(undefined),'runtime-unverified');assert.equal(run(rangeLoadHost(engine,source,engine==='browserEnv'?nativeLoadReceipt():undefined)),'runtime-synthetic-range-load-needs-confirmation');
   }
 });
 

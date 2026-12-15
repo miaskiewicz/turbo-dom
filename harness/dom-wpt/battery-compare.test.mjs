@@ -1,3 +1,4 @@
+import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { comparatorDeliveryFixtures,removedImageResources } from './test-support/chrome-delivery-fixture.mjs';
 import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
@@ -537,7 +538,7 @@ test('range synthetic load requires source-specific evidence for both hosts', as
     const [candidate,chrome]=pair();candidate.engine=engine;
     for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
     assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
-    candidate.reports[0].loadHost=rangeLoadHost(engine,file);
+    candidate.reports[0].loadHost=rangeLoadHost(engine,file,engine==='browserEnv'?nativeLoadReceipt():undefined);
     for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'synthetic-range-load-needs-confirmation');}
     candidate.reports[0].loadHost.source=RANGE_LOAD_CASES.find(x=>x!==file);
     assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');

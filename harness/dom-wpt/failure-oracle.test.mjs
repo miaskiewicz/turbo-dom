@@ -1,3 +1,4 @@
+import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
@@ -274,7 +275,7 @@ test('range load failures need source-specific evidence on both hosts', async ()
     for(const battery of [a,b]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
     a.totals={fail:0,loadHostFail:1};
     assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-evidence-missing');
-    a.reports[0].loadHost=rangeLoadHost(engine,file);
+    a.reports[0].loadHost=rangeLoadHost(engine,file,engine==='browserEnv'?nativeLoadReceipt():undefined);
     assert.equal(failureOracle(a,b).failures[0].attribution,'synthetic-range-load-needs-confirmation');
   }
 });

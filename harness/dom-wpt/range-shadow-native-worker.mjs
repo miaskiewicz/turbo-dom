@@ -1,3 +1,4 @@
+import {nativeLoadData} from './native-load-proof.mjs';
 // This exact fixture needs location.search and a load event. The native probe
 // has neither browser navigation nor parser-time script execution, so this
 // adapter supplies a URL stand-in and dispatches load after preparsing.
@@ -8,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { gitBlobHash } from './generated-window.mjs';
-import { makeRangeProbe } from './ranges-load-worker.mjs';
+import { makeVerifiedRangeProbe } from './ranges-load-worker.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 import { SOURCE, BLOB, isShadowQuery } from './range-shadow-query.mjs';
 
@@ -22,7 +23,8 @@ export function nativeShadowResult(run, file, variant, resources) {
   const evidence={file,resources,classicHost:{model:'preparsed-document-output-suppressed'},queryHost:{model:'synthetic-location-search',variant}};
   if (run.error?.code === 'ETIMEDOUT') return {...evidence,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
   if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-  return {...JSON.parse(run.stdout),...evidence,host:run.stderr.trim()};
+  const data=nativeLoadData(JSON.parse(run.stdout));
+  return {...data,...evidence,queryHost:{...evidence.queryHost,nativeLoadProof:data.nativeLoadProof,nativeLoadAssertions:data.nativeLoadAssertions},host:run.stderr.trim()};
 }
 function cli([root, file, variant, executable, expectedArg]) {
   if (!isShadowQuery(file, variant) || !root || !executable) throw new Error('unreviewed shadow query variant');
@@ -45,7 +47,7 @@ function cli([root, file, variant, executable, expectedArg]) {
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-shadow-query-'));
   try {
     const probe=join(dir,'probe.js'), document=join(dir,'fixture.html');
-    writeFileSync(probe,makeRangeProbe(scripts,{suppressOutput:true}));writeFileSync(document,html);
+    writeFileSync(probe,makeVerifiedRangeProbe(scripts,{suppressOutput:true}));writeFileSync(document,html);
     const run=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     process.stdout.write(JSON.stringify(nativeShadowResult(run,file,variant,observed)));
   } finally { rmSync(dir,{recursive:true,force:true}); }

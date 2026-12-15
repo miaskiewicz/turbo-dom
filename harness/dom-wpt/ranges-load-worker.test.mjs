@@ -1,7 +1,10 @@
+import {CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
+import {nativeLoadData} from './native-load-proof.mjs';
+import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { makeRangeProbe, RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
+import { makeRangeProbe, makeVerifiedRangeProbe, RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
 
 const fakeHarness = `
   let result, completion, finished=false;
@@ -50,7 +53,7 @@ test('range worker rejects unpinned fixture and scripts', async () => {
     const path = RANGE_LOAD_CASES[0];
     writeFileSync(join(root, path), '<script src="/resources/testharness.js"></script><div id="fixture"></div><script>addEventListener("load",()=>{})</script>');
     const probe = join(root, 'probe');
-    writeFileSync(probe, `#!/usr/bin/env node\nconst fs=require('node:fs');const js=fs.readFileSync(process.argv[2],'utf8'),html=fs.readFileSync(process.argv[3],'utf8');if(!js.includes('harnessMarker')||!html.includes('id="fixture"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complete:{status:0}}));`);
+    writeFileSync(probe, `#!/usr/bin/env node\nconst fs=require('node:fs');const js=fs.readFileSync(process.argv[2],'utf8'),html=fs.readFileSync(process.argv[3],'utf8');if(!js.includes('harnessMarker')||!html.includes('id="fixture"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0},...${JSON.stringify(CLASSIC_ASSERTION_ROWS)}],complete:{status:0},nativeLoadProof:${JSON.stringify(nativeLoadReceipt().nativeLoadProof)}}));`);
     chmodSync(probe, 0o755);
     const worker = fileURLToPath(new URL('./ranges-load-worker.mjs', import.meta.url));
     const {createHash}=await import('node:crypto');
@@ -71,7 +74,7 @@ test('range load evidence is exact to source, engine and preparsed host', async 
   for(const file of RANGE_LOAD_CASES) for(const engine of ['npm','browserEnv']) {
     assert.equal(expectsPrecreatedLoad(engine,file),true);
     assert.equal(validPrecreatedLoad(engine,{file}),false);
-    const host=rangeLoadHost(engine,file);
+    const host=rangeLoadHost(engine,file,engine==='browserEnv'?nativeLoadReceipt():undefined);
     assert.equal(validPrecreatedLoad(engine,{file,loadHost:host}),true);
     for(const broken of [{...host,source:RANGE_LOAD_CASES.find(x=>x!==file)},{...host,engine:'chrome'},{...host,document:'native'},{...host,model:'precreated-synthetic-load-event'}])
       assert.equal(validPrecreatedLoad(engine,{file,loadHost:broken}),false);
@@ -91,10 +94,10 @@ test('real load fixture cannot complete without load callbacks', {skip:!process.
   try {
     const fixture=join(dir,'fixture.html'),probe=join(dir,'probe.js');writeFileSync(fixture,html);
     for(const broken of [false,true]) {
-      let source=makeRangeProbe([harness,...inline]);
-      if(broken) {const needle="dispatchEvent(new Event('load'));";assert.equal(source.split(needle).length,2);source=source.replace(needle,'');}
+      let source=makeVerifiedRangeProbe([harness,...inline]);
+      if(broken) {const needle="__loadApply(__loadDispatch,__loadGlobal,[__loadEvent]);";assert.equal(source.split(needle).length,2);source=source.replace(needle,'');}
       writeFileSync(probe,source);const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,fixture],{encoding:'utf8',timeout:12000});
-      assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);
+      assert.equal(run.status,0,run.stderr);const data=nativeLoadData(JSON.parse(run.stdout));
       if(broken) assert.equal(data.results.length,0);else assert.ok(data.results.length>0);
       if(broken) {const {checkedBatteryOutcome}=await import('./battery-run.mjs');assert.notEqual(checkedBatteryOutcome({...data,file},'browserEnv',file),'complete');}
     }
@@ -138,9 +141,9 @@ test('range worker forwards pinned fixture and harness to the probe', {skip:!pro
   const {RANGE_LOAD_SHA256,RANGE_LOAD_HARNESS,rangeLoadHost}=await import('./range-load-evidence.mjs');
   const file='dom/ranges/Range-cloneContents-around-shadow.html',dir=mkdtempSync(join(tmpdir(),'wpt-range-positive-'));
   try {
-    const probe=join(dir,'probe');writeFileSync(probe,`#!/usr/bin/env node\nconst fs=require('node:fs'),js=fs.readFileSync(process.argv[2],'utf8'),html=fs.readFileSync(process.argv[3],'utf8');if(!js.includes('add_completion_callback')||!js.includes('Range.cloneContents()')||!js.includes("dispatchEvent(new Event('load'))")||!html.includes('id="container"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complete:{status:0}}));`);chmodSync(probe,0o755);
+    const probe=join(dir,'probe');writeFileSync(probe,`#!/usr/bin/env node\nconst fs=require('node:fs'),js=fs.readFileSync(process.argv[2],'utf8'),html=fs.readFileSync(process.argv[3],'utf8');if(!js.includes('add_completion_callback')||!js.includes('Range.cloneContents()')||!js.includes("__loadApply(__loadDispatch,__loadGlobal,[__loadEvent])")||!html.includes('id="container"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0},...${JSON.stringify(CLASSIC_ASSERTION_ROWS)}],complete:{status:0},nativeLoadProof:${JSON.stringify(nativeLoadReceipt().nativeLoadProof)}}));`);chmodSync(probe,0o755);
     const resources={...RANGE_LOAD_HARNESS,[file]:RANGE_LOAD_SHA256[file]},worker=fileURLToPath(new URL('./ranges-load-worker.mjs',import.meta.url));
     const run=spawnSync(process.execPath,[worker,process.env.WPT_ROOT,file,probe,JSON.stringify(resources)],{encoding:'utf8',timeout:12000});
-    assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.results[0].name,'fixture');assert.deepEqual(data.loadHost,rangeLoadHost('browserEnv',file));
+    assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.results[0].name,'fixture');assert.deepEqual(data.loadHost,rangeLoadHost('browserEnv',file,nativeLoadReceipt()));
   } finally {rmSync(dir,{recursive:true,force:true});}
 });

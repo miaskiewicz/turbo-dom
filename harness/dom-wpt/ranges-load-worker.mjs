@@ -1,3 +1,4 @@
+import {verifiedNativeLoadProbe,nativeLoadData} from './native-load-proof.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 import { RANGE_LOAD_CASES, rangeLoadHost, validRangeResources } from './range-load-evidence.mjs';
@@ -42,6 +43,7 @@ export function makeRangeProbe(scripts, {suppressOutput=false} = {}) {
     return JSON.stringify({results:__wptResults,complete:__wptComplete});
   })()`;
 }
+export function makeVerifiedRangeProbe(scripts,options={}) {return verifiedNativeLoadProbe(makeRangeProbe(scripts,options),scripts);}
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
@@ -79,14 +81,14 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-ranges-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeRangeProbe(scripts));
+    writeFileSync(probe, makeVerifiedRangeProbe(scripts));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data, loadHost:rangeLoadHost('browserEnv',file) }));
+    const data = nativeLoadData(JSON.parse(run.stdout));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data, loadHost:rangeLoadHost('browserEnv',file,data) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

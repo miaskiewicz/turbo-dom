@@ -1,3 +1,4 @@
+import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE } from './npm-event-same-realm.mjs';
@@ -516,7 +517,7 @@ test('range synthetic load totals remain provisional and reject old evidence', a
     assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,result.results);
     const totals=summarizeBatteryReports([row],[missing],engine);
     assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,0);assert.equal(totals.loadHostFail,0);
-    assert.equal(prepareBatteryReport({...result,loadHost:rangeLoadHost(engine,source)},engine,row,result.resources).outcome,'complete');
+    assert.equal(prepareBatteryReport({...result,loadHost:rangeLoadHost(engine,source,engine==='browserEnv'?nativeLoadReceipt():undefined)},engine,row,result.resources).outcome,'complete');
   }
 });
 
@@ -525,7 +526,7 @@ test('range load timeouts and errors retain any reported subtests', async () => 
   const {RANGE_LOAD_CASES,rangeLoadHost}=await import('./range-load-evidence.mjs');
   const source=RANGE_LOAD_CASES[0], row={source,url:'/'+source,type:'testharness'};
   for(const engine of ['npm','browserEnv']) for(const outcome of ['timeout','harness-error']) {
-    const result={file:source,outcome,reason:'bounded worker stopped',complete:null,results:[{name:'prior',status:1}],resources:{[source]:'same'},loadHost:rangeLoadHost(engine,source)};
+    const result={file:source,outcome,reason:'bounded worker stopped',complete:null,results:[{name:'prior',status:1}],resources:{[source]:'same'},loadHost:rangeLoadHost(engine,source,engine==='browserEnv'?nativeLoadReceipt():undefined)};
     const report=prepareBatteryReport(result,engine,row,result.resources);
     assert.equal(report.outcome,outcome);assert.equal(report.reason,result.reason);assert.deepEqual(report.results,result.results);
   }
