@@ -2126,6 +2126,11 @@ function htmlPiOnlyScript(source) {
   return piCall(htmlPiStartsWith, source, '<script>') && piCall(htmlPiEndsWith, source, '</script>')
     && piCall(piIndexOf, source, '</', 8) === source.length - 9;
 }
+function htmlPiRawTextWithoutEndTag(name, source) {
+  return (name === 'title' || name === 'textarea' || name === 'script' || name === 'style'
+      || name === 'xmp' || name === 'iframe' || name === 'noembed' || name === 'noframes' || name === 'plaintext')
+    && piCall(piIndexOf, source, '</') < 0;
+}
 function htmlPiWellFormed(source) {
   if (typeof htmlPiNativeWellFormed === 'function') return piCall(htmlPiNativeWellFormed, source);
   for (let i = 0; i < source.length; i++) {
@@ -2149,7 +2154,9 @@ function htmlPiFormAncestor(context) {
       const name = cssOriginDescriptor(node, 'localName');
       const ns = cssOriginDescriptor(node, '__ns');
       if (!name || !ns || !piHasOwn(name, 'value') || !piHasOwn(ns, 'value')) return undefined;
-      if (name.value === 'form' && ns.value === '') return true;
+      const html = collectionElementIsHtml(node);
+      if ((ns.value === '') !== html) return undefined;
+      if (name.value === 'form' && html) return true;
     }
     const parent = cssOriginDescriptor(node, 'parentNode');
     if (!parent || !piHasOwn(parent, 'value')) return undefined;
@@ -2163,17 +2170,18 @@ function parseMarkup(context, html, doc) {
   if (source === '') return [];
   const name = fragmentContextName(context);
   const binding = getParser();
-  const piParser = piCall(piIndexOf, source, '<?') >= 0 && !htmlPiOnlyScript(source) && htmlPiWellFormed(source)
+  const piParser = piCall(piIndexOf, source, '<?') >= 0 && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source) && htmlPiWellFormed(source)
     ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
   let nodes;
   const formAncestor = typeof piParser === 'function' && isHtmlDocument(doc)
-      && context !== null && htmlPiOwnValue(context, '__ns') === ''
-      && htmlPiOwnValue(context, 'localName') === 'div'
+      && context !== null && cssNativeElementBrand(context) && collectionElementIsHtml(context)
+      && htmlPiOwnValue(context, '__ns') === ''
+      && typeof htmlPiOwnValue(context, 'localName') === 'string'
     ? htmlPiFormAncestor(context) : undefined;
   if (formAncestor !== undefined) {
     const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
     fragment.__kids = cssNativeArray();
-    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor]), fragment, doc, true);
+    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor, htmlPiOwnValue(context, 'localName')]), fragment, doc, true);
     nodes = fragment.__kids;
     for (let i = 0; i < nodes.length; i++) nodes[i].parentNode = null;
   } else {

@@ -210,14 +210,20 @@ mod napi_front {
         crate::xml_bridge::parse(&source)
     }
 
-    /// Parse an HTML div fragment with processing-instruction support.
+    /// Parse an HTML fragment with processing-instruction support.
     #[napi(js_name = "parseHtmlPiFragment")]
     pub fn parse_html_pi_fragment(
         source: String,
         quirks: bool,
         form_ancestor: bool,
+        context_name: Option<String>,
     ) -> crate::xml_bridge::XmlResult {
-        crate::xml_bridge::parse_html_pi_fragment(&source, quirks, form_ancestor)
+        crate::xml_bridge::parse_html_pi_fragment(
+            &source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+        )
     }
 
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
@@ -262,17 +268,19 @@ mod wasm_front {
             .map_err(|error| JsValue::from_str(&error.to_string()))
     }
 
-    /// Parse an HTML div fragment with processing-instruction support.
+    /// Parse an HTML fragment with processing-instruction support.
     #[wasm_bindgen(js_name = parseHtmlPiFragment)]
     pub fn parse_html_pi_fragment(
         source: &str,
         quirks: bool,
         form_ancestor: bool,
+        context_name: Option<String>,
     ) -> Result<JsValue, JsValue> {
         serde_wasm_bindgen::to_value(&crate::xml_bridge::parse_html_pi_fragment(
             source,
             quirks,
             form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
         ))
         .map_err(|error| JsValue::from_str(&error.to_string()))
     }
