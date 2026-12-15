@@ -26,7 +26,7 @@ const PHASE_CAPTURING = 1;
 const PHASE_AT_TARGET = 2;
 const PHASE_BUBBLING = 3;
 
-const eventApply = Reflect.apply, eventDefine = Object.defineProperty;
+const eventApply = Reflect.apply, eventDefine = Object.defineProperty, EventWeakMap=WeakMap;
 const eventBrand = new WeakSet(), dispatchingEvents = new WeakSet();
 const eventAdd = WeakSet.prototype.add, eventHas = WeakSet.prototype.has, eventDelete = WeakSet.prototype.delete;
 const EventDOMException = globalThis.DOMException;
@@ -48,6 +48,10 @@ function makeTrustToken() {
   return token;
 }
 const eventTrust = makeTrustToken(), customTrust = makeTrustToken(), popTrust = makeTrustToken();
+const windowCurrentEvents=new WeakMap();
+let eventExceptionReporter=null;
+export function installEventExceptionReporter(reporter) {if(eventExceptionReporter||typeof reporter!=='function')throw new TypeError('Event exception reporter already installed or invalid');eventExceptionReporter=reporter;}
+export function readWindowCurrentEvent(window) {if(!isWindowEventTarget(window))throw new TypeError('Illegal invocation');return eventApply(trustGet,windowCurrentEvents,[window]);}
 let creationWindowReader = null;
 export function installEventCreationWindowReader(reader) {
   if (creationWindowReader || typeof reader !== 'function') throw new TypeError('Event creation window reader already installed or invalid');
@@ -60,14 +64,14 @@ export function eventCreationWindow(target) {
   const owner=eventApply(trustGet,targetConformanceOwners,[target]);
   return owner&&eventApply(trustGet,documentEventWindows,[owner]);
 }
-let nodeBrand = null, windowBrand = null, nodeOwner = null;
+let nodeBrand = null, windowBrand = null, nodeOwner = null, nodeInShadow = null;
 export function installEventWindowBrand(brand) {
   if (windowBrand !== null || typeof brand !== 'function') throw new TypeError('Event window brand already installed or invalid');
   windowBrand = brand;
 }
-export function installEventNodeBrand(brand, owner) {
-  if (nodeBrand !== null || typeof brand !== 'function' || typeof owner !== 'function') throw new TypeError('Event node brand already installed or invalid');
-  nodeBrand = brand; nodeOwner = owner;
+export function installEventNodeBrand(brand, owner, inShadow) {
+  if (nodeBrand !== null || typeof brand !== 'function' || typeof owner !== 'function' || typeof inShadow !== 'function') throw new TypeError('Event node brand already installed or invalid');
+  nodeBrand = brand; nodeOwner = owner; nodeInShadow = inShadow;
 }
 
 let setEventTarget;
@@ -289,6 +293,8 @@ export class EventTarget {
   }
 
   addEventListener(type, callback, options) {
+    if (!isEventTarget(this)) throw new TypeError('Expected EventTarget');
+    const storage=eventApply(trustGet,windowEventTargets,[this])||this;
     // Inlined option parsing — avoids a throwaway normalizeOptions object AND a
     // per-call .some() closure on this hot path (React attaches many listeners
     // at mount). Boolean options → capture; object → capture/once/passive.
@@ -301,9 +307,9 @@ export class EventTarget {
     }
     else capture = !!options;
     if (callback == null || (signal !== undefined && signalAborted(signal))) return;
-    if (!this.__listeners) this.__listeners = new Map();
-    let list = this.__listeners.get(type);
-    if (!list) { list = []; this.__listeners.set(type, list); }
+    if (!storage.__listeners) storage.__listeners = new Map();
+    let list = storage.__listeners.get(type);
+    if (!list) { list = []; storage.__listeners.set(type, list); }
     // dedupe on (callback, capture) per spec
     for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return;
     // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
@@ -316,9 +322,11 @@ export class EventTarget {
   }
 
   removeEventListener(type, callback, options) {
+    if (!isEventTarget(this)) throw new TypeError('Expected EventTarget');
+    const storage=eventApply(trustGet,windowEventTargets,[this])||this;
     const capture = options != null && (typeof options === 'object' || typeof options === 'function') ? !!options.capture : !!options;
-    if (!this.__listeners) return;
-    const list = this.__listeners.get(type);
+    if (!storage.__listeners) return;
+    const list = storage.__listeners.get(type);
     if (!list) return;
     for (let i = 0; i < list.length; i++) {
       if (list[i].callback === callback && list[i].capture === capture) { removeListener(this, type, list[i]); return; }
@@ -364,10 +372,10 @@ export function registerWindowEventTarget(window, document) {
 const eventTargetAddListener = EventTarget.prototype.addEventListener;
 const eventTargetRemoveListener = EventTarget.prototype.removeEventListener;
 export function addWindowEventListener(window, args) {
-  return eventApply(eventTargetAddListener, eventApply(trustGet, windowEventTargets, [window]), args);
+  return eventApply(eventTargetAddListener, window, args);
 }
 export function removeWindowEventListener(window, args) {
-  return eventApply(eventTargetRemoveListener, eventApply(trustGet, windowEventTargets, [window]), args);
+  return eventApply(eventTargetRemoveListener, window, args);
 }
 export function dispatchWindowEvent(window, event) { return dispatchEventInternal(window, event, true); }
 function dispatchEventInternal(target, event, windowTarget, trusted = false) {
@@ -391,6 +399,11 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
     if (windowTarget) { path.push(target); hasListener = hasListenerFor(target, event.type); }
     else hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
     state.path = path;
+    if(hasListener&&nodeInShadow){
+      const flags=new EventWeakMap();
+      for(let index=0;index<path.length;index++)if(nodeBrand(path[index]))nodeInShadow(path[index],flags);
+      state.shadowFlags=flags;
+    }
     const activationTarget = clickActivationTarget(event, path);
     const activation = preClickActivation(activationTarget);
     dispatchCore(event, path, hasListener, useShadow, target, !!domTarget);
@@ -406,7 +419,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
 function finishEventDispatch(event, clearStops) {
   const state = eventState(event);
   if (clearStops) { state.stop = false; state.immediate = false; }
-  state.passive = false; state.path = null;
+  state.passive = false; state.path = null; state.shadowFlags=null;
   eventApply(eventDelete, dispatchingEvents, [event]);
   event.currentTarget = null;
   event.eventPhase = PHASE_NONE;
@@ -539,13 +552,20 @@ function removeListener(node, type, l) {
 }
 function callListener(node, event, l) {
   eventState(event).passive = l.passive;
-  const cb = l.callback;
+  const cb = l.callback, view=eventCreationWindow(node);
+  const expose=view&&(!nodeBrand||!nodeBrand(node)||eventApply(trustGet,eventState(event).shadowFlags,[node])!==true);
+  const previous=expose?eventApply(trustGet,windowCurrentEvents,[view]):undefined;
+  if(expose)eventApply(trustSet,windowCurrentEvents,[view,event]);
   try {
     // WHATWG inner-invoke: a function callback runs with `this` = the node; an
     // object callback's handleEvent runs with `this` = the listener object.
     if (typeof cb === 'function') cb.call(node, event);
     else cb.handleEvent(event);
+  } catch(error) {
+    if(!view||!eventExceptionReporter||eventState(event).reportedExceptions)throw error;
+    eventExceptionReporter(view,error);
   } finally {
+    if(expose)eventApply(trustSet,windowCurrentEvents,[view,previous]);
     eventState(event).passive = false;
   }
 }
@@ -585,7 +605,10 @@ function retargetForListener(event, shadowTarget, relatedTarget, node) {
 // Otherwise a checkbox/radio toggle fires input then change (activation
 // default action) — user-event/React rely on these to see the new value.
 function finishActivation(target, event, activation) {
-  if (event.defaultPrevented) activation.undo();
+  if (event.defaultPrevented) {
+    // HTML canceled activation follows the input's current type.
+    if(target.type==='checkbox'||target.type==='radio')activation.undo();
+  }
   else if (activation.fireChange && target.isConnected) {
     target.dispatchEvent(new Event('input', { bubbles: true }));
     target.dispatchEvent(new Event('change', { bubbles: true }));

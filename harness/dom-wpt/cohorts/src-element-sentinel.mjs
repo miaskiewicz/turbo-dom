@@ -1,3 +1,4 @@
+import {listenerErrorRelay} from '../listener-error-relay.mjs';
 import vm from 'node:vm';
 import { createEnvironment } from '../npm-conformance-runtime.mjs';
 export const SRC_ELEMENT_SOURCE = 'dom/events/event-src-element-nullable.html';
@@ -14,9 +15,9 @@ export function npmSrcSentinel(harness, create = createEnvironment) {
     const sandbox={};for(const key of env.globalKeys) if(typeof key==='string'){try{sandbox[key]=env.window[key]}catch{}}
     const context=vm.createContext(sandbox);context.self=context.window=context.parent=context.top=context.globalThis=context;
     Object.assign(context,{setTimeout:()=>1,clearTimeout:()=>{},setInterval:()=>1,clearInterval:()=>{}});
-    vm.runInContext(harness,context,{timeout:5000});const results=[];
+    vm.runInContext(harness,context,{timeout:5000});const results=[];context.setup({allow_uncaught_exception:true});context.__wptDispatchReportedError=listenerErrorRelay(env.window);
     context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
-    vm.runInContext(SRC_SENTINEL,context,{timeout:5000});
+    vm.runInContext(SRC_SENTINEL.replace("target.dispatchEvent(new Event('test'))","__wptDispatchReportedError(target,new Event('test'))"),context,{timeout:5000});
     return results.length===1 && results[0].name===SRC_SENTINEL_NAME && results[0].status===1 && results[0].message===SRC_ASSERTION_MESSAGE;
   } finally {env.reset?.();}
 }

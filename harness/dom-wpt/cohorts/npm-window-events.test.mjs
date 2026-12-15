@@ -58,8 +58,12 @@ test('npm listener assertion throws cannot be silently swallowed', async () => {
   const {createEnvironment} = await import('../../../src/runtime/index.mjs');
   const env=createEnvironment('<!doctype html>');
   const target=env.document.createElement('div');
-  target.addEventListener('x', () => { throw new Error('listener assertion'); });
-  assert.throws(() => target.dispatchEvent(new env.window.Event('x')), /listener assertion/);
+  const marker=Error('listener assertion');let observed,continued=false;
+  env.window.addEventListener('error',event=>{observed=event.error;event.preventDefault();});
+  target.addEventListener('x', () => { throw marker; });
+  target.addEventListener('x',()=>{continued=true;});
+  assert.doesNotThrow(() => target.dispatchEvent(new env.window.Event('x')));
+  assert.equal(observed,marker);assert.equal(continued,true);
 });
 
 
@@ -194,4 +198,24 @@ test('CustomEvent WPT sentinel catches non-firing and swallowed assertions', {sk
       vm.runInContext(CUSTOM_EVENT_SENTINEL,context);assert.equal(consumeCustomEventSentinel(results,0),mode==='normal');
     } finally {env.reset?.();}
   }
+});
+test('listener delivery proof rejects swallowed dispatch, plain errors and untrusted replay',async()=>{
+ const {createEnvironment}=await import('../../../src/runtime/index.mjs');
+ const {listenerThrowReachesHost}=await import('./npm-window-events.mjs');
+ const env=createEnvironment(),target=env.document.createElement('i');
+ try {
+  assert.equal(listenerThrowReachesHost(env,target),true);
+  const original=target.dispatchEvent;
+  target.dispatchEvent=()=>true;assert.equal(listenerThrowReachesHost(env,target),false);
+  target.dispatchEvent=event=>{
+   for(const listener of target.__listeners.get(event.type).slice()){
+    try{listener.callback.call(target,event);}catch(error){env.window.dispatchEvent(new env.window.ErrorEvent('error',{error}));}
+   }
+   return true;
+  };
+  assert.equal(listenerThrowReachesHost(env,target),false);
+  target.dispatchEvent=original;
+  assert.equal(listenerThrowReachesHost(env,target),true);
+  assert.equal(listenerThrowReachesHost(env,{addEventListener(){},removeEventListener(){},dispatchEvent(){}}),false);
+ }finally{env.reset();}
 });

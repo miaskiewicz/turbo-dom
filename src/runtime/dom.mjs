@@ -511,7 +511,7 @@ export class Node extends EventTarget {
     cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
     nodeCreationRealm = value => cssNativeNodeBrand(value) ? value.#creationRealm : null;
     storeNodeCreationRealm = (value, realm) => { value.#creationRealm = realm; };
-    installEventNodeBrand(cssNativeNodeBrand, privateOwner);
+    installEventNodeBrand(cssNativeNodeBrand, privateOwner, privateEventInShadow);
     cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative !== undefined;
     collectionElementDocument = value => {
       const stored = value.#cssNative;
@@ -3817,6 +3817,21 @@ function normalizeTextRun(parent, kids, k, i) {
 // Walk private parent links from registered controls, avoiding subtree inflation.
 function privateHostParent(node) {
   return privateParent(node) ?? cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]) ?? null;
+}
+// Snapshot roots without public tree reads or repeated ancestry walks.
+function privateEventInShadow(node, cache) {
+  let visited=null, inside;
+  for(;;){
+    const known=cssOriginApply(documentBaseMapGet,cache,[node]);
+    if(known!==undefined){if(known===null)throw new TypeError('Cyclic event ancestry');inside=known;break;}
+    cssOriginApply(documentBaseMapSet,cache,[node,null]);
+    visited={__proto__:null,node,next:visited};
+    const parent=privateParent(node);
+    if(!parent){inside=isRuntimeShadowRoot(node);break;}
+    node=parent;
+  }
+  for(let entry=visited;entry;entry=entry.next)cssOriginApply(documentBaseMapSet,cache,[entry.node,inside]);
+  return inside;
 }
 function privateTreeRoot(node, composed) {
   let steps = 0, seen = null;

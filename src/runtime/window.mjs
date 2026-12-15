@@ -36,7 +36,7 @@ import {
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
-  EventTarget, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
+  EventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
@@ -482,6 +482,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
+
+  windowDefine(base,'event',{__proto__:null,enumerable:true,configurable:true,get(){return readWindowCurrentEvent(this===base?windowProxy:this);},set(value){readWindowCurrentEvent(this===base?windowProxy:this);windowDefine(this,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});}});
 
   for (const name of ['Document','EventTarget','AbortController','AbortSignal']) windowDefine(base, name, {__proto__:null,enumerable:false});
 

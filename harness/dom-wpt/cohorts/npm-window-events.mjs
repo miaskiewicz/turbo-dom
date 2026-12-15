@@ -1,3 +1,5 @@
+import {ErrorEvent as RuntimeErrorEvent} from '../../../src/runtime/error-reporting.mjs';
+import {Event as RuntimeEvent,isEventTarget,eventCreationWindow} from '../../../src/runtime/events.mjs';
 import {SAME_REALM_TREEWALKER_SOURCES,validTreeWalkerNodeEvidence} from '../npm-treewalker-same-realm.mjs';
 import {validTokenListNodeEvidence} from '../npm-tokenlist-same-realm.mjs';
 import {expectsGeneratedVm,validGeneratedVm} from '../npm-generated-host.mjs';
@@ -101,16 +103,25 @@ export const SINGLE_ERROR_SOURCE = 'dom/events/Event-stopImmediatePropagation.ht
 export function shouldForwardSingleTestError(file, error) { return file === SINGLE_ERROR_SOURCE && error?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT'; }
 export function singleTestTimeout(file, error, results) { return file === SINGLE_ERROR_SOURCE && error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? {file,outcome:'timeout',reason:'VM script timed out',results,complete:null,windowHost:{model:WINDOW_HOST_MODEL,errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'}} : null; }
 export const WINDOW_PATH_SOURCE = 'dom/events/window-composed-path.html';
+const errorValue=Object.getOwnPropertyDescriptor(RuntimeErrorEvent.prototype,'error')?.get;
+const errorTarget=Object.getOwnPropertyDescriptor(RuntimeEvent.prototype,'target')?.get;
+const errorPath=RuntimeEvent.prototype.composedPath, errorApply=Reflect.apply;
 export function listenerThrowReachesHost(env, target = env.window) {
-  const marker = new Error('listener sentinel');
-  const type = '__wpt_listener_throw_probe__';
-  const listener = () => { throw marker; };
+  const marker = new Error('listener sentinel'),type='__wpt_listener_throw_probe__';
+  if(!isEventTarget(target)||typeof errorValue!=='function'||typeof errorTarget!=='function'||typeof errorPath!=='function')return false;
+  const owned=eventCreationWindow(target)!==undefined;
+  let reported=false,continued=false,escaped=false;
+  const listener=()=>{throw marker;},after=()=>{continued=true;};
+  const report=event=>{
+    try {const path=errorApply(errorPath,event,[]);if(errorApply(errorValue,event,[])===marker&&errorApply(errorTarget,event,[])===env.window&&path.length===1&&path[0]===env.window&&event.isTrusted===true){reported=true;event.preventDefault();}}catch{}
+  };
   try {
-    target.addEventListener(type, listener);
-    try { target.dispatchEvent(new env.window.Event(type)); return false; }
-    catch (error) { return error === marker; }
-  } catch { return false; }
-  finally { try { target.removeEventListener(type, listener); } catch {} }
+    env.window.addEventListener('error',report);
+    target.addEventListener(type,listener);target.addEventListener(type,after);
+    try {target.dispatchEvent(new env.window.Event(type));}catch(error){escaped=error===marker;}
+    return owned?reported&&continued&&!escaped:escaped;
+  } catch{return false;}
+  finally {try {target.removeEventListener(type,listener);target.removeEventListener(type,after);env.window.removeEventListener('error',report);}catch{}}
 }
 export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
 export const HELD_WINDOW_ERROR_SOURCE = 'dom/events/window-event-restored-after-throwing-onerror.html';

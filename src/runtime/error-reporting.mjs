@@ -1,4 +1,6 @@
-import { Event, addWindowEventListener, removeWindowEventListener, dispatchWindowErrorEvent, isWindowEventTarget } from './events.mjs';
+import { Event, addWindowEventListener, removeWindowEventListener, dispatchWindowErrorEvent, isWindowEventTarget, installEventExceptionReporter } from './events.mjs';
+
+installEventExceptionReporter((window,error)=>windowErrorReporter(window)(error));
 
 const hostLogError = globalThis.console?.error?.bind(globalThis.console);
 export function reportToHost(error) { try { hostLogError?.(error); } catch {} }
