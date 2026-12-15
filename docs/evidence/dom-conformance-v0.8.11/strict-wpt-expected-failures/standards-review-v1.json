@@ -1,0 +1,26 @@
+{
+  "retrievedOn": "2026-12-15",
+  "dom": {
+    "snapshot": "dcd2afda27250eb3e76b1c1b0a80d4ab4625bf56",
+    "url": "https://dom.spec.whatwg.org/commit-snapshots/dcd2afda27250eb3e76b1c1b0a80d4ab4625bf56/#dom-processinginstruction-setattribute",
+    "verified": "Snapshot retrieved successfully through its current-page link. setAttribute and toggleAttribute check valid attribute local name. setAttribute does not check XML Char for value."
+  },
+  "html": {
+    "url": "https://html.spec.whatwg.org/multipage/parsing.html#processing-instruction-data-state",
+    "reportedLastUpdated": "15 December 2026",
+    "verified": "A greater-than character ends PI data and emits the token; no quote-sensitive branch exists.",
+    "snapshot": "36250a2a85b308a1bf165497ef180b3047814198",
+    "snapshotUrl": "https://html.spec.whatwg.org/commit-snapshots/36250a2a85b308a1bf165497ef180b3047814198/#processing-instruction-data-state"
+  },
+  "wpt": {
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "source": "dom/nodes/processing-instruction-attributes.html",
+    "sourceSha256": "548db2d2e27ec4258022dab01e475879290399b5f1281d5b5c9c189c8c6e166c",
+    "verified": "Source explicitly cites DOM PR1524 for XML Name and XML Char setter assertions. Four source factories produce132name+56value cases; one html-parser quoted-greater-than case differs from current HTML."
+  },
+  "proposal": {
+    "url": "https://github.com/whatwg/dom/pull/1524",
+    "status": "WPT-cited proposed change; not treated as adopted standard. The PR page is not accessible through the web tool, so no remote merge-state claim is made."
+  },
+  "limits": "Manual interpretation record. Expected-failure status is an exact review decision, not a normative authority. Original WPT bytes and all raw statuses stay unchanged."
+}

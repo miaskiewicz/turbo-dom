@@ -1,0 +1,37 @@
+{
+  "retrievedOn": "2026-12-15",
+  "standard": {
+    "snapshot": "36250a2a85b308a1bf165497ef180b3047814198",
+    "url": "https://html.spec.whatwg.org/commit-snapshots/36250a2a85b308a1bf165497ef180b3047814198/#the-input-element",
+    "rule": "Legacy canceled activation restores state only when the current input type is Checkbox or Radio. These WPT listeners change the type to Date before cancellation, so neither branch runs."
+  },
+  "source": {
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "file": "dom/events/Event-dispatch-click.tentative.html",
+    "resources": {
+      "dom/events/Event-dispatch-click.tentative.html": "5199b94f2ba763698c95e2097b314c97d5ecb6abbd2292861c6cf649e7f0ffef",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    "subtests": [
+      "checkbox morphed into another type should not mutate checked state",
+      "radio morphed into another type should not steal the existing checked state"
+    ]
+  },
+  "chrome": {
+    "control": "click-activation-chrome158-v1.json",
+    "probe": "click-activation-probe.js",
+    "collector": "click-activation-collector.mjs",
+    "observed": "checkbox remains checked; morphed radio remains checked and old peer unchecked",
+    "canceledTypeChange": [
+      true,
+      true,
+      false
+    ],
+    "browser": "158.0.8127.88",
+    "v8": "15.8.62.31",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "historicalNpm": "Frozen bc12 npm passes these two disputed assertions due to a current-type cancellation bug. Exact old results are XPASS under this review. A runtime fix must be validated separately; the classifier does not change it.",
+  "limits": "Manual current-standard interpretation with exact pinned Chrome corroboration. Runtime controls do not turn WPT assertions into normative requirements."
+}

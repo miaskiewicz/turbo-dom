@@ -698,6 +698,19 @@ adapters; those rows do not inflate the verified score.
 Host assumptions remain visible alongside the score; a mode name does not
 prove full DOM conformance.
 
+Reviewed conflicts with the current DOM/HTML standards now have a separate
+`EXPECTED FAIL` classification. The exact source/revision/resource/name/status
+manifest and failure-message hashes are in `strict-expected-failures.json`;
+missing or stale evidence fails closed. Raw `counts`, `observedCounts`, WPT
+statuses and messages stay unchanged. `expectations.counts` separates expected
+failures, unexpected failures and XPASS. A listed test that starts passing is
+XPASS, not an expected failure. Chrome comparison does not use this strict list.
+Add `--check` to `battery-spec-report.mjs` to exit nonzero for unexpected failure,
+XPASS, or incomplete/unverified execution. Normal report generation remains
+available without that gate. See the [standards review and frozen baseline
+replay](../../docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/README.md).
+
+
 The removed-elements selector fixture contains a short-lived `img src="foo.jpg"`.
 That path is absent from both the pinned WPT tree and working tree. Chrome may
 request it before replacement. The Chrome route admits only its exact main-frame

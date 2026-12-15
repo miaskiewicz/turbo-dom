@@ -1,4 +1,5 @@
-// WPT assertions are the spec oracle. Chrome results are never an input.
+// Keep raw WPT observations; classify reviewed conflicts against current standards.
+import {classifyStrictExpectedFailures,strictSubtestClassifications} from './strict-expected-failures.mjs';
 import {readFileSync, realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -44,10 +45,14 @@ export function specBatteryReport(candidate) {
       subtests.push({variant:row.variant,name:test.name,status:test.status,outcome:status,counted,message:test.message ?? null});
     }
   }
-  return {kind:'WPT spec subtest report', oracle:'original WPT assertions; no Chrome filtering or deviation suppression', revision:candidate.revision,scope:candidate.scope,engine:candidate.engine,domConformance:'spec',implementation:candidate.implementation,selection:candidate.selection,sourceState:candidate.sourceState,binaryHashes:candidate.binaryHashes,buildClaim:candidate.buildClaim,counts,observedCounts,variants,subtests};
+  const expectations=classifyStrictExpectedFailures(candidate,variants);
+  expectations.accepted &&= counts.harnessError===0&&counts.incomplete===0&&counts.unsupported===0;
+  return {kind:'WPT spec subtest report', oracle:'original WPT assertions retained; no Chrome filtering or deviation suppression; exact reviewed current-standard conflicts classified separately', revision:candidate.revision,scope:candidate.scope,engine:candidate.engine,domConformance:'spec',implementation:candidate.implementation,selection:candidate.selection,sourceState:candidate.sourceState,binaryHashes:candidate.binaryHashes,buildClaim:candidate.buildClaim,counts,observedCounts,variants,expectations,subtests:strictSubtestClassifications(subtests,expectations)};
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
-  if (process.argv.length !== 3) throw Error('usage: battery-spec-report.mjs candidate-spec.json');
+  if (process.argv.length !== 3 && !(process.argv.length===4 && process.argv[3]==='--check')) throw Error('usage: battery-spec-report.mjs candidate-spec.json [--check]');
   const bytes=readFileSync(process.argv[2]);
-  console.log(JSON.stringify({candidateSha256:createHash('sha256').update(bytes).digest('hex'),...specBatteryReport(JSON.parse(bytes.toString('utf8')))},null,2));
+  const report=specBatteryReport(JSON.parse(bytes.toString('utf8')));
+  console.log(JSON.stringify({candidateSha256:createHash('sha256').update(bytes).digest('hex'),...report},null,2));
+  if(process.argv[3]==='--check' && !report.expectations.accepted)process.exitCode=1;
 }
