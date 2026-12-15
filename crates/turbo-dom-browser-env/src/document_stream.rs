@@ -228,20 +228,18 @@ pub(super) fn focus_child_document<'s>(scope: &mut v8::PinScope<'s, '_>, frame: 
     frame_identity::child_document(scope, frame)
 }
 
-// A child with a failed inherited host has never been published to a frame.
-// Drop its owner state after the child DomScope restores the parent.
-struct UnpublishedFileHostFrame(Option<u64>);
-impl Drop for UnpublishedFileHostFrame {
-    fn drop(&mut self) {
-        if let Some(id) = self.0 {
-            OTHER_DOMS.with(|rows| {
-                rows.borrow_mut().remove(&id);
-            });
-            DOM_CONTEXTS.with(|rows| {
-                rows.borrow_mut().remove(&id);
-            });
-        }
+#[cfg(test)]
+thread_local! {
+    pub(super) static CAPTURE_FAILED_FILE_FRAME: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(super) static FAILED_FILE_FRAME: RefCell<Option<v8::Global<v8::Object>>> = const { RefCell::new(None) };
+    pub(super) static CAPTURE_FILE_FRAME_INIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+#[cfg(test)]
+fn capture_file_frame_and_terminate<'s>(scope: &mut v8::PinScope<'s, '_>, args: v8::FunctionCallbackArguments<'s>, _rv: v8::ReturnValue) {
+    if let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) {
+        FAILED_FILE_FRAME.with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, document)));
     }
+    scope.terminate_execution();
 }
 
 fn frame<'s>(
@@ -277,14 +275,26 @@ fn frame<'s>(
             install_independent_html(scope, "<html><head></head><body></body></html>");
         }
         let child_id = context.get_slot::<DomContextId>()?.0;
-        let mut unpublished = UnpublishedFileHostFrame(inherit_file_host.then_some(child_id));
         if scope.is_execution_terminating() || SETUP_TERMINATED.with(std::cell::Cell::get) {
             return None;
         }
         let _child_owner = DomScope::enter(child_id);
         if inherit_file_host {
             if !install_blob_file_form_data_host(scope) {
+                #[cfg(test)]
+                if CAPTURE_FAILED_FILE_FRAME.with(|flag| flag.replace(false)) {
+                    if let Some(root) = with_tree(|tree| tree.root()) {
+                        let document = wrap(scope, root);
+                        FAILED_FILE_FRAME.with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, document)));
+                    }
+                }
                 return None;
+            }
+            #[cfg(test)]
+            if CAPTURE_FILE_FRAME_INIT.with(|flag| flag.replace(false)) {
+                let name = v8::String::new(scope, "__testCaptureFileFrame")?;
+                let function = v8::Function::new(scope, capture_file_frame_and_terminate)?;
+                context.global(scope).set(scope, name.into(), function.into())?;
             }
             run_init_scripts(scope);
             if scope.is_execution_terminating() || SETUP_TERMINATED.with(std::cell::Cell::get) {
@@ -297,7 +307,6 @@ fn frame<'s>(
         );
         let child_window = context.global(scope);
         frame_identity::bind_child(scope, frame, document, child_window)?;
-        unpublished.0 = None;
     }
     if scope.is_execution_terminating() {
         return None;

@@ -670,7 +670,7 @@ fn standalone_file_host_precedes_child_init_scripts() {
 }
 
 #[test]
-fn standalone_file_host_child_termination_releases_unpublished_document() {
+fn standalone_file_host_child_termination_is_swept_after_gc() {
     crate::browser_env::tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();
     v8::scope!(let scope, isolate);
@@ -680,14 +680,18 @@ fn standalone_file_host_child_termination_releases_unpublished_document() {
     assert!(install_blob_file_form_data_host(scope));
     let before = OTHER_DOMS.with(|rows| rows.borrow().len());
     let contexts_before = DOM_CONTEXTS.with(|rows| rows.borrow().len());
-    v8::tc_scope!(let scope, scope);
-    blob_file_host::TERMINATE_AFTER_FILE_COMMIT.with(|flag| flag.set(true));
-    let source = v8::String::new(scope, "const f=document.createElement('iframe');document.body.appendChild(f);f.contentWindow").unwrap();
-    assert!(v8::Script::compile(scope, source, None).unwrap().run(scope).is_none());
-    scope.cancel_terminate_execution();
+    {
+        v8::scope!(let inner, scope);
+        v8::tc_scope!(let inner, inner);
+        blob_file_host::TERMINATE_AFTER_FILE_COMMIT.with(|flag| flag.set(true));
+        let source = v8::String::new(inner, "(()=>{const f=document.createElement('iframe');document.body.appendChild(f);return f.contentWindow})()").unwrap();
+        assert!(v8::Script::compile(inner, source, None).unwrap().run(inner).is_none());
+        inner.cancel_terminate_execution();
+    }
+    for _ in 0..3 { scope.low_memory_notification(); }
+    dom_ownership::sweep_collected();
     assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before);
     assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before);
-    scope.reset();
     let retry = v8::String::new(scope, "(()=>{const f=document.createElement('iframe');document.body.appendChild(f);return typeof f.contentWindow.File})()").unwrap();
     let result = v8::Script::compile(scope, retry, None).unwrap().run(scope).unwrap();
     assert_eq!(result.to_rust_string_lossy(scope), "function");
@@ -695,7 +699,7 @@ fn standalone_file_host_child_termination_releases_unpublished_document() {
 }
 
 #[test]
-fn standalone_file_host_child_failure_releases_unpublished_document() {
+fn standalone_file_host_child_failure_preserves_retained_document_until_gc() {
     crate::browser_env::tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();
     v8::scope!(let scope, isolate);
@@ -705,10 +709,31 @@ fn standalone_file_host_child_failure_releases_unpublished_document() {
     assert!(install_blob_file_form_data_host(scope));
     let before = OTHER_DOMS.with(|rows| rows.borrow().len());
     let contexts_before = DOM_CONTEXTS.with(|rows| rows.borrow().len());
-    v8::tc_scope!(let scope, scope);
-    FORCE_READER_FAILURE.with(|force| force.set(true));
-    let source = v8::String::new(scope, "const f=document.createElement('iframe');document.body.appendChild(f);f.contentWindow").unwrap();
-    assert!(v8::Script::compile(scope, source, None).unwrap().run(scope).is_none());
+    {
+        v8::scope!(let inner, scope);
+        v8::tc_scope!(let inner, inner);
+        FORCE_READER_FAILURE.with(|force| force.set(true));
+        document_stream::CAPTURE_FAILED_FILE_FRAME.with(|flag| flag.set(true));
+        let source = v8::String::new(inner, "(()=>{const f=document.createElement('iframe');document.body.appendChild(f);return f.contentWindow})()").unwrap();
+        assert!(v8::Script::compile(inner, source, None).unwrap().run(inner).is_none());
+    }
+    for _ in 0..3 { scope.low_memory_notification(); }
+    dom_ownership::sweep_collected();
+    assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before + 1);
+    assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before + 1);
+    {
+        v8::scope!(let inner, scope);
+        let retained = document_stream::FAILED_FILE_FRAME.with(|slot| slot.borrow().as_ref().map(|global| v8::Local::new(inner, global))).unwrap();
+        let key = v8::String::new(inner, "retainedDocument").unwrap();
+        assert_eq!(context.global(inner).set(inner, key.into(), retained.into()), Some(true));
+        let source = v8::String::new(inner, "retainedDocument.body.nodeName").unwrap();
+        let result = v8::Script::compile(inner, source, None).unwrap().run(inner).unwrap();
+        assert_eq!(result.to_rust_string_lossy(inner), "BODY");
+        assert_eq!(context.global(inner).delete(inner, key.into()), Some(true));
+    }
+    document_stream::FAILED_FILE_FRAME.with(|slot| { slot.borrow_mut().take(); });
+    for _ in 0..3 { scope.low_memory_notification(); }
+    dom_ownership::sweep_collected();
     assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before);
     assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before);
     reset();
@@ -757,5 +782,48 @@ fn standalone_file_host_frame_adoption_respects_new_owner_opt_in() {
         let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
         assert_eq!(result.to_rust_string_lossy(scope), "undefined|undefined");
     }
+    reset();
+}
+
+#[test]
+fn standalone_file_host_interrupted_init_retains_escaped_document_until_gc() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let before = OTHER_DOMS.with(|rows| rows.borrow().len());
+    let contexts_before = DOM_CONTEXTS.with(|rows| rows.borrow().len());
+    add_init_script("__testCaptureFileFrame(document)");
+    {
+        v8::scope!(let inner, scope);
+        v8::tc_scope!(let inner, inner);
+        document_stream::CAPTURE_FILE_FRAME_INIT.with(|flag| flag.set(true));
+        let source = v8::String::new(inner, "(()=>{const f=document.createElement('iframe');document.body.appendChild(f);return f.contentWindow})()").unwrap();
+        assert!(v8::Script::compile(inner, source, None).unwrap().run(inner).is_none());
+        inner.cancel_terminate_execution();
+    }
+    clear_init_scripts();
+    for _ in 0..3 { scope.low_memory_notification(); }
+    dom_ownership::sweep_collected();
+    assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before + 1);
+    assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before + 1);
+    {
+        v8::scope!(let inner, scope);
+        let retained = document_stream::FAILED_FILE_FRAME.with(|slot| slot.borrow().as_ref().map(|global| v8::Local::new(inner, global))).unwrap();
+        let key = v8::String::new(inner, "retainedDocument").unwrap();
+        assert_eq!(context.global(inner).set(inner, key.into(), retained.into()), Some(true));
+        let source = v8::String::new(inner, "retainedDocument.body.nodeName").unwrap();
+        let result = v8::Script::compile(inner, source, None).unwrap().run(inner).unwrap();
+        assert_eq!(result.to_rust_string_lossy(inner), "BODY");
+        assert_eq!(context.global(inner).delete(inner, key.into()), Some(true));
+    }
+    document_stream::FAILED_FILE_FRAME.with(|slot| { slot.borrow_mut().take(); });
+    for _ in 0..3 { scope.low_memory_notification(); }
+    dom_ownership::sweep_collected();
+    assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before);
+    assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before);
     reset();
 }

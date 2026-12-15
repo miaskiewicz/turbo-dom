@@ -616,6 +616,8 @@ provider for standalone hosts. It owns Blob and File bytes and metadata, binds
 those files to native input selections and FormData, and shares private brands
 across realms in one isolate. Its File API is incomplete: Blob streaming and
 full Web IDL behavior are not established. Install it only before page code and
-only where that limited API is acceptable. The classic WPT probe enables this
+only where that limited API is acceptable. For startup snapshots, install this
+host after restoring the context; serializing an already installed host is not
+supported. The classic WPT probe enables this
 provider only when `TURBO_DOM_WPT_EXPERIMENTAL_FILE_HOST` is set; results under
 that switch are experimental and do not establish full File API conformance.
