@@ -1057,7 +1057,7 @@ const classListOwners = new WeakMap();
 const classListCache = new WeakMap();
 let classListGetAttribute, classListSetAttribute;
 function classListOwner(list) {
-  const owner = classListOwners.get(list);
+  const owner = cssOriginApply(controlStateGet, classListOwners, [list]);
   if (!owner) throw new TypeError('Illegal invocation');
   return owner;
 }
@@ -1117,9 +1117,12 @@ class ClassList {
   replace(a, b) { const l = classListRead(this); const i = l.indexOf(a); if (i === -1) return false; l[i] = b; classListWrite(this, l); return true; }
   get length() { return classListRead(this).length; }
   item(i) { return classListRead(this)[i] ?? null; }
-  get value() { return Reflect.apply(classListGetAttribute, classListOwner(this), [null, 'class']) || ''; }
+  get value() { return cssOriginApply(classListGetAttribute, classListOwner(this), [null, 'class']) || ''; }
+  set value(value) { const owner = classListOwner(this); const text = `${value}`; cssOriginApply(classListSetAttribute, owner, [null, 'class', text]); }
   toString() { return this.value; }
 }
+Object.defineProperty(ClassList.prototype, 'value', {enumerable: true});
+Object.defineProperty(ClassList.prototype, Symbol.toStringTag, {value: 'DOMTokenList', configurable: true});
 for (const name of ['keys', 'values', 'entries', 'forEach'])
   Object.defineProperty(ClassList.prototype, name, {value:Array.prototype[name], writable:true, enumerable:true, configurable:true});
 Object.defineProperty(ClassList.prototype, Symbol.iterator, {value:Array.prototype.values, writable:true, configurable:true});
