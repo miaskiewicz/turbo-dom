@@ -257,7 +257,7 @@ fn observable_snapshot_contexts_keep_private_brands_and_realms() {
           Subscriber.prototype.next.call(sub,1);sub.error(new Error('explicit'));
           if(JSON.stringify(log)!=='["child:callback","parent:explicit"]')throw Error('snapshot realm '+JSON.stringify(log));
           let value;new Observable(s=>{s.next(4);s.complete()}).map(v=>v*2).subscribe(v=>value=v);
-          if(value!==8)throw Error('snapshot mapping');
+          if(value!==8)throw Error('snapshot mapping');const flatValues=[];const foreignSource=new child.Observable(s=>{s.next(3);s.complete()});Observable.prototype.flatMap.call(foreignSource,v=>[v,v+1]).subscribe(v=>flatValues.push(v));if(JSON.stringify(flatValues)!=='[3,4]')throw Error('snapshot flatten');
         })()"#,
         );
         run_js_checked(scope, "globalThis.snapshotTerminalDone=false;globalThis.snapshotTerminalValue=null;const snapshotPromise=Observable.prototype.first.call(new child.Observable(s=>{s.next(9);s.complete()}));if(!(snapshotPromise instanceof Promise))throw Error('wrong Promise realm');snapshotPromise.then(v=>{snapshotTerminalValue=v;snapshotTerminalDone=true},e=>{snapshotTerminalValue=String(e);snapshotTerminalDone=true});");
@@ -345,6 +345,44 @@ fn observable_from_inputs_match_chrome() {
     run_js_checked(
         scope,
         "if(!fromDone||fromFailure)throw Error('Observable.from: '+fromFailure);",
+    );
+    reset();
+}
+
+#[test]
+fn observable_flattening_matches_chrome() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(
+        scope,
+        r#"globalThis.flattenDone=false;globalThis.flattenFailure=null;
+      (async()=>{
+        const check=(v,m)=>{if(!v)throw Error(m)};const eq=(a,b,m)=>check(JSON.stringify(a)===JSON.stringify(b),m+':'+JSON.stringify(a));
+        let outer,one,two;const log=[];const a=new Observable(s=>{one=s;log.push('one open');s.addTeardown(()=>log.push('one close'))});const b=new Observable(s=>{two=s;log.push('two open');s.addTeardown(()=>log.push('two close'))});const src=new Observable(s=>{outer=s;log.push('outer open');s.addTeardown(()=>log.push('outer close'))});
+        src.flatMap((v,i)=>{log.push(['map',v,i]);return v===1?a:b}).subscribe({next:v=>log.push(['next',v]),complete:()=>log.push('done')});outer.next(1);outer.next(2);outer.complete();log.push('outer completed');one.next(10);one.complete();two.next(20);two.complete();
+        eq(log,['outer open',['map',1,1],'one open','outer close','outer completed',['next',10],'one close',['map',2,2],'two open',['next',20],'two close','done'],'flat ordering');
+        let root;const order=[];const outside=new Observable(s=>{root=s});const inside=new Observable(s=>{s.addTeardown(()=>order.push('old close'))});outside.switchMap(v=>{order.push('map '+v);return v===1?inside:[]}).subscribe(()=>{});root.next(1);root.next(2);eq(order,['map 1','old close','map 2'],'switch order');
+        let firstSource,inner;const sw=[];const outerObs=new Observable(s=>{firstSource=s;s.signal.addEventListener('abort',()=>sw.push('outer abort'));s.addTeardown(()=>sw.push('outer tear'))});const innerObs=new Observable(s=>{inner=s;s.signal.addEventListener('abort',()=>sw.push('inner abort'));s.addTeardown(()=>sw.push('inner tear'))});const c=new AbortController();outerObs.switchMap(()=>innerObs).subscribe(()=>{}, {signal:c.signal});firstSource.next(1);c.abort();eq(sw,['outer abort','outer tear','inner abort','inner tear'],'abort order');
+        eq(await new Observable(s=>{s.next(1);s.next(2);s.complete()}).flatMap(v=>[v,v+10]).toArray(),[1,11,2,12],'array');eq(await new Observable(s=>{s.next(1);s.complete()}).switchMap(v=>Promise.resolve(v+4)).toArray(),[5],'promise');
+        const error=Error('oops'),calls=[];eq(await new Observable(s=>{s.next(1);s.error(error)}).catch(function(e){'use strict';calls.push([e===error,this===undefined,arguments.length]);return [e.message,2]}).toArray(),[1,'oops',2],'catch');eq(calls,[[true,true,1]],'catch args');
+        let invalid;try{await new Observable(s=>{s.next(1);s.complete()}).flatMap(()=>1).toArray()}catch(e){invalid=e}check(invalid instanceof TypeError,'invalid mapped input');
+        let switchSource;const indexes=[];new Observable(s=>{switchSource=s}).switchMap(function(v,i){'use strict';indexes.push([v,i,this===undefined,arguments.length]);return[v]}).subscribe(()=>{});switchSource.next('a');switchSource.next('b');eq(indexes,[['a',1,true,2],['b',2,true,2]],'switch indexes');
+        let recursive;const nested=[];new Observable(s=>{recursive=s}).flatMap((v,i)=>{nested.push(['map',v,i]);if(v===1)recursive.next(2);return[v]}).subscribe(v=>nested.push(['next',v]));recursive.next(1);eq(nested,[['map',1,1],['next',1],['map',2,2],['next',2]],'flat reentry');
+        let source3,third,second;const order3=[];const stream3=new Observable(s=>{source3=s});const first3=new Observable(s=>{s.addTeardown(()=>{order3.push('first close');source3.next(3)})});const inner3=new Observable(s=>{third=s;order3.push(['third open',s.active]);s.addTeardown(()=>order3.push('third close'))});const inner2=new Observable(s=>{second=s;order3.push(['second open',s.active]);s.addTeardown(()=>order3.push('second close'))});stream3.switchMap((v,i)=>{order3.push(['map',v,i]);return v===1?first3:v===2?inner2:inner3}).subscribe(v=>order3.push(['next',v]));source3.next(1);source3.next(2);order3.push(['states',third.active,second.active]);third.next(30);second.next(20);
+        eq(order3,[['map',1,1],'first close',['map',3,2],['third open',true],['map',2,3],['second open',true],['states',true,true],['next',30],['next',20]],'switch reentry');
+        for(const name of ['flatMap','switchMap']){let abortedSource;const abortLog=[],ac=new AbortController();const target=new Observable(s=>abortLog.push(['inner open',s.active]));new Observable(s=>{abortedSource=s;s.addTeardown(()=>abortLog.push('outer close'))})[name](()=>{abortLog.push('map');ac.abort();return target}).subscribe(()=>{},{signal:ac.signal});abortedSource.next(1);eq(abortLog,['map','outer close',['inner open',false]],name+' mapper abort');}
+        let sum=0;new Observable(s=>{for(let i=0;i<10000;i++)s.next(i);s.complete()}).flatMap(v=>[v]).subscribe(v=>sum+=v);check(sum===49995000,'long flat stream');
+        for(const name of ['flatMap','switchMap','catch']){let e;try{src[name]()}catch(x){e=x}check(e instanceof TypeError,'missing callback '+name)}
+      })().then(()=>flattenDone=true,e=>{flattenFailure=String(e);flattenDone=true});"#,
+    );
+    scope.perform_microtask_checkpoint();
+    run_js_checked(
+        scope,
+        "if(!flattenDone||flattenFailure)throw Error('flatten: '+flattenFailure);",
     );
     reset();
 }

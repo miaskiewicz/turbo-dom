@@ -1,0 +1,7 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.argv[2],headless:true});try{const page=await browser.newPage();console.log(JSON.stringify(await page.evaluate(()=>{
+const out={};let source;const log=[];new Observable(s=>{source=s}).flatMap((v,i)=>{log.push(['map',v,i]);if(v===1)source.next(2);return [v]}).subscribe(v=>log.push(['next',v]));source.next(1);out.flat=log;
+let root;const order=[];const stream=new Observable(s=>{root=s});const first=new Observable(s=>{s.addTeardown(()=>{order.push('old close');root.next(3)})});stream.switchMap((v,i)=>{order.push(['map',v,i]);return v===1?first:[v]}).subscribe(v=>order.push(['next',v]));root.next(1);root.next(2);out.switch=order;
+let outer;const abortLog=[],controller=new AbortController();const input=new Observable(s=>{abortLog.push('inner open')});new Observable(s=>{outer=s;s.addTeardown(()=>abortLog.push('outer close'))}).flatMap(v=>{abortLog.push('map');controller.abort('x');return input}).subscribe(()=>{}, {signal:controller.signal});outer.next(1);out.abort=abortLog;
+let sum=0;new Observable(s=>{for(let i=0;i<10000;i++)s.next(i);s.complete()}).flatMap(v=>[v]).subscribe(v=>sum+=v);out.sum=sum;return out;
+})));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

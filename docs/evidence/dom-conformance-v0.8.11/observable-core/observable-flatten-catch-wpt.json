@@ -1,0 +1,62 @@
+{
+  "file": "dom/observable/tentative/observable-catch.any.js",
+  "variant": "/dom/observable/tentative/observable-catch.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty (bounded virtual timers)",
+  "clock": "virtual",
+  "resources": {
+    "dom/observable/tentative/observable-catch.any.js": "67797e131a8df0e81fc5207347f65d296e43f04d418825468c38ac8b6afe9c28",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "catch(): Returns an Observable that is a pass-through for next()/complete()",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): Handle errors from source and flatten to a new Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): Errors thrown in the catch() callback are sent to the consumer's error handler",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): CatchHandler can return an empty iterable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): CatchHandler emits an error if the value returned is not convertible to an Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): CatchHandler returns an Observable that throws immediately on subscription",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): Abort order between outer AbortSignal and inner CatchHandler subscriber's AbortSignal",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): CatchHandler can return a Promise",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "catch(): should handle returning an async iterable",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}

@@ -257,6 +257,58 @@
     });
   }
   define(Observable,'from',{value:make(function(input){if(arguments.length<1)typeError('from requires an input');return fromInput(input);},'from',1),writable:true,enumerable:true,configurable:true});
+  function recovered(source,callback) {
+    return new Observable(sink=>{
+      const signal=apply(sinkSignal,sink,[]);
+      const observer={__proto__:null,next(value){apply(sinkNext,sink,[value]);},complete(){apply(sinkComplete,sink,[]);},error(error){
+        if(!apply(sinkActive,sink,[]))return;
+        try{
+          const replacement=fromInput(apply(callback,undefined,[error]));
+          apply(subscribeMethod,replacement,[{__proto__:null,next(value){apply(sinkNext,sink,[value]);},error(error){apply(sinkError,sink,[error]);},complete(){apply(sinkComplete,sink,[]);}},{signal}]);
+        }catch(error){apply(sinkError,sink,[error]);}
+      }};
+      apply(subscribeMethod,source,[observer,{signal}]);
+    });
+  }
+  function flat(source,callback) {
+    return new Observable(sink=>{
+      const signal=apply(sinkSignal,sink,[]),queue=[];
+      let head=0,index=0,inner=false,outerDone=false,draining=false;
+      function drain(){
+        if(draining||inner||!apply(sinkActive,sink,[]))return;
+        draining=true;
+        try{
+          while(!inner&&head<queue.length&&apply(sinkActive,sink,[])){
+            const item=queue[head];own(queue,head++,undefined);
+            let mapped;try{mapped=fromInput(apply(callback,undefined,[item,++index]));}catch(error){apply(sinkError,sink,[error]);return;}
+            inner=true;
+            apply(subscribeMethod,mapped,[{__proto__:null,next(value){apply(sinkNext,sink,[value]);},error(error){apply(sinkError,sink,[error]);},complete(){inner=false;drain();}},{signal}]);
+          }
+          if(head===queue.length){queue.length=0;head=0;}
+          if(outerDone&&!inner&&queue.length===0&&apply(sinkActive,sink,[]))apply(sinkComplete,sink,[]);
+        }finally{draining=false;}
+      }
+      apply(subscribeMethod,source,[{__proto__:null,next(value){push(queue,value);drain();},error(error){apply(sinkError,sink,[error]);},complete(){outerDone=true;drain();}},{signal}]);
+    });
+  }
+  function switched(source,callback) {
+    return new Observable(sink=>{
+      const signal=apply(sinkSignal,sink,[]);let current=null,index=0,outerDone=false;
+      function unlink(item){if(item&&item.hook){signalSubscription(signal,item.hook,false);item.hook=null;}}
+      function stop(item){if(!item)return;unlink(item);apply(controllerAbort,item.controller,[undefined]);}
+      function next(value){
+        const old=current;current=null;stop(old);
+        let mapped;try{mapped=fromInput(apply(callback,undefined,[value,++index]));}catch(error){apply(sinkError,sink,[error]);return;}
+        const controller=new AbortControllerValue(),innerSignal=apply(controllerSignal,controller,[]);
+        const item={__proto__:null,controller,hook:null};current=item;
+        item.hook=()=>{unlink(item);apply(controllerAbort,controller,[apply(reasonGetter,signal,[])]);};
+        if(signalAborted(signal))item.hook();else signalSubscription(signal,item.hook,true);
+        apply(subscribeMethod,mapped,[{__proto__:null,next(value){apply(sinkNext,sink,[value]);},error(error){apply(sinkError,sink,[error]);},complete(){unlink(item);if(current!==item)return;current=null;if(outerDone)apply(sinkComplete,sink,[]);}},{signal:innerSignal}]);
+      }
+      apply(subscribeMethod,source,[{__proto__:null,next,error(error){apply(sinkError,sink,[error]);},complete(){outerDone=true;if(!current)apply(sinkComplete,sink,[]);}},{signal}]);
+    });
+  }
+  for(const name of ['flatMap','switchMap','catch'])method(observableProto,name,1,function(callback){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a callback');callable(callback,name);return name==='flatMap'?flat(this,callback):name==='switchMap'?switched(this,callback):recovered(this,callback);});
   method(g.EventTarget.prototype,'when',1,function(type,options){
     let branded=this===g||nativeTarget(this);if(!branded)try{apply(nodeType,this,[]);branded=true;}catch{}
     if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');

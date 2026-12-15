@@ -1,0 +1,51 @@
+{
+  "file": "dom/observable/tentative/observable-flatMap.any.js",
+  "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+  "resources": {
+    "dom/observable/tentative/observable-flatMap.any.js": "50f851b069dedfd0b94b2e77108cf6350d3b6b9d5a137ad86f1a9b66d8820edc",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "flatMap(): Flattens simple source Observable properly",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "flatMap(): Returned Observable passes through source Observable errors",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable emits an error",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable throws an error",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "flatMap(): result Observable does not complete until source and inner Observables all complete",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "flatMap(): result Observable does not complete after source Observable completes while there are still queued inner Observables to process Observables all complete",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "flatMap(): source and inner active Observables are both unsubscribed from once the outer subscription signal is aborted",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}
