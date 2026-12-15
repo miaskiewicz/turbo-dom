@@ -44,6 +44,7 @@ CRATE_SRC=crates/turbo-dom-browser-env/src
 EXCLUDES="bin bundler.rs coverage.rs coverage_branch.rs esm_cjs.rs graph.rs launcher.rs napi_host.rs runner.rs transform.rs runtime.js lib.rs"
 # Moved files edited semantically after the move (path: reason).
 SEMANTIC_EDITS="
+interest_invokers_tests.rs: SVG anchor interface is exposed while interestForElement remains absent (a019e4e7a)
 dom_implementation.rs: 0.8.0 turbo-dom#297 cc <= 15 helper extraction (behaviour-preserving)
 xpath_provider/README.md: 0.7.0 turbo-dom#185 documents fragment/shadow-root contexts and the empty namespace axis
 cssom_parser.rs: zoom_value + helpers moved to turbo_dom::rtdom::css_values (re-exported here)
@@ -628,6 +629,17 @@ OWNED="$OWNED svg_smil.js svg_smil_seek_probe.js svg_smil_seek_chrome158.json sv
 OWNED="$OWNED message_ports_dictionary_probe.js message_ports_dictionary_chrome158.json"
 OWNED="$OWNED message_extra_dictionary_probe.js message_extra_dictionary_chrome158.json"
 OWNED="$OWNED text_codecs.rs text_decoder_659_chrome158.json text_decoder_659_probe.js text_decoder_host_capture.js"
+
+# Crate-authored host integrations, regression tests and Chrome controls.
+OWNED="$OWNED blob_file_host.js blob_file_host.rs form_data_host.js form_data_host.rs form_data_host_tests.rs"
+OWNED="$OWNED frame_identity.rs iframe_identity_tests.rs observable.js observable_calls.rs observable_tests.rs pi_attributes.js pi_attributes.rs"
+OWNED="$OWNED checkable_activation_tests.rs checkable-adoption-chrome.json checkable-adoption-probe.js checkable-cancel-adoption-chrome.json checkable-cancel-adoption-probe.js"
+OWNED="$OWNED checkable-input-adoption-chrome.json checkable-input-adoption-probe.js checkable-radio-peer-cancel-chrome.json checkable-radio-peer-cancel-probe.js"
+OWNED="$OWNED checkable-reentry-chrome.json checkable-reentry-probe.js checkable-transition-chrome.json checkable-transition-probe.js"
+OWNED="$OWNED detached-checkable-chrome.json detached-checkable-probe.js detached-checkable-edges-chrome.json detached-checkable-edges-probe.js"
+OWNED="$OWNED counter_deep_math_chrome158.json counter_deep_math_probe.js counter_nonfinite_chrome158.json counter_nonfinite_probe.js"
+OWNED="$OWNED create_attribute_case_chrome158.json create_attribute_case_probe.js select_move_chrome158.json select_move_probe.js"
+OWNED="$OWNED text_setter_nullish_chrome158.json text_setter_nullish_probe.js treewalker_filter_values_chrome158.json treewalker_filter_values_probe.js"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
