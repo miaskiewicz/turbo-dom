@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/xml-pi-legacy-points-chrome-control.mjs",
+    "sha256": "d821b280502906f496a650798841473ad7e548672770a1a398f97c7c4b9e7eb7"
+  },
+  "platform": "darwin",
+  "architecture": "arm64",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "controls": [
+    {
+      "id": "connector-continuation",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "A‿"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    },
+    {
+      "id": "modifier-start",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "ʳA"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    },
+    {
+      "id": "hebrew-mark-start",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "֑A.B"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    },
+    {
+      "id": "devanagari-mark-start",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "िA"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    },
+    {
+      "id": "enclosing-mark-start",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "⃣A"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    },
+    {
+      "id": "letter-number-continuation",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "AⅦ"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    },
+    {
+      "id": "compatibility-start",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "豈"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "kind": "html",
+      "target": "A‿",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "ʳA",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "֑A.B",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "िA",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "⃣A",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "AⅦ",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "豈",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "target": "A",
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "html",
+      "target": "x:y",
+      "result": "accepted",
+      "nodeName": "x:y"
+    },
+    {
+      "kind": "html",
+      "target": "?",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "A‿",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "ʳA",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "֑A.B",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "िA",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "⃣A",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "AⅦ",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "豈",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "target": "A",
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "xml",
+      "target": "x:y",
+      "result": "accepted",
+      "nodeName": "x:y"
+    },
+    {
+      "kind": "xml",
+      "target": "?",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "A‿",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "ʳA",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "֑A.B",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "िA",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "⃣A",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "AⅦ",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "豈",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "target": "A",
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "xhtml",
+      "target": "x:y",
+      "result": "accepted",
+      "nodeName": "x:y"
+    },
+    {
+      "kind": "xhtml",
+      "target": "?",
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    }
+  ]
+}

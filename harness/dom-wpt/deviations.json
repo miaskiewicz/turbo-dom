@@ -14,7 +14,7 @@
       "rationale": "The XML Name production admits U+FFFD, and the exact WPT expects a ProcessingInstruction. A direct XHTML window control in pinned Chrome 158 instead throws InvalidCharacterError, so both native and npm paths intentionally follows the user-selected Chrome behavior and retains the WPT failure.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 63
+        "line": 65
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -213,7 +213,7 @@
       "rationale": "The XML Name production admits U+1F600, and the exact XHTML WPT expects a ProcessingInstruction. The pinned direct Chrome 158 control instead throws InvalidCharacterError. Browser-env deliberately matches this specific observed Chrome behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 66
+        "line": 68
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -237,7 +237,7 @@
       "rationale": "The XML Name production admits U+EFFFF, and the exact XHTML WPT expects a ProcessingInstruction. The pinned direct Chrome 158 control instead throws InvalidCharacterError. Browser-env deliberately matches this specific observed Chrome behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 67
+        "line": 69
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -261,7 +261,7 @@
       "rationale": "The XML Name production excludes U+00AA, and the exact XHTML WPT expects InvalidCharacterError. The pinned direct Chrome 158 control instead accepts that target. Browser-env deliberately matches this specific observed Chrome behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 68
+        "line": 70
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -354,7 +354,7 @@
       "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for Aª, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 69
+        "line": 71
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -378,7 +378,7 @@
       "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for º, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 70
+        "line": 72
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -402,7 +402,7 @@
       "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for Aº, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 71
+        "line": 73
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -411,6 +411,174 @@
         "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
         "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
         "controlId": "masculine-continuation"
+      }
+    },
+    {
+      "id": "pi-legacy-connector",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target A‿, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 74
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "connector-continuation"
+      }
+    },
+    {
+      "id": "pi-legacy-modifier",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target ʳA, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 75
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "modifier-start"
+      }
+    },
+    {
+      "id": "pi-legacy-hebrew-mark",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target ֑A.B, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 76
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "hebrew-mark-start"
+      }
+    },
+    {
+      "id": "pi-legacy-devanagari-mark",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target िA, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 77
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "devanagari-mark-start"
+      }
+    },
+    {
+      "id": "pi-legacy-enclosing-mark",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target ⃣A, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 78
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "enclosing-mark-start"
+      }
+    },
+    {
+      "id": "pi-legacy-letter-number",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target AⅦ, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 79
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "letter-number-continuation"
+      }
+    },
+    {
+      "id": "pi-legacy-compatibility",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits this exact target 豈, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 80
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
+        "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
+        "controlId": "compatibility-start"
       }
     }
   ]

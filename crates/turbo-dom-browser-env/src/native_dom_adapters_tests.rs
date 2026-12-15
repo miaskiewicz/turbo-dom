@@ -827,3 +827,19 @@ fn processing_instruction_ordinal_ascii_names_match_recorded_chrome() {
     assert_eq!(evaluate(r#"(()=>{const original=String.prototype.includes;let calls=0;try{String.prototype.includes=()=>{calls++;return false};const valid=document.createProcessingInstruction('Aª','x');let invalid;try{document.createProcessingInstruction('º','?>')}catch(e){invalid=e.name}return JSON.stringify([valid.target,invalid,calls])}finally{String.prototype.includes=original}})()"#), r#"["Aª","InvalidCharacterError",0]"#);
     assert_eq!(evaluate(r#"(()=>{try{document.createProcessingInstruction('ª','?>');return 'accepted'}catch(e){return e.name}})()"#), "InvalidCharacterError");
 }
+
+#[test]
+fn processing_instruction_legacy_points_match_recorded_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json"
+    )).unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(oracle["chromeExecutableSha256"], "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97");
+    let cases: serde_json::Value = serde_json::from_str(&evaluate(r#"JSON.stringify((()=>{
+      const docs=[['html',document],['xml',new DOMParser().parseFromString('<root/>','application/xml')],['xhtml',new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')]];
+      const targets=['A‿','ʳA','֑A.B','िA','⃣A','AⅦ','豈','A','x:y','?'];
+      return docs.flatMap(([kind,d])=>targets.map(target=>{try{return {kind,target,result:'accepted',nodeName:d.createProcessingInstruction(target,'x').nodeName}}catch(e){return {kind,target,result:'exception',name:e.name}}}));
+    })())"#)).unwrap();
+    assert_eq!(cases, oracle["cases"]);
+    assert_eq!(evaluate(r#"(()=>{const original=RegExp.prototype.exec;let calls=0;try{RegExp.prototype.exec=()=>{calls++;return null};let invalid;try{document.createProcessingInstruction('A‿','x')}catch(e){invalid=e.name}return JSON.stringify([invalid,calls])}finally{RegExp.prototype.exec=original}})()"#), r#"["InvalidCharacterError",0]"#);
+}

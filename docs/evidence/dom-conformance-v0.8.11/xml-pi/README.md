@@ -37,3 +37,15 @@ The [DOM method](https://dom.spec.whatwg.org/#dom-document-createprocessinginstr
 - `pi-masculine-continuation`: `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, subtest `Should throw an INVALID_CHARACTER_ERR for target "Aº" and data "x".`
 
 The local candidate exact XHTML WPT report is `docs/evidence/dom-conformance-v0.8.11/xml-pi/ordinal-candidate-wpt.json`; the fresh pinned Chrome row is `docs/evidence/dom-conformance-v0.8.11/xml-pi/ordinal-chrome-wpt-extract.json`. The saved baseline extract `docs/evidence/dom-conformance-v0.8.11/xml-pi/ordinal-baseline-wpt-extract.json` has 45 passes and 4 failures; the candidate has 42 passes and 7 failures because the three ordinal cases now accept like Chrome and fail the XML Name expectation. Chrome has 35 passes and 14 failures. The remaining seven Chrome differences are not covered by this change. The candidate report marks untracked local dependency links, so its binary-to-source identity is a local build claim, not independently certified.
+
+## Seven exact legacy PI names
+
+The [DOM method](https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction) uses the [XML Name production](https://www.w3.org/TR/xml/#NT-Name). It admits each exact target below; pinned Chrome 158 instead throws `InvalidCharacterError` in direct HTML, XML and XHTML controls. Browser-env deliberately matches Chrome for these seven exact names. This is not a general Unicode validation algorithm or a claim about neighboring names. The source-pinned direct oracle is `harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json`. Each identity below refers to source `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml` and variant `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`.
+
+- `pi-legacy-connector`: `Should get a ProcessingInstruction for target "A‿" and data "x".`
+- `pi-legacy-modifier`: `Should get a ProcessingInstruction for target "ʳA" and data "x".`
+- `pi-legacy-hebrew-mark`: `Should get a ProcessingInstruction for target "֑A.B" and data "x".`
+- `pi-legacy-devanagari-mark`: `Should get a ProcessingInstruction for target "िA" and data "x".`
+- `pi-legacy-enclosing-mark`: `Should get a ProcessingInstruction for target "⃣A" and data "x".`
+- `pi-legacy-letter-number`: `Should get a ProcessingInstruction for target "AⅦ" and data "x".`
+- `pi-legacy-compatibility`: `Should get a ProcessingInstruction for target "豈" and data "x".`

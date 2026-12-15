@@ -56,6 +56,8 @@
   const xmlName = /^[:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}][:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}\-\.0-9\u00b7\u0300-\u036f\u203f-\u2040]*$/u;
   // Chrome's legacy XML name validation admits these ordinal letters in ASCII names.
   const ordinalName = /^[:A-Z_a-z\u00aa\u00ba][:A-Z_a-z\u00aa\u00ba0-9.\-]*$/u;
+  // Pinned Chrome rejects these seven exact names although XML Name admits them.
+  const legacyPiNames = /^(?:A‿|ʳA|֑A\.B|िA|⃣A|AⅦ|豈)$/u;
   method(g.Document.prototype, 'createProcessingInstruction', function (target, data) {
     check(this, [9]);
     if (arguments.length < 2) throw new TypeError('createProcessingInstruction requires 2 arguments');
@@ -69,7 +71,14 @@
     // DOM-DEVIATION:pi-feminine-continuation: Chrome accepts this non-XML name.
     // DOM-DEVIATION:pi-masculine-start: Chrome accepts this non-XML name.
     // DOM-DEVIATION:pi-masculine-continuation: Chrome accepts this non-XML name.
-    if ((!test(xmlName, target) && !test(ordinalName, target)) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || test(/^\u{effff}$/u, target) || call(textIncludes, data, '?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
+    // DOM-DEVIATION:pi-legacy-connector: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-modifier: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-hebrew-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-devanagari-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
+    if (test(legacyPiNames, target) || (!test(xmlName, target) && !test(ordinalName, target)) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || test(/^\u{effff}$/u, target) || call(textIncludes, data, '?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
     return native('createPI', this, target, data);
   }, 2);
   method(g.Document.prototype, 'createCDATASection', function (data) {
