@@ -332,10 +332,11 @@ evidence; Chrome comparisons require the pinned binary hash and version.
 ## Native generated document errors
 
 The shared generated probe retains delivered rows from a later script-evaluation
-error as diagnostic `partialResults`. The outcome stays `harness-error`,
-`results` stays empty, and no completion is fabricated. Internal proof rows are
-excluded. Errors before harness registration, errors during completion or task
-draining, and termination may still lose diagnostics. The collection-iterator
+error as diagnostic `partialResults`. Completion, load-dispatch, task-draining,
+and final serialization errors use the same path. The outcome stays
+`harness-error`, `results` stays empty, and no completion is fabricated. Internal
+proof rows are excluded. Errors before harness registration, errors in proof
+setup, and termination may still lose diagnostics. The collection-iterator
 special host uses a different probe and is not covered by this path. All existing
 host and parser timing limitations remain.
 

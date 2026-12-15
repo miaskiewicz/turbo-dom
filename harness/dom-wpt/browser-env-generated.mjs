@@ -85,15 +85,18 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
     }
     const scripts=${JSON.stringify(scripts)};
     let partial, safeStringify, safeCreate, safeApply, safeSetPrototypeOf;
+    const partialFailure=reason=>{
+      const report=safeCreate(null), empty=[];
+      safeSetPrototypeOf(empty,null);
+      report.outcome='harness-error'; report.reason=reason;
+      report.results=empty; report.partialResults=partial; report.complete=null;
+      return safeStringify(report);
+    };
     for(let i=0;i<scripts.length;i++){
       try { (0,eval)(scripts[i]); }
       catch (error) {
         if(i===0) throw error;
-        const report=safeCreate(null), empty=[];
-        safeSetPrototypeOf(empty,null);
-        report.outcome='harness-error'; report.reason='document script failed';
-        report.results=empty; report.partialResults=partial; report.complete=null;
-        return safeStringify(report);
+        return partialFailure('document script failed');
       }
       if(i===0){
         partial=[]; Object.setPrototypeOf(partial,null);
@@ -143,10 +146,15 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
       const expected=['Interface objects properties should not be Enumerable',...${JSON.stringify(INTERFACE_OBJECT_NAMES)}.map(name=>'Should be able to delete '+name+'.')];
       if (__wptResults.length!==expected.length || expected.some(name=>__wptResults.filter(row=>row.name===name).length!==1)) return JSON.stringify({outcome:'harness-error',reason:'interface objects WPT rows missing',results:__wptResults,complete:null});
     }
-    done();dispatchEvent(new Event('load'));
-    for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
-    await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete,windowHost${listenerErrorProbe ? ",listenerErrors:globalThis.__wptListenerErrors" : ""}});
+    try {
+      done();dispatchEvent(new Event('load'));
+      for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
+      await Promise.resolve();
+      return JSON.stringify({results:__wptResults,complete:__wptComplete,windowHost${listenerErrorProbe ? ",listenerErrors:globalThis.__wptListenerErrors" : ""}});
+    } catch (error) {
+      if(!partial) throw error;
+      return partialFailure('document completion failed');
+    }
   })()`;
 }
 
