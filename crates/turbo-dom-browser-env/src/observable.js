@@ -1,0 +1,152 @@
+(function () {
+  'use strict';
+  const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
+  const nativeCall = g.__observableCall; delete g.__observableCall;
+  const nativeReport = g.__observableReport; delete g.__observableReport;
+  const errorFactory = g.__observableErrorFactory; delete g.__observableErrorFactory;
+  const get = ns.observableGetRecord, set = ns.observableSetRecord;
+  const signalAborted = ns.observableSignalAborted, signalSubscription = ns.observableSignalSubscription;
+  delete ns.observableGetRecord; delete ns.observableSetRecord;
+  delete ns.observableSignalAborted; delete ns.observableSignalSubscription;
+  const apply = Reflect.apply, define = Object.defineProperty, create = Object.create;
+  // Respect an embedder's Observable implementation and keep reinstall idempotent.
+  if(Object.getOwnPropertyDescriptor(g,'Observable')||Object.getOwnPropertyDescriptor(g,'Subscriber'))return;
+  const TypeErrorValue = TypeError, StringValue = String, AbortControllerValue = g.AbortController;
+  const controllerSignal = Object.getOwnPropertyDescriptor(AbortControllerValue.prototype, 'signal').get;
+  const controllerAbort = AbortControllerValue.prototype.abort, report = g.reportError;
+  const reasonGetter = Object.getOwnPropertyDescriptor(g.AbortSignal.prototype, 'reason').get;
+  const finite = Number.isFinite, trunc = Math.trunc;
+  const nodeType = Object.getOwnPropertyDescriptor(g.Node.prototype, 'nodeType').get;
+  const nativeTarget = ns.eventTargetNativeBrand;
+  const addEvent = g.EventTarget.prototype.addEventListener, removeEvent = g.EventTarget.prototype.removeEventListener;
+  const own = (array, index, value) => define(array, index, {__proto__:null,value,writable:true,enumerable:true,configurable:true});
+  const push = (array, value) => own(array, array.length, value);
+  const remove = (array, index) => { for (let i=index;i+1<array.length;i++) own(array,i,array[i+1]); delete array[array.length-1]; array.length--; };
+  const typeError = text => { throw new TypeErrorValue(text); };
+  const string = value => { if(typeof value==='symbol') typeError('Cannot convert a Symbol to a string'); return StringValue(value); };
+  const dictionary = (value, label) => { if(value!==undefined&&value!==null&&typeof value!=='object'&&typeof value!=='function') typeError(label+' must be an object'); return value; };
+  const callable = (value, label) => { if(typeof value!=='function') typeError(label+' must be a function'); return value; };
+  const record = (value, kind) => { const result=get(value); if(!result||result.kind!==kind) typeError('Illegal invocation'); return result; };
+  const safe = (callback, receiver, args) => args.length ? nativeCall(callback,receiver,true,args[0]) : nativeCall(callback,receiver,false);
+  const Observable = make(function (callback) {
+    if(arguments.length<1) typeError('Observable requires a callback');
+    callable(callback,'Observable callback');
+    set(this,{__proto__:null,kind:'Observable',callback,current:null});
+  },'Observable',1,true,true);
+  const Subscriber = make(function () { typeError('Illegal constructor'); },'Subscriber',0,true,true);
+  const observableProto = Observable.prototype, subscriberProto = Subscriber.prototype;
+  define(observableProto,Symbol.toStringTag,{value:'Observable',configurable:true});
+  define(subscriberProto,Symbol.toStringTag,{value:'Subscriber',configurable:true});
+  define(Observable,'prototype',{writable:false}); define(Subscriber,'prototype',{writable:false});
+  const method = (proto,name,length,fn) => define(proto,name,{value:make(fn,name,length),writable:true,enumerable:true,configurable:true});
+  const getter = (proto,name,fn) => define(proto,name,{get:make(fn,'get '+name,0),enumerable:true,configurable:true});
+  function detachObserver(state, observer) {
+    if(!observer.active)return;
+    observer.active=false;
+    if(observer.signal&&observer.hook) signalSubscription(observer.signal,observer.hook,false);
+    const list=state.observers;
+    for(let i=0;i<list.length;i++)if(list[i]===observer){remove(list,i);break;}
+    if(state.active&&list.length===0)close(state,observer.signal?apply(reasonGetter,observer.signal,[]):undefined);
+  }
+  function close(state, reason) {
+    if(!state.active)return;
+    state.active=false;
+    if(state.source.current===state)state.source.current=null;
+    const observers=state.observers;
+    for(let i=0;i<observers.length;i++){
+      const o=observers[i];if(o.signal&&o.hook)signalSubscription(o.signal,o.hook,false);
+    }
+    apply(controllerAbort,state.controller,[reason]);
+    for(let i=state.teardowns.length-1;i>=0;i--)safe(state.teardowns[i],undefined,[]);
+    state.teardowns.length=0;
+  }
+  function notify(state,name,value,incumbent) {
+    const copy=[]; for(let i=0;i<state.observers.length;i++)push(copy,state.observers[i]);
+    for(let i=0;i<copy.length;i++){
+      const observer=copy[i];if(!observer.active)continue;
+      const callback=observer[name];if(callback)safe(callback,observer.receiver,name==='complete'?[]:[value]);
+      else if(name==='error'){if(incumbent)nativeReport(value,incumbent);else apply(report,g,[value]);}
+    }
+  }
+  function clearObservers(state) {
+    const list=state.observers;
+    for(let i=0;i<list.length;i++){
+      const observer=list[i];observer.active=false;observer.next=null;observer.error=null;observer.complete=null;
+      observer.signal=null;observer.hook=null;
+    }
+    list.length=0;
+  }
+  getter(subscriberProto,'active',function(){return record(this,'Subscriber').active;});
+  getter(subscriberProto,'signal',function(){return record(this,'Subscriber').signal;});
+  method(subscriberProto,'next',1,function(value){const state=record(this,'Subscriber');if(arguments.length<1)typeError('next requires a value');if(state.active)notify(state,'next',value);});
+  define(subscriberProto,'error',{value:errorFactory(function(value,incumbent,count){const state=record(this,'Subscriber');if(count<1)typeError('error requires a value');if(!state.active){nativeReport(value,incumbent);return;}close(state,value);notify(state,'error',value,incumbent);clearObservers(state);}),writable:true,enumerable:true,configurable:true});
+  method(subscriberProto,'complete',0,function(){const state=record(this,'Subscriber');if(!state.active)return;close(state,undefined);notify(state,'complete');clearObservers(state);});
+  method(subscriberProto,'addTeardown',1,function(callback){const state=record(this,'Subscriber');if(arguments.length<1)typeError('addTeardown requires a callback');callable(callback,'teardown');if(state.active)push(state.teardowns,callback);else safe(callback,undefined,[]);});
+  function observerFrom(value) {
+    const observer={__proto__:null,active:true,receiver:undefined,next:null,error:null,complete:null,signal:null,hook:null};
+    if(value===undefined||value===null)return observer;
+    if(typeof value==='function'){observer.next=value;return observer;}
+    dictionary(value,'Observer');
+    const complete=value.complete;
+    if(complete!==undefined&&complete!==null)observer.complete=callable(complete,'complete');
+    const error=value.error;
+    if(error!==undefined&&error!==null)observer.error=callable(error,'error');
+    const next=value.next;
+    if(next!==undefined&&next!==null)observer.next=callable(next,'next');
+    return observer;
+  }
+  function subscribe(source, observer, signal) {
+    let state=source.current;
+    if(state&&state.active){
+      if(signal&&signalAborted(signal))return;
+      push(state.observers,observer);
+      if(signal){observer.signal=signal;observer.hook=()=>detachObserver(state,observer);signalSubscription(signal,observer.hook,true);}
+      return;
+    }
+    const controller=new AbortControllerValue(),signalValue=apply(controllerSignal,controller,[]);
+    const subscriber=create(subscriberProto);
+    state={__proto__:null,kind:'Subscriber',source,controller,signal:signalValue,active:true,observers:[],teardowns:[],object:subscriber};
+    set(subscriber,state);
+    if(signal&&signalAborted(signal)){
+      state.active=false;apply(controllerAbort,controller,[apply(reasonGetter,signal,[])]);
+    }else{
+      source.current=state;push(state.observers,observer);
+      if(signal){observer.signal=signal;observer.hook=()=>detachObserver(state,observer);signalSubscription(signal,observer.hook,true);}
+    }
+    try{apply(source.callback,undefined,[subscriber]);}catch(error){if(state.active){close(state,error);notify(state,'error',error);clearObservers(state);}else apply(report,g,[error]);}
+  }
+  method(observableProto,'subscribe',0,function(observer,options){
+    const source=record(this,'Observable'),converted=observerFrom(observer);dictionary(options,'SubscribeOptions');
+    let signal=options==null?undefined:options.signal;if(signal===null)signal=undefined;
+    if(signal!==undefined)signalAborted(signal);
+    subscribe(source,converted,signal);
+  });
+  const subscribeMethod = observableProto.subscribe, sinkNext = subscriberProto.next, sinkError = subscriberProto.error, sinkComplete = subscriberProto.complete, sinkTeardown = subscriberProto.addTeardown;
+  const sinkSignal = Object.getOwnPropertyDescriptor(subscriberProto,'signal').get;
+  function transform(source, callback, mode, amount) {
+    return new Observable(sink=>{
+      let index=0, remaining=amount;
+      if(mode==='take'&&remaining===0){apply(sinkComplete,sink,[]);return;}
+      const observer={__proto__:null,next(value){
+        if(mode==='drop'){if(remaining>0){remaining--;return;}apply(sinkNext,sink,[value]);return;}
+        if(mode==='take'){if(remaining>0){remaining--;apply(sinkNext,sink,[value]);if(remaining===0)apply(sinkComplete,sink,[]);}return;}
+        let output;try{output=apply(callback,undefined,[value,index++]);}catch(error){apply(sinkError,sink,[error]);return;}
+        if(mode==='map')apply(sinkNext,sink,[output]);else if(output)apply(sinkNext,sink,[value]);
+      },error(error){apply(sinkError,sink,[error]);},complete(){apply(sinkComplete,sink,[]);}};
+      apply(subscribeMethod,source,[observer,{signal:apply(sinkSignal,sink,[])}]);
+    });
+  }
+  for(const name of ['map','filter'])method(observableProto,name,1,function(callback){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a callback');callable(callback,name);return transform(this,callback,name,0);});
+  const integer=value=>{let n=+value;if(!finite(n)||n===0)return 0;n=trunc(n);const modulus=18446744073709551616;n%=modulus;if(n<0)n+=modulus;return n;};
+  for(const name of ['drop','take'])method(observableProto,name,1,function(value){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a count');return transform(this,null,name,integer(value));});
+  method(g.EventTarget.prototype,'when',1,function(type,options){
+    let branded=this===g||nativeTarget(this);if(!branded)try{apply(nodeType,this,[]);branded=true;}catch{}
+    if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');
+    type=string(type);dictionary(options,'ObservableEventListenerOptions');let capture=false,passive;
+    if(options!=null){capture=!!options.capture;const value=options.passive;if(value!==undefined)passive=!!value;}
+    const target=this,listenerOptions={__proto__:null,capture};if(passive!==undefined)listenerOptions.passive=passive;
+    return new Observable(sink=>{const listener=event=>apply(sinkNext,sink,[event]);apply(addEvent,target,[type,listener,listenerOptions]);apply(sinkTeardown,sink,[()=>apply(removeEvent,target,[type,listener,capture])]);});
+  });
+  define(g,'Observable',{value:Observable,writable:true,configurable:true});
+  define(g,'Subscriber',{value:Subscriber,writable:true,configurable:true});
+})();

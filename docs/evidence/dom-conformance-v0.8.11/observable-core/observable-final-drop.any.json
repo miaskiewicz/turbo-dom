@@ -1,0 +1,51 @@
+{
+  "file": "dom/observable/tentative/observable-drop.any.js",
+  "variant": "/dom/observable/tentative/observable-drop.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+  "resources": {
+    "dom/observable/tentative/observable-drop.any.js": "7f84198eaba31b248a2762618c55a8a5249726b3651980742ec2b5c69122dcef",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "drop(): Observable should skip the first n values from the source observable, then pass through the rest of the values and completion",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "drop(): Observable passes through errors from source Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "drop(): Observable passes through errors from source observable even before drop count is met",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "drop(): Observable passes through completions from source observable even before drop count is met",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "drop(): Unsubscribing from the Observable returned by drop() also unsubscribes from the source Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "drop(): A drop amount of 0 simply mirrors the source Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "drop(): Passing negative value wraps to maximum value ",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}

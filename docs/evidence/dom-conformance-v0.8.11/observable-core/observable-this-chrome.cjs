@@ -1,0 +1,5 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:'/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',headless:true});try{const page=await browser.newPage();console.log(JSON.stringify({version:browser.version(),result:await page.evaluate(()=>{
+ 'use strict';const rows=[];const o={next(v){rows.push(['observer-this',this===o,this===undefined])},complete(){rows.push(['complete-this',this===o,this===undefined])}};new Observable(function(s){rows.push(['source-this',this===undefined]);s.next(1);s.complete()}).subscribe(o);new Observable(s=>s.next(2)).subscribe(function(){'use strict';rows.push(['function-this',this===undefined])});
+ let late;const ctl=new AbortController();const target=new Observable(s=>{late=s});target.subscribe(()=>{rows.push('first');ctl.abort()}, {signal:ctl.signal});target.subscribe(()=>rows.push('second'));late.next(1);return rows;
+})}));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

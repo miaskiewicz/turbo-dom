@@ -1,0 +1,11 @@
+# Synchronous Observable controls
+
+These local controls used Chrome for Testing 158.0.8127.88, executable SHA-256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`. Each `.cjs` collector and `.json` result is retained together. They cover synchronous subscription, multicast, abort, teardown, observer conversion, error reporting, callback receivers and `EventTarget.when` options. These controls do not establish async scheduling or callback-realm error fidelity.
+
+The initial browser-env scope is the Observable and Subscriber core, `EventTarget.when`, and synchronous `map`, `filter`, `drop` and `take`. Other Observable operators and `Observable.from` remain unimplemented; no full Observable conformance claim is made.
+
+`teardown-chrome.cjs` (SHA-256 `57033b24da0081b52be352184a6d7ebe059cd5bb3f32d558041bcedde1d54b16`) checks late teardown and a new subscription during teardown. Its result has SHA-256 `2913292a8591d91daee960ceff86eef403bc4a854f842e71e94a158ef198594d`.
+
+Five existing WPT variants were run against the reviewed synchronous draft on base `b2e071192`. The `map`, `filter`, `drop`, and two `EventTarget.when` variants produced 24 IDs and statuses matching the saved pinned-Chrome run. Their resource hashes and host evidence are in `observable-final-*.json`; the map route remains provisional. The binary SHA-256 was `7add66d3ecb38a8c6220448f71d4be22b2cf81ebfbf8ac0ee939ff0c3c64cb73`. At that build, `observable.js` had SHA-256 `7871880086ceeb680dfdbd6968d6e1642bbb60a583d7d8dd9d8d1476d832fdd6` and `observable_calls.rs` had SHA-256 `5d18cb6671619cb3ececa147c68353f8b214df08d866e3358fca13ad421d1f31`.
+
+On that base, the focused Observable library tests passed 9/9 and strict browser-env library Clippy passed. The full browser-env library run had 1,592 passes, six failures and seven ignored. Five failures reproduced individually on the clean base: the captured-intrinsics list, shadow style invalidation, retained frame document ownership, mutation flush counts and sampler empty-read counts. The snapshot-prelude test failed in the full run but passed individually both with and without this draft; the parallel failure remains unexplained. These results do not claim a passing full library gate.

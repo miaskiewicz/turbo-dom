@@ -12619,6 +12619,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     html_popover::install(scope);
     document_xpath::install(scope);
     event_listeners::install(scope);
+    bind_method(scope, global, "__observableCall", observable_calls::call);
+    bind_method(scope, global, "__observableReport", observable_calls::report_incumbent);
+    bind_method(scope, global, "__observableErrorFactory", observable_calls::error_factory);
+    run_js(scope, include_str!("observable.js"));
     element_members::install(scope);
     html_dialog::install(scope);
     pointer_events::install(scope);
@@ -15873,3 +15877,10 @@ mod observers_tests;
 #[cfg(test)]
 #[path = "platform_globals_tests.rs"]
 mod platform_globals_tests;
+
+#[cfg(test)]
+#[path = "observable_tests.rs"]
+mod observable_tests;
+
+#[path = "observable_calls.rs"]
+mod observable_calls;

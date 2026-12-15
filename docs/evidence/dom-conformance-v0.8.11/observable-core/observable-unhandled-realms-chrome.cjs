@@ -1,0 +1,6 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:'/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',headless:true});try{const page=await browser.newPage();console.log(JSON.stringify({version:browser.version(),result:await page.evaluate(()=>{
+ const log=[];const frame=document.createElement('iframe');document.body.appendChild(frame);const child=frame.contentWindow;window.addEventListener('error',e=>{log.push(['parent',e.error?.message]);e.preventDefault()});child.addEventListener('error',e=>{log.push(['child',e.error?.message]);e.preventDefault()});
+ new Observable(child.Function('throw Error("child source")')).subscribe();new child.Observable(Function('throw Error("parent source")')).subscribe();
+ let first,second;new Observable(s=>{first=s}).subscribe();first.error(new child.Error('foreign value'));new child.Observable(s=>{second=s}).subscribe();second.error(new Error('local value'));return log;
+})}));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

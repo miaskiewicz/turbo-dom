@@ -1,0 +1,8 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:'/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',headless:true});try{const page=await browser.newPage();console.log(JSON.stringify({version:browser.version(),result:await page.evaluate(()=>{
+ const log=[];const frame=document.createElement('iframe');document.body.appendChild(frame);const child=frame.contentWindow;window.addEventListener('error',e=>{log.push(['parent',e.error?.message]);e.preventDefault()});child.addEventListener('error',e=>{log.push(['child',e.error?.message]);e.preventDefault()});
+ let parentSub;const parentSource=new Observable(s=>{parentSub=s});const childThrow=child.Function('throw new Error("child callback")');parentSource.subscribe(childThrow);parentSub.next(1);
+ let childSub;const childSource=new child.Observable(s=>{childSub=s});const parentThrow=Function('throw new Error("parent callback")');childSource.subscribe(parentThrow);childSub.next(1);
+ let childOwn;const foreign=new child.Observable(s=>{childOwn=s});const parentSubMethod=Observable.prototype.subscribe;const next=Subscriber.prototype.next;let value;parentSubMethod.call(foreign,v=>value=v);next.call(childOwn,9);
+ return {log,value,parentTag:Object.prototype.toString.call(foreign),foreignSignal:childOwn.signal instanceof child.AbortSignal};
+})}));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

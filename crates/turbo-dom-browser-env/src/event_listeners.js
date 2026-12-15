@@ -430,4 +430,5 @@
   // independently.
   g.__captureWindowEventPhase=(event,capture)=>invoke(event,capture,capture?1:3);
   g.__captureListenerOptions=flatten;g.__captureSignalAborted=localAborted;g.__captureSignalSubscription=(signal,hook,subscribe)=>abortSubscription(signal,hook,subscribe)||apply(subscribe?signalAdd:signalRemove,signal,['abort',hook,subscribe?{once:true}:undefined]);
+  ns.observableSignalAborted=aborted;ns.observableSignalSubscription=(signal,hook,subscribe)=>native('subscription',signal,hook,subscribe);
 })();

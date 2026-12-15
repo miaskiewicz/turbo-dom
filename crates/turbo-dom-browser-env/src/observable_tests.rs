@@ -1,0 +1,265 @@
+use super::*;
+
+fn with_page(body: &str) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body><div id=child></div></body>");
+    run_js_checked(scope, body);
+    reset();
+}
+
+#[test]
+fn observable_sync_lifetime_and_observer_conversions_match_chrome() {
+    with_page(
+        r#"(() => {
+      const check=(v,m)=>{if(!v)throw Error(m)};
+      const eq=(v,e,m)=>check(JSON.stringify(v)===JSON.stringify(e),m+': '+JSON.stringify(v));
+      const trace=[]; let subscriber;
+      const obs=new Observable(s=>{subscriber=s;trace.push(['enter',s.active,s.signal.aborted]);s.addTeardown(()=>trace.push(['t1',s.active,s.signal.aborted]));s.addTeardown(()=>trace.push(['t2',s.active,s.signal.aborted]));s.signal.addEventListener('abort',()=>trace.push(['abort',s.active,s.signal.aborted]));s.next(1);s.complete();s.next(2);trace.push(['exit',s.active,s.signal.aborted]);});
+      const result=obs.subscribe({next:v=>trace.push(['next',v]),complete:()=>trace.push('complete')});
+      check(result===undefined,'subscribe result');subscriber.addTeardown(()=>trace.push('late'));
+      eq(trace,[['enter',true,false],['next',1],['abort',false,true],['t2',false,true],['t1',false,true],'complete',['exit',false,true],'late'],'teardown');
+      let starts=0,current;const values=[];const a=new AbortController(),b=new AbortController();
+      const shared=new Observable(s=>{starts++;current=s;s.addTeardown(()=>values.push('teardown'));});
+      shared.subscribe(v=>values.push('a'+v),{signal:a.signal});const first=current;
+      shared.subscribe(v=>values.push('b'+v),{signal:b.signal});current.next('x');a.abort();check(first.active,'one abort');current.next('y');b.abort();check(!first.active,'all abort');
+      shared.subscribe(v=>values.push('c'+v));check(starts===2&&current!==first,'reopen');current.next('z');current.complete();
+      eq(values,['ax','bx','by','teardown','cz','teardown'],'multicast');
+      const reads=[],receiver=[];const obj={get complete(){reads.push('complete');return function(){'use strict';receiver.push(this===undefined)}},get error(){reads.push('error')},get next(){reads.push('next');return function(){'use strict';receiver.push(this===undefined)}}};
+      new Observable(s=>{s.next(1);s.complete()}).subscribe(obj);eq(reads,['complete','error','next'],'getters');eq(receiver,[true,true],'callback this');
+      const aborted=new AbortController();aborted.abort('x');let state;
+      new Observable(s=>{state=[s.active,s.signal.aborted,s.signal.reason];s.addTeardown(()=>state.push('teardown'))}).subscribe(()=>{}, {signal:aborted.signal});eq(state,[false,true,'x','teardown'],'already aborted');
+      for(const action of [()=>new Observable(),()=>Observable(()=>{}),()=>new Subscriber(),()=>subscriber.next(),()=>subscriber.error(),()=>subscriber.addTeardown(1)]){let threw=false;try{action()}catch(e){threw=e instanceof TypeError}check(threw,'required/constructor');}
+    })()"#,
+    );
+}
+
+#[test]
+fn observable_operators_and_event_target_when_follow_chrome() {
+    with_page(
+        r#"(() => {
+      const check=(v,m)=>{if(!v)throw Error(m)};
+      const eq=(v,e,m)=>check(JSON.stringify(v)===JSON.stringify(e),m+': '+JSON.stringify(v));
+      const values=[],indices=[];
+      new Observable(s=>{s.next(1);s.next(2);s.next(3);s.complete()}).map((v,i)=>{indices.push(i);return v*2}).filter(v=>v>2).drop(1).subscribe({next:v=>values.push(v),complete:()=>values.push('done')});
+      eq(values,[6,'done'],'pipeline');eq(indices,[0,1,2],'indices');
+      const events=[],body=document.body,child=document.getElementById('child'),controller=new AbortController();
+      body.when('x',{capture:true}).subscribe(e=>events.push(e.eventPhase),{signal:controller.signal});
+      body.when('x',{capture:false}).subscribe(e=>events.push(e.eventPhase));
+      child.dispatchEvent(new Event('x',{bubbles:true}));controller.abort();child.dispatchEvent(new Event('x',{bubbles:true}));
+      eq(events,[1,3,3],'when phases and abort');
+      const t=new EventTarget();let passive;t.when('y',{passive:true}).subscribe(e=>{e.preventDefault();passive=e.defaultPrevented});t.dispatchEvent(new Event('y',{cancelable:true}));check(passive===false,'passive');
+      const order=[];const opts=new Proxy({capture:true,passive:true},{get(o,p){order.push('get:'+String(p));return o[p]}});t.when({toString(){order.push('type');return 'z'}},opts);eq(order,['type','get:capture','get:passive'],'conversion order');
+      for(const action of [()=>EventTarget.prototype.when.call({},'x'),()=>t.when(),()=>t.when(Symbol()),()=>t.when('x',true)]){let threw=false;try{action()}catch(e){threw=e instanceof TypeError}check(threw,'when validation');}
+    })()"#,
+    );
+}
+
+#[test]
+fn observable_reports_callback_errors_and_keeps_delivery_active() {
+    with_page(
+        r#"(() => {
+      const log=[],check=(v,m)=>{if(!v)throw Error(m)};
+      addEventListener('error',e=>{log.push(['reported',e.error?.message||String(e.error)]);e.preventDefault()});
+      let subscriber;const source=new Observable(s=>{subscriber=s});
+      source.subscribe({next:v=>{log.push(['next',v]);if(v===1)throw Error('next-error')},complete:()=>log.push('complete')});
+      const saved=globalThis.reportError;globalThis.reportError=()=>{throw Error('patched reportError')};
+      try{subscriber.next(1);log.push(['active',subscriber.active]);subscriber.next(2);subscriber.complete();}finally{globalThis.reportError=saved;}
+      new Observable(()=>{throw Error('init-error')}).subscribe({error:e=>log.push(['caught',e.message])});
+      new Observable(()=>{throw Error('unhandled')}).subscribe();
+      check(JSON.stringify(log)===JSON.stringify([['next',1],['reported','next-error'],['active',true],['next',2],'complete',['caught','init-error'],['reported','unhandled']]),'error delivery '+JSON.stringify(log));
+    })()"#,
+    );
+}
+
+#[test]
+fn observable_reentry_counts_and_patched_methods_do_not_change_delivery() {
+    with_page(
+        r#"(() => {
+      const log=[],check=(v,m)=>{if(!v)throw Error(m)};
+      let subscriber;const first=new AbortController();const source=new Observable(s=>{subscriber=s});
+      source.subscribe(()=>{log.push('first');first.abort()},{signal:first.signal});source.subscribe(()=>log.push('second'));subscriber.next(1);
+      check(JSON.stringify(log)==='["first","second"]','observer removal during notify');
+      const closes=[];let current,serial=0,stream;stream=new Observable(s=>{const n=++serial;current=s;closes.push(['open',n]);s.addTeardown(()=>{closes.push(['teardown',n,s.active]);s.addTeardown(()=>closes.push(['late',n]));if(n===1){stream.subscribe(v=>closes.push(['new',v]));current.next(8)}})});
+      stream.subscribe({complete(){closes.push('complete')}});const before=current;before.complete();closes.push(['after',before.active,current.active]);
+      check(JSON.stringify(closes)==='[["open",1],["teardown",1,false],["late",1],["open",2],["new",8],"complete",["after",false,true]]','teardown reentry');
+      const nested=[];let nestedSubscriber;const nestedSource=new Observable(s=>{nestedSubscriber=s});
+      nestedSource.subscribe(v=>{nested.push('a'+v);if(v===1)nestedSubscriber.next(2)});nestedSource.subscribe(v=>nested.push('b'+v));nestedSubscriber.next(1);
+      check(JSON.stringify(nested)==='["a1","a2","b2","b1"]','nested delivery');
+      let proxyCalls=0;const proxy=new Proxy(function(){},{apply(){proxyCalls++}});nestedSource.subscribe(proxy);nestedSubscriber.next(3);check(proxyCalls===1,'callable proxy observer');
+      const methods=Object.getOwnPropertyDescriptors(Subscriber.prototype),sub=Observable.prototype.subscribe;const values=[];
+      try{
+        Subscriber.prototype.next=()=>{throw Error('patched next')};Subscriber.prototype.complete=()=>{throw Error('patched complete')};Observable.prototype.subscribe=()=>{throw Error('patched subscribe')};
+        const mapped=source.map(v=>v*2);Reflect.apply(sub,mapped,[v=>values.push(v)]);Reflect.apply(methods.next.value,subscriber,[3]);
+      }finally{Object.defineProperties(Subscriber.prototype,methods);Observable.prototype.subscribe=sub;}
+      check(JSON.stringify(values)==='[6]','captured internal callbacks');
+      const order=[];try{source.subscribe({get complete(){order.push('complete');return 1},get error(){order.push('error')}})}catch(e){check(e instanceof TypeError,'callback type');}
+      check(JSON.stringify(order)==='["complete"]','dictionary stops after invalid member');
+      const count=[];new Observable(s=>{s.next(1);s.complete()}).drop(Infinity).subscribe(v=>count.push(v));
+      new Observable(s=>{s.next(2);s.complete()}).drop(-1).subscribe(v=>count.push(v));
+      check(JSON.stringify(count)==='[1]','IDL integer values');
+      let rejected=false;try{source.drop(1n)}catch(e){rejected=e instanceof TypeError}check(rejected,'BigInt rejected');
+    })()"#,
+    );
+}
+
+#[test]
+fn observable_install_preserves_embedder_globals() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let setup = v8::String::new(scope, "globalThis.Observable = function HostObservable() {}; globalThis.Subscriber = function HostSubscriber() {}; globalThis.savedObservable = Observable; globalThis.savedSubscriber = Subscriber;").unwrap();
+    v8::Script::compile(scope, setup, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(scope, "if (Observable !== savedObservable || Subscriber !== savedSubscriber) throw Error('host Observable overwritten')");
+    reset();
+}
+
+#[test]
+fn observable_reinstall_retains_existing_subscriptions() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(scope, "globalThis.savedObservable = Observable;globalThis.retainedSubscriber=null;globalThis.retainedValues=[];globalThis.retainedStream=new Observable(s=>{retainedSubscriber=s});retainedStream.subscribe(v=>retainedValues.push(v));");
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(scope, "if(Observable!==savedObservable)throw Error('constructor changed');retainedSubscriber.next(7);if(retainedValues.join()!=='7')throw Error('retained subscription lost');let n=0;document.body.when('x').subscribe(()=>n++);document.body.dispatchEvent(new Event('x'));if(n!==1)throw Error('new target delivery lost');");
+    reset();
+}
+
+#[test]
+fn observable_borrowed_methods_report_callback_errors_in_callback_realm() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+    }
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    run_js_checked(
+        scope,
+        r#"(() => {
+      const log=[];addEventListener('error',e=>{log.push(['parent',e.error?.message]);e.preventDefault()});
+      child.addEventListener('error',e=>{log.push(['child',e.error?.message]);e.preventDefault()});
+      let parentSub;const parentSource=new Observable(s=>{parentSub=s});
+      parentSource.subscribe(child.Function('throw new Error("child callback")'));parentSub.next(1);
+      let childSub;const childSource=new child.Observable(s=>{childSub=s});
+      childSource.subscribe(Function('throw new Error("parent callback")'));childSub.next(1);
+      let foreignSub;const foreign=new child.Observable(s=>{foreignSub=s});let value;
+      Observable.prototype.subscribe.call(foreign,v=>value=v);Subscriber.prototype.next.call(foreignSub,9);
+      if(JSON.stringify(log)!=='[["child","child callback"],["parent","parent callback"]]')throw Error('error realm '+JSON.stringify(log));
+      if(value!==9 || foreignSub.signal instanceof child.AbortSignal)throw Error('borrowed Subscriber realm');
+      log.length=0;
+      new Observable(child.Function('throw Error("child source")')).subscribe();
+      new child.Observable(Function('throw Error("parent source")')).subscribe();
+      let first,second;new Observable(s=>{first=s}).subscribe();first.error(new child.Error('foreign value'));
+      new child.Observable(s=>{second=s}).subscribe();second.error(new Error('local value'));
+      if(JSON.stringify(log)!=='[["parent","child source"],["child","parent source"],["parent","foreign value"],["parent","local value"]]')throw Error('unhandled realm '+JSON.stringify(log));
+    })()"#,
+    );
+    reset();
+}
+
+#[test]
+fn observable_callback_termination_propagates() {
+    static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    fn mark(_scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+        STARTED.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    STARTED.store(false, std::sync::atomic::Ordering::SeqCst);
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    let watchdog = isolate.thread_safe_handle();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    let global = context.global(scope);
+    bind_method(scope, global, "markForTest", mark);
+    let code = v8::String::new(scope, "new Observable(s => { s.next(1); globalThis.after = true; }).subscribe(() => { markForTest(); while (true) {} });").unwrap();
+    let script = v8::Script::compile(scope, code, None).unwrap();
+    let thread = std::thread::spawn(move || {
+        for _ in 0..500 {
+            if STARTED.load(std::sync::atomic::Ordering::SeqCst) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        watchdog.terminate_execution();
+    });
+    v8::tc_scope!(let scope, scope);
+    assert!(script.run(scope).is_none());
+    thread.join().unwrap();
+    assert!(
+        STARTED.load(std::sync::atomic::Ordering::SeqCst),
+        "observer callback did not run"
+    );
+    assert!(scope.is_execution_terminating());
+    scope.cancel_terminate_execution();
+    run_js_checked(
+        scope,
+        "if (globalThis.after) throw Error('continued after termination');",
+    );
+    reset();
+}
+
+#[test]
+fn observable_snapshot_contexts_keep_private_brands_and_realms() {
+    tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("snapshot builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    {
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html_checked(scope, "<!doctype html><body></body>");
+    }
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+    }
+    {
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        let key = v8::String::new(scope, "child").unwrap();
+        parent
+            .global(scope)
+            .set(scope, key.into(), child.global(scope).into());
+        run_js_checked(
+            scope,
+            r#"(() => {
+          const log=[];addEventListener('error',e=>{log.push('parent:'+e.error.message);e.preventDefault()});
+          child.addEventListener('error',e=>{log.push('child:'+e.error.message);e.preventDefault()});
+          let sub;const source=new child.Observable(s=>{sub=s});
+          Observable.prototype.subscribe.call(source,child.Function('throw Error("callback")'));
+          Subscriber.prototype.next.call(sub,1);sub.error(new Error('explicit'));
+          if(JSON.stringify(log)!=='["child:callback","parent:explicit"]')throw Error('snapshot realm '+JSON.stringify(log));
+          let value;new Observable(s=>{s.next(4);s.complete()}).map(v=>v*2).subscribe(v=>value=v);
+          if(value!==8)throw Error('snapshot mapping');
+        })()"#,
+        );
+    }
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}

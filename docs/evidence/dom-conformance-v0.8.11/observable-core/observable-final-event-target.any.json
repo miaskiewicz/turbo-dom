@@ -1,0 +1,31 @@
+{
+  "file": "dom/observable/tentative/observable-event-target.any.js",
+  "variant": "/dom/observable/tentative/observable-event-target.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+  "resources": {
+    "dom/observable/tentative/observable-event-target.any.js": "c93949066e7be23fa1265be14828e5b8409206004d660c5395239e255229ef15",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "EventTarget.when() returns an Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "Aborting the subscription should stop the emission of events",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "EventTarget Observables can multicast subscriptions for event handling",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}
