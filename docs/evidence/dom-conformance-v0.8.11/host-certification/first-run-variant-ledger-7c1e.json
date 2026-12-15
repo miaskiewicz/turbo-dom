@@ -5487,6 +5487,7 @@
     {
       "source": "dom/nodes/Document-doctype.html",
       "variant": "/dom/nodes/Document-doctype.html",
+      "auditEvidence": "document-doctype/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
