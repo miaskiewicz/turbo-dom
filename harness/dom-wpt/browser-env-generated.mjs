@@ -84,11 +84,22 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
       windowHost={model:'inline-handler-sentinel',body:'passed',root:'passed'};
     }
     const scripts=${JSON.stringify(scripts)};
+    let partial, safeStringify, safeCreate, safeApply, safeSetPrototypeOf;
     for(let i=0;i<scripts.length;i++){
-      (0,eval)(scripts[i]);
+      try { (0,eval)(scripts[i]); }
+      catch (error) {
+        if(i===0) throw error;
+        const report=safeCreate(null), empty=[];
+        safeSetPrototypeOf(empty,null);
+        report.outcome='harness-error'; report.reason='document script failed';
+        report.results=empty; report.partialResults=partial; report.complete=null;
+        return safeStringify(report);
+      }
       if(i===0){
+        partial=[]; Object.setPrototypeOf(partial,null);
+        safeStringify=JSON.stringify; safeCreate=Object.create; safeApply=Reflect.apply; safeSetPrototypeOf=Object.setPrototypeOf;
         setup({explicit_done:true${output ? '' : ',output:false'}});
-        add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
+        add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=safeCreate(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;safeApply(push,target,[{name,status,message}]);partial[partial.length]=row});
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
         if (${interfaceObjectsProof}) {
           const before=__wptResults.length;
@@ -123,6 +134,7 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
           __wptResults.pop();
           windowHost={model:'custom-event-sentinel',assertion:'captured-wpt-failure'};
         }
+        partial.length=0; // Internal proof rows are not fixture results.
       }
     }
     if (${interfaceObjectsProof}) {
@@ -181,8 +193,8 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    if (titleFor(file)) { if (data.results?.length!==1 || data.results[0].name!==titleFor(file) || ![0,1].includes(data.results[0].status)) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:'generated title test delivery mismatch',resources:observed,results:data.results ?? [],complete:data.complete ?? null})); return; } data.windowHost=titleEvidence(file); data.outputSuppressed=true; }
-    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(file===OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : file===OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : file===SIGNAL_GUARD_SOURCE ? {windowHost:{model:'signal-listener-guard',assertion:SIGNAL_GUARD}} : {}) }));
+    if (titleFor(file) && data.outcome !== 'harness-error') { if (data.results?.length!==1 || data.results[0].name!==titleFor(file) || ![0,1].includes(data.results[0].status)) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:'generated title test delivery mismatch',resources:observed,results:data.results ?? [],complete:data.complete ?? null})); return; } data.windowHost=titleEvidence(file); data.outputSuppressed=true; }
+    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(data.outcome==='harness-error' ? {} : file===OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : file===OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : file===SIGNAL_GUARD_SOURCE ? {windowHost:{model:'signal-listener-guard',assertion:SIGNAL_GUARD}} : {}) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
