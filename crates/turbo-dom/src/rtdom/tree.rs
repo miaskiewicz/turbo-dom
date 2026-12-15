@@ -139,6 +139,7 @@ enum NewNode {
     Attribute {
         data: Box<NativeAttribute>,
         owner: Option<Handle>,
+        materialized: bool,
     },
     Text(DomString),
     CData(DomString),
@@ -270,10 +271,8 @@ impl AttrList {
                 .iter()
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.as_str()),
-            Self::Namespaced(rows) => rows
-                .iter()
-                .find(|record| record.qualified == name)
-                .map(|record| record.value.as_str()),
+            Self::Namespaced(rows) => qualified_index(rows, |record| record.qualified == name)
+                .map(|index| rows[index].value.as_str()),
         }
     }
     fn for_each(&self, mut callback: impl FnMut(Option<&str>, &str, &str, Option<&str>, &str)) {
@@ -338,7 +337,8 @@ impl AttrList {
                 NativeAttribute::plain(name, value.into())
             }
             Self::Namespaced(rows) => {
-                if let Some(record) = rows.iter_mut().find(|record| record.qualified == name) {
+                if let Some(index) = qualified_index(rows, |record| record.qualified == name) {
+                    let record = &mut rows[index];
                     record.legacy.value = value.into();
                     record.clone()
                 } else {
@@ -375,7 +375,7 @@ impl AttrList {
                 Some(NativeAttribute::plain(name, value))
             }
             Self::Namespaced(rows) => {
-                let index = rows.iter().position(|record| &record.qualified == name)?;
+                let index = qualified_index(rows, |record| &record.qualified == name)?;
                 Some(rows.remove(index))
             }
         }
@@ -569,7 +569,7 @@ mod unit_tokenizer;
 #[path = "native_attributes.rs"]
 mod native_attributes;
 pub use native_attributes::AttributeDataUtf16;
-use native_attributes::{NativeAttribute, NativeMutationNames};
+use native_attributes::{qualified_index, NativeAttribute, NativeMutationNames};
 
 #[path = "names_utf16.rs"]
 mod names_utf16;
@@ -1140,6 +1140,7 @@ impl Tree {
         if start < 0 {
             return None;
         }
+        let mut first = None;
         for index in start as usize..start as usize + self.buf.attr_count[h.idx()] as usize {
             let local = &self.buf.attr_names[self.buf.attr_name_id[index] as usize];
             let prefix = &self.buf.attr_prefixes[self.buf.attr_prefix_id[index] as usize];
@@ -1151,10 +1152,21 @@ impl Tree {
                     == Some(local.as_str())
             };
             if matches {
-                return Some(&self.buf.attr_values[self.buf.attr_value_id[index] as usize]);
+                let value = &self.buf.attr_values[self.buf.attr_value_id[index] as usize];
+                let namespace = if self.namespace(h) == Namespace::Html {
+                    None
+                } else {
+                    parsed_attribute_namespace(prefix, local)
+                };
+                if namespace.is_none() {
+                    return Some(value);
+                }
+                if first.is_none() {
+                    first = Some(value.as_str());
+                }
             }
         }
-        None
+        first
     }
     /// Borrow a scalar compatibility value from an exact namespace/local identity.
     /// Queries use this seam without allocating owned attribute records per element.
@@ -1338,6 +1350,7 @@ impl Tree {
                 namespace, qualified, value,
             ))),
             owner: None,
+            materialized: true,
         })
     }
     fn native_attribute_data(&self, node: Handle) -> Option<&NativeAttribute> {
@@ -1384,15 +1397,75 @@ impl Tree {
             .into_iter()
             .find(|record| record.ns == namespace && record.local == local)?;
         let key = (owner, namespace, local);
-        if let Some(node) = self.attribute_nodes.get(&key) {
-            return Some(*node);
+        if let Some(node) = self.attribute_nodes.get(&key).copied() {
+            self.set_attribute_node_materialized(node, true);
+            return Some(node);
         }
         let node = self.push_node(NewNode::Attribute {
             data: Box::new(data),
             owner: Some(owner),
+            materialized: true,
         });
         self.attribute_nodes.insert(key, node);
         Some(node)
+    }
+    /// Whether an Attr was materialized before a private native read.
+    #[must_use]
+    pub fn attribute_node_is_materialized_for_name(
+        &self,
+        owner: Handle,
+        namespace: Option<&str>,
+        local: &str,
+    ) -> bool {
+        let key = (
+            owner,
+            namespace
+                .filter(|value| !value.is_empty())
+                .map(DomString::from),
+            DomString::from(local),
+        );
+        self.attribute_nodes
+            .get(&key)
+            .is_some_and(|node| self.attribute_node_is_materialized(*node))
+    }
+    /// Whether an Attr was materialized before an internal tree transfer.
+    #[must_use]
+    pub fn attribute_node_is_materialized_units(
+        &self,
+        owner: Handle,
+        namespace: Option<&[u16]>,
+        local: &[u16],
+    ) -> bool {
+        let key = (
+            owner,
+            namespace
+                .filter(|value| !value.is_empty())
+                .map(DomString::from_units),
+            DomString::from_units(local),
+        );
+        self.attribute_nodes
+            .get(&key)
+            .is_some_and(|node| self.attribute_node_is_materialized(*node))
+    }
+    fn attribute_node_is_materialized(&self, node: Handle) -> bool {
+        self.is_new(node)
+            && matches!(
+                self.new_nodes.get(node, self.buf_len),
+                NewNode::Attribute {
+                    materialized: true,
+                    ..
+                }
+            )
+    }
+    /// Restore Attr materialization state during an internal tree transfer.
+    pub fn set_attribute_node_materialized(&mut self, node: Handle, value: bool) {
+        if self.is_new(node) {
+            if let NewNode::Attribute { materialized, .. } =
+                self.new_nodes.get_mut(node, self.buf_len)
+            {
+                *materialized = value;
+            }
+        }
     }
     fn sync_attribute_node(&mut self, owner: Handle, data: &NativeAttribute) {
         let key = (owner, data.ns.clone(), data.local.clone());
@@ -1400,7 +1473,7 @@ impl Tree {
             if let NewNode::Attribute { data: current, .. } =
                 self.new_nodes.get_mut(node, self.buf_len)
             {
-                **current = data.clone();
+                current.legacy.value.clone_from(&data.legacy.value);
             }
         }
     }
@@ -1434,16 +1507,31 @@ impl Tree {
         {
             return Err("InUseAttributeError");
         }
+        let key = (owner, data.ns.clone(), data.local.clone());
+        let previously_materialized = self
+            .attribute_nodes
+            .get(&key)
+            .is_some_and(|node| self.attribute_node_is_materialized(*node));
         let replaced = self.attribute_node_key(owner, data.ns.clone(), data.local.clone());
         if replaced == Some(node) {
             return Ok(replaced);
         }
         if let Some(old) = replaced {
             let old_data = self.native_attribute_data(old).unwrap().clone();
+            // DOM-DEVIATION:attribute-node-prefix: Chrome preserves the element slot name.
+            if !previously_materialized {
+                let mut detached = data.clone();
+                detached.legacy.value.clone_from(&old_data.legacy.value);
+                if let NewNode::Attribute { data: current, .. } =
+                    self.new_nodes.get_mut(old, self.buf_len)
+                {
+                    **current = detached;
+                }
+            }
             self.detach_attribute_node(owner, &old_data);
         }
         let units = self.node_value_utf16(node).unwrap_or_default();
-        self.set_native_attribute_record(owner, &data);
+        self.set_native_attribute_ns_value(owner, &data);
         self.retain_native_attribute_value(owner, &data, &units);
         self.attribute_units
             .remove(&(node, data.ns.clone(), data.local.clone()));
@@ -1477,7 +1565,7 @@ impl Tree {
         };
         data.legacy.value = value.into();
         if let Some(owner) = self.attribute_owner(node) {
-            self.set_native_attribute_record(owner, &data);
+            self.set_native_attribute_ns_value(owner, &data);
         } else {
             self.attribute_units
                 .remove(&(node, data.ns.clone(), data.local.clone()));
@@ -1488,18 +1576,7 @@ impl Tree {
             }
         }
     }
-    fn set_native_attribute_record(&mut self, owner: Handle, data: &NativeAttribute) {
-        self.set_native_attribute_record_impl(owner, data, false);
-    }
     fn set_native_attribute_ns_value(&mut self, owner: Handle, data: &NativeAttribute) {
-        self.set_native_attribute_record_impl(owner, data, true);
-    }
-    fn set_native_attribute_record_impl(
-        &mut self,
-        owner: Handle,
-        data: &NativeAttribute,
-        preserve_name: bool,
-    ) {
         let key = (owner, data.ns.clone(), data.local.clone());
         let old_record = self
             .native_attributes(owner)
@@ -1510,14 +1587,10 @@ impl Tree {
             .map(|record| record.legacy.value.to_string());
         // setAttributeNS changes an existing value without renaming its Attr.
         let mut preserved;
-        let data = if preserve_name {
-            if let Some(record) = old_record {
-                preserved = record;
-                preserved.legacy.value.clone_from(&data.legacy.value);
-                &preserved
-            } else {
-                data
-            }
+        let data = if let Some(record) = old_record {
+            preserved = record;
+            preserved.legacy.value.clone_from(&data.legacy.value);
+            &preserved
         } else {
             data
         };

@@ -1,5 +1,5 @@
 //! Lossless native character payloads. Ordinary UTF-8 values keep compact storage.
-use super::{Handle, NewNode, NodeType, Tree};
+use super::{qualified_index, Handle, NewNode, NodeType, Tree};
 use smol_str::SmolStr;
 use std::fmt;
 
@@ -332,21 +332,19 @@ impl Tree {
         if !self.is_recording() {
             return None;
         }
-        let data = self
-            .native_attributes(node)
-            .into_iter()
-            .find(|record| record.qualified == name)?;
+        let rows = self.native_attributes(node);
+        let index = qualified_index(&rows, |record| record.qualified == name)?;
+        let data = &rows[index];
         self.attribute_units
-            .get(&(node, data.ns, data.local))
+            .get(&(node, data.ns.clone(), data.local.clone()))
             .cloned()
     }
     #[must_use]
     pub fn get_attribute_utf16(&self, node: Handle, name: &str) -> Option<Vec<u16>> {
-        let data = self
-            .native_attributes(node)
-            .into_iter()
-            .find(|record| record.qualified == name)?;
-        Some(self.native_attribute_value(node, &data))
+        let rows = self.native_attributes(node);
+        let index = qualified_index(&rows, |record| record.qualified == name)?;
+        let data = &rows[index];
+        Some(self.native_attribute_value(node, data))
     }
     #[must_use]
     pub fn get_attribute_ns_utf16(
@@ -422,7 +420,7 @@ impl Tree {
         };
         data.legacy.value = String::from_utf16_lossy(units).into();
         if let Some(owner) = self.attribute_owner(node) {
-            self.set_native_attribute_record(owner, &data);
+            self.set_native_attribute_ns_value(owner, &data);
             self.retain_native_attribute_value(owner, &data, units);
         } else {
             self.set_attribute_value(node, &String::from_utf16_lossy(units));

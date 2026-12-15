@@ -605,3 +605,20 @@ fn legacy_dom_error_survives_snapshot() {
         "Bad:detail"
     );
 }
+
+#[test]
+fn attribute_node_prefix_replacement_matches_chrome_after_snapshot() {
+    crate::browser_env::tests::init_v8();
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/attr-prefix-chrome-158.json"
+    ))
+    .unwrap();
+    let mut window = install_from_snapshot(PAGE).expect("a blob");
+    let (isolate, context) = window.parts();
+    v8::scope!(let scope, isolate);
+    let context = v8::Local::new(scope, context);
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let actual: serde_json::Value =
+        serde_json::from_str(&eval(scope, include_str!("attr_prefix_chrome_probe.js"))).unwrap();
+    assert_eq!(actual, oracle["surface"]);
+}

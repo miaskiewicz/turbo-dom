@@ -8,6 +8,26 @@ pub(super) struct NativeAttribute {
     pub(super) local: DomString,
     pub(super) qualified: DomString,
 }
+// DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers null namespace.
+// Chrome looks up a null-namespace attribute before namespaced attributes with
+// the same qualified name; ties otherwise retain list order.
+pub(super) fn qualified_index(
+    rows: &[NativeAttribute],
+    mut matches: impl FnMut(&NativeAttribute) -> bool,
+) -> Option<usize> {
+    let mut first = None;
+    for (index, record) in rows.iter().enumerate() {
+        if matches(record) {
+            if record.ns.is_none() {
+                return Some(index);
+            }
+            if first.is_none() {
+                first = Some(index);
+            }
+        }
+    }
+    first
+}
 impl NativeAttribute {
     pub(super) fn plain(name: DomString, value: smol_str::SmolStr) -> Self {
         let mut legacy = AttributeData::new(None, name.as_str(), "");
@@ -138,18 +158,25 @@ impl Tree {
                     Some(self.native_attribute_value(owner, &data))
                 }
                 super::AttrList::Namespaced(rows) => {
-                    let data = rows
-                        .iter()
-                        .find(|data| data.qualified.matches_units(name))?;
-                    Some(self.native_attribute_value(owner, data))
+                    let index = qualified_index(rows, |data| data.qualified.matches_units(name))?;
+                    Some(self.native_attribute_value(owner, &rows[index]))
                 }
             };
         }
-        let data = self
-            .native_attributes(owner)
-            .into_iter()
-            .find(|data| data.qualified.matches_units(name))?;
-        Some(self.native_attribute_value(owner, &data))
+        let rows = self.native_attributes(owner);
+        let index = qualified_index(&rows, |data| data.qualified.matches_units(name))?;
+        Some(self.native_attribute_value(owner, &rows[index]))
+    }
+    /// Exact qualified-name lookup using Chrome's null-namespace priority.
+    #[must_use]
+    pub fn attribute_by_qualified_units(
+        &self,
+        owner: Handle,
+        name: &[u16],
+    ) -> Option<AttributeDataUtf16> {
+        let rows = self.native_attributes(owner);
+        let index = qualified_index(&rows, |data| data.qualified.matches_units(name))?;
+        Some(self.unit_record(owner, &rows[index]))
     }
     #[must_use]
     pub fn get_attribute_ns_units(
@@ -192,6 +219,7 @@ impl Tree {
         let node = self.push_node(NewNode::Attribute {
             data: Box::new(data.clone()),
             owner: None,
+            materialized: true,
         });
         self.retain_native_attribute_value(node, &data, value);
         node
@@ -210,10 +238,9 @@ impl Tree {
     }
     pub fn set_attribute_units(&mut self, owner: Handle, name: &[u16], value: &[u16]) {
         let name = DomString::from_units(name);
-        let old = self
-            .native_attributes(owner)
-            .into_iter()
-            .find(|data| data.qualified == name);
+        let rows = self.native_attributes(owner);
+        let old =
+            qualified_index(&rows, |data| data.qualified == name).map(|index| rows[index].clone());
         let old_units = if self.is_recording() {
             old.as_ref().and_then(|data| {
                 self.attribute_units
@@ -255,13 +282,11 @@ impl Tree {
         );
     }
     pub fn remove_attribute_units(&mut self, owner: Handle, name: &[u16]) {
-        let Some(data) = self
-            .native_attributes(owner)
-            .into_iter()
-            .find(|data| data.qualified.matches_units(name))
-        else {
+        let rows = self.native_attributes(owner);
+        let Some(index) = qualified_index(&rows, |data| data.qualified.matches_units(name)) else {
             return;
         };
+        let data = &rows[index];
         self.remove_native_attribute_ns(owner, data.ns.as_ref(), &data.local);
     }
 }

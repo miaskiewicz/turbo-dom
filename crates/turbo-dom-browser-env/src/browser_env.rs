@@ -3817,12 +3817,7 @@ fn el_get_attribute_node<'s, 'i>(
     if fold_name {
         lower_ascii_units(&mut name);
     }
-    let data = with_tree(|tree| {
-        tree.attributes_units(owner)
-            .into_iter()
-            .find(|attribute| attribute.qualified_name == name)
-    })
-    .flatten();
+    let data = with_tree(|tree| tree.attribute_by_qualified_units(owner, &name)).flatten();
     let node = data.and_then(|data| {
         with_tree_mut(|tree| {
             tree.attribute_node_units(owner, data.namespace.as_deref(), &data.local_name)

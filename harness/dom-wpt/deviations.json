@@ -206,7 +206,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -230,7 +230,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"\udb7f\udfff\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -254,7 +254,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"\u00aa\" and data \"x\".",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -294,6 +294,51 @@
         "path": "harness/dom-wpt/oracles/dom-error-chrome-158.json",
         "sha256": "ad446b0acc6f031eafbbb342564f26305d886c81e8a0fadf9da4802ba10988cf",
         "controlId": "legacy-domerror"
+      }
+    },
+    {
+      "id": "attribute-node-prefix",
+      "specUrl": "https://dom.spec.whatwg.org/#concept-element-attributes-replace",
+      "test": {
+        "source": "dom/nodes/Element-setAttributeNodeNS.html",
+        "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+        "subtest": "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "504910d5b18eaa58d3401c1e8cbd3f7da1f76091defc93a8f69e100e2c4663c1"
+      },
+      "rationale": "The DOM attribute replacement algorithm puts the replacement attribute in the list, so its new qualified name is used for lookup. Pinned Chrome 158 instead retains the prior element slot name while exposing the new Attr name. Turbo DOM follows this observed behavior.",
+      "code": {
+        "path": "crates/turbo-dom/src/rtdom/tree.rs",
+        "line": 1521
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
+        "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
+        "controlId": "attribute-node-prefix"
+      }
+    },
+    {
+      "id": "attribute-null-namespace-priority",
+      "specUrl": "https://dom.spec.whatwg.org/#concept-element-attributes-get-by-name",
+      "test": {
+        "kind": "direct",
+        "id": "attribute-null-namespace-priority"
+      },
+      "rationale": "The DOM lookup algorithm chooses the first matching qualified name in the attribute list. Pinned Chrome 158 instead selects a null-namespace match before an earlier namespaced match; Turbo DOM follows this observed priority.",
+      "code": {
+        "path": "crates/turbo-dom/src/rtdom/native_attributes.rs",
+        "line": 11
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
+        "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
+        "controlId": "attribute-null-namespace-priority"
       }
     }
   ]

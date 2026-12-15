@@ -115,7 +115,12 @@ struct Snapshot {
     value: Vec<u16>,
     doctype: Option<(Vec<u16>, Vec<u16>)>,
     pi_attributes: Option<Vec<(Vec<u16>, Vec<u16>)>>,
-    attributes: Vec<(Handle, turbo_dom_parser::rtdom::tree::AttributeDataUtf16)>,
+    attributes: Vec<(
+        Handle,
+        turbo_dom_parser::rtdom::tree::AttributeDataUtf16,
+        turbo_dom_parser::rtdom::tree::AttributeDataUtf16,
+        bool,
+    )>,
     parent: Option<usize>,
     shadow: bool,
 }
@@ -131,6 +136,11 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
             .attributes_units(node)
             .into_iter()
             .map(|attribute| {
+                let materialized = tree.attribute_node_is_materialized_units(
+                    node,
+                    attribute.namespace.as_deref(),
+                    &attribute.local_name,
+                );
                 let handle = tree
                     .attribute_node_units(
                         node,
@@ -139,7 +149,9 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
                     )
                     // invariant: install-time intrinsic lookup, before page script runs
                     .unwrap();
-                (handle, attribute)
+                let node_data = tree.attribute_data_units(handle).unwrap();
+                tree.set_attribute_node_materialized(handle, materialized);
+                (handle, attribute, node_data, materialized)
             })
             .collect();
         let attr = tree.attribute_data_units(node);
@@ -219,14 +231,27 @@ fn materialize(
             tree.set_processing_instruction_attribute_cache(target, attrs);
         }
         mapping.push((record.old, target));
-        for (old, attribute) in record.attributes {
-            let node = tree.create_attribute_units(
+        for (old, attribute, node_data, materialized) in record.attributes {
+            let slot = tree.create_attribute_units(
                 attribute.namespace.as_deref(),
                 &attribute.qualified_name,
                 &attribute.value,
             );
-            tree.set_attribute_node(target, node)
+            tree.set_attribute_node(target, slot)
                 .expect("validated element attribute");
+            let node = if node_data.qualified_name != attribute.qualified_name {
+                let node = tree.create_attribute_units(
+                    node_data.namespace.as_deref(),
+                    &node_data.qualified_name,
+                    &node_data.value,
+                );
+                tree.set_attribute_node(target, node)
+                    .expect("validated replacement attribute");
+                node
+            } else {
+                slot
+            };
+            tree.set_attribute_node_materialized(node, materialized);
             mapping.push((old, node));
         }
         if !record.shadow {

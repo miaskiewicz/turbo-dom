@@ -754,3 +754,15 @@ fn legacy_dom_error_preserves_host_and_captured_weakmap_methods() {
         "old:new:text"
     );
 }
+
+#[test]
+fn attribute_node_prefix_replacement_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/attr-prefix-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    let actual: serde_json::Value =
+        serde_json::from_str(&evaluate(include_str!("attr_prefix_chrome_probe.js"))).unwrap();
+    assert_eq!(actual, oracle["surface"]);
+}
