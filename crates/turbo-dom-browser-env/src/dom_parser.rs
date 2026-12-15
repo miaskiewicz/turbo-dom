@@ -21,14 +21,28 @@ fn parse<'s>(
         return;
     };
     let content_type = args.get(1).to_rust_string_lossy(scope);
+    let Some((_, url)) = dom_implementation::clone_metadata(scope, document) else {
+        return;
+    };
     let parsed = if content_type == "text/html" {
         parse_html_document_units(scope, &source, false)
     } else {
         parse_xml_document_units(scope, &source, &content_type).document
     };
-    if dom_implementation::initialize(scope, parsed, &content_type).is_some() {
-        result.set(parsed.into());
+    if dom_implementation::initialize(scope, parsed, &content_type).is_none() {
+        return;
     }
+    let Some(url_value) = v8::String::new(scope, &url) else {
+        return;
+    };
+    if dom_implementation::seed_url(scope, parsed, url_value.into()).is_none() {
+        return;
+    }
+    {
+        let _owner = DomScope::for_object(scope, parsed);
+        event_handlers::set_document_url(&url);
+    }
+    result.set(parsed.into());
 }
 
 pub(super) fn install(scope: &mut v8::PinScope) {

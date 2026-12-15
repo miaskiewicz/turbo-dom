@@ -121,6 +121,32 @@ fn dom_parser_converts_arguments_and_checks_receivers() {
 }
 
 #[test]
+fn dom_parser_inherits_relevant_document_url() {
+    // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+      document.head.innerHTML='<base href="https://base.test/folder/">';
+      const p=new DOMParser();
+      return ['text/html','application/xml','text/xml','application/xhtml+xml','image/svg+xml'].map(t=>{
+        const s=t==='text/html'?'<base href="https://other.test/x"><p>x</p>':t==='application/xhtml+xml'?'<html xmlns="http://www.w3.org/1999/xhtml"><head><base href="https://other.test/x"/></head><body/></html>':t==='image/svg+xml'?'<svg xmlns="http://www.w3.org/2000/svg"/>':'<root/>';
+        const d=p.parseFromString(s,t);
+        return [t,d.URL,d.documentURI,d.baseURI,d.cloneNode(false).baseURI];
+      });
+    })())"#), r#"[["text/html","http://localhost/","http://localhost/","https://other.test/x","http://localhost/"],["application/xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"],["text/xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"],["application/xhtml+xml","http://localhost/","http://localhost/","https://other.test/x","http://localhost/"],["image/svg+xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"]]"#);
+}
+
+#[test]
+fn dom_parser_url_follows_conversion_without_guest_getters() {
+    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+      let reads=0;
+      Object.defineProperty(document,'URL',{configurable:true,get(){reads++;throw Error('guest URL')}});
+      Object.defineProperty(document,'baseURI',{configurable:true,get(){reads++;throw Error('guest base')}});
+      const p=new DOMParser();
+      const d=p.parseFromString({toString(){history.replaceState(null,'','/changed');return '<root/>'}},'application/xml');
+      return [d.URL,d.baseURI,reads];
+    })())"#), r#"["http://localhost/changed","http://localhost/changed",0]"#);
+}
+
+#[test]
 fn dom_parser_preserves_utf16_and_independent_document_ownership() {
     assert_eq!(
         evaluate(
