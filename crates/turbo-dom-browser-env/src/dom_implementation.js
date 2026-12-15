@@ -46,7 +46,7 @@
   method('createDocument',2,function(namespace,name,doctype){
     native('check',this);if(arguments.length<2)throw new TypeErrorValue('createDocument requires 2 arguments');
     namespace=namespace==null?null:string(namespace);if(namespace==='')namespace=null;
-    name=name==null?'':string(name);
+    name=name===null?'':string(name);
     if(doctype!=null&&apply(type,doctype,[])!==10)throw new TypeErrorValue('The value is not a DocumentType');
     if(name)name=qualified(namespace,name);
     const document=native('xml',this,namespace,name,doctype==null?null:doctype);

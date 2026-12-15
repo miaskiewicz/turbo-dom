@@ -1,0 +1,33 @@
+{
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "crates/turbo-dom-browser-env/src/create_document_undefined_probe.js",
+  "probeSha256": "16555048acb111d1cab78af83e860877dd65f7ec64ba51ccd88660b5285349d1",
+  "cases": [
+    [
+      "undefined",
+      null,
+      1
+    ],
+    [
+      "undefined",
+      null,
+      1
+    ],
+    [
+      "undefined",
+      null,
+      1
+    ],
+    [
+      null,
+      null,
+      0
+    ],
+    [
+      null,
+      null,
+      0
+    ]
+  ]
+}
