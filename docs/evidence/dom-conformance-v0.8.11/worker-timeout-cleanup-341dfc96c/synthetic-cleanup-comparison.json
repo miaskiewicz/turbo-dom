@@ -1,0 +1,60 @@
+{
+  "kind": "synthetic timeout cleanup reproduction; does not establish historical timeout cause",
+  "records": [
+    {
+      "mode": "old-spawnSync",
+      "errorCode": "ETIMEDOUT",
+      "elapsedMs": 503,
+      "nestedProbeSurvived": true
+    },
+    {
+      "mode": "process-group",
+      "errorCode": "ETIMEDOUT",
+      "elapsedMs": 506,
+      "nestedProbeSurvived": false,
+      "execution": {
+        "script": "/private/tmp/wpt-cleanup-proof-JQ7F5n/worker.mjs",
+        "pid": 80728,
+        "timeoutMs": 500,
+        "startedAt": "2026-12-15T10:25:38.690Z",
+        "elapsedMs": 505,
+        "firstOutputMs": null,
+        "stdoutBytes": 0,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 80728
+          },
+          {
+            "stage": "probe-start",
+            "elapsedMs": 0,
+            "executable": "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+            "timeoutMs": 10000
+          }
+        ],
+        "hostStart": {
+          "loadAverage": [
+            5.1787109375,
+            5.6220703125,
+            6.74853515625
+          ],
+          "freeMemoryBytes": 7279149056
+        },
+        "hostEnd": {
+          "loadAverage": [
+            5.1787109375,
+            5.6220703125,
+            6.74853515625
+          ],
+          "freeMemoryBytes": 7320010752
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "errors": []
+        }
+      }
+    }
+  ]
+}
