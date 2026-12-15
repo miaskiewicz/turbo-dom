@@ -7620,22 +7620,60 @@ fn dispatch_default_submission(
 fn finish_click_activation(
     scope: &mut v8::PinScope,
     not_prevented: bool,
-    checked_target: Handle,
+    checked_node: Option<v8::Local<v8::Object>>,
     click_check: Option<CheckKind>,
     check_was: Option<bool>,
-    check_snapshot: Option<Vec<(Handle, bool)>>,
-    indeterminate_was: Option<bool>,
+    restore: (Option<v8::Local<v8::Object>>, Option<bool>),
 ) {
+    let (checked_peer, indeterminate_was) = restore;
     if click_check.is_none() || check_was.is_none() {
         return;
     }
     if not_prevented {
-        dispatch_synthetic(scope, checked_target, "input", true, false);
-        dispatch_synthetic(scope, checked_target, "change", true, false);
-    } else if let Some(snapshot) = check_snapshot {
-        form_checked_state::restore(snapshot);
+        let Some(node) = checked_node else { return };
+        let _owner = DomScope::for_object(scope, node);
+        let Some(current) = handle_of(scope, node) else { return };
+        if !with_tree(|tree| tree.is_live(current) && is_connected(tree, current)).unwrap_or(false) {
+            return;
+        }
+        let should_fire = match checkable_kind(current) {
+            Some(CheckKind::Checkbox) => true,
+            Some(CheckKind::Radio) => {
+                check_was == Some(false) && form_checked_state::checked(current)
+            }
+            None => false,
+        };
+        if !should_fire {
+            return;
+        }
+        dispatch_synthetic(scope, current, "input", true, false);
+        if scope.is_execution_terminating() {
+            return;
+        }
+        // An input listener may adopt the node before change is dispatched.
+        let _current_owner = DomScope::for_object(scope, node);
+        if let Some(current) = handle_of(scope, node) {
+            dispatch_synthetic(scope, current, "change", true, false);
+        }
+    } else {
+        // A radio's former checked peer is restored in its current document. If
+        // it moved to another group, the activated radio stays checked.
+        let restore_node = if click_check == Some(CheckKind::Radio) {
+            checked_peer.or(checked_node)
+        } else {
+            checked_node
+        };
+        let Some(node) = restore_node else { return };
+        let _owner = DomScope::for_object(scope, node);
+        let Some(current) = handle_of(scope, node) else { return };
+        let value = if click_check == Some(CheckKind::Radio) && checked_peer.is_some() {
+            true
+        } else {
+            check_was.unwrap_or(false)
+        };
+        form_checked_state::set(current, value);
         if let Some(previous) = indeterminate_was {
-            input_members::cancel_activation(checked_target, previous);
+            input_members::cancel_activation(current, previous);
         }
     }
 }
@@ -7682,6 +7720,13 @@ fn el_dispatch_event<'s>(
         check_was,
         indeterminate_was,
     } = begin_click_activation(scope, event_obj, target, &ty);
+    // Keep the activation node and former radio peer across possible adoption.
+    let checked_node = click_check.map(|_| wrap(scope, checked_target));
+    let checked_peer = check_snapshot.as_ref().and_then(|rows| {
+        rows.iter()
+            .find(|(node, was)| *node != checked_target && *was)
+            .map(|(node, _)| wrap(scope, *node))
+    });
 
     // The event path (DOM "dispatch", turbo-dom#66): from the target up through its tree;
     // a slotted node passes through its assigned slot, a shadow root through its host unless
@@ -7893,11 +7938,10 @@ fn el_dispatch_event<'s>(
     finish_click_activation(
         scope,
         not_prevented,
-        checked_target,
+        checked_node,
         click_check,
         check_was,
-        check_snapshot,
-        indeterminate_was,
+        (checked_peer, indeterminate_was),
     );
 
     rv.set(v8::Boolean::new(scope, not_prevented).into());
@@ -15645,6 +15689,9 @@ mod shadow_events_tests;
 #[path = "svg_matrix_tests.rs"]
 mod svg_matrix_tests;
 
+#[cfg(test)]
+#[path = "checkable_activation_tests.rs"]
+mod checkable_activation_tests;
 #[cfg(test)]
 #[path = "svg_length_tests.rs"]
 mod svg_length_tests;

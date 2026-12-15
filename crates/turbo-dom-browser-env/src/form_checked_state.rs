@@ -253,13 +253,3 @@ pub(super) fn snapshot(node: Handle) -> Vec<(Handle, bool)> {
     rows.push(node);
     rows.into_iter().map(|node| (node, checked(node))).collect()
 }
-pub(super) fn restore(rows: Vec<(Handle, bool)>) {
-    with_tree_mut(|tree| {
-        for &(node, state) in &rows {
-            tree.set_form_property(node, FormProp::Checked, state)
-        }
-    });
-    for (node, _) in rows {
-        refresh(node);
-    }
-}
