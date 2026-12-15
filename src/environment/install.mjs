@@ -10,11 +10,13 @@ import { createParserRequire } from '../runtime/parser.mjs';
 let nativeVm;
 try {
   const require = createParserRequire();
-  if (require) { const vm = require('node:vm'); nativeVm = {isContext:vm.isContext,runInContext:vm.runInContext}; }
+  if (require) { const vm = require('node:vm'); nativeVm = {isContext:vm.isContext,compileFunction:vm.compileFunction}; }
 } catch { /* A non-Node installer has only its explicit target. */ }
 
 function installedContextGlobal(target) {
-  return nativeVm?.isContext(target) ? nativeVm.runInContext('this',target,{timeout:1000}) : target;
+  if (!nativeVm?.isContext(target)) return target;
+  const readGlobal = nativeVm.compileFunction('return this',[],{parsingContext:target});
+  return readGlobal();
 }
 
 function bindReporterReceivers(window, target, contextGlobal) {

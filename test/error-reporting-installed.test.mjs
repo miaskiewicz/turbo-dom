@@ -84,3 +84,32 @@ test('teardown aliases and held reporter operations do not root their backing Wi
   `],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),{retained:false,control:false,removed:true,logs:['gone']});
 });
+
+
+test('VM global discovery does not drain queued guest jobs before DOM installation',()=>{
+  let resolve;const pending=new Promise(done=>{resolve=done;}),timeline=[];
+  const sandbox=vm.createContext({pending,timeline},{microtaskMode:'afterEvaluate'});
+  vm.runInContext("pending.then(()=>timeline.push(typeof document))",sandbox);
+  resolve();
+  const session=installGlobals(sandbox);
+  try{
+    assert.deepEqual(timeline,[]);
+    vm.runInContext('void 0',sandbox);
+    assert.deepEqual(timeline,['object']);
+    const errors=observe(session.window);
+    vm.runInContext("globalThis.reportError('after install')",sandbox);
+    assert.deepEqual(errors,['after install']);
+  }finally{session.teardown();}
+});
+
+test('VM receiver discovery ignores guest global getters and disabled guest code generation',()=>{
+  const stats={reads:0},sandbox=vm.createContext({stats},{codeGeneration:{strings:false,wasm:false},microtaskMode:'afterEvaluate'});
+  const define=vm.compileFunction("for(const name of ['window','globalThis'])Object.defineProperty(this,name,{configurable:true,get(){stats.reads++;throw Error('guest global getter')}})",[],{parsingContext:sandbox});
+  define();
+  const original=Object.getOwnPropertyDescriptor(sandbox,'window'),session=installGlobals(sandbox),errors=observe(session.window);
+  try{
+    const report=vm.compileFunction("reportError.call(this,undefined)",[],{parsingContext:sandbox});report();
+    assert.deepEqual(errors,[undefined]);assert.equal(stats.reads,0);
+  }finally{session.teardown();}
+  assert.deepEqual(Object.getOwnPropertyDescriptor(sandbox,'window'),original);assert.equal(stats.reads,0);
+});
