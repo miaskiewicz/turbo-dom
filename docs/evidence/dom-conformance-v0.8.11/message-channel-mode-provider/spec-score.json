@@ -1,0 +1,115 @@
+{
+  "kind": "WPT spec subtest report",
+  "oracle": "original WPT assertions; no Chrome filtering or deviation suppression",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "domConformance": "spec",
+  "implementation": "cc71580e22497a74a6cf7ab3af0d0ba545fe6651",
+  "sourceState": {
+    "dirty": false,
+    "status": "",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "702c867ab2f7ed78a02eee93810d22ce78224006f667a509760b24fef9d6f928"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "binaryHashes": {},
+  "counts": {
+    "variants": 1,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "incomplete": 0,
+    "timeoutVariants": 0,
+    "pass": 5,
+    "fail": 0,
+    "timeout": 0,
+    "notRun": 0,
+    "preconditionFailed": 0,
+    "unknown": 0,
+    "subtests": 5,
+    "unscoredSubtests": 0
+  },
+  "observedCounts": {
+    "pass": 5,
+    "fail": 0,
+    "timeout": 0,
+    "notRun": 0,
+    "preconditionFailed": 0,
+    "unknown": 0,
+    "subtests": 5
+  },
+  "variants": [
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "outcome": "complete",
+      "originalOutcome": "complete",
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "reason": null,
+      "adapterEvidence": {
+        "clock": null,
+        "windowHost": {
+          "model": "split-vm-global-real-window",
+          "messageChannelProvider": "npm-runtime-message-channel"
+        },
+        "classicHost": null,
+        "frameHost": null,
+        "loadHost": null
+      }
+    }
+  ],
+  "subtests": [
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on Element",
+      "status": 0,
+      "outcome": "pass",
+      "counted": true,
+      "message": null
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+      "status": 0,
+      "outcome": "pass",
+      "counted": true,
+      "message": null
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on Window",
+      "status": 0,
+      "outcome": "pass",
+      "counted": true,
+      "message": null
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on MessagePort",
+      "status": 0,
+      "outcome": "pass",
+      "counted": true,
+      "message": null
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on Document",
+      "status": 0,
+      "outcome": "pass",
+      "counted": true,
+      "message": null
+    }
+  ]
+}

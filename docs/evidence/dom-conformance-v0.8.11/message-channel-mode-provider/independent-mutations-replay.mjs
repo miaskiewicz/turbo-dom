@@ -1,0 +1,15 @@
+import {readFileSync,writeFileSync} from 'node:fs';import{createHash}from'node:crypto';
+const root='/Users/grzegorz/.codex/worktrees/message-channel-host-proof/turbo-dom';
+const{createEnvironment}=await import(root+'/src/runtime/index.mjs');const{validRuntimeChannelProvider}=await import(root+'/harness/dom-wpt/runtime-channel-provider.mjs');
+const results=[];
+for(const mode of['chrome-158','spec'])for(const kind of['healthy','same-window','pair-setter','plain','stale','active','constructor','super']){
+ const a=createEnvironment('<body>',{domConformance:mode}),b=createEnvironment('<body>',{domConformance:mode}),P=a.window.MessagePort.prototype,C=a.window.MessageChannel;let undo=()=>{},calls=0;
+ try {
+  if(kind==='pair-setter'){const proto=C.prototype,old=['port1','port2'].map(k=>[k,Object.getOwnPropertyDescriptor(proto,k)]);undo=()=>{for(const[k,d]of old){if(d)Object.defineProperty(proto,k,d);else delete proto[k]}};for(const k of['port1','port2'])Object.defineProperty(proto,k,{configurable:true,set(){const p=new a.window.EventTarget();Object.setPrototypeOf(p,P);Object.defineProperty(this,k,{value:p,writable:true,configurable:true,enumerable:true});calls++}});}
+  if(['plain','stale','active'].includes(kind)){const original=P.postMessage;undo=()=>{P.postMessage=original};P.postMessage=function(data){calls++;const peer=this.__other;setTimeout(()=>{let e;if(kind==='plain')e={data,target:peer,currentTarget:peer};else{e=new a.window.Event('message');e.data=data;}if(kind==='stale'){e.type='past';peer.dispatchEvent(e);e.type='message';e.currentTarget=peer;e.composedPath=()=>[peer];}peer.onmessage?.(e);if(kind==='active'){e.type='outside-proof';peer.addEventListener('outside-proof',event=>{event.type='message';for(const row of peer.__listeners.get('message')||[])row.callback.call(peer,event)},{once:true});peer.dispatchEvent(e);}else for(const row of peer.__listeners?.get('message')||[])row.callback.call(peer,e);},0)};}
+  if(kind==='constructor'){undo=()=>{a.window.MessageChannel=C};a.window.MessageChannel=class{constructor(){return ++calls===1?new C():{port1:{},port2:{}}}};}
+  if(kind==='super'){const Super=Object.getPrototypeOf(a.window.MessagePort);undo=()=>Object.setPrototypeOf(a.window.MessagePort,Super);Object.setPrototypeOf(a.window.MessagePort,function(){return ++calls<=4?Reflect.construct(Super,[],new.target):Object.create(new.target.prototype)});}
+  const accepted=await validRuntimeChannelProvider(a,kind==='same-window'?a:b);results.push({mode,kind,accepted,calls});if(accepted!==(kind==='healthy'))throw Error('false proof '+mode+'/'+kind);
+ } finally {undo();a.reset();b.reset();}
+}
+const result={windowSha256:createHash('sha256').update(readFileSync(root+'/src/runtime/window.mjs')).digest('hex'),helperSha256:createHash('sha256').update(readFileSync(root+'/harness/dom-wpt/runtime-channel-provider.mjs')).digest('hex'),results};writeFileSync('/private/tmp/channel-provider-independent-mutations-final.json',JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(result));
