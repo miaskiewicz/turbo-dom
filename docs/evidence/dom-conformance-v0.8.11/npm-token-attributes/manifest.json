@@ -70,5 +70,20 @@
     "wpt/chrome-158-DOMTokenList-coverage-for-attributes.html.json": "5761d85fda8f426a3943a66c27aa153bc3f5c9dc302970269872b01664a3dac9",
     "wpt/chrome-158-DOMTokenList-Iterable.html.json": "9a2a13b0c4f1c047192bfe696ac22f59760e9927a9d8ce1fdcdd32352235339a",
     "wpt/spec-DOMTokenList-Iterable.html.json": "37619444a6cfa91837294328ef9bb3c7c86360a1932885269cad28e529ec8766"
+  },
+  "finalNormalHook": {
+    "sourceCommit": "fa726141cd223716353aafcf767410085245fad8",
+    "tests": 2319,
+    "pass": 2316,
+    "fail": 0,
+    "skip": 1,
+    "todoExisting": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.42,
+    "promiseHostRequired": true,
+    "rawSha256": "9e6c68fdfa76a3612cfee09c8868b98f610c21f14a54e6fe628e69643b4d5a66",
+    "archive": "final-normal-hook.log.gz",
+    "archiveSha256": "87f37a45301e8f56fd8d144ece030a68768941be78e507bf61653aa5d5f6ab36"
   }
 }
