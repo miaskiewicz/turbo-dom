@@ -386,6 +386,7 @@
     {
       "source": "dom/collections/HTMLCollection-empty-name.html",
       "variant": "/dom/collections/HTMLCollection-empty-name.html",
+      "auditEvidence": "htmlcollection-empty/README.md (partial fault controls with npm blind spot; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
