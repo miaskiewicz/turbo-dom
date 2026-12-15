@@ -739,3 +739,18 @@ fn legacy_dom_error_surface_matches_chrome() {
         serde_json::from_str(&evaluate(include_str!("dom_error_probe.js"))).unwrap();
     assert_eq!(actual, oracle["surface"]);
 }
+
+#[test]
+fn legacy_dom_error_preserves_host_and_captured_weakmap_methods() {
+    assert_eq!(
+        evaluate_with(
+            "globalThis.hostDOMError=function HostDOMError(){};Object.defineProperty(globalThis,'DOMError',{value:hostDOMError,writable:false,configurable:false})",
+            "String(Object.getOwnPropertyDescriptor(globalThis,'DOMError').value===hostDOMError)"
+        ),
+        "true"
+    );
+    assert_eq!(
+        evaluate("(()=>{const e=new DOMError('old');WeakMap.prototype.get=()=>{throw Error('poison')};WeakMap.prototype.set=()=>{throw Error('poison')};const f=new DOMError('new','text');return e.name+':'+f.name+':'+f.message})()"),
+        "old:new:text"
+    );
+}
