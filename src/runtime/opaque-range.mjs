@@ -119,3 +119,13 @@ export function replaceOpaqueValueRanges(control, start, end, oldValue, newValue
     entry = next;
   }
 }
+
+// Convert both Web IDL offsets before reading the current control value.
+// readLength must return the actual nonnegative integer value length.
+// A null result means the host must throw IndexSizeError in its own realm.
+export function opaqueValueOffsets(start, end, readLength) {
+  const first = start >>> 0, last = end >>> 0;
+  const length = readLength();
+  if (first > length || last > length) return null;
+  return {__proto__: null, start: first, end: last < first ? first : last};
+}
