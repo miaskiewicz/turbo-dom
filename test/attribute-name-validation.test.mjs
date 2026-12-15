@@ -78,3 +78,10 @@ test('toggleAttribute removes only the first matching qualified name',()=>{
  assert.deepEqual(Array.from(el.attributes,a=>[a.name,a.namespaceURI,a.value]),[['p:id','urn:b','b']]);
  assert.deepEqual(observer.takeRecords().map(r=>[r.type,r.attributeName,r.attributeNamespace,r.oldValue]),[['attributes','id','urn:a','a']]);
 });
+
+test('toggleAttribute uses the new owner after name conversion adopts the element',()=>{
+ const xml=new Document(),html=xml.implementation.createHTMLDocument(''),element=xml.createElementNS('http://www.w3.org/1999/xhtml','div');let calls=0;
+ element.setAttribute('ID','x');
+ const result=element.toggleAttribute({toString(){calls++;html.adoptNode(element);return 'ID';}});
+ assert.equal(result,true);assert.equal(calls,1);assert.deepEqual(element.getAttributeNames(),['ID','id']);
+});
