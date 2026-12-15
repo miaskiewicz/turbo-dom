@@ -1,0 +1,8 @@
+{
+  "status": "v2 intrinsic-constructor proof superseded; other controls remain historical",
+  "sourceCommit": "0ef004e9f",
+  "gap": "Joint aliases could match mutable constructor data before helper capture",
+  "replacement": "../host-fidelity-intrinsic-proof-v3",
+  "model": "npm-generated-vm-window-v3",
+  "replacementSourceCommit": "dccdddcfa8c3d7b6b8b993b6dd842389a6c3f0e3"
+}
