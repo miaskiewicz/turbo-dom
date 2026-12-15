@@ -727,6 +727,25 @@ fn tag_name_collections_keep_their_creation_mode_after_adoption() {
 }
 
 #[test]
+fn processing_instruction_errors_match_chrome_messages() {
+    // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+      const pairs=[['\ufffd','x'],['😀','x'],['\u{effff}','x'],['A‿','x'],['bad name','x'],['','x'],['x','?>'],['bad name','?>'],['\ud800','x'],["a' b",'x'],['x','abc?>def']];
+      const errors=pairs.map(([target,data])=>{try{document.createProcessingInstruction(target,data);return 'ok'}catch(e){return [e.name,e.message]}});
+      const order=[],sentinel={};let same=false;try{document.createProcessingInstruction({toString(){order.push('target');return 'bad name'}},{toString(){order.push('data');throw sentinel}})}catch(e){same=e===sentinel}
+      return {errors,order,same};
+    })())"#), r#"{"errors":[["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('�') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('😀') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('󯿿') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('A‿') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('bad name') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('?>') contains '?>'."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('bad name') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('\ud800') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('a' b') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('abc?>def') contains '?>'."]],"order":["target","data"],"same":true}"#);
+}
+
+#[test]
+fn processing_instruction_target_messages_match_across_document_types() {
+    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+      const docs=[document,new DOMParser().parseFromString('<root/>','application/xml'),new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')];
+      return docs.map(doc=>['\ufffd','😀','\u{effff}'].map(target=>{try{doc.createProcessingInstruction(target,'x');return false}catch(e){return e.name==='InvalidCharacterError'&&e.message==="Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('"+target+"') is not a valid name."}}));
+    })())"#), r#"[[true,true,true],[true,true,true],[true,true,true]]"#);
+}
+
+#[test]
 fn processing_instruction_replacement_character_matches_chrome() {
     assert_eq!(
         evaluate(

@@ -78,7 +78,8 @@
     // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
-    if (test(legacyPiNames, target) || (!test(xmlName, target) && !test(ordinalName, target)) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || test(/^\u{effff}$/u, target) || call(textIncludes, data, '?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
+    if (test(legacyPiNames, target) || (!test(xmlName, target) && !test(ordinalName, target)) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || test(/^\u{effff}$/u, target)) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('" + target + "') is not a valid name.", 'InvalidCharacterError');
+    if (call(textIncludes, data, '?>')) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('" + data + "') contains '?>'.", 'InvalidCharacterError');
     return native('createPI', this, target, data);
   }, 2);
   method(g.Document.prototype, 'createCDATASection', function (data) {
