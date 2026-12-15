@@ -31,36 +31,60 @@ Status: unreleased.
 
 ## Validation
 
-This checklist reflects local release source `0fca92545`. Reviewed targeted fixes
-are merged, as listed below. Host validation, remaining npm matching, the explicit
-spec-versus-Chrome switch, and a fresh full battery on the final candidate remain
-pending. Final release gates and consumer validation are also pending. See
-[the WPT harness](../harness/dom-wpt/README.md) for admission and provisional-result
-limits. Targeted controls do not certify a whole browser host.
+This checklist reflects local release source `a5cbb02db`. Reviewed fixes and
+bounded host guards are merged. The latest full measurement below belongs to
+older source `f5f396777`; it is not a measurement of this candidate. Adapter
+fidelity, remaining npm matching, final source-matched runs in both modes and
+release gates remain pending. See [the WPT harness](../harness/dom-wpt/README.md)
+for admission and provisional-result limits.
 
 ### Latest exact 401-variant baseline
 
-The latest retained full run is the [frozen `6a146a0049` archive](evidence/dom-conformance-v0.8.11/rerun-wpt-6a146a0049/README.md),
-not a run of `0fca92545`. It uses WPT `e4262470e942d456c363f674c6b5eec749845aca`
-and the exact 401-variant selection SHA-256
+The latest verified full measurement is the [frozen `f5f396777` archive](evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/README.md).
+All four candidate runs and the fresh Chrome oracle share that source and plan,
+WPT `e4262470e942d456c363f674c6b5eec749845aca`, and selection SHA-256
 `2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3`.
-Every valid engine completed all 401 variants and reported 47,048 subtests, with
-zero timeouts, harness errors, unsupported or incomplete variants.
 
-| Engine | Raw pass | Raw fail |
+| Run | Complete / unsupported | Named WPT pass / fail |
 | --- | ---: | ---: |
-| npm | 46,401 | 647 |
-| Rust browser-env | 46,729 | 319 |
-| Chrome 158.0.8127.88 | 46,729 | 319 |
+| Chrome 158.0.8127.88 | 401 / 0 | 46,729 / 319 |
+| Rust browser-env chrome-158 | 401 / 0 | 46,729 / 319 |
+| npm chrome-158 | 387 / 14 | 46,510 / 452 |
+| Rust browser-env spec | 401 / 0 | 46,840 / 208 |
+| npm spec | 387 / 14 | 46,605 / 357 |
 
-These raw totals include adapted hosts. Browser-env's named statuses align on 401
-variants; npm aligns on 306 and differs on 95. npm has 364 failures against
-passing Chrome rows and 36 passes against failing Chrome rows. Equal failure
-statuses do not establish equal behavior. Host fidelity and independent
-source-to-binary provenance remain unproven. The later [PI signature update](evidence/dom-conformance-v0.8.11/xml-pi/README.md#current-wpt-signature-at-6a146a0049)
-changes comparison coverage, not product behavior or WPT pass status. The
-merged targeted checks below have separate scopes; the frozen totals stay
-unchanged until a fresh full run.
+No candidate variant timed out or had a harness error. Raw Chrome-mode named
+statuses match on all 401 Rust variants. npm matches on 337, differs on 50, and
+leaves 14 unsupported. npm has 46,817 matching and 145 differing named status
+pairs; Rust has 47,048 matching pairs. Matching failing statuses do not prove
+equal behavior. The 14 npm Observable variants used the stock runtime without
+the optional host; missing variants are not passes.
+
+Many results remain provisional: the qualified comparison retains 43,641 Rust
+and 43,779 npm observations under host models, with 15 uncomparable variants per
+adapter. The source/build archive records controlled local incremental builds,
+not independent or fully hermetic attestation. Raw agreement and strict spec
+pass counts do not certify the 401 adapters or full DOM conformance.
+
+Since f5, [TreeWalker traversal](evidence/dom-conformance-v0.8.11/npm-treewalker-traversal/README.md),
+[token attribute interfaces](evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md),
+and [token-list coverage work](evidence/dom-conformance-v0.8.11/tokenlist-node-realm-array-v2/README.md)
+have changed npm behavior. [Classic assertion delivery](evidence/dom-conformance-v0.8.11/native-classic-assertion-guard/README.md)
+and [Range load/query guards](evidence/dom-conformance-v0.8.11/native-range-load-guard/README.md)
+have tightened host evidence. These bounded checks leave outcomes provisional.
+There is no fresh full count for the current source; do not carry the f5 totals
+forward as current results.
+
+The [versioned Chrome profile API](DOM-CONFORMANCE-MODES.md) defaults to
+`domConformance: 'chrome'` with `chromeVersion: 'latest'`, meaning the latest
+supported profile in this build: major 158, pinned to 158.0.8127.88. It does not
+query the network or inspect an installed browser. The registry now has 25
+mode decisions; these cover recorded differences, not whole-browser parity.
+Local profile controls are retained in the [profile proof](evidence/dom-conformance-v0.8.11/versioned-chrome-profiles/README.md).
+Other platform behavior remains unverified. Observable remains explicit opt-in;
+its optional species-free host has local Mac evidence, while foreign ABI builds,
+execution and the complete distribution inventory remain unverified. The f5
+stock runs do not validate that opt-in path.
 
 ### Reviewed local merges
 
@@ -80,7 +104,7 @@ it is not a release-wide performance pass or completion of the later experiments
 
 ## Work checklist
 
-- [ ] Review versioned Chrome profile API, default/pinned selection, isolation and local validation proof.
+- [x] Review bounded versioned Chrome profile API, default/pinned selection, isolation and retained local controls; other platforms remain unverified.
 
 - [x] Branch from latest origin/main and update release versions.
 - [x] Create release notes and changelog stubs.
@@ -102,9 +126,9 @@ it is not a release-wide performance pass or completion of the later experiments
 - [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Complete host validation for both adapters against pinned Chrome, including negative controls; keep unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
-- [ ] Rerun the full frozen/common selection on the final source for Rust browser-env, npm and pinned Chrome; retain resource hashes, build claims, errors and timeout data. The latest 401 baseline completed without timeouts but predates the merged groups above.
+- [ ] Rerun the full frozen/common selection on the final source for Rust browser-env, npm and pinned Chrome; retain resource hashes, build claims, errors and timeout data. Run both spec and Chrome modes on the final matching source/builds; the f5 baseline predates the latest TreeWalker/token fixes and host guards.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
-- [ ] Independently review and validate the explicit spec-versus-Chrome switch for all 24 registered decisions, both adapters, concurrent instances, actual nested/replaced frame inheritance and startup snapshots; keep spec and Chrome run reports distinct. See [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).
+- [ ] Independently review and validate the explicit spec-versus-Chrome switch for all 25 registered decisions, both adapters, concurrent instances, actual nested/replaced frame inheritance and startup snapshots; keep spec and Chrome run reports distinct. See [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).
 - [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
 - [ ] Fix all Rust DOM gaps found by the battery.
 - [ ] Close remaining practical npm mismatches and verify npm matching in the fresh full run; keep deferred DOM scope explicit.
