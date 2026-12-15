@@ -562,6 +562,13 @@ export class Node extends EventTarget {
 
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
 
+  isSameNode(other) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('Node argument required');
+    if (other == null) return false;
+    if (!cssNativeNodeBrand(other)) throw new TypeError('Expected Node');
+    return this === other;
+  }
   contains(other) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('Node argument required');
@@ -729,6 +736,8 @@ export class Node extends EventTarget {
   // window/document path for event propagation past the document
   get __owner() { return null; }
 }
+
+Object.defineProperty(Node.prototype, 'isSameNode', {enumerable: true});
 
 // nodeType + document-position constants on the prototype, so `node.TEXT_NODE`
 // works on instances (dom-accessibility-api and others read them off the node).
