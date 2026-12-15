@@ -620,6 +620,7 @@ export class Node extends EventTarget {
     }
   }
   replaceChildren(...nodes) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     nodes = convertNodeArguments(nodes);
     if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
     for (const n of nodes) { assertNotAncestor(this, n); assertDoctypeParent(this, n); }
@@ -2535,6 +2536,7 @@ function replaceAllWithMarkup(target, context, html) {
 // ParentNode append / ChildNode before / after / replaceWith, shared by elements, text,
 // comments and fragments; one reaction scope for the whole call.
 function parentAppend(parent, nodes) {
+  if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentAppend, null, [parent, nodes]); return; }
   let added = nodes.map((n) => toNode(parent.ownerDocument, n));
@@ -2543,6 +2545,7 @@ function parentAppend(parent, nodes) {
   insertBatch(parent, added, null, EMPTY_NODES, false, documentParent);
 }
 function parentPrepend(parent, nodes) {
+  if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentPrepend, null, [parent, nodes]); return; }
   let added = nodes.map(n => toNode(parent.ownerDocument, n));
@@ -2551,6 +2554,7 @@ function parentPrepend(parent, nodes) {
   insertBatch(parent, added, viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true, documentParent);
 }
 function childBefore(child, nodes) {
+  if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   const p = child.parentNode;
   if (!p) return;
@@ -2558,6 +2562,7 @@ function childBefore(child, nodes) {
   insertBatch(p, nodes.map((n) => toNode(child.ownerDocument, n)), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
 }
 function childAfter(child, nodes) {
+  if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   const p = child.parentNode;
   if (!p) return;
@@ -2567,6 +2572,7 @@ function childAfter(child, nodes) {
 // DOM "replaceWith": the node is removed before the replacements go in (a node passed among
 // its own replacements just moves; turbo-dom#40)
 function childReplaceWith(child, nodes) {
+  if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   const p = child.parentNode;
   if (!p) return;
