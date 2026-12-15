@@ -1,0 +1,398 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/attributes-are-nodes.html",
+    "variant": "/dom/attributes-are-nodes.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 4,
+    "pass": 4,
+    "changes": [
+      {
+        "name": "appendChild with an attribute as the child should fail",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "replaceChild with an attribute as the child should fail",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "insertBefore with an attribute as the child should fail",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Node-insertBefore.html",
+    "variant": "/dom/nodes/Node-insertBefore.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 40,
+    "pass": 34,
+    "changes": [
+      {
+        "name": "If the context node is a DocumentFragment, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is an element, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "Calling insertBefore with a non-Node first argument must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { document.body.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with second argument missing, or other than Node, null, or undefined, must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { document.body.insertBefore(document.createTextNode(\"child\")) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node DocumentType must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node Text must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node Comment must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node ProcessingInstruction must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Node-isEqualNode.html",
+    "variant": "/dom/nodes/Node-isEqualNode.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 9,
+    "pass": 9,
+    "changes": [
+      {
+        "name": "doctypes should be compared on name, public ID, and system ID",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "elements should be compared on attribute namespace, local name, and value",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "processing instructions should be compared on target and data",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "text nodes should be compared on data",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "comments should be compared on data",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document fragments should not be compared based on properties",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "documents should not be compared based on properties",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "node equality testing should test descendant equality too",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Node-replaceChild.html",
+    "variant": "/dom/nodes/Node-replaceChild.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 29,
+    "pass": 28,
+    "changes": [
+      {
+        "name": "Should check the 'parent' type before checking whether 'child' is a child of 'parent'",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is not a node that can contain children, a HierarchyRequestError exception should be thrown",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is a DocumentFragment, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is an element, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "Passing null to replaceChild should throw a TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() {\n    a.replaceChild(null, null);\n  }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "file": "dom/attributes-are-nodes.html",
+    "variant": "/dom/attributes-are-nodes.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 4,
+    "pass": 4,
+    "changes": [
+      {
+        "name": "appendChild with an attribute as the child should fail",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "replaceChild with an attribute as the child should fail",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "insertBefore with an attribute as the child should fail",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Node-insertBefore.html",
+    "variant": "/dom/nodes/Node-insertBefore.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 40,
+    "pass": 34,
+    "changes": [
+      {
+        "name": "If the context node is a DocumentFragment, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is an element, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "Calling insertBefore with a non-Node first argument must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { document.body.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with second argument missing, or other than Node, null, or undefined, must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { document.body.insertBefore(document.createTextNode(\"child\")) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node DocumentType must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node Text must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node Comment must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      },
+      {
+        "name": "Calling insertBefore with a non-Node first argument on a leaf node ProcessingInstruction must throw TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { node.insertBefore(null, null) }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Node-isEqualNode.html",
+    "variant": "/dom/nodes/Node-isEqualNode.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 9,
+    "pass": 9,
+    "changes": [
+      {
+        "name": "doctypes should be compared on name, public ID, and system ID",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "elements should be compared on attribute namespace, local name, and value",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "processing instructions should be compared on target and data",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "text nodes should be compared on data",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "comments should be compared on data",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document fragments should not be compared based on properties",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "documents should not be compared based on properties",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "node equality testing should test descendant equality too",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Node-replaceChild.html",
+    "variant": "/dom/nodes/Node-replaceChild.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 29,
+    "pass": 28,
+    "changes": [
+      {
+        "name": "Should check the 'parent' type before checking whether 'child' is a child of 'parent'",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is not a node that can contain children, a HierarchyRequestError exception should be thrown",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is a DocumentFragment, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "If the context node is an element, inserting a document or a doctype should throw a HierarchyRequestError.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "Passing null to replaceChild should throw a TypeError.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() {\n    a.replaceChild(null, null);\n  }\" threw object \"TypeError: Expected Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  }
+]
