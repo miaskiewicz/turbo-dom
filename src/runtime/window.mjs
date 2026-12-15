@@ -363,6 +363,12 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
         return Reflect.construct(target, [document], newTarget);
       },
     }),
+    Text: new Proxy(Text, {
+      construct(target, args, newTarget) {
+        const data = args[0] === undefined ? '' : `${args[0]}`;
+        return Reflect.construct(target, [document, data], newTarget);
+      },
+    }),
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {
         return Reflect.construct(target, [document], newTarget);
