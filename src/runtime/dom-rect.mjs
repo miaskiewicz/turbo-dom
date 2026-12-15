@@ -75,12 +75,8 @@ export class DOMRectList {
     if (arguments.length === 0) throw new TypeError('Index required');
     return values[index >>> 0] ?? null;
   }
-  [Symbol.iterator]() {
-    const values = rectListValues.get(this);
-    if (!values) throw new TypeError('Illegal invocation');
-    return values[Symbol.iterator]();
-  }
 }
+Object.defineProperty(DOMRectList.prototype, Symbol.iterator, {value:Array.prototype.values,writable:true,configurable:true});
 Object.defineProperty(DOMRectList.prototype, Symbol.toStringTag, {value:'DOMRectList', configurable:true});
 Object.defineProperty(DOMRectList, 'length', {value:0});
 for (const name of ['length', 'item']) Object.defineProperty(DOMRectList.prototype, name, {...Object.getOwnPropertyDescriptor(DOMRectList.prototype, name), enumerable:true});

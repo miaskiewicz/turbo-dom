@@ -1,7 +1,7 @@
 {
   "version": "158.0.8127.88",
   "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "8e4980dc1ba534418d441f2e7ce03a5831dd7579cd6708a1dbc9768bab656320",
+  "probeSha256": "1a6d8073181998c22cca404153b7ea125ae8132a8184dd812eadefc5017e419a",
   "result": [
     [
       "input",
@@ -211,6 +211,25 @@
         "bottom": 0,
         "left": 0
       }
+    ],
+    [
+      "rect-list receiver and required index",
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "accepted"
+      ]
+    ],
+    [
+      "rect-list generic traversal",
+      "values",
+      false,
+      [
+        "first",
+        "missing",
+        "third"
+      ]
     ],
     [
       "disconnected geometry",
