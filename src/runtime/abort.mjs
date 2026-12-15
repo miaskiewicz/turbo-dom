@@ -93,8 +93,8 @@ export class AbortSignal extends SignalBase {
     return signal;
   }
   static timeout(milliseconds) {
-    const delay = +milliseconds;
-    if (!Number.isFinite(delay) || delay < 0 || delay >= 2 ** 64) throw new TypeError('Timeout is out of range');
+    const delay = Math.trunc(+milliseconds);
+    if (!Number.isFinite(delay) || delay < 0 || delay > Number.MAX_SAFE_INTEGER) throw new TypeError('Timeout is out of range');
     const signal = makeSignal();
     // Long delays must not overflow the host's signed 32-bit timer range.
     let left = Math.trunc(delay);
