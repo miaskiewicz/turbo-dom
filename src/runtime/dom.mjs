@@ -413,6 +413,7 @@ function clearDisconnectedFocus(doc) {
 // Original-storage certificates are lexical and read-only to CSS consumers.
 // Public internal fields remain compatible; foreign replacement is refused.
 const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet(), documentBaseElements = new WeakSet();
+const shadowCloneOptions = new WeakMap();
 const documentBaseShadowRoots = new WeakMap(), documentBaseShadowHosts = new WeakMap(), documentBaseShadowDocuments = new WeakSet();
 const xmlDeclarations = new WeakMap();
 const documentBaseMapGet = WeakMap.prototype.get, documentBaseMapSet = WeakMap.prototype.set;
@@ -2321,6 +2322,7 @@ export class Element extends Node {
     setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc, importedRealm);
+    cloneElementShadow(this, el, doc, importedRealm);
     return el;
   }
 
@@ -2532,14 +2534,9 @@ export class Element extends Node {
   // retargeting in events.mjs, scoped cascade in cascade.mjs); before the first
   // attachShadow every benchmarked path runs exactly as it did with no shadow code.
   attachShadow(init = {}) {
-    if (this.__shadow) throw new Error('NotSupportedError: shadow root already attached');
-    const root = new ShadowRoot(this, init.mode || 'open', init.delegatesFocus);
-    this.__shadow = root;
-    cssOriginApply(documentBaseMapSet, documentBaseShadowRoots, [this, root]);
-    cssOriginApply(documentBaseMapSet, documentBaseShadowHosts, [root, this]);
-    if (root.mode === 'open') this.shadowRoot = root;
-    const doc = this.ownerDocument;
-    if (doc) { cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]); doc.__hasShadow = true; touchCssState(doc); }
+    const clonable = !!init.clonable, delegatesFocus = !!init.delegatesFocus, mode = init.mode || 'open';
+    if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [this])) throw domError('NotSupportedError', 'Shadow root already attached');
+    const root = attachElementShadow(this, mode, delegatesFocus, clonable);
     return root;
   }
 
@@ -2847,13 +2844,19 @@ export class DocumentFragment extends Node {
 export class ShadowRoot extends DocumentFragment {
   #shadowBrand;
   static { isRuntimeShadowRoot = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #shadowBrand in value; }
-  constructor(host, mode = 'open', delegatesFocus = false) {
+  constructor(host, mode = 'open', delegatesFocus = false, clonable = false) {
     super(host.ownerDocument);
     applyNodeCreationRealm(this, nodeCreationRealm(host));
+    cssOriginApply(documentBaseMapSet, shadowCloneOptions, [this, {__proto__:null, mode, delegatesFocus:!!delegatesFocus, clonable:!!clonable}]);
     this.host = host;
     this.mode = mode;
     this.delegatesFocus = !!delegatesFocus;
     this.__isShadowRoot = true;
+  }
+  get clonable() {
+    const options = cssOriginApply(documentBaseMapGet, shadowCloneOptions, [this]);
+    if (!options) throw new TypeError('Illegal invocation');
+    return options.clonable;
   }
   get nodeName() { return '#document-fragment'; }
   get innerHTML() { return serializeInner(this, !isHtmlDocument(this.ownerDocument)); }
@@ -3662,6 +3665,23 @@ function submitIfType(el, type) {
 }
 function needsCeClone(el) {
   return el.__ns === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || el.localName.indexOf('-') !== -1);
+}
+function attachElementShadow(host, mode, delegatesFocus, clonable) {
+  const root = new ShadowRoot(host, mode, delegatesFocus, clonable);
+  host.__shadow = root;
+  cssOriginApply(documentBaseMapSet, documentBaseShadowRoots, [host, root]);
+  cssOriginApply(documentBaseMapSet, documentBaseShadowHosts, [root, host]);
+  if (mode === 'open') host.shadowRoot = root;
+  const doc = privateOwner(host);
+  if (doc) { cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]); doc.__hasShadow = true; touchCssState(doc); }
+  return root;
+}
+function cloneElementShadow(source, copy, doc, importedRealm) {
+  const shadow = cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [source]);
+  const options = cssOriginApply(documentBaseMapGet, shadowCloneOptions, [shadow]);
+  if (!options?.clonable) return;
+  const root = attachElementShadow(copy, options.mode, options.delegatesFocus, true);
+  setPrivateKids(root, cssNativeArray(cloneKids(shadow, root, doc, importedRealm)));
 }
 function cloneDeep(source, el, doc,importedRealm) {
   setPrivateKids(el, cssNativeArray(cloneKids(source, el, doc,importedRealm)));

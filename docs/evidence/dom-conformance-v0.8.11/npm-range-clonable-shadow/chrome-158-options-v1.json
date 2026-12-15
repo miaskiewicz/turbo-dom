@@ -1,0 +1,79 @@
+{
+  "browser": "158.0.8127.88",
+  "collectorSha256": "5ee76579edeafaf7a772ed333e8b34d40b13a9488b19ece85870f78dc93b947c",
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "result": {
+    "rows": [
+      {
+        "mode": "open",
+        "deep": false,
+        "closedRootErrors": [],
+        "light": "",
+        "root": "<span>shadow</span>",
+        "clonable": true,
+        "focus": true,
+        "importLight": "",
+        "importRoot": "<span>shadow</span>"
+      },
+      {
+        "mode": "open",
+        "deep": true,
+        "closedRootErrors": [],
+        "light": "<i>light</i>",
+        "root": "<span>shadow</span>",
+        "clonable": true,
+        "focus": true,
+        "importLight": "<i>light</i>",
+        "importRoot": "<span>shadow</span>"
+      },
+      {
+        "mode": "closed",
+        "deep": false,
+        "closedRootErrors": [
+          "NotSupportedError",
+          "NotSupportedError"
+        ],
+        "light": "",
+        "root": null,
+        "clonable": null,
+        "focus": null,
+        "importLight": "",
+        "importRoot": null
+      },
+      {
+        "mode": "closed",
+        "deep": true,
+        "closedRootErrors": [
+          "NotSupportedError",
+          "NotSupportedError"
+        ],
+        "light": "<i>light</i>",
+        "root": null,
+        "clonable": null,
+        "focus": null,
+        "importLight": "<i>light</i>",
+        "importRoot": null
+      }
+    ],
+    "order": [
+      "clonable",
+      "delegatesFocus",
+      "mode"
+    ],
+    "reentry": {
+      "error": "NotSupportedError",
+      "same": true
+    },
+    "custom": {
+      "seen": [
+        false,
+        true
+      ],
+      "root": "<b>custom</b>",
+      "clonable": true
+    }
+  }
+}

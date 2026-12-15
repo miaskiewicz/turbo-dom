@@ -97,5 +97,6 @@
   "scripts/pi-current-standard-chrome-control.mjs": "2887e105656d0278e4c4f1d5114d815c0fdad3b5f01cae4e4bd6177998c9a371",
   "scripts/treewalker-traversal-chrome-control.mjs": "6850d3db94cfce8976b49131af9100cf5f11fbf12718cb1c0242fd55021be088",
   "scripts/token-attributes-chrome-control.mjs": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
-  "scripts/node-equality-chrome-control.mjs": "819310d31cb04bdfee94fe242688d214285f01b4eb1025783118d773a7109b73"
+  "scripts/node-equality-chrome-control.mjs": "819310d31cb04bdfee94fe242688d214285f01b4eb1025783118d773a7109b73",
+  "scripts/shadow-clone-chrome-control.mjs": "5ee76579edeafaf7a772ed333e8b34d40b13a9488b19ece85870f78dc93b947c"
 }
