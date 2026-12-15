@@ -29,10 +29,14 @@ import {
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator,
 } from './dom.mjs';
 import {
-  EventTarget, dispatchWindowEvent,
+  EventTarget, dispatchWindowEvent, installEventWindowBrand,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
+
+const eventWindows = new WeakSet();
+const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowApply = Reflect.apply;
+installEventWindowBrand(value => eventWindowApply(eventWindowHas, eventWindows, [value]));
 
 // Minimal DataTransfer / clipboard primitives some libraries (user-event) need.
 // Formats are normalized per WHATWG HTML: lowercase, then "text" -> "text/plain"
@@ -342,6 +346,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     },
   });
 
+  eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
   document.defaultView = windowProxy;
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {

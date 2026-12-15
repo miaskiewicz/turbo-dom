@@ -7,7 +7,6 @@ const PHASE_AT_TARGET = 2;
 const PHASE_BUBBLING = 3;
 
 const eventApply = Reflect.apply, eventDefine = Object.defineProperty;
-const eventOwnKeys = Reflect.ownKeys, eventDescriptor = Object.getOwnPropertyDescriptor, eventObject = Object;
 const eventBrand = new WeakSet(), dispatchingEvents = new WeakSet();
 const eventAdd = WeakSet.prototype.add, eventHas = WeakSet.prototype.has, eventDelete = WeakSet.prototype.delete;
 const EventDOMException = globalThis.DOMException;
@@ -28,7 +27,11 @@ function makeTrustToken() {
   return token;
 }
 const eventTrust = makeTrustToken(), customTrust = makeTrustToken(), popTrust = makeTrustToken();
-let nodeBrand = null;
+let nodeBrand = null, windowBrand = null;
+export function installEventWindowBrand(brand) {
+  if (windowBrand !== null || typeof brand !== 'function') throw new TypeError('Event window brand already installed or invalid');
+  windowBrand = brand;
+}
 export function installEventNodeBrand(brand) {
   if (nodeBrand !== null || typeof brand !== 'function') throw new TypeError('Event node brand already installed or invalid');
   nodeBrand = brand;
@@ -41,6 +44,10 @@ export class Event {
   static BUBBLING_PHASE = PHASE_BUBBLING;
 
   constructor(type, init = {}, token = eventTrust) {
+    if (arguments.length === 0) throw new TypeError('Event type required');
+    type = `${type}`;
+    if (init == null) init = {};
+    else if (typeof init !== 'object' && typeof init !== 'function') throw new TypeError('Event init must be a dictionary');
     eventApply(eventAdd, eventBrand, [this]);
     eventApply(trustSet, eventStates, [this, {__proto__: null, stop: false, immediate: false, passive: false, path: null}]);
     const getter = eventApply(trustGet, trustTokens, [token]) || eventApply(trustGet, trustTokens, [eventTrust]);
@@ -96,8 +103,9 @@ eventDefine(Event.prototype, 'cancelBubble', {...cancelBubbleDescriptor, enumera
 
 export class CustomEvent extends Event {
   constructor(type, init = {}) {
+    if (arguments.length === 0) throw new TypeError('Event type required');
     super(type, init, customTrust);
-    this.detail = init.detail ?? null;
+    this.detail = init == null ? null : init.detail ?? null;
   }
   initCustomEvent(type, bubbles = false, cancelable = false, detail = null) {
     this.initEvent(type, bubbles, cancelable);
@@ -108,60 +116,82 @@ export class CustomEvent extends Event {
 // Typed events. Real libraries (RTL/user-event) construct these by name; we copy
 // the init dict onto the instance so common props (button, key, relatedTarget…) read back.
 const TYPED_DEFAULTS = {
-  UIEvent: { detail: 0, view: null },
+  UIEvent: { detail: 0, sourceCapabilities: null, view: null },
   MouseEvent: { button: 0, buttons: 0, clientX: 0, clientY: 0, screenX: 0, screenY: 0, relatedTarget: null, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false },
-  PointerEvent: { pointerId: 0, pointerType: '', button: 0, buttons: 0, clientX: 0, clientY: 0 },
-  KeyboardEvent: { key: '', code: '', keyCode: 0, which: 0, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false },
+  PointerEvent: { pointerId: 0, pointerType: '' },
+  KeyboardEvent: { key: '', code: '', location: 0, keyCode: 0, charCode: 0, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false, isComposing: false },
   InputEvent: { data: null, inputType: '', isComposing: false },
   FocusEvent: { relatedTarget: null },
   CompositionEvent: { data: '' },
   WheelEvent: { deltaX: 0, deltaY: 0, deltaZ: 0, deltaMode: 0 },
-  TouchEvent: { touches: [], targetTouches: [], changedTouches: [] },
+  TouchEvent: { touches: [], targetTouches: [], changedTouches: [], ctrlKey: false, shiftKey: false, altKey: false, metaKey: false },
   DragEvent: { dataTransfer: null },
   ProgressEvent: { lengthComputable: false, loaded: 0, total: 0 },
 };
 
-function makeTyped(name) {
+const typedInternal = {};
+const typedOwn = Object.hasOwn;
+const modifierKeys = ['altKey','ctrlKey','metaKey','modifierAltGraph','modifierCapsLock','modifierFn','modifierNumLock','modifierScrollLock','modifierSymbol','shiftKey'];
+const typedKeys = {
+  UIEvent: ['detail','sourceCapabilities','view'],
+  MouseEvent: [...modifierKeys,'button','buttons','clientX','clientY','movementX','movementY','region','relatedTarget','screenX','screenY'],
+  KeyboardEvent: [...modifierKeys,'charCode','code','isComposing','key','keyCode','location','repeat'],
+  TouchEvent: [...modifierKeys,'changedTouches','targetTouches','touches'],
+  PointerEvent: ['altitudeAngle','azimuthAngle','coalescedEvents','height','isPrimary','persistentDeviceId','pointerId','pointerType','predictedEvents','pressure','tangentialPressure','tiltX','tiltY','twist','width'],
+  WheelEvent: ['deltaMode','deltaX','deltaY','deltaZ','momentum','wheelDeltaX','wheelDeltaY'],
+  InputEvent: ['data','dataTransfer','inputType','isComposing','targetRanges'],
+};
+function makeTyped(name, parent = Event) {
   const defaults = TYPED_DEFAULTS[name], token = makeTrustToken();
-  const cls = class extends Event {
-    constructor(type, init = {}) {
-      super(type, init, token);
-      Object.assign(this, defaults);
-      if (init != null) {
-        const source = eventObject(init), keys = eventOwnKeys(source);
-        for (let i = 0; i < keys.length; i++) {
-          const key = keys[i];
-          if (key !== 'isTrusted' && eventDescriptor(source, key)?.enumerable) this[key] = source[key];
+  const keys = typedKeys[name] || Object.keys(defaults).sort();
+  const cls = class extends parent {
+    constructor(type, init = {}, inheritedToken, internal) {
+      if (arguments.length === 0) throw new TypeError('Event type required');
+      const selectedToken = internal === typedInternal ? inheritedToken : token;
+      super(type, init, selectedToken, typedInternal);
+      if (init == null) init = {};
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i], value = init[key];
+        if (!typedOwn(defaults, key)) continue;
+        const fallback = defaults[key];
+        if (value === undefined) this[key] = fallback;
+        else if (name === 'UIEvent' && key === 'view' && value !== null) {
+          if (!windowBrand || !windowBrand(value)) throw new TypeError('UIEvent view must be a Window');
+          this[key] = value;
         }
+        else if (typeof fallback === 'boolean') this[key] = !!value;
+        else if (typeof fallback === 'number') this[key] = +value;
+        else if (typeof fallback === 'string') this[key] = `${value}`;
+        else this[key] = value;
       }
+      if (name === 'KeyboardEvent') this.which = this.keyCode;
     }
   };
-  // legacy initMouseEvent/initKeyboardEvent/initUIEvent(type, bubbles, cancelable, ...rest)
   cls.prototype['init' + name] = function (type, bubbles = false, cancelable = false, ...rest) {
     this.initEvent(type, bubbles, cancelable);
-    // view is the common 4th arg for UI/Mouse/Keyboard events; ignore the rest's exact slots
     if (rest.length) this.view = rest[0];
   };
   return cls;
 }
 
 export const UIEvent = makeTyped('UIEvent');
-export const MouseEvent = makeTyped('MouseEvent');
-export const PointerEvent = makeTyped('PointerEvent');
-export const KeyboardEvent = makeTyped('KeyboardEvent');
-export const InputEvent = makeTyped('InputEvent');
+export const MouseEvent = makeTyped('MouseEvent', UIEvent);
+export const PointerEvent = makeTyped('PointerEvent', MouseEvent);
+export const KeyboardEvent = makeTyped('KeyboardEvent', UIEvent);
+export const InputEvent = makeTyped('InputEvent', UIEvent);
 export class PopStateEvent extends Event {
   constructor(type, init = {}) {
+    if (arguments.length === 0) throw new TypeError('Event type required');
     super(type, init, popTrust);
-    this.state = init.state ?? null;
+    this.state = init == null ? null : init.state ?? null;
   }
 }
 
-export const FocusEvent = makeTyped('FocusEvent');
-export const CompositionEvent = makeTyped('CompositionEvent');
-export const WheelEvent = makeTyped('WheelEvent');
-export const TouchEvent = makeTyped('TouchEvent');
-export const DragEvent = makeTyped('DragEvent');
+export const FocusEvent = makeTyped('FocusEvent', UIEvent);
+export const CompositionEvent = makeTyped('CompositionEvent', UIEvent);
+export const WheelEvent = makeTyped('WheelEvent', MouseEvent);
+export const TouchEvent = makeTyped('TouchEvent', UIEvent);
+export const DragEvent = makeTyped('DragEvent', MouseEvent);
 export const ProgressEvent = makeTyped('ProgressEvent');
 
 // ---- shadow DOM event support ----
