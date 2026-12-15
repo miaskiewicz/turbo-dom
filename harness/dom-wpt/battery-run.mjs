@@ -1,4 +1,5 @@
 import {createJournal} from './run-journal.mjs';
+import {runWorker} from './worker-process.mjs';
 import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
@@ -340,7 +341,7 @@ async function cli(args) {
     catch (error) { save(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const enforceResources = workerRequiresResources(worker.script, row);
     const expectedArg = enforceResources ? [JSON.stringify(resources)] : [];
-    const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args, ...expectedArg], { encoding: 'utf8', timeout: workerBudget(worker,row), maxBuffer: 8 * 1024 * 1024 });
+    const run = await runWorker(join(local, worker.script), [root, ...worker.args, ...expectedArg], {timeout:workerBudget(worker,row)});
     let report;
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
@@ -348,8 +349,9 @@ async function cli(args) {
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
       report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {
-      report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] };
+      report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [], workerOutput:{stdout:run.stdout,stderr:run.stderr} };
     }
+    report.execution = {...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code ?? null};
     save(report);
   }
   const finalCommit=execFileSync('git',['-C',repo,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
