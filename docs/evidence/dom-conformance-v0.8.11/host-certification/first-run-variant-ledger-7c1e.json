@@ -6101,7 +6101,7 @@
     {
       "source": "dom/nodes/DOMImplementation-createDocument.html",
       "variant": "/dom/nodes/DOMImplementation-createDocument.html",
-      "auditEvidence": "createdocument-generation/README.md (generator false pass; local routes held)",
+      "auditEvidence": "createdocument-generation/README.md (generator false pass; local routes guarded and provisional)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
