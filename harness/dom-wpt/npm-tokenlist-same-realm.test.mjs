@@ -34,6 +34,7 @@ test('one pinned token-list route needs both realm and callback evidence',()=>{
   for(const key of ['windowHost','outputSuppressed','executedSourceSha256','resources']){const bad={...good};delete bad[key];assert.equal(validTokenListNodeEvidence(bad),false,key);}
   for(const key of ['tokenListProof','arrayIntrinsics','listenerSentinel','foreignErrorAssertion']){const host={...good.windowHost};delete host[key];assert.equal(validWindowHost('npm',{...good,windowHost:host}),false,key);}
   assert.equal(validWindowHost('npm',{...good,windowHost:TOKENLIST_PROOF_EVIDENCE}),false);
+  assert.equal(validWindowHost('npm',{...good,windowHost:{...TOKENLIST_NODE_EVIDENCE,arrayIntrinsics:'engine-node-main-unchanged-v1'}}),false);
   assert.equal(validWindowHost('browserEnv',{file,windowHost:TOKENLIST_PROOF_EVIDENCE,outputSuppressed:true}),true);
 });
 test('real token-list fixture passes all six original rows in the runtime realm',{skip:!root},()=>{
@@ -80,6 +81,21 @@ test('Array aliases and method replacements cannot certify a Node intrinsic real
     for(const mutation of [`globalThis.Array=vm.runInNewContext('Array');`,`Array.prototype.values=function values(){return [][Symbol.iterator]()};`]){
       writeFileSync(preload,`import vm from 'node:vm';const old=vm.runInThisContext;vm.runInThisContext=function(code,options){if(options?.filename==='testharness.js'){${mutation}}return Reflect.apply(old,this,[code,options])};`);
       const report=run(root,expected(root),preload);assert.equal(report.outcome,'unsupported');assert.match(report.reason,/Array intrinsics changed/);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('preloaded foreign native Array methods cannot become the captured Node proof',{skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'tokenlist-array-preload-'));
+  try{
+    const preload=join(dir,'preload.mjs');
+    const mutations=[
+      `for(const key of ['keys','values','entries','forEach',Symbol.iterator])Array.prototype[key]=foreign[key];`,
+      `Array.prototype[Symbol.iterator]=foreign[Symbol.iterator];`,
+      `for(const key of ['keys','values','entries','forEach',Symbol.iterator]){Object.setPrototypeOf(foreign[key],Object.getPrototypeOf(function(){}));Array.prototype[key]=foreign[key];}`,
+    ];
+    for(const mutation of mutations){
+      writeFileSync(preload,`import vm from 'node:vm';const foreign=vm.runInNewContext('Array.prototype');${mutation}`);
+      const report=run(root,expected(root),preload);assert.equal(report.outcome,'unsupported');assert.equal(report.reason,'DOMTokenList Node Array intrinsics changed');assert.deepEqual(report.results,[]);
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
 });

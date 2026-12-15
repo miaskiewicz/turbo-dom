@@ -35,12 +35,26 @@ const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constr
 if(generatedTitle && env.document.title!==generatedTitle) {write({file,outcome:'unsupported',reason:'generated title unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
 if (file===SIGNAL_GUARD_SOURCE && !validRuntimeAbortProvider(env.window)) {write({file,outcome:'unsupported',reason:'runtime abort provider proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 const realmRangeError=RangeError;
+const nodeFunctionPrototype=Object.getPrototypeOf(function tokenlistNodeFunction(){});
+const nativeFunctionSource=Object.getOwnPropertyDescriptor(nodeFunctionPrototype,'toString').value;
+let nodeTypeErrorPrototype;
+try {null.tokenlistNodeError;}catch(error){nodeTypeErrorPrototype=Object.getPrototypeOf(error);}
 const arrayPrototype=Object.getPrototypeOf([]),arrayConstructor=Object.getOwnPropertyDescriptor(arrayPrototype,'constructor')?.value;
 const arrayMethods=Object.fromEntries(['keys','values','entries','forEach'].map(name=>[name,arrayPrototype[name]]));
+const arrayIterator=arrayPrototype[Symbol.iterator];
+function nodeArrayMethod(name,method) {
+  if(typeof method!=='function' || Object.getPrototypeOf(method)!==nodeFunctionPrototype ||
+      Reflect.apply(nativeFunctionSource,method,[])!==`function ${name}() { [native code] }`)return false;
+  try {Reflect.apply(method,null,[]);return false;}
+  catch(error){return Object.getPrototypeOf(error)===nodeTypeErrorPrototype;}
+}
 function nativeArrayUnchanged() {
   return typeof arrayConstructor==='function' && Array===arrayConstructor && arrayConstructor.prototype===arrayPrototype &&
-    Function.prototype.toString.call(arrayConstructor)==='function Array() { [native code] }' &&
-    Object.entries(arrayMethods).every(([name,method])=>arrayPrototype[name]===method && Function.prototype.toString.call(method)===`function ${name}() { [native code] }`);
+    Object.getPrototypeOf(arrayConstructor)===nodeFunctionPrototype &&
+    Reflect.apply(nativeFunctionSource,arrayConstructor,[])==='function Array() { [native code] }' &&
+    realmTypeError.prototype===nodeTypeErrorPrototype && Object.getOwnPropertyDescriptor(nodeTypeErrorPrototype,'constructor')?.value===realmTypeError &&
+    arrayIterator===arrayMethods.values && arrayPrototype[Symbol.iterator]===arrayIterator &&
+    Object.entries(arrayMethods).every(([name,method])=>arrayPrototype[name]===method && nodeArrayMethod(name,method));
 }
 if(tokenlist && !nativeArrayUnchanged()) {write({file,outcome:'unsupported',reason:'DOMTokenList Node Array intrinsics changed',resources,results:[],complete:null});await new Promise(()=>{});}
 if(observable) {

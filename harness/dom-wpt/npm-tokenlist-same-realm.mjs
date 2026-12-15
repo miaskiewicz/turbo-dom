@@ -5,7 +5,7 @@ export const TOKENLIST_NODE_SCRIPT_SHA256='fbd5d719a91db1abdd25fc7cd055c723fad58
 export const SAME_REALM_TOKENLIST_SOURCES=Object.freeze({
   [TOKENLIST_ITERATION_SOURCE]:Object.freeze({sha256:'4364ea98b20bfd3e3689c7f958aa2cc11f01d6af90046ab9e9b76a6dbbd45f8f',count:6,namesSha256:'bba91d8c145bee45255637527434270caf59b74016d057803dd9e4999a9172a5'}),
 });
-export const TOKENLIST_NODE_EVIDENCE=Object.freeze({...SAME_REALM_EVENT_EVIDENCE,tokenListProof:TOKENLIST_PROOF_EVIDENCE,arrayIntrinsics:'engine-node-main-unchanged-v1'});
+export const TOKENLIST_NODE_EVIDENCE=Object.freeze({...SAME_REALM_EVENT_EVIDENCE,tokenListProof:TOKENLIST_PROOF_EVIDENCE,arrayIntrinsics:'engine-node-main-function-and-error-anchored-v2'});
 export function validTokenListNodeEvidence(row) {
   return row.file===TOKENLIST_ITERATION_SOURCE && validTokenListResources(row.resources) && validSameRealmEvidence(row.windowHost) &&
     validTokenListEvidence(row.windowHost?.tokenListProof) && row.windowHost?.arrayIntrinsics===TOKENLIST_NODE_EVIDENCE.arrayIntrinsics &&
