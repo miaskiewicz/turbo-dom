@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "kind": "bounded native classic assertion-delivery guard proof; not host certification",
+  "sourceCommit": "bc0d4179f105b5919689b091c619657d23eddddf",
+  "sourceTree": "42369381079dc54ea5a375820e1cb7823d33f6f5",
+  "sourceSha256": {
+    "harness/dom-wpt/native-classic-assertion-proof.mjs": "77d14c9e0f3b7f994923239c2432faf6ce480a32d113decc641f0496dcf39a37",
+    "harness/dom-wpt/native-classic-assertion-proof.test.mjs": "7877950500edfe4523c8ac261f0cae042e82f315cfa4731ff15090dbed855a72",
+    "harness/dom-wpt/npm-classic-assertion-proof.mjs": "a0c348e2a7ca8a3ccdaed2228dc195008dceaa42d3338bb9e0639798b06d90e4",
+    "harness/dom-wpt/ranges-classic-worker.mjs": "f53b2cbe7360910d12db8438e965e0816971f3beee70ac68c362fef61178d14a",
+    "harness/dom-wpt/cohorts/range-classic.mjs": "1bcd3fa6848f6acdd2f472ad7b145b5da518ed5d8286074b33dbf1817c53fbe6",
+    "harness/dom-wpt/native-classic-pins.mjs": "cf6d167f4424d0d7441a81be4259057bd3750a7d5396afacd8c87ad298d8880c",
+    "harness/dom-wpt/conformance-mode.mjs": "aed206caa79febdaadd0a79a2a8c891f28654520c90d9543ee0219d6ce0d8be6",
+    "harness/dom-wpt/worker-process.mjs": "a02deb8ade77a167ce343c350a52828fa499e51c9a8b9f2a329dd4e3d92ea66d",
+    "harness/dom-wpt/worker-trace.cjs": "ab6826bd61590beb14ccc3df62158adaa10465115569d5c4304588005cf0e925",
+    "harness/dom-wpt/range-completion-classic.test.mjs": "8566fc6f31c61a7eb43baaca2a906a32fe8aa06eebf05761812878d20af778c5",
+    "harness/dom-wpt/range-origin-classic.test.mjs": "1f3ea6354cf166dceb4823ac84ec2acfb13cc084069e32c9a43662be27c38179",
+    "harness/dom-wpt/range-stages-classic.test.mjs": "673c35468408714a02e102a254abd7c386a23433d644ab8779e9d12a6ac1f578",
+    "harness/dom-wpt/range-tail-classic.test.mjs": "61feddfc1436891d8c4f7fc3c8a4b4fdfa5f33bf2e3601a2a111f1843b494d0a",
+    "harness/dom-wpt/ranges-classic-worker.test.mjs": "c9cc5747c48e76d011c493d4441b0d300c7930e920ae3b87d605aa851cdf7cca"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "probeSource": "f5f396777ae7e15fb636d24b886833350330e63e",
+  "probeSha256": "f5c2969e1d8915b4d7454f0a2c09c65e5ba5e91a9d3bdc62807addb7e082dfc2",
+  "baselineArchive": "../full-mode-candidates-f5f396777/raw-files.json.gz",
+  "baselineArchiveSha256": "c498e66c16189604ed5b4a3fc461bff82d5fcc6cdfa2d4c81a69d1b7b1de5390",
+  "files": {
+    "native-records.json.gz": {
+      "sha256": "14516402361238b0e9a29ca51f894515835d15d61f060e5cfe12d9f2ca5fb33c",
+      "bytes": 25520,
+      "unpackedSha256": "2e3070ca55d3872030abbfd88cf626247f329358dda17cdf083c2551cc8d9a88",
+      "unpackedBytes": 501965
+    },
+    "capture.mjs": {
+      "sha256": "cd19731fa0ad2d04f6660940e4ec9edf22cf33a3721af6a321ea566472e2a667",
+      "bytes": 3129
+    },
+    "native-controls-final.log.gz": {
+      "sha256": "99a1e760baf4232c788c3848536ab87628c4062bd255ff9cc4c1af17a29f1d11",
+      "bytes": 322,
+      "unpackedSha256": "5e7dec5fdd22e27b9faafc4e0b69d68e1793cb43790defd2815c4dc79671e4a4",
+      "unpackedBytes": 512
+    },
+    "native-lifecycle-first.log.gz": {
+      "sha256": "49549a64d904e35c4752570faf23f185386c466a359851b4a54409b5eb7f3114",
+      "bytes": 1921,
+      "unpackedSha256": "7aec966775ba2946bd60d00fac9a47aa0531ebe329ac55df9c53a50ed82d5437",
+      "unpackedBytes": 4806
+    },
+    "unit-consumers-final.log.gz": {
+      "sha256": "afff8802ef7fb80b6cfd7997a49c2e59e0e03586e654ea6878246b4999143adb",
+      "bytes": 3135,
+      "unpackedSha256": "75d1601fc9aed72276a96f3f068db2fe826477cfd8dd68274fd77b071694c553",
+      "unpackedBytes": 10554
+    },
+    "normal-hook-initial.log.gz": {
+      "sha256": "74c454aabc29ea0f16efa3559f121ca8a6e522360afcc31ace569a6cb21838f5",
+      "bytes": 62940,
+      "unpackedSha256": "691d9272fa89033c23b3bf2761dbe9fd741e29a5526ba077c2b8943680898013",
+      "unpackedBytes": 205892
+    },
+    "normal-hook-required.log.gz": {
+      "sha256": "c122c98d2a89b5c07be076a9a2ee6e3db5cb05be6e9619e869ef906e59ab672a",
+      "bytes": 63378,
+      "unpackedSha256": "82d1629c6731377973fdf126e0648a005ad2cf904b4bd94964b0be94640a9e3e",
+      "unpackedBytes": 207809
+    },
+    "addon-prerequisite.log.gz": {
+      "sha256": "3efa07d578fd11ab52a68fadbfe9c35e1e692c73f8b0895ca67019e58b3b8bbb",
+      "bytes": 1704,
+      "unpackedSha256": "08112df366a5dd12a7d78bd4360996a8952d3b253256570bca8b7db4782189eb",
+      "unpackedBytes": 7303
+    },
+    "promise-host-build-receipt.json": {
+      "sha256": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+      "bytes": 800
+    },
+    "host-inventory.json.gz": {
+      "sha256": "78d809deeca597f087f3a7bf6cc903053ae4aafefd7b5ea78bdcc010ba6122e2",
+      "bytes": 42452,
+      "unpackedSha256": "a91a63d41526cffe763f0bbce159f75b82f69f567d8e21462839af1e22e98f8c",
+      "unpackedBytes": 365053
+    },
+    "tail-consumer-corrected.log.gz": {
+      "sha256": "88c4ffca225bce1dce863c511ef965232698f7a27bfb7740a26f1f8c1042cae8",
+      "bytes": 165,
+      "unpackedSha256": "6be300c7c08375196c5d266184d93504f08012bfe59618be2478e6de83b6d9ea",
+      "unpackedBytes": 196
+    },
+    "README.md": {
+      "sha256": "1b6bca501f61f5a7ffa1dd790cc3942b05cded96df80801c98dddba3a00502b4",
+      "bytes": 2986
+    },
+    "verify.mjs": {
+      "sha256": "b65022ae43c44df5c25b493e629081525fef0d6930586fcb49c8bd3129510980",
+      "bytes": 3034
+    }
+  },
+  "positiveRuns": 6,
+  "originalRows": 3386,
+  "capturedHostFailureRows": 54,
+  "realFaultControls": 11,
+  "inventoryVariants": 303,
+  "resourceFiles": 322,
+  "limits": "No new Chrome or native build, full401 run, parser/Window equivalence, broad guest hardening or no-known-adaptation certification. Old f5 reports and time budgets unchanged.",
+  "assertionExpectedRows": [
+    {
+      "name": "__npm_classic_assert_equals__",
+      "status": 1,
+      "message": "assert_equals: expected 2 but got 1"
+    },
+    {
+      "name": "__npm_classic_assert_false__",
+      "status": 1,
+      "message": "assert_false: expected false got true"
+    },
+    {
+      "name": "__npm_classic_assert_in_array__",
+      "status": 1,
+      "message": "assert_in_array: value 1 not in array [2]"
+    },
+    {
+      "name": "__npm_classic_assert_not_equals__",
+      "status": 1,
+      "message": "assert_not_equals: got disallowed value 1"
+    },
+    {
+      "name": "__npm_classic_assert_readonly__",
+      "status": 1,
+      "message": "assert_readonly: descriptor [[Writable]] expected false got true"
+    },
+    {
+      "name": "__npm_classic_assert_throws_dom__",
+      "status": 1,
+      "message": "assert_throws_dom: function \"()=>{}\" did not throw"
+    },
+    {
+      "name": "__npm_classic_assert_throws_exactly__",
+      "status": 1,
+      "message": "assert_throws_exactly: function \"()=>{throw {}}\" threw object \"[object Object]\" but we expected it to throw object \"[object Object]\""
+    },
+    {
+      "name": "__npm_classic_assert_true__",
+      "status": 1,
+      "message": "assert_true: expected true got false"
+    },
+    {
+      "name": "__npm_classic_assert_unreached__",
+      "status": 1,
+      "message": "assert_unreached: Reached unreachable code"
+    }
+  ],
+  "assertionSourceSha256": "9949709c4430b6b4eb541b998b9fec5b136e7136dc662c7b161ffc344a4196ee",
+  "normalGateEnvironment": {
+    "TURBO_DOM_PROMISE_HOST_REQUIRED": "1"
+  }
+}
