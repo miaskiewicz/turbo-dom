@@ -623,6 +623,7 @@
     {
       "source": "dom/collections/HTMLCollection-supported-property-indices.html",
       "variant": "/dom/collections/HTMLCollection-supported-property-indices.html",
+      "auditEvidence": "htmlcollection-indices/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",

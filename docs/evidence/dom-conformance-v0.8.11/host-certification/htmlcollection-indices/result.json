@@ -1,0 +1,165 @@
+{
+  "hashes": {
+    "dom/collections/HTMLCollection-supported-property-indices.html": "71668c880f4f6d0769091f6d3a5032763a59239d55bb8fce2f8f475d657ed4da",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Handling of property names that look like negative integers",
+            0
+          ],
+          [
+            "Handling of property names that look like small nonnegative integers",
+            0
+          ],
+          [
+            "Handling of property names that look like integers around 2^31",
+            0
+          ],
+          [
+            "Handling of property names that look like integers around 2^32",
+            0
+          ],
+          [
+            "Trying to set an expando that would shadow an already-existing indexed property",
+            1
+          ],
+          [
+            "Trying to set an expando with an indexed property name past the end of the list",
+            1
+          ],
+          [
+            "Trying to delete an indexed property name should never work",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Handling of property names that look like negative integers",
+            0
+          ],
+          [
+            "Handling of property names that look like small nonnegative integers",
+            0
+          ],
+          [
+            "Handling of property names that look like integers around 2^31",
+            0
+          ],
+          [
+            "Handling of property names that look like integers around 2^32",
+            0
+          ],
+          [
+            "Trying to set an expando that would shadow an already-existing indexed property",
+            0
+          ],
+          [
+            "Trying to set an expando with an indexed property name past the end of the list",
+            0
+          ],
+          [
+            "Trying to delete an indexed property name should never work",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Handling of property names that look like negative integers",
+            1
+          ],
+          [
+            "Handling of property names that look like small nonnegative integers",
+            1
+          ],
+          [
+            "Handling of property names that look like integers around 2^31",
+            1
+          ],
+          [
+            "Handling of property names that look like integers around 2^32",
+            1
+          ],
+          [
+            "Trying to set an expando that would shadow an already-existing indexed property",
+            1
+          ],
+          [
+            "Trying to set an expando with an indexed property name past the end of the list",
+            1
+          ],
+          [
+            "Trying to delete an indexed property name should never work",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Handling of property names that look like negative integers",
+            1
+          ],
+          [
+            "Handling of property names that look like small nonnegative integers",
+            1
+          ],
+          [
+            "Handling of property names that look like integers around 2^31",
+            1
+          ],
+          [
+            "Handling of property names that look like integers around 2^32",
+            1
+          ],
+          [
+            "Trying to set an expando that would shadow an already-existing indexed property",
+            1
+          ],
+          [
+            "Trying to set an expando with an indexed property name past the end of the list",
+            1
+          ],
+          [
+            "Trying to delete an indexed property name should never work",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}
