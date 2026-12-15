@@ -917,7 +917,7 @@ function knownTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
+      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -1338,12 +1338,38 @@ function insertAdjacentNode(element, position, node) {
 // ------------------------------------------------------------ Element ----
 const classListOwners = new WeakMap();
 const classListCache = new WeakMap();
+const attributeTokenCache = new WeakMap();
+const tokenListToken = {};
+const tokenElementToken = {}, svgAnchorToken = {};
+const tokenElementConstructors = new WeakSet();
 const ClassListProxy = Proxy;
 let classListGetAttribute, classListSetAttribute;
 function classListOwner(list) {
-  const owner = cssOriginApply(controlStateGet, classListOwners, [list]);
-  if (!owner) throw new TypeError('Illegal invocation');
-  return owner;
+  const state = cssOriginApply(controlStateGet, classListOwners, [list]);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state.owner;
+}
+function tokenListState(list) {
+  const state = cssOriginApply(controlStateGet, classListOwners, [list]);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state;
+}
+function tokenListRaw(list) {
+  const state=tokenListState(list);
+  return cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute]) || '';
+}
+function tokenListInterface(owner, namespace, name) {
+  if (!cssNativeElementBrand(owner) || collectionElementNamespace(owner)!==namespace || formControlName(owner)!==name) throw new TypeError('Illegal invocation');
+}
+function tokenListFor(owner, attribute, supported) {
+  let cache=cssOriginApply(controlStateGet,attributeTokenCache,[owner]);
+  if(!cache){cache={__proto__:null};cssOriginApply(controlStateSet,attributeTokenCache,[owner,cache]);}
+  if(!cache[attribute])cache[attribute]=new DOMTokenList(tokenListToken,owner,attribute,supported);
+  return cache[attribute];
+}
+const tokenListFromCharCode=String.fromCharCode;
+function tokenListLower(value) {
+  let result='';for(let i=0;i<value.length;i++){const code=cssOriginApply(classListCharCode,value,[i]);result+=code>=65&&code<=90?tokenListFromCharCode(code+32):value[i];}return result;
 }
 function classListIndex(key) {
   if (typeof key !== 'string' || !key.length || key.length > 10) return -1;
@@ -1365,7 +1391,7 @@ function classListPush(list, value) { cssOriginDefine(list, list.length, {__prot
 function classListFind(list, value) { for (let i=0;i<list.length;i++) if (list[i] === value) return i; return -1; }
 function classListSpace(code) { return code === 9 || code === 10 || code === 12 || code === 13 || code === 32; }
 function classListRead(list) {
-  const value = cssOriginApply(classListGetAttribute, classListOwner(list), [null, 'class']) || '';
+  const value = tokenListRaw(list);
   const result = [], seen = new ClassListSet(); let start = 0;
   for (let i=0;i<=value.length;i++) {
     if (i !== value.length && !classListSpace(cssOriginApply(classListCharCode,value,[i]))) continue;
@@ -1374,7 +1400,12 @@ function classListRead(list) {
   }
   return result;
 }
-function classListWrite(list, tokens) { cssOriginApply(classListSetAttribute, classListOwner(list), [null, 'class', cssOriginApply(classListJoin,tokens,[' '])]); }
+function classListWrite(list, tokens) {
+  const state=tokenListState(list);
+  // DOM-DEVIATION:tokenlist-empty-update: Chrome writes an absent empty attribute.
+  if(!tokens.length && documentConformance(privateOwner(state.owner))==='spec' && cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute])===null)return;
+  cssOriginApply(classListSetAttribute,state.owner,[null,state.attribute,cssOriginApply(classListJoin,tokens,[' '])]);
+}
 function classListConvert(values) {
   const converted = [];
   for (let i=0;i<values.length;i++) classListPush(converted,`${values[i]}`);
@@ -1388,7 +1419,7 @@ function classListRequired(count, needed) { if (count < needed) throw new TypeEr
 function classListFor(owner) {
   if (!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
   let list = cssOriginApply(controlStateGet,classListCache,[owner]);
-  if (!list) { list = new ClassList(owner); cssOriginApply(controlStateSet,classListCache,[owner,list]); }
+  if (!list) { list = new DOMTokenList(tokenListToken,owner,'class',null); cssOriginApply(controlStateSet,classListCache,[owner,list]); }
   return list;
 }
 const classListProxy = {
@@ -1425,11 +1456,14 @@ const classListProxy = {
     return classListReflectSet(target, key, value, receiver);
   },
 };
-class ClassList {
-  constructor(el) {
-    cssOriginApply(controlStateSet, classListOwners, [this, el]);
+export class DOMTokenList {
+  constructor(...args) {
+    const token=args[0],el=args[1],attribute=args[2],supported=args[3];
+    if(token!==tokenListToken)throw new TypeError('Illegal constructor');
+    const state={__proto__:null,owner:el,attribute,supported};
+    cssOriginApply(controlStateSet, classListOwners, [this, state]);
     const proxy = new ClassListProxy(this, classListProxy);
-    cssOriginApply(controlStateSet, classListOwners, [proxy, el]);
+    cssOriginApply(controlStateSet, classListOwners, [proxy, state]);
     return proxy;
   }
   __list() { return classListRead(this); }
@@ -1451,7 +1485,8 @@ class ClassList {
     classListOwner(this); tokens=classListConvert(tokens);
     for (let i=0;i<tokens.length;i++) classListValidate(tokens[i]);
     const list=classListRead(this), result=[], removed=new ClassListSet();
-    if (tokens.length && cssOriginApply(classListGetAttribute,classListOwner(this),[null,'class']) === null) return;
+    const state=tokenListState(this);
+    if (tokens.length && cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute]) === null) return;
     for (let i=0;i<tokens.length;i++) cssOriginApply(classListSetAdd,removed,[tokens[i]]);
     for (let i=0;i<list.length;i++) if (!cssOriginApply(classListSetHas,removed,[list[i]])) classListPush(result,list[i]);
     classListWrite(this,result);
@@ -1485,15 +1520,21 @@ class ClassList {
   }
   get length() { return classListRead(this).length; }
   item(i) { classListOwner(this); classListRequired(arguments.length,1); const index=i >>> 0, list=classListRead(this); return index < list.length ? list[index] : null; }
-  get value() { return cssOriginApply(classListGetAttribute, classListOwner(this), [null, 'class']) || ''; }
-  set value(value) { const owner = classListOwner(this); const text = `${value}`; cssOriginApply(classListSetAttribute, owner, [null, 'class', text]); }
-  toString() { return this.value; }
+  get value() { return tokenListRaw(this); }
+  set value(value) { const state=tokenListState(this); const text = `${value}`; cssOriginApply(classListSetAttribute, state.owner, [null, state.attribute, text]); }
+  supports(token) {
+    const state=tokenListState(this);classListRequired(arguments.length,1);token=`${token}`;
+    if(state.supported===null)throw new TypeError('This attribute has no supported tokens');
+    return classListFind(state.supported,tokenListLower(token))>=0;
+  }
+  toString() { return tokenListRaw(this); }
 }
-Object.defineProperty(ClassList.prototype, 'value', {enumerable: true});
-Object.defineProperty(ClassList.prototype, Symbol.toStringTag, {value: 'DOMTokenList', configurable: true});
+for(const name of ['length','item','contains','add','remove','toggle','replace','supports','value','toString'])Object.defineProperty(DOMTokenList.prototype,name,{enumerable:true});
+Object.defineProperty(DOMTokenList.prototype.toggle,'length',{value:1,configurable:true});
+Object.defineProperty(DOMTokenList.prototype, Symbol.toStringTag, {value: 'DOMTokenList', configurable: true});
 for (const name of ['keys', 'values', 'entries', 'forEach'])
-  Object.defineProperty(ClassList.prototype, name, {value:Array.prototype[name], writable:true, enumerable:true, configurable:true});
-Object.defineProperty(ClassList.prototype, Symbol.iterator, {value:Array.prototype.values, writable:true, configurable:true});
+  Object.defineProperty(DOMTokenList.prototype, name, {value:Array.prototype[name], writable:true, enumerable:true, configurable:true});
+Object.defineProperty(DOMTokenList.prototype, Symbol.iterator, {value:Array.prototype.values, writable:true, configurable:true});
 
 // Keep the existing Attr snapshot reads while routing writes through the same
 // conversion, mutation and lifecycle hooks as setAttribute.
@@ -1738,7 +1779,7 @@ export class Element extends Node {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
-    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== HTMLInputElement && new.target !== HTMLTextAreaElement && new.target !== HTMLAnchorElement && new.target !== XmlInternalTarget) {
+    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== HTMLInputElement && new.target !== HTMLTextAreaElement && new.target !== HTMLAnchorElement && new.target !== XmlInternalTarget && !cssOriginApply(cssOriginHas,tokenElementConstructors,[new.target])) {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
@@ -1892,8 +1933,6 @@ export class Element extends Node {
   set id(v) { this.setAttributeNS(null, 'id', v); }
 
   // label / form-control association (used by RTL getByLabelText)
-  get htmlFor() { return this.getAttribute('for') || ''; }
-  set htmlFor(v) { this.setAttribute('for', v); }
   get control() {
     return associatedLabelControl(this);
   }
@@ -2646,12 +2685,59 @@ export class HTMLAnchorElement extends Element {
 }
 
 
+const hyperlinkTokens=['noopener','noreferrer','opener'];
+const linkRelTokens=['alternate','apple-touch-icon','apple-touch-icon-precomposed','canonical','compression-dictionary','dns-prefetch','icon','manifest','modulepreload','next','preconnect','prefetch','preload','prerender','stylesheet'];
+const sandboxTokens=['allow-downloads','allow-forms','allow-modals','allow-orientation-lock','allow-pointer-lock','allow-popups','allow-popups-to-escape-sandbox','allow-presentation','allow-same-origin','allow-scripts','allow-storage-access-by-user-activation','allow-top-navigation','allow-top-navigation-by-user-activation','allow-same-site-none-cookies'];
+function tokenElementClass(name,tag) {
+  const Type=class extends Element {
+    constructor(...args){const token=args[0],document=args[1];if(token!==tokenElementToken){const custom=new.target?constructCustomElement(new.target):null;if(custom!==null)return custom;throw new TypeError('Illegal constructor');}super(document,tag,'');}
+  };
+  cssOriginDefine(Type,'name',{value:name,configurable:true});cssOriginApply(cssOriginAdd,tokenElementConstructors,[Type]);
+  cssOriginDefine(Type.prototype,Symbol.toStringTag,{value:name,configurable:true});return Type;
+}
+export const HTMLAreaElement=tokenElementClass('HTMLAreaElement','area');
+export const HTMLLinkElement=tokenElementClass('HTMLLinkElement','link');
+export const HTMLIFrameElement=tokenElementClass('HTMLIFrameElement','iframe');
+export const HTMLOutputElement=tokenElementClass('HTMLOutputElement','output');
+export const HTMLLabelElement=tokenElementClass('HTMLLabelElement','label');
+export const HTMLScriptElement=tokenElementClass('HTMLScriptElement','script');
+export const HTMLTemplateElement=tokenElementClass('HTMLTemplateElement','template');
+export const HTMLFormElement=tokenElementClass('HTMLFormElement','form');
+export class SVGAElement extends SVGElement {
+  constructor(...args){const token=args[0],document=args[1];if(token!==svgAnchorToken)throw new TypeError('Illegal constructor');super(document,'a','svg');}
+}
+cssOriginApply(cssOriginAdd,tokenElementConstructors,[SVGAElement]);
+cssOriginDefine(SVGAElement.prototype,Symbol.toStringTag,{value:'SVGAElement',configurable:true});
+function installTokenAttribute(Type,namespace,tag,property,attribute,supported) {
+  const get=function(){tokenListInterface(this,namespace,tag);return tokenListFor(this,attribute,supported);};
+  const set=function(value){const list=cssOriginApply(get,this,[]);list.value=value;};
+  cssOriginDefine(get,'name',{value:'get '+property,configurable:true});cssOriginDefine(set,'name',{value:'set '+property,configurable:true});
+  cssOriginDefine(Type.prototype,property,{get,set,enumerable:true,configurable:true});
+}
+for(const [Type,namespace,tag,property,attribute,supported] of [
+ [HTMLAnchorElement,'','a','relList','rel',hyperlinkTokens],[HTMLAreaElement,'','area','relList','rel',hyperlinkTokens],
+ [HTMLLinkElement,'','link','relList','rel',linkRelTokens],[HTMLLinkElement,'','link','sizes','sizes',null],
+ [HTMLIFrameElement,'','iframe','sandbox','sandbox',sandboxTokens],[HTMLOutputElement,'','output','htmlFor','for',null],
+ [HTMLFormElement,'','form','relList','rel',hyperlinkTokens],[SVGAElement,'svg','a','relList','rel',hyperlinkTokens]
+])installTokenAttribute(Type,namespace,tag,property,attribute,supported);
+for(const [Type,tag] of [[HTMLLabelElement,'label'],[HTMLScriptElement,'script'],[HTMLTemplateElement,'template']]){
+ cssOriginDefine(Type.prototype,'htmlFor',{enumerable:true,configurable:true,
+ get(){tokenListInterface(this,'',tag);return cssOriginApply(classListGetAttribute,this,[null,'for'])||'';},
+ set(value){tokenListInterface(this,'',tag);const text=`${value}`;cssOriginApply(classListSetAttribute,this,[null,'for',text]);}});
+}
+function tokenElementType(tag,ns) {
+ if(ns==='svg'&&tag==='a')return SVGAElement;
+ if(ns!=='')return null;
+ switch(tag){case'area':return HTMLAreaElement;case'link':return HTMLLinkElement;case'iframe':return HTMLIFrameElement;case'output':return HTMLOutputElement;case'label':return HTMLLabelElement;case'script':return HTMLScriptElement;case'template':return HTMLTemplateElement;case'form':return HTMLFormElement;default:return null;}
+}
+
 // createElement's ElementCreationOptions `is` (a string options argument is ignored, as Chrome).
 const isOption = (options) => (options !== null && typeof options === 'object' && options.is !== undefined ? String(options.is) : null);
 
 // Element factory: SVG namespace → SVGElement, MathML → MathMLElement, everything else → Element. One place so
 // every construction site (buffer inflation, innerHTML, cloneNode, createElementNS) agrees.
 function newElement(doc, tag, ns) {
+  const Type=tokenElementType(tag,ns);if(Type)return new Type(Type===SVGAElement?svgAnchorToken:tokenElementToken,doc);
   return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : new Element(doc, tag, ns);
 }
 
@@ -4708,7 +4794,8 @@ function materializeParserRecords(result, root, doc, htmlFragment, templateDocum
       const colon = piCall(piIndexOf, row.name, ':'), local = colon < 0 ? row.name : piCall(piSlice, row.name, colon + 1);
       const namespace = cssOriginDescriptor(row, 'namespace')?.value ?? null, short = nsShort(namespace);
       const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
-      node = constructXmlInstance(constructor, [owner, local, short], constructor.prototype);
+      const specific=tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
+      node = constructXmlInstance(constructor, [owner, local, short], specific?specific.prototype:constructor.prototype);
       if (colon >= 0) cssOriginDefine(node, '__prefix', {value:piCall(piSlice, row.name, 0, colon), writable:true, enumerable:true, configurable:true});
       setPrivateAttributeRows(node, cssNativeArray());
       for (let j = 0; j < row.attributes.length; j++) {

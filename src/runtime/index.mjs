@@ -19,7 +19,7 @@ import { getParser, setParserMode, parseBufferForRuntime } from './parser.mjs';
 
 export {
   ELEMENT_NODE, TEXT_NODE, CDATA_SECTION_NODE, PROCESSING_INSTRUCTION_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
-  Node, Attr, Text, CDATASection, Comment, ProcessingInstruction, DocumentType, Element, HTMLAnchorElement, SVGElement, MathMLElement, DocumentFragment, ShadowRoot,
+  Node, Attr, Text, CDATASection, Comment, ProcessingInstruction, DocumentType, Element, DOMTokenList, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, SVGElement, SVGAElement, MathMLElement, DocumentFragment, ShadowRoot,
   DOMParser, XMLSerializer, MutationObserver, Document, XMLDocument, DOMImplementation, Event, CustomEvent, parseDocument,
 } from './dom.mjs';
 

@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5533
+          "line": 5620
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5534
+          "line": 5621
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5535
+          "line": 5622
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5536
+          "line": 5623
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1616
+          "line": 1657
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1630
+          "line": 1671
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5537
+          "line": 5624
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5538
+          "line": 5625
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5539
+          "line": 5626
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5540
+          "line": 5627
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5541
+          "line": 5628
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5542
+          "line": 5629
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5543
+          "line": 5630
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5544
+          "line": 5631
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5545
+          "line": 5632
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5546
+          "line": 5633
         }
       ]
     },
@@ -712,9 +712,30 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1647
+          "line": 1688
         }
       ]
+    },
+    {
+      "id": "tokenlist-empty-update",
+      "test": {
+        "kind": "direct",
+        "id": "tokenlist-empty-update"
+      },
+      "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
+      "code": {
+        "path": "src/runtime/dom.mjs",
+        "line": 1405
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/tokenlist-empty-update-chrome-158.json",
+        "sha256": "70a51067a036111ebd59efcf4da1bed0ef13e247875bf0d2e042d2016b01d5d1",
+        "controlId": "empty-update"
+      },
+      "rationale": "Chrome158 writes an empty null-namespace attribute and emits an attribute mutation when add() is called without tokens on an absent attribute. Current DOM update steps leave an absent attribute absent when the token set is empty. The private owner mode selects this behavior; the original strict WPT expectations are unchanged."
     }
   ]
 }

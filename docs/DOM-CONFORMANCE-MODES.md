@@ -1,6 +1,6 @@
 # DOM conformance policy
 
-Choose the DOM Standard or pinned Chrome 158 behavior for the 24 proven
+Choose the DOM Standard or pinned Chrome 158 behavior for the registered proven
 differences in [`deviations.json`](../harness/dom-wpt/deviations.json).
 `chrome-158` is the default. These modes cover the registered differences;
 neither name promises full DOM conformance or complete Chrome emulation.
@@ -93,7 +93,7 @@ listener, Range, and global-interface behavior belong to the browser bindings.
 
 ## Registered behavior
 
-The table applies to npm and browser-env. Chrome results come from the unchanged
+The table applies to npm and browser-env except the explicitly npm-only row. Chrome results come from the unchanged
 pinned controls linked in the registry. Native Tree tests cover core behavior;
 the shared binding probe covers both runtimes and concurrent modes.
 
@@ -108,6 +108,7 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `pi-attribute-range` | Apply CharacterData boundary updates | Retain offsets after attribute writes |
 | `pi-attribute-trailing-markup` | Reject malformed pseudo-attribute data | Retain attributes before raw terminator |
 | `pi-attribute-reparse-order` | Source order | Pinned Blink bucket order |
+| `tokenlist-empty-update` (npm only) | Keep absent attribute absent for empty token set | Write empty attribute and emit mutation |
 | `legacy-domerror` | Interface absent | Pinned constructible interface present |
 | `attribute-node-prefix` | Replacement Attr name becomes element slot name | Preserve element slot name independently of Attr name |
 | `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |

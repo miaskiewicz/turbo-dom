@@ -32,7 +32,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  readNodeCreationWindow, Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -848,7 +848,7 @@ const STATIC_BASE = {
   DataTransfer,
   // every element is a plain Element → `el instanceof HTMLElement` is true.
   // Tag-specific interfaces match by localName via Symbol.hasInstance.
-  HTMLElement: Element, SVGElement, MathMLElement,
+  HTMLElement: Element, DOMTokenList, SVGElement, SVGAElement, MathMLElement,
   // SVG interface globals. Libs (and test setup mocks) do
   // `Object.defineProperty(SVGSVGElement.prototype, 'viewBox', …)` and
   // `el instanceof SVGSVGElement`; an undefined global is a hard ReferenceError.
@@ -868,12 +868,12 @@ const STATIC_BASE = {
   HTMLAnchorElement, HTMLInputElement,
   HTMLTextAreaElement, HTMLSelectElement: tagClass('select'),
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
-  HTMLFormElement: tagClass('form'), HTMLImageElement: tagClass('img'),
-  HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement: tagClass('template'),
-  HTMLLabelElement: tagClass('label'), HTMLDivElement: tagClass('div'),
+  HTMLFormElement, HTMLImageElement: tagClass('img'),
+  HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement,
+  HTMLLabelElement, HTMLDivElement: tagClass('div'),
   HTMLSpanElement: tagClass('span'), HTMLParagraphElement: tagClass('p'),
   HTMLUListElement: tagClass('ul'), HTMLLIElement: tagClass('li'),
-  HTMLBodyElement: tagClass('body'), HTMLIFrameElement: tagClass('iframe'),
+  HTMLBodyElement: tagClass('body'), HTMLIFrameElement,
   HTMLHeadingElement: tagClass(/^h[1-6]$/),
   // Previously-missing interfaces: undefined globals make `el instanceof HTMLXElement`
   // throw "Right-hand side of 'instanceof' is not an object" — worse than returning
@@ -884,7 +884,7 @@ const STATIC_BASE = {
   HTMLOListElement: tagClass('ol'), HTMLDListElement: tagClass('dl'),
   HTMLFieldSetElement: tagClass('fieldset'), HTMLLegendElement: tagClass('legend'),
   HTMLOptGroupElement: tagClass('optgroup'), HTMLDataListElement: tagClass('datalist'),
-  HTMLOutputElement: tagClass('output'), HTMLProgressElement: tagClass('progress'),
+  HTMLOutputElement, HTMLProgressElement: tagClass('progress'),
   HTMLMeterElement: tagClass('meter'), HTMLDetailsElement: tagClass('details'),
   HTMLDialogElement: tagClass('dialog'), HTMLPreElement: tagClass('pre'),
   HTMLBRElement: tagClass('br'), HTMLHRElement: tagClass('hr'),
@@ -893,9 +893,9 @@ const STATIC_BASE = {
   HTMLTrackElement: tagClass('track'), HTMLVideoElement: tagClass('video'),
   HTMLAudioElement: tagClass('audio'), HTMLMediaElement: tagClass(/^(video|audio)$/),
   HTMLEmbedElement: tagClass('embed'), HTMLObjectElement: tagClass('object'),
-  HTMLMapElement: tagClass('map'), HTMLAreaElement: tagClass('area'),
-  HTMLScriptElement: tagClass('script'), HTMLStyleElement: tagClass('style'),
-  HTMLLinkElement: tagClass('link'), HTMLMetaElement: tagClass('meta'),
+  HTMLMapElement: tagClass('map'), HTMLAreaElement,
+  HTMLScriptElement, HTMLStyleElement: tagClass('style'),
+  HTMLLinkElement, HTMLMetaElement: tagClass('meta'),
   HTMLTitleElement: tagClass('title'), HTMLBaseElement: tagClass('base'),
   HTMLHeadElement: tagClass('head'), HTMLHtmlElement: tagClass('html'),
   HTMLDataElement: tagClass('data'), HTMLTimeElement: tagClass('time'),

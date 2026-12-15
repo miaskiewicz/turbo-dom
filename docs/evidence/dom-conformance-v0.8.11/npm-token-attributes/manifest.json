@@ -1,0 +1,74 @@
+{
+  "sourceBase": "995201278c0c867c187ecfd6c2597918423f50f6",
+  "branch": "codex/npm-token-attributes",
+  "sourceSha256": {
+    "src/runtime/dom.mjs": "6e988b5fc3af6debfc971ebbcd5d3b9b380ea91e4c54228200ed77a5a09de03d",
+    "src/runtime/window.mjs": "40c12b6bcbd484ac6b229839eb6f777f2a8d5b4a1189a6fcb446b1ef0624c7d7",
+    "src/runtime/css-default-capture.mjs": "47ffc6cc9bf3e96641f0b34de3983186732a96f5b5ffbba621f522fdf6724513",
+    "src/runtime/index.mjs": "2c50085639bcb72eefa34c96862631510daaa86dbc5b7cdb1c5ab525d2cc40ad",
+    "src/runtime/index.d.ts": "cde8307b9d94d9f3b7a44ede4bdfd221d325388cb0d4d332a1bdf15ca81a5a72",
+    "scripts/token-attributes-probe.js": "8de1db16af6b11f883c731a132b0930ac45ee207a351b619c390d896125213c3",
+    "scripts/token-attributes-chrome-control.mjs": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
+    "test/token-attributes.test.mjs": "f5910d17e341be182c0c1eb202a2c02077288e65ab1f37b224746bbbdb770114",
+    "test/token-attributes-chrome.test.mjs": "5cc1a8658290f3bc23c627b1a3f47637195a5ed9047591de75f31a3ecd440779"
+  },
+  "parserSha256": "f50d6275bf40b793af2bd6945323d9595f9c22747061deb487f24468f0d2c1ce",
+  "cssAddonSha256": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe",
+  "promiseHost": {
+    "required": true,
+    "nodeVersion": "26.11.0",
+    "abi": "147",
+    "payloadSha256": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "source": "Matching real native payload copied from reviewed TreeWalker feature; no overlay API."
+  },
+  "chromeReview": {
+    "reviewer": "deviation_signature",
+    "probeSha256": "8de1db16af6b11f883c731a132b0930ac45ee207a351b619c390d896125213c3",
+    "collectorSha256": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
+    "clearance": "Parent relayed exact source-review clearance before normal-wrapper recording."
+  },
+  "wpt": {
+    "workers": 10,
+    "coverageBeforeFailPerMode": 42,
+    "coverageAfterFailPerMode": 1,
+    "improvedPerMode": 41,
+    "remainingCoverage": "MathML a.relList is also absent in qualified Chrome158 and both native modes.",
+    "iteration": "One split-VM Array prototype identity failure retained in this source-only lane; genuine Node-main adapter is separate."
+  },
+  "coverageAttempt1": {
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.42,
+    "ordinaryFail": 1,
+    "reason": "Required mode scope documentation omitted new record; corrected and focused contracts pass."
+  },
+  "limits": [
+    "No full401 battery.",
+    "No fresh CSS addon build; unchanged existing artifact used with trusted JS prototype guards tested.",
+    "Shared per-runtime base prototypes remain existing architecture; no full realm/IDL conformance claim."
+  ],
+  "rawSha256": "d967a5d205df9c1cfe432de1e9e025fb23242bea093a5f5e892e297ac7b75504",
+  "rawFilesSha256": {
+    "control/token-attributes-focused-v1.log": "ff95731715454237edc1bdca5440b7182724f64c6a0f264b99cbdf0bea752bfa",
+    "control/token-attributes-new-focused-v1.log": "2fef5170b9c2f32115ea106f7dd5e0ea1b05860997889cfa5f7b238b7d37160a",
+    "control/token-attributes-new-focused-v2.log": "bc4b32e741e4106c702db321c24178dce811440cc6017f8f5acf2e223d097757",
+    "control/token-attributes-controls-focused-v1.log": "68fd8b6d6ceede943a6d3a33de8a76e4ca4f779662d2cbfbe3c16bde0f3ad261",
+    "control/token-attributes-focused-doc-v2.log": "2e3556510d45dc5eedd27f1ed8c20e0c8e5d1a57b1db7732b1beb839da42a093",
+    "control/token-attributes-chrome-control-v1.log": "339213825dae8f01e479699415c52f1bf5282618b11d8394ba9a40934c9c79bb",
+    "control/token-attributes-parser-build-v1.log": "94cdc8fe6ce8e3a960d284fac3d337d2217b9de1d15d319fb03a3d9a45d4c216",
+    "control/token-attributes-test-cov-v1.log": "d12b7d20899746ddab6ea7a65b0a043c6163e9b3f8d3047b72a3229b8fb3dd74",
+    "control/token-attributes-wpt-v1.log": "7505f58214bda9e4a3ab3153296304d27c63e6808e72fab869f84f9cab7fadc6",
+    "control/token-attributes-wpt-runner-v1.mjs": "895b1383bd0b0e50e4a37ba1dc8258b9feae43e3c4b0227a0dab3aca42da2886",
+    "wpt/summary.json": "3d8841d8f6f3d79f0710a5b19110da09f66724224b60cb49c288e638b17540f3",
+    "wpt/chrome-158-DOMTokenList-stringifier.html.json": "5894fd75728c1458af9c0f124da8a65651db8dee3d4953b7b050927a9faba636",
+    "wpt/chrome-158-DOMTokenList-iteration.html.json": "6ef5be7d1e78005bb9a84a51ea407fc9ed6a8becd854fc270aa514eb5ade977f",
+    "wpt/spec-DOMTokenList-iteration.html.json": "9b1c62b02895ac207dc82ecb2a04bb47bc03309ab6bc6e98bc6af9916d553c02",
+    "wpt/spec-DOMTokenList-stringifier.html.json": "7f7de406daf7442c193b02a92b1819c235dc763ab573eae613adc9fe5f2c8b8b",
+    "wpt/chrome-158-DOMTokenList-value.html.json": "c029ab703bb25a455e9b79020d926e773eee169d59b7010be73222e544fe153b",
+    "wpt/spec-DOMTokenList-coverage-for-attributes.html.json": "23bcc9aa76a1b9a52697b0cd998a4c4e367c0290593a3b9db15ca26fedaf62c9",
+    "wpt/spec-DOMTokenList-value.html.json": "a3317a3f45e886767c627e882d05c2186158ed97d96d7642039dc3a185863670",
+    "wpt/chrome-158-DOMTokenList-coverage-for-attributes.html.json": "5761d85fda8f426a3943a66c27aa153bc3f5c9dc302970269872b01664a3dac9",
+    "wpt/chrome-158-DOMTokenList-Iterable.html.json": "9a2a13b0c4f1c047192bfe696ac22f59760e9927a9d8ce1fdcdd32352235339a",
+    "wpt/spec-DOMTokenList-Iterable.html.json": "37619444a6cfa91837294328ef9bb3c7c86360a1932885269cad28e529ec8766"
+  }
+}

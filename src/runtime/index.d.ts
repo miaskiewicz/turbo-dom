@@ -122,8 +122,24 @@ export declare class Element extends Node {
   /** Throws when automatic skipped-content state is required but unavailable. */
   checkVisibility(options?: CheckVisibilityOptions): boolean;
 }
-export declare class HTMLAnchorElement extends Element { private constructor(); }
+export declare class DOMTokenList implements Iterable<string> {
+  private constructor(); readonly length: number; value: string; readonly [index: number]: string;
+  item(index: number): string | null; contains(token: string): boolean; add(...tokens: string[]): void; remove(...tokens: string[]): void;
+  toggle(token: string, force?: boolean): boolean; replace(token: string, newToken: string): boolean; supports(token: string): boolean;
+  keys(): IterableIterator<number>; values(): IterableIterator<string>; entries(): IterableIterator<[number,string]>;
+  forEach(callback: (value: string,index: number,list: DOMTokenList) => void,thisArg?: unknown): void; [Symbol.iterator](): IterableIterator<string>;
+}
+export declare class HTMLAnchorElement extends Element { private constructor(); readonly relList: DOMTokenList; }
+export declare class HTMLAreaElement extends Element { private constructor(); readonly relList: DOMTokenList; }
+export declare class HTMLLinkElement extends Element { private constructor(); readonly relList: DOMTokenList; readonly sizes: DOMTokenList; }
+export declare class HTMLIFrameElement extends Element { private constructor(); readonly sandbox: DOMTokenList; }
+export declare class HTMLOutputElement extends Element { private constructor(); readonly htmlFor: DOMTokenList; }
+export declare class HTMLFormElement extends Element { private constructor(); readonly relList: DOMTokenList; }
+export declare class HTMLLabelElement extends Element { private constructor(); htmlFor: string; }
+export declare class HTMLScriptElement extends Element { private constructor(); htmlFor: string; }
+export declare class HTMLTemplateElement extends Element { private constructor(); htmlFor: string; }
 export declare class SVGElement extends Element {}
+export declare class SVGAElement extends SVGElement { private constructor(); readonly relList: DOMTokenList; }
 export declare class MathMLElement extends Element {}
 export declare class DocumentFragment extends Node {}
 export declare class ShadowRoot extends DocumentFragment {}
