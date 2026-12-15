@@ -34,6 +34,13 @@ export const CUSTOM = 'custom';
 import {isCssHostProxy} from './css-host-identity.mjs';
 const cssPrototypeSet=new WeakSet(),cssPrototypeAdd=WeakSet.prototype.add,cssPrototypeHas=WeakSet.prototype.has;
 const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Object.defineProperty;
+const ceWeakGet=WeakMap.prototype.get,ceWeakSet=WeakMap.prototype.set,ceWeakDelete=WeakMap.prototype.delete;
+const ceReactionQueues=new WeakMap(),ceDefinitions=new WeakMap();
+const ceGet=(map,key)=>cssApply(ceWeakGet,map,[key]);
+const ceSet=(map,key,value)=>cssApply(ceWeakSet,map,[key,value]);
+const ceList=()=>({__proto__:null,length:0});
+const cePush=(list,value)=>{list[list.length++]=value;};
+const ceDefinition=el=>ceGet(ceDefinitions,el);
 export function isNativeCssCustomPrototype(value){return cssApply(cssPrototypeHas,cssPrototypeSet,[value]);}
 function recordCssPrototype(value){
   // CSS admission must not change custom-element registration on hosts lacking
@@ -147,6 +154,7 @@ export function setCustomElementState(el, state) {
   if (!el || el.nodeType !== 1 || el.__ns !== '') return false;
   const before = customElementState(el);
   el.__ce = state;
+  if (state !== CUSTOM) cssApply(ceWeakDelete, ceDefinitions, [el]);
   if (before === state) return false;
   const doc = el.ownerDocument;
   if (doc) doc.__touch();
@@ -167,9 +175,11 @@ const definitions = new WeakMap(); // constructor -> definition (its registry's)
 const ALREADY_CONSTRUCTED = {};
 
 function report(doc, error) {
-  const win = doc && doc.defaultView;
-  const reportError = win && win.reportError;
-  if (typeof reportError === 'function') reportError(error);
+  try {
+    const win = doc && doc.defaultView;
+    const reportError = win && win.reportError;
+    if (typeof reportError === 'function') cssApply(reportError, win, [error]);
+  } catch { /* Reporting cannot interrupt the reaction queue. */ }
 }
 
 // The live registry state of a document, when it has at least one definition.
@@ -194,7 +204,7 @@ function definitionOf(el) {
 
 // ------------------------------------------------------------- reactions ----
 // HTML [CEReactions]: upgrades and lifecycle callbacks are queued on the element's own
-// reaction queue (`el.__ceReactions`) and the element on the open scope's element queue;
+// reaction queue (private to this module) and the element on the open scope's element queue;
 // the outermost DOM call of the current script level runs them when it returns, element by
 // element (each element's whole queue, then the next element). dom.mjs opens a scope
 // (`withReactions`) around the DOM calls that can queue reactions, only when a document
@@ -209,9 +219,9 @@ let elementQueue = null;
 
 // Run `fn.apply(self, args)` as one [CEReactions] scope.
 export function withReactions(fn, self, args) {
-  if (reactionDepth++ === 0) elementQueue = [];
+  if (reactionDepth++ === 0) elementQueue = ceList();
   try {
-    return fn.apply(self, args);
+    return cssApply(fn, self, args);
   } finally {
     if (--reactionDepth === 0) {
       const queue = elementQueue;
@@ -222,21 +232,25 @@ export function withReactions(fn, self, args) {
 }
 
 // Invoke the element's queued reactions in order (later ones queued meanwhile included).
+function reactionQueue(el) {
+  let queue = ceGet(ceReactionQueues, el);
+  if (!queue) { queue = ceList(); queue.head = 0; ceSet(ceReactionQueues, el, queue); }
+  return queue;
+}
 function drain(el) {
-  const reactions = el.__ceReactions;
-  while (reactions.length !== 0) {
-    const reaction = reactions.shift();
+  const reactions = reactionQueue(el);
+  while (reactions.head < reactions.length) {
+    const index = reactions.head++, reaction = reactions[index];
+    delete reactions[index];
     if (reaction.fn === undefined) upgrade(el, reaction.def);
-    // reported in the definition's window (the element may have moved to another document)
-    else try { reaction.fn.apply(el, reaction.args); } catch (error) { report(reaction.def.registry.document, error); }
+    else try { cssApply(reaction.fn, el, reaction.args); } catch (error) { report(reaction.def.registry.document, error); }
   }
+  reactions.head = reactions.length = 0;
 }
 
 function enqueue(el, reaction) {
-  const reactions = el.__ceReactions;
-  if (reactions === undefined) el.__ceReactions = [reaction];
-  else reactions.push(reaction);
-  if (elementQueue !== null) elementQueue.push(el);
+  cePush(reactionQueue(el), reaction);
+  if (elementQueue !== null) cePush(elementQueue, el);
   else drain(el);
 }
 
@@ -255,7 +269,7 @@ function enqueueUpgrade(el, def) {
 // attributeChanged / connected): picked up by the running drain, no element queue entry.
 function enqueueOwn(el, def, name, args) {
   const fn = def[name];
-  if (fn !== undefined) el.__ceReactions.push({ def, fn, args });
+  if (fn !== undefined) cePush(reactionQueue(el), { def, fn, args });
 }
 
 function runConstruct(el, def) {
@@ -285,9 +299,8 @@ function upgrade(el, def) {
   setCustomElementState(el, PRECUSTOMIZED);
   const fail = runConstruct(el, def);
   if (fail) { setCustomElementState(el, FAILED); report(el.ownerDocument, fail.error); return; }
-  el.__ceDef = def;
+  ceSet(ceDefinitions, el, def);
   setCustomElementState(el, CUSTOM);
-  if (el.__ceReactions === undefined) el.__ceReactions = [];
   enqueueInitialReactions(el, def);
 }
 
@@ -320,7 +333,7 @@ export function constructCustomElement(newTarget) {
     const el = def.registry.document.__newHtmlElement(def.localName);
     if (def.localName !== def.name) el.__ceIs = def.name;
     Object.setPrototypeOf(el, proto);
-    el.__ceDef = def;
+    ceSet(ceDefinitions, el, def);
     el.__ce = CUSTOM;
     return el;
   }
@@ -381,7 +394,7 @@ export function insertedNode(node) {
   if (!node.isConnected) return;
   const upgrades = active(node.ownerDocument) !== null;
   eachElement(node, (el) => {
-    if (el.__ce === CUSTOM) { if (el.__ceDef) enqueueCallback(el, el.__ceDef, 'connectedCallback', []); }
+    if (el.__ce === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'connectedCallback', []); }
     else if (upgrades) tryUpgrade(el);
   });
 }
@@ -394,14 +407,25 @@ export function parsedFragment(nodes) {
   for (const node of nodes) eachElement(node, tryUpgrade);
 }
 
+// The caller walks trusted shadow-including tree state and invokes this once per element.
+export function queueMovedCustomElement(el) {
+  const def = ceDefinition(el);
+  if (!def) return;
+  if (def.connectedMoveCallback) enqueueCallback(el, def, 'connectedMoveCallback', []);
+  else {
+    enqueueCallback(el, def, 'disconnectedCallback', []);
+    enqueueCallback(el, def, 'connectedCallback', []);
+  }
+}
+
 // `node` was removed from a connected tree: disconnectedCallback for custom elements.
 export function removedNode(node) {
-  eachElement(node, (el) => { if (el.__ce === CUSTOM && el.__ceDef) enqueueCallback(el, el.__ceDef, 'disconnectedCallback', []); });
+  eachElement(node, (el) => { if (el.__ce === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'disconnectedCallback', []); } });
 }
 
 // An attribute of `el` changed (`oldValue` null when it was added).
 export function attributeChanged(el, name, oldValue, namespace = null) {
-  const def = el.__ce === CUSTOM ? el.__ceDef : undefined;
+  const def = el.__ce === CUSTOM ? ceDefinition(el) : undefined;
   if (def === undefined || def.attributeChangedCallback === undefined || !def.observed.includes(name)) return;
   enqueueCallback(el, def, 'attributeChangedCallback', [name, oldValue, el.getAttributeNS(namespace, name), namespace]);
 }
@@ -409,7 +433,7 @@ export function attributeChanged(el, name, oldValue, namespace = null) {
 // `node` was adopted from `oldDocument`: adoptedCallback for custom elements.
 export function adoptedNode(node, oldDocument, newDocument) {
   eachElement(node, (el) => {
-    if (el.__ce === CUSTOM && el.__ceDef) enqueueCallback(el, el.__ceDef, 'adoptedCallback', [oldDocument, newDocument]);
+    if (el.__ce === CUSTOM) { const def = ceDefinition(el); if (def) enqueueCallback(el, def, 'adoptedCallback', [oldDocument, newDocument]); }
   });
 }
 
@@ -418,9 +442,10 @@ export function adoptedNode(node, oldDocument, newDocument) {
 function buildDefinition(reg, name, localName, ctor) {
   const proto = ctor.prototype;
   recordCssPrototype(proto);
-  const def = { registry: reg, name, localName, ctor, stack: [], observed: [] };
-  for (const key of ['connectedCallback', 'disconnectedCallback', 'adoptedCallback', 'attributeChangedCallback']) {
+  const def = { __proto__: null, registry: reg, name, localName, ctor, stack: [], observed: [] };
+  for (const key of ['connectedCallback', 'disconnectedCallback', 'connectedMoveCallback', 'adoptedCallback', 'attributeChangedCallback']) {
     const fn = proto[key];
+    if (key === 'connectedMoveCallback' && fn !== undefined && typeof fn !== 'function') throw new TypeError('connectedMoveCallback must be callable');
     def[key] = typeof fn === 'function' ? fn : undefined;
   }
   if (def.attributeChangedCallback !== undefined) {

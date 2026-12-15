@@ -2,6 +2,16 @@
 // document uses the URL frozen at the base element's lifecycle boundary.
 const URLParser = globalThis.URL;
 const apply = Reflect.apply;
+const baseWeakGet = WeakMap.prototype.get, baseWeakSet = WeakMap.prototype.set, baseWeakDelete = WeakMap.prototype.delete;
+const baseIsArray = Array.isArray, baseRegexTest = RegExp.prototype.test;
+const baseURLHref = URLParser && Object.getOwnPropertyDescriptor(URLParser.prototype, 'href')?.get;
+const baseURLProtocol = URLParser && Object.getOwnPropertyDescriptor(URLParser.prototype, 'protocol')?.get;
+let treeIntrinsics = null;
+// Supplied only when the DOM host has installed its private tree accessors.
+export function installDocumentBaseTreeIntrinsics(intrinsics) {
+  if (intrinsics !== null && (!intrinsics || typeof intrinsics.owner !== 'function' || typeof intrinsics.children !== 'function' || typeof intrinsics.root !== 'function' || typeof intrinsics.documentURL !== 'function')) throw new TypeError('Incomplete private document base provider');
+  treeIntrinsics = intrinsics === null ? null : {__proto__: null, owner: intrinsics.owner, children: intrinsics.children, root: intrinsics.root, documentURL: intrinsics.documentURL};
+}
 let baseChildren, baseRoot, baseAttribute, isBaseElement, baseShadowRoot, baseShadowHost, baseShadowDocument;
 export function installDocumentBaseIntrinsics(children, root, attribute, isBase, shadowRoot, shadowHost, shadowDocument) {
   baseChildren = children;
@@ -13,55 +23,75 @@ export function installDocumentBaseIntrinsics(children, root, attribute, isBase,
   baseShadowDocument = shadowDocument;
 }
 function readBaseAttribute(node) { return apply(baseAttribute, node, ['href']); }
+function baseOwner(node) { return treeIntrinsics ? treeIntrinsics.owner(node) : node.ownerDocument; }
+function children(node) { return treeIntrinsics ? treeIntrinsics.children(node) : apply(baseChildren, node, []); }
+function rootOf(node) { return treeIntrinsics ? treeIntrinsics.root(node) : apply(baseRoot, node, []); }
 
 export function documentURL(doc) {
-  return doc.defaultView?.location?.href || 'about:blank';
+  return treeIntrinsics ? treeIntrinsics.documentURL(doc) : doc.defaultView?.location?.href || 'about:blank';
 }
 
 function parseURL(value, base) {
   try { return new URLParser(value, base); } catch { return null; }
 }
 
-const documentBases = new WeakMap();
-
-function baseInTree(node, hrefOnly) {
-  if (isBaseElement(node) && (!hrefOnly || readBaseAttribute(node) !== null)) return node;
-  return firstBase(node, hrefOnly);
+const documentBases = new WeakMap(), documentURLReaders = new WeakMap();
+export function registerDocumentURLReader(doc, reader) { apply(baseWeakSet, documentURLReaders, [doc, reader]); }
+export function privateDocumentURL(doc) {
+  const reader = apply(baseWeakGet, documentURLReaders, [doc]);
+  return reader ? reader() : 'about:blank';
 }
 
+// Walk a private indexed stack: no page-provided Array iterator runs during notification.
 function firstBase(node, hrefOnly) {
-  if (baseChildrenEmpty(node)) return null;
-  for (const child of apply(baseChildren, node, [])) {
-    const found = baseInTree(child, hrefOnly);
-    if (found) return found;
+  const stack = {__proto__: null, length: 0};
+  const initial = children(node);
+  for (let i = initial.length - 1; i >= 0; i--) stack[stack.length++] = initial[i];
+  while (stack.length) {
+    const at = --stack.length, current = stack[at]; delete stack[at];
+    if (isBaseElement(current) && (!hrefOnly || readBaseAttribute(current) !== null)) return current;
+    if (baseChildrenEmpty(current)) continue;
+    const kids = children(current);
+    for (let i = kids.length - 1; i >= 0; i--) stack[stack.length++] = kids[i];
   }
   return null;
 }
 
 // Light selection and shadow-including lifecycle detection have different scopes.
 function baseChildrenEmpty(node) {
+  if (treeIntrinsics) return false;
   return node.__kids === null && (node.__idx < 0 || !node.ownerDocument.__buf.soa.tagNames.includes('base'));
 }
 function connectedBaseMutation(node) {
-  const doc = node.ownerDocument;
-  let root = apply(baseRoot, node, []);
+  const doc = baseOwner(node);
+  let root = rootOf(node);
   while (root !== doc) {
     const host = baseShadowHost(root);
     if (!host) return false;
-    root = apply(baseRoot, host, []);
+    root = rootOf(host);
   }
   return true;
 }
 function containsChangedBase(node) {
-  if (isBaseElement(node)) return true;
-  const shadow = baseShadowRoot(node);
-  if (shadow && changedBaseChildren(shadow)) return true;
-  return changedBaseChildren(node);
+  const stack = {__proto__: null, length: 1, 0: node};
+  while (stack.length) {
+    const at = --stack.length, current = stack[at]; delete stack[at];
+    if (isBaseElement(current)) return true;
+    const shadow = baseShadowRoot(current);
+    if (shadow) stack[stack.length++] = shadow;
+    if (!treeIntrinsics && current.__kids === null && current.__idx < 0) continue;
+    if (!baseShadowDocument(baseOwner(current)) && baseChildrenEmpty(current)) continue;
+    const kids = children(current);
+    for (let i = kids.length - 1; i >= 0; i--) stack[stack.length++] = kids[i];
+  }
+  return false;
 }
+
 function changedBaseChildren(node) {
-  if (node.__kids === null && node.__idx < 0) return false;
-  if (!baseShadowDocument(node.ownerDocument) && baseChildrenEmpty(node)) return false;
-  for (const child of apply(baseChildren, node, [])) if (containsChangedBase(child)) return true;
+  if (!treeIntrinsics && node.__kids === null && node.__idx < 0) return false;
+  if (!baseShadowDocument(baseOwner(node)) && baseChildrenEmpty(node)) return false;
+  const kids = children(node);
+  for (let i = 0; i < kids.length; i++) if (containsChangedBase(kids[i])) return true;
   return false;
 }
 
@@ -69,7 +99,8 @@ function frozenBaseURL(base, doc) {
   const fallback = documentURL(doc);
   const parsed = parseURL(readBaseAttribute(base), fallback);
   if (!parsed) return 'about:blank';
-  return parsed.protocol !== 'data:' && parsed.protocol !== 'javascript:' ? parsed.href : fallback;
+  const protocol = apply(baseURLProtocol, parsed, []);
+  return protocol !== 'data:' && protocol !== 'javascript:' ? apply(baseURLHref, parsed, []) : fallback;
 }
 
 // Called by mutation paths before custom-element reactions, never by URL reads.
@@ -77,11 +108,11 @@ function frozenBaseURL(base, doc) {
 // href/target mutations, including changes to an inactive base.
 export function refreshDocumentBase(doc) {
   const base = firstBase(doc, true);
-  documentBases.set(doc, { base, url: base && !/^[\t\n\f\r ]*$/.test(readBaseAttribute(base)) ? frozenBaseURL(base, doc) : null });
+  apply(baseWeakSet, documentBases, [doc, { base, url: base && !apply(baseRegexTest, /^[\t\n\f\r ]*$/, [readBaseAttribute(base)]) ? frozenBaseURL(base, doc) : null }]);
 }
 
 export function initializeDocumentBase(doc) {
-  documentBases.delete(doc);
+  apply(baseWeakDelete, documentBases, [doc]);
   // Preserve lazy inflation for the usual base-free parsed document.
   if (!doc.__buf.soa.tagNames.includes('base')) return;
   refreshDocumentBase(doc);
@@ -92,24 +123,26 @@ export function removedDocumentBaseChildren(target) {
 }
 
 export function documentBaseTreeChanged(target, added, removed) {
-  const doc = target.ownerDocument;
+  const doc = baseOwner(target);
   if (!connectedBaseMutation(target)) return;
   if (removed === true || baseChanged(added) || baseChanged(removed)) refreshDocumentBase(doc);
 }
 
 function baseChanged(nodes) {
-  const list = Array.isArray(nodes) ? nodes : nodes ? [nodes] : [];
-  return list.some(containsChangedBase);
+  if (!nodes) return false;
+  if (!baseIsArray(nodes)) return containsChangedBase(nodes);
+  for (let i = 0; i < nodes.length; i++) if (containsChangedBase(nodes[i])) return true;
+  return false;
 }
 
 export function documentBaseAttributeChanged(target, name) {
   if (!isBaseElement(target)) return;
   if (name !== 'href' && name !== 'target') return;
-  if (apply(baseRoot, target, []) === target.ownerDocument) refreshDocumentBase(target.ownerDocument);
+  if (rootOf(target) === baseOwner(target)) refreshDocumentBase(baseOwner(target));
 }
 
 export function documentBaseURL(doc) {
-  return documentBases.get(doc)?.url ?? documentURL(doc);
+  return apply(baseWeakGet, documentBases, [doc])?.url ?? documentURL(doc);
 }
 
 export function reflectedURL(element, attribute) {

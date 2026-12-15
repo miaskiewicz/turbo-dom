@@ -1,3 +1,5 @@
+import { readLocationURL, initialLocationURL } from './navigation.mjs';
+import { registerDocumentURLReader } from './url-reflection.mjs';
 import { NodeFilter } from './node-filter.mjs';
 import { installVisibilityStyleReader } from './check-visibility.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
@@ -255,7 +257,11 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
   const touched = new Set();
-  let windowProxy;
+  let windowProxy, internalLocation = null;
+  // Non-string URL options keep their existing lazy conversion; the private move
+  // seam must fail closed until navigation has materialized them.
+  const initialDocumentURL = typeof url === 'string' ? initialLocationURL(url) : undefined;
+  registerDocumentURLReader(document, () => internalLocation ? readLocationURL(internalLocation) : initialDocumentURL);
 
   // Per-env globals: only the ~11 that capture document/url/windowProxy. Everything
   // stateless (constructors, timers, stateless window methods) lives in the shared
@@ -304,9 +310,9 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
     origin: () => new URL(url).origin,
     // subsystem grouping: history co-materializes with (and shares) location
-    location: () => makeLocation(url, (oldURL, newURL) => {
+    location: () => (internalLocation = makeLocation(url, (oldURL, newURL) => {
       queueNavigationEvent(Object.assign(new Event('hashchange'), { oldURL, newURL }));
-    }, state => queueNavigationEvent(new PopStateEvent('popstate', { state }))),
+    }, state => queueNavigationEvent(new PopStateEvent('popstate', { state })))),
     history: () => makeHistory(windowProxy.location),
     // per-env so matchMedia can evaluate queries against THIS window's viewport
     matchMedia: () => makeMatchMedia(windowProxy),
@@ -352,6 +358,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     globalKeys: [...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
+      internalLocation = null;
       for (const k of touched) delete base[k];
       touched.clear();
     },
