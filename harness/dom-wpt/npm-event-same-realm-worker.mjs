@@ -1,3 +1,6 @@
+import { SIGNAL_GUARD_SOURCE, guardSignal, SIGNAL_GUARD } from './signal-listener-guard.mjs';
+import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
+import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
 // This child process runs pinned scripts and npm runtime in Node's own realm.
 // Its Window is not the Node global; results are explicitly provisional.
 import {createHash} from 'node:crypto';
@@ -18,9 +21,11 @@ const resources=snapshot.observed;
 if (!validSameRealmResources(file,resources)) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
 const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.frozen.get('/resources/testharness.js').toString('utf8');
 const generatedTitle=SAME_REALM_EVENT_SOURCES[file].generatedTitle;
+const generatedScript=SAME_REALM_EVENT_SOURCES[file].generatedScript === true;
 if(generatedTitle && !source.startsWith('// META: title='+generatedTitle+'\n')) {write({file,outcome:'unsupported',reason:'generated title metadata changed',resources,results:[],complete:null});await new Promise(()=>{});}
-const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : source), host=globalThis, nativeSetTimeout=setTimeout, realmTypeError=TypeError;
+const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : generatedScript ? '<!doctype html>' : source), host=globalThis, nativeSetTimeout=setTimeout, realmTypeError=TypeError;
 if(generatedTitle && env.document.title!==generatedTitle) {write({file,outcome:'unsupported',reason:'generated title unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
+if (file===SIGNAL_GUARD_SOURCE && !validRuntimeAbortProvider(env.window)) {write({file,outcome:'unsupported',reason:'runtime abort provider proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 const excluded=new Set(['globalThis','TypeError','Error','Object','Array','Function','Promise','Symbol','Reflect']);
 for(const key of env.globalKeys) if(typeof key==='string' && !excluded.has(key)) {
   try {Object.defineProperty(host,key,{value:env.window[key],writable:true,configurable:true,enumerable:true});} catch {}
@@ -80,7 +85,7 @@ if(SAME_REALM_EVENT_SOURCES[file].customSentinel) {
   const customRows=results.splice(0);
   if(!consumeCustomEventSentinel(customRows,0)) {write({file,outcome:'unsupported',reason:'same-realm custom event proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 }
-const blocks=generatedTitle ? [[null,'',source]] : [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
+const blocks=(generatedTitle || generatedScript) ? [[null,'',file===SIGNAL_GUARD_SOURCE ? guardSignal(source,resources) : source]] : [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
 if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
 if(!earlyFixture) {try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
 catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}}
@@ -90,6 +95,6 @@ await Promise.race([completion,new Promise(resolve=>nativeSetTimeout(resolve,100
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
 const expected=SAME_REALM_EVENT_SOURCES[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
-const windowHost=SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
+const windowHost=file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
 write({file,resources,results,complete,windowHost});
 await new Promise(()=>{});

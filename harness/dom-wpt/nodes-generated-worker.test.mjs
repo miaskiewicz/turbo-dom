@@ -1,3 +1,6 @@
+import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
+import { AbortController as RuntimeAbortController, AbortSignal as RuntimeAbortSignal } from '../../src/runtime/abort.mjs';
+import { Event as RuntimeEvent } from '../../src/runtime/events.mjs';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -130,7 +133,7 @@ test('async abort routes reject unreviewed bytes and providers', async () => {
 
 test('async abort route waits for its real timer and records host evidence', async () => {
   const {HOST_ABORT_ASYNC,HOST_ABORT_PROVIDER}=await import('./cohorts/npm-window-events.mjs');
-  const env=fakeEnv();Object.assign(env.window,{DOMException,AbortController,AbortSignal});
+  const env=fakeEnv();Object.assign(env.window,{DOMException,AbortController:RuntimeAbortController,AbortSignal:RuntimeAbortSignal,Event:RuntimeEvent});
   const asyncHarness=`let result,complete,remaining=0,doneCalled=false;function setup(){}function add_result_callback(fn){result=fn}function add_completion_callback(fn){complete=fn}function async_test(fn,name){remaining++;fn({done(){result({name,status:0});remaining--;if(doneCalled&&!remaining)complete([],{status:0})}})}function done(){doneCalled=true;if(!remaining)complete([],{status:0})}`;
   const result=await executeGenerated({file:HOST_ABORT_ASYNC[1],harness:asyncHarness,source:"async_test(t=>setTimeout(()=>t.done(),5),'timer');",scripts:[],resources:{}},()=>env);
   assert.deepEqual(result.results.map(({name,status})=>[name,status]),[['timer',0]]);
@@ -139,7 +142,7 @@ test('async abort route waits for its real timer and records host evidence', asy
 
 test('async abort timeout keeps completed results and does not invent completion', async () => {
   const {HOST_ABORT_ASYNC}=await import('./cohorts/npm-window-events.mjs');
-  const env=fakeEnv();Object.assign(env.window,{DOMException,AbortController,AbortSignal});
+  const env=fakeEnv();Object.assign(env.window,{DOMException,AbortController:RuntimeAbortController,AbortSignal:RuntimeAbortSignal,Event:RuntimeEvent});
   const asyncHarness=`let result;function setup(){}function add_result_callback(fn){result=fn}function add_completion_callback(){}function test(fn,name){fn();result({name,status:0})}function async_test(){}function done(){}`;
   const result=await executeGenerated({file:HOST_ABORT_ASYNC[1],harness:asyncHarness,source:"test(()=>{},'first');async_test(()=>{},'pending');",scripts:[],resources:{}},()=>env,{timeoutMs:20});
   assert.equal(result.outcome,'timeout');assert.equal(result.complete,null);assert.deepEqual(result.results.map(({name,status})=>[name,status]),[['first',0]]);
@@ -193,9 +196,9 @@ test('event constructor title evidence is mandatory and source-scoped', async ()
 
 test('signal listener route needs provider, realm and listener evidence', async () => {
   const {SIGNAL_SOURCE,HOST_ABORT_PROVIDER,validWindowHost}=await import('./cohorts/npm-window-events.mjs');
-  const host={model:'split-vm-global-real-window',abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'};
+  const host=SAME_REALM_SIGNAL_EVIDENCE;
   assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:host}),true);
-  for(const key of ['abortProvider','listenerThrowProbe','signalErrorRealm','listenerGuard']) {const changed={...host};delete changed[key];assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:changed}),false);}
+  for(const key of Object.keys(SAME_REALM_SIGNAL_EVIDENCE)) {const changed={...host};delete changed[key];assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:changed}),false);}
   const root=mkdtempSync(join(tmpdir(),'wpt-signal-'));
   try {const files={[SIGNAL_SOURCE]:'changed','resources/testharness.js':'harness','resources/testharnessreport.js':'report'}; const expected={};for(const [path,value] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),value);expected[path]=createHash('sha256').update(value).digest('hex');}assert.throws(()=>generatedPlan(root,SIGNAL_SOURCE,'/dom/events/AddEventListenerOptions-signal.any.html',expected),/unreviewed signal listener source/);} finally {rmSync(root,{recursive:true,force:true});}
 });

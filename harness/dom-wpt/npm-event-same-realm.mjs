@@ -3,7 +3,9 @@
 export const SAME_REALM_CUSTOM_PROOF='same-realm-custom-assertion-v1';
 export const SAME_REALM_EVENT_MODEL='npm-event-node-realm-v1';
 export const SAME_REALM_EVENT_EVIDENCE=Object.freeze({model:SAME_REALM_EVENT_MODEL,runtimeErrorRealm:'node-main',windowIsGlobal:false,foreignErrorAssertion:'captured-failure',assertionSentinel:'captured-failure',listenerSentinel:'captured-failure',scope:'provisional'});
+export const SAME_REALM_SIGNAL_EVIDENCE=Object.freeze({...SAME_REALM_EVENT_EVIDENCE,abortProvider:'runtime-abort-algorithms-v1',listenerGuard:'positive-listener-controls-v1'});
 export const SAME_REALM_EVENT_SOURCES=Object.freeze({
+  'dom/events/AddEventListenerOptions-signal.any.js':Object.freeze({sha256:'26d439086c069f05f930ee3a3fda181e0034b489a89a7031696106cbdd97bc4c',count:11,namesSha256:'b910a562af2187e5682ba56f5d45b1d239848e505744df69ab0c84b235ed7fa0',generatedScript:true}),
   'dom/nodes/CharacterData-appendData.html':Object.freeze({sha256:'128b9216f18e8a8703b91e9d844c41643b41058e1bb2679909d119e9a86b8447',count:14,namesSha256:'66a1c627f840ef41c96d7d1b0dde3288a3d8c030a8233c5d52d45f17629eecf3'}),
   'dom/nodes/CharacterData-substringData.html':Object.freeze({sha256:'c24866e8283234ff9069b277cbdd2ab193e2a21b8139e0c21c757605fdfaedaa',count:28,namesSha256:'4b1fdb56df16a36bd5ef27813bb1044f9f17af2196f3242a1d5c5454b3dff83a'}),
   'dom/ranges/Range-comparePoint-2.html':Object.freeze({sha256:'0070855ad9d02766f846db8b80e44d91cdf9fdf1824f9d6ea5e199b4dc3e3efd',count:3,namesSha256:'af7025b81761be863486371cdb9a0a972d5f07c37ed5a53f021f926c16282b44'}),

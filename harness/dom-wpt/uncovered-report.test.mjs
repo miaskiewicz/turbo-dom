@@ -1,3 +1,4 @@
+import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
@@ -307,7 +308,7 @@ test('signal listener results stay uncovered with evidence', async () => {
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const run=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected).records.find(row=>row.engine==='npm');
   assert.equal(run(item).category,'runtime-unverified');
-  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'},results:[{name:'a',status}]}).category,'runtime-window-host-needs-confirmation');
+  for(const status of [0,1]) assert.equal(run({...item,windowHost:SAME_REALM_SIGNAL_EVIDENCE,results:[{name:'a',status}]}).category,'runtime-window-host-needs-confirmation');
 });
 
 

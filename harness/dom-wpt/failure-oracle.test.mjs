@@ -1,3 +1,4 @@
+import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
@@ -131,7 +132,7 @@ test('generated title failures require evidence for both hosts', () => {
 test('signal listener failures require host evidence', () => {
   const [a,b]=pair(),file='dom/events/AddEventListenerOptions-signal.any.js';a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
-  a.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'};
+  a.reports[0].windowHost=SAME_REALM_SIGNAL_EVIDENCE;
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
 

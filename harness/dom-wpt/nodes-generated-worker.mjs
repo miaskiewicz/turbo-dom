@@ -1,3 +1,4 @@
+import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
 import { createHarnessTimeoutOwner } from './harness-timeout-owner.mjs';
 import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
 import {OBSERVABLE_MAP_SOURCE,OBSERVABLE_MAP_GUARD,guardObservableMap} from './observable-map-guard.mjs';
@@ -96,7 +97,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
   const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : titleFor(plan.file) ? '<!doctype html><html><head><title>'+titleFor(plan.file)+'</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   let ownedTimers;
   try {
-    if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
+    if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && !validRuntimeAbortProvider(env.window)) throw new UnsupportedGenerated('host abort provider unavailable');
     if (NPM_OBSERVER_ASYNC.includes(plan.file) && !await verifyObserverHost(create,plan.harness)) throw new UnsupportedGenerated('observer host microtask or assertion sentinel failed');
     const touchFeature = plan.file === TOUCH_SOURCE ? ('ontouchstart' in env.document) : undefined;
     const sandbox = {};

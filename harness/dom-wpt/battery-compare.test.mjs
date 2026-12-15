@@ -1,3 +1,4 @@
+import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
@@ -277,7 +278,7 @@ test('Node host AbortSignal results require provider evidence and stay provision
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/abort/timeout.any.html';}
   candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
-  candidate.reports[0].windowHost.abortProvider='node-host-abort-constructors';
+  candidate.reports[0].windowHost.abortProvider='runtime-abort-algorithms-v1';
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
   candidate.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
@@ -381,7 +382,7 @@ test('signal listener evidence gates provisional npm results', () => {
   const [candidate,chrome]=pair(),file='dom/events/AddEventListenerOptions-signal.any.js';candidate.engine='npm';
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/events/AddEventListenerOptions-signal.any.html';}
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
-  candidate.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'};
+  candidate.reports[0].windowHost=SAME_REALM_SIGNAL_EVIDENCE;
   for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
 

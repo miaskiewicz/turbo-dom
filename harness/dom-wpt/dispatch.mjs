@@ -34,7 +34,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && Object.hasOwn(REVIEWED_WORKERS, row.source)) {
     return engine === 'chrome' && tools.chrome && tools.playwright ? { script: 'dedicated-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] } : null;
   }
-  if (engine === 'npm' && row.source === 'dom/events/Event-constructors.any.js' && row.url === '/dom/events/Event-constructors.any.html') return { script:'npm-event-same-realm-worker.mjs', args:[row.source] };
+  if (engine === 'npm' && Object.hasOwn(SAME_REALM_EVENT_SOURCES,row.source) && row.source.endsWith('.js') && row.url === '/' + row.source.replace(/\.js$/,'.html')) return { script:'npm-event-same-realm-worker.mjs', args:[row.source] };
   const generated = /\.(?:any|window)\.js$/.test(row.source);
   if (generated) {
     if (row.url !== `/${row.source.replace(/\.js$/, '.html')}`) return null;

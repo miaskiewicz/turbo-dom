@@ -1,3 +1,4 @@
+import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
@@ -377,7 +378,7 @@ test('generated title requires host evidence on both engines', async () => {
 test('signal listener results require host evidence', async () => {
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/AddEventListenerOptions-signal.any.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
-  assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none',listenerGuard:'positive-listener-controls-v1'}},'npm',file),'complete');
+  assert.equal(checkedBatteryOutcome({...result,windowHost:SAME_REALM_SIGNAL_EVIDENCE},'npm',file),'complete');
 });
 
 

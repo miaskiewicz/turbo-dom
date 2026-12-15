@@ -1,3 +1,5 @@
+import { SIGNAL_GUARD_SOURCE, SIGNAL_GUARD } from './signal-listener-guard.mjs';
+import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -13,7 +15,7 @@ import {validWindowHost} from './cohorts/npm-window-events.mjs';
 import {SAME_REALM_EVENT_SOURCES,SAME_REALM_EVENT_EVIDENCE,SAME_REALM_CUSTOM_PROOF,SAME_REALM_HARNESS,SAME_REALM_REPORTER,validSameRealmEvidence,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const files=Object.keys(SAME_REALM_EVENT_SOURCES);
-const hostFor=file=>SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
+const hostFor=file=>file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
 const variant=file=>'/'+file.replace(/\.js$/,'.html');
 const resources=file=>({[file]:SAME_REALM_EVENT_SOURCES[file].sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER,...SAME_REALM_EVENT_SOURCES[file].helpers});
 const worker=fileURLToPath(new URL('./npm-event-same-realm-worker.mjs',import.meta.url));
