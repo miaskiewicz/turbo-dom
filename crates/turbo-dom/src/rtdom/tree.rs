@@ -2770,13 +2770,23 @@ impl Tree {
         true
     }
 
-    /// Serialize processing-instruction pseudo-attributes to DOM-string units.
+    /// Serialize processing-instruction pseudo-attributes using Chrome behavior.
     #[must_use]
     pub fn serialize_processing_instruction_attributes(
         attrs: &[(Vec<u16>, Vec<u16>)],
         xml: bool,
     ) -> Vec<u16> {
-        pi_pseudoattrs::serialize(attrs, xml)
+        pi_pseudoattrs::serialize(attrs, xml, false)
+    }
+
+    /// Serialize pseudo-attributes using this tree's conformance mode.
+    #[must_use]
+    pub fn serialize_processing_instruction_attributes_for_mode(
+        &self,
+        attrs: &[(Vec<u16>, Vec<u16>)],
+        xml: bool,
+    ) -> Vec<u16> {
+        pi_pseudoattrs::serialize(attrs, xml, self.is_spec_mode())
     }
 
     /// Extract the parser's template-content fragment from its representation.

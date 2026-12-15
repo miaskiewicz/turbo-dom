@@ -1,0 +1,18 @@
+{
+  "node": "v26.11.0",
+  "sourceCommit": "ce21243060cdb9a9159d34a9bc7052c6a53e08e8",
+  "sourceStatus": " M crates/turbo-dom-browser-env/src/conformance_tests.rs\n M crates/turbo-dom-browser-env/src/pi_attributes.rs\n M crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs\n M crates/turbo-dom/src/rtdom/tree.rs\n M harness/dom-wpt/deviations.json\n M scripts/agent/chrome-oracle-probes.json\n M src/runtime/dom.mjs\n?? docs/evidence/dom-conformance-v0.8.11/pi-current-standard/\n?? scripts/pi-current-standard-chrome-control.mjs\n?? scripts/pi-current-standard-probe.js\n?? test/fixtures/pi-current-standard.js\n?? test/pi-current-standard.test.mjs\n",
+  "trackedDiffSha256": "d30ccb43582df45518490c916a168b50946f52a77d21d2d29fab69820e2c43dc",
+  "modules": {
+    "src/runtime/dom.mjs": "168780dbdd2ea62ffcb95b3db937414c7ab646f25834cde1633868362600f492",
+    "src/runtime/conformance.mjs": "ce97a7c2be424e2f9966c4fd031b6e244547c8291c90b443d1f296bb6c5163e1",
+    "test/fixtures/pi-current-standard.js": "409ec4d283674da4731fb849cd43d19ad5b9e919925032d9341e7768bae16676",
+    "scripts/pi-current-standard-probe.js": "5face8b530b6a44233e474679811804c2008c9fe9f1f3eae84477eb710038635",
+    "crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs": "5f957e66dc70bd448bb98d5577ae54e482ac7a5c61df3ae441f56eeeca846c6e",
+    "crates/turbo-dom/src/rtdom/tree.rs": "5e7166be21479cbe36642b881554901efb76c37a3c7dfed40068888eacaa51f3",
+    "crates/turbo-dom-browser-env/src/pi_attributes.rs": "2ff847390be3b9bd350cea4b5380d33705764e3de0d8961e6e38b28422b8b6b3",
+    "turbo-dom-parser.darwin-arm64.node": "ba91cc099fdc56f10d15831675e64667dc46820aa097a2ffd49e2dcf36515a9c",
+    "native-css/turbo-dom-css.darwin-arm64.node": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe"
+  },
+  "nativeProbeSha256": "bf1c976a25e8ec68b0423ef5475ded73ea9bac18dfce6d48d463faa6fbf25784"
+}

@@ -1,0 +1,1858 @@
+{
+  "kind": "Analysis only; no WPT expectations or score filters changed",
+  "stockArchiveSha256": "d6325575175d3e268306c1f8dc4428ad9bcc40b2690b55f19edbb1c4a6d3cc75",
+  "countsPerEngine": {
+    "current-standard serialization repair": 8,
+    "WPT XML Char validation absent from retrieved DOM setter": 56,
+    "WPT XML Name validation differs from retrieved DOM local-name validation": 132,
+    "current-standard literal-whitespace parsing repair": 8,
+    "WPT quoted greater-than expectation differs from HTML PI data state": 1
+  },
+  "rows": [
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\u00a0\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\u00a0\\\"\" but got \"attr=\\\"&nbsp;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\0\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\0b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\v\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\f\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x0e\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x1f\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\ud800\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udfff\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\ud800b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\ufffe\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\uffff\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$foo\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a$b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\\\"b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a'b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a<b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a&b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a?b\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-foo\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".foo\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0foo\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7a\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u0300a\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u203fa\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00aa\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00aa\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00ba\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00ba\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00d7\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00d7\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00f7\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00f7\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u037e\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u2000\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\ud800\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\ufffe\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\uffff\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udb80\udc00\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udbff\udfff\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\tb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: html-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\nb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\u00a0\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\u00a0\\\"\" but got \"attr=\\\"&nbsp;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\0\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\0b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\v\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\f\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x0e\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x1f\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\ud800\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udfff\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\ud800b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\ufffe\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\uffff\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$foo\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a$b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\\\"b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a'b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a<b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a&b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a?b\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-foo\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".foo\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0foo\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7a\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u0300a\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u203fa\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00aa\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00aa\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00ba\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00ba\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00d7\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00d7\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00f7\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00f7\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u037e\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u2000\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\ud800\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\ufffe\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\uffff\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udb80\udc00\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udbff\udfff\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\tb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\nb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: html-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: data is preserved verbatim expected \"a=\\\">\\\"\" but got \"a=\\\"\"",
+      "analysis": "WPT quoted greater-than expectation differs from HTML PI data state"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\\t\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\\t\\\"\" but got \"attr=\\\"&#9;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\\n\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\\n\\\"\" but got \"attr=\\\"&#10;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\\r\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\\r\\\"\" but got \"attr=\\\"&#13;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\0\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\0b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\v\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\f\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x0e\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x1f\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\ud800\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udfff\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\ud800b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\ufffe\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\uffff\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$foo\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a$b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\\\"b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a'b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a<b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a&b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a?b\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-foo\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".foo\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0foo\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7a\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u0300a\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u203fa\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00aa\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00aa\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00ba\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00ba\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00d7\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00d7\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00f7\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00f7\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u037e\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u2000\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\ud800\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\ufffe\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\uffff\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udb80\udc00\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udbff\udfff\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\tb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: xml-dom)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\nb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\\t\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\\t\\\"\" but got \"attr=\\\"&#9;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\\n\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\\n\\\"\" but got \"attr=\\\"&#10;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid attribute value: \"\\r\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"attr=\\\"\\r\\\"\" but got \"attr=\\\"&#13;\\\"\"",
+      "analysis": "current-standard serialization repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\0\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\0b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\v\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\f\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x0e\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\x1f\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\ud800\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udfff\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\ud800b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\ufffe\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"\\uffff\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw",
+      "analysis": "WPT XML Char validation absent from retrieved DOM setter"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"$foo\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a$b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\\\"b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a'b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a<b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a&b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a?b\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"-foo\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \".foo\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"0foo\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00b7a\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u0300a\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u203fa\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00aa\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00aa\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00ba\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00ba\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00d7\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00d7\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u00f7\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"a\u00f7\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u037e\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\u2000\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\ud800\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\ufffe\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\\uffff\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udb80\udc00\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Invalid attribute name: \"\udbff\udfff\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw",
+      "analysis": "WPT XML Name validation differs from retrieved DOM local-name validation"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\tb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: xml-parser)",
+      "status": 1,
+      "outcome": "fail",
+      "counted": true,
+      "message": "assert_equals: expected \"a\\nb\" but got \"a b\"",
+      "analysis": "current-standard literal-whitespace parsing repair"
+    }
+  ]
+}

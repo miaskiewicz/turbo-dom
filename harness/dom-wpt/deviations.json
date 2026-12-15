@@ -141,7 +141,7 @@
       "rationale": "The DOM character-data replacement algorithm moves boundaries inside removed data to offset zero. Pinned Chrome 158 instead retains both offsets after PI attribute writes, even beyond the new data length; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
-        "line": 106
+        "line": 109
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"

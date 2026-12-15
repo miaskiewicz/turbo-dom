@@ -294,3 +294,25 @@ fn dom_conformance_scope_includes_window_signals_ports_and_template_adoption() {
     }
     reset();
 }
+
+#[test]
+fn pi_current_standard_whitespace_and_serialization_are_mode_local() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_independent_html_checked(scope, "<body>");
+        let spec = mode == DomConformance::Spec;
+        let actual = evaluate_json(
+            scope,
+            &format!(
+                "({})(globalThis,{spec})",
+                include_str!("../../../test/fixtures/pi-current-standard.js")
+            ),
+        );
+        assert_eq!(actual, serde_json::json!(if spec { 24 } else { 20 }));
+    }
+}

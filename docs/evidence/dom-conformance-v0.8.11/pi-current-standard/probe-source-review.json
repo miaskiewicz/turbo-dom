@@ -1,0 +1,30 @@
+{
+  "status": "source review clear for normal wrapper recording after allowlist registration",
+  "reviewer": "/root/npm_validity",
+  "sourceRoot": "/Users/grzegorz/.codex/worktrees/pi-strict-attributes/turbo-dom",
+  "sha256": {
+    "scripts/pi-current-standard-probe.js": "5face8b530b6a44233e474679811804c2008c9fe9f1f3eae84477eb710038635",
+    "scripts/pi-current-standard-chrome-control.mjs": "2887e105656d0278e4c4f1d5114d815c0fdad3b5f01cae4e4bd6177998c9a371"
+  },
+  "verified": {
+    "pinVersion": "158.0.8127.88",
+    "pinV8": "15.8.62.31",
+    "pinExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "processPlatform": "darwin-arm64",
+    "repoPinMatch": true,
+    "biomeFormatCheck": "2 files pass, no fixes",
+    "fixture": "dom/nodes/processing-instruction-attributes.html",
+    "fixtureSha256": "548db2d2e27ec4258022dab01e475879290399b5f1281d5b5c9c189c8c6e166c",
+    "collectorProbePath": "scripts/pi-current-standard-probe.js",
+    "scope": "Real native fresh page HTML+DOMParser XML PI literal whitespace parse/serialization, NBSP and XML-special characters, current-local-name/NUL observations, literal HTML PI > terminator data. No fake interfaces/assertion rewrite.",
+    "network": "No external navigation, requests, remote content or URL-bearing probe data; page routes abort all requests. Browser CDP version query only.",
+    "output": "Explicit --out only; exists rejection plus atomic wx open prevents overwrite including races; fd and browser closed in finally; probe/self/runtime identity recorded."
+  },
+  "operationalNote": "Collector allowlist entry absent at review; register exact reviewed collector hash before normal pinned wrapper recording.",
+  "notClaimed": [
+    "No Chrome process or recording run by reviewer.",
+    "No approval of current-standard snapshot/PR status interpretation or full WPT score.",
+    "No production PI implementation or complete regression gate review."
+  ],
+  "repoEditsByReviewer": false
+}

@@ -1134,12 +1134,12 @@ let rehomeProcessingInstruction;
 // Parse the entire XML PseudoAtts production, or return no attributes.
 const pseudoName = new RegExp(processingInstructionName.source.slice(1, -1), 'uy');
 const pseudoSpace = c => c === ' ' || c === '\t' || c === '\n' || c === '\r';
-function pseudoValue(raw) {
+function pseudoValue(raw, spec) {
   let value = '';
   for (let i = 0; i < raw.length;) {
     const cp = piCall(piCodePointAt, raw, i);
     if (!(cp === 9 || cp === 10 || cp === 13 || (cp >= 32 && cp <= 0xd7ff) || (cp >= 0xe000 && cp <= 0xfffd) || (cp >= 0x10000 && cp <= 0x10ffff)) || cp === 60) return null;
-    if (cp !== 38) { value += cp === 9 || cp === 10 || cp === 13 ? ' ' : piFromCodePoint(cp); i += cp > 0xffff ? 2 : 1; continue; }
+    if (cp !== 38) { value += !spec && (cp === 9 || cp === 10 || cp === 13) ? ' ' : piFromCodePoint(cp); i += cp > 0xffff ? 2 : 1; continue; }
     const end = piCall(piIndexOf, raw, ';', i + 1);
     if (end < 0) return null;
     const ref = piCall(piSlice, raw, i + 1, end);
@@ -1175,7 +1175,7 @@ function parsePseudoAttributes(data, spec) {
     if (quote !== '"' && quote !== "'") return [];
     const end = piCall(piIndexOf, data, quote, i);
     if (end < 0) return [];
-    const value = pseudoValue(piCall(piSlice, data, i, end));
+    const value = pseudoValue(piCall(piSlice, data, i, end), spec);
     if (value === null) return [];
     piAppend(attrs, [name, value]); i = end + 1;
     if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return spec ? [] : orderPiAttributes(attrs);
@@ -1185,7 +1185,7 @@ function parsePseudoAttributes(data, spec) {
   // DOM-DEVIATION:pi-attribute-reparse-order: Chrome enumerates hash buckets.
   return spec ? attrs : orderPiAttributes(attrs);
 }
-function serializePseudoAttributes(attrs, xml) {
+function serializePseudoAttributes(attrs, xml, spec) {
   let out = '';
   for (let i = 0; i < attrs.length; i++) {
     if (i) out += ' ';
@@ -1197,10 +1197,10 @@ function serializePseudoAttributes(attrs, xml) {
       else if (c === '<') out += '&lt;';
       else if (c === '>') out += '&gt;';
       else if (c === '"') out += '&quot;';
-      else if (xml && c === '\t') out += '&#9;';
-      else if (xml && c === '\n') out += '&#10;';
-      else if (xml && c === '\r') out += '&#13;';
-      else if (!xml && c === '\u00a0') out += '&nbsp;';
+      else if (!spec && xml && c === '\t') out += '&#9;';
+      else if (!spec && xml && c === '\n') out += '&#10;';
+      else if (!spec && xml && c === '\r') out += '&#13;';
+      else if (!spec && !xml && c === '\u00a0') out += '&nbsp;';
       else out += c;
     }
     out += '"';
@@ -1235,7 +1235,7 @@ export class ProcessingInstruction extends CharacterData {
   // DOM-DEVIATION:pi-attribute-range: Chrome leaves Range boundaries unchanged.
   #write(attrs) {
     const old = this._data;
-    const serialized = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner));
+    const serialized = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner), documentConformance(this.#owner) === 'spec');
     if (documentConformance(this.#owner) === 'spec') liveData(this, 0, old.length, serialized.length);
     this._data = serialized;
     this.#attrs = attrs; this.#attrsMode = documentConformance(this.#owner);

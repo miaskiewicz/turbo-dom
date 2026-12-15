@@ -1,0 +1,28 @@
+{
+  "retrievedOn": "2026-12-15",
+  "dom": {
+    "url": "https://dom.spec.whatwg.org/#interface-processinginstruction",
+    "reportedLastUpdated": "15 December 2026",
+    "snapshotHref": "https://dom.spec.whatwg.org/commit-snapshots/dcd2afda27250eb3e76b1c1b0a80d4ab4625bf56/",
+    "snapshotFetch": "not accessible through web tool; snapshot identifier read from current page link",
+    "currentPageSetter": "valid attribute local name; no XML Char value validation step",
+    "currentPageSerializer": "escapes ampersand, less-than, greater-than, double quote only"
+  },
+  "xmlStylesheet": {
+    "url": "https://www.w3.org/TR/2010/REC-xml-stylesheet-20101028/#dt-pseudoattvalue",
+    "retrievedVia": "https://www.w3.org/TR/xml-stylesheet/",
+    "status": "W3C Recommendation 28 October 2010",
+    "valueRules": "replace CharRef and predefined entity references; remove quotes; no literal whitespace normalization"
+  },
+  "html": {
+    "url": "https://html.spec.whatwg.org/multipage/parsing.html#processing-instruction-data-state",
+    "reportedLastUpdated": "15 December 2026",
+    "greaterThan": "emits PI token without quote-sensitive state"
+  },
+  "proposal": {
+    "url": "https://github.com/whatwg/dom/pull/1524",
+    "fetch": "not accessible through web tool; no merge-state claim made",
+    "evidence": "Pinned WPT source explicitly cites this proposal for XML Name/Char setter assertions"
+  },
+  "limitation": "This is a manual source interpretation record, not a byte-for-byte archive or independent standards attestation."
+}

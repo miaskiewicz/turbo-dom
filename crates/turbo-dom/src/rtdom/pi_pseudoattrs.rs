@@ -17,7 +17,7 @@ fn name_char(c: char) -> bool {
 fn space(b: u8) -> bool {
     matches!(b, b' ' | b'\t' | b'\n' | b'\r')
 }
-fn decode_value(value: &str) -> Option<Vec<u16>> {
+fn decode_value(value: &str, spec: bool) -> Option<Vec<u16>> {
     let mut out = String::new();
     let mut rest = value;
     while let Some(c) = rest.chars().next() {
@@ -25,7 +25,7 @@ fn decode_value(value: &str) -> Option<Vec<u16>> {
             return None;
         }
         if c != '&' {
-            out.push(if matches!(c, '\t' | '\n' | '\r') {
+            out.push(if !spec && matches!(c, '\t' | '\n' | '\r') {
                 ' '
             } else {
                 c
@@ -131,7 +131,7 @@ pub(super) fn parse_with_mode(units: &[u16], spec: bool) -> Attributes {
         if at == bytes.len() {
             return Vec::new();
         }
-        let Some(value) = decode_value(&text[start..at]) else {
+        let Some(value) = decode_value(&text[start..at], spec) else {
             return Vec::new();
         };
         attrs.push((name, value));
@@ -153,7 +153,7 @@ pub(super) fn parse_with_mode(units: &[u16], spec: bool) -> Attributes {
         blink_order::order(attrs)
     }
 }
-pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool) -> Vec<u16> {
+pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool, spec: bool) -> Vec<u16> {
     let mut out = Vec::new();
     for (index, (name, value)) in attrs.iter().enumerate() {
         if index != 0 {
@@ -163,10 +163,10 @@ pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool) -> Vec<u16> {
         out.extend([u16::from(b'='), u16::from(b'"')]);
         for &unit in value {
             match unit {
-                0x09 if xml => out.extend("&#9;".encode_utf16()),
-                0x0a if xml => out.extend("&#10;".encode_utf16()),
-                0x0d if xml => out.extend("&#13;".encode_utf16()),
-                0x00a0 if !xml => out.extend("&nbsp;".encode_utf16()),
+                0x09 if !spec && xml => out.extend("&#9;".encode_utf16()),
+                0x0a if !spec && xml => out.extend("&#10;".encode_utf16()),
+                0x0d if !spec && xml => out.extend("&#13;".encode_utf16()),
+                0x00a0 if !spec && !xml => out.extend("&nbsp;".encode_utf16()),
                 0x26 => out.extend("&amp;".encode_utf16()),
                 0x3c => out.extend("&lt;".encode_utf16()),
                 0x3e => out.extend("&gt;".encode_utf16()),
@@ -269,8 +269,36 @@ mod tests {
     #[test]
     fn validates_names_and_serializes_utf16_without_loss() {
         assert_eq!(
-            serialize(&vec![(u("a"), vec![38, 60, 62, 34, 0xd800])], false),
+            serialize(&vec![(u("a"), vec![38, 60, 62, 34, 0xd800])], false, false),
             [u("a=\"&amp;&lt;&gt;&quot;"), vec![0xd800, 34]].concat()
+        );
+    }
+    #[test]
+    fn spec_preserves_literal_whitespace_and_uses_only_dom_escapes() {
+        let attrs = vec![(u("a"), u("\t\n\r &<>\""))];
+        for xml in [false, true] {
+            assert_eq!(
+                serialize(&attrs, xml, true),
+                u("a=\"\t\n\r &amp;&lt;&gt;&quot;\"")
+            );
+        }
+        assert_eq!(
+            parse_with_mode(&u("a=\"x\ty\nz\r\""), true),
+            vec![(u("a"), u("x\ty\nz\r"))]
+        );
+        let mut tree = super::super::Tree::parse("<body>");
+        assert_eq!(
+            tree.serialize_processing_instruction_attributes_for_mode(&attrs, false),
+            serialize(&attrs, false, false)
+        );
+        assert_eq!(
+            super::super::Tree::serialize_processing_instruction_attributes(&attrs, true),
+            serialize(&attrs, true, false)
+        );
+        tree.set_dom_conformance(super::super::DomConformance::Spec);
+        assert_eq!(
+            tree.serialize_processing_instruction_attributes_for_mode(&attrs, false),
+            serialize(&attrs, false, true)
         );
     }
 }

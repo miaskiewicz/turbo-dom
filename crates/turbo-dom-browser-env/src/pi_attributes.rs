@@ -19,8 +19,8 @@ pub(super) fn dispatch(
     } else {
         Vec::new()
     };
-    // Chrome 158 retains XML-invalid value units until data is written again.
-    // The WPT XML Char checks differ; preserve Chrome behavior here.
+    // Current DOM accepts values outside XML Char. The pinned WPT
+    // checks target a newer proposal, not the retrieved DOM setter.
     let value = if op == 4 {
         match dom_units(scope, args.get(2)) {
             Some(x) => x,
@@ -102,7 +102,10 @@ pub(super) fn dispatch(
                 let xml = with_tree(Tree::root)
                     .map(|root| wrap(scope, root))
                     .is_some_and(|doc| dom_implementation::is_xml_document(scope, doc));
-                let serialized = Tree::serialize_processing_instruction_attributes(&attrs, xml);
+                let serialized = with_tree(|tree| {
+                    tree.serialize_processing_instruction_attributes_for_mode(&attrs, xml)
+                })
+                .unwrap();
                 // DOM-DEVIATION:pi-attribute-range: Chrome leaves existing Range boundaries unchanged.
                 if spec {
                     let old_length = character_units(node).len();
