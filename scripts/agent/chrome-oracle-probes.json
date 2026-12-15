@@ -101,5 +101,6 @@
   "scripts/shadow-clone-chrome-control.mjs": "5ee76579edeafaf7a772ed333e8b34d40b13a9488b19ece85870f78dc93b947c",
   "scripts/rust-document-strict-chrome-control.mjs": "812131d3d633d586a9ee8fcb7c1b00afae994f86d1e78caba47ec70d17d775d8",
   "scripts/named-node-map-chrome-control.mjs": "45c09b9c1bdfdb03299e6ab7cb2076c62345121ce1ac5fca33346a789d09c6ad",
-  "scripts/named-node-map-interface-chrome-control.mjs": "8914c8a21fedb1ca116d66ea4f47b89c56c9592debda87bd9a3c0ce3ac6e8fd4"
+  "scripts/named-node-map-interface-chrome-control.mjs": "8914c8a21fedb1ca116d66ea4f47b89c56c9592debda87bd9a3c0ce3ac6e8fd4",
+  "scripts/htmlcollection-named-properties-chrome-control.mjs": "66ed3d923fba0d286bedbbc861696d1194b48e7a417c5007a910d7e8aaa4bce7"
 }

@@ -125,7 +125,7 @@ listener, Range, and global-interface behavior belong to the browser bindings.
 
 ## Registered behavior
 
-The table applies to npm and browser-env except the explicitly npm-only row. Chrome results come from the unchanged
+The table applies to npm and browser-env except the explicitly npm-only rows. Chrome results come from the unchanged
 pinned controls linked in the registry. Native Tree tests cover core behavior;
 the shared binding probe covers both runtimes and concurrent modes.
 
@@ -135,6 +135,7 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `pi-feminine-target`, `pi-feminine-continuation`, `pi-masculine-start`, `pi-masculine-continuation` | Reject non-XML ordinal names | Accept the pinned ordinal names |
 | `pi-legacy-connector`, `pi-legacy-modifier`, `pi-legacy-hebrew-mark`, `pi-legacy-devanagari-mark`, `pi-legacy-enclosing-mark`, `pi-legacy-letter-number`, `pi-legacy-compatibility` | Accept valid XML names | Reject the exact pinned names |
 | `htmlcollection-id-priority` | First ID or HTML name in tree order | Any matching ID wins |
+| `htmlcollection-inherited-name-write` (npm only) | Derived receiver may create its own named property | Visible supported name blocks that write |
 | `standalone-eventtarget-order` | Capture before noncapture at target | Registration order |
 | `pi-toggle-return` | Boolean add/retain/remove result | Undefined |
 | `pi-attribute-range` | Apply CharacterData boundary updates | Retain offsets after attribute writes |

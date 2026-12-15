@@ -1824,7 +1824,7 @@ export class Element extends Node {
         return null;
       }
       return lazyElementAttribute(element, name, treeBufferAttrGet);
-    }, element => collectionElementIsHtml(element),element=>documentUsesStandard(privateOwner(element),'htmlcollection-id-priority'));
+    }, element => collectionElementIsHtml(element),(element,decision='htmlcollection-id-priority')=>documentUsesStandard(privateOwner(element),decision));
   }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an

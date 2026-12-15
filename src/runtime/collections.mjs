@@ -220,6 +220,11 @@ const htmlCollectionPrototype=watchedCollectionPrototype(htmlCollectionPrototype
 collectionDefine(NodeList,'prototype',{__proto__:null,value:nodeListPrototype.prototype,writable:false});
 collectionDefine(HTMLCollection,'prototype',{__proto__:null,value:htmlCollectionPrototype.prototype,writable:false});
 
+function visibleCollectionElement(target,key,getArray,named) {
+  if (!named || collectionReflectHas(target,key)) return null;
+  return collectionNamedItem(getArray(),key);
+}
+
 function platformCollection(getArray,kind) {
   const watched=kind==='NodeList'?nodeListPrototype:htmlCollectionPrototype;
   const prototype=watched.prototype;
@@ -263,6 +268,9 @@ function platformCollection(getArray,kind) {
     set(target,key,value,receiver) {
       if(key==='length') fastLength=false;
       if(typeof key==='string' && collectionIndex(key)!==null) return true;
+      const inherited=receiver!==proxy && typeof key==='string' ? visibleCollectionElement(target,key,getArray,named) : null;
+      // DOM-DEVIATION:htmlcollection-inherited-name-write: Chrome blocks a derived receiver's named write; Web IDL ignores named properties here.
+      if(inherited && !collectionIsSpec(inherited,'htmlcollection-inherited-name-write')) return false;
       return collectionReflectSet(target,key,value,receiver);
     },
     defineProperty(target,key,descriptor) {
@@ -271,7 +279,7 @@ function platformCollection(getArray,kind) {
       return collectionReflectDefine(target,key,descriptor);
     },
     deleteProperty(target,key) {
-      if(typeof key==='string') {const index=collectionIndex(key);if(index!==null)return index>=getArray().length;}
+      if(typeof key==='string') {const index=collectionIndex(key);if(index!==null)return index>=getArray().length;if(visibleCollectionElement(target,key,getArray,named))return false;}
       return collectionReflectDelete(target,key);
     },
     setPrototypeOf(target, prototype) {fastLength=false;return collectionReflectSetPrototypeOf(target,prototype);},
