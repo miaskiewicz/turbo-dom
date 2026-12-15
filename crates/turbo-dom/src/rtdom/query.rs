@@ -2004,30 +2004,19 @@ fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
     } else {
         &a.name
     };
-    // Chrome folds foreign attribute names in HTML documents. XML stays exact.
+    // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign names in HTML documents.
+    // XML stays exact.
     if tree.is_html_document() && !html {
-        if a.any_namespace {
-            let AttrMatch::Units(m) = &a.m else {
-                unreachable!("namespaced attribute selectors are unit records")
-            };
-            return tree.any_attribute_case_value(h, name, |units| m.matches(units));
-        }
-        let mut result = None;
-        tree.for_each_attr_namespace(h, |namespace, _, local, _, value| {
-            if result.is_some() || namespace.is_some() || !local.eq_ignore_ascii_case(name) {
-                return;
-            }
-            result = Some(match &a.m {
-                AttrMatch::Units(m) => tree
-                    .get_attribute_ns_utf16(h, None, local)
-                    .is_some_and(|units| m.matches(&units)),
-                _ => a.m.matches(value)
-                    && (tree.attribute_is_scalar(h, local)
-                        || tree.get_attribute_ns_utf16(h, None, local)
-                            .is_some_and(|units| UnitAttrMatch::scalar(&a.m).matches(&units))),
-            });
+        let scalar;
+        let matcher = if let AttrMatch::Units(m) = &a.m {
+            m
+        } else {
+            scalar = UnitAttrMatch::scalar(&a.m);
+            &scalar
+        };
+        return tree.foreign_attribute_case_value(h, name, a.any_namespace, |units| {
+            matcher.matches(units)
         });
-        return result.unwrap_or(false);
     }
     if a.any_namespace {
         let AttrMatch::Units(m) = &a.m else {

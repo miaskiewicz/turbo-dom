@@ -170,7 +170,7 @@ fn selector_svg_attribute_case_matches_chrome() {
 #[test]
 fn selector_svg_case_mutations_namespaces_and_adoption() {
     let source = format!("JSON.stringify({})", include_str!("svg_selector_case_probe.js").trim());
-    assert_eq!(evaluate(&source), r#"{"initial":[true,true,true,true,true,false,true,true],"query":[1,0,0],"removed":[true,true,true,true,false,true,true,false],"readded":[true,true,true,true,false,true,true,false],"units":[true,false],"style":"rgb(1, 2, 3)","xml":[true,false,true,false],"back":[true,true,true,true]}"#);
+    assert_eq!(evaluate(&source), r#"{"single":[true,true],"initial":[true,true,true,true,true,false,true,true],"query":[1,0,0],"removed":[true,true,true,true,false,true,true,false],"readded":[true,true,true,true,false,true,true,false],"units":[true,false],"names":[[true,false,true,false,true,false,true,false],[true,false,true,false,true,false,true,false]],"style":"rgb(1, 2, 3)","xml":[true,false,true,false],"back":[true,true,true,true]}"#);
 }
 
 #[test]

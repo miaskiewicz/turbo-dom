@@ -114,6 +114,9 @@ impl DomString {
             _ => self.as_str().encode_utf16().eq(units.iter().copied()),
         }
     }
+    pub(super) fn has_unpaired_units(&self) -> bool {
+        matches!(self, Self::Units(_))
+    }
     pub(super) fn unpaired_units(&self) -> Option<Box<[u16]>> {
         match self {
             Self::Units(value) => Some(value.units.clone()),

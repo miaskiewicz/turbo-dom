@@ -309,7 +309,7 @@
       "rationale": "The DOM attribute replacement algorithm puts the replacement attribute in the list, so its new qualified name is used for lookup. Pinned Chrome 158 instead retains the prior element slot name while exposing the new Attr name. Turbo DOM follows this observed behavior.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/tree.rs",
-        "line": 1521
+        "line": 1543
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
@@ -579,6 +579,27 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "compatibility-start"
+      }
+    },
+    {
+      "id": "foreign-attribute-selector-case",
+      "specUrl": "https://html.spec.whatwg.org/multipage/semantics-other.html#case-sensitivity-of-selectors",
+      "test": {
+        "kind": "direct",
+        "id": "foreign-attribute-selector-case"
+      },
+      "rationale": "The HTML Standard requires case-sensitive attribute-name matching for non-HTML elements. Pinned Chrome 158 instead matches an SVG viewBox attribute with a lowercase viewbox selector in an HTML document; Turbo DOM deliberately follows Chrome for this scoped behavior.",
+      "code": {
+        "path": "crates/turbo-dom/src/rtdom/query.rs",
+        "line": 2007
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/foreign-attribute-selector-case/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/svg-selector-case-chrome-158.json",
+        "sha256": "419fc452f8c7f6433374d534c63c8e04695d4cf49016543fbbec3c0bddded4b5",
+        "controlId": "foreign-attribute-selector-case"
       }
     }
   ]
