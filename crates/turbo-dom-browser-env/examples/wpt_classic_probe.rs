@@ -49,20 +49,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v8::Script::compile(scope, source, None)
             .and_then(|code| code.run(scope))
             .ok_or("prelude failed")?;
+        let mut partial_snapshot: Option<v8::Local<v8::Function>> = None;
         for (index, script) in scripts.iter().enumerate() {
             let source = v8::String::new(scope, script).ok_or("script exceeds V8 string limit")?;
             if v8::Script::compile(scope, source, None)
                 .and_then(|code| code.run(scope))
                 .is_none()
             {
-                return Err(format!("classic script {index} failed").into());
+                if scope.has_terminated() {
+                    return Err(format!("classic script {index} terminated").into());
+                }
+                scope.reset();
+                let Some(snapshot) = partial_snapshot else {
+                    return Err(format!(
+                        "classic script {index} failed before harness registration"
+                    )
+                    .into());
+                };
+                let receiver = v8::undefined(scope);
+                let Some(value) = snapshot.call(scope, receiver.into(), &[]) else {
+                    return Err(
+                        format!("classic script {index} failed; result snapshot failed").into(),
+                    );
+                };
+                let partial: serde_json::Value =
+                    serde_json::from_str(&value.to_rust_string_lossy(scope))?;
+                if !partial.is_array() {
+                    return Err(
+                        format!("classic script {index} failed; invalid result snapshot").into(),
+                    );
+                }
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "outcome": "harness-error",
+                        "reason": format!("classic script {index} failed"),
+                        "results": [],
+                        "partialResults": partial,
+                        "complete": null,
+                    })
+                );
+                browser_env::reset();
+                return Ok(());
             }
             if index == 0 {
-                let registration = r#"setup({explicit_done:true,output:false});add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});"#;
+                let registration = r#"(()=>{const rows=[];Object.setPrototypeOf(rows,null);const stringify=JSON.stringify,create=Object.create;setup({explicit_done:true,output:false});add_result_callback(t=>{const name=t.name,status=t.status,message=t.message,row=create(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;rows[rows.length]=row;__wptResults.push({name,status,message})});add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});return ()=>stringify(rows)})()"#;
                 let source = v8::String::new(scope, registration).unwrap();
-                v8::Script::compile(scope, source, None)
+                let value = v8::Script::compile(scope, source, None)
                     .and_then(|code| code.run(scope))
                     .ok_or("harness registration failed")?;
+                partial_snapshot = Some(v8::Local::<v8::Function>::try_from(value)?);
             }
         }
         let finish = r#"(async()=>{dispatchEvent(new Event('load'));done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#;

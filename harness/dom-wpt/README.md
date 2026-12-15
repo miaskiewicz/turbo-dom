@@ -336,8 +336,12 @@ It runs each original script as a separate V8 classic script in one shared
 context. This preserves strict `var` and global lexical bindings that indirect
 `eval` cannot. Only explicitly reviewed synchronous Range sources use it. It
 turns off WPT's rendered result UI, retaining subtest callbacks and statuses.
-Top-level script errors fail closed as harness errors; Window error events and
-parser-time execution are not modeled. The npm adapter is not approved for
+Top-level script errors fail closed as harness errors. Rows received before an
+ordinary script error are retained only in `partialResults`, outside battery
+counts and comparisons; they are diagnostics, not complete WPT results. If the
+snapshot fails or execution terminates, the host may retain no rows. The worker
+still applies its time and output limits. Window error events and parser-time
+execution are not modeled. The npm adapter is not approved for
 these cases: its current `Document` lacks `createCDATASection`, required by the
 shared WPT helper. The runner records the classic binary hash alongside the
 other probe hashes; a hash does not prove which sources produced a binary.
