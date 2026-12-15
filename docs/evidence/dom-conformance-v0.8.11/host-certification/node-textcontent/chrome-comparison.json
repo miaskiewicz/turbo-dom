@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/nodes/Node-textContent.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 10,
+      "count": 81
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 81
+    }
+  }
+}

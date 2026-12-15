@@ -11840,6 +11840,7 @@
     {
       "source": "dom/nodes/Node-textContent.html",
       "variant": "/dom/nodes/Node-textContent.html",
+      "auditEvidence": "node-textcontent/README.md (partial source-pinned fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
