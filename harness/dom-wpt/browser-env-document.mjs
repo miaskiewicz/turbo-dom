@@ -1,3 +1,4 @@
+import { heldCollection } from './collection-held.mjs';
 import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run a reviewed synchronous WPT HTML fixture with its authored DOM installed.
@@ -82,6 +83,7 @@ export function documentProbeResult(run, file, resources) {
 
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('missing argument');
+  if (heldCollection('browserEnv',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'collection iteration is unverified',results:[],complete:null})); return; }
   if (!DOCUMENT_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason: 'HTML fixture has not been reviewed', results: [] })); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }

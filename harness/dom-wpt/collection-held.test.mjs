@@ -34,7 +34,7 @@ test('affected routes and old reports fail closed without losing rows',()=>{
  assert.equal(heldCollection('npm','dom/collections/other.html'),false);
 });
 test('direct local workers reject the held source before opening inputs',()=>{
- for(const [name,args] of [['worker.mjs',['/missing',file,'{}']],['nodes-document-worker.mjs',['/missing',file,'/missing','{}']]]){
+ for(const [name,args] of [['worker.mjs',['/missing',file,'{}']],['nodes-document-worker.mjs',['/missing',file,'/missing','{}']],['browser-env-document.mjs',['/missing',file,'/missing','{}']]]){
   const run=spawnSync(process.execPath,[fileURLToPath(new URL('./'+name,import.meta.url)),...args],{encoding:'utf8',timeout:5000});
   assert.equal(run.status,0,run.stderr);const value=JSON.parse(run.stdout);assert.equal(value.outcome,'unsupported');assert.deepEqual(value.results,[]);
  }
