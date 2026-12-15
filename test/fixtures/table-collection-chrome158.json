@@ -1,7 +1,7 @@
 {
   "browser": "158.0.8127.88",
   "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "7ffa96dde7d551dd524d07c25cd35cbb9e4f2e0bc0730b0ca1b7108c83d46bd7",
+  "probeSha256": "79228527ea70019d6e84a981abe07c61589957e44da4225baf4a55e032fdf32f",
   "result": {
     "order": [
       "h",
@@ -136,6 +136,20 @@
       "ok"
     ],
     "empty": [],
+    "callables": [
+      [
+        "deleteRow",
+        1,
+        false,
+        "TypeError"
+      ],
+      [
+        "get rows",
+        0,
+        false,
+        "TypeError"
+      ]
+    ],
     "brand": [
       "TypeError",
       "TypeError",

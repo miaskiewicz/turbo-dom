@@ -13,6 +13,7 @@ export function probe(w) {
  out.named=rows.namedItem('b2')===body.rows[1];t.deleteRow(-1);out.deletedLast=ids(rows);t.deleteRow(0);out.deletedFirst=ids(rows);
  out.indices=[-2,99,-1,-1,-1].map(n=>error(()=>t.deleteRow(n)));out.empty=ids(rows);
  const method=w.HTMLTableElement.prototype.deleteRow,get=Object.getOwnPropertyDescriptor(w.HTMLTableElement.prototype,'rows').get;
+ out.callables=[method,get].map(fn=>[fn.name,fn.length,Object.hasOwn(fn,'prototype'),error(()=>Reflect.construct(Object,[],fn))]);
  out.brand=[error(()=>get.call({})),error(()=>get.call(d.createElement('div'))),error(()=>get.call(d.createElementNS('urn:foreign','table'))),error(()=>method.call({},0))];
  const one=d.createElement('table');one.append(row('one'));out.coercion=[error(()=>one.deleteRow()),error(()=>one.deleteRow(Symbol())),error(()=>one.deleteRow(1n)),error(()=>one.deleteRow(4294967296)),one.rows.length,error(()=>one.deleteRow(-1))];
  return out;

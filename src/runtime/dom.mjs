@@ -2791,11 +2791,10 @@ for(const [Type,tags,name,read] of [
   [HTMLTableSectionElement,['thead','tbody','tfoot'],'rows',root=>tableDirectChildren(root,['tr'])],
   [HTMLTableRowElement,['tr'],'cells',root=>tableDirectChildren(root,['td','th'])]
 ]){
-  const get=function(){tableInterface(this,tags);return tableCollection(this,name,read);};
-  cssOriginDefine(get,'name',{value:'get '+name,configurable:true});
-  cssOriginDefine(Type.prototype,name,{enumerable:true,configurable:true,get});
+  const descriptor=cssOriginDescriptor({get [name](){tableInterface(this,tags);return tableCollection(this,name,read);}},name);
+  cssOriginDefine(Type.prototype,name,descriptor);
 }
-cssOriginDefine(HTMLTableElement.prototype,'deleteRow',{enumerable:true,configurable:true,writable:true,value:function deleteRow(index){
+cssOriginDefine(HTMLTableElement.prototype,'deleteRow',{enumerable:true,configurable:true,writable:true,value:({deleteRow(index){
   tableInterface(this,['table']);
   if(!arguments.length)throw new TypeError('Index required');
   index=(+index)>>0;
@@ -2803,7 +2802,7 @@ cssOriginDefine(HTMLTableElement.prototype,'deleteRow',{enumerable:true,configur
   if(index < -1 || index>=rows.length)throw domError('IndexSizeError','Row index out of range');
   const row=rows[index===-1?rows.length-1:index];
   if(row)cssOriginApply(tableRemoveChild,privateParent(row),[row]);
-}});
+}}).deleteRow});
 
 export class SVGAElement extends SVGElement {
   constructor(...args){const token=args[0],document=args[1];if(token!==svgAnchorToken)throw new TypeError('Illegal constructor');super(document,'a','svg');}
