@@ -1262,6 +1262,27 @@ mod tests {
     }
 
     #[test]
+    fn create_element_uses_dom_element_name_rules_in_html_and_xml() {
+        check_script(
+            r#"(()=>{
+          for (const doc of [document,inertDocument,document.implementation.createDocument(null, '')]) {
+            const html=doc.contentType==='text/html';
+            for(const name of ['A\u0001','A=','A\u007f',':A','\u0080','\ud800','a\ud800']) {
+              const element=doc.createElement(name);
+              const expected=html?name.replace(/[A-Z]/g,c=>c.toLowerCase()):name;
+              if(element.localName!==expected || element.ownerDocument!==doc)throw Error('valid '+JSON.stringify(name));
+            }
+            for(const name of ['','9x','A/','A\n',':\u0001','é\u0001']) {
+              let result;try{doc.createElement(name)}catch(error){result=error.name}
+              if(result!=='InvalidCharacterError')throw Error('invalid '+JSON.stringify(name)+' '+result);
+            }
+          }
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
     fn namespace_resolvers_keep_native_node_identity_and_resolution() {
         check_script(
             r#"(()=>{

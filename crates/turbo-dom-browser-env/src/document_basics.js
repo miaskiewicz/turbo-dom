@@ -398,10 +398,12 @@
   }
   }
   installElementQueries();
+  // DOM element local names allow more than XML Names after an ASCII letter.
+  const elementName = /^(?:[A-Za-z][^\0\t\n\f\r\u0020/>]*|[:_\u0080-\u{10ffff}][A-Za-z0-9.\-:_\u0080-\u{10ffff}]*)$/u;
   const createElement=g.Document.prototype.createElement;
   method(g.Document.prototype,'createElement',function(name){
     check(this,[9]);if(!arguments.length)throw new TypeError('createElement requires 1 argument');
-    name=string(name);if(!test(xmlName, name))throw new ns.DOMException('Invalid element name','InvalidCharacterError');
+    name=string(name);if(!test(elementName, name))throw new ns.DOMException('Invalid element name','InvalidCharacterError');
     return apply(createElement,this,arguments.length>1?[name,arguments[1]]:[name]);
   },1);
   method(g.Document.prototype,'createNSResolver',function(node){
