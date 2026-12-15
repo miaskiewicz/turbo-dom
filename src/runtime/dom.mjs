@@ -142,7 +142,7 @@ const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.o
 const realmHasInstance = Function.prototype[Symbol.hasInstance];
 const realmProxy = Proxy, realmWeakSet = WeakSet, realmReflectSet = Reflect.set, realmReflectDefine = Reflect.defineProperty, realmReflectDelete = Reflect.deleteProperty, realmReflectSetPrototype = Reflect.setPrototypeOf;
 let runtimeCdataBrand, runtimeXmlBrand, nodeCreationRealm, storeNodeCreationRealm;
-let runtimeCommentBrand,runtimePiBrand;
+let runtimeCommentBrand,runtimePiBrand,privatePiTarget,privateCharacterDataValue,setPrivateCharacterDataValue,privateDoctypeIdentity,privateElementPrefix,setPrivateElementPrefix;
 let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment, isRuntimeShadowRoot;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
@@ -193,11 +193,14 @@ function assertNotAncestor(parent, node) {
     }
   }
 }
-// A DocumentType can only be inserted into a Document. Both checks use
-// private brands, so page-overridden nodeType getters cannot affect this rule.
+// DOM parent/type checks precede any tree edit. Argument conversion is earlier.
+function assertInsertionParent(parent) {
+  if (!cssNativeElementBrand(parent) && !isRuntimeDocument(parent) && !isRuntimeFragment(parent))
+    throw domError('HierarchyRequestError', 'This node cannot have children.');
+}
 function assertDoctypeParent(parent, node) {
-  if (isDocumentType(node) && !isRuntimeDocument(parent))
-    throw domError('HierarchyRequestError', 'A doctype requires a document parent.');
+  if (isRuntimeDocument(node) || cssOriginApply(namespaceAttrHas, attrState, [node]) || (isDocumentType(node) && !isRuntimeDocument(parent)))
+    throw domError('HierarchyRequestError', 'Invalid child type.');
 }
 // Does inserting `node` into `parent` run inside a [CEReactions] scope (a custom element
 // registry on either document, and not already in one)?
@@ -621,16 +624,8 @@ export class Node extends EventTarget {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
     if (ref == null) ref = null;
-    if (this.#cssNative === undefined) {
-      if (isCharacterData(this) || isDocumentType(this)) {
-        if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
-        throw domError('HierarchyRequestError', 'This node cannot have children.');
-      }
-      if (isRuntimeDocument(this)) {
-        if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
-        return insertBeforeDocument(this, node, ref == null ? null : ref);
-      }
-    }
+    assertInsertionParent(this);
+    if (this.#cssNative === undefined && isRuntimeDocument(this)) return insertBeforeDocument(this, node, ref);
     if (insertNeedsReactions(this, node)) return withReactions(METHOD.insertBefore, this, [node, ref]);
     // DOM "pre-insert": check the reference child before touching the tree, and a node
     // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
@@ -686,6 +681,7 @@ export class Node extends EventTarget {
   replaceChild(newNode, oldNode) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2 || !cssNativeNodeBrand(newNode) || !cssNativeNodeBrand(oldNode)) throw new TypeError('Expected Node');
+    assertInsertionParent(this);
     if ((documentCustomRegistry(privateOwner(this)) !== undefined || documentCustomRegistry(privateOwner(newNode)) !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
     assertNotAncestor(this, newNode);
     if (privateParent(oldNode) !== this) throw domError('NotFoundError', 'The node is not a child.');
@@ -710,6 +706,45 @@ export class Node extends EventTarget {
     if (parent) cssOriginApply(METHOD.removeChild, parent, [this]);
   }
 
+  isEqualNode(other) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('Node argument required');
+    if (other == null) return false;
+    if (!cssNativeNodeBrand(other)) throw new TypeError('Expected Node');
+    const left = treePrivateArray(), right = treePrivateArray();
+    treePrivateAppend(left, this); treePrivateAppend(right, other);
+    for (let pair = 0; pair < left.length; pair++) {
+      const a = left[pair], b = right[pair];
+      if (a === b) continue;
+      const kind = equalityNodeKind(a);
+      if (kind !== equalityNodeKind(b)) return false;
+      if (kind === 1) {
+        if (collectionElementNamespace(a) !== collectionElementNamespace(b) || formControlName(a) !== formControlName(b) || privateElementPrefix(a) !== privateElementPrefix(b)) return false;
+        const attrs = readPrivateElementAttributes(a), otherAttrs = readPrivateElementAttributes(b);
+        if (attrs.length !== otherAttrs.length) return false;
+        for (let i = 0; i < attrs.length; i++) {
+          const attr = attrs[i]; let found = false;
+          for (let j = 0; j < otherAttrs.length; j++) {
+            const otherAttr = otherAttrs[j];
+            if (attributeNamespace(attr) === attributeNamespace(otherAttr) && attr.name === otherAttr.name && attr.value === otherAttr.value) { found = true; break; }
+          }
+          if (!found) return false;
+        }
+      } else if (kind === 2) {
+        const attr = attributeState(a), otherAttr = attributeState(b);
+        if (attr.namespace !== otherAttr.namespace || attr.localName !== otherAttr.localName || attr.source.value !== otherAttr.source.value) return false;
+      } else if (kind === 10) {
+        const record = privateDoctypeIdentity(a), otherRecord = privateDoctypeIdentity(b);
+        if (record.name !== otherRecord.name || record.publicId !== otherRecord.publicId || record.systemId !== otherRecord.systemId) return false;
+      } else if (kind === 3 || kind === 4 || kind === 7 || kind === 8) {
+        if (privateCharacterDataValue(a) !== privateCharacterDataValue(b) || (kind === 7 && privatePiTarget(a) !== privatePiTarget(b))) return false;
+      }
+      const children = internalChildren(a), otherChildren = internalChildren(b);
+      if (children.length !== otherChildren.length) return false;
+      for (let i = 0; i < children.length; i++) { treePrivateAppend(left, children[i]); treePrivateAppend(right, otherChildren[i]); }
+    }
+    return true;
+  }
   isSameNode(other) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('Node argument required');
@@ -992,35 +1027,44 @@ function characterElementSibling(node, step) {
 }
 export class CharacterData extends Node {
   #characterDataBrand;
+  #data;
   _data;
-  static { isCharacterData = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #characterDataBrand in value; }
-  constructor(ownerDocument, data, creationRealm = undefined) { super(ownerDocument, undefined, '', creationRealm); this._data = data ?? ''; }
+  static {
+    isCharacterData = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #characterDataBrand in value;
+    privateCharacterDataValue = node => node.#data;
+    setPrivateCharacterDataValue = (node, value) => {
+      node.#data = value;
+      const field = cssOriginDescriptor(node, '_data');
+      if (field && namespaceHasOwn(field, 'value') && field.writable) cssOriginDefine(node, '_data', {__proto__:null,value});
+    };
+  }
+  constructor(ownerDocument, data, creationRealm = undefined) { super(ownerDocument, undefined, '', creationRealm); setPrivateCharacterDataValue(this, data ?? ''); }
   get nextElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, 1); }
   get previousElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, -1); }
-  get data() { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); return this._data; }
-  set data(v) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); const text = v === null ? '' : `${v}`; this.__replace(0, this._data.length, text); }
+  get data() { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); return privateCharacterDataValue(this); }
+  set data(v) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); const text = v === null ? '' : `${v}`; this.__replace(0, privateCharacterDataValue(this).length, text); }
   // DOM "replace data": the one path every CharacterData mutation takes, so live ranges follow.
   __replace(offset, count, s) {
-    const old = this._data;
+    const old = privateCharacterDataValue(this);
     if (liveRanges.length !== 0) liveData(this, offset, count, s.length);
-    this._data = old.slice(0, offset) + s + old.slice(offset + count);
+    setPrivateCharacterDataValue(this, old.slice(0, offset) + s + old.slice(offset + count));
     notifyMutation(this, 'characterData', null, null, null, null, old);
   }
-  get nodeValue() { return this._data; }
+  get nodeValue() { return privateCharacterDataValue(this); }
   set nodeValue(v) { this.data = v == null ? '' : v; }
-  get length() { return this._data.length; }
-  get textContent() { return this._data; }
+  get length() { return privateCharacterDataValue(this).length; }
+  get textContent() { return privateCharacterDataValue(this); }
   set textContent(v) { this.data = v == null ? '' : v; }
   substringData(offset, count) {
     if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2) throw new TypeError('substringData requires two arguments');
     offset >>>= 0; count >>>= 0; offset = clampData(this, offset);
-    return this._data.substr(offset, Math.min(count, this._data.length - offset));
+    return privateCharacterDataValue(this).substr(offset, Math.min(count, privateCharacterDataValue(this).length - offset));
   }
   appendData(s) {
     if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 1) throw new TypeError('appendData requires an argument');
-    s = `${s}`; this.__replace(this._data.length, 0, s);
+    s = `${s}`; this.__replace(privateCharacterDataValue(this).length, 0, s);
   }
   insertData(offset, s) {
     if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
@@ -1031,13 +1075,13 @@ export class CharacterData extends Node {
     if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2) throw new TypeError('deleteData requires two arguments');
     offset >>>= 0; count >>>= 0; offset = clampData(this, offset);
-    this.__replace(offset, Math.min(count, this._data.length - offset), '');
+    this.__replace(offset, Math.min(count, privateCharacterDataValue(this).length - offset), '');
   }
   replaceData(offset, count, s) {
     if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 3) throw new TypeError('replaceData requires three arguments');
     offset >>>= 0; count >>>= 0; s = `${s}`; offset = clampData(this, offset);
-    this.__replace(offset, Math.min(count, this._data.length - offset), s);
+    this.__replace(offset, Math.min(count, privateCharacterDataValue(this).length - offset), s);
   }
   before(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
   after(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
@@ -1061,7 +1105,7 @@ export class Text extends CharacterData {
     return findSlot(host.__shadow, '');
   }
   get wholeText() {
-    let s = this._data, n = this.previousSibling;
+    let s = privateCharacterDataValue(this), n = this.previousSibling;
     while (n && isTextNode(n)) { s = n.data + s; n = n.previousSibling; }
     n = this.nextSibling;
     while (n && isTextNode(n)) { s += n.data; n = n.nextSibling; }
@@ -1072,7 +1116,7 @@ export class Text extends CharacterData {
   splitText(offset) {
     if (arguments.length < 1) throw new TypeError('splitText requires an argument');
     offset = clampData(this, offset);
-    const rest = this._data.slice(offset);
+    const rest = privateCharacterDataValue(this).slice(offset);
     const realm = nodeCreationRealm(this);
     const node = this.nodeType === CDATA_SECTION_NODE ? new CDATASection(cdataToken, this.ownerDocument, rest, realm) : new Text(this.ownerDocument, rest, realm);
     const parent = this.parentNode;
@@ -1080,11 +1124,11 @@ export class Text extends CharacterData {
       parent.insertBefore(node, this.nextSibling);
       if (liveRanges.length !== 0) liveSplit(this, offset, node, parent, nodeIndex(this));
     }
-    this.__replace(offset, this._data.length - offset, '');
+    this.__replace(offset, privateCharacterDataValue(this).length - offset, '');
     return node;
   }
   __clone(doc, _deep, importedRealm) {
-    return new Text(doc, this._data, importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
+    return new Text(doc, privateCharacterDataValue(this), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
   }
 }
 
@@ -1103,7 +1147,7 @@ export class CDATASection extends Text {
   get nodeType() { return CDATA_SECTION_NODE; }
   get nodeName() { return '#cdata-section'; }
   __clone(doc, _deep, importedRealm) {
-    return new CDATASection(cdataToken, doc, this._data, importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
+    return new CDATASection(cdataToken, doc, privateCharacterDataValue(this), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
   }
 }
 
@@ -1112,7 +1156,7 @@ export class Comment extends CharacterData {
   static {runtimeCommentBrand=node=>#commentBrand in node;}
   get nodeType() { return COMMENT_NODE; }
   get nodeName() { return '#comment'; }
-  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new Comment(doc, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
+  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new Comment(doc, privateCharacterDataValue(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
 }
 
 const processingInstructionToken = Symbol('ProcessingInstruction');
@@ -1216,7 +1260,7 @@ export class ProcessingInstruction extends CharacterData {
   #owner;
   #attrs = null;
   #attrsMode;
-  static {runtimePiBrand=node=>#target in node; rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
+  static {privatePiTarget=node=>node.#target;runtimePiBrand=node=>#target in node; rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
   constructor(...args) {
     const token = args[0], ownerDocument = args[1], target = args[2], data = args[3];
     if (token !== processingInstructionToken) throw new TypeError('Illegal constructor');
@@ -1229,16 +1273,16 @@ export class ProcessingInstruction extends CharacterData {
   #attributes() {
     const mode = documentConformance(this.#owner);
     if (this.#attrs === null || this.#attrsMode !== mode) {
-      this.#attrs = parsePseudoAttributes(this._data, documentUsesStandard(this.#owner,'pi-attribute-values'), documentUsesStandard(this.#owner,'pi-attribute-reparse-order'), documentUsesStandard(this.#owner,'pi-attribute-trailing-markup')); this.#attrsMode = mode;
+      this.#attrs = parsePseudoAttributes(privateCharacterDataValue(this), documentUsesStandard(this.#owner,'pi-attribute-values'), documentUsesStandard(this.#owner,'pi-attribute-reparse-order'), documentUsesStandard(this.#owner,'pi-attribute-trailing-markup')); this.#attrsMode = mode;
     }
     return this.#attrs;
   }
   // DOM-DEVIATION:pi-attribute-range: Chrome leaves Range boundaries unchanged.
   #write(attrs) {
-    const old = this._data;
+    const old = privateCharacterDataValue(this);
     const serialized = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner), documentUsesStandard(this.#owner,'pi-attribute-values'));
     if (documentUsesStandard(this.#owner,'pi-attribute-range')) liveData(this, 0, old.length, serialized.length);
-    this._data = serialized;
+    setPrivateCharacterDataValue(this, serialized);
     this.#attrs = attrs; this.#attrsMode = documentConformance(this.#owner);
     notifyMutation(this, 'characterData', null, null, null, null, old, null, null, this.#owner);
   }
@@ -1294,7 +1338,7 @@ export class ProcessingInstruction extends CharacterData {
     else if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); this.#write(attrs); }
     if (documentUsesStandard(this.#owner,'pi-toggle-return')) return force === undefined ? i < 0 : !!force;
   }
-  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
+  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new ProcessingInstruction(processingInstructionToken, doc, this.#target, privateCharacterDataValue(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
 }
 
 for (const name of ['hasAttributes', 'getAttributeNames', 'getAttribute', 'hasAttribute', 'setAttribute', 'removeAttribute', 'toggleAttribute']) {
@@ -1303,18 +1347,20 @@ for (const name of ['hasAttributes', 'getAttributeNames', 'getAttribute', 'hasAt
 
 export class DocumentType extends Node {
   #documentTypeBrand;
+  #identity;
   name; publicId; systemId;
-  static { isDocumentType = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #documentTypeBrand in value; }
+  static { privateDoctypeIdentity = node => node.#identity; isDocumentType = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #documentTypeBrand in value; }
   constructor(ownerDocument, name, publicId, systemId) {
     super(ownerDocument);
     this.name = name; this.publicId = publicId || ''; this.systemId = systemId || '';
+    this.#identity = {__proto__:null,name,publicId:publicId || '',systemId:systemId || ''};
   }
   get nodeType() { return DOCUMENT_TYPE_NODE; }
   get nodeName() { return this.name; }
   before(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
   after(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
   replaceWith(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
-  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new DocumentType(doc, this.name, this.publicId, this.systemId), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); } // turbo-dom#35
+  __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new DocumentType(doc, this.#identity.name, this.#identity.publicId, this.#identity.systemId), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); } // turbo-dom#35
 }
 
 // InsertAdjacent uses ASCII case-insensitive positions.
@@ -1744,9 +1790,12 @@ export class Element extends Node {
   #attributeRows;
   #attributeSnapshot;
   #attributesMap;
+  #prefix = null;
   localName; __ns; __attrIdx; __content; shadowRoot;
   __childNodesList; __childrenList; __qaCache; __qsCache; __computedStyle; __shadow; __sheet;
   static {
+    privateElementPrefix = element => element.#prefix;
+    setPrivateElementPrefix = (element, prefix) => { element.#prefix = prefix; };
     privateAttributeRows = element => element.#attributeRows;
     setPrivateAttributeRows = (element, rows) => { element.#attributeRows = rows; element.#attributeSnapshot=undefined; return rows; };
     clearPrivateAttributeSnapshot = element => { element.#attributeSnapshot=undefined; };
@@ -2268,7 +2317,7 @@ export class Element extends Node {
 
   __clone(doc, deep, importedRealm) {
     const el = applyNodeCreationRealm(newElement(doc, this.localName, this.__ns), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
-    if (this.__prefix !== undefined) el.__prefix = this.__prefix;
+    const prefix = privateElementPrefix(this); if (prefix !== null) { el.__prefix = prefix; setPrivateElementPrefix(el, prefix); }
     setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc, importedRealm);
@@ -4460,7 +4509,7 @@ function liveMerge(parent, node, index, length, lastNonempty) {
 }
 function clampData(node, offset) {
   offset >>>= 0;
-  if (offset > node._data.length) throw domError('IndexSizeError', `The offset ${offset} is larger than the data's length (${node._data.length}).`);
+  if (offset > privateCharacterDataValue(node).length) throw domError('IndexSizeError', `The offset ${offset} is larger than the data's length (${privateCharacterDataValue(node).length}).`);
   return offset;
 }
 
@@ -4633,6 +4682,10 @@ Object.defineProperty(NodeIterator.prototype, Symbol.toStringTag, { value: 'Node
 // TreeWalker over the DOM.
 
 const treeWalkerToken = {};
+function equalityNodeKind(node) {
+  if (cssOriginApply(namespaceAttrHas, attrState, [node])) return 2;
+  return walkerNodeType(node);
+}
 function walkerNodeType(node) {
   if (cssNativeElementBrand(node)) return 1;
   if (runtimeCdataBrand(node)) return 4;
@@ -4797,7 +4850,7 @@ function materializeParserRecords(result, root, doc, htmlFragment, templateDocum
       const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
       const specific=tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
       node = constructXmlInstance(constructor, [owner, local, short], specific?specific.prototype:constructor.prototype);
-      if (colon >= 0) cssOriginDefine(node, '__prefix', {value:piCall(piSlice, row.name, 0, colon), writable:true, enumerable:true, configurable:true});
+      if (colon >= 0) { const prefix = piCall(piSlice, row.name, 0, colon); cssOriginDefine(node, '__prefix', {value:prefix, writable:true, enumerable:true, configurable:true}); setPrivateElementPrefix(node, prefix); }
       setPrivateAttributeRows(node, cssNativeArray());
       for (let j = 0; j < row.attributes.length; j++) {
         const attr = row.attributes[j], separator = piCall(piIndexOf, attr.name, ':');
@@ -5601,7 +5654,7 @@ export class Document extends Node {
     const el = ns === HTML_NS && (documentCustomRegistry(this) !== undefined || options !== undefined)
       ? createCustomElement(this, local, isOption(options), true)
       : newElement(this, local, nsShort(ns));
-    if (prefix !== null) el.__prefix = prefix;
+    if (prefix !== null) { el.__prefix = prefix; setPrivateElementPrefix(el, prefix); }
     return el;
   }
   __newHtmlElement(localName) { return newElement(this, localName, ''); }

@@ -20,6 +20,7 @@ function data(value, name) {
 	const field = descriptor(value, name);
 	if (!field) return undefined;
 	if (!own(field, "value")) unavailable(`accessor ${name}`);
+	if (name === "_data" && field.writable !== true) unavailable("non-writable STYLE text storage");
 	return field.value;
 }
 function attr(record, name) {

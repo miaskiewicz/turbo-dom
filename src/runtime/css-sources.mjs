@@ -15,6 +15,7 @@ function own(node, key) {
     try { return readNativeCssParent(node); } catch { return UNKNOWN; }
   }
   const value = descriptor(node, key);
+  if (key === '_data' && value && value.writable !== true) return UNKNOWN;
   return value === undefined ? undefined : 'value' in value ? value.value : UNKNOWN;
 }
 function rawMedia(value) {

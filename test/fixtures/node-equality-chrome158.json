@@ -1,0 +1,281 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "node-equality-probe.js",
+  "probeSha256": "4293a7b1342a723f8002cff143af6c960a9abdcf1b7d1384ef2f4fd2aa348ae1",
+  "collector": "node-equality-chrome-control.mjs",
+  "collectorSha256": "819310d31cb04bdfee94fe242688d214285f01b4eb1025783118d773a7109b73",
+  "capturedAtUtc": "2026-12-15T22:09:02.204Z",
+  "result": [
+    {
+      "kinds": [
+        [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "nulls": [
+        false,
+        false
+      ]
+    },
+    {
+      "errors": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ]
+    },
+    {
+      "doctype": "name",
+      "equal": false
+    },
+    {
+      "doctype": "publicId",
+      "equal": false
+    },
+    {
+      "doctype": "systemId",
+      "equal": false
+    },
+    {
+      "element": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "attributeOrder": true
+    },
+    {
+      "attributeValue": false
+    },
+    {
+      "attributeCount": false
+    },
+    {
+      "attrs": [
+        true,
+        false
+      ]
+    },
+    {
+      "attrValue": false
+    },
+    {
+      "pi": [
+        true,
+        false
+      ]
+    },
+    {
+      "piData": false
+    },
+    {
+      "children": true
+    },
+    {
+      "descendant": false
+    },
+    {
+      "childCount": false
+    },
+    {
+      "shadow": [
+        true,
+        true
+      ]
+    },
+    {
+      "template": true
+    },
+    {
+      "privateElement": true,
+      "calls": 0
+    },
+    {
+      "privateText": true,
+      "calls": 0
+    },
+    {
+      "privateTextWrite": true,
+      "calls": 0
+    },
+    {
+      "privatePi": true,
+      "calls": 0
+    },
+    {
+      "privateDoctype": true,
+      "calls": 0
+    },
+    {
+      "privateAttr": true,
+      "calls": 0
+    },
+    {
+      "method": "appendChild",
+      "kind": "attr",
+      "error": "HierarchyRequestError",
+      "kept": true,
+      "detached": true
+    },
+    {
+      "method": "appendChild",
+      "kind": "document",
+      "error": "HierarchyRequestError",
+      "kept": true,
+      "detached": true
+    },
+    {
+      "method": "insertBefore",
+      "kind": "attr",
+      "error": "HierarchyRequestError",
+      "kept": true,
+      "detached": true
+    },
+    {
+      "method": "insertBefore",
+      "kind": "document",
+      "error": "HierarchyRequestError",
+      "kept": true,
+      "detached": true
+    },
+    {
+      "method": "replaceChild",
+      "kind": "attr",
+      "error": "HierarchyRequestError",
+      "kept": true,
+      "detached": true
+    },
+    {
+      "method": "replaceChild",
+      "kind": "document",
+      "error": "HierarchyRequestError",
+      "kept": true,
+      "detached": true
+    },
+    {
+      "leafParents": [
+        "HierarchyRequestError",
+        "HierarchyRequestError",
+        "HierarchyRequestError",
+        "HierarchyRequestError",
+        "HierarchyRequestError"
+      ]
+    }
+  ]
+}

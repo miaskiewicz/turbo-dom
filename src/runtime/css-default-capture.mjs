@@ -137,6 +137,7 @@ function data(value, key, optional = false) {
     try { return key === 'parentNode' ? readNativeCssParent(value) : key === 'ownerDocument' ? readNativeCssOwner(value) : key === '__kids' ? readNativeCssKids(value) : readNativeCssIndex(value); } catch { unsupported(`unknown ${key}`); }
   }
   const property = descriptor(value, key);
+  if (key === '_data' && property && property.writable !== true) unsupported('non-writable text storage');
   if (!property && optional) return undefined;
   if (!property || !hasOwn(property,'value') || (key === '__version' && property.value === undefined)) unsupported(`unknown ${key}`);
   return property.value;
