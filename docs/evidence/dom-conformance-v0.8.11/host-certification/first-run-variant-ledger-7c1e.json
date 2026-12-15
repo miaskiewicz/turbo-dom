@@ -4922,6 +4922,7 @@
     {
       "source": "dom/nodes/Document-constructor.html",
       "variant": "/dom/nodes/Document-constructor.html",
+      "auditEvidence": "document-constructor/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",

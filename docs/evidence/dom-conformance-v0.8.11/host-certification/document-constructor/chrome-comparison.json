@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/nodes/Document-constructor.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 1,
+      "count": 5
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 5
+    }
+  }
+}
