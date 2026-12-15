@@ -537,6 +537,6 @@ original for-of row can pass on an empty collection. Old local reports fail
 closed. Guarded results remain provisional; Chrome uses the original fixture.
 
 The local npm and browser-env routes for `DOMImplementation-hasFeature.html`
-are held: its outer generator can pass after registering no inner tests. Old
-local reports fail closed pending source-pinned generation and assertion proof.
-Chrome's original fixture remains unchanged.
+use a source-pinned generation-count guard and WPT assertion sentinel because
+the outer test can pass without registering inner tests. Old local reports fail
+closed. Guarded results remain provisional; Chrome uses the original fixture.
