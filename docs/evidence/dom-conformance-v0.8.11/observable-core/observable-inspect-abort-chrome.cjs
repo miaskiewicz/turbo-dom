@@ -1,0 +1,6 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.argv[2],headless:true});try{const page=await browser.newPage();console.log(JSON.stringify(await page.evaluate(()=>{
+const out={},log=[],c=new AbortController();let source;new Observable(s=>{source=s;s.addTeardown(()=>log.push('source close'))}).inspect({abort:function(v){'use strict';log.push(['abort',arguments.length,this===undefined,v])}}).subscribe(()=>{}, {signal:c.signal});c.abort('reason');out.abort=log;
+const nextLog=[];let current;const control=new AbortController();new Observable(s=>{current=s;s.addTeardown(()=>nextLog.push('source close'))}).inspect({next(){nextLog.push('next hook');throw Error('bad next')},abort(){nextLog.push('abort hook')}}).subscribe({error:e=>nextLog.push(['error',e.message])},{signal:control.signal});current.next(1);out.nextError=nextLog;
+const term=[];new Observable(s=>{s.error(Error('source'))}).inspect({error(){term.push('error hook');throw Error('replacement')},abort(){term.push('abort hook')}}).subscribe({error:e=>term.push(['downstream',e.message])});out.error=term;return out;
+})));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

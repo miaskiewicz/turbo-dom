@@ -174,6 +174,8 @@ fn observable_borrowed_methods_report_callback_errors_in_callback_realm() {
       let first,second;new Observable(s=>{first=s}).subscribe();first.error(new child.Error('foreign value'));
       new child.Observable(s=>{second=s}).subscribe();second.error(new Error('local value'));
       if(JSON.stringify(log)!=='[["parent","child source"],["child","parent source"],["parent","foreign value"],["parent","local value"]]')throw Error('unhandled realm '+JSON.stringify(log));
+      log.length=0;let inspectSource;const foreignError=new child.Error('source foreign');new Observable(s=>{inspectSource=s}).inspect({error:child.Function('throw Error("hook child")')}).subscribe({error:e=>log.push(['observer',e.message])});inspectSource.error(foreignError);
+      if(JSON.stringify(log)!=='[["observer","hook child"],["parent","source foreign"]]')throw Error('inspect realm '+JSON.stringify(log));
     })()"#,
     );
     reset();
@@ -257,13 +259,13 @@ fn observable_snapshot_contexts_keep_private_brands_and_realms() {
           Subscriber.prototype.next.call(sub,1);sub.error(new Error('explicit'));
           if(JSON.stringify(log)!=='["child:callback","parent:explicit"]')throw Error('snapshot realm '+JSON.stringify(log));
           let value;new Observable(s=>{s.next(4);s.complete()}).map(v=>v*2).subscribe(v=>value=v);
-          if(value!==8)throw Error('snapshot mapping');const flatValues=[];const foreignSource=new child.Observable(s=>{s.next(3);s.complete()});Observable.prototype.flatMap.call(foreignSource,v=>[v,v+1]).subscribe(v=>flatValues.push(v));if(JSON.stringify(flatValues)!=='[3,4]')throw Error('snapshot flatten');
+          if(value!==8)throw Error('snapshot mapping');const flatValues=[];const foreignSource=new child.Observable(s=>{s.next(3);s.complete()});Observable.prototype.flatMap.call(foreignSource,v=>[v,v+1]).subscribe(v=>flatValues.push(v));if(JSON.stringify(flatValues)!=='[3,4]')throw Error('snapshot flatten');let sourceStarted=false,completed=false;new Observable(()=>{sourceStarted=true}).takeUntil(new child.Observable(s=>s.next(1))).subscribe({complete(){completed=true}});if(sourceStarted||!completed)throw Error('snapshot takeUntil');
         })()"#,
         );
         run_js_checked(scope, "globalThis.snapshotTerminalDone=false;globalThis.snapshotTerminalValue=null;const snapshotPromise=Observable.prototype.first.call(new child.Observable(s=>{s.next(9);s.complete()}));if(!(snapshotPromise instanceof Promise))throw Error('wrong Promise realm');snapshotPromise.then(v=>{snapshotTerminalValue=v;snapshotTerminalDone=true},e=>{snapshotTerminalValue=String(e);snapshotTerminalDone=true});");
-        run_js_checked(scope, "globalThis.snapshotFromDone=false;globalThis.snapshotFromValue=null;Observable.from(child.Promise.resolve(12)).first().then(v=>{snapshotFromValue=v;snapshotFromDone=true},e=>{snapshotFromValue=String(e);snapshotFromDone=true});");
+        run_js_checked(scope, "globalThis.snapshotFromDone=false;globalThis.snapshotFromValue=null;Observable.from(child.Promise.resolve(12)).first().then(v=>{snapshotFromValue=v;snapshotFromDone=true},e=>{snapshotFromValue=String(e);snapshotFromDone=true});globalThis.snapshotSomeDone=false;globalThis.snapshotSomeValue=null;Observable.prototype.some.call(new child.Observable(s=>{s.next(5);s.complete()}),v=>v===5).then(v=>{snapshotSomeValue=v;snapshotSomeDone=true},e=>{snapshotSomeValue=String(e);snapshotSomeDone=true});");
         scope.perform_microtask_checkpoint();
-        run_js_checked(scope, "if(!snapshotTerminalDone||snapshotTerminalValue!==9)throw Error('snapshot terminal: '+snapshotTerminalValue);if(!snapshotFromDone||snapshotFromValue!==12)throw Error('snapshot from: '+snapshotFromValue);");
+        run_js_checked(scope, "if(!snapshotTerminalDone||snapshotTerminalValue!==9)throw Error('snapshot terminal: '+snapshotTerminalValue);if(!snapshotFromDone||snapshotFromValue!==12)throw Error('snapshot from: '+snapshotFromValue);if(!snapshotSomeDone||snapshotSomeValue!==true)throw Error('snapshot some: '+snapshotSomeValue);");
     }
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
@@ -285,8 +287,8 @@ fn observable_terminal_methods_match_chrome() {
         const empty=new Observable(s=>s.complete());
         for(const name of ['first','last']){let e;try{await empty[name]()}catch(x){e=x}check(e instanceof RangeError,'empty '+name)}
         let error;try{await empty.reduce(()=>0)}catch(e){error=e}check(error instanceof TypeError,'empty reduce');
-        check(await empty.every(()=>false),'empty every');check(await empty.find(()=>true)===undefined,'empty find');eq(await empty.toArray(),[],'empty array');
-        for(const name of ['every','find','reduce','forEach']){let promise;try{promise=empty[name]()}catch{throw Error(name+' threw synchronously')}let e;try{await promise}catch(x){e=x}check(e instanceof TypeError,name+' missing');}
+        check(await empty.every(()=>false),'empty every');check(!(await empty.some(()=>true)),'empty some');check(await new Observable(s=>{s.next(1);s.next(2);s.complete()}).some((v,i)=>v===2&&i===1),'some');check(await empty.find(()=>true)===undefined,'empty find');eq(await empty.toArray(),[],'empty array');
+        for(const name of ['every','some','find','reduce','forEach']){let promise;try{promise=empty[name]()}catch{throw Error(name+' threw synchronously')}let e;try{await promise}catch(x){e=x}check(e instanceof TypeError,name+' missing');}
         const log=[];const stream=new Observable(s=>{s.addTeardown(()=>log.push('teardown'));for(let i=1;i<=3;i++){log.push(['before',i,s.active]);s.next(i);log.push(['after',i,s.active])}s.complete()});
         check(await stream.find((v,i)=>{log.push(['predicate',v,i]);return v===2})===2,'find value');
         eq(log,[['before',1,true],['predicate',1,0],['after',1,true],['before',2,true],['predicate',2,1],'teardown',['after',2,false],['before',3,false],['after',3,false]],'find teardown');
@@ -383,6 +385,45 @@ fn observable_flattening_matches_chrome() {
     run_js_checked(
         scope,
         "if(!flattenDone||flattenFailure)throw Error('flatten: '+flattenFailure);",
+    );
+    reset();
+}
+
+#[test]
+fn observable_remaining_operators_match_chrome() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(
+        scope,
+        r#"globalThis.remainingDone=false;globalThis.remainingFailure=null;
+      (async()=>{
+        const check=(v,m)=>{if(!v)throw Error(m)};const eq=(a,b,m)=>check(JSON.stringify(a)===JSON.stringify(b),m+':'+JSON.stringify(a));
+        const finalLog=[];new Observable(s=>{s.addTeardown(()=>finalLog.push('source teardown'));s.next(1);s.complete()}).finally(()=>finalLog.push('finally')).subscribe({next:v=>finalLog.push(['next',v]),complete:()=>finalLog.push('complete')});eq(finalLog,[['next',1],'source teardown','finally','complete'],'finally order');
+        let source;const abortLog=[],ac=new AbortController();new Observable(s=>{source=s;s.addTeardown(()=>abortLog.push('source teardown'))}).finally(()=>abortLog.push('finally')).subscribe(()=>{}, {signal:ac.signal});ac.abort('reason');eq(abortLog,['source teardown','finally'],'finally abort');
+        const reads=[],inspectLog=[],hooks={};for(const key of ['subscribe','next','error','complete','abort'])Object.defineProperty(hooks,key,{get(){reads.push(key);return function(v){'use strict';inspectLog.push([key,arguments.length,this===undefined,v?.message??v])}}});new Observable(s=>{s.next(2);s.complete()}).inspect(hooks).subscribe({next:v=>inspectLog.push(['observer',v]),complete:()=>inspectLog.push('observer complete')});eq(reads,['abort','complete','error','next','subscribe'],'inspect getter order');eq(inspectLog,[['subscribe',0,true,null],['next',1,true,2],['observer',2],['complete',0,true,null],'observer complete'],'inspect callbacks');
+        const errors=[];const errorListener=e=>{errors.push(e.error?.message);e.preventDefault()};addEventListener('error',errorListener);
+        try{for(const hook of ['subscribe','next','complete','error','abort']){const log=[];let current;const controller=new AbortController();const input=new Observable(s=>{current=s;log.push('source open');s.addTeardown(()=>log.push('source teardown'))});const d={};d[hook]=()=>{log.push('hook '+hook);throw Error('err '+hook)};input.inspect(d).subscribe({next:v=>log.push(['next',v]),error:e=>log.push(['error',e.message]),complete:()=>log.push('complete')},{signal:controller.signal});if(current){if(hook==='error')current.error(Error('source error'));else if(hook==='complete')current.complete();else if(hook==='abort')controller.abort();else current.next(1)}
+          const expected={subscribe:['hook subscribe',['error','err subscribe']],next:['source open','hook next','source teardown',['error','err next']],complete:['source open','source teardown','hook complete',['error','err complete']],error:['source open','source teardown','hook error',['error','err error']],abort:['source open','hook abort','source teardown']};eq(log,expected[hook],'inspect '+hook);
+        }eq(errors,['source error','err abort'],'inspect error reports')}finally{removeEventListener('error',errorListener)}
+        const ab=[],subController=new AbortController();new Observable(s=>ab.push(['source open',s.active])).inspect({subscribe(){ab.push('subscribe');subController.abort('stop')},abort(...args){ab.push(['abort',args.length,args[0]])}}).subscribe({}, {signal:subController.signal});eq(ab,['subscribe',['source open',false]],'abort during inspect subscribe');
+        let nestedSource;const nested=[];new Observable(s=>{nestedSource=s}).inspect({next(v){nested.push(['hook',v]);if(v===1)nestedSource.next(2)}}).subscribe(v=>nested.push(['next',v]));nestedSource.next(1);eq(nested,[['hook',1],['hook',2],['next',2],['next',1]],'inspect nested next');
+        const pre=[],preController=new AbortController();preController.abort('pre');new Observable(s=>pre.push(['source',s.active])).finally(()=>pre.push('finally')).subscribe(()=>{}, {signal:preController.signal});eq(pre,['finally',['source',false]],'finally pre-abort');
+        const abortArgs=[],reasonController=new AbortController();new Observable(s=>s.addTeardown(()=>abortArgs.push('source close'))).inspect({abort:function(v){'use strict';abortArgs.push(['abort',arguments.length,this===undefined,v])}}).subscribe(()=>{}, {signal:reasonController.signal});reasonController.abort('reason');eq(abortArgs,[['abort',1,true,'reason'],'source close'],'inspect abort args');
+        let errorSource;const nextError=[];new Observable(s=>{errorSource=s;s.addTeardown(()=>nextError.push('source close'))}).inspect({next(){nextError.push('next hook');throw Error('bad next')},abort(){nextError.push('abort hook')}}).subscribe({error:e=>nextError.push(['error',e.message])});errorSource.next(1);eq(nextError,['next hook','source close',['error','bad next']],'inspect next error has no abort hook');
+        const sync=[];const notifier=new Observable(s=>{sync.push('notifier open');s.next(1);s.complete()});const upstream=new Observable(s=>{sync.push(['source open',s.active]);s.addTeardown(()=>sync.push('source teardown'))});upstream.takeUntil(notifier).subscribe({complete:()=>sync.push('complete')});eq(sync,['notifier open','complete'],'sync notifier');
+        let notify,emit;const live=[];const n=new Observable(s=>{notify=s;live.push('notify open');s.addTeardown(()=>live.push('notify close'))});const u=new Observable(s=>{emit=s;live.push('source open');s.addTeardown(()=>live.push('source close'))});u.takeUntil(n).subscribe({next:v=>live.push(['next',v]),complete:()=>live.push('complete')});emit.next(1);notify.next('stop');eq(live,['notify open','source open',['next',1],'notify close','source close','complete'],'live notifier');
+        const empty=new Observable(s=>s.complete());check(!(await empty.some(()=>true)),'empty some');check(typeof empty.inspect(null)==='object','inspect null');let inspectBad;try{empty.inspect(false)}catch(e){inspectBad=e}check(inspectBad instanceof TypeError,'inspect primitive');const names=[];const badHooks={};for(const k of ['abort','complete','error','next','subscribe'])Object.defineProperty(badHooks,k,{get(){names.push(k);return k==='next'?1:undefined}});try{empty.inspect(badHooks)}catch(e){inspectBad=e}eq(names,['abort','complete','error','next'],'inspect invalid getter order');check(inspectBad instanceof TypeError,'inspect invalid hook');const iteratorDescriptor=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator);let checkedInspect;try{Object.defineProperty(Array.prototype,Symbol.iterator,{...iteratorDescriptor,value(){throw Error('poison iterator')}});checkedInspect=empty.inspect({})}finally{Object.defineProperty(Array.prototype,Symbol.iterator,iteratorDescriptor)}check(!!checkedInspect,'poisoned hook conversion');for(const name of ['finally','takeUntil']){let e;try{empty[name]()}catch(x){e=x}check(e instanceof TypeError,'missing '+name)}let bad;try{empty.takeUntil([])}catch(e){bad=e}check(bad instanceof TypeError,'takeUntil rejects iterable');
+        for(const [name,length] of [['some',1],['finally',1],['inspect',0],['takeUntil',1]]){const d=Object.getOwnPropertyDescriptor(Observable.prototype,name);check(d.value.length===length&&d.enumerable&&d.configurable&&d.writable,'descriptor '+name)}
+      })().then(()=>remainingDone=true,e=>{remainingFailure=String(e);remainingDone=true});"#,
+    );
+    scope.perform_microtask_checkpoint();
+    run_js_checked(
+        scope,
+        "if(!remainingDone||remainingFailure)throw Error('remaining: '+remainingFailure);",
     );
     reset();
 }

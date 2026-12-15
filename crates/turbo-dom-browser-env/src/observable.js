@@ -157,7 +157,7 @@
       }
       try {
         record(source,'Observable');
-        if(mode==='every'||mode==='find'||mode==='reduce'||mode==='forEach'){
+        if(mode==='every'||mode==='some'||mode==='find'||mode==='reduce'||mode==='forEach'){
           if(argumentCount<1)typeError(mode+' requires a callback');
           callable(callback,mode);
         }
@@ -183,6 +183,7 @@
             const result=apply(callback,undefined,[item,index++]);
             if(mode==='find'&&result)finish(true,item);
             else if(mode==='every'&&!result)finish(true,false);
+            else if(mode==='some'&&result)finish(true,true);
           }catch(error){finish(false,error);}
         },error(error){finish(false,error);},complete(){
           if(finished)return;
@@ -191,6 +192,7 @@
           }else if(mode==='reduce'){
             if(!seen)finish(false,new TypeErrorValue('Reduce of empty array with no initial value'));else finish(true,value);
           }else if(mode==='every')finish(true,true);
+          else if(mode==='some')finish(true,false);
           else if(mode==='toArray')finish(true,values);
           else finish(true,undefined);
         }};
@@ -198,7 +200,7 @@
       }catch(error){finish(false,error);}
     });
   }
-  for(const name of ['every','find','forEach'])method(observableProto,name,1,function(callback,options){return terminal(this,name,callback,undefined,false,options,arguments.length);});
+  for(const name of ['every','some','find','forEach'])method(observableProto,name,1,function(callback,options){return terminal(this,name,callback,undefined,false,options,arguments.length);});
   for(const name of ['first','last','toArray'])method(observableProto,name,0,function(options){return terminal(this,name,undefined,undefined,false,options,arguments.length);});
   method(observableProto,'reduce',1,function(callback,initial,options){return terminal(this,'reduce',callback,initial,arguments.length>1&&initial!==undefined,options,arguments.length);});
   const sinkActive=Object.getOwnPropertyDescriptor(subscriberProto,'active').get;
@@ -309,6 +311,40 @@
     });
   }
   for(const name of ['flatMap','switchMap','catch'])method(observableProto,name,1,function(callback){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a callback');callable(callback,name);return name==='flatMap'?flat(this,callback):name==='switchMap'?switched(this,callback):recovered(this,callback);});
+  method(observableProto,'finally',1,function(callback){
+    record(this,'Observable');if(arguments.length<1)typeError('finally requires a callback');callable(callback,'finally');const source=this;
+    return new Observable(sink=>{
+      apply(sinkTeardown,sink,[callback]);
+      apply(subscribeMethod,source,[{__proto__:null,next(value){apply(sinkNext,sink,[value]);},error(error){apply(sinkError,sink,[error]);},complete(){apply(sinkComplete,sink,[]);}},{signal:apply(sinkSignal,sink,[])}]);
+    });
+  });
+  method(observableProto,'takeUntil',1,function(notifier){
+    record(this,'Observable');if(arguments.length<1)typeError('takeUntil requires an Observable');record(notifier,'Observable');const source=this;
+    return new Observable(sink=>{
+      const signal=apply(sinkSignal,sink,[]);
+      apply(subscribeMethod,notifier,[{__proto__:null,next(){apply(sinkComplete,sink,[]);},error(error){apply(sinkError,sink,[error]);},complete(){}},{signal}]);
+      if(apply(sinkActive,sink,[]))apply(subscribeMethod,source,[{__proto__:null,next(value){apply(sinkNext,sink,[value]);},error(error){apply(sinkError,sink,[error]);},complete(){apply(sinkComplete,sink,[]);}},{signal}]);
+    });
+  });
+  method(observableProto,'inspect',0,function(hooks){
+    record(this,'Observable');dictionary(hooks,'ObservableInspector');const source=this,inspector={__proto__:null};
+    if(hooks!=null){const names=['abort','complete','error','next','subscribe'];for(let i=0;i<names.length;i++){const name=names[i],fn=hooks[name];if(fn!==undefined&&fn!==null)inspector[name]=callable(fn,name);}}
+    return new Observable(sink=>{
+      let terminal=false;const signal=apply(sinkSignal,sink,[]);
+      try{if(inspector.subscribe)apply(inspector.subscribe,undefined,[]);}catch(error){terminal=true;apply(sinkError,sink,[error]);return;}
+      if(inspector.abort&&!signalAborted(signal))signalSubscription(signal,()=>{if(!terminal)safe(inspector.abort,undefined,[apply(reasonGetter,signal,[])]);},true);
+      apply(subscribeMethod,source,[{__proto__:null,next(value){
+        try{if(inspector.next)apply(inspector.next,undefined,[value]);}catch(error){terminal=true;apply(sinkError,sink,[error]);return;}
+        apply(sinkNext,sink,[value]);
+      },error(error){
+        terminal=true;try{if(inspector.error)apply(inspector.error,undefined,[error]);}catch(replacement){apply(sinkError,sink,[replacement]);apply(report,g,[error]);return;}
+        apply(sinkError,sink,[error]);
+      },complete(){
+        terminal=true;try{if(inspector.complete)apply(inspector.complete,undefined,[]);}catch(error){apply(sinkError,sink,[error]);return;}
+        apply(sinkComplete,sink,[]);
+      }},{signal}]);
+    });
+  });
   method(g.EventTarget.prototype,'when',1,function(type,options){
     let branded=this===g||nativeTarget(this);if(!branded)try{apply(nodeType,this,[]);branded=true;}catch{}
     if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');
