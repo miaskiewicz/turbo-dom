@@ -50,40 +50,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .and_then(|code| code.run(scope))
             .ok_or("prelude failed")?;
         let mut partial_snapshot: Option<v8::Local<v8::Function>> = None;
-        for (index, script) in scripts.iter().enumerate() {
-            let source = v8::String::new(scope, script).ok_or("script exceeds V8 string limit")?;
-            if v8::Script::compile(scope, source, None)
-                .and_then(|code| code.run(scope))
-                .is_none()
-            {
+        macro_rules! fail_with_partial {
+            ($reason:expr) => {{
+                let reason = $reason;
                 if scope.has_terminated() {
-                    return Err(format!("classic script {index} terminated").into());
+                    return Err(format!("{reason}; execution terminated").into());
                 }
                 scope.reset();
                 let Some(snapshot) = partial_snapshot else {
-                    return Err(format!(
-                        "classic script {index} failed before harness registration"
-                    )
-                    .into());
+                    return Err(format!("{reason}; harness not registered").into());
                 };
                 let receiver = v8::undefined(scope);
                 let Some(value) = snapshot.call(scope, receiver.into(), &[]) else {
-                    return Err(
-                        format!("classic script {index} failed; result snapshot failed").into(),
-                    );
+                    return Err(format!("{reason}; result snapshot failed").into());
                 };
                 let partial: serde_json::Value =
                     serde_json::from_str(&value.to_rust_string_lossy(scope))?;
                 if !partial.is_array() {
-                    return Err(
-                        format!("classic script {index} failed; invalid result snapshot").into(),
-                    );
+                    return Err(format!("{reason}; invalid result snapshot").into());
                 }
                 println!(
                     "{}",
                     serde_json::json!({
                         "outcome": "harness-error",
-                        "reason": format!("classic script {index} failed"),
+                        "reason": reason,
                         "results": [],
                         "partialResults": partial,
                         "complete": null,
@@ -91,6 +81,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 );
                 browser_env::reset();
                 return Ok(());
+            }};
+        }
+        for (index, script) in scripts.iter().enumerate() {
+            let source = v8::String::new(scope, script).ok_or("script exceeds V8 string limit")?;
+            if v8::Script::compile(scope, source, None)
+                .and_then(|code| code.run(scope))
+                .is_none()
+            {
+                fail_with_partial!(format!("classic script {index} failed"));
             }
             if index == 0 {
                 let registration = r#"(()=>{const rows=[];Object.setPrototypeOf(rows,null);const stringify=JSON.stringify,create=Object.create,apply=Reflect.apply;setup({explicit_done:true,output:false});add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=create(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;apply(push,target,[{name,status,message}]);rows[rows.length]=row});add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});return ()=>stringify(rows)})()"#;
@@ -103,21 +102,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let finish = r#"(async()=>{dispatchEvent(new Event('load'));done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#;
         let source = v8::String::new(scope, finish).unwrap();
-        let value = v8::Script::compile(scope, source, None)
-            .and_then(|code| code.run(scope))
-            .ok_or("finish failed")?;
+        let Some(value) = v8::Script::compile(scope, source, None).and_then(|code| code.run(scope))
+        else {
+            fail_with_partial!("classic completion failed".to_string());
+        };
         let promise = v8::Local::<v8::Promise>::try_from(value)
             .map_err(|_| "finish must return a promise")?;
         for _ in 0..10_000 {
+            if scope.has_terminated() {
+                fail_with_partial!("classic completion failed".to_string());
+            }
             if promise.state() != v8::PromiseState::Pending {
                 break;
             }
             scope.perform_microtask_checkpoint();
         }
-        let result = promise.result(scope).to_rust_string_lossy(scope);
-        if promise.state() != v8::PromiseState::Fulfilled {
-            return Err(result.into());
+        if scope.has_terminated() || promise.state() != v8::PromiseState::Fulfilled {
+            fail_with_partial!("classic completion failed".to_string());
         }
+        let result = promise.result(scope).to_rust_string_lossy(scope);
         println!("{result}");
         browser_env::reset();
     }

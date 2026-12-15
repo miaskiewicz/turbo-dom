@@ -66,3 +66,34 @@ test('classic error snapshot excludes a callback whose sink throws', { skip: !ro
   assert.equal(result.outcome, 'harness-error');
   assert.deepEqual(result.partialResults, [{name:'delivered',status:0,message:null}]);
 });
+
+test('classic completion errors retain only delivered diagnostic rows', { skip: !root || !probe }, () => {
+  for (const [stage, inject] of [
+    ['load', `globalThis.dispatchEvent=()=>{throw {get message(){throw Error('message read')}}}`],
+    ['done', `globalThis.done=()=>{throw Error('done')}`],
+    ['task', `setTimeout(()=>{throw Error('task')},0)`],
+    ['serialization', `JSON.stringify=()=>{throw Error('serialize')}`],
+  ]) {
+    const plan = nativeClassicPlan(root, source);
+    plan.scripts[plan.scripts.length - 1] = `test(()=>{},'before');${inject}`;
+    const result = runClassicProbe(plan, probe);
+    assert.equal(result.outcome, 'harness-error', stage);
+    assert.equal(result.reason, 'classic completion failed', stage);
+    assert.equal(result.complete, null, stage);
+    assert.deepEqual(result.results, [], stage);
+    assert.deepEqual(result.partialResults.map(({name,status})=>({name,status})), [{name:'before',status:0}], stage);
+    const totals = summarizeBatteryReports([{type:'testharness'}], [result], 'browserEnv');
+    assert.equal(totals.harnessError, 1, stage);
+    assert.equal(totals.pass + totals.fail + totals.classicHostPass + totals.classicHostFail, 0, stage);
+  }
+});
+
+test('classic completion timeout is not a result', { skip: !root || !probe, timeout: 20000 }, () => {
+  const plan = nativeClassicPlan(root, source);
+  plan.scripts[plan.scripts.length - 1] = `test(()=>{},'before');setTimeout(()=>{while(true){}},0)`;
+  const result = runClassicProbe(plan, probe);
+  assert.equal(result.outcome, 'timeout');
+  assert.deepEqual(result.results, []);
+  assert.equal(result.complete, null);
+  assert.equal(result.partialResults, undefined);
+});
