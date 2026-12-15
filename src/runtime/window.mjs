@@ -26,7 +26,7 @@ import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
   Node, Attr, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, Event, CustomEvent,
-  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator,
+  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker,
 } from './dom.mjs';
 import {
   EventTarget, dispatchWindowEvent, installEventWindowBrand,
@@ -341,7 +341,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     getOwnPropertyDescriptor(t, k) {
       const own = Object.getOwnPropertyDescriptor(t, k);
       if (own) return own;
-      if (k in STATIC_BASE) return { configurable: true, enumerable: k !== 'NodeFilter' && k !== 'AbstractRange' && k !== 'NodeRange' && k !== 'StaticRange', writable: true, value: STATIC_BASE[k] };
+      if (k in STATIC_BASE) return { configurable: true, enumerable: k !== 'NodeFilter' && k !== 'TreeWalker' && k !== 'AbstractRange' && k !== 'NodeRange' && k !== 'StaticRange', writable: true, value: STATIC_BASE[k] };
       return undefined;
     },
   });
@@ -620,7 +620,7 @@ function cssSupports(a, b) {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  NodeFilter, NodeIterator, AbstractRange, NodeRange, StaticRange, DOMRect, DOMRectReadOnly,
+  NodeFilter, NodeIterator, TreeWalker, AbstractRange, NodeRange, StaticRange, DOMRect, DOMRectReadOnly,
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,

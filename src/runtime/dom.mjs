@@ -3585,11 +3585,19 @@ Object.defineProperty(NodeIterator.prototype, Symbol.toStringTag, { value: 'Node
 
 // TreeWalker over the DOM.
 
-class TreeWalker {
-  constructor(root, whatToShow, filter) {
-    this.root = root; this.whatToShow = whatToShow >>> 0; this.filter = filter; this.currentNode = root;
+const treeWalkerToken = {};
+export class TreeWalker {
+  #root; #whatToShow; #filter;
+  constructor(token, root, whatToShow, filter) {
+    if (token !== treeWalkerToken) throw new TypeError('Illegal constructor');
+    this.#root = root; this.#whatToShow = whatToShow >>> 0;
+    if (filter !== null && typeof filter !== 'object' && typeof filter !== 'function') throw new TypeError('TreeWalker filter must be an object');
+    this.#filter = filter; this.currentNode = root;
     this.referenceNode = root; this.pointerBeforeReferenceNode = true;
   }
+  get root() { return this.#root; }
+  get whatToShow() { return this.#whatToShow; }
+  get filter() { return this.#filter; }
   __show(node) {
     const bit = node.nodeType === ELEMENT_NODE ? 1 : node.nodeType === TEXT_NODE ? 4 : node.nodeType === CDATA_SECTION_NODE ? 8 : node.nodeType === PROCESSING_INSTRUCTION_NODE ? 64 : node.nodeType === COMMENT_NODE ? 128 : 0xffffffff;
     if (!(this.whatToShow & bit) && this.whatToShow !== 0xffffffff) return 3; // FILTER_SKIP
@@ -3613,6 +3621,13 @@ class TreeWalker {
   previousSibling() { let n = this.currentNode.previousSibling; while (n && this.__show(n) !== 1) n = n.previousSibling; if (n) this.currentNode = n; return n ?? null; }
   detach() {}
 }
+
+Object.defineProperty(TreeWalker, 'length', {value: 0, configurable: true});
+for (const name of ['root','whatToShow','filter']) {
+  const descriptor = Object.getOwnPropertyDescriptor(TreeWalker.prototype, name);
+  Object.defineProperty(TreeWalker.prototype, name, {...descriptor, enumerable: true});
+}
+Object.defineProperty(TreeWalker.prototype, Symbol.toStringTag, {value: 'TreeWalker', configurable: true});
 
 // DOMParser — HTML and XML share the installed parser binding.
 let xmlTemplateDocument;
@@ -4427,7 +4442,10 @@ export class Document extends Node {
   }
 
   // TreeWalker / NodeIterator (whatToShow: 1 elements, 4 text, 0xFFFFFFFF all)
-  createTreeWalker(root, whatToShow = 0xffffffff, filter = null) { return new TreeWalker(root, whatToShow, filter); }
+  createTreeWalker(root, whatToShow = 0xffffffff, filter = null) {
+    if (!cssNativeNodeBrand(root)) throw new TypeError('TreeWalker root must be a Node');
+    return new TreeWalker(treeWalkerToken, root, whatToShow, filter);
+  }
   createNodeIterator(root, whatToShow = 0xffffffff, filter = null) {
     if (!(root instanceof Node)) throw new TypeError('NodeIterator root must be a Node');
     return new NodeIterator(iteratorToken, root, whatToShow, filter);

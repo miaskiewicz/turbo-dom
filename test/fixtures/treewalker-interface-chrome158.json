@@ -1,0 +1,25 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "5d93d8401265cbddc7904f5edd956a0b23f6975bba4052e250d8c208d97843ab",
+  "result": [
+    "[object TreeWalker]",
+    true,
+    0,
+    null,
+    "function",
+    0,
+    [
+      true,
+      true,
+      "function",
+      "undefined"
+    ],
+    "TypeError",
+    "TypeError",
+    "TypeError",
+    "TypeError",
+    "TypeError",
+    "no throw",
+    true
+  ]
+}
