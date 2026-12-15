@@ -426,15 +426,6 @@ export class Node extends EventTarget {
       else value.#cssNative = document ?? cssNativeElementKind;
     };
   }
-  static ELEMENT_NODE = ELEMENT_NODE;
-  static { Object.defineProperty(this, 'ATTRIBUTE_NODE', {value:2, enumerable:true}); }
-  static TEXT_NODE = TEXT_NODE;
-  static CDATA_SECTION_NODE = CDATA_SECTION_NODE;
-  static PROCESSING_INSTRUCTION_NODE = PROCESSING_INSTRUCTION_NODE;
-  static COMMENT_NODE = COMMENT_NODE;
-  static DOCUMENT_NODE = DOCUMENT_NODE;
-  static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
-  static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;
 
   constructor(ownerDocument, nativeKind = undefined, nativeNamespace = '') {
     super();
@@ -742,9 +733,8 @@ export class Node extends EventTarget {
 
 Object.defineProperty(Node.prototype, 'isSameNode', {enumerable: true});
 
-// nodeType + document-position constants on the prototype, so `node.TEXT_NODE`
-// works on instances (dom-accessibility-api and others read them off the node).
-Object.assign(Node.prototype, {
+// Web IDL constants are read-only on the interface and its prototype.
+for (const [name, value] of Object.entries({
   ELEMENT_NODE: 1, ATTRIBUTE_NODE: 2, TEXT_NODE: 3, CDATA_SECTION_NODE: 4,
   ENTITY_REFERENCE_NODE: 5, ENTITY_NODE: 6, PROCESSING_INSTRUCTION_NODE: 7,
   COMMENT_NODE: 8, DOCUMENT_NODE: 9, DOCUMENT_TYPE_NODE: 10,
@@ -752,17 +742,9 @@ Object.assign(Node.prototype, {
   DOCUMENT_POSITION_DISCONNECTED: 1, DOCUMENT_POSITION_PRECEDING: 2,
   DOCUMENT_POSITION_FOLLOWING: 4, DOCUMENT_POSITION_CONTAINS: 8,
   DOCUMENT_POSITION_CONTAINED_BY: 16, DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: 32,
-});
-Object.defineProperty(Node.prototype, 'ATTRIBUTE_NODE', {writable:false, configurable:false});
-
-// Web IDL constants also live on the interface object.
-for (const [name, value] of Object.entries({
-  DOCUMENT_POSITION_DISCONNECTED: 1, DOCUMENT_POSITION_PRECEDING: 2,
-  DOCUMENT_POSITION_FOLLOWING: 4, DOCUMENT_POSITION_CONTAINS: 8,
-  DOCUMENT_POSITION_CONTAINED_BY: 16, DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: 32,
 })) {
   Object.defineProperty(Node, name, { value, enumerable: true });
-  Object.defineProperty(Node.prototype, name, { value, writable: false, enumerable: true, configurable: false });
+  Object.defineProperty(Node.prototype, name, { value, enumerable: true });
 }
 
 // Viable next sibling (DOM spec): the first following sibling that is NOT itself
