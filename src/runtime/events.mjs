@@ -605,10 +605,7 @@ function retargetForListener(event, shadowTarget, relatedTarget, node) {
 // Otherwise a checkbox/radio toggle fires input then change (activation
 // default action) — user-event/React rely on these to see the new value.
 function finishActivation(target, event, activation) {
-  if (event.defaultPrevented) {
-    // HTML canceled activation follows the input's current type.
-    if(target.type==='checkbox'||target.type==='radio')activation.undo();
-  }
+  if (event.defaultPrevented) activation.undo();
   else if (activation.fireChange && target.isConnected) {
     target.dispatchEvent(new Event('input', { bubbles: true }));
     target.dispatchEvent(new Event('change', { bubbles: true }));

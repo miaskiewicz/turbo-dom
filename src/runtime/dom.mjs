@@ -2347,7 +2347,7 @@ export class Element extends Node {
     if (t === 'checkbox') {
       const old = this.checked; writeChecked(this, !old);
       touchCssState(privateOwner(this));
-      return { undo: () => { writeChecked(this, old); touchCssState(privateOwner(this)); }, fireChange: true };
+      return { undo: () => { const type=inputControlType(this);if(type==='checkbox'||type==='radio'){writeChecked(this, old);touchCssState(privateOwner(this));} }, fireChange: true };
     }
     if (t === 'radio') {
       if (this.checked) return null;
@@ -2356,7 +2356,7 @@ export class Element extends Node {
       group.forEach((r) => { writeChecked(r, false); });
       writeChecked(this, true);
       touchCssState(privateOwner(this));
-      return { undo: () => { writeChecked(this, false); if (prev) writeChecked(prev, true); touchCssState(privateOwner(this)); }, fireChange: true };
+      return { undo: () => { const type=inputControlType(this);if(type==='checkbox'||type==='radio'){writeChecked(this, false);if(prev)writeChecked(prev,true);touchCssState(privateOwner(this));} }, fireChange: true };
     }
     return null;
   }

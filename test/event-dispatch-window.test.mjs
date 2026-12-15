@@ -75,3 +75,14 @@ test('borrowed event descriptors use the genuine receiver Window',()=>{
   let hits=0;const fake=new Proxy(b.window,{get(){hits++;throw Error('guest');}});assert.throws(()=>descriptor.get.call(fake),TypeError);assert.throws(()=>descriptor.set.call(fake,'fake'),TypeError);assert.equal(hits,0);
  }finally{a.reset();b.reset();}
 });
+
+test('canceled activation reads private current type after listeners',{concurrency:false},()=>{
+ for(const mode of ['chrome-158','spec'])for(const kind of ['checkbox','radio']){
+  const env=createEnvironment('',{domConformance:mode}),input=env.document.createElement('input');env.document.body.appendChild(input);input.type=kind;
+  let hits=0;
+  try {
+   input.onclick=event=>{input.setAttribute('type','date');Object.defineProperty(input,'type',{get(){hits++;throw Error('guest type');}});event.preventDefault();};
+   assert.doesNotThrow(()=>input.dispatchEvent(new env.window.MouseEvent('click',{cancelable:true})));assert.equal(input.checked,true);assert.equal(hits,0);
+  }finally{env.reset();}
+ }
+});
