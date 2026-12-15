@@ -179,9 +179,11 @@ test('async abort resource snapshots reject changed harness and helper', {skip:!
 
 test('event constructor title evidence is mandatory and source-scoped', async () => {
   const {EVENT_CTOR_SOURCE, EVENT_CTOR_TITLE,validWindowHost} = await import('./cohorts/npm-window-events.mjs');
+  const {SAME_REALM_EVENT_EVIDENCE}=await import('./npm-event-same-realm.mjs');
   for (const engine of ['npm','browserEnv']) {
     const row={file:EVENT_CTOR_SOURCE,windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm:false}};
-    assert.equal(validWindowHost(engine,row),true);
+    assert.equal(validWindowHost(engine,row),engine==='browserEnv');
+    if(engine==='npm') assert.equal(validWindowHost(engine,{file:EVENT_CTOR_SOURCE,windowHost:SAME_REALM_EVENT_EVIDENCE}),true);
     assert.equal(validWindowHost(engine,{file:EVENT_CTOR_SOURCE}),false);
     assert.equal(validWindowHost(engine,{...row,windowHost:{...row.windowHost,title:'wrong'}}),false);
     assert.equal(validWindowHost(engine,{...row,windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE}}),false);

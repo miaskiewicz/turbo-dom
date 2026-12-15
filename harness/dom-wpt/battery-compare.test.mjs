@@ -352,7 +352,7 @@ test('generated title and realm evidence gate both engines', () => {
     candidate.engine=engine;
     for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/events/Event-constructors.any.html';}
     assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
-    candidate.reports[0].windowHost={model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:engine==='browserEnv'};
+    candidate.reports[0].windowHost=engine==='npm' ? SAME_REALM_EVENT_EVIDENCE : {model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:true};
     for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
   }
 });
