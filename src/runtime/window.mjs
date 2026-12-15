@@ -5,7 +5,7 @@ import { DOMError } from './dom-error.mjs';
 import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
 import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
 import { installObservable } from './observable.mjs';
-import {NodeList, HTMLCollection} from './collections.mjs';
+import {NodeList, HTMLCollection, NamedNodeMap} from './collections.mjs';
 import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
 import { NodeFilter } from './node-filter.mjs';
 import { installVisibilityStyleReader } from './check-visibility.mjs';
@@ -51,7 +51,7 @@ const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortControll
   for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
   return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
 }));
-const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
+const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, NamedNodeMap:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
 function materializeStatic(target, key, deleted) {
@@ -840,7 +840,7 @@ function cssSupports(a, b) {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList, ValidityState,
+  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, NamedNodeMap, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList, ValidityState,
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,

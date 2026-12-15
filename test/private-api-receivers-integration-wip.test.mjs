@@ -16,8 +16,8 @@ test('native Attr arguments and empty namespace removals stay private',()=>{
  for(const field of ['setAttributeNode','setAttributeNodeNS'])assert.throws(()=>element[field](fake),TypeError);
  assert.equal(element.__attrs,undefined);element.removeAttributeNS('urn:a','missing');assert.equal(element.hasAttributes(),false);
  attr.nodeValue=null;assert.equal(attr.value,'');assert.equal(calls,0);
- const map=element.attributes;assert.equal('0' in map,false);assert.equal(Object.getOwnPropertyDescriptor(map,'length').value,0);
- element.setAttributeNode(attr);assert.equal('0' in map,true);assert.equal(Object.getOwnPropertyDescriptor(map,'length').value,1);
+ const map=element.attributes;assert.equal('0' in map,false);assert.equal(map.length,0);assert.equal(Object.getOwnPropertyDescriptor(map,'length'),undefined);
+ element.setAttributeNode(attr);assert.equal('0' in map,true);assert.equal(map.length,1);assert.equal(Object.getOwnPropertyDescriptor(map,'length'),undefined);
 });
 test('selection setters initialize fresh control bounds independently',()=>{
  const {document}=createEnvironment();

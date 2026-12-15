@@ -46,34 +46,111 @@ export function liveHTMLCollection(getArray) {
   return platformCollection(getArray, 'HTMLCollection');
 }
 
-// Read only the requested Attr. A length or method read must not warm Attr handles.
+// NamedNodeMap read facade. Native write/exotic gaps stay explicit.
+const namedMapStates = new WeakMap();
+const namedMapPrototypeOf = Reflect.getPrototypeOf;
+function namedMapState(receiver) {
+  const state = collectionApply(collectionGet, namedMapStates, [receiver]);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state;
+}
+function namedMapCall(receiver, method, args, count) {
+  const state = namedMapState(receiver);
+  if (args.length < count) throw new TypeError('Missing NamedNodeMap argument');
+  return collectionApply(state[method], undefined, args);
+}
+export class NamedNodeMap {
+  constructor() { throw new TypeError('Illegal constructor'); }
+  get length() { return namedMapState(this).length(); }
+  item(index) { const state=namedMapState(this); if (!arguments.length) throw new TypeError('item requires an index'); return state.item(index >>> 0) ?? null; }
+  getNamedItem(name) { return namedMapCall(this, 'getNamedItem', arguments, 1); }
+  getNamedItemNS(namespace, name) { return namedMapCall(this, 'getNamedItemNS', arguments, 2); }
+  setNamedItem(attr) { return namedMapCall(this, 'setNamedItem', arguments, 1); }
+  setNamedItemNS(attr) { return namedMapCall(this, 'setNamedItemNS', arguments, 1); }
+  removeNamedItem(name) { return namedMapCall(this, 'removeNamedItem', arguments, 1); }
+  removeNamedItemNS(namespace, name) { return namedMapCall(this, 'removeNamedItemNS', arguments, 2); }
+}
+for (const name of ['length','item','getNamedItem','getNamedItemNS','setNamedItem','setNamedItemNS','removeNamedItem','removeNamedItemNS'])
+  Object.defineProperty(NamedNodeMap.prototype, name, {enumerable:true});
+Object.defineProperty(NamedNodeMap.prototype, Symbol.toStringTag, {value:'NamedNodeMap',configurable:true});
+// Like native indexed platform objects, this is a generic values iterator.
+Object.defineProperty(NamedNodeMap.prototype, Symbol.iterator, {value:Array.prototype.values,writable:true,configurable:true});
+function namedMapNames(state) {
+  const source=state.names(), names=[], seen=new CollectionSet();
+  for(let i=0;i<source.length;i++) if(!collectionApply(collectionSetHas,seen,[source[i]])) {collectionApply(collectionSetAdd,seen,[source[i]]);collectionPush(names,source[i]);}
+  return names;
+}
+function namedMapSupported(state, key) {
+  const names=namedMapNames(state);
+  for(let i=0;i<names.length;i++) if(names[i]===key) return true;
+  return false;
+}
+function namedMapVisible(target,state,key) {
+  if(!namedMapSupported(state,key) || collectionReflectDescriptor(target,key)) return false;
+  for(let proto=namedMapPrototypeOf(target);proto!==null;proto=namedMapPrototypeOf(proto)) if(collectionReflectDescriptor(proto,key)) return false;
+  return true;
+}
 export function liveNamedNodeMap(accessors) {
-  const target = {};
-  const item = function item(index) { if (!arguments.length) throw new TypeError('item requires an index'); return accessors.item(index >>> 0) ?? null; };
-  const toString = () => '[object NamedNodeMap]';
-  return new Proxy(target, {
+  const target=collectionCreate(NamedNodeMap.prototype);
+  let proxy;
+  const handler={__proto__:null,
     get(target,key,receiver) {
-      if (typeof key === 'string') {
-        const index=collectionIndex(key); if(index!==null)return accessors.item(index);
-        if(key==='length')return accessors.length();
-        if(key==='item')return item;
-        if(key==='toString')return toString;
-        if(collectionHasOwn(accessors,key))return accessors[key];
-        return collectionReflectGet(target,key,receiver);
+      if(collectionReflectDescriptor(target,key)) return collectionReflectGet(target,key,receiver);
+      if(typeof key==='string') {
+        const index=collectionIndex(key);
+        if(index!==null) return index<accessors.length()?accessors.item(index):collectionReflectGet(target,key,receiver);
+        if(namedMapVisible(target,accessors,key)) return accessors.getNamedItem(key);
       }
-      return key===Symbol.iterator ? collectionArrayValues : undefined;
+      return collectionReflectGet(target,key,receiver);
     },
     has(target,key) {
-      if(typeof key==='string') { const index=collectionIndex(key); if(index!==null)return index<accessors.length(); return key==='length'||key==='item'||collectionHasOwn(accessors,key)||collectionReflectHas(target,key); }
-      return key===Symbol.iterator;
+      if(typeof key==='string') {
+        const index=collectionIndex(key);
+        if(index!==null) return index<accessors.length() || collectionReflectHas(target,key);
+        if(namedMapVisible(target,accessors,key)) return true;
+      }
+      return collectionReflectHas(target,key);
     },
-    ownKeys() { const keys=[]; for(let i=0;i<accessors.length();i++)collectionPush(keys,`${i}`); collectionPush(keys,'length'); return keys; },
-    getOwnPropertyDescriptor(_target,key) {
-      if(key==='length')return {configurable:true,enumerable:false,value:accessors.length()};
-      if(typeof key==='string') {const index=collectionIndex(key);if(index!==null && index<accessors.length())return {configurable:true,enumerable:true,value:accessors.item(index)};}
-      return undefined;
+    ownKeys(target) {
+      const keys=[],seen=new CollectionSet();
+      for(let i=0;i<accessors.length();i++) {const key=`${i}`;collectionPush(keys,key);collectionApply(collectionSetAdd,seen,[key]);}
+      const own=collectionReflectOwnKeys(target);for(let i=0;i<own.length;i++) if(!collectionApply(collectionSetHas,seen,[own[i]])) {collectionPush(keys,own[i]);collectionApply(collectionSetAdd,seen,[own[i]]);}
+      const names=namedMapNames(accessors);
+      for(let i=0;i<names.length;i++) {const key=names[i];if(!collectionApply(collectionSetHas,seen,[key]) ) {collectionPush(keys,key);collectionApply(collectionSetAdd,seen,[key]);}}
+      return keys;
     },
-  });
+    getOwnPropertyDescriptor(target,key) {
+      const own=collectionReflectDescriptor(target,key);if(own)return own;
+      if(typeof key==='string') {
+        const index=collectionIndex(key);
+        if(index!==null) return index<accessors.length()?{__proto__:null,value:accessors.item(index),writable:false,enumerable:true,configurable:true}:collectionReflectDescriptor(target,key);
+        if(namedMapVisible(target,accessors,key)) return {__proto__:null,value:accessors.getNamedItem(key),writable:false,enumerable:false,configurable:true};
+      }
+      return collectionReflectDescriptor(target,key);
+    },
+    set(target,key,value,receiver) {
+      if(receiver===proxy && typeof key==='string') {
+        if(collectionIndex(key)!==null && !collectionReflectDescriptor(target,key)) return true;
+        if(!collectionReflectDescriptor(target,key) && namedMapSupported(accessors,key)) return true;
+      }
+      return collectionReflectSet(target,key,value,receiver);
+    },
+    // Ordinary definitions remain real target properties. Never claim a
+    // nonconfigurable definition succeeded without storing its descriptor.
+    defineProperty(target,key,descriptor) {return collectionReflectDefine(target,key,descriptor);},
+    deleteProperty(target,key) {
+      if(collectionReflectDescriptor(target,key)) return collectionReflectDelete(target,key);
+      if(typeof key==='string') {
+        const index=collectionIndex(key);if(index!==null)return index>=accessors.length();
+        if(namedMapVisible(target,accessors,key))return false;
+      }
+      return collectionReflectDelete(target,key);
+    },
+    preventExtensions() {return false;},
+  };
+  proxy=new collectionProxyCtor(target,handler);
+  collectionApply(collectionSet,namedMapStates,[proxy,accessors]);
+  return proxy;
 }
 
 // Platform collection brands. Backing functions stay private; getters and

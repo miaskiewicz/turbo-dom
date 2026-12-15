@@ -1604,13 +1604,13 @@ export class Attr extends Node {
     super(document); cssOriginApply(controlStateSet, attrState, [this, {source, owner, localName:source.name, prefix:source.prefix || '', namespace:attributeNamespace(source)}]);
     cssOriginApply(controlStateSet, attributeSnapshotCache, [source, this]);
   }
-  get nodeType() { return 2; }
+  get nodeType() { if (!attributeState(this)) throw new TypeError('Illegal invocation'); return 2; }
   get name() { return attributeStateName(attributeState(this)); }
   get nodeName() { return attributeStateName(attributeState(this)); }
   get localName() { return attributeState(this).localName; }
   get prefix() { return attributeState(this).prefix || null; }
   get namespaceURI() { return attributeState(this).namespace; }
-  get specified() { return true; }
+  get specified() { if (!attributeState(this)) throw new TypeError('Illegal invocation'); return true; }
   get ownerElement() { return attributeOwner(attributeState(this)); }
   get value() { return attributeState(this).source.value; }
   set value(value) { setAttributeValue(this,value); }
@@ -1971,6 +1971,7 @@ export class Element extends Node {
     const item=index=>{const attrs=rows();return index<attrs.length ? attributeSnapshot(this,attrs[index]) : undefined;};
     const native=namedAttributeIntrinsics;
     return this.#attributesMap=liveNamedNodeMap({length:()=>rows().length,item,
+      names:()=>{const attrs=rows(),names=[];for(let i=0;i<attrs.length;i++){const name=qualifiedAttributeName(attrs[i]);if(attributeReadName(this,name)===name)piAppend(names,name);}return names;},
       getNamedItem:name=>snapshotApply(native.get,this,[name]),
       getNamedItemNS:(ns,name)=>snapshotApply(native.getNS,this,[ns,name]),
       setNamedItem:attr=>snapshotApply(native.set,this,[attr]),

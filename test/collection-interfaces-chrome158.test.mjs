@@ -85,7 +85,7 @@ test('live collection methods and expandos keep browser-visible behavior',()=>{
     assert.equal(Reflect.deleteProperty(list,'0'),false);assert.equal(Reflect.defineProperty(list,'0',{value:3}),false);
     assert.equal(Reflect.set(list,'length',4),false);assert.equal(Reflect.preventExtensions(list),false);
     assert.deepEqual(Object.keys(html),['0']);assert.equal(Object.getOwnPropertyDescriptor(html,'one').value,span);
-    const attrs=span.attributes;assert.deepEqual(Reflect.ownKeys(attrs),['0','length']);assert.equal(Symbol('x') in attrs,false);
+    const attrs=span.attributes;assert.deepEqual(Reflect.ownKeys(attrs),['0','id']);assert.equal(Symbol('x') in attrs,false);
     assert.equal(Symbol.iterator in attrs,true);assert.equal([...attrs].length,1);assert.equal(attrs.item(0).name,'id');
     assert.equal(attrs.toString(),'[object NamedNodeMap]');
     for (const name of ['forEach','entries','keys','values']) assert.equal(attrs[name],undefined);
