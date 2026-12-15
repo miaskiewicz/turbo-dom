@@ -1,0 +1,30 @@
+{
+  "kind": "bounded authored VM topology source proof; not a full battery or complete host certification",
+  "sourceCommit": "1a361bc84cff3c77e2cf7a7e6e55f3407f10fad7",
+  "authoredReceipt": "npm-authored-split-vm-topology-v3",
+  "heldReceipts": [
+    "npm-authored-split-vm-topology-v1",
+    "npm-authored-split-vm-topology-v2"
+  ],
+  "sharedHelperSha256": "db1873abec9cb1ea3677881555dfa2d179576bdaf5d0789ed51c96d3a22258e7",
+  "nativePrerequisite": {
+    "target": "node-abi147.darwin-arm64",
+    "payloadSha256": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "receiptSha256": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "cppSourceSha256": "ffaf67e6b080bd489ae3f3b57af411fdd2b6fe1cfe3e8caea16010290610f912"
+  },
+  "files": {
+    "README.md": "4a39fb995bcacb0c80d4f54b61e681d99589ddb64255f48e721daef8e92735dc",
+    "chrome-controls.log": "aefa6e5b22421f527e011f40abc234f8f9d1869b7ce3a508e2aa55fb76b858fa",
+    "classic-fault-refinement.log": "29fd85ded7d5f4ac1cf55d6ab31ee80d55eaa29b4523ba42562aa51052f9ba13",
+    "consumer-controls.log": "5c24bdde93ddc82865634c49551004a9da0fc8550b3cb42f6da378819d2e1da0",
+    "frozen-selection.json": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191",
+    "native-prerequisite.log": "93a6acf557cfaa19e746d1948d271a373fe84cca795bba37af8980d3875142f8",
+    "native-promise-receipt.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "pre-payload-coverage-held.log": "0f8ae88b82c473301c33882c59bf309e8187651b28927aece37edf21b9fab53d",
+    "required-normal-hook.log": "b3de7badb753c97f68ec8722c7e6a2e83569d05a600bdf616b53bc22fa873a07",
+    "route-inventory.json": "f144834b816e00dcfe6f1665475e6e4ab516c80ee1a9da107ac17325d895688c",
+    "spec-controls.log": "8d65731275775a3c130cde0b8fe85094b850dca341651239ba965327738caff8",
+    "verify.mjs": "ebb68fcfe226754230117dcb49a75ec45ebed9153acc26d9fb422889c06cbd7e"
+  }
+}

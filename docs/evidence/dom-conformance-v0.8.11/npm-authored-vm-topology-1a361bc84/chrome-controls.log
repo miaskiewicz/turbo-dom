@@ -1,0 +1,24 @@
+authored-original-result-control {"file":"dom/nodes/Node-constants.html","rows":8,"failures":0,"resultSha256":"e328c011f6c2a8754979174aaee93cd1846a496874394cd6341d481532744405","baselineSha256":"e328c011f6c2a8754979174aaee93cd1846a496874394cd6341d481532744405"}
+authored-original-result-control {"file":"dom/nodes/Document-createTextNode.html","rows":6,"failures":0,"resultSha256":"27311c5c6f8f7bc5c1d936ff1077754ee113b09c7cf0065ed0e94057447296ae","baselineSha256":"27311c5c6f8f7bc5c1d936ff1077754ee113b09c7cf0065ed0e94057447296ae"}
+authored-original-result-control {"file":"dom/nodes/ParentNode-children.html","rows":1,"failures":0,"resultSha256":"d1fa5bc99922ad87d991794f3dff0ad611a915af8ad23be4b8abf1b186c4a2fd","baselineSha256":"d1fa5bc99922ad87d991794f3dff0ad611a915af8ad23be4b8abf1b186c4a2fd"}
+authored-original-result-control {"file":"dom/collections/HTMLCollection-as-prototype.html","rows":2,"failures":1,"resultSha256":"fd119875eda4fd8df8d7f888b0bf6c7dc797d1227d33008c98e7929c4a900447","baselineSha256":"fd119875eda4fd8df8d7f888b0bf6c7dc797d1227d33008c98e7929c4a900447"}
+authored-original-result-control {"file":"dom/collections/HTMLCollection-live-item-removal.html","rows":2,"failures":0,"resultSha256":"293e05ee5b4081eb8e6ccf302a0b1c903e0fcbd6c8a330e2ab3723f8aed11c12","baselineSha256":"293e05ee5b4081eb8e6ccf302a0b1c903e0fcbd6c8a330e2ab3723f8aed11c12"}
+authored-original-result-control {"file":"dom/collections/namednodemap-supported-property-names.html","rows":3,"failures":3,"resultSha256":"05fc78ba03dce3b6c65d9561c15df9566ff5dc333c58017d1d6d2ec88f7e71e1","baselineSha256":"05fc78ba03dce3b6c65d9561c15df9566ff5dc333c58017d1d6d2ec88f7e71e1"}
+authored-original-result-control {"file":"dom/traversal/TreeWalker-basic.html","rows":6,"failures":1,"resultSha256":"cf065f34114454c0febbbf8e473156cc644e1ab7268fae79642a7d375557b437","baselineSha256":"cf065f34114454c0febbbf8e473156cc644e1ab7268fae79642a7d375557b437"}
+authored-original-result-control {"file":"dom/traversal/NodeIterator-removal-during-filtering.html","rows":4,"failures":0,"resultSha256":"aa5fa658af1e35d0adfa3998e0fc4eaa4176f62a16b3154f47e428a1ae9cf5a1","baselineSha256":"aa5fa658af1e35d0adfa3998e0fc4eaa4176f62a16b3154f47e428a1ae9cf5a1"}
+authored-native-fault-control {"file":"dom/nodes/Document-createTextNode.html","healthyToFailed":["createTextNode(\"\\v\")","createTextNode(\"a -- b\")","createTextNode(\"a-\")","createTextNode(\"-b\")","createTextNode(null)","createTextNode(undefined)"]}
+authored-native-fault-control {"file":"dom/traversal/TreeWalker-basic.html","healthyToFailed":["Walk over nodes."]}
+✔ all formerly unguarded frozen authored sources have exact source pins (0.993875ms)
+✔ authored receipt measures actual VM/native Window split without Error aliases (7.689125ms)
+✔ a same-source foreign private getter fails even before canonical capture (0.589834ms)
+✔ constructor aliases before capture cannot certify the runtime intrinsic (1.344ms)
+✔ authored receipt remains provisional in ingestion and totals (1.278416ms)
+✔ real authored results retain original arrays and meaningful npm failures (4304.452667ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4430.766833

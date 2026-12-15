@@ -1,0 +1,11 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const base=new URL('.',import.meta.url),manifest=JSON.parse(readFileSync(new URL('manifest.json',base)));
+for(const [file,hash] of Object.entries(manifest.files))assert.equal(createHash('sha256').update(readFileSync(new URL(file,base))).digest('hex'),hash,file);
+assert.deepEqual(readdirSync(base).filter(file=>file!=='manifest.json').sort(),Object.keys(manifest.files).sort());
+const inventory=JSON.parse(readFileSync(new URL('route-inventory.json',base)));
+assert.equal(inventory.sourceCommit,manifest.sourceCommit);assert.equal(inventory.routes.length,401);assert.equal(inventory.hosts.length,236);
+assert.equal(inventory.hosts.filter(row=>row.provisional==='npm-authored-split-vm-topology').length,197);
+assert.ok(inventory.hosts.every(row=>row.preflight.status==='ready'));
+console.log('all retained file hashes and bounded inventory counts pass; no execution or parity certification');
