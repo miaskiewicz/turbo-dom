@@ -114,11 +114,17 @@ pub fn parse_html_pi_fragment(
     quirks: bool,
     form_ancestor: bool,
     context_name: &str,
+    context_namespace: &str,
 ) -> XmlResult {
     use turbo_dom_core::rtdom::tree::Namespace;
     let mut tree = Tree::parse(if quirks { "" } else { "<!doctype html>" });
     tree.set_processing_instructions(true);
-    let context = tree.create_element_ns(context_name, Namespace::Html);
+    let namespace = match context_namespace {
+        "svg" => Namespace::Svg,
+        "math" => Namespace::MathMl,
+        _ => Namespace::Html,
+    };
+    let context = tree.create_element_ns(context_name, namespace);
     if form_ancestor {
         let form = tree.create_element_ns("form", Namespace::Html);
         tree.append_child(form, context);
@@ -139,6 +145,7 @@ mod tests {
             false,
             false,
             "div",
+            "",
         );
         assert_eq!(result.nodes[0].node_type, 11);
         assert!(result

@@ -353,7 +353,7 @@ function cssNativeAttrs(source) {
   }
   return result;
 }
-let cssNativeNodeBrand, cssNativeElementBrand, collectionElementDocument, collectionElementIsHtml, setCollectionElementDocument;
+let cssNativeNodeBrand, cssNativeElementBrand, collectionElementDocument, collectionElementIsHtml, collectionElementNamespace, setCollectionElementDocument;
 export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
@@ -387,6 +387,7 @@ export class Node extends EventTarget {
       return stored === cssNativeElementKind ? null : cssOriginApply(cssOriginHas, collectionForeignOwners, [stored]) ? stored.document : stored;
     };
     collectionElementIsHtml = value => !cssOriginApply(cssOriginHas, collectionForeignOwners, [value.#cssNative]);
+    collectionElementNamespace = value => collectionElementIsHtml(value) ? '' : value.#cssNative.namespace;
     setCollectionElementDocument = (value, document) => {
       if (!cssNativeElementBrand(value)) return;
       const stored = value.#cssNative;
@@ -407,7 +408,7 @@ export class Node extends EventTarget {
   constructor(ownerDocument, nativeKind = undefined, nativeNamespace = '') {
     super();
     if (nativeKind === cssNativeElementKind && nativeNamespace !== '') {
-      const record = { document: ownerDocument };
+      const record = { document: ownerDocument, namespace: nativeNamespace };
       cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
       this.#cssNative = record;
     } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
@@ -2154,9 +2155,9 @@ function htmlPiFormAncestor(context) {
       const name = cssOriginDescriptor(node, 'localName');
       const ns = cssOriginDescriptor(node, '__ns');
       if (!name || !ns || !piHasOwn(name, 'value') || !piHasOwn(ns, 'value')) return undefined;
-      const html = collectionElementIsHtml(node);
-      if ((ns.value === '') !== html) return undefined;
-      if (name.value === 'form' && html) return true;
+      const namespace = collectionElementNamespace(node);
+      if (ns.value !== namespace) return undefined;
+      if (name.value === 'form' && namespace === '') return true;
     }
     const parent = cssOriginDescriptor(node, 'parentNode');
     if (!parent || !piHasOwn(parent, 'value')) return undefined;
@@ -2173,15 +2174,18 @@ function parseMarkup(context, html, doc) {
   const piParser = piCall(piIndexOf, source, '<?') >= 0 && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source) && htmlPiWellFormed(source)
     ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
   let nodes;
-  const formAncestor = typeof piParser === 'function' && isHtmlDocument(doc)
-      && context !== null && cssNativeElementBrand(context) && collectionElementIsHtml(context)
-      && htmlPiOwnValue(context, '__ns') === ''
-      && typeof htmlPiOwnValue(context, 'localName') === 'string'
+  const piContext = typeof piParser === 'function' && isHtmlDocument(doc)
+    && context !== null && cssNativeElementBrand(context);
+  const contextNamespace = piContext ? collectionElementNamespace(context) : undefined;
+  const contextName = piContext ? htmlPiOwnValue(context, 'localName') : undefined;
+  const formAncestor = (contextNamespace === '' || contextNamespace === 'svg' || contextNamespace === 'math')
+      && htmlPiOwnValue(context, '__ns') === contextNamespace && typeof contextName === 'string'
+      && !(contextNamespace === 'math' && contextName === 'annotation-xml')
     ? htmlPiFormAncestor(context) : undefined;
   if (formAncestor !== undefined) {
     const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
     fragment.__kids = cssNativeArray();
-    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor, htmlPiOwnValue(context, 'localName')]), fragment, doc, true);
+    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace]), fragment, doc, true);
     nodes = fragment.__kids;
     for (let i = 0; i < nodes.length; i++) nodes[i].parentNode = null;
   } else {

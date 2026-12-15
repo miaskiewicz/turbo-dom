@@ -1,0 +1,125 @@
+{
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "kind": "svg",
+      "tag": "G",
+      "adopt": false,
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "g",
+          "http://www.w3.org/2000/svg",
+          true
+        ]
+      ]
+    },
+    {
+      "kind": "svg",
+      "tag": "foreignObject",
+      "adopt": true,
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "mtext",
+      "adopt": true,
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "mi",
+      "adopt": false,
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "mo",
+      "adopt": true,
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "ms",
+      "adopt": false,
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    }
+  ]
+}

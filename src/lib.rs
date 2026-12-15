@@ -217,12 +217,14 @@ mod napi_front {
         quirks: bool,
         form_ancestor: bool,
         context_name: Option<String>,
+        context_namespace: Option<String>,
     ) -> crate::xml_bridge::XmlResult {
         crate::xml_bridge::parse_html_pi_fragment(
             &source,
             quirks,
             form_ancestor,
             context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
         )
     }
 
@@ -275,12 +277,14 @@ mod wasm_front {
         quirks: bool,
         form_ancestor: bool,
         context_name: Option<String>,
+        context_namespace: Option<String>,
     ) -> Result<JsValue, JsValue> {
         serde_wasm_bindgen::to_value(&crate::xml_bridge::parse_html_pi_fragment(
             source,
             quirks,
             form_ancestor,
             context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
         ))
         .map_err(|error| JsValue::from_str(&error.to_string()))
     }
