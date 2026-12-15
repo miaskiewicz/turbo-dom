@@ -158,6 +158,22 @@ fn dom_parser_uses_its_child_realm_url() {
 }
 
 #[test]
+fn selector_svg_attribute_case_matches_chrome() {
+    // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+      const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','Upper');s.setAttribute('viewbox','lower');document.body.append(s);
+      const x=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="Upper" viewbox="lower"/>','image/svg+xml');
+      return [s,x.documentElement].map(e=>['[viewBox]','[viewbox]','[VIEWBOX]','[viewBox=Upper]','[viewbox=Upper]','[viewBox=lower]','[viewbox=lower]'].map(q=>e.matches(q)));
+    })())"#), r#"[[true,true,true,true,true,false,false],[true,true,false,true,false,false,true]]"#);
+}
+
+#[test]
+fn selector_svg_case_mutations_namespaces_and_adoption() {
+    let source = format!("JSON.stringify({})", include_str!("svg_selector_case_probe.js").trim());
+    assert_eq!(evaluate(&source), r#"{"initial":[true,true,true,true,true,false,true,true],"query":[1,0,0],"removed":[true,true,true,true,false,true,true,false],"readded":[true,true,true,true,false,true,true,false],"units":[true,false],"style":"rgb(1, 2, 3)","xml":[true,false,true,false],"back":[true,true,true,true]}"#);
+}
+
+#[test]
 fn dom_parser_preserves_utf16_and_independent_document_ownership() {
     assert_eq!(
         evaluate(

@@ -1259,7 +1259,7 @@ impl Tree {
             callback(prefix, local, value);
         });
     }
-    fn for_each_attr_namespace(
+    pub(super) fn for_each_attr_namespace(
         &self,
         h: Handle,
         mut callback: impl FnMut(Option<&str>, &str, &str, Option<&str>, &str),
@@ -1314,6 +1314,18 @@ impl Tree {
         self.native_attribute_namespaced(node, namespace, local)
             .map(|data| data.legacy)
     }
+    pub(super) fn any_attribute_case_value(
+        &self,
+        node: Handle,
+        name: &str,
+        mut matches: impl FnMut(&[u16]) -> bool,
+    ) -> bool {
+        self.native_attributes(node).iter().any(|attribute| {
+            attribute.local.eq_ignore_ascii_case(name)
+                && matches(&self.native_attribute_value(node, attribute))
+        })
+    }
+
     fn native_attributes(&self, node: Handle) -> Vec<NativeAttribute> {
         self.attrs_ov.get(node).map_or_else(
             || {
