@@ -1,0 +1,38 @@
+{
+  "README.md": {
+    "sha256": "ee9edfed4dc26e4d96d44969f7126d04aafff86902d416075a245d50c6e21c33",
+    "bytes": 8179
+  },
+  "audit-after.json.gz": {
+    "sha256": "f5d1c4d566571f804aabcad9245f6873898e12372e0605f316116c55e05338ad",
+    "bytes": 55846
+  },
+  "audit-before.json.gz": {
+    "sha256": "c353fff4992cf7493b61019a4d16934496e4bb9829399f0df41debc251881507",
+    "bytes": 56197
+  },
+  "deep-tree-recheck.log": {
+    "sha256": "32e9c1206e1ddf6dc1dacb10a4dae44b2294aa07b54a0acc4a4105f89dc4eeaf",
+    "bytes": 686
+  },
+  "first-commit-hook.log.gz": {
+    "sha256": "e88f36ec4ebfed7211dac9b288561df7bd26ce5b2d028d6ef96f2c7cf74d7cc1",
+    "bytes": 52884
+  },
+  "focused-tests.log": {
+    "sha256": "84f85b80f9ad968f3198bde0f46af3e4fd2ebe6946dba7a36bb435fb7e74b501",
+    "bytes": 1337
+  },
+  "npm-test-cov.log.gz": {
+    "sha256": "45c7e31fc1ad33b8c01a19ed75a1d4ba1e006a124c4f5075763ddd008544479e",
+    "bytes": 51762
+  },
+  "regression-tests.log": {
+    "sha256": "a5bb7f27861bbcf504dfc55b062ed6bf623d7f2282620882a4476ed2846c8044",
+    "bytes": 14273
+  },
+  "validation.json": {
+    "sha256": "b2b80f89d7cfc543636ea8ee70f87b49ad7045eb8cdf95ae43e1bace6b5237e1",
+    "bytes": 2713
+  }
+}

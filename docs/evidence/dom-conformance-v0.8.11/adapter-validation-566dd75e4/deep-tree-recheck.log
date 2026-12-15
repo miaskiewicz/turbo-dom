@@ -1,0 +1,15 @@
+✔ document PI, template, namespace and CSS match Chrome (75.765167ms)
+✔ document PI marker cannot collide with author text or numeric references (14.3455ms)
+✔ PI document tokenizer drops deep trees without overflowing the stack (9414.539958ms)
+✔ selectedcontent is populated with and without a document PI (1.277791ms)
+✔ native CSS accepts PI nodes and rejects a poisoned PI target index (109.975041ms)
+✔ PI document paths retain SVG attribute prefixes and template namespaces (1.183083ms)
+✔ numeric references stay literal in PI and comments (0.577042ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9832.448083

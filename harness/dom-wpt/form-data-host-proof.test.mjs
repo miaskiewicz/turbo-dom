@@ -11,8 +11,9 @@ test('native File host route requires pinned source and provisional evidence',()
   for(const key of Object.keys(FORM_DATA_HOST_RESOURCES)) assert.equal(validFormDataHostResources(FORM_DATA_HOST_SOURCE,{...FORM_DATA_HOST_RESOURCES,[key]:'bad'}),false);
   assert.equal(expectsWindowHost('browserEnv',FORM_DATA_HOST_SOURCE),true);
   assert.equal(validWindowHost('browserEnv',{file:FORM_DATA_HOST_SOURCE}),false);
-  const row={file:FORM_DATA_HOST_SOURCE,windowHost:{model:FORM_DATA_HOST_MODEL,proof:'brand-bytes-form-event',scope:'provisional'}};
+  const row={file:FORM_DATA_HOST_SOURCE,fileHostProof:true,windowHost:{model:FORM_DATA_HOST_MODEL,proof:'brand-bytes-form-event',scope:'provisional'}};
   assert.equal(validWindowHost('browserEnv',row),true);
+  for(const fileHostProof of [undefined,false,null,'true']) assert.equal(validWindowHost('browserEnv',{...row,fileHostProof}),false);
   for (const version of ['v1','v2']) assert.equal(validWindowHost('browserEnv',{...row,windowHost:{...row.windowHost,model:'experimental-byte-file-formdata-'+version}}),false);
   assert.equal(validFormDataHostResources(FORM_DATA_HOST_SOURCE,{...FORM_DATA_HOST_RESOURCES,'extra.js':'bad'}),false);
   assert.equal(validWindowHost('browserEnv',{...row,windowHost:{...row.windowHost,scope:'certified'}}),false);
@@ -65,6 +66,7 @@ test('native File host passes and failures stay provisional',async()=>{
   const control=structuredClone(base); control.browserVersion='158.0.8127.88';
   const chrome={revision:'x',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
   assert.equal(compareBattery(native,chrome).variants[0].outcome,'uncomparable');
+  native.reports[0].fileHostProof=true;
   native.reports[0].windowHost={model:FORM_DATA_HOST_MODEL,proof:'brand-bytes-form-event',scope:'provisional'};
   for(const status of [0,1]) {
     native.reports[0].results[0].status=status;

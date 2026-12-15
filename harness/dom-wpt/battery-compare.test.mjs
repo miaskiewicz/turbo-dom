@@ -309,7 +309,7 @@ test('createDocument host evidence gates both engines and outcomes', () => {
 test('createHTMLDocument host evidence gates both engines and outcomes', () => {
   for (const engine of ['npm', 'browserEnv']) {
     const [candidate, chrome] = pair(), file = 'dom/nodes/DOMImplementation-createHTMLDocument.html';
-    candidate.engine = engine;
+    candidate.engine = engine; candidate.reports[0].outputSuppressed=true;
     for (const report of [candidate, chrome]) { report.reports[0].file = file; report.reports[0].variant = '/' + file; }
     assert.equal(compareBattery(candidate, chrome).variants[0].reason, 'missing classic host evidence');
     candidate.reports[0].classicHost = {model:'preparsed-document-output-suppressed'};
@@ -507,11 +507,11 @@ test('native touch feature stays provisional',()=>{const file='dom/nodes/Documen
 
 test('guarded native window error remains provisional',()=>{const file='dom/events/window-event-restored-after-throwing-onerror.html';const [a,b]=pair();a.engine='browserEnv';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}});
 
-test('classList observer outcomes stay provisional',()=>{const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'classlist-observer-records-v1'};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}});
+test('classList observer outcomes stay provisional',()=>{const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;a.reports[0].outputSuppressed=true;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'classlist-observer-records-v1'};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}});
 test('detached activation remains provisional',()=>{const file='dom/events/Event-dispatch-detached-input-and-change.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'attached-input-activation-v1'};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}});
 
 test('native cloneNode outcomes require classic host evidence', () => {
-  const [candidate,chrome]=pair(),file='dom/nodes/Node-cloneNode.html';candidate.engine='browserEnv';
+  const [candidate,chrome]=pair(),file='dom/nodes/Node-cloneNode.html';candidate.engine='browserEnv';candidate.reports[0].outputSuppressed=true;
   for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing classic host evidence');
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};

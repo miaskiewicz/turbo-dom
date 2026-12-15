@@ -1,0 +1,55 @@
+{
+  "kind": "focused host controls; no WPT battery executed",
+  "baseCommit": "566dd75e4",
+  "wptRoot": "/private/tmp/wpt-e4262470",
+  "documentProbe": "/private/tmp/dom-full-6a146a0049/artifacts/wpt_document_probe",
+  "documentProbeSha256": "eadc3d467cc7b62d44f5c03175013f3012d1327f44bcaa87a7167ae1366b78c1",
+  "probeIdentity": "matches documentProbe hash retained in frozen browserEnv report; source-to-binary claim remains unverified",
+  "focusedCommand": "WPT_ROOT=/private/tmp/wpt-e4262470 WPT_DOCUMENT_PROBE=/private/tmp/dom-full-6a146a0049/artifacts/wpt_document_probe node --test harness/dom-wpt/adapter-validation.test.mjs harness/dom-wpt/form-data-host-proof.test.mjs",
+  "regressionCommand": "node --test harness/dom-wpt/battery-compare.test.mjs harness/dom-wpt/battery-plan.test.mjs harness/dom-wpt/uncovered-report.test.mjs harness/dom-wpt/failure-oracle.test.mjs",
+  "auditCommand": "node harness/dom-wpt/adapter-validation.mjs docs/evidence/dom-conformance-v0.8.11/rerun-wpt-6a146a0049",
+  "liveNativeProbeLaunchesInFocusedTests": 6,
+  "focusedResults": {
+    "tests": 15,
+    "pass": 15,
+    "fail": 0,
+    "skipped": 0
+  },
+  "regressionResults": {
+    "tests": 193,
+    "pass": 193,
+    "fail": 0,
+    "skipped": 0
+  },
+  "notes": [
+    "Four native File host controls: omitted subtest, swallowed assertion, wrong assertion exception, real fixture failure retained.",
+    "Two native suppression controls: output false keeps rendered log absent; source mutant output true creates log. Both retain genuine pass and failure statuses.",
+    "Chrome was inventoried, not launched. No claim that these synthetic native controls prove all 401 host variants."
+  ],
+  "npmCoverageGate": {
+    "command": "npm run test:cov",
+    "exitCode": 0,
+    "tests": 1899,
+    "pass": 1896,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "lineCoverage": 100,
+    "functionCoverage": 100,
+    "branchCoverage": 97.35,
+    "artifactSetup": "Copied frozen parser and native CSS addons. Copied pkg, pkg-web, pkg-css, pkg-css-web and css-wasm from release checkout. Linked existing release node_modules. No build.",
+    "limitations": "One XML native/WASM parity test skipped by existing condition. Two pre-existing TODO cases remain expected failures. Packaged WASM provenance is not established by this gate."
+  },
+  "firstCommitHook": {
+    "exitCode": 1,
+    "ordinaryFailures": 1,
+    "reason": "Existing deep-tree tokenizer child hit unchanged 30000ms timeout; first full coverage run passed this test in 7827ms. Cause is unproven.",
+    "isolatedRecheck": {
+      "command": "node --test test/html-pi-document.test.mjs",
+      "exitCode": 0,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0
+    }
+  }
+}
