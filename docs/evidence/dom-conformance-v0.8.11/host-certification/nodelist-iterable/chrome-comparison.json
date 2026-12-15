@@ -1,0 +1,47 @@
+{
+  "chrome_outcome": "complete",
+  "chrome_rows": [
+    [
+      "NodeList has length method.",
+      0
+    ],
+    [
+      "NodeList has values method.",
+      0
+    ],
+    [
+      "NodeList has entries method.",
+      0
+    ],
+    [
+      "NodeList has forEach method.",
+      0
+    ],
+    [
+      "NodeList has Symbol.iterator.",
+      0
+    ],
+    [
+      "NodeList is iterable via for-of loop.",
+      0
+    ],
+    [
+      "NodeList responds to Object.keys correctly",
+      0
+    ],
+    [
+      "live NodeLists are for-of iterable and update appropriately",
+      0
+    ]
+  ],
+  "npm": {
+    "resource_match": true,
+    "normal_ids_equal": true,
+    "normal_statuses_equal": true
+  },
+  "native": {
+    "resource_match": true,
+    "normal_ids_equal": true,
+    "normal_statuses_equal": true
+  }
+}

@@ -11882,6 +11882,7 @@
     {
       "source": "dom/nodes/NodeList-Iterable.html",
       "variant": "/dom/nodes/NodeList-Iterable.html",
+      "auditEvidence": "nodelist-iterable/README.md (guarded fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
