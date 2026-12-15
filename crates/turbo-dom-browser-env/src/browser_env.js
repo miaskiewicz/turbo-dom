@@ -5318,13 +5318,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     optionNatives();
     var optionName = function(n){ optionNatives(); return $apply(optionSpace, n, []) === optionNs ? $apply(optionLocal, n, []) : ''; };
     var optionsOf = function(sel){
-      var a = [];
+      var a = [], stack = {__proto__:null,length:0}, grouped = false;
       optionNatives();
-      (function walk(n, grouped){ for (var c = $apply(optionFirst, n, []); c; c = $apply(optionNext, c, [])){ if ($apply(optionKind, c, []) !== 1) continue; var name = optionName(c);
-        if (name === 'option') $c.push(a, c);
-        else if (name === 'optgroup') { if (!grouped) walk(c, true); }
-        else if (name !== 'select' && name !== 'datalist' && name !== 'hr') walk(c, grouped); } })(sel, false);
-      a.item = function(i){ return this[i] || null; }; return a;
+      var c = $apply(optionFirst, sel, []);
+      while (c || stack.length) {
+        if (!c) { var at = --stack.length, frame = stack[at]; delete stack[at]; c = frame.next; grouped = frame.grouped; continue; }
+        var next = $apply(optionNext, c, []);
+        if ($apply(optionKind, c, []) !== 1) { c = next; continue; }
+        var name = optionName(c);
+        if (name === 'option') { $c.push(a, c); c = next; continue; }
+        if (name === 'select' || name === 'datalist' || name === 'hr' || (name === 'optgroup' && grouped)) { c = next; continue; }
+        var child = $apply(optionFirst, c, []);
+        if (child) { stack[stack.length++] = {__proto__:null,next:next,grouped:grouped}; grouped = grouped || name === 'optgroup'; c = child; }
+        else c = next;
+      }
+      $def(a,'item',{__proto__:null,value:function(i){ return this[i] || null; },writable:true,configurable:true,enumerable:true}); return a;
     };
     var ownerSelect = function(n){ var grouped = false, p = $apply(optionParent, n, []); while (p && $apply(optionKind, p, []) === 1){ var name = optionName(p); if (name === 'select') return p; if (name === 'datalist' || name === 'hr' || name === 'option') return null; if (name === 'optgroup') { if (grouped) return null; grouped = true; } p = $apply(optionParent, p, []); } return null; };
     // <option>: `value` falls back to text content (HTML spec), `selected`/`defaultSelected` track
@@ -5334,7 +5342,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     (function(){
       var op = protoFor.HTMLOptionElement;
       Object.defineProperty(op, 'value', { configurable: true, get: function(){ var v = $getAttr(this, 'value'); return v == null ? (this.textContent || '') : v; }, set: function(v){ $setAttr(this, 'value', v == null ? '' : String(v)); } });
-      var optionStates = new WeakMap(), emptySelects = new WeakSet();
+      var optionStates = new WeakMap(), emptySelects = new WeakSet(), moveClean = new WeakSet();
       var isSelected = function(o){ return $c.has(optionStates,o) ? $c.get(optionStates,o) : $hasAttr(o, 'selected'); };
       var selectNumber = Number;
       var optionGroupDisabled = function(opt){
@@ -5361,14 +5369,14 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       Object.defineProperty(op, 'selected', { configurable: true, get: function(){
         var sel = ownerSelect(this); return sel ? $c.indexOf(selectionOf(sel), this) >= 0 : isSelected(this);
       }, set: function(v){
-        bumpStyleState(); v = !!v; $c.set(optionStates,this, v);
+        bumpStyleState(); v = !!v; $c.delete(moveClean,this); $c.set(optionStates,this, v);
         var sel = ownerSelect(this);
         if (sel && v) {
           $c.delete(emptySelects,sel);
           if (!$hasAttr(sel, 'multiple')) $c.forEach(optionsOf(sel), function(o){ if (o !== this) $c.set(optionStates,o, false); }, this);
         }
       } });
-      selection = { selectionOf: selectionOf, optionStates: optionStates, emptySelects: emptySelects, isSelected: isSelected, optionsOf: optionsOf, ownerSelect: ownerSelect };
+      selection = { selectionOf: selectionOf, optionStates: optionStates, emptySelects: emptySelects, moveClean: moveClean, isSelected: isSelected, optionsOf: optionsOf, ownerSelect: ownerSelect };
       __ns.selectSelection = selection; // captured (and deleted) by select_element.js
       Object.defineProperty(op, 'defaultSelected', { configurable: true, get: function(){ return $hasAttr(this, 'selected'); }, set: function(v){ if (v) $setAttr(this, 'selected',''); else $removeAttr(this, 'selected'); } });
       Object.defineProperty(op, 'disabled', { configurable: true, get: function(){ return $hasAttr(this, 'disabled'); }, set: function(v){ if (v) $setAttr(this, 'disabled',''); else $removeAttr(this, 'disabled'); } });

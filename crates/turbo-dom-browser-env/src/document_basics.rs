@@ -874,6 +874,28 @@ fn perform_move<'s>(
     handle: Handle,
     reference: Option<Handle>,
 ) {
+    // Only option and optgroup moves need the select-state snapshot. Other nodes
+    // keep the existing path and do not pay for a subtree scan.
+    let tracks_option = with_tree(|tree| {
+        tree.node_type_id(moved_handle) == 1
+            && tree.namespace_id(moved_handle) == 0
+            && matches!(tree.local_name(moved_handle), Some("option" | "optgroup"))
+    })
+    .unwrap_or(false);
+    let snapshot = if tracks_option {
+        let destination = wrap(scope, handle);
+        select_element::move_hook(scope, moved, "before", destination.into())
+    } else {
+        None
+    };
+    if tracks_option && snapshot.is_none() {
+        if !scope.is_execution_terminating() {
+            let message = v8::String::new(scope, "Select move state is unavailable").unwrap();
+            let error = v8::Exception::error(scope, message);
+            scope.throw_exception(error);
+        }
+        return;
+    }
     range_live::removing_preserving_frames(scope, moved_handle);
     let index = with_tree(|tree| {
         let children: Vec<_> = tree
@@ -888,6 +910,9 @@ fn perform_move<'s>(
     .unwrap_or(0);
     range_live::inserting(scope, handle, index, 1);
     with_tree_mut(|tree| tree.insert_before(handle, moved_handle, reference));
+    if let Some(snapshot) = snapshot {
+        select_element::move_hook(scope, moved, "after", snapshot);
+    }
     document_base::moved(moved_handle);
     custom_elements::moved(scope, moved);
 }

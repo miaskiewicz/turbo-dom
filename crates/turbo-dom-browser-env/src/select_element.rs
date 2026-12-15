@@ -8,7 +8,21 @@
 use super::*;
 
 struct Indexed(v8::Weak<v8::Function>);
-fn_slots!([Indexed]);
+struct Move(v8::Weak<v8::Function>);
+fn_slots!([Indexed, Move]);
+
+pub(super) fn move_hook<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    phase: &str,
+    value: v8::Local<'s, v8::Value>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let context = node.get_creation_context(scope)?;
+    let callback = context.get_slot::<Move>()?.0.to_local(scope)?;
+    let phase = v8::String::new(scope, phase)?;
+    let receiver = v8::undefined(scope);
+    callback.call(scope, receiver.into(), &[phase.into(), node.into(), value])
+}
 
 fn is_select(scope: &mut v8::PinScope, holder: v8::Local<v8::Object>) -> bool {
     let _dom = DomScope::for_object(scope, holder);
@@ -209,6 +223,14 @@ pub(super) fn install(scope: &mut v8::PinScope) {
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
     {
         context_rehydrate::capture::<Indexed>(scope, callback);
+    }
+    global.delete(scope, key.into());
+    let key = v8::String::new(scope, "__captureSelectMove").unwrap();
+    if let Some(callback) = global
+        .get(scope, key.into())
+        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
+    {
+        context_rehydrate::capture::<Move>(scope, callback);
     }
     global.delete(scope, key.into());
 }

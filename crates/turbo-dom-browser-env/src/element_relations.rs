@@ -21,6 +21,10 @@ pub(super) fn attribute_changed<'s>(
     element: v8::Local<'s, v8::Object>,
     name: &str,
 ) {
+    if name == "selected" {
+        let none = v8::undefined(scope);
+        select_element::move_hook(scope, element, "attribute", none.into());
+    }
     if matches!(name, "href" | "target") {
         if let Some(handle) = handle_of(scope, element) {
             document_base::attribute_changed(handle, name);

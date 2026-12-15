@@ -331,6 +331,21 @@ fn the_snapshot_path_installs_a_plain_context_as_usual() {
 }
 
 #[test]
+fn option_move_retains_selection_after_snapshot_rehydration() {
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("the process blob builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, PAGE);
+    assert_eq!(eval(scope, r#"(()=>{const s=document.createElement('select');s.innerHTML='<option>A</option><option>B</option>';document.body.append(s);const a=s.firstElementChild;document.body.moveBefore(a,null);return JSON.stringify([a.selected,s.selectedIndex])})()"#), "[true,0]");
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[test]
 fn window_event_tracks_listener_after_snapshot_rehydration() {
     crate::browser_env::tests::init_v8();
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));

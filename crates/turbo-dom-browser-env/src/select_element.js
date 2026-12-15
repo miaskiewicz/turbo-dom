@@ -13,6 +13,7 @@
   const selectionOf = selection.selectionOf,
     optionStates = selection.optionStates,
     emptySelects = selection.emptySelects,
+    moveClean = selection.moveClean,
     isSelected = selection.isSelected,
     optionsOf = selection.optionsOf,
     ownerSelect = selection.ownerSelect;
@@ -37,7 +38,8 @@
     setAttribute = g.Element.prototype.setAttribute,
     hasAttribute = g.Element.prototype.hasAttribute,
     createElement = g.Document.prototype.createElement;
-  const mapSet = WeakMap.prototype.set,
+  const MoveMap = WeakMap, mapGet = WeakMap.prototype.get, mapHas = WeakMap.prototype.has, mapSet = WeakMap.prototype.set,
+    mapDelete = WeakMap.prototype.delete, MoveSet = WeakSet, setAdd = WeakSet.prototype.add, setHas = WeakSet.prototype.has,
     setDelete = WeakSet.prototype.delete,
     indexOf = Array.prototype.indexOf;
   // Chrome refuses to grow the option list past this many entries (it only logs a console error).
@@ -100,6 +102,79 @@
     if (claimed) state(claimed, true);
     else if (before.length && single(select) && ownerSelect(before[0]) === select) state(before[0], true);
   }
+  // Snapshot selectedness before a validated option/optgroup move. Records are
+  // private and contain no guest accessors; the native move applies them after insertion.
+  const moveBump = ns.bumpStyleState;
+  // Cache ancestor results for both possible optgroup states. A deep chain shared
+  // by many options is visited once per state, not once per option.
+  function moveOwner(node, cache) {
+    let parent = apply(parentOf, node, []), grouped = false, owner = null;
+    const path = {__proto__: null, length: 0};
+    while (parent && apply(nodeType, parent, []) === 1) {
+      const map = grouped ? cache.grouped : cache.plain;
+      if (apply(mapHas, map, [parent])) { owner = apply(mapGet, map, [parent]); break; }
+      path[path.length++] = {__proto__: null, parent, map};
+      const name = apply(namespaceOf, parent, []) === html ? apply(localNameOf, parent, []) : '';
+      if (name === 'select') { owner = parent; break; }
+      if (name === 'datalist' || name === 'hr' || name === 'option') break;
+      if (name === 'optgroup') { if (grouped) break; grouped = true; }
+      parent = apply(parentOf, parent, []);
+    }
+    for (let i = 0; i < path.length; i++) apply(mapSet, path[i].map, [path[i].parent, owner]);
+    return owner;
+  }
+  const moveOwnerCache = () => ({__proto__: null, plain: new MoveMap(), grouped: new MoveMap()});
+  function captureMove(node, destination) {
+    const moved = branded(optionBrand, node) ? [node] : optionsOf(node);
+    const cache = moveOwnerCache();
+    const source = moveOwner(node, cache), target = branded(selectBrand, destination) ? destination : moveOwner(destination, cache);
+    const sourceSelection = source ? selectionOf(source) : null;
+    const sourceChosen = source && single(source) ? sourceSelection[0] : null;
+    const targetChosen = target && single(target) ? selectionOf(target)[0] : null;
+    const selected = new MoveSet();
+    if (sourceSelection) for (let i = 0; i < sourceSelection.length; i++) apply(setAdd, selected, [sourceSelection[i]]);
+    const bits = {__proto__: null, length: moved.length};
+    for (let i = 0; i < moved.length; i++) bits[i] = source && moveOwner(moved[i], cache) === source ? apply(setHas, selected, [moved[i]]) : isSelected(moved[i]);
+    return {__proto__: null, moved, bits, source, target, sourceChosen, targetChosen};
+  }
+  function moveSet(option, value) {
+    const dirty = apply(mapHas, optionStates, [option]) && !apply(setHas, moveClean, [option]);
+    apply(mapSet, optionStates, [option, value]);
+    if (!dirty) apply(setAdd, moveClean, [option]);
+  }
+  function selectedAttributeChanged(node) {
+    if (branded(optionBrand, node) && apply(setHas, moveClean, [node])) {
+      apply(setDelete, moveClean, [node]);
+      apply(mapDelete, optionStates, [node]);
+      apply(moveBump, undefined, []);
+    }
+  }
+  function finishMove(snapshot) {
+    const {moved, bits, source, target, sourceChosen, targetChosen} = snapshot;
+    const cache = moveOwnerCache();
+    let claimed = null;
+    for (let i = 0; i < moved.length; i++) {
+      moveSet(moved[i], bits[i]);
+      if (bits[i] && target && moveOwner(moved[i], cache) === target) claimed = moved[i];
+    }
+    if (sourceChosen && moveOwner(sourceChosen, cache) === source) moveSet(sourceChosen, true);
+    if (source) apply(setDelete, emptySelects, [source]);
+    if (target) apply(setDelete, emptySelects, [target]);
+    if (target && single(target)) {
+      const keep = claimed || (targetChosen && moveOwner(targetChosen, cache) === target ? targetChosen : null);
+      if (keep) {
+        const options = optionsOf(target);
+        for (let i = 0; i < options.length; i++) moveSet(options[i], options[i] === keep);
+        apply(setDelete, emptySelects, [target]);
+      }
+    }
+    apply(moveBump, undefined, []);
+  }
+  g.__captureSelectMove = function (phase, node, value) {
+    if (phase === 'before') return captureMove(node, value);
+    if (phase === 'after') return finishMove(value);
+    if (phase === 'attribute') return selectedAttributeChanged(node);
+  };
   // Removing the selected option resets a single select to its first enabled option; the removed
   // option keeps its selectedness, as Chrome's per-option bit does.
   function remove(select, option) {
