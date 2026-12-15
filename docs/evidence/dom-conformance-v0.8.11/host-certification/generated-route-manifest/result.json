@@ -1,0 +1,548 @@
+{
+  "kind": "manifest-bound generated route mechanism; not certification",
+  "manifestSha256": "375cbe427f0db0b1276a2bc1100779a0e4f4530d3a45d168c128f47ed8cf3a32",
+  "identity": {
+    "implementation": "8f6256114d09992485446cb8bbfb29145a114e8b",
+    "sourceTree": "100cacecc15bcc8ddb950193e9b10239774ddcc1",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca"
+  },
+  "artifacts": {
+    "npmParser": {
+      "path": "/private/tmp/dom-401-d365-artifacts/turbo-dom-parser.darwin-arm64.node",
+      "sha256": "cc2299fa52d601bb6e9bc5fd0b756d2249e3a6c11c021432fab6caac89bc44b7",
+      "sourceProvenance": "unverified"
+    },
+    "npmCss": {
+      "path": "/private/tmp/dom-401-d365-artifacts/turbo-dom-css.darwin-arm64.node",
+      "sha256": "a321042225b8d165bfa6ee0e1bc567a4734e46eac30ddf6b539a07ef8ba54fca",
+      "sourceProvenance": "unverified"
+    },
+    "native": {
+      "path": "/private/tmp/dom-401-d365-artifacts/parity_probe",
+      "sha256": "64e6220ab37360cabf6bfc5e7fe95398ca6bdb51ddf657f40ee1f6d5834b86f0",
+      "sourceProvenance": "unverified"
+    },
+    "nativeDocument": {
+      "path": "/private/tmp/dom-401-d365-artifacts/wpt_document_probe",
+      "sha256": "8df56696f394e5d37ff6f7db501d6daed28b87e3f6e9260c8ed77f764f437f60",
+      "sourceProvenance": "unverified"
+    },
+    "nativeClassic": {
+      "path": "/private/tmp/dom-401-d365-artifacts/wpt_classic_probe",
+      "sha256": "938106a8974aa6ef0133e65e3d7f73f7b05071878f1f2553f1d11bc274c53aa2",
+      "sourceProvenance": "unverified"
+    },
+    "nativeAsync": {
+      "path": "/private/tmp/dom-401-d365-artifacts/wpt_async_probe",
+      "sha256": "22a946a071e2e7dfc8dce89c05fc1b545fee322d819ebcc706e4966a78580e69",
+      "sourceProvenance": "unverified"
+    },
+    "chrome": {
+      "path": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+      "sourceProvenance": "unverified"
+    },
+    "playwright": {
+      "path": "/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core",
+      "sha256": "d3c5e1df5d912ba53b2fdc0423d58b01f04489fbb189a8cce05f6c3d77fb1b6c",
+      "sourceProvenance": "unverified"
+    },
+    "node": {
+      "path": "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+      "sha256": "02dc8fa00d7f857c2412a5d55a85a1b7a341e94c3df430bd8733c732e31dca46",
+      "sourceProvenance": "unverified"
+    }
+  },
+  "source": "dom/events/AddEventListenerOptions-once.any.js",
+  "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+  "resources": {
+    "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "expectedNames": [
+    "Once listener should be invoked only once",
+    "Once listener should be invoked only once even if the event is nested",
+    "Once listener should be added / removed like normal listeners",
+    "Multiple once listeners should be invoked even if the stopImmediatePropagation is set"
+  ],
+  "sentinel": {
+    "name": "route assertion sentinel",
+    "message": "assert_true: route sentinel expected true got false"
+  },
+  "runs": {
+    "npm": {
+      "route": {
+        "script": "nodes-generated-worker.mjs",
+        "args": [
+          "dom/events/AddEventListenerOptions-once.any.js",
+          "/dom/events/AddEventListenerOptions-once.any.html"
+        ]
+      },
+      "workerSha256": "8a818565baff3da342935f3db16624c06474424fde4e8c31777b41ada397361d",
+      "baseline": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "results": [
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        }
+      },
+      "fault": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "results": [
+          {
+            "name": "route assertion sentinel",
+            "status": 1,
+            "message": "assert_true: route sentinel expected true got false"
+          },
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        }
+      },
+      "dropped": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "results": [
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        }
+      },
+      "incomplete": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "results": [
+          {
+            "name": "route assertion sentinel",
+            "status": 1,
+            "message": "assert_true: route sentinel expected true got false"
+          },
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        }
+      }
+    },
+    "browserEnv": {
+      "route": {
+        "script": "browser-env-generated.mjs",
+        "args": [
+          "dom/events/AddEventListenerOptions-once.any.js",
+          "/dom/events/AddEventListenerOptions-once.any.html",
+          "/private/tmp/dom-401-d365-artifacts/parity_probe"
+        ]
+      },
+      "workerSha256": "4d03205e66f7519f844833855776f53909ccc08d5ac25d2b89b59fda0aca14ce",
+      "baseline": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "fault": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "route assertion sentinel",
+            "status": 1,
+            "message": "assert_true: route sentinel expected true got false"
+          },
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "dropped": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "incomplete": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "route assertion sentinel",
+            "status": 1,
+            "message": "assert_true: route sentinel expected true got false"
+          },
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    "chrome": {
+      "route": {
+        "script": "generated-chrome-worker.mjs",
+        "args": [
+          "dom/events/AddEventListenerOptions-once.any.js",
+          "/dom/events/AddEventListenerOptions-once.any.html",
+          "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+          "/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core"
+        ]
+      },
+      "workerSha256": "89512c3a7fe5a443daf7affa9ee3cf6975e247e20cf25df4d5589d1cccf30178",
+      "baseline": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "fault": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "route assertion sentinel",
+            "status": 1,
+            "message": "assert_true: route sentinel expected true got false"
+          },
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "dropped": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be invoked only once even if the event is nested",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "incomplete": {
+        "file": "dom/events/AddEventListenerOptions-once.any.js",
+        "variant": "/dom/events/AddEventListenerOptions-once.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/events/AddEventListenerOptions-once.any.js": "9446ac20ed90dba10bb2cad56ae9fb67e57677b8930ce1703218564e172cd302"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "route assertion sentinel",
+            "status": 1,
+            "message": "assert_true: route sentinel expected true got false"
+          },
+          {
+            "name": "Once listener should be invoked only once",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Once listener should be added / removed like normal listeners",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Multiple once listeners should be invoked even if the stopImmediatePropagation is set",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  }
+}

@@ -828,7 +828,8 @@
             "variant": "/dom/events/AddEventListenerOptions-once.any.html",
             "outcome": "compared",
             "cases": 4
-          }
+          },
+          "auditEvidence": "generated-route-manifest/README.md"
         },
         "browserEnv": {
           "route": "browser-env-generated.mjs",
@@ -843,7 +844,8 @@
             "variant": "/dom/events/AddEventListenerOptions-once.any.html",
             "outcome": "compared",
             "cases": 4
-          }
+          },
+          "auditEvidence": "generated-route-manifest/README.md"
         },
         "chrome": {
           "route": "generated-chrome-worker.mjs",
@@ -853,7 +855,8 @@
           "subtestStatus": {
             "0": 4
           },
-          "certification": "unproven"
+          "certification": "unproven",
+          "auditEvidence": "generated-route-manifest/README.md"
         }
       }
     },
