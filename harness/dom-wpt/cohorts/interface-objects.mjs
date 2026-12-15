@@ -3,6 +3,7 @@ import { DOMCONTENT_SOURCE } from './events-synchronous-async.mjs';
 // Synchronous checks of DOM interface properties on Window.
 export const INTERFACE_OBJECTS = 'dom/interface-objects.html';
 export const INTERFACE_OBJECTS_MODEL = 'precreated-load-interface-objects-v3';
+export const INTERFACE_OBJECTS_NPM_MODEL = 'npm-interface-precreated-load-v1';
 export const INTERFACE_OBJECTS_RESOURCES = Object.freeze({
  [INTERFACE_OBJECTS]:'2b52960303d690575a6ba5c9305cdc1b5344ecd6a5ca4bbc80a8f74e1c26aff8',
  'resources/testharness.js':'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa',
@@ -44,7 +45,13 @@ export function guardInterfaceObjectsScript(script) {
 
 export const CASES = Object.freeze([{path:INTERFACE_OBJECTS,support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'},reason:'Synchronous interface property checks; npm split-Window host is provisional. Native pre-creates its synthetic load event and remains provisional.'}]);
 
-export function expectsPrecreatedLoad(engine, file) { return expectsRangeLoad(engine,file) || engine === 'browserEnv' && (file === INTERFACE_OBJECTS || file === DOMCONTENT_SOURCE); }
-export function validPrecreatedLoad(engine, row) { return expectsRangeLoad(engine,row.file) ? validRangeLoad(engine,row) : !expectsPrecreatedLoad(engine,row.file) || (row.file === INTERFACE_OBJECTS ? row.outputSuppressed === true && row.loadHost?.model === INTERFACE_OBJECTS_MODEL && row.loadHost?.assertion === 'captured-wpt-failure' && row.loadHost?.rows === '23-names' && row.loadHost?.enumeration === 'counted-sentinel' : row.loadHost?.model === 'synthetic-dom-content-loaded'); }
+// A browser dispatches load even after this fixture deletes Window.Event.
+export function npmLoadFactory(file, window) {
+ const precreated = file === INTERFACE_OBJECTS ? new window.Event('load') : null;
+ return () => precreated ?? new window.Event('load');
+}
+
+export function expectsPrecreatedLoad(engine, file) { return expectsRangeLoad(engine,file) || (engine === 'npm' && file === INTERFACE_OBJECTS) || (engine === 'browserEnv' && (file === INTERFACE_OBJECTS || file === DOMCONTENT_SOURCE)); }
+export function validPrecreatedLoad(engine, row) { return expectsRangeLoad(engine,row.file) ? validRangeLoad(engine,row) : !expectsPrecreatedLoad(engine,row.file) || (row.file === INTERFACE_OBJECTS ? engine === 'npm' ? row.loadHost?.model === INTERFACE_OBJECTS_NPM_MODEL : row.outputSuppressed === true && row.loadHost?.model === INTERFACE_OBJECTS_MODEL && row.loadHost?.assertion === 'captured-wpt-failure' && row.loadHost?.rows === '23-names' && row.loadHost?.enumeration === 'counted-sentinel' : row.loadHost?.model === 'synthetic-dom-content-loaded'); }
 
 export function loadProvisionalOutcome(row) { return row.loadHost?.model === 'synthetic-range-load-v1' ? 'synthetic-range-load-needs-confirmation' : row.loadHost?.model === 'synthetic-dom-content-loaded' ? 'synthetic-dom-content-loaded-needs-confirmation' : 'precreated-load-needs-confirmation'; }

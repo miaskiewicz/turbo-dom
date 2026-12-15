@@ -348,3 +348,12 @@ test('selected oracle still requires matching complete control coverage', async(
  assert.deepEqual(failureOracle(a,b).incompleteVariants,[]);
  b.reports=[];assert.throws(()=>failureOracle(a,b),/selection mismatch/);
 });
+
+test('npm interface failures need new precreated load evidence',()=>{
+ const [a,b]=pair(),file='dom/interface-objects.html';a.engine='npm';
+ for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+ a.totals={fail:0,loadHostFail:1};a.reports[0].windowHost={model:'split-vm-global-real-window'};
+ assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-evidence-missing');
+ a.reports[0].loadHost={model:'npm-interface-precreated-load-v1'};
+ assert.equal(failureOracle(a,b).failures[0].attribution,'precreated-load-needs-confirmation');
+});

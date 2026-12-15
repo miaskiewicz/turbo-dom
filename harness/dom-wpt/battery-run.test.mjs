@@ -579,3 +579,13 @@ test('non-complete reports keep rows without counting pass or fail', async () =>
   const totals=summarizeBatteryReports([{type:'testharness'}],[broken],'browserEnv');
   assert.equal(totals.complete,0);assert.equal(totals.harnessError,1);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.notRunSubtests,1);
 });
+
+test('npm interface load evidence is mandatory and provisional', async()=>{
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');
+ const source='dom/interface-objects.html',row={source,url:'/'+source,type:'testharness'};
+ const result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'},windowHost:{model:'split-vm-global-real-window'}};
+ const missing=prepareBatteryReport(result,'npm',row,result.resources);assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,result.results);
+ assert.equal(prepareBatteryReport({...result,loadHost:{model:'old'}},'npm',row,result.resources).outcome,'harness-error');
+ const valid=prepareBatteryReport({...result,loadHost:{model:'npm-interface-precreated-load-v1'}},'npm',row,result.resources);assert.equal(valid.outcome,'complete');
+ const totals=summarizeBatteryReports([row],[valid],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,1);assert.equal(totals.loadHostFail,1);
+});

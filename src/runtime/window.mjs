@@ -36,6 +36,15 @@ import {
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
 
+const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
+const windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1};
+const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
+// Preserve unspecified fields when changing a virtual static property.
+function materializeStatic(target, key, deleted) {
+  if (!windowHasOwn(STATIC_BASE, key) || (deleted !== undefined && eventWindowApply(windowSetHas, deleted, [key])) || windowReflectDescriptor(target, key) !== undefined) return true;
+  return windowReflectDefine(target, key, {__proto__:null, configurable:true, enumerable:windowInterfaceGlobals[key] !== 1, writable:true, value:STATIC_BASE[key]});
+}
 const eventWindows = new WeakSet();
 const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowApply = Reflect.apply;
 installEventWindowBrand(value => eventWindowApply(eventWindowHas, eventWindows, [value]));
@@ -263,7 +272,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
   const touched = new Set();
-  let windowProxy, internalLocation = null;
+  let windowProxy, internalLocation = null, deletedGlobals, fragmentOriginal = true;
+  const isDeleted = key => deletedGlobals !== undefined && eventWindowApply(windowSetHas, deletedGlobals, [key]);
   // Non-string URL options keep their existing lazy conversion; the private move
   // seam must fail closed until navigation has materialized them.
   const initialDocumentURL = typeof url === 'string' ? initialLocationURL(url) : undefined;
@@ -326,14 +336,15 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     customElements: () => makeCustomElements(document),
   };
 
-  windowProxy = new Proxy(base, {
+  const windowHandler = {
+    __proto__:windowHandlerPrototype,
     get(t, k) {
       if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return windowProxy;
       if (k in t) return t[k];
       if (k in STATIC_BASE) return STATIC_BASE[k];
       return materializeLazy(t, k, lazy, touched);
     },
-    set(t, k, v) { t[k] = v; return true; },  // writes to base → shadows STATIC_BASE per-env
+    set(t, k, v) { if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
     has(t, k) {
       return k in t || k in STATIC_BASE || k in lazy || k in SHARED_LAZY ||
         k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top';
@@ -342,11 +353,33 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // props; spyOn then defineProperty's the spy onto base (target), shadowing it.
     getOwnPropertyDescriptor(t, k) {
       const own = Object.getOwnPropertyDescriptor(t, k);
-      if (own) return own;
-      if (k in STATIC_BASE) return { configurable: true, enumerable: k !== 'NodeList' && k !== 'HTMLCollection' && k !== 'NodeFilter' && k !== 'TreeWalker' && k !== 'AbstractRange' && k !== 'NodeRange' && k !== 'StaticRange', writable: true, value: STATIC_BASE[k] };
+      if (own) return k === 'DocumentFragment' && fragmentOriginal ? {__proto__:null,...own,enumerable:false} : own;
+      if (k in STATIC_BASE) return { configurable: true, enumerable: windowInterfaceGlobals[k] !== 1, writable: true, value: STATIC_BASE[k] };
       return undefined;
     },
-  });
+    defineProperty(t, k, descriptor) {
+      if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; }
+      if (!materializeStatic(t, k, deletedGlobals)) return false;
+      return windowReflectDefine(t, k, descriptor);
+    },
+    deleteProperty(t, k) {
+      if (!windowReflectDelete(t, k)) return false;
+      if (k === 'DocumentFragment') fragmentOriginal = false;
+      if (windowHasOwn(STATIC_BASE, k) || windowHasOwn(lazy, k) || windowHasOwn(SHARED_LAZY, k)) {
+        if (deletedGlobals === undefined) {
+          deletedGlobals = new windowSet();
+          const get = windowHandler.get, has = windowHandler.has, descriptor = windowHandler.getOwnPropertyDescriptor;
+          windowHandler.get = (target, key) => (key in target || !isDeleted(key)) ? get(target, key) : undefined;
+          windowHandler.has = (target, key) => (key in target || !isDeleted(key)) && has(target, key);
+          windowHandler.getOwnPropertyDescriptor = (target, key) =>
+            (windowReflectDescriptor(target, key) !== undefined || !isDeleted(key)) ? descriptor(target, key) : undefined;
+        }
+        eventWindowApply(windowSetAdd, deletedGlobals, [k]);
+      }
+      return true;
+    },
+  };
+  windowProxy = new Proxy(base, windowHandler);
 
   eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
   document.defaultView = windowProxy;

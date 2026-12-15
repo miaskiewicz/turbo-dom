@@ -557,3 +557,12 @@ test('npm textContent pass and fail remain provisional',async()=>{
  const {NPM_TEXTCONTENT:file}=await import('./cohorts/npm-textcontent.mjs');
  for(const status of [0,1]){const [a,b]=pair();a.engine='npm';for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;}a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');}
 });
+
+test('npm interface old load reports are unverified and new outcomes stay provisional',()=>{
+ const [candidate,chrome]=pair(),file='dom/interface-objects.html';candidate.engine='npm';
+ for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+ candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
+ assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing precreated load-event evidence');
+ candidate.reports[0].loadHost={model:'npm-interface-precreated-load-v1'};
+ for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'precreated-load-needs-confirmation');}
+});
