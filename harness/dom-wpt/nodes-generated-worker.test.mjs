@@ -220,3 +220,13 @@ test('handleEvent lookup rejects swallowed listener throws', async () => {
   const create=(html)=>{const env=createEnvironment(html);env.window.EventTarget=class {addEventListener(){} removeEventListener(){} dispatchEvent(){}};return env};
   await assert.rejects(executeGenerated({file:HANDLE_LOOKUP_SOURCE},create),/listener throws do not reach host/);
 });
+
+
+test('unrecognized harness setup callbacks remain scheduled after completion', {timeout:1000}, async () => {
+  let notify;const fired=new Promise(resolve=>{notify=resolve});
+  const env=fakeEnv();env.globalKeys.push('mark');env.window.mark=notify;
+  const custom=harness.replace('function setup() {}',"function setup() { setTimeout(()=>mark('synthetic callback'),15); }");
+  const result=await executeGenerated({file:path,harness:custom,source:"test(()=>{},'completed');",scripts:[],resources:{}},()=>env);
+  assert.equal(result.complete.status,0);
+  assert.equal(await fired,'synthetic callback');
+});
