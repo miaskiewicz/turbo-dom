@@ -1,4 +1,4 @@
-import { heldCollection } from './collection-held.mjs';
+import {COLLECTION_SENTINEL, consumeCollectionSentinel} from './collection-iteration-proof.mjs';
 import { isPiOutputSource, validPiOutputResources, PI_SENTINEL, consumePiSentinel } from './pi-output-proof.mjs';
 import {TOKENLIST_ITERATION_SOURCE, TOKENLIST_PROOF_EVIDENCE, validTokenListResources, guardTokenListScript, TOKENLIST_SENTINEL, consumeTokenListSentinel} from './tokenlist-iteration-proof.mjs';
 import { NODELIST_ITERABLE_SOURCE, NODELIST_PROOF_EVIDENCE, validNodeListResources, guardNodeListScript, NODELIST_SENTINEL, consumeNodeListSentinel } from './nodelist-iteration-proof.mjs';
@@ -61,7 +61,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false, probeCollection = false) {
   return `(async()=>{
     if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
     if (${probeTagNameParser} && (!('DOMParser' in window) || typeof DOMParser !== 'function')) return JSON.stringify({outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null});
@@ -85,6 +85,11 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
       }
+    }
+    if (${probeCollection} && !topLevelError) {
+      const before=__wptResults.length;let passed=false;
+      try { (0,eval)(${JSON.stringify(COLLECTION_SENTINEL)});passed=(${consumeCollectionSentinel.toString()})(__wptResults,before); } catch {}
+      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'HTMLCollection assertion sentinel failed',results:__wptResults,complete:null}); }
     }
     if (${probeNodeList} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
@@ -132,7 +137,6 @@ function unsupported(file, reason) {
 export function documentProbeTimedOut(run) { return run.error?.code === 'ETIMEDOUT'; }
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: nodes-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
-  if (heldCollection('browserEnv',file)) { unsupported(file, 'collection iteration is unverified'); return; }
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the node document adapter'); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }

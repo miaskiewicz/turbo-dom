@@ -531,7 +531,7 @@ delivery sentinel. Their results require provisional classic-host evidence; old
 reports without that evidence are rejected. This adaptation does not implement
 processing-instruction attributes or turn failing subtests into passes.
 
-The local npm and browser-env routes for `HTMLCollection-iterator.html` are
-held: the original for-of row can pass on an empty collection. Old local
-reports for this source fail closed until a source-pinned count and assertion
-guard is checked. Chrome's original fixture remains unchanged.
+The local npm and browser-env routes for `HTMLCollection-iterator.html` use
+a source-pinned count guard and a captured WPT assertion sentinel because the
+original for-of row can pass on an empty collection. Old local reports fail
+closed. Guarded results remain provisional; Chrome uses the original fixture.

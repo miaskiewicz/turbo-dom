@@ -1,4 +1,4 @@
-import { heldCollection } from './collection-held.mjs';
+import {COLLECTION_ITERABLE_SOURCE, COLLECTION_PROOF_EVIDENCE, validCollectionResources, guardCollectionScript, COLLECTION_SENTINEL, consumeCollectionSentinel} from './collection-iteration-proof.mjs';
 import {NPM_TEXTCONTENT,validNpmTextContent} from './cohorts/npm-textcontent.mjs';
 import {TOKENLIST_ITERATION_SOURCE, TOKENLIST_PROOF_EVIDENCE, validTokenListResources, guardTokenListScript, TOKENLIST_SENTINEL, consumeTokenListSentinel} from './tokenlist-iteration-proof.mjs';
 import { NODELIST_ITERABLE_SOURCE, NODELIST_PROOF_EVIDENCE, validNodeListResources, guardNodeListScript, NODELIST_SENTINEL, consumeNodeListSentinel } from './nodelist-iteration-proof.mjs';
@@ -34,7 +34,6 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
-if (heldCollection('npm',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'collection iteration is unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;
@@ -75,6 +74,11 @@ if(file===TOKENLIST_ITERATION_SOURCE) {
   let valid=false;
   try { const inline=scripts.filter(x=>x.name===file);if(validTokenListResources(resources) && inline.length===1) {inline[0].script=guardTokenListScript(inline[0].script);valid=true;} } catch {}
   if(!valid) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMTokenList fixture or harness changed',results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{}); }
+}
+if(file===COLLECTION_ITERABLE_SOURCE) {
+  let valid=false;
+  try { const inline=scripts.filter(x=>x.name===file);if(validCollectionResources(resources) && inline.length===1) {inline[0].script=guardCollectionScript(inline[0].script);valid=true;} } catch {}
+  if(!valid) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'HTMLCollection fixture or harness changed',results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{}); }
 }
 if(file===NODELIST_ITERABLE_SOURCE) {
   let valid=false;
@@ -146,7 +150,7 @@ for (const {name, script} of scripts) {
   }
   try {
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
-    if (file===TOKENLIST_ITERATION_SOURCE || file===NODELIST_ITERABLE_SOURCE || OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS || variant) context.setup({ output: false });
+    if (file===TOKENLIST_ITERATION_SOURCE || file===NODELIST_ITERABLE_SOURCE || file===COLLECTION_ITERABLE_SOURCE || OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS || variant) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
@@ -154,6 +158,11 @@ for (const {name, script} of scripts) {
   } catch {
     await reportFailure('harness-error','WPT callback setup failed',name);
   }
+}
+if(file===COLLECTION_ITERABLE_SOURCE) {
+  const before=results.length;let passed=false;
+  try { vm.runInContext(COLLECTION_SENTINEL,context,{filename:'collection-sentinel.js',timeout:5000});passed=consumeCollectionSentinel(results,before); } catch {}
+  if(!passed) { results.splice(before);await reportFailure('harness-error','HTMLCollection assertion sentinel failed'); }
 }
 if(file===NODELIST_ITERABLE_SOURCE) {
   const before=results.length;let passed=false;
@@ -169,5 +178,5 @@ if(file===TOKENLIST_ITERATION_SOURCE) {
 try { env.window.dispatchEvent(new env.window.Event('load')); }
 catch { await reportFailure('harness-error','authored host load dispatch failed'); }
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === TOKENLIST_ITERATION_SOURCE ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([TOKENLIST_ITERATION_SOURCE,NODELIST_ITERABLE_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === COLLECTION_ITERABLE_SOURCE ? {windowHost:COLLECTION_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([TOKENLIST_ITERATION_SOURCE,NODELIST_ITERABLE_SOURCE,COLLECTION_ITERABLE_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});

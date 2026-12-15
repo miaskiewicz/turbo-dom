@@ -1,4 +1,5 @@
-import { heldCollection } from './collection-held.mjs';
+import { COLLECTION_ITERABLE_SOURCE, COLLECTION_PROOF_EVIDENCE, validCollectionResources, guardCollectionScript } from './collection-iteration-proof.mjs';
+import { makeDocumentProbe } from './nodes-document-worker.mjs';
 import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run a reviewed synchronous WPT HTML fixture with its authored DOM installed.
@@ -83,7 +84,6 @@ export function documentProbeResult(run, file, resources) {
 
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('missing argument');
-  if (heldCollection('browserEnv',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'collection iteration is unverified',results:[],complete:null})); return; }
   if (!DOCUMENT_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason: 'HTML fixture has not been reviewed', results: [] })); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
@@ -92,13 +92,18 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (file===COLLECTION_ITERABLE_SOURCE && !validCollectionResources(observed)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'HTMLCollection fixture or harness changed',results:[],complete:null,resources:observed})); return; }
   const bytes = frozen.get('/'+file);
   if (file === REMOVED_IMAGE_SOURCE && !removedImageSource(file,bytes)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'unreviewed inert image fixture',results:[]})); return; }
   const html = bytes.toString('utf8');
   const scripts = [];
   for (const { source, inline } of documentScripts(html)) {
     if (source === '/resources/testharnessreport.js') continue;
-    if (!source) { scripts.push(inline); continue; }
+    if (!source) {
+      try { scripts.push(file===COLLECTION_ITERABLE_SOURCE ? guardCollectionScript(inline) : inline); }
+      catch(error) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:error.message,results:[],complete:null,resources:observed})); return; }
+      continue;
+    }
     const item = source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
     const bytes = frozen.get('/'+item);
     if (!bytes) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'script absent from preflight resource closure',results:[]})); return; }
@@ -107,10 +112,11 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-document-'));
   try {
     const probeFile = join(dir, 'probe.js'), htmlFile = join(dir, 'fixture.html');
-    writeFileSync(probeFile, makeGeneratedProbe(scripts, { output: !OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) }));
+    writeFileSync(probeFile, file===COLLECTION_ITERABLE_SOURCE ? makeDocumentProbe(scripts, false, 0, false, false, false, false, false, false, false, true) : makeGeneratedProbe(scripts, { output: !OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) }));
     writeFileSync(htmlFile, html);
     const run = spawnSync(executable, [probeFile, htmlFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     const result = documentProbeResult(run, file, observed);
+    if (file===COLLECTION_ITERABLE_SOURCE && result.outcome === undefined) { result.windowHost=COLLECTION_PROOF_EVIDENCE; result.outputSuppressed=true; }
     if (file === REMOVED_IMAGE_SOURCE && result.outcome !== 'timeout') result.windowHost = {model:'inert-image-document',imageHost:'unavailable'};
     process.stdout.write(JSON.stringify(result));
   } finally { rmSync(dir, { recursive: true, force: true }); }
