@@ -5458,7 +5458,8 @@
             "variant": "/dom/nodes/Document-createTreeWalker.html",
             "outcome": "compared",
             "cases": 5
-          }
+          },
+          "auditEvidence": "treewalker-create/README.md"
         },
         "browserEnv": {
           "route": "nodes-document-worker.mjs",
@@ -5473,7 +5474,8 @@
             "variant": "/dom/nodes/Document-createTreeWalker.html",
             "outcome": "compared",
             "cases": 5
-          }
+          },
+          "auditEvidence": "treewalker-create/README.md"
         },
         "chrome": {
           "route": "chrome-worker.mjs",
@@ -5483,7 +5485,8 @@
           "subtestStatus": {
             "0": 5
           },
-          "certification": "unproven"
+          "certification": "unproven",
+          "auditEvidence": "treewalker-create/README.md"
         }
       }
     },
