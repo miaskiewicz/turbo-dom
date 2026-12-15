@@ -4,6 +4,24 @@
 
 import { bindNativeCssInstalledWindow, unbindNativeCssInstalledWindow, createNativeCssCodecGetter } from '../runtime/window.mjs';
 import { createEnvironment } from '../runtime/index.mjs';
+import { bindInstalledWindowReporter } from '../runtime/error-reporting.mjs';
+import { createParserRequire } from '../runtime/parser.mjs';
+
+let nativeVm;
+try {
+  const require = createParserRequire();
+  if (require) { const vm = require('node:vm'); nativeVm = {isContext:vm.isContext,runInContext:vm.runInContext}; }
+} catch { /* A non-Node installer has only its explicit target. */ }
+
+function installedContextGlobal(target) {
+  return nativeVm?.isContext(target) ? nativeVm.runInContext('this',target,{timeout:1000}) : target;
+}
+
+function bindReporterReceivers(window, target, contextGlobal) {
+  const cleanups = [bindInstalledWindowReporter(window,target)];
+  if (contextGlobal !== target) cleanups.push(bindInstalledWindowReporter(window,contextGlobal));
+  return () => { for (const cleanup of cleanups) cleanup(); };
+}
 
 const DEFAULT_HTML = '<!doctype html><html><head></head><body></body></html>';
 
@@ -19,6 +37,7 @@ function recordCssGetter(records,name,get){
  if(name==='innerWidth'||name==='innerHeight'||name==='devicePixelRatio'||name==='TextEncoder'||name==='TextDecoder')records[name]=get;
 }
 export function installGlobals(target, { html = DEFAULT_HTML, url, domBackend, cssBackend, cssResultProtocol, cssRequestProtocol } = {}) {
+  const contextGlobal = installedContextGlobal(target);
   const env = createEnvironment(html, { url: url || undefined, domBackend, cssBackend, cssResultProtocol, cssRequestProtocol });
   const { window } = env;
 
@@ -48,7 +67,7 @@ export function installGlobals(target, { html = DEFAULT_HTML, url, domBackend, c
   define('document', { configurable: true, writable: true, enumerable: true, value: env.document });
 
   // every other window global → lazy getter (materializes + traces on first read)
-  for (const name of env.globalKeys) {
+  for (const name of new Set(env.globalKeys)) {
     if (name === 'document' || SELF_KEYS.includes(name)) continue;
     const get = installedGetter(env.document,window,name);
     recordCssGetter(cssViewportGetters,name,get);
@@ -68,7 +87,12 @@ export function installGlobals(target, { html = DEFAULT_HTML, url, domBackend, c
   // handy escape hatch
   define('__turboDom', { configurable: true, writable: true, value: env });
 
+  const releaseReporters = bindReporterReceivers(window,target,contextGlobal);
+  let active = true;
   const teardown = () => {
+    if (!active) return;
+    active = false;
+    releaseReporters();
     unbindNativeCssInstalledWindow(env.document,target);
     for (const name of installed) {
       delete target[name];

@@ -2,7 +2,8 @@ import { Event, addWindowEventListener, removeWindowEventListener, dispatchWindo
 
 const hostLogError = globalThis.console?.error?.bind(globalThis.console);
 export function reportToHost(error) { try { hostLogError?.(error); } catch {} }
-const reporters = new WeakMap(), reporterGet = WeakMap.prototype.get, reporterSet = WeakMap.prototype.set, reporterApply = Reflect.apply;
+const reporters = new WeakMap(), reporterGet = WeakMap.prototype.get, reporterSet = WeakMap.prototype.set, reporterDelete = WeakMap.prototype.delete, reporterApply = Reflect.apply;
+const reporterAliases = new WeakMap();
 let setReportedException;
 export class ErrorEvent extends Event {
   #fields;
@@ -37,13 +38,34 @@ export function windowErrorReporter(window) {
   return reporter;
 }
 
+function restoreReporterAlias(target, entry) {
+  while (entry && !entry.active) entry = entry.previous;
+  if (entry) reporterApply(reporterSet, reporterAliases, [target, entry]);
+  else reporterApply(reporterDelete, reporterAliases, [target]);
+}
+
+export function bindInstalledWindowReporter(window, target) {
+  if (!isWindowEventTarget(window) || target === null || typeof target !== 'object') throw new TypeError('Invalid installed Window receiver');
+  const entry = {reporter:windowErrorReporter(window), previous:reporterApply(reporterGet, reporterAliases, [target]), active:true};
+  reporterApply(reporterSet, reporterAliases, [target, entry]);
+  return () => {
+    entry.active = false;
+    if (reporterApply(reporterGet, reporterAliases, [target]) === entry) restoreReporterAlias(target, entry.previous);
+  };
+}
+
+function operationReporter(receiver) {
+  const alias = reporterApply(reporterGet, reporterAliases, [receiver]);
+  return alias ? alias.reporter : windowErrorReporter(receiver);
+}
+
 function reportOperation(window) {
   const fallback = new WeakRef(window);
   return {reportError(error) {
     if (!arguments.length) throw new TypeError('An error is required');
     const receiver = this ?? fallback.deref();
     if (receiver === undefined) { reportToHost(error); return; }
-    const reporter = windowErrorReporter(receiver);
+    const reporter = operationReporter(receiver);
     try { reporter(error); } catch { reportToHost(error); }
   }}.reportError;
 }
