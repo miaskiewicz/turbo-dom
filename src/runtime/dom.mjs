@@ -43,7 +43,7 @@ function selNeedsCssState(sel) {
   let r = __stateSelCache.get(sel);
   if (r === undefined) {
     const s = sel.toLowerCase();
-    r = s.includes(':checked') || s.includes(':focus');
+    r = s.includes(':checked') || s.includes(':focus') || s.includes(':valid') || s.includes(':invalid');
     if (__stateSelCache.size > 2000) __stateSelCache.clear();
     __stateSelCache.set(sel, r);
   }
@@ -106,7 +106,7 @@ function cachedQS(node, sel) {
 import { Buffer, parsedCompatibilityMode, readNativeCssBuffer } from './buffer.mjs';
 import { makeCanvasStub } from './stubs.mjs';
 import {
-  constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode,
+  constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode, queueMovedCustomElement,
   attributeChanged, adoptedNode, freezeParsedIs, parsedIsAttribute, reactionDepth, withReactions,
   documentCustomRegistry, setDocumentCustomRegistry,
 } from './custom-elements.mjs';
@@ -1600,6 +1600,7 @@ export class Element extends Node {
     const t = this.localName;
     if (t === 'select') return selectValue(this);
     if (t === 'option') return this.hasAttribute('value') ? this.getAttribute('value') : this.textContent;
+    if (t === 'input' && (this.type === 'checkbox' || this.type === 'radio')) return this.getAttribute('value') ?? 'on';
     if (t === 'textarea' || t === 'input') return textControlValue(this);
     return undefined;
   }
@@ -1608,6 +1609,7 @@ export class Element extends Node {
     if (t === 'select') { for (const o of this.getElementsByTagName('option')) o.selected = (o.value === String(x)); return; }
     if (t === 'option') { this.setAttribute('value', x); return; }
     const value = normalizeControlValue(this, x);
+    if (t === 'input' && (this.type === 'checkbox' || this.type === 'radio')) { this.setAttribute('value', value); return; }
     const previous = supportsTextSelection(this) ? textControlValue(this) : null;
     const state = ensureTextControlState(this);
     state.value = value;
@@ -1668,7 +1670,7 @@ export class Element extends Node {
   }
 
   get checked() { const value = readChecked(this); return value !== undefined ? value : this.hasAttribute('checked'); }
-  set checked(x) { writeChecked(this, !!x); touchCssState(this.ownerDocument); }
+  set checked(x) { writeChecked(this, !!x); if (x) excludeOtherRadios(this); touchCssState(this.ownerDocument); }
   get defaultChecked() { return this.hasAttribute('checked'); }
   set defaultChecked(x) { if (x) this.setAttribute('checked', ''); else this.removeAttribute('checked'); }
 
@@ -1817,6 +1819,7 @@ export class Element extends Node {
 
   // ---- modern insertion ----
   replaceChildren(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
+  moveBefore(node, child) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); if (arguments.length < 2) throw new TypeError('Two arguments required'); parentMoveBefore(this, node, child); }
   append(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   before(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
@@ -1927,12 +1930,10 @@ export class Element extends Node {
   }
   __radioGroup() {
     const name = this.getAttribute('name');
-    let root = this; while (root.parentNode) root = root.parentNode;
-    const form = this.closest && this.closest('form');
-    const scope = form || root;
     if (!name) return [this];
-    return (scope.getElementsByTagName ? Array.from(scope.getElementsByTagName('input')) : [])
-      .filter((i) => i.localName === 'input' && (i.getAttribute('type') || '').toLowerCase() === 'radio' && i.getAttribute('name') === name);
+    const root = this.getRootNode(), form = this.form;
+    const inputs = root.localName === 'input' ? [root] : collectByTag(root, 'input');
+    return inputs.filter(i => i.type === 'radio' && i.name === name && i.form === form);
   }
 
   // default actions applied post-dispatch when not preventDefault'd
@@ -2122,10 +2123,18 @@ export class Element extends Node {
   assignedElements(options) { return this.assignedNodes(options).filter((n) => n.nodeType === ELEMENT_NODE); }
 
   // forms
-  get form() { return this.closest ? this.closest('form') : null; }
+  get form() {
+    if (!/^(input|select|textarea|button|fieldset|output|object)$/.test(this.localName)) return null;
+    if (this.hasAttribute('form')) {
+      const root = this.getRootNode(), id = this.getAttribute('form');
+      const first = collectByTag(root, '*').find(el => el.getAttributeNS(null, 'id') === id);
+      return first?.localName === 'form' ? first : null;
+    }
+    return this.closest('form');
+  }
   get elements() {
     if (this.localName !== 'form') return undefined;
-    return liveHTMLCollection(() => collectByTag(this, '*').filter((e) => /^(input|select|textarea|button|fieldset|output)$/.test(e.localName)));
+    return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && e.form === this));
   }
   submit() { if (this.localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
   requestSubmit() { this.submit(); }
@@ -2226,6 +2235,7 @@ export class DocumentFragment extends Node {
   get lastElementChild() { return this.__children().findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get childElementCount() { return this.__children().filter((n) => n.nodeType === ELEMENT_NODE).length; }
   replaceChildren(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
+  moveBefore(node, child) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); if (arguments.length < 2) throw new TypeError('Two arguments required'); parentMoveBefore(this, node, child); }
   append(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   __clone(doc, deep) {
@@ -2657,8 +2667,43 @@ function replaceChildrenCore(...nodes) {
     const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
 }
 
-// ParentNode append / ChildNode before / after / replaceWith, shared by elements, text,
-// comments and fragments; one reaction scope for the whole call.
+function excludeOtherRadios(input) {
+  if (input.localName !== 'input' || input.type !== 'radio' || !input.checked) return;
+  for (const other of input.__radioGroup()) if (other !== input) writeChecked(other, false);
+}
+function movedCustomSubtree(node) {
+  if (node.nodeType === ELEMENT_NODE) {
+    queueMovedCustomElement(node);
+    if (node.__shadow) movedCustomSubtree(node.__shadow);
+  }
+  for (const child of node.__children()) movedCustomSubtree(child);
+}
+function parentMoveBefore(parent, node, child) {
+  if (!cssNativeNodeBrand(node) || (child != null && !cssNativeNodeBrand(child))) throw new TypeError('Expected Node');
+  if (!node.parentNode || node.ownerDocument !== (parent.ownerDocument || parent) || node.getRootNode({ composed: true }) !== parent.getRootNode({ composed: true }) || (node.nodeType !== ELEMENT_NODE && !isCharacterData(node))) throw domError('HierarchyRequestError', 'Invalid move.');
+  assertNotAncestor(parent, node);
+  if (child != null && child.parentNode !== parent) throw domError('NotFoundError', 'The reference is not a child.');
+  if (ceScope(parent.ownerDocument)) { withReactions(parentMoveBefore, null, [parent, node, child]); return; }
+  child ??= null;
+  if (isRuntimeDocument(parent)) assertDocumentInsertion(parent, [node], child, EMPTY_NODES);
+  if (child === node) child = node.nextSibling;
+  const options = node.localName === 'option' ? [node] : collectByTag(node, 'option');
+  for (const option of options) writeSelected(option, option.selected);
+  const old = node.parentNode, kids = old.__children(), index = kids.indexOf(node);
+  const next = kids[index + 1] ?? null, previous = kids[index - 1] ?? null;
+  if (liveRanges.length !== 0) liveRemove(old, node, index);
+  if (liveIterators.length !== 0) iteratorRemove(node);
+  kids.splice(index, 1);
+  node.parentNode = null;
+  notifyMutation(old, 'childList', null, node, next, null, null, previous);
+  insertSingle(parent, node, child, true);
+  if (hasCeRegistry(parent.ownerDocument)) movedCustomSubtree(node);
+  const inputs = node.localName === 'input' ? [node] : collectByTag(node, 'input');
+  for (const input of inputs) excludeOtherRadios(input);
+  for (const option of options) if (option.selected) option.selected = true;
+}
+
+// ParentNode append / ChildNode before / after / replaceWith share one reaction scope.
 function parentAppend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
@@ -3058,7 +3103,7 @@ function normalizeTextRun(parent, kids, k, i) {
 }
 // Single-node insert into `parent` before `ref` (null = append). Called after pre-insert
 // validation and removal from the old parent. Module-scope helper — no per-call closure.
-function insertSingle(parent, node, ref) {
+function insertSingle(parent, node, ref, moving = false) {
   const kids = parent.__children();
   const i = ref ? kids.indexOf(ref) : -1;
   if (node.ownerDocument !== parent.ownerDocument) adopt(node, parent.ownerDocument);
@@ -3067,7 +3112,7 @@ function insertSingle(parent, node, ref) {
   node.parentNode = parent;
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
   else parent.__touch(node);
-  if (hasCeRegistry(parent.ownerDocument)) insertedNode(node);
+  if (!moving && hasCeRegistry(parent.ownerDocument)) insertedNode(node);
 }
 function compareBoundaryByHow(r, source, how) {
   const thisEnd = how === 1 || how === 2, srcEnd = how === 2 || how === 3;
@@ -4548,6 +4593,7 @@ export class Document extends Node {
     return (this.__inert = doc);
   }
   replaceChildren(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
+  moveBefore(node, child) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); if (arguments.length < 2) throw new TypeError('Two arguments required'); parentMoveBefore(this, node, child); }
   append(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   get nodeType() { return DOCUMENT_NODE; }
