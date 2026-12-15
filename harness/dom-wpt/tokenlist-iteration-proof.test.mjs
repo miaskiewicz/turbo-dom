@@ -11,7 +11,7 @@ import {TOKENLIST_ITERATION_SOURCE as file,guardTokenListScript,validTokenListRe
 const names=[file,'resources/testharness.js','resources/testharnessreport.js'],hash=x=>createHash('sha256').update(x).digest('hex');
 const modes={healthy:'',entries:`Object.defineProperty(list,'entries',{value:function*(){},configurable:true});`,callback:`Object.defineProperty(list,'forEach',{value(){},configurable:true});`,swallow:'swallow',swallowCallback:`Object.defineProperty(list,'forEach',{value(fn){for(let i=0;i<2;i++){try{fn('a',i,list)}catch{}}},configurable:true});`};
 function check(result,mode){
- if(mode==='swallow'||mode==='callback'||mode==='swallowCallback'){ assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'DOMTokenList assertion sentinel failed');assert.equal(result.results.length,6);return;}
+ if(mode==='swallow'||mode==='callback'||mode==='swallowCallback'){ assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'DOMTokenList assertion sentinel failed');if(result.partialResults)assert.deepEqual(result.results,[]);assert.equal((result.partialResults??result.results).length,6);return;}
  assert.equal(result.complete.status,0);
  if(mode==='entries')assert.equal(result.results.find(x=>x.name==='classList.entries').status,1);
  if(mode==='callback')assert.equal(result.results.find(x=>x.name==='classList.forEach').status,1);

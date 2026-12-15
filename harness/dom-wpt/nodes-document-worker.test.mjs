@@ -91,8 +91,14 @@ test('document probe forwards uncaught errors to the WPT harness', async () => {
   `;
   const run = async source => JSON.parse(await vm.runInNewContext(makeDocumentProbe([fakeHarness, source]), {}));
   assert.equal((await run('setup({single_test:true});')).results[0].status, 0);
-  assert.equal((await run('setup({single_test:true}); throw Error("bad");')).results[0].status, 1);
-  assert.equal((await run('throw Error("bad");')).complete.status, 1);
+  const singleError = await run('setup({single_test:true}); throw Error("bad");');
+  assert.equal(singleError.outcome, 'harness-error');
+  assert.deepEqual(singleError.results, []);
+  assert.equal(singleError.partialResults[0].status, 1);
+  assert.equal(singleError.complete, null);
+  const error = await run('throw Error("bad");');
+  assert.equal(error.outcome, 'harness-error');
+  assert.equal(error.complete, null);
 });
 
 

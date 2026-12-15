@@ -34,9 +34,11 @@ test('PI sentinel catches swallowed assertions and preserves fixture failures', 
       const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,fixture],{encoding:'utf8',timeout:12000});
       assert.equal(run.status,0,run.stderr);
       const data=JSON.parse(run.stdout);
-      assert.equal(data.results.length,1);
-      assert.equal(data.results[0].name,'fixture failure');
-      assert.equal(data.results[0].status,1);
+      const observed=broken?data.partialResults:data.results;
+      if(broken)assert.deepEqual(data.results,[]);
+      assert.equal(observed.length,1);
+      assert.equal(observed[0].name,'fixture failure');
+      assert.equal(observed[0].status,1);
       if (broken) assert.equal(data.outcome,'harness-error');
       else assert.equal(data.complete.status,0);
     }

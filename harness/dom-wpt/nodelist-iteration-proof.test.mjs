@@ -48,10 +48,10 @@ test('native real harness catches a broken later iterator and swallowed assertio
    ['every-list',`{const old=document.querySelectorAll.bind(document);document.querySelectorAll=function(s){const list=old(s);if(s==='p')Object.defineProperty(list,Symbol.iterator,{value:function*(){}});return list}}`],
    ['swallow','assert_equals=()=>{};'],
   ]){
-   const probe=join(dir,mode+'.js');writeFileSync(probe,makeDocumentProbe([harness,patch,...scripts],false,0,false,false,false,true));const run=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[probe,doc],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);
-   if(mode==='healthy'){assert.equal(result.complete.status,0);assert.equal(result.results.length,8);assert.ok(result.results.every(x=>x.status===0));}
-   else if(mode==='first-only'){assert.equal(result.complete.status,0);const row=result.results.find(x=>x.name===target);assert.equal(row.status,1);assert.match(row.message,/nodelist iteration count guard/);}
-   else {assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'NodeList assertion sentinel failed');assert.equal(result.results.length,8);assert.ok(result.results.every(x=>!x.name.startsWith('__wpt_nodelist_')));}
+   const probe=join(dir,mode+'.js');writeFileSync(probe,makeDocumentProbe([harness,patch,...scripts],false,0,false,false,false,true));const run=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[probe,doc],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);const observed=result.outcome==='harness-error'?result.partialResults:result.results;if(result.outcome==='harness-error')assert.deepEqual(result.results,[]);
+   if(mode==='healthy'){assert.equal(result.complete.status,0);assert.equal(observed.length,8);assert.ok(observed.every(x=>x.status===0));}
+   else if(mode==='first-only'){assert.equal(result.complete.status,0);const row=observed.find(x=>x.name===target);assert.equal(row.status,1);assert.match(row.message,/nodelist iteration count guard/);}
+   else {assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'NodeList assertion sentinel failed');assert.equal(observed.length,8);assert.ok(observed.every(x=>!x.name.startsWith('__wpt_nodelist_')));}
   }
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

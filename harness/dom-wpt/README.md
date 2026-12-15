@@ -336,9 +336,10 @@ error as diagnostic `partialResults`. Completion, load-dispatch, task-draining,
 and final serialization errors use the same path. The outcome stays
 `harness-error`, `results` stays empty, and no completion is fabricated. Internal
 proof rows are excluded. Errors before harness registration, errors in proof
-setup, and termination may still lose diagnostics. The collection-iterator
-special host uses a different probe and is not covered by this path. All existing
-host and parser timing limitations remain.
+setup, and termination may still lose diagnostics. The separate authored probe,
+including the collection-iterator route, likewise keeps delivered rows outside
+totals when a script, lifecycle step, or proof fails. Its own setup and timeout
+limits still apply. All existing host and parser timing limitations remain.
 
 ## Classic Range scripts
 

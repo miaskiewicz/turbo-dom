@@ -77,7 +77,13 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
     globalThis.clearTimeout=()=>{};
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     const scripts=${JSON.stringify(scripts)};
-    let topLevelError=false;
+    let topLevelError=false,partial,safeStringify,safeCreate,safeApply,safeSetPrototypeOf,capture=true;
+    const partialFailure=reason=>{
+      const report=safeCreate(null),empty=[];safeSetPrototypeOf(empty,null);
+      report.outcome='harness-error';report.reason=reason;
+      report.results=empty;report.partialResults=partial;report.complete=null;
+      return safeStringify(report);
+    };
     for(let i=0;i<scripts.length;i++){
       try { (0,eval)(scripts[i]); }
       catch(error){
@@ -87,64 +93,68 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
         break;
       }
       if(i===${harnessIndex}){
+        partial=[];Object.setPrototypeOf(partial,null);
+        safeStringify=JSON.stringify;safeCreate=Object.create;safeApply=Reflect.apply;safeSetPrototypeOf=Object.setPrototypeOf;
         setup({explicit_done:true, output:${JSON.stringify(output)}});
-        add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
+        add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=safeCreate(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;safeApply(push,target,[{name,status,message}]);if(capture)partial[partial.length]=row});
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
       }
     }
+    capture=false; // Internal proof rows are not fixture results.
     if (${probeFileHost} && !topLevelError) {
       const expected=${JSON.stringify(FORM_DATA_HOST_NAMES)};
-      if (__wptResults.length!==expected.length || expected.some(name=>__wptResults.filter(row=>row.name===name).length!==1)) return JSON.stringify({outcome:'harness-error',reason:'File host WPT subtest count mismatch',results:__wptResults,complete:null});
+      if (__wptResults.length!==expected.length || expected.some(name=>__wptResults.filter(row=>row.name===name).length!==1)) return partialFailure('File host WPT subtest count mismatch');
       const before=__wptResults.length;
       try { (0,eval)(${JSON.stringify(FORM_DATA_HOST_SENTINEL)}); } catch {}
       const sentinel=__wptResults.slice(before);
-      if (sentinel.length!==1 || sentinel[0].name!=='file host sentinel' || sentinel[0].status!==1 || sentinel[0].message!=='assert_true: file host sentinel expected true got false') return JSON.stringify({outcome:'harness-error',reason:'File host assertion sentinel failed',results:__wptResults.slice(0,before),complete:null});
+      if (sentinel.length!==1 || sentinel[0].name!=='file host sentinel' || sentinel[0].status!==1 || sentinel[0].message!=='assert_true: file host sentinel expected true got false') return partialFailure('File host assertion sentinel failed');
       __wptResults.splice(before);
     }
     if (${probeFeature} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(FEATURE_SENTINEL)});passed=(${consumeFeatureSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'hasFeature assertion sentinel failed',results:__wptResults,complete:null}); }
-      if (__wptResults.length!==137) return JSON.stringify({outcome:'harness-error',reason:'hasFeature generated subtest count mismatch',results:__wptResults,complete:null});
+      if (!passed) { __wptResults.splice(before);return partialFailure('hasFeature assertion sentinel failed'); }
+      if (__wptResults.length!==137) return partialFailure('hasFeature generated subtest count mismatch');
     }
     if (${probeCreatedoc} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(CREATEDOC_SENTINEL)});passed=(${consumeCreatedocSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'createDocument assertion sentinel failed',results:__wptResults,complete:null}); }
-      if (__wptResults.length!==434) return JSON.stringify({outcome:'harness-error',reason:'createDocument generated subtest count mismatch',results:__wptResults,complete:null});
+      if (!passed) { __wptResults.splice(before);return partialFailure('createDocument assertion sentinel failed'); }
+      if (__wptResults.length!==434) return partialFailure('createDocument generated subtest count mismatch');
     }
     if (${probeDoctype} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(DOCTYPE_SENTINEL)});passed=(${consumeDoctypeSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'createDocumentType assertion sentinel failed',results:__wptResults,complete:null}); }
-      if (__wptResults.length!==82) return JSON.stringify({outcome:'harness-error',reason:'createDocumentType generated subtest count mismatch',results:__wptResults,complete:null});
+      if (!passed) { __wptResults.splice(before);return partialFailure('createDocumentType assertion sentinel failed'); }
+      if (__wptResults.length!==82) return partialFailure('createDocumentType generated subtest count mismatch');
     }
     if (${probeCollection} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(COLLECTION_SENTINEL)});passed=(${consumeCollectionSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'HTMLCollection assertion sentinel failed',results:__wptResults,complete:null}); }
+      if (!passed) { __wptResults.splice(before);return partialFailure('HTMLCollection assertion sentinel failed'); }
     }
     if (${probeNodeList} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(NODELIST_SENTINEL)});passed=(${consumeNodeListSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'NodeList assertion sentinel failed',results:__wptResults,complete:null}); }
+      if (!passed) { __wptResults.splice(before);return partialFailure('NodeList assertion sentinel failed'); }
     }
     if (${probeTokenList} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(TOKENLIST_SENTINEL)});passed=(${consumeTokenListSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'DOMTokenList assertion sentinel failed',results:__wptResults,complete:null}); }
+      if (!passed) { __wptResults.splice(before);return partialFailure('DOMTokenList assertion sentinel failed'); }
     }
     if (${probeTokenCoverage} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(TOKEN_COVERAGE_SENTINEL)});passed=(${consumeTokenCoverageSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'token coverage assertion sentinel failed',results:__wptResults,complete:null}); }
-      if (__wptResults.length!==175) return JSON.stringify({outcome:'harness-error',reason:'token coverage generated subtest count mismatch',results:__wptResults,complete:null});
+      if (!passed) { __wptResults.splice(before);return partialFailure('token coverage assertion sentinel failed'); }
+      if (__wptResults.length!==175) return partialFailure('token coverage generated subtest count mismatch');
     }
     if (${probePi} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
       try { (0,eval)(${JSON.stringify(PI_SENTINEL)});passed=(${consumePiSentinel.toString()})(__wptResults,before); } catch {}
-      if (!passed) { __wptResults.splice(before);return JSON.stringify({outcome:'harness-error',reason:'PI assertion sentinel failed',results:__wptResults,complete:null}); }
+      if (!passed) { __wptResults.splice(before);return partialFailure('PI assertion sentinel failed'); }
     }
+    capture=true;
     if(!topLevelError) {
       try {
         if (${dispatchDOMContentLoaded}) document.dispatchEvent(new Event('DOMContentLoaded', {bubbles:true}));
@@ -156,8 +166,9 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
       try { __wptTasks.shift()(); } catch { topLevelError=true; break; }
     }
     if (__wptTasks.length) topLevelError=true;
-    await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(topLevelError ? {outcome:'harness-error',reason:'authored host script or lifecycle failed'} : {}), ...(contextualFragment === undefined ? {} : {contextualFragment}), ...(${probeFileHost} ? {fileHostProof:true} : {})});
+    try { await Promise.resolve(); } catch { topLevelError=true; }
+    if(topLevelError) return partialFailure('authored host script or lifecycle failed');
+    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(contextualFragment === undefined ? {} : {contextualFragment}), ...(${probeFileHost} ? {fileHostProof:true} : {})});
   })()`;
 }
 
@@ -246,7 +257,7 @@ function cli([rootArg, file, executable, expectedArg]) {
       if (!run.stderr.split(/\r?\n/).includes(FORM_DATA_HOST_MARKER) || data.fileHostProof !== true) { unsupported(file, 'experimental File host evidence missing'); return; }
       data.windowHost = {model:FORM_DATA_HOST_MODEL,proof:'brand-bytes-form-event',scope:'provisional'};
     }
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(isPiOutputSource(file) || file === TOKEN_COVERAGE_SOURCE || file === TOKENLIST_ITERATION_SOURCE || file === NODELIST_ITERABLE_SOURCE || file === FEATURE_GENERATION_SOURCE || file === DOCTYPE_GENERATION_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...((isPiOutputSource(file) && data.outcome === undefined) || (file === TOKEN_COVERAGE_SOURCE && data.outcome === undefined) || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{...(isPiOutputSource(file) ? {assertion:"captured-pi-failure"} : file === TOKEN_COVERAGE_SOURCE ? {assertion:TOKEN_COVERAGE_MODEL} : {}),model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === CREATEDOC_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE && data.outcome === undefined ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(isPiOutputSource(file) || file === TOKEN_COVERAGE_SOURCE || file === TOKENLIST_ITERATION_SOURCE || file === NODELIST_ITERABLE_SOURCE || file === FEATURE_GENERATION_SOURCE || file === DOCTYPE_GENERATION_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...((isPiOutputSource(file) && data.outcome === undefined) || (file === TOKEN_COVERAGE_SOURCE && data.outcome === undefined) || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{...(isPiOutputSource(file) ? {assertion:"captured-pi-failure"} : file === TOKEN_COVERAGE_SOURCE ? {assertion:TOKEN_COVERAGE_MODEL} : {}),model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === CREATEDOC_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE && data.outcome === undefined ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome === undefined ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome === undefined ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

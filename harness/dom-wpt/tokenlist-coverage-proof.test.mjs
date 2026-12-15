@@ -29,7 +29,7 @@ test('token coverage sentinel catches swallowed failures and preserves fixture r
       writeFileSync(probe,makeDocumentProbe([harness,script],false,0,false,false,false,false,false,false,false,false,false,false,false,true));
       const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,doc],{encoding:'utf8',timeout:12000});
       assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);
-      assert.equal(data.results.length,count);assert.equal(data.results[0].name,'fixture 0');assert.equal(data.results[0].status,1);
+      const observed=mode==='valid'?data.results:data.partialResults;if(mode!=='valid')assert.deepEqual(data.results,[]);assert.equal(observed.length,count);assert.equal(observed[0].name,'fixture 0');assert.equal(observed[0].status,1);
       if(mode==='valid')assert.equal(data.complete.status,0);else assert.equal(data.outcome,'harness-error');
     }
   }finally{rmSync(dir,{recursive:true,force:true});}

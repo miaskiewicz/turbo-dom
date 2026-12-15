@@ -46,11 +46,11 @@ test('native authored host keeps failures when error delivery is broken',{skip:!
   for(const [kind,broken] of [['normal',''],['missing-error-event','globalThis.ErrorEvent=undefined;'],['throwing-dispatch',"globalThis.dispatchEvent=()=>{throw new Error('broken dispatcher')};"],['swallowed-dispatch','globalThis.dispatchEvent=()=>true;']]) {
    const path=join(root,kind+'.js');writeFileSync(path,makeDocumentProbe([harness,`test(()=>assert_true(false),'observed failure');${broken}throw new Error('fixture crash')`],false));
    const run=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[path,html],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);
-   const result=JSON.parse(run.stdout);assert.equal(result.outcome,'harness-error');assert.equal(result.results.length,1);assert.equal(result.results[0].name,'observed failure');assert.equal(result.results[0].status,1);
+   const result=JSON.parse(run.stdout);assert.equal(result.outcome,'harness-error');assert.equal(result.partialResults.length,1);assert.equal(result.partialResults[0].name,'observed failure');assert.equal(result.partialResults[0].status,1);
   }
   const task=join(root,'throwing-task.js');writeFileSync(task,makeDocumentProbe([harness,"test(()=>assert_true(false),'observed failure');setTimeout(()=>{throw new Error('task crash')},0)"],false));
-  const taskRun=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[task,html],{encoding:'utf8',timeout:8000});assert.equal(taskRun.status,0,taskRun.stderr);const taskResult=JSON.parse(taskRun.stdout);assert.equal(taskResult.outcome,'harness-error');assert.equal(taskResult.results[0].status,1);
+  const taskRun=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[task,html],{encoding:'utf8',timeout:8000});assert.equal(taskRun.status,0,taskRun.stderr);const taskResult=JSON.parse(taskRun.stdout);assert.equal(taskResult.outcome,'harness-error');assert.equal(taskResult.partialResults[0].status,1);
   const pending=join(root,'pending-tasks.js');writeFileSync(pending,makeDocumentProbe([harness,"test(()=>assert_true(false),'observed failure');function again(){setTimeout(again,0)};setTimeout(again,0)"],false));
-  const pendingRun=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[pending,html],{encoding:'utf8',timeout:8000});assert.equal(pendingRun.status,0,pendingRun.stderr);const pendingResult=JSON.parse(pendingRun.stdout);assert.equal(pendingResult.outcome,'harness-error');assert.equal(pendingResult.results[0].status,1);
+  const pendingRun=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[pending,html],{encoding:'utf8',timeout:8000});assert.equal(pendingRun.status,0,pendingRun.stderr);const pendingResult=JSON.parse(pendingRun.stdout);assert.equal(pendingResult.outcome,'harness-error');assert.equal(pendingResult.partialResults[0].status,1);
  } finally {rmSync(root,{recursive:true,force:true})}
 });
