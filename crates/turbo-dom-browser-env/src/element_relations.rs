@@ -195,6 +195,20 @@ mod tests {
     }
 
     #[test]
+    fn token_list_replace_converts_both_arguments_before_validation() {
+        check_contract(
+            r#"(()=>{
+          const list=document.createElement('i').classList;list.value='keep';
+          const cases=[[' ','','SyntaxError'],['',' ','SyntaxError'],[' ','x','InvalidCharacterError'],['x',' ','InvalidCharacterError'],['x','','SyntaxError']];
+          let precedence=true;for(const [a,b,want] of cases){let got;try{list.replace(a,b)}catch(e){got=e.name}if(got!==want)precedence=false;}
+          const calls=[];let error;try{list.replace({toString(){calls.push('old');return ' '}},{toString(){calls.push('new');return ''}})}catch(e){error=e.name}
+          let thrown=false;try{list.replace(' ',{toString(){throw new RangeError('new')}})}catch(e){thrown=e instanceof RangeError}
+          return JSON.stringify({precedence,conversion:calls.join(',')==='old,new'&&error==='SyntaxError',thrown,atomic:list.value==='keep'});
+        })()"#,
+        );
+    }
+
+    #[test]
     fn aria_references_use_frozen_caches_and_native_attribute_invalidation() {
         check_contract(
             r#"(()=>{
