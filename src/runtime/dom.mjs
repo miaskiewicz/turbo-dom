@@ -4837,6 +4837,29 @@ export class XMLDocument extends Document {
     super(); setXmlDocument(this, contentType);
   }
 }
+class InternalHTMLDocument extends Document {}
+xmlSetPrototype(InternalHTMLDocument.prototype, null);
+function createHtmlPlainTitle(text) {
+  if (!text.length) return false;
+  for (let i=0;i<text.length;i++) { const c=text[i]; if (c==='\0' || c==='\r' || c==='&' || c==='<' || (c>='\ud800' && c<='\udfff')) return false; }
+  return true;
+}
+const createHtmlFirstChild = Buffer.prototype.firstChild, createHtmlNextSibling = Buffer.prototype.nextSib;
+const createHtmlNodeType = Buffer.prototype.nodeType, createHtmlTagName = Buffer.prototype.tagName;
+const createHtmlIsArray = Array.isArray;
+const createHtmlTypedPrototype = Object.getPrototypeOf(Uint8Array.prototype);
+const createHtmlTypedTag = Object.getOwnPropertyDescriptor(createHtmlTypedPrototype, Symbol.toStringTag).get;
+const createHtmlTypedLength = Object.getOwnPropertyDescriptor(createHtmlTypedPrototype, 'length').get;
+function createHtmlNamespaces(buffer, html, head, title) {
+  const soa=cssOriginDescriptor(buffer,'soa')?.value, ns=soa && cssOriginDescriptor(soa,'ns')?.value;
+  if (createHtmlIsArray(ns)) {
+    const h=cssOriginDescriptor(ns,`${html}`), d=cssOriginDescriptor(ns,`${head}`), t=cssOriginDescriptor(ns,`${title}`);
+    return h?.value===0 && d?.value===0 && t?.value===0;
+  }
+  if (cssOriginApply(createHtmlTypedTag,ns,[]) !== 'Uint8Array') return false;
+  const length=cssOriginApply(createHtmlTypedLength,ns,[]);
+  return html>=0 && head>=0 && title>=0 && html<length && head<length && title<length && ns[html]===0 && ns[head]===0 && ns[title]===0;
+}
 export class DOMImplementation {
   #document;
   constructor(...args) {
@@ -4846,7 +4869,31 @@ export class DOMImplementation {
   }
   createHTMLDocument(title) {
     if (!(#document in this)) throw new TypeError('Illegal invocation');
-    return parseDocument(`<!doctype html><html><head><title>${title || ''}</title></head><body></body></html>`);
+    const hasTitle = title !== undefined, text = hasTitle ? `${title}` : '';
+    const plain = hasTitle && createHtmlPlainTitle(text);
+    const source = hasTitle ? `<!doctype html><html><head><title>${plain ? text : ''}</title></head><body></body></html>` : '<!doctype html><html><head></head><body></body></html>';
+    const soa = parseBufferForRuntime(source), doc = new InternalHTMLDocument();
+    xmlSetPrototype(doc, Document.prototype);
+    cssOriginDefine(doc, '__version', {value:undefined,writable:true,enumerable:true,configurable:true});
+    cssOriginDefine(doc, '__tagCache', {value:undefined,writable:true,enumerable:true,configurable:true});
+    cssOriginDefine(doc, '__classCache', {value:undefined,writable:true,enumerable:true,configurable:true});
+    cssOriginApply(htmlPiDocumentLoad, doc, [soa]);
+    if (hasTitle && !plain) {
+      const buffer = doc.__buf;
+      const html = cssOriginApply(createHtmlNextSibling,buffer,[cssOriginApply(createHtmlFirstChild,buffer,[0])]);
+      const head = cssOriginApply(createHtmlFirstChild,buffer,[html]);
+      const index = cssOriginApply(createHtmlFirstChild,buffer,[head]);
+      if (cssOriginApply(createHtmlNodeType,buffer,[0]) !== DOCUMENT_NODE ||
+          cssOriginApply(createHtmlNodeType,buffer,[html]) !== ELEMENT_NODE || cssOriginApply(createHtmlTagName,buffer,[html]) !== 'html' ||
+          cssOriginApply(createHtmlNodeType,buffer,[head]) !== ELEMENT_NODE || cssOriginApply(createHtmlTagName,buffer,[head]) !== 'head' ||
+          cssOriginApply(createHtmlNodeType,buffer,[index]) !== ELEMENT_NODE || cssOriginApply(createHtmlTagName,buffer,[index]) !== 'title' || !createHtmlNamespaces(buffer,html,head,index)) throw new TypeError('Invalid HTML parser result');
+      const element = constructXmlInstance(Element,[doc,'title',''],Element.prototype);
+      element.__idx=index; element.__attrIdx=index;
+      const child=constructXmlInstance(Text,[doc,text],Text.prototype); child.parentNode=element;
+      element.__kids=cssNativeArray(); cssOriginDefine(element.__kids,0,{__proto__:null,value:child,writable:true,enumerable:true,configurable:true});
+      cssOriginDefine(doc.__cache,index,{__proto__:null,value:element,writable:true,enumerable:true,configurable:true});
+    }
+    return doc;
   }
   createDocumentType(name, pub, sys) {
     const owner = this.#document;

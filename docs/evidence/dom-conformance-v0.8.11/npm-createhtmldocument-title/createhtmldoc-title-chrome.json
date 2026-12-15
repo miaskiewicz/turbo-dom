@@ -1,0 +1,79 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "rows": [
+      {
+        "input": "undefined",
+        "count": 0,
+        "data": null,
+        "textCount": null,
+        "title": "",
+        "body": 0
+      },
+      {
+        "input": "",
+        "count": 1,
+        "data": "",
+        "textCount": 1,
+        "title": "",
+        "body": 0
+      },
+      {
+        "input": "null",
+        "count": 1,
+        "data": "null",
+        "textCount": 1,
+        "title": "null",
+        "body": 0
+      },
+      {
+        "input": "a\r\rb",
+        "count": 1,
+        "data": "a\r\rb",
+        "textCount": 1,
+        "title": "a b",
+        "body": 0
+      },
+      {
+        "input": "  a \t b \r  ",
+        "count": 1,
+        "data": "  a \t b \r  ",
+        "textCount": 1,
+        "title": "a b",
+        "body": 0
+      },
+      {
+        "input": "<x>&",
+        "count": 1,
+        "data": "<x>&",
+        "textCount": 1,
+        "title": "<x>&",
+        "body": 0
+      },
+      {
+        "input": "\ud800",
+        "count": 1,
+        "data": "\ud800",
+        "textCount": 1,
+        "title": "\ud800",
+        "body": 0
+      }
+    ],
+    "calls": 1,
+    "seen": "<x>\r",
+    "errors": [
+      [
+        "TypeError",
+        false
+      ],
+      [
+        "TypeError",
+        false
+      ],
+      [
+        "Error",
+        true
+      ]
+    ]
+  }
+}
