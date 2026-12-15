@@ -6047,6 +6047,7 @@
     {
       "source": "dom/nodes/DocumentType-remove.html",
       "variant": "/dom/nodes/DocumentType-remove.html",
+      "auditEvidence": "element-doctype-remove/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
@@ -7965,6 +7966,7 @@
     {
       "source": "dom/nodes/Element-remove.html",
       "variant": "/dom/nodes/Element-remove.html",
+      "auditEvidence": "element-doctype-remove/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
