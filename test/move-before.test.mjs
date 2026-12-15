@@ -103,3 +103,44 @@ test('checkbox and radio value use the default/on reflection mode', () => {
     assert.equal(input.value, 'on');
   }
 });
+
+
+test('disconnected moves run no custom element connection callbacks', () => {
+  const {document, window} = createEnvironment();
+  const events = [];
+  class Moving extends window.HTMLElement {
+    connectedCallback() { events.push('connected'); }
+    disconnectedCallback() { events.push('disconnected'); }
+    connectedMoveCallback() { events.push('moved'); }
+  }
+  class Fallback extends window.HTMLElement {
+    connectedCallback() { events.push('fallback-connected'); }
+    disconnectedCallback() { events.push('fallback-disconnected'); }
+  }
+  window.customElements.define('x-disconnected-moving', Moving);
+  window.customElements.define('x-disconnected-fallback', Fallback);
+  const root = document.createElement('div'), first = document.createElement('section'), last = document.createElement('section');
+  const moving = document.createElement('x-disconnected-moving'), fallback = document.createElement('x-disconnected-fallback');
+  root.append(first, last); first.append(moving, fallback);
+  last.moveBefore(moving, null); last.moveBefore(fallback, null);
+  assert.deepEqual(events, []);
+  assert.equal(moving.parentNode, last);
+  assert.equal(fallback.parentNode, last);
+  document.body.append(root);
+  assert.deepEqual(events, ['connected', 'fallback-connected']);
+});
+
+test('form owners include a detached root and elements omit image buttons', () => {
+  const {document} = createEnvironment();
+  const form = document.createElement('form'); form.id = 'root-form';
+  form.innerHTML = '<input form="root-form" name="text"><input type="image" name="image">';
+  const [text, image] = form.querySelectorAll('input'), elements = form.elements;
+  assert.equal(text.form, form);
+  assert.equal(image.form, form);
+  assert.deepEqual([...elements], [text]);
+  image.type = 'text';
+  assert.deepEqual([...elements], [text, image]);
+  image.type = 'image';
+  document.body.append(form);
+  assert.deepEqual([...elements], [text]);
+});

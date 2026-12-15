@@ -2127,14 +2127,14 @@ export class Element extends Node {
     if (!/^(input|select|textarea|button|fieldset|output|object)$/.test(this.localName)) return null;
     if (this.hasAttribute('form')) {
       const root = this.getRootNode(), id = this.getAttribute('form');
-      const first = collectByTag(root, '*').find(el => el.getAttributeNS(null, 'id') === id);
+      const first = root.nodeType === ELEMENT_NODE && root.getAttributeNS(null, 'id') === id ? root : collectByTag(root, '*').find(el => el.getAttributeNS(null, 'id') === id);
       return first?.localName === 'form' ? first : null;
     }
     return this.closest('form');
   }
   get elements() {
     if (this.localName !== 'form') return undefined;
-    return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && e.form === this));
+    return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && !(e.localName === 'input' && e.type === 'image') && e.form === this));
   }
   submit() { if (this.localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
   requestSubmit() { this.submit(); }
@@ -2697,7 +2697,7 @@ function parentMoveBefore(parent, node, child) {
   node.parentNode = null;
   notifyMutation(old, 'childList', null, node, next, null, null, previous);
   insertSingle(parent, node, child, true);
-  if (hasCeRegistry(parent.ownerDocument)) movedCustomSubtree(node);
+  if (node.isConnected && hasCeRegistry(parent.ownerDocument)) movedCustomSubtree(node);
   const inputs = node.localName === 'input' ? [node] : collectByTag(node, 'input');
   for (const input of inputs) excludeOtherRadios(input);
   for (const option of options) if (option.selected) option.selected = true;
