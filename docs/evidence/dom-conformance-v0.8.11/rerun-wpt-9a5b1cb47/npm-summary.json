@@ -1,0 +1,186 @@
+{
+  "kind": "Frozen WPT cohort; host results remain provisional",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "inputs": [
+    {
+      "path": "/private/tmp/dom-npm-9a5b1cb47.json",
+      "sha256": "73d36d454cb287a432b4b6d662be08f38e0e016a2b22c8576dee367b75e6081c"
+    },
+    {
+      "path": "/private/tmp/dom-npm-58472aa49.json",
+      "sha256": "280b99970072cc67edef7317fe21bb00ec63f9bd032ad653bacd8e8d42ca133e"
+    },
+    {
+      "path": "/private/tmp/dom-npm-vs-chrome-9a5b1cb47.json",
+      "sha256": "bcf209e8e6a5507b26cc16181af9aa4a979c0dd59a57aac6aac02edf822dfb8e"
+    },
+    {
+      "path": "/private/tmp/dom-npm-vs-chrome-58472aa49.json",
+      "sha256": "ab4af5b7b4d819ce07b5780f348a43267d7a728649c9d58ae7ffa806bbf7c674"
+    }
+  ],
+  "new": {
+    "variants": 401,
+    "compared": 385,
+    "zeroFailureAll": 283,
+    "zeroFailureCompared": 279,
+    "comparedFailures": {
+      "fail": 252,
+      "window-host-needs-confirmation": 65,
+      "classic-host-needs-confirmation": 104,
+      "virtual-clock-needs-confirmation": 49,
+      "synthetic-range-load-needs-confirmation": 2,
+      "adapter-confounded-heuristic": 1
+    },
+    "comparisonCounts": {
+      "compared": 385,
+      "partiallyCompared": 0,
+      "excluded": 2,
+      "uncomparable": 14,
+      "pass": 1238,
+      "fail": 252,
+      "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+      "chromeFailureUnclassified": 0,
+      "adapterConfoundedHeuristic": 1,
+      "virtualClockNeedsConfirmation": 49,
+      "stagedFrameNeedsConfirmation": 0,
+      "classicHostNeedsConfirmation": 41560,
+      "windowHostNeedsConfirmation": 2089,
+      "loadHostNeedsConfirmation": 133
+    }
+  },
+  "old": {
+    "variants": 401,
+    "compared": 386,
+    "zeroFailureAll": 274,
+    "zeroFailureCompared": 271,
+    "comparedFailures": {
+      "fail": 260,
+      "window-host-needs-confirmation": 75,
+      "classic-host-needs-confirmation": 123,
+      "virtual-clock-needs-confirmation": 49,
+      "synthetic-range-load-needs-confirmation": 2,
+      "adapter-confounded-heuristic": 1
+    },
+    "comparisonCounts": {
+      "compared": 386,
+      "partiallyCompared": 0,
+      "excluded": 0,
+      "uncomparable": 15,
+      "pass": 1238,
+      "fail": 260,
+      "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+      "chromeFailureUnclassified": 0,
+      "adapterConfoundedHeuristic": 1,
+      "virtualClockNeedsConfirmation": 49,
+      "stagedFrameNeedsConfirmation": 0,
+      "classicHostNeedsConfirmation": 41560,
+      "windowHostNeedsConfirmation": 2086,
+      "loadHostNeedsConfirmation": 133
+    }
+  },
+  "sameNamedSubtests": {
+    "shared": 45322,
+    "onlyOld": 5,
+    "onlyNew": 0,
+    "transitions": {
+      "window-host-needs-confirmation -> window-host-needs-confirmation": 2086,
+      "pass -> pass": 1233,
+      "fail -> fail": 252,
+      "classic-host-needs-confirmation -> classic-host-needs-confirmation": 41560,
+      "fail -> pass": 5,
+      "fail -> window-host-needs-confirmation": 2,
+      "pass -> window-host-needs-confirmation": 1,
+      "virtual-clock-needs-confirmation -> virtual-clock-needs-confirmation": 49,
+      "synthetic-range-load-needs-confirmation -> synthetic-range-load-needs-confirmation": 133,
+      "adapter-confounded-heuristic -> adapter-confounded-heuristic": 1
+    }
+  },
+  "excluded": [
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "outcome": "excluded",
+      "candidate": "timeout",
+      "chrome": "complete"
+    },
+    {
+      "variant": "/dom/nodes/name-validation.html",
+      "outcome": "excluded",
+      "candidate": "complete",
+      "chrome": "timeout"
+    }
+  ],
+  "uncomparable": [
+    {
+      "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/historical.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/querySelector-mixed-case.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    }
+  ],
+  "note": "Raw zero-failure includes provisional hosts. Chrome nonpass alone does not establish a spec deviation."
+}

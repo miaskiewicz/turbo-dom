@@ -1,0 +1,128 @@
+{
+  "npm-report.json.gz": {
+    "originalPath": "/private/tmp/dom-npm-9a5b1cb47.json",
+    "sha256": "188d68c9f2eae600d7433725c9178a02aecb997a6f4db6d3d961bea5f7b7e685",
+    "rawSha256": "73d36d454cb287a432b4b6d662be08f38e0e016a2b22c8576dee367b75e6081c",
+    "rawBytes": 9026671
+  },
+  "npm-journal.jsonl.gz": {
+    "originalPath": "/private/tmp/dom-npm-9a5b1cb47.journal",
+    "sha256": "687fd98269c4612eecf20fb19ea32357b9eacd3dbaab08e6b81871454e494229",
+    "rawSha256": "2cf4c4b358fba5073f3ee7f36e64c9e22e86c499cc5f93c6f37ed2d5c598158e",
+    "rawBytes": 6494214
+  },
+  "browserenv-report.json.gz": {
+    "originalPath": "/private/tmp/dom-browserenv-9a5b1cb47.json",
+    "sha256": "cc769fd3f691d706e44091b50b57b66e4be0c310fcd587bad055518e73355640",
+    "rawSha256": "784710bc5e83627d202063bfd887e28fb79e95a3750a1ac57b16c7a545891714",
+    "rawBytes": 8976044
+  },
+  "browserenv-journal.jsonl.gz": {
+    "originalPath": "/private/tmp/dom-browserenv-9a5b1cb47.journal",
+    "sha256": "62d4203dc188542662921fba9d9d3c6efe58755f9029b43d0e6d33324346e578",
+    "rawSha256": "a01e15f1fa2f2f7ffd0a8d1d8c3e4b09dea6758c74e71ae8a1dfe82e64538778",
+    "rawBytes": 6442170
+  },
+  "chrome-report.json.gz": {
+    "originalPath": "/private/tmp/dom-chrome-9a5b1cb47.report.json",
+    "sha256": "b698b4cbee2a9074bfe915d7e10977be187eaad61bce469c4419984b148ed3f0",
+    "rawSha256": "c0278890b418c29c240b321934a00aeee1e020bc63a244bb2c08755e7e7cb4aa",
+    "rawBytes": 8956617
+  },
+  "chrome-journal.jsonl.gz": {
+    "originalPath": "/private/tmp/dom-chrome-9a5b1cb47.journal.jsonl",
+    "sha256": "8cb3a3077379ef40f40b66a20babd3762bc850bca56fe4a1edf5a6c112eea2d2",
+    "rawSha256": "580e329d2ac5004a0509a291f0fcda5025bb9b2e024e8193c3af2a405f02435a",
+    "rawBytes": 6426472
+  },
+  "browserenv-vs-chrome.json.gz": {
+    "originalPath": "/private/tmp/dom-browserenv-vs-chrome-9a5b1cb47.json",
+    "sha256": "17fe97725c1e2d1ec91d43fd8262934c9644a9c2663084b037a3af087b7f8db6",
+    "rawSha256": "33cc03f54240ea4daa0cef3823e6e427f47ccd5334e003da320c7f9ffc361fd0",
+    "rawBytes": 12374608
+  },
+  "preflight.json.gz": {
+    "originalPath": "/private/tmp/dom-preflight-9a5b1cb47-clean.json",
+    "sha256": "32528ba5305046da977012a8e1a5a6d632ef6c016adc81d6eab4d0a2e76e62bf",
+    "rawSha256": "29d6499632a93fb23bfdbe89e06d010a7250a444924e1d1a7df9f31852110d55",
+    "rawBytes": 1667820
+  },
+  "preflight-validation.json": {
+    "originalPath": "/private/tmp/dom-preflight-9a5b1cb47-validation.json",
+    "sha256": "e4f3f6e22deab4080acfdb703eaef20e969a35e285e17bfe876572f91685b7c5",
+    "rawSha256": "e4f3f6e22deab4080acfdb703eaef20e969a35e285e17bfe876572f91685b7c5",
+    "rawBytes": 3106
+  },
+  "build-claim.json": {
+    "originalPath": "/private/tmp/dom-final-9a5-build-claim.json",
+    "sha256": "91b147037ca91af5f39e5416af88fe2ecd0021090935433336efaaa914c1d3ff",
+    "rawSha256": "91b147037ca91af5f39e5416af88fe2ecd0021090935433336efaaa914c1d3ff",
+    "rawBytes": 771
+  },
+  "build-provenance.json": {
+    "originalPath": "/private/tmp/dom-final-9a5-build-provenance.json",
+    "sha256": "9b540fb9c9fab912b158af81270de3c4326f2615303c149452219621ed2b7165",
+    "rawSha256": "9b540fb9c9fab912b158af81270de3c4326f2615303c149452219621ed2b7165",
+    "rawBytes": 106474
+  },
+  "rust-summary.json": {
+    "originalPath": "/private/tmp/dom-rust-9a5-summary.json",
+    "sha256": "1aa35f117b3f4713b7a5ace53b8b558321a6c5f0a251f8531045ed5a9e8b0f88",
+    "rawSha256": "1aa35f117b3f4713b7a5ace53b8b558321a6c5f0a251f8531045ed5a9e8b0f88",
+    "rawBytes": 6363
+  },
+  "rust-summary.py": {
+    "originalPath": "/private/tmp/dom-rust-9a5-summary.py",
+    "sha256": "44d6d6f483adc485df36fa05404be29b70d01bad2def6175ac645738bf4649c5",
+    "rawSha256": "44d6d6f483adc485df36fa05404be29b70d01bad2def6175ac645738bf4649c5",
+    "rawBytes": 3285
+  },
+  "diagnostics/npm-pi.json": {
+    "originalPath": "/private/tmp/dom-npm-9a5-pi-diagnostic.json",
+    "sha256": "5e4ae6407e0c7ff448f94f0299ef4801ddc2dfbc57d09204395334aca68526b5",
+    "rawSha256": "5e4ae6407e0c7ff448f94f0299ef4801ddc2dfbc57d09204395334aca68526b5",
+    "rawBytes": 11973
+  },
+  "diagnostics/npm-pi.journal": {
+    "originalPath": "/private/tmp/dom-npm-9a5-pi-diagnostic.journal",
+    "sha256": "2ebc484c476cbd267bed7486831c5f7d050f3713269fc314508b15c2c5ec1e4a",
+    "rawSha256": "2ebc484c476cbd267bed7486831c5f7d050f3713269fc314508b15c2c5ec1e4a",
+    "rawBytes": 8694
+  },
+  "diagnostics/browserenv-remove-attribute.json": {
+    "originalPath": "/private/tmp/dom-browserenv-9a5-removeAttribute-diagnostic.json",
+    "sha256": "213636354af014262789531c196e4d4cb3b2584b6a5f6ded44d5ff4d89dcc9fc",
+    "rawSha256": "213636354af014262789531c196e4d4cb3b2584b6a5f6ded44d5ff4d89dcc9fc",
+    "rawBytes": 3971
+  },
+  "diagnostics/browserenv-remove-attribute.journal": {
+    "originalPath": "/private/tmp/dom-browserenv-9a5-removeAttribute-diagnostic.journal",
+    "sha256": "81ae075a0da1c9ee059c32ba510118d93b768b970f13a5d746cd95698f33f945",
+    "rawSha256": "81ae075a0da1c9ee059c32ba510118d93b768b970f13a5d746cd95698f33f945",
+    "rawBytes": 3295
+  },
+  "diagnostics/chrome-name-validation.json": {
+    "originalPath": "/private/tmp/dom-chrome-9a5-name-validation-diagnostic.json",
+    "sha256": "90594ea0f814603f8096f387769c925531a22565d20bb35ee4720788d265771c",
+    "rawSha256": "90594ea0f814603f8096f387769c925531a22565d20bb35ee4720788d265771c",
+    "rawBytes": 3130
+  },
+  "npm-vs-chrome.json.gz": {
+    "originalPath": "/private/tmp/dom-npm-vs-chrome-9a5b1cb47.json",
+    "sha256": "1b23c5113a1f3f0a81c4a530abf3032723db55973ed9820114871607015f23a6",
+    "rawSha256": "bcf209e8e6a5507b26cc16181af9aa4a979c0dd59a57aac6aac02edf822dfb8e",
+    "rawBytes": 12441087
+  },
+  "npm-summary.mjs": {
+    "originalPath": "/private/tmp/dom-npm-9a5-summary.mjs",
+    "sha256": "0251123e3e7dbce972020839d2c773025cacd1f0a22c2b345ecf272675dab703",
+    "rawSha256": "0251123e3e7dbce972020839d2c773025cacd1f0a22c2b345ecf272675dab703",
+    "rawBytes": 2112
+  },
+  "npm-summary.json": {
+    "originalPath": "/private/tmp/dom-npm-9a5-variant-summary.json",
+    "sha256": "b33444768a4df486d8069aff80ab1c47d710f9b40d58e09080cfeeb5f911beb6",
+    "rawSha256": "b33444768a4df486d8069aff80ab1c47d710f9b40d58e09080cfeeb5f911beb6",
+    "rawBytes": 6175
+  }
+}

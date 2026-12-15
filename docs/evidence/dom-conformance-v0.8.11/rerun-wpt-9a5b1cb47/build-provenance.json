@@ -1,0 +1,1699 @@
+{
+  "sourceCommit": "9a5b1cb478e40b7f1f846b4d016c2667bd861d15",
+  "sourceTree": "33a7f2bcfe9f42602320bc6099a4588c81ef89e1",
+  "sourceRoot": "/Users/grzegorz/github-flux/turbo-dom",
+  "trackedStatus": "",
+  "builtAtUTC": "2026-12-15T07:47:35.355127+00:00",
+  "commands": {
+    "native": "source SDK env; touch source entries; cargo build --offline --locked -p turbo-dom-browser-env --features host-internals --example parity_probe --example wpt_document_probe --example wpt_async_probe --example wpt_classic_probe",
+    "core": "cargo build --offline --locked -p turbo-dom --example dom_native_conformance",
+    "parser": "./node_modules/.bin/napi build --platform; generated index.js/index.d.ts copied to artifacts; tracked originals restored using EXIT trap",
+    "combined": "cargo build --offline --locked --release --no-default-features --features napi-bind,css-backend --target aarch64-apple-darwin; copy dylib to native-css/turbo-dom-css.darwin-arm64.node",
+    "parserWasmNode": "wasm-pack build --mode no-install --target nodejs --out-dir /private/tmp/dom-final-9a5-artifacts/pkg --no-default-features --features wasm-bind",
+    "parserWasmWeb": "wasm-pack build --mode no-install --target web --out-dir /private/tmp/dom-final-9a5-artifacts/pkg-web --no-default-features --features wasm-bind",
+    "cssWasmNode": "wasm-pack build --mode no-install --target nodejs --out-dir /private/tmp/dom-final-9a5-artifacts/pkg-css --out-name turbo_dom_css --no-default-features --features wasm-bind,css-backend",
+    "cssWasmWeb": "wasm-pack build --mode no-install --target web --out-dir /private/tmp/dom-final-9a5-artifacts/pkg-css-web --out-name turbo_dom_css --no-default-features --features wasm-bind,css-backend",
+    "assemble": "copy WASM packages into checkout; python3 scripts/css-shared.py assemble"
+  },
+  "environment": {
+    "CARGO_TARGET_DIR": "/private/tmp/turbo-dom-wpt-target",
+    "CARGO_NET_OFFLINE": "true",
+    "BINARYEN_CORES": "1",
+    "wasmPackMode": "no-install",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "node": "v26.11.0",
+    "wasmPack": "wasm-pack 0.15.0"
+  },
+  "artifactSha256": {
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/package.json": "adb44e6d54445dd135ff941584fdc638ff0313518e4b048099fc8c288903257f",
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/turbo_dom_css.node.cjs": "aea58eb6c8e66066df5d95d4f959a4e4466d84820b5ce105076f3ef897d1a675",
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/turbo_dom_css.node.d.cts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/turbo_dom_css.web.d.mts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/turbo_dom_css.web.mjs": "b631200037227fd047db17eedbbf81e7e4e4d8bdce765f79ed4d9a62420a9717",
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787",
+    "/private/tmp/dom-final-9a5-artifacts/css-wasm/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "/private/tmp/dom-final-9a5-artifacts/dom_native_conformance": "2532558cd13d41e69dcbe1c770f9c2c8041cdc780b25c91cefd4f5db0c5ff698",
+    "/private/tmp/dom-final-9a5-artifacts/index.d.ts": "57fc396d72b49773b151ec8f8a8b18ba28439c772e724b6d7358437a625c0be8",
+    "/private/tmp/dom-final-9a5-artifacts/index.js": "655061ce3ce5ba2e8dd966ccc424f4d66179eb2d943d670347b18691097c34a9",
+    "/private/tmp/dom-final-9a5-artifacts/parity_probe": "4e1c9defbab756f2b268d03a7c6329f48b4caf0d7b4ead3020a3041db91d8fdc",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/package.json": "d88000499aa573749781c1e9f99c7b98f03aa7b8691666c912a19a74f6333e3c",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/turbo_dom_parser.d.ts": "ba775a0dc6a2728eeb78dd13299e0839fe76e67942f4b2605f6426e31ba7e1bc",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/turbo_dom_parser.js": "2b98ad69f6196fd7693c0fb48f447088725d9d303278fbfd910a4219fc1ee5cb",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "/private/tmp/dom-final-9a5-artifacts/pkg/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/package.json": "e474242e2d17cd3eadbc0a7b064d536f87753aafc6e54f06613586e9289749bb",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/turbo_dom_css.d.ts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/turbo_dom_css.js": "348825fc2382d28fd8aa88c91aa7259a2e87648f607446e3bfadffecd754f1a4",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/package.json": "50e38d72f13a9e32f96ff969186e1b0bde51b04f4d0907ee8ec5584ce15d863f",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/turbo_dom_css.d.ts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/turbo_dom_css.js": "769e30f4c893fa4b5192ef668b748080ba3709bbccb161568251f5bcf59125dd",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-css-web/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/package.json": "bccd97ed5ee7c46d9a96d69008dbc4c122fae503c7fae6ffe02c3ed6aac9ea38",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/turbo_dom_parser.d.ts": "f404923541785632ccd7502670725c51c8d46a9373051bc0115134e219f23d9c",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/turbo_dom_parser.js": "6c0889ece90007832caad3bc6446e1a275766e2ad1ff27d5ccf2c82ea85d27cb",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "/private/tmp/dom-final-9a5-artifacts/pkg-web/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css/package.json": "e474242e2d17cd3eadbc0a7b064d536f87753aafc6e54f06613586e9289749bb",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css/turbo_dom_css.d.ts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css/turbo_dom_css.js": "341571af51788ac7069c772ee35f0e26e109145f6bf902e05a512f600ec3f26c",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css-web/package.json": "50e38d72f13a9e32f96ff969186e1b0bde51b04f4d0907ee8ec5584ce15d863f",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css-web/turbo_dom_css.d.ts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/private/tmp/dom-final-9a5-artifacts/runtime-pkg-css-web/turbo_dom_css.js": "14eef6d4ab649f9e428c477b3599e3268a249b687455c79440490867a73ff4bd",
+    "/private/tmp/dom-final-9a5-artifacts/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+    "/private/tmp/dom-final-9a5-artifacts/turbo-dom-parser.darwin-arm64.node": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f",
+    "/private/tmp/dom-final-9a5-artifacts/wpt_async_probe": "71cdc8cdd57f06b6a903b7723056cf6bbe40131be5992a758a84a52b883cabd8",
+    "/private/tmp/dom-final-9a5-artifacts/wpt_classic_probe": "402adc62659670a21d934399a2fe70590000a51af481efdca6c1157d99a328a9",
+    "/private/tmp/dom-final-9a5-artifacts/wpt_document_probe": "ce06bc460df2a1ddf872c08bf51e7caab0c83f3b7720466dc172a93a42b2fd83"
+  },
+  "runtimeWasmFilesSha256": {
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/package.json": "d88000499aa573749781c1e9f99c7b98f03aa7b8691666c912a19a74f6333e3c",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser.d.ts": "ba775a0dc6a2728eeb78dd13299e0839fe76e67942f4b2605f6426e31ba7e1bc",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser.js": "2b98ad69f6196fd7693c0fb48f447088725d9d303278fbfd910a4219fc1ee5cb",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/package.json": "bccd97ed5ee7c46d9a96d69008dbc4c122fae503c7fae6ffe02c3ed6aac9ea38",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser.d.ts": "f404923541785632ccd7502670725c51c8d46a9373051bc0115134e219f23d9c",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser.js": "6c0889ece90007832caad3bc6446e1a275766e2ad1ff27d5ccf2c82ea85d27cb",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/package.json": "e474242e2d17cd3eadbc0a7b064d536f87753aafc6e54f06613586e9289749bb",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/turbo_dom_css.d.ts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/turbo_dom_css.js": "341571af51788ac7069c772ee35f0e26e109145f6bf902e05a512f600ec3f26c",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/package.json": "50e38d72f13a9e32f96ff969186e1b0bde51b04f4d0907ee8ec5584ce15d863f",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/turbo_dom_css.d.ts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/turbo_dom_css.js": "14eef6d4ab649f9e428c477b3599e3268a249b687455c79440490867a73ff4bd",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/package.json": "adb44e6d54445dd135ff941584fdc638ff0313518e4b048099fc8c288903257f",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.node.cjs": "aea58eb6c8e66066df5d95d4f959a4e4466d84820b5ce105076f3ef897d1a675",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.node.d.cts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.web.d.mts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.web.mjs": "b631200037227fd047db17eedbbf81e7e4e4d8bdce765f79ed4d9a62420a9717",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932"
+  },
+  "toolAndLockSha256": {
+    "/private/tmp/turbo-surf-v0810-sdk/librusty_v8.a": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "/private/tmp/turbo-surf-v0810-sdk/src_binding.rs": "bf963f8bbf30922dd5792f836042dcae7f1cd9a1f23fb894e408c9be5a82ba34",
+    "/private/tmp/turbo-surf-v0810-sdk/env.sh": "3352ff06d6b07661bf5a17ec3559a8b7285d3fa05357e2a792a61a6faa384b25",
+    "/Users/grzegorz/Library/Caches/.wasm-pack/wasm-bindgen-cargo-install-0.2.122/wasm-bindgen": "58dceb14d29c7d43fab5709290dfc5a6aa33042da4eddfd17e6c701fe48c5122",
+    "/Users/grzegorz/Library/Caches/.wasm-pack/wasm-opt-50385c9e73ccee70/bin/wasm-opt": "e541f303219f9b6caa1661daea44510249da278736b7f2e320910051e7bbd4cd",
+    "/Users/grzegorz/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc": "dd6f58440b3418aa9157ae3f05d71eecff741ca41bc4eec120e7e8f2d933b9a0",
+    "/Users/grzegorz/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo": "fc7aa5077deca8abc0651f329e8ec1d968f520e996a93b428f9935014362b382",
+    "/opt/homebrew/bin/node": "02dc8fa00d7f857c2412a5d55a85a1b7a341e94c3df430bd8733c732e31dca46",
+    "/opt/homebrew/bin/wasm-pack": "26be54cfc14e0d8fa85812991beaad257ba736ccc815ac31649b6f8d2d54d69a",
+    "/Users/grzegorz/github-flux/turbo-dom/Cargo.lock": "f04c0a8cf0be4b20d46f53dde2f10ef401d0b6159154505fc6947ce131f72e22",
+    "/Users/grzegorz/github-flux/turbo-dom/package-lock.json": "46b127be1c9fb72b00d0366b8cdd559b94736f83021e33ae4974de35528000c7"
+  },
+  "cargoMetadataSha256": "8e1cc9cabec7fe4bb8cab5c1b1111b26631a900899bf03aafbde408a421806f6",
+  "externalCargoSources": {
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/adler2-2.0.1": {
+      "sha256": "21ab8cca12e22a051fdde476a6613174c2f636a4e3daec998e010bb8616906e9",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12": {
+      "sha256": "0d93e6fb629c06ff344ef0edaa7e7e85c56eec995125df4a2c55703cfaf88d7e",
+      "files": 26,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/aho-corasick-1.1.4": {
+      "sha256": "577768bd7f0ba50362b381dab1beddeb73f0834d70c5501f34ff2ac0db39715e",
+      "files": 48,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arrayref-0.3.9": {
+      "sha256": "8607869543f757731d4b5dc2d322fd9fab0e63478415080dac67a2fa9b44382c",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.6": {
+      "sha256": "9064950f5acb231102ad04a2688a9ce60b10c7f28a66d2d8d29a084e2a531d8e",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.5.1": {
+      "sha256": "21c4101d40b093af83ed64f1de8b6d890c21dd57cd67f19fca737b23c86e92ff",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64-0.22.1": {
+      "sha256": "9fba378d702f5bd870549ee9d60b2f18daeb692b055cfb30cfccc47f5e43b545",
+      "files": 39,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bincode-1.3.3": {
+      "sha256": "f42a6af87295c669f06352e62a7f66e64c90af332372e1ee92680fd47fc4ae29",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bindgen-0.72.1": {
+      "sha256": "9b7dd40e64c30c3dbdd7a5cf83e7519cc279e9fdccb815017c50c41b23a12f9f",
+      "files": 65,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-1.3.2": {
+      "sha256": "3222d3e539090ebddfb4df576143fd119a0ac004a71152048973d2d8e3aecdfc",
+      "files": 39,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.12.1": {
+      "sha256": "7c1fd98451244dcdfd639e1005e5247b235c338cffd054e51676b838229935d5",
+      "files": 64,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4": {
+      "sha256": "8887a09681637819bb5f755bbcebff25ab2c62840c5b5e5104b6e1c663e44adf",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/borsh-1.7.0": {
+      "sha256": "5cb556da6905624a7cbc20695aabb2044d1bf8b4c1182c3ca603a2dea0c8fc56",
+      "files": 95,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.25.0": {
+      "sha256": "9432b83874f767602111a46436e09883f632b535c99962c9c4ab00cf9551aeec",
+      "files": 39,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/byteorder-lite-0.1.0": {
+      "sha256": "d5e81ae4cfb1904f5c83a21fd544e984fd396206e6c8536e54ea8fcd6a7d7a8c",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.0": {
+      "sha256": "1bdb2f31016a1df3ae783d95591af3274cade7ad482bf758e60be1ef6ba7e450",
+      "files": 41,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/calendrical_calculations-0.2.4": {
+      "sha256": "622dee19332cb3de18925d31b9c74bfd0bfbcfddc618c121980a5c34268c423f",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cexpr-0.6.0": {
+      "sha256": "6d190749db4526648d747d8cd5b9dd08878751c9edb60ad6f426c2fce3646aeb",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4": {
+      "sha256": "c4566e2fa6d022788099d3557e9811f974c682a2a2df792cde2280c09c4b979b",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg_aliases-0.2.1": {
+      "sha256": "670bc6d20ac53a50e957f65f342cda3881863bf2eee3f1533418aa151c15e227",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1": {
+      "sha256": "f326c68fbeb003ef961c16f2591630b0a2c5fbaaba077ac1b9cfed3090af7e4f",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/color_quant-1.1.0": {
+      "sha256": "22a60d4d59b381a55d17d6b0b57c9d76bdd9bdcc5e09fe023a34e23e180e8c94",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/const-str-1.1.0": {
+      "sha256": "2f7992fe98589dbf17c541e95f6310a8e2fd7c8cb833f64774b230bc3658acf0",
+      "files": 45,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/convert_case-0.6.0": {
+      "sha256": "5f78022345019074c018854f5974a1aded9f3b41f3adc22f9b2a04c72ebceaf2",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-foundation-0.9.4": {
+      "sha256": "6892727e5750e235e91da448fe5f42e36b9b80d6182bd392bfdece3ea7572900",
+      "files": 28,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-foundation-sys-0.8.7": {
+      "sha256": "c566c3235405580c2ed50921b519d98d3bb9150f234ca17aad5ee9ab24b8a5d3",
+      "files": 46,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-0.23.2": {
+      "sha256": "37fcd1141f9a9093fc14739a8f122575651f8c3c9c222eb586caab4dfe8eed2a",
+      "files": 28,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3": {
+      "sha256": "45a1a9ed9bb434fd7dc832abd53834d386d1edf0214688f227dced394c1e19e7",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-text-20.1.0": {
+      "sha256": "7d0cad62d18ad4e9dc411e8d97c8ab5f3cad10ebc8a6f88122a97cbef1e947fe",
+      "files": 20,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core_maths-0.1.1": {
+      "sha256": "8cd2974e34fc83395612371dcf4a3009485cd0a61c78a3253514eca94905a14f",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17": {
+      "sha256": "d37d06f4cd6d7e68a41e099d880c5f1bddb132b063657c1b338ad810bff221a7",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.0": {
+      "sha256": "82a73f78d36a1e7271304628a276434e023a8883419dd2afd7aa77f81b59292a",
+      "files": 20,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7": {
+      "sha256": "04772c5b6e28e54f5a6889dfe4eb59b1e09c505713f43d6f45b1dfcbdbd3502d",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cssparser-0.37.0": {
+      "sha256": "a3a1a3ce7928f6ffca05246c48318880c3f0e01281fabb271408e90179e6b6d1",
+      "files": 28,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cssparser-color-0.5.0": {
+      "sha256": "428543fe928e068cf6cf4d0ca7e580316a4cbaa4a706f7179b41e24d9bc0021d",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cssparser-macros-0.7.1": {
+      "sha256": "198f45f544f2e4b0a660c7150c491c71353c87220e9e89d375942e0a4557b765",
+      "files": 7,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-0.2.9": {
+      "sha256": "12d01e016723447fd5dce614d77688e2e3c4632f261a117858371679ce4214c8",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-2.11.1": {
+      "sha256": "7fedc070c5adabf57d5f47d6b57630a6ea09f74d5b0f51730db66ff6d2f6d37d",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/data-url-0.3.2": {
+      "sha256": "ce9f92629aeb29b4101dcc6723d78a401fa56e77e119e99e8b8d36c0ddf7c156",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7": {
+      "sha256": "1eaf69b95e3e7c87eb1d10eddb2d9a51eab68f6c948b2a6099240679deb9a1d0",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/diplomat-0.15.0": {
+      "sha256": "ed30731d20001b84214f7707f5f963ab0c78599dfaf9216aeb9351624082cfc6",
+      "files": 30,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/diplomat-runtime-0.15.1": {
+      "sha256": "75b51583f700372f246cea65983b52e00997e30fa551b7df2fb0b09aa0df4ac0",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/diplomat_core-0.15.0": {
+      "sha256": "66da841637a9f75ca4aede854a77922c26913b089f2ec66c6073c87710965fd6",
+      "files": 129,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/displaydoc-0.2.6": {
+      "sha256": "251424a3f77eaf5aeb4aacaf2950511f90cd90a8cb9a03323bf36c1adc009150",
+      "files": 26,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dtoa-1.0.11": {
+      "sha256": "9d287d858fa84c43dff2cddaa5e37f79869a0fa9a15f63b60e1c17ca9ac4d9c2",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dtoa-short-0.3.5": {
+      "sha256": "cb0544941a97947a9917fe0c53fc6f224885e1676cae9964831313271205c45b",
+      "files": 7,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/either-1.16.0": {
+      "sha256": "50f8348ca96ef2928615b197a4b2bcb64e17c070d66df5f8c88bb709f9cf5c0c",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/encoding_rs-0.8.35": {
+      "sha256": "21c4926938179a62602fce5b6a6986800dc67c61eb5cac53e0777e25da385878",
+      "files": 103,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/equivalent-1.0.2": {
+      "sha256": "c0229d13728c232b08377898a65eec24382696e45419bec0bcd1f5cd24d941e4",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/errno-0.3.14": {
+      "sha256": "3458187033e3be135b5b8bfbcfa2be650ec381b14593881ed5275a6cfc2bc074",
+      "files": 19,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/euclid-0.22.14": {
+      "sha256": "2c50afd634fe48b9560b2320878b267a4e034540c0a67841569527021a9d6e5b",
+      "files": 32,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fastrand-2.4.1": {
+      "sha256": "d45e548ac5dd8b5a52e4ed2f48640cc8c54bc642d6755e82008600944e27e4f1",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fdeflate-0.3.7": {
+      "sha256": "a5e34b1c16d01334a288f61b17ca41213f17e7bcceb32d46fa9f5de4220f15ee",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flate2-1.1.9": {
+      "sha256": "bafdcdfcaf70690970793af0ec758a54b2415600c3054da78645860437aedb2b",
+      "files": 65,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/float-cmp-0.9.0": {
+      "sha256": "1381a3b20eb6c4708b449a7b3cbe040cbb346ba443f6c670ce895a4d20d190bc",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foldhash-0.2.0": {
+      "sha256": "61c66262534a64279f2ced9d041331bceafcc9729a0e39ccb3eec32d5ecb86ee",
+      "files": 13,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foreign-types-0.5.0": {
+      "sha256": "b51bfba14e9ac0f75354c81f4e87a3b25d2b9ae5e2246028b4c7348f95a0d7fa",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foreign-types-macros-0.2.3": {
+      "sha256": "f2b3285e8fc00d764944fbd90a19a2989fa5950bebf45ccfc303ec58ea989446",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foreign-types-shared-0.3.1": {
+      "sha256": "0d6ba46e078e61140364cc2c939aa8875e29407e10b8fe3f1cf969ab4809a08b",
+      "files": 7,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/form_urlencoded-1.2.2": {
+      "sha256": "fe203fafd124ca36a072c9b247c5225d436a00f29dd795966ee3413e73f91869",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fslock-0.2.1": {
+      "sha256": "5fc6c386907f4c2a8b8100da9282785b7b8acb9e7810e94de3c18c44d92a054b",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fst-0.4.7": {
+      "sha256": "a0cfcad2fc3774f72e61716cfdb1d1a08db6295e78cc3cd34d5930ed72c21a9a",
+      "files": 38,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7": {
+      "sha256": "e85882aa6f179de8f099810ae66ad7b0cd4af55b52cb5da92237378beff5a3c2",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4": {
+      "sha256": "64bb5ec3da46a0fc9e3e1c4d84d612eef70b1788c0a799419060ece585d0f176",
+      "files": 45,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gif-0.13.3": {
+      "sha256": "23a666cc2319feef30a54062bc7553485817ee1bd67dfef828c5797b6af3b18b",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gif-0.14.2": {
+      "sha256": "8dd82b0fb34b0cc7070c5556841fab6d7a492cf493aa31b08dac0868b5ab7f46",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/glob-0.3.3": {
+      "sha256": "2a4ea2449c6aab2e6766e1eb53060b6c74e528e08be952b66b76c0a68d48c54d",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/grid-0.17.0": {
+      "sha256": "aa25363bd053903b079e357e09b32e4b82a0a511c658cfd80e73fe457283e15c",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gzip-header-1.1.0": {
+      "sha256": "ac699245a46f2a296e6ada07d33f7f4aec869263b8a614de1efa0eebd056c6b2",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.1": {
+      "sha256": "a6f6bbf3a6a4f2e2160b01a7ab7385fc6c0c5d30304e04d87e423caee861f598",
+      "files": 51,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/home-0.5.12": {
+      "sha256": "94a1f408b1a72b049c6b4a9e7b6f1144e31bdc99bdc42e68a4509598e1e3a3de",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/html5ever-0.39.0": {
+      "sha256": "7168d4941ab3e6baa2453d2f38badf46d310919d4882f94386cc62a98a78c4a5",
+      "files": 38,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyphenation-0.8.4": {
+      "sha256": "e313d0cd89467ce3fc171ef3dc3fce7a1ffdf388cb637e777eb9b2a64e2b48d1",
+      "files": 205,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyphenation_commons-0.8.4": {
+      "sha256": "c1b330d8b5990a2970ac01f805d9095b26bb1e44f3b09f8b871d1a42d0cdce5b",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_calendar-2.2.1": {
+      "sha256": "c1915cb1ecd9aad2abd0e154088ea224259b2a58a717ebf7ef6178e553eab32c",
+      "files": 116,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_calendar_data-2.2.0": {
+      "sha256": "dcff3a21d9f184836dec5fd13e106a41d70e7550cc1f260efe114fa01c0d6e12",
+      "files": 13,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_collections-2.2.0": {
+      "sha256": "70d0b4829d30cb9283bc844ffaae988d9cbdc73ac4eb7303e9c37b96e2c61ea2",
+      "files": 80,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_locale-2.2.0": {
+      "sha256": "9f91b472a616c9ea68e1378cd7e45925ab6d9e026aeec2e59d91b2998be04fce",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_locale_core-2.2.0": {
+      "sha256": "810b47756a15d80f6a54ce43fc14faaa6de7204fae5067fbccc10e812e9e5aff",
+      "files": 92,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_locale_data-2.2.0": {
+      "sha256": "31e56bf303f9878ffb849f9de176b6cf9cfbe94a815c7e9bc31768d416d04fae",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.2.0": {
+      "sha256": "0cc34b1e63a0a95bebb3e532942a5e7c84f5bc67972ebd600be281b46b0b7f8a",
+      "files": 45,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer_data-2.2.0": {
+      "sha256": "8d4c5355c0f07ae4d8ec5d0b4e826382b8b34da0f6f3d1879177506977038106",
+      "files": 18,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_properties-2.2.0": {
+      "sha256": "3143d63e7a15402cfc47c9704386042876798e0a469ba57a46cc471ba88f99aa",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_properties_data-2.2.0": {
+      "sha256": "0c47e364da60624a859f30dc24b401fedc825cdea3d4b98760fec685ac808352",
+      "files": 148,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_provider-2.2.0": {
+      "sha256": "819d5d6c28b96b328f0da63387b938e5a229952fa78fb1365c350baf3c722ef2",
+      "files": 30,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/idna-1.1.0": {
+      "sha256": "f657d2166386f182344bacd5ce3f40ce8f8dc4e0749f7f24f7fa456cf0dad9a1",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/idna_adapter-1.2.2": {
+      "sha256": "992c413255f9b20bb2bdd04b57bb351bc29366862465536ab988f9d57a8ce675",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/image-0.25.10": {
+      "sha256": "89525bd1229047d9e31aa6ef21139b56bad1ec9a117ce0806527b36b414723fb",
+      "files": 87,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/image-webp-0.2.4": {
+      "sha256": "8b065ec68d81a6571480e9707f6588471074e00b5c37a222ed1531e975e4aee8",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/imagesize-0.13.0": {
+      "sha256": "83f4ec8f7cff23005e3301279772bcd955b3a8bb3286595bde551c6dfbbbdeda",
+      "files": 35,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-2.14.0": {
+      "sha256": "d5ac6b0348c4766466957dbdd877e27311725b9c020d1830c4f7861378988f6d",
+      "files": 43,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itertools-0.10.5": {
+      "sha256": "8ae2be2df1ce895fd705eb46a2a34d8927b56c84dd167f2ab1bd481374918a1a",
+      "files": 82,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itertools-0.13.0": {
+      "sha256": "567259f37e577beb55609ac69549907726629e6d1d5193137433b620b5d19a76",
+      "files": 87,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.18": {
+      "sha256": "2e3a54d9a47096e438a6ba8a7fc08701efafa1e730227ab1fd1bfa3e34c18bba",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ixdtf-0.6.5": {
+      "sha256": "f1f2160e2980920e2acb5eaf746bb19da4b62e5a127834cc1c0d538ab77b9332",
+      "files": 20,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/jpeg-decoder-0.3.2": {
+      "sha256": "dc23d683a96515e168ab9e433adca95d31ec682bf257a355fbf33bba85864fa9",
+      "files": 42,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kurbo-0.11.3": {
+      "sha256": "f452596728a170b1ab30cf10d6a3fcf4a90c261b8dd7686f29d96c654962ee5f",
+      "files": 46,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.5.1": {
+      "sha256": "487a897e1465f329f4ff00055f1f62ac3a16a481022118b0105f5d12118c6517",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.186": {
+      "sha256": "2a6beaf8b1b4e847f99245668f8899e224cdb1a2f563db0962d15093dda73949",
+      "files": 363,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libloading-0.8.9": {
+      "sha256": "90088f8a30620a13eda44af789b4a00415b651f78707b2a21e5d7405dbe487d1",
+      "files": 26,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libm-0.2.16": {
+      "sha256": "ffd75dd879c5e03ed426b862ec93bf4ad00639bcc2ad3c2a22716cd4ddf8822c",
+      "files": 157,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lightningcss-1.0.0-alpha.72": {
+      "sha256": "3cd376a666d59161f3e822e85a95c70770f83c3b200eeaa5bb85d282bbec1b2f",
+      "files": 183,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lightningcss-derive-1.0.0-alpha.43": {
+      "sha256": "c327b16c636f7e765d4eb5eb472ddb18e08a83ba89b81ed9cdc2d961d383c59b",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/linux-raw-sys-0.4.15": {
+      "sha256": "7be5f5c00aa83a78c031e54507fcc56ed0ea511ca5c1d7fd09a182bed93f3cb7",
+      "files": 355,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/litemap-0.8.2": {
+      "sha256": "7293b226ddfb223be0ea8733d8194259f3b4ccc506fc374e7bcdbe4d22074b14",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.14": {
+      "sha256": "d381d1c6fa072f8323ad9a8afb62f8479950f32f484b0b8b77bf8d811b2813eb",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.32": {
+      "sha256": "8e811a8375e5a4da2cac641511b07349327c3a62db704ea6aafa8a05285b77f4",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/markup5ever-0.39.0": {
+      "sha256": "86b8b0c84847c98268491e69ae7dd3fb8a066e6ce7677d84a0b7d2a1de08e73c",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/markup5ever_rcdom-0.39.0+unofficial": {
+      "sha256": "5a54c0a20071942aaec1ae9b33e7267485668087c2a2d69d4c8b8d271248a63a",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.1": {
+      "sha256": "d2665225658e32072df409ffaa7d39a1ef4faba41ef40148a5be468eb985da41",
+      "files": 60,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/minimal-lexical-0.2.1": {
+      "sha256": "b7acb13fbb211a726c1b6bad1d0c484fa471d81a8cbedbe324c6200008f3e7b6",
+      "files": 58,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/miniz_oxide-0.8.9": {
+      "sha256": "631f9dd02d2b7a66f00b6a8f3dbd70ef7bae2f10c0a603d770d9392782e9107a",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/moxcms-0.8.1": {
+      "sha256": "6bbb2c92fbb1bc74c4c7ab480f51f12a430c064d83b4289c46bd772a18f4cd65",
+      "files": 128,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-2.16.17": {
+      "sha256": "d9f9d81a7caa317c0e74231e6d0e1ec91c65f59aa5d950d803d37117bcdc1bfc",
+      "files": 70,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-build-2.3.2": {
+      "sha256": "6fda1e33cb7cee2603820eafccbe6fb701d354167631a6f157fd3de8b0ad8376",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-derive-2.16.13": {
+      "sha256": "eb1a3229823765a0a2bee03b9fe7333ce47d29ce0a1e19dc9c0e168ab6b7c955",
+      "files": 12,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-derive-backend-1.0.75": {
+      "sha256": "e2ec4cf1a23e85ef6b91853b962383be84c00eb1eabde221500d307b5df8ba1c",
+      "files": 18,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-sys-2.4.0": {
+      "sha256": "a430d317a7dbd8ccbda9659e24f0bfa5f231df8e768655e9c2e8fdf13b5f5bcc",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/new_debug_unreachable-1.0.6": {
+      "sha256": "e4cb18f9ed9a61abe84dc40bc4f89ec41a8736b6ef696d35f14a24e46258ebe8",
+      "files": 12,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/nom-7.1.3": {
+      "sha256": "ea16895c56c4ab6e2f183ee330592ce3d064f1f913e06cf26753c06ca324c55e",
+      "files": 53,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19": {
+      "sha256": "cb75f93ac65d33ebf8e1dafa6d46707f796810a25deb95dfdd9d77eb720856d9",
+      "files": 31,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.4": {
+      "sha256": "2b79ddbb71ad964c20c1e3d805f462c2a3258a95a54cf6f93aef573a14e5b468",
+      "files": 30,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parcel_selectors-0.28.3": {
+      "sha256": "2a31ea6cd2e70fc4f3aa9640cfbdb6ba3750fedbc3188cd060f493aa17fe9ba5",
+      "files": 24,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.12.5": {
+      "sha256": "e368624a1011d1c96e7fa2d9df262da71991a96d290bce659e365dc24a242ec1",
+      "files": 30,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.12": {
+      "sha256": "cd6b053a75890abd6d2e5be7f79da5a8d7339a385060e1381825469ebd90f470",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/paste-1.0.15": {
+      "sha256": "818ccab73bd1c4be50041d9df0f549013eb7133de74b3259d11f7780281494c0",
+      "files": 49,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pastey-0.1.1": {
+      "sha256": "9334f3cf9f80628cfda08667c127662099111ab59a2fad723ec88127ee19c985",
+      "files": 22,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pathdiff-0.2.3": {
+      "sha256": "ab85d27551d817eaa401e7b385b8ca1716f083688c8f7e5ab2b11365da409469",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2": {
+      "sha256": "b557f19968d5c8aa58cd71fcb801abb21d7edafa8deb2b0d917be68fc7a78fe3",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf-0.11.3": {
+      "sha256": "576bc9509abf17e28c44758b6067b2657cad6498031e8b68faf7d8a38d991c82",
+      "files": 13,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf-0.13.1": {
+      "sha256": "576d6857bbb41fba5c2685f2ff82258f2eb7b38a47e2723c3c49f1b5be3f96ce",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_codegen-0.11.3": {
+      "sha256": "0093db19343a41d7ab9829dae85d44b830f734c18f8279cc485f925dbcfae1b8",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_codegen-0.13.1": {
+      "sha256": "45ed0825ec32b8ed18e8226b6a34ccd5e703bb8366658474deb3ef504e26c969",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_generator-0.11.3": {
+      "sha256": "b4b370f6c4742e653cbb0cf8b549e8632b5d7b4f4f8dc56d4bac1aa78b9056e3",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_generator-0.13.1": {
+      "sha256": "d42524b406ade196c212f6959cdec5c76d0906cdcba92bd78d87bb4b1e08b74c",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_macros-0.13.1": {
+      "sha256": "61890545a2f634e0b36fe01901a89ad8837a5d9c2da66c01f937eab9f3e5d7a0",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_shared-0.11.3": {
+      "sha256": "68b8a49d61a0b29edd909c073832e5c24130eff9da62a3a77950db36b62a1b29",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_shared-0.13.1": {
+      "sha256": "1de94a71f024ce68f7632295bab08fbe929c881fc21df5ca54e7c5ca96d857ac",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0": {
+      "sha256": "f8617cbfcf30e74cba048a301ed9a10351e8a679149cd0d179f9d6e62d37e6a6",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/png-0.17.16": {
+      "sha256": "da61ef751f8f0117edac24b823f75bb96e8f67131b911345450eb67410fa254f",
+      "files": 37,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/png-0.18.1": {
+      "sha256": "0937db9a7f2f601e82b5b0fb17945c67aef582122af07b96d43224bb433fc186",
+      "files": 40,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pocket-resources-0.3.2": {
+      "sha256": "039c7af636b9379986a4357c212d8009b8621469c0d19b478c87dc648c24a63b",
+      "files": 6,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/potential_utf-0.1.5": {
+      "sha256": "d0e1434d7dd9d0bfbb428f81259f936db3983d971ef4e68ab3120b687da2c6e0",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/precomputed-hash-0.1.1": {
+      "sha256": "d9b854b9ca6882a63adb8ccf33d665a08e70c467e4a16a7d6cee5814f4aba64e",
+      "files": 6,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/prettyplease-0.2.37": {
+      "sha256": "44ea5f22801d012a13087c4f4404af564382d4d6f1578f8ca0ef117995e87494",
+      "files": 43,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106": {
+      "sha256": "43af09a1e15a016dae2aa00a71eae7c92c5ef80bddce27c0836af6cee5721963",
+      "files": 35,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/psl-2.1.245": {
+      "sha256": "99bc2fc5e0e465a03e14ee8ef8d4fd8254fc67012d44f7e1f43a14d09ee7be41",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/psl-types-2.0.11": {
+      "sha256": "b97aab49eaeca2ec224c04b1936c0cb595ddf5a27a861023cb882c9b5a6b9c99",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pxfm-0.1.29": {
+      "sha256": "2e0ecb308e279f10c5412be942e63fd341d51adb38ae6b4bf313714a351c6e8f",
+      "files": 267,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quick-error-2.0.1": {
+      "sha256": "c696fdfa2f3d6e63d16b3f03c0b4fddd223120b31d994e34d10e8674acd1abc1",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45": {
+      "sha256": "5cd731f96233b68842472c65f4a26f5689d22c16db4d815a862f127a3fa04af1",
+      "files": 37,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/r-efi-5.3.0": {
+      "sha256": "684613813b7b26925b6a83bf8d807bbee46d8ee722d3db53580dc7b25596fb90",
+      "files": 70,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.8.8": {
+      "sha256": "95fc614ec1a70849174f338df61d8d11ae3685b5839def14f67f846daade4ee3",
+      "files": 36,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.6.4": {
+      "sha256": "37b99c5f80fb63c76d6c6f78dbd4eee84d60ce31d35167e3d85ba817432f5800",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/redox_syscall-0.5.18": {
+      "sha256": "16dc3d463cefa0c9e72db228af9781b3b5169931d56786a943a67c6e8af486fb",
+      "files": 33,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.12.3": {
+      "sha256": "b6202f2bfe4515e4a3f2ea3e9348d2225d7875ab4c6045a080578c1c67c64f9b",
+      "files": 56,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.14": {
+      "sha256": "c04b904cffe289c5ece629eb0f952b00cc7beb839e49edeb9f50440b7972a665",
+      "files": 106,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.10": {
+      "sha256": "316546734379cf5906e04793f9058f5fb51322ed3ad64a674b995c54a8c0509b",
+      "files": 43,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/resb-0.1.2": {
+      "sha256": "5eb76524947c585da72dd2a621d7c8bfbcde1bb1295b5f338ef08d587ae5d95c",
+      "files": 23,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/resvg-0.45.1": {
+      "sha256": "b08ffbd9f2b9ab4b858446d7b59a6c26b07bf988a0a67265f7b1130f5f1fa6ab",
+      "files": 33,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rgb-0.8.53": {
+      "sha256": "fb21021682ba80033fc9445b26c02bae3d190a13dc9cb2037900a78a25acada3",
+      "files": 31,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/roxmltree-0.20.0": {
+      "sha256": "bc1157777856bc1bbae0038ad0c5de9bb1cd3f3ba307825250bb8be4d656dd68",
+      "files": 203,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustc-hash-2.1.2": {
+      "sha256": "dbb9ee13c0e60ef194c14fb7c9cd4bdbf916b36118477ce22c0ad7eda55e37c6",
+      "files": 15,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44": {
+      "sha256": "9f96bdd1105c746829b947e59bc9e7122ae2ba0023889584c0909887f4a49fc4",
+      "files": 325,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustybuzz-0.20.1": {
+      "sha256": "9a1c66e19d24988f66265ed99ccd2a0a533a03c55b3d1faaa709833c0330ff9d",
+      "files": 104,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0": {
+      "sha256": "7a7b9d1cd22411725314caf95c68ced705c1f14b59e05ad274eae6d17cdf5685",
+      "files": 12,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/self_cell-1.2.2": {
+      "sha256": "0960e89d8629ebe03e7cdf47dcef6f899deed8aac58317fb926bc6dbc5996c78",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/semver-1.0.28": {
+      "sha256": "455129abb4192b03e1af0ee3b816e928df2c3ad137a483477ee765e8d73fc873",
+      "files": 26,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228": {
+      "sha256": "5389d952624918e425259cec023760719f6719babf2691f0ab34cddd1c97192b",
+      "files": 38,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228": {
+      "sha256": "14a7cc23c2ea4a70f2673e266c80aa0a501c88ac5e7f086784e0f8fbbfeff914",
+      "files": 30,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.228": {
+      "sha256": "0703ce2606a63e13a1f78fcee36b73579103164ead728bb5ed764e5f9eeba38b",
+      "files": 37,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154": {
+      "sha256": "95440b8a199231c5b736ae3345145dfe0dbcfbeed23b6b5aaef95e7a3e532d36",
+      "files": 91,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sha2-0.10.9": {
+      "sha256": "a6bfeeb773c41b8790f3f03128046246e8a9c047aeb7d80f2fce1d50d2dd7d8c",
+      "files": 32,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0": {
+      "sha256": "3b5565257ecbc23fa97319b25583e186a35d6ea6ed0918599393ff56e64b1c72",
+      "files": 13,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/simd-adler32-0.3.9": {
+      "sha256": "725084df938fdb5bc31312067af50b1092414b2991fc96d9f8672f16c5040033",
+      "files": 23,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/simplecss-0.2.2": {
+      "sha256": "4296a63adc4a44101bc9f84d1bdcd57c209b524ecc1fee21a8fc8695b6685a07",
+      "files": 21,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.3": {
+      "sha256": "defe87d127066a54bacd5453320580ad3eb40f7e4f75593812438b8da7e1a973",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slotmap-1.1.1": {
+      "sha256": "34fdd112b26e8fb676780d5aeb4c04bd2ce795d7ae26e83b7ad2587f16bc010f",
+      "files": 20,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.1": {
+      "sha256": "9c60e901d03ff601034e5ff29f2252865e30916ed61a2a7cf975e23e4795840d",
+      "files": 21,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smol_str-0.3.6": {
+      "sha256": "29b6d31aa3173d9b8c6c27014cdfcfaa033c801a85d37c99a80c8b8a46da26fc",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/stable_deref_trait-1.2.1": {
+      "sha256": "1077d846e8edece4bdb4c373ba22bf027c9689c3c86f35adf351be198b3e1abf",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/strck-1.0.0": {
+      "sha256": "896d6f10598ec44439fdcd7c6572c46312e9d2eeea7c0c47f5fcb9235c2f6f19",
+      "files": 12,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/strict-num-0.1.1": {
+      "sha256": "b46c3d095c2b158ce6b654bf1e1d07027e588f1bea40c4eafe3d7a9dfe9056a0",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/string_cache-0.9.0": {
+      "sha256": "17b494b6d6a15a25487d40e6647159029c626de45a3fc7dc9486fcb4caaebbe3",
+      "files": 18,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/string_cache_codegen-0.6.1": {
+      "sha256": "263b2ae1e9c6c66a234acabb83302ab1e3b2a1c1f7e6a6e401abc219283be530",
+      "files": 7,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/svgtypes-0.15.3": {
+      "sha256": "a78defeaf9fcf79dc81bc5d49e0f337fcebeceba2e176e34feab5e215b7e2755",
+      "files": 31,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.109": {
+      "sha256": "9aaf478ad8590edbfdd27c6530778529b3804c847673ee630ec65b91a6f98a5d",
+      "files": 100,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117": {
+      "sha256": "f0322d0cc5f31bad13b806dc7f03db626fcbfaa73a24f4bb143d5eebb1a0ec9c",
+      "files": 106,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/synstructure-0.13.2": {
+      "sha256": "266f90c9c4637e79f93e97e6c69150997cdb5ce8973997d2843183e38f3925a0",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/taffy-0.8.3": {
+      "sha256": "dcb6c2817fded07d0d6c240431a1e06692452320f2fa968146306954354b6f87",
+      "files": 62,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/temporal_capi-0.2.3": {
+      "sha256": "8e256dc0e34713e8da61b830e9caf8f4c76e6c940dceaed72f9647786c9e93d5",
+      "files": 198,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/temporal_rs-0.2.3": {
+      "sha256": "35ebbb0a234e7b4b1748a4b1414a9a1a0175cbc40458ccd952becdd711e8f9d3",
+      "files": 61,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tendril-0.5.0": {
+      "sha256": "03496af674bb2bf1975c45872258a46416ee8eef82bbfdd9859f76f388abf791",
+      "files": 19,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18": {
+      "sha256": "37003dc3da3f201cddc44241611af736f7ce5d307636d1372754761ea78ea725",
+      "files": 108,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.18": {
+      "sha256": "2bd8c7bedc63881af41513e51f2ffe35144a20f9993143ed614acd8f1c28a2e6",
+      "files": 18,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/timezone_provider-0.2.3": {
+      "sha256": "330950478a667246aa7f25f1d9326a2eeed910ebb8464adf42921ad1372e5ff4",
+      "files": 33,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4": {
+      "sha256": "f6151bf285751454f23e22629c9b93c72bbb647a15fe56bcd40f1e4f0f31380b",
+      "files": 191,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-path-0.11.4": {
+      "sha256": "625a5b94bea1bce4a0d76023962d4c3731a24f676806ced6ab5b3a4413b02ade",
+      "files": 19,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tinystr-0.8.3": {
+      "sha256": "21518685f32bf0fa7618670f35eaddfbbd6d35284f4250c14939d41996f73a03",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ttf-parser-0.25.1": {
+      "sha256": "2adfad94e809e5981d13fd1ca734e50fe235f61cf7b3d9630c30a24e1bfd15d7",
+      "files": 119,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1": {
+      "sha256": "f83070effd0232fef200a3e9ea352182cceb578d93e90f61759bfe218da7f1e2",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-bidi-0.3.18": {
+      "sha256": "d0ea533927af742d64bd296097f49e59b007d79fcbf1b2def30dd702bde6c035",
+      "files": 25,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-bidi-mirroring-0.4.0": {
+      "sha256": "510aee641ff0ce70baebb6c3f35ef427f57b948d4e9cbcc3a838edd05d0aa250",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ccc-0.4.0": {
+      "sha256": "33e7d2a0a75f14e7e08a7a0a1027bbefeb0e71d32715c82cf728f514d13a4d93",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24": {
+      "sha256": "17a0d2abd75587a4cf20db5a9e22c6d2a5730f1f5a382b19937188ea0d428251",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-linebreak-0.1.5": {
+      "sha256": "754d99c74c296e2d464422a8c5c8626cb6b045408e1c517186c9155c38899ca6",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-properties-0.1.4": {
+      "sha256": "06bcf8b6b50f26988a3973efb65bcc367f9214aa00504b52fe7486056977f13d",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-script-0.5.8": {
+      "sha256": "838e0bbc060fd997b85e7e855f048b89e20ca1a80f1f979c0cd2e0646135861e",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-segmentation-1.13.3": {
+      "sha256": "f3ae6fcfbfa12989d23c66cc9d7fd80ca782c0c9f1c397f12e5a5dd0c3c18640",
+      "files": 20,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.8": {
+      "sha256": "3144cc42fc9989885d76a9db68ec5d51d9995bbe4ab5a3e6b972cad01b6d723a",
+      "files": 25,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/usvg-0.45.1": {
+      "sha256": "6a327bcca7bb4ff48738b09517fb235db7e65fbf3188e110dfb57963bce9fbba",
+      "files": 40,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6": {
+      "sha256": "b460e392f6fdb878b91b683c9822c756a61e2ea104e49ff22b0a22a6726b6bc1",
+      "files": 13,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utf8_iter-1.0.4": {
+      "sha256": "1f20e30fb33fcfd17edb4e26193c323f89a5b3035e654b73f905755b03df1b10",
+      "files": 12,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5": {
+      "sha256": "4f396c1ce2b558f33f30b659fbc82d5103237514b05ae8a9b8fedfd5dbe2e12c",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wasip2-1.0.4+wasi-0.2.12": {
+      "sha256": "a266995e25f80f2e3e2d2129e298ab051e703c9485ba05673abb57c9bd9f82e1",
+      "files": 29,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.2.4": {
+      "sha256": "d7c0834491426df7bff8fd261a8a4560baa22a274f35c5bc409425d3cb48646b",
+      "files": 14,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/weezl-0.1.12": {
+      "sha256": "6987baeb9ed69b07cb934077b415305d6d03b646183bce319f5eb6ce1e01f670",
+      "files": 26,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/which-6.0.3": {
+      "sha256": "d57575ee5ac90456a8ea423b21b4f2f574c81d52c86ec0686a8d4fe3dd22287f",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winapi-0.3.9": {
+      "sha256": "9ea44a8e538d59bfe0a2bd46c3d4a2700eb282bbdbba07d993657af77208513c",
+      "files": 412,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winapi-i686-pc-windows-gnu-0.4.0": {
+      "sha256": "eee1ededf4394eedf4531ef6e22c5fc1089b162aaf2d9307fbd27eeb37361302",
+      "files": 1392,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winapi-x86_64-pc-windows-gnu-0.4.0": {
+      "sha256": "e44f8db1dc704a63d0864084ce6178926e7236b0916598abc0d37ecb62e4361e",
+      "files": 1421,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-link-0.2.1": {
+      "sha256": "e639e189984ef99a92a810c8ac8a50f184e87d9a4cd64597536a6182ea995f50",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.59.0": {
+      "sha256": "666b35c2be12befa49297d8ec78c82a3249e950e9e1d72117dd84885953a5aba",
+      "files": 253,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2": {
+      "sha256": "cdc63a7e43e35c1a1a6315583b4ee145ce88995eeb5c545e255f1553a87ebdf0",
+      "files": 258,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-targets-0.52.6": {
+      "sha256": "cba0932bd600b755b2fd54143a19daf31909080ff771e80b26993aac086d9fde",
+      "files": 8,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_aarch64_gnullvm-0.52.6": {
+      "sha256": "571607f49f188fead30e18ccedb5efb296986aea5bed7e06e0ece7c04d28af9e",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_aarch64_msvc-0.52.6": {
+      "sha256": "9d4a2cd9e3f307f6f4dbcbee16e4bc921f145a8bb15cd6ffa08f0db9afbfc63a",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_i686_gnu-0.52.6": {
+      "sha256": "6bcd59ddf2ea6add373de9ab37129854388a8599f90b48815e96c1696357ebbe",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_i686_gnullvm-0.52.6": {
+      "sha256": "33455e00da2918b4cb22626f3085fec89962abf9bd5c9b043882f1c81c385901",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_i686_msvc-0.52.6": {
+      "sha256": "5ff8aa955454690d51df0c41e0e8bf8e0ae071a0ec1e022c217da349d81afceb",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_gnu-0.52.6": {
+      "sha256": "e52bacdbd4bccfff7df86501f637472a6c8253dd9ff6d098d1a8efe2c709df52",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_gnullvm-0.52.6": {
+      "sha256": "057683079c2c376fb8434f23c2311ae5331d5ec7a5fa6776beeb6990f535c673",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.52.6": {
+      "sha256": "8f46a513d5535488984f87734fef118c2366b81284a03f88a1838f786ef2af84",
+      "files": 9,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winsafe-0.0.19": {
+      "sha256": "ec56163404ae6584fecdf366ce82b650e5c1a2bd92d04222445d4bd0ac1d758c",
+      "files": 410,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wit-bindgen-0.57.1": {
+      "sha256": "f7222603a9947867af217ba3b58b68e3025997d6c2361e1124e6415860bd2489",
+      "files": 43,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/writeable-0.6.3": {
+      "sha256": "9c4d1124df745ef810d3ffd6adff150919ebb596502d2e30dabee0a443239eac",
+      "files": 21,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/xml-1.4.0": {
+      "sha256": "d8ed8c93f9a008768afa8528f486b076d05f822fa25261527f7c8244d81db8f7",
+      "files": 34,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/xml5ever-0.39.0": {
+      "sha256": "3b86ef650490a011029a16d8dfbe00b7ee8d2066956b3bcffa78040eb70af8f4",
+      "files": 27,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/xmlwriter-0.1.0": {
+      "sha256": "83cf318137da12314e5b1a97bfc246c69918560923999adb4c74ef6a25b03ac7",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/yoke-0.8.3": {
+      "sha256": "702ff56371c5ce00e32526f083ed2635a59c475850b49d2c82657c9304e45d7f",
+      "files": 21,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/yoke-derive-0.8.2": {
+      "sha256": "edbfdf9626cc57f0913a72bda19d513194ba7ae2fc958b7a68703f68f13531fc",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.62": {
+      "sha256": "3ef1695631c1d0f88922e66e4e87e657e17d543040af9c70b3f1ae8111120095",
+      "files": 410,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-derive-0.8.62": {
+      "sha256": "bb3fb90dd3b41a1e1aa7fc4273091c448f062a250692f22f977b5ea797f7b7ea",
+      "files": 176,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerofrom-0.1.8": {
+      "sha256": "5083224072d65ef603e9dae98bf7c524d5ec80ac2b029fe7fb2eb0db42a95f78",
+      "files": 11,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerofrom-derive-0.1.7": {
+      "sha256": "b167bc1aa8331adc77c56b6f9bca014b60b5d55d4106c2e8ede6b750bef6f25d",
+      "files": 10,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerotrie-0.2.4": {
+      "sha256": "87cffa93299a75a0d4de97d4a584328f15f6a09880dab7f6ef5d538478a81daa",
+      "files": 43,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerovec-0.11.6": {
+      "sha256": "a8245cda6771c621668661be4b699e8c4f862190e601b2cd2ae47190f40fe987",
+      "files": 71,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerovec-derive-0.11.3": {
+      "sha256": "3c4fe3d94e6524df0a04c777bbd23d6ea844c2c1fed639702dfee3ada7416aff",
+      "files": 16,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.23": {
+      "sha256": "2b7e68d51316477eb14cd44022faea5cbfcf6fe0137d62bcdb721748306335eb",
+      "files": 18,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zoneinfo64-0.3.0": {
+      "sha256": "ac71d15237df5188b8c7eb63c9366eb06208c49b58caa4b86382f670258ebd5e",
+      "files": 17,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-core-0.4.12": {
+      "sha256": "ba8015a4bac7329a177853f6b6342a78f05e5822b33d4cf3927604a753200e68",
+      "files": 19,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-core-0.5.1": {
+      "sha256": "bab74a8855310be531bdf45f291b59958088654cd11a5539f1c884aa34963215",
+      "files": 28,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-jpeg-0.4.21": {
+      "sha256": "63e853b44fd9e22b9f64836720ddba8eb18658600c2121ffbb0df7e2a0127267",
+      "files": 34,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-jpeg-0.5.15": {
+      "sha256": "d134f75eb194f8b4ffedcf53692776978349da5d2c4ae8f243ec22db4a48b0e2",
+      "files": 40,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": []
+    }
+  },
+  "generatedInputs": {
+    "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-v8/crate": {
+      "sha256": "2bb4d06870717d7c0bf832868184b4865b116bf475f1e49a2176cb85d036baf5",
+      "files": 170,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": [
+        [
+          "crate",
+          "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-v8/crate"
+        ]
+      ]
+    },
+    "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-tiny-skia/crate": {
+      "sha256": "e360379fb6af01dbfd33e429efac0e3eedb3fd5a6f4302c0674df031eee6c245",
+      "files": 189,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+      "symlinks": [
+        [
+          "crate",
+          "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-tiny-skia/crate"
+        ]
+      ]
+    }
+  },
+  "napiCliSources": {
+    "sha256": "796e4c220a09d10fdaeb11f48e29049d0a0d1696b8f51780239df7aa0f3fbbb2",
+    "files": 4,
+    "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and .git excluded",
+    "symlinks": []
+  },
+  "inputLimit": "External Cargo source hashes cover local source trees reported by offline cargo metadata; they were not independently verified against upstream archives. Generated V8/tiny-skia are local ignored sources, not independently regenerated. Symlinks are listed and excluded from tree hashes. Node dependencies beyond @napi-rs/cli, platform libraries, SDK/toolchain support files, environmental inputs and incremental build intermediates are not fully hashed. Staged CSS pkg dirs are pre-assembly; runtime pkg wrappers and assembled files are separately recorded.",
+  "logs": [
+    "/private/tmp/dom-final-9a5-native-build.log",
+    "/private/tmp/dom-final-9a5-core-build.log",
+    "/private/tmp/dom-final-9a5-parser-build.log",
+    "/private/tmp/dom-final-9a5-css-build.log",
+    "/private/tmp/dom-final-9a5-wasm-node-build.log",
+    "/private/tmp/dom-final-9a5-wasm-web-build.log",
+    "/private/tmp/dom-final-9a5-css-wasm-node-build.log",
+    "/private/tmp/dom-final-9a5-css-wasm-web-build.log",
+    "/private/tmp/dom-final-9a5-css-assemble.log"
+  ]
+}
