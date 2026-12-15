@@ -1,11 +1,16 @@
+import {readFileSync} from 'node:fs';
 // Synthetic comparator inputs only. These are never execution artifacts.
 import { createHash } from 'node:crypto';
 import { CHROME_COLLECTOR, CHROME_INIT } from '../chrome-delivery.mjs';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 function mime(path) { return /\.js$/.test(path) ? 'text/javascript' : /\.(xhtml|xht)$/.test(path) ? 'application/xhtml+xml' : /\.xml$/.test(path) ? 'application/xml' : 'text/html'; }
+const missingControl=JSON.parse(readFileSync(new URL('../fixtures/chrome-delivery-control.json',import.meta.url))).reports.find(row=>row.report.file==='dom/nodes/ParentNode-querySelectorAll-removed-elements.html').report;
+export const removedImageResources=()=>structuredClone(missingControl.resources);
 export function chromeDeliveryFixture(row, {includeHarness=false, defaultAlias=false} = {}) {
   const resources = row.resources;
+  // Synthetic result rows may reuse only this exact real transport fixture.
+  if(row.file===missingControl.file && JSON.stringify(Object.entries(resources||{}).sort())===JSON.stringify(Object.entries(missingControl.resources).sort()) && row.variant===missingControl.variant)return {...row,chromeDelivery:structuredClone(missingControl.chromeDelivery)};
   if (!resources || typeof resources !== 'object') return row;
   if (defaultAlias && !Object.hasOwn(resources,row.file) && hash(resources['dom/a.html'])) resources[row.file] = resources['dom/a.html'];
   if (!hash(resources[row.file])) return row;

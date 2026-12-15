@@ -1,0 +1,71 @@
+import {spawnSync} from 'node:child_process';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {CLASSIC_ASSERTIONS,CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS,consumeClassicAssertionProof} from './npm-classic-assertion-proof.mjs';
+import {classicPlan,executeClassic} from './npm-classic-worker.mjs';
+import {CLASSIC_NPM_CASES,validClassicEvidence} from './cohorts/range-classic.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
+import {Node} from '../../src/runtime/index.mjs';
+const root=process.env.WPT_ROOT;
+test('only all nine captured failure rows are removed',()=>{
+  const rows=structuredClone(CLASSIC_ASSERTION_ROWS);
+  const before=[{name:'authored failure',status:1}];
+  const valid=[...before,...rows];assert.equal(consumeClassicAssertionProof(valid,1),true);assert.deepEqual(valid,before);
+  for(const mutate of [rows=>rows.pop(),rows=>rows.push(rows[0]),rows=>rows[0].status=0,rows=>rows[0].name='foreign',rows=>rows[0].message='foreign']){
+    const invalid=structuredClone(rows);mutate(invalid);const original=structuredClone(invalid);
+    assert.equal(consumeClassicAssertionProof(invalid,0),false);assert.deepEqual(invalid,original);
+  }
+  for(const file of CLASSIC_NPM_CASES){
+    assert.equal(validClassicEvidence({model:'preparsed-document-output-suppressed'},file,'npm'),false);
+    assert.equal(validClassicEvidence({model:'preparsed-document-output-suppressed',assertion:CLASSIC_ASSERTION_MODEL,assertionResults:CLASSIC_ASSERTION_ROWS},file,'npm'),true);
+  }
+});
+test('all classic pinned sources keep their original result inventory',{skip:!root,timeout:60000},async()=>{
+  const used=new Set();
+  for(const file of CLASSIC_NPM_CASES){
+    const plan=classicPlan(root,file,'/'+file);
+    for(const script of plan.scripts.filter(row=>row.name!=='resources/testharness.js'))for(const match of script.source.matchAll(/\b(assert_\w+)\(/g))used.add(match[1]);
+    const code=`import {createHash} from 'node:crypto';import assert from 'node:assert/strict';import {classicPlan,executeClassic} from ${JSON.stringify(new URL('./npm-classic-worker.mjs',import.meta.url).href)};const plan=classicPlan(process.argv[1],process.argv[2],'/'+process.argv[2]);try{const baseline=await executeClassic({...plan,file:'baseline-'+plan.file});const checked=await executeClassic(plan);assert.deepEqual(checked.results,baseline.results);assert.deepEqual(checked.complete,baseline.complete);assert.equal(checked.outcome,baseline.outcome);assert.equal(checked.classicHost.assertion,${JSON.stringify(CLASSIC_ASSERTION_MODEL)});assert.ok(checked.results.length);assert.equal(checked.results.some(row=>row.name.startsWith('__npm_classic_')),false);process.stdout.write(JSON.stringify({file:plan.file,rows:checked.results.length,failures:checked.results.filter(row=>row.status===1).length,resultSha256:createHash('sha256').update(JSON.stringify([checked.results,checked.complete])).digest('hex'),baselineSha256:createHash('sha256').update(JSON.stringify([baseline.results,baseline.complete])).digest('hex'),complete:checked.complete,outcome:checked.outcome}));process.exit(0)}catch(error){console.error(plan.file,error);process.exit(1)}`;
+    const child=spawnSync(process.execPath,['--input-type=module','-e',code,root,file],{encoding:'utf8',timeout:15000,maxBuffer:16000000});
+    assert.equal(child.status,0,file+' '+child.stderr);
+    console.log('classic-original-result-control '+child.stdout);
+
+  }
+  assert.deepEqual([...used].sort(),Object.keys(CLASSIC_ASSERTIONS).sort());
+});
+test('real npm API failures remain visible in authored node and traversal rows',{skip:!root,timeout:20000},async()=>{
+  for(const [file,constructor,method,replacement] of [
+    ['dom/nodes/Node-contains.html','Node','contains',function(){return false;}],
+    ['dom/nodes/Node-compareDocumentPosition.html','Node','compareDocumentPosition',function(){return 0;}],
+    ['dom/traversal/NodeIterator.html','NodeIterator','nextNode',function(){return null;}],
+    ['dom/traversal/TreeWalker.html','TreeWalker','nextNode',function(){return null;}],
+  ]){
+    let target,old;
+    try{
+      const result=await executeClassic(classicPlan(root,file,'/'+file),html=>{
+        const env=createEnvironment(html);assert.equal(env.window.Node,Node,'uses actual npm Node constructor');
+        target=env.window[constructor].prototype;old=Object.getOwnPropertyDescriptor(target,method);
+        Object.defineProperty(target,method,{...old,value:replacement});return env;
+      });
+      assert.equal(result.classicHost.assertion,CLASSIC_ASSERTION_MODEL,file);
+      assert.ok(result.results.some(row=>row.status===1),file);
+    }finally{if(target)Object.defineProperty(target,method,old);}
+  }
+});
+test('swallowed assertion families fail the actual classic host',{skip:!root,timeout:20000},async()=>{
+  const original=vm.runInContext;
+  try{
+    for(const family of Object.keys(CLASSIC_ASSERTIONS)){
+      vm.runInContext=function(source,context,options){
+        const result=Reflect.apply(original,this,arguments);
+        if(options?.filename==='resources/testharness.js')Reflect.apply(original,this,[family+'=()=>{}',context]);
+        return result;
+      };
+      const result=await executeClassic(classicPlan(root,'dom/nodes/Node-contains.html','/dom/nodes/Node-contains.html'));
+      assert.equal(result.outcome,'harness-error',family);assert.match(result.reason,/classic assertion failure delivery unverified/,family);
+      assert.equal(Object.hasOwn(result.classicHost,'assertion'),false,family);
+      assert.ok(result.results.some(row=>row.name==='__npm_classic_'+family+'__'&&row.status===0),family);
+    }
+  }finally{vm.runInContext=original;}
+});

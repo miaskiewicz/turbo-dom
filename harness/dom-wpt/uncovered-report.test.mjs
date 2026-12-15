@@ -1,3 +1,5 @@
+import {removedImageResources} from './test-support/chrome-delivery-fixture.mjs';
+import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
@@ -143,7 +145,7 @@ test('npm classic results stay uncovered with or without host evidence', async (
   const chrome={...item,browserVersion:'158.0.8127.88',results:[{name:'a',status:0}]};
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const rows=[{source,url,type:'testharness'}];
-  const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[{...item,classicHost:{model:'preparsed-document-output-suppressed'}}]),chrome:make('chrome',[chrome])};
+  const reports={browserEnv:make('browserEnv',[]),npm:make('npm',[{...item,classicHost:{model:'preparsed-document-output-suppressed',assertion:CLASSIC_ASSERTION_MODEL,assertionResults:CLASSIC_ASSERTION_ROWS}}]),chrome:make('chrome',[chrome])};
   let report=applyRuntimeReports({records:[]},rows,reports,expected);
   assert.equal(report.records.find(r=>r.engine==='npm').category,'runtime-classic-host-needs-confirmation');
   delete reports.npm.reports[0].classicHost;
@@ -326,7 +328,7 @@ test('handleEvent lookup stays uncovered with evidence', async () => {
 
 
 test('inert image result stays uncovered on both engines', async () => {
-  const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');const source='dom/nodes/ParentNode-querySelectorAll-removed-elements.html',url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');const source='dom/nodes/ParentNode-querySelectorAll-removed-elements.html',url='/'+source,resources=removedImageResources();
   const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));const run=(npm,native)=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected);
   const host={model:'inert-image-document',imageHost:'unavailable'};for(const engine of ['npm','browserEnv']){const missing=engine==='npm'?run(item,{...item,windowHost:host}):run({...item,windowHost:host},item);assert.equal(missing.records.find(x=>x.engine===engine).category,'runtime-unverified');}

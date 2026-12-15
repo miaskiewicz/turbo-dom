@@ -1,3 +1,4 @@
+import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import { observableEvidence, observableExecutedSourceSha256 } from './npm-observable-same-realm.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
@@ -87,7 +88,7 @@ test('npm classic failures retain provisional totals and evidence', () => {
   const [a,b]=pair(),file='dom/ranges/Range-collapse.html';a.engine='npm';
   a.reports[0].file=b.reports[0].file=file;
   a.reports[0].resources=b.reports[0].resources={[file]:'a'.repeat(64)};
-  a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  a.reports[0].classicHost={model:'preparsed-document-output-suppressed',assertion:CLASSIC_ASSERTION_MODEL,assertionResults:CLASSIC_ASSERTION_ROWS};
   a.totals={fail:0,classicHostFail:1};
   assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-needs-confirmation');
   delete a.reports[0].classicHost;

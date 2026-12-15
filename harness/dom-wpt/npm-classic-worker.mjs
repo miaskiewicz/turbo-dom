@@ -1,3 +1,4 @@
+import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_SCRIPT,consumeClassicAssertionProof} from './npm-classic-assertion-proof.mjs';
 // A synchronous, preparsed document host for explicitly reviewed classic WPTs.
 // This does not model parser-time execution, frames, or global error delivery.
 import { createHash } from 'node:crypto';
@@ -51,20 +52,34 @@ export function classicPlan(rootArg, file, variant) {
 export async function executeClassic(plan, create = createEnvironment, timeout = 5000) {
   const env = create(plan.html), results = [];
   let complete = null;
+  const timers=new Set(),intervals=new Set();
   const evidence = {model:'preparsed-document-output-suppressed'};
   try {
     const sandbox = {};
     for (const key of env.globalKeys) if (typeof key === 'string') try { sandbox[key] = env.window[key]; } catch {}
     const context = vm.createContext(sandbox);
     context.self = context.window = context.parent = context.top = context.globalThis = context;
-    context.setTimeout = setTimeout; context.clearTimeout = clearTimeout;
-    context.setInterval = setInterval; context.clearInterval = clearInterval;
+    context.setTimeout = (callback,...args) => {
+      if(typeof callback!=='function')return setTimeout(callback,...args);
+      let timer;timer=setTimeout(function(...values){timers.delete(timer);return Reflect.apply(callback,this,values);},...args);
+      timers.add(timer);return timer;
+    };
+    context.clearTimeout = timer => {timers.delete(timer);clearTimeout(timer);};
+    context.setInterval = (...args) => {const timer=setInterval(...args);intervals.add(timer);return timer;};
+    context.clearInterval = timer => {intervals.delete(timer);clearInterval(timer);};
     try {
       vm.runInContext(plan.scripts[0].source, context, {filename:plan.scripts[0].name, timeout});
       context.setup({explicit_done:true, output:false});
       context.add_result_callback(t => results.push({name:t.name,status:t.status,message:t.message}));
       context.add_completion_callback((_,s) => { complete = {status:s.status,message:s.message}; });
       for (const script of plan.scripts.slice(1)) vm.runInContext(script.source, context, {filename:script.name, timeout});
+      if(Object.hasOwn(CLASSIC_NPM_BLOBS,plan.file)) {
+        const before=results.length;
+        vm.runInContext(CLASSIC_ASSERTION_SCRIPT,context,{filename:'npm-classic-assertion-sentinel.js',timeout});
+        const assertionResults=results.slice(before);
+        if(!consumeClassicAssertionProof(results,before))throw Error('classic assertion failure delivery unverified');
+        evidence.assertion=CLASSIC_ASSERTION_MODEL;evidence.assertionResults=assertionResults;
+      }
       context.done();
       env.window.dispatchEvent(new env.window.Event('load'));
     } catch (error) {
@@ -72,7 +87,11 @@ export async function executeClassic(plan, create = createEnvironment, timeout =
     }
     for (let turn = 0; turn < 10 && !complete; turn++) await new Promise(resolve => setTimeout(resolve, 10));
     return {file:plan.file,variant:plan.variant,resources:plan.resources,classicHost:evidence,results,complete};
-  } finally { env.reset?.(); }
+  } finally {
+    for(const timer of timers)clearTimeout(timer);
+    for(const timer of intervals)clearInterval(timer);
+    env.reset?.();
+  }
 }
 async function main() {
   const [root,file,variant] = process.argv.slice(2);

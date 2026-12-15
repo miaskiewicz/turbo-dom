@@ -1,4 +1,5 @@
-import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
+import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
+import { comparatorDeliveryFixtures,removedImageResources } from './test-support/chrome-delivery-fixture.mjs';
 import { observableEvidence, observableExecutedSourceSha256 } from './npm-observable-same-realm.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
@@ -263,7 +264,7 @@ test('npm classic passes and failures need host evidence', () => {
   const [a,b]=pair();const file='dom/ranges/Range-collapse.html';a.engine='npm';
   for(const report of [a,b]) { report.reports[0].file=file;report.reports[0].variant='/'+file; }
   assert.equal(compareBattery(a,b).variants[0].reason,'missing classic host evidence');
-  a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  a.reports[0].classicHost={model:'preparsed-document-output-suppressed',assertion:CLASSIC_ASSERTION_MODEL,assertionResults:CLASSIC_ASSERTION_ROWS};
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');
   a.reports[0].results[0].status=1;
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');
@@ -402,7 +403,7 @@ test('handleEvent lookup results need host evidence', () => {
 
 
 test('inert image host is provisional in both engines', () => {
-  for(const engine of ['npm','browserEnv']){const [candidate,chrome]=pair(),file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html';candidate.engine=engine;for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  for(const engine of ['npm','browserEnv']){const [candidate,chrome]=pair(),file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html';candidate.engine=engine;for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources=removedImageResources();}
     assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');candidate.reports[0].windowHost={model:'inert-image-document',imageHost:'unavailable'};for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}}
 });
 

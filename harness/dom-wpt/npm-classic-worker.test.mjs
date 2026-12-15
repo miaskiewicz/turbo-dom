@@ -53,3 +53,13 @@ test('mutation routes retain their reviewed host status', async () => {
     assert.deepEqual(row.support, {npm:'reviewed',browserEnv:['appendData','deleteData','insertData'].includes(name)?'reviewed':'unreviewed',chrome:'reviewed'});
   }
 });
+test('classic reset clears timers after success and top-level failure',async()=>{
+  const {createEnvironment}=await import('./npm-conformance-runtime.mjs');
+  for(const tail of ['',"throw new Error('stop')"]){
+    let marker;
+    await executeClassic(plan(`setTimeout(()=>document.__marker.push('late'),20);setInterval(()=>document.__marker.push('interval'),20);${tail}`),html=>{
+      const env=createEnvironment(html);marker=[];env.document.__marker=marker;return env;
+    });
+    await new Promise(resolve=>setTimeout(resolve,35));assert.deepEqual(marker,[]);
+  }
+});

@@ -707,3 +707,14 @@ variant, and absence checks before and after execution. It does not add a fake
 image to the resource closure or suppress other 404s. The request may be canceled;
 when observed, at most one matching response is accepted and its raw bytes stay
 in delivery evidence. These bounded controls are not a full battery result.
+
+The npm classic host keeps its preparsed document and suppressed reporter
+provisional. Its 22 pinned classic sources now require nine captured, intentional
+WPT assertion failures after authored scripts and before host completion. The
+guard covers every assertion family used by these source/helper bytes. Exact
+reserved names, failure status and full messages are retained in a separate
+classic-host receipt; only those nine validated internal rows leave the authored
+result list. Missing, changed, swallowed or duplicate guard rows reject the
+receipt. Old model-only receipts stay unverified. This proves failure callback
+delivery, not browser parser timing, Window identity or error-realm equivalence.
+The host clears its own Node timer handles when execution ends, including errors.
