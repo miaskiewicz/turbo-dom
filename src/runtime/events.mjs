@@ -266,7 +266,8 @@ export class EventTarget {
     // at mount). Boolean options → capture; object → capture/once/passive.
     let capture = false, once = false, passive = false;
     if (typeof options === 'boolean') capture = options;
-    else if (options) { capture = !!options.capture; once = !!options.once; passive = !!options.passive; if (callback == null) void options.signal; }
+    else if (options != null && (typeof options === 'object' || typeof options === 'function')) { capture = !!options.capture; once = !!options.once; passive = !!options.passive; if (callback == null) void options.signal; }
+    else capture = !!options;
     if (callback == null) return;
     if (!this.__listeners) this.__listeners = new Map();
     let list = this.__listeners.get(type);
@@ -280,7 +281,7 @@ export class EventTarget {
   }
 
   removeEventListener(type, callback, options) {
-    const capture = typeof options === 'boolean' ? options : !!(options && options.capture);
+    const capture = options != null && (typeof options === 'object' || typeof options === 'function') ? !!options.capture : !!options;
     if (!this.__listeners) return;
     const list = this.__listeners.get(type);
     if (!list) return;
