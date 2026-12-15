@@ -1824,6 +1824,11 @@ export class Element extends Node {
     let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); });
   }
+  getElementsByTagNameNS(namespace, localName) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    return makeNamespaceTagCollection(this, namespace == null ? null : `${namespace}`, `${localName}`);
+  }
   getElementsByClassName(cls) {
     if (arguments.length === 0) throw new TypeError('Class name required');
     cls = `${cls}`;
@@ -3181,6 +3186,28 @@ function collectByTag(root, raw, tag = raw) {
   };
   visit(root);
   return out;
+}
+function makeNamespaceTagCollection(root, namespace, localName) {
+  if (namespace === '') namespace = null;
+  let cachedVersion = -1, result;
+  return liveHTMLCollection(() => {
+    const version = VERSION;
+    if (version === cachedVersion) return result;
+    const found = [], pending = cssNativeArray();
+    pending[0] = root;
+    while (pending.length) {
+      const node = pending[pending.length - 1];
+      pending.length--;
+      if (node !== root && (namespace === '*' || nsUri(collectionElementNamespace(node)) === namespace) &&
+          (localName === '*' || namespaceOwnData(node, 'localName') === localName)) found.push(node);
+      const children = cssOriginApply(labelChildren, node, []);
+      for (let i = children.length - 1; i >= 0; i--) {
+        if (cssNativeElementBrand(children[i])) pending[pending.length] = children[i];
+      }
+    }
+    cachedVersion = version; result = found;
+    return result;
+  });
 }
 // allocation-free whole-word class membership (no ClassList, no split)
 function elHasClass(el, cls) {
@@ -4750,6 +4777,11 @@ export class Document extends Node {
     let coll = m.get(raw);
     if (!coll) { coll = makeDocumentTagCollection(this, raw); m.set(raw, coll); }
     return coll;
+  }
+  getElementsByTagNameNS(namespace, localName) {
+    if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    return makeNamespaceTagCollection(this, namespace == null ? null : `${namespace}`, `${localName}`);
   }
   getElementsByClassName(cls) {
     if (arguments.length === 0) throw new TypeError('Class name required');
