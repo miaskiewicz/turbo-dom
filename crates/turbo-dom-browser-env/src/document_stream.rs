@@ -39,6 +39,49 @@ fn helper<'s>(
         &[operation.into(), doc.into(), extra],
     )
 }
+#[cfg(feature = "host-internals")]
+pub(super) fn seed_host_location<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    doc: v8::Local<'s, v8::Object>,
+    url: &str,
+) -> bool {
+    if scope.is_execution_terminating() || doc.get_creation_context(scope) != Some(scope.get_current_context()) {
+        return false;
+    }
+    let context = scope.get_current_context();
+    if context.get_slot::<HostLocationSeeded>().is_some() {
+        return false;
+    }
+    let Some(name) = v8::String::new(scope, "turbo-dom.ownership.window-document") else { return false; };
+    let key = v8::Private::for_api(scope, Some(name));
+    let Some(current) = context.global(scope).get_private(scope, key) else { return false; };
+    if !current.strict_equals(doc.into()) {
+        return false;
+    }
+    let _owner = DomScope::for_object(scope, doc);
+    let Some(root) = handle_of(scope, doc) else { return false; };
+    if with_tree(|tree| tree.root() == root && tree.node_type_id(root) == 9) != Some(true)
+        || !frame_identity::document_live(DOM_ID.with(std::cell::Cell::get))
+    {
+        return false;
+    }
+    let Ok(url) = url::Url::parse(url) else { return false; };
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+        return false;
+    }
+    let Some(json) = v8::String::new(scope, &url_components_json(&url)) else { return false; };
+    let Some(value) = v8::json::parse(scope, json) else { return false; };
+    if !helper(scope, doc, "seedHostLocation", value).is_some_and(|result| result.is_true()) {
+        return false;
+    }
+    event_handlers::initialize_document_urls(url.as_str(), url.as_str());
+    context.set_slot(std::rc::Rc::new(HostLocationSeeded));
+    true
+}
+
+#[cfg(feature = "host-internals")]
+struct HostLocationSeeded;
+
 fn owner_state() -> Option<std::rc::Rc<RefCell<State>>> {
     DOM.with(|dom| dom.borrow().as_ref().map(|dom| dom.document_stream.clone()))
 }

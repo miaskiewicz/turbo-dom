@@ -212,7 +212,7 @@ test('all classic common.js native outcomes are provisional', async () => {
     const [candidate,chrome]=pair();candidate.engine='browserEnv';
     candidate.reports[0].file=chrome.reports[0].file=file;
     candidate.reports[0].variant=chrome.reports[0].variant='/'+file;
-    candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',...(NATIVE_DEFERRED_TAIL_CASES.includes(file)?{parserTail:NATIVE_DEFERRED_TAIL_MODEL}:{})};
+    candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',...(NATIVE_DEFERRED_TAIL_CASES.includes(file)?{parserTail:NATIVE_DEFERRED_TAIL_MODEL,origin:'http://wpt.test/'+file}:{})};
     assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation',file);
   }
 });

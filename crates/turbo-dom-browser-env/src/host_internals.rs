@@ -583,6 +583,16 @@ pub use crate::browser_env::mutation_result::NamedMutationResult;
 mod termination_recovery;
 pub use termination_recovery::{recover_after_termination, TerminationRecoveryError};
 
+/// Seed a live native document's Location, history and base from an absolute
+/// HTTP(S) URL. Call before guest code; on failure discard the setup context.
+pub fn seed_primary_document_location<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+    url: &str,
+) -> bool {
+    crate::browser_env::document_stream::seed_host_location(scope, document, url)
+}
+
 /// Compose an explicitly host-owned own `readyState` descriptor with guest stream
 /// phases. Registration reads descriptors without invoking accessors. After host
 /// document replacement, reads delegate to the captured host getter again. Later

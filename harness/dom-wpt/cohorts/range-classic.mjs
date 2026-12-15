@@ -87,7 +87,7 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
   reason:'Synchronous DOM fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
 
-export const NATIVE_DEFERRED_TAIL_MODEL = 'staged-range-lifecycle-v3';
+export const NATIVE_DEFERRED_TAIL_MODEL = 'staged-range-origin-v4';
 export const NATIVE_DEFERRED_TAIL_CASES = Object.freeze([
   'dom/ranges/Range-set.html',
   'dom/ranges/Range-compareBoundaryPoints.html',
@@ -103,7 +103,7 @@ export function validClassicEvidence(host, source, engine) {
   // Old npm takeRecords runs skipped parser-script microtask checkpoints.
   if (engine === 'npm' && source === TAKE_RECORDS) return host?.model === 'preparsed-document-output-suppressed' && host?.scriptCheckpoint === 'node-drained-between-classic-scripts' && host?.brokenObserver === 'detected';
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
-  if (engine === 'browserEnv' && NATIVE_DEFERRED_TAIL_CASES.includes(source) && host.parserTail !== NATIVE_DEFERRED_TAIL_MODEL) return false;
+  if (engine === 'browserEnv' && NATIVE_DEFERRED_TAIL_CASES.includes(source) && (host.parserTail !== NATIVE_DEFERRED_TAIL_MODEL || host.origin !== 'http://wpt.test/'+source)) return false;
   if (engine === 'browserEnv' && source === TOKEN_COVERAGE_SOURCE) return host.assertion === TOKEN_COVERAGE_MODEL;
   if (engine === 'browserEnv' && isPiOutputSource(source)) return host.assertion === 'captured-pi-failure';
   if (engine === 'browserEnv' && source === XML_CONTAINS_SOURCE) return host.contextualFragment === 'present';

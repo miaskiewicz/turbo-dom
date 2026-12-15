@@ -57,6 +57,11 @@ fn commit(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _result
             .map_or(DOM_ID.with(std::cell::Cell::get), |id| id.0),
     );
     event_handlers::set_document_url(&url);
+    #[cfg(feature = "host-internals")]
+    {
+        let context = scope.get_current_context();
+        auxiliary_contexts::commit_same_document_url(scope, context, &url);
+    }
 }
 
 fn schedule(

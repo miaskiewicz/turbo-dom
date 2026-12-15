@@ -154,6 +154,26 @@ pub fn document_fallback_base(context: v8::Local<v8::Context>) -> Option<String>
     state(context).map(|record| record.base_url.borrow().clone())
 }
 
+/// Keep a managed Window's URL in sync after a same-document history change.
+pub(super) fn commit_same_document_url(
+    scope: &mut v8::PinScope,
+    context: v8::Local<v8::Context>,
+    url: &str,
+) {
+    let Some(record) = state(context) else {
+        return;
+    };
+    if !current_record(scope, context, &record) {
+        return;
+    }
+    let mut current = record.url.borrow_mut();
+    let mut base = record.base_url.borrow_mut();
+    if *base == *current {
+        *base = url.to_owned();
+    }
+    *current = url.to_owned();
+}
+
 fn state(context: v8::Local<v8::Context>) -> Option<Rc<State>> {
     context.get_slot::<Slot>().map(|slot| Rc::clone(&slot.0))
 }

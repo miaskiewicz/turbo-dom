@@ -67,7 +67,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
     let html = std::fs::read_to_string(html_path)?;
     let mode = std::env::args().nth(3);
-    let stage_lifecycle = mode.as_deref() == Some("--stage-range-lifecycle");
+    let stage_origin = mode.as_deref() == Some("--stage-range-origin");
+    let fixture_url = if stage_origin {
+        let url = std::env::args().nth(4).ok_or("fixture URL required")?;
+        if !matches!(
+            url.as_str(),
+            "http://wpt.test/dom/ranges/Range-set.html"
+                | "http://wpt.test/dom/ranges/Range-compareBoundaryPoints.html"
+                | "http://wpt.test/dom/ranges/Range-isPointInRange.html"
+                | "http://wpt.test/dom/ranges/Range-comparePoint.html"
+                | "http://wpt.test/dom/ranges/Range-intersectsNode.html"
+        ) {
+            return Err("unreviewed fixture URL".into());
+        }
+        Some(url)
+    } else {
+        None
+    };
+    let stage_lifecycle = stage_origin || mode.as_deref() == Some("--stage-range-lifecycle");
     let stage_range = stage_lifecycle || mode.as_deref() == Some("--stage-range-scripts");
     let defer_tail = stage_range || mode.as_deref() == Some("--defer-final-lf");
     if stage_range && scripts.len() < 3 {
@@ -92,9 +109,64 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let isolate = &mut v8::Isolate::new(Default::default());
     {
         v8::scope!(let scope, isolate);
-        let context = v8::Context::new(scope, Default::default());
+        let context = if stage_origin {
+            #[cfg(feature = "host-internals")]
+            {
+                let template =
+                    turbo_dom_browser_env::host_internals::auxiliary_window_template(scope);
+                v8::Context::new(
+                    scope,
+                    v8::ContextOptions {
+                        global_template: Some(template),
+                        ..Default::default()
+                    },
+                )
+            }
+            #[cfg(not(feature = "host-internals"))]
+            {
+                return Err("host internals required for fixture origin".into());
+            }
+        } else {
+            v8::Context::new(scope, Default::default())
+        };
+        if stage_origin {
+            let origin = v8::String::new(scope, "http://wpt.test").ok_or("origin unavailable")?;
+            context.set_security_token(origin.into());
+        }
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::install_independent_html(scope, &html);
+        if let Some(url) = fixture_url.as_deref() {
+            #[cfg(feature = "host-internals")]
+            {
+                let global = context.global(scope);
+                let key = v8::String::new(scope, "document").unwrap();
+                let document = global
+                    .get(scope, key.into())
+                    .ok_or("document unavailable")?;
+                let document = v8::Local::<v8::Object>::try_from(document)?;
+                // Test-only failures never admit an unseeded fixture.
+                let fault = std::env::var_os("TURBO_DOM_WPT_TEST_ORIGIN_FAULT");
+                let seed_url = if fault.as_deref() == Some(std::ffi::OsStr::new("seed")) {
+                    "invalid"
+                } else {
+                    url
+                };
+                if !turbo_dom_browser_env::host_internals::seed_primary_document_location(
+                    scope, document, seed_url,
+                ) || fault.as_deref() == Some(std::ffi::OsStr::new("window"))
+                    || !turbo_dom_browser_env::host_internals::install_auxiliary_context(
+                        scope, context, url, None,
+                    )
+                {
+                    return Err("fixture origin setup failed".into());
+                }
+            }
+            #[cfg(not(feature = "host-internals"))]
+            {
+                let _ = url;
+                return Err("host internals required for fixture origin".into());
+            }
+        }
         // Experimental host is opt-in until full File API review is complete.
         if std::env::var_os("TURBO_DOM_WPT_EXPERIMENTAL_FILE_HOST").is_some()
             && !browser_env::install_blob_file_form_data_host(scope)
@@ -208,6 +280,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             None
         };
+        let origin_guard = if let Some(url) = fixture_url.as_deref() {
+            let code = v8::String::new(scope, r#"(()=>{const g=globalThis,doc=document,dp=Document.prototype,np=Node.prototype,descriptor=Object.getOwnPropertyDescriptor,own=Object.hasOwn,apply=Reflect.apply,loc=descriptor(g,'location')?.value,url=descriptor(dp,'URL')?.get,uri=descriptor(dp,'documentURI')?.get,base=descriptor(np,'baseURI')?.get,opener=descriptor(g,'opener');return expected=>{const current=descriptor(g,'location'),href=descriptor(loc,'href'),origin=descriptor(loc,'origin'),open=descriptor(g,'opener');return !!url&&!!uri&&!!base&&!!opener?.get&&!own(doc,'URL')&&!own(doc,'documentURI')&&!own(doc,'baseURI')&&descriptor(dp,'URL')?.get===url&&descriptor(dp,'documentURI')?.get===uri&&descriptor(np,'baseURI')?.get===base&&current?.value===loc&&href?.value===expected&&origin?.value==='http://wpt.test'&&open?.get===opener.get&&open?.set===opener.set&&apply(opener.get,g,[])===null&&apply(url,doc,[])===expected&&apply(uri,doc,[])===expected&&apply(base,doc,[])===expected}})()"#).unwrap();
+            let value = v8::Script::compile(scope, code, None)
+                .and_then(|code| code.run(scope))
+                .ok_or("origin capture failed")?;
+            let guard = v8::Local::<v8::Function>::try_from(value)?;
+            if !readiness_matches(scope, guard, url) {
+                return Err("fixture origin verification failed".into());
+            }
+            Some(guard)
+        } else {
+            None
+        };
         let mut partial_snapshot: Option<v8::Local<v8::Function>> = None;
         macro_rules! fail_with_partial {
             ($reason:expr) => {{
@@ -243,6 +328,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }};
         }
         for (index, script) in scripts.iter().enumerate() {
+            if let Some(url) = fixture_url.as_deref() {
+                if !origin_guard.is_some_and(|guard| readiness_matches(scope, guard, url)) {
+                    fail_with_partial!("fixture origin changed".to_string());
+                }
+            }
             if let Some((document, token, _, _)) = lifecycle {
                 if !browser_env::host_parser_is_current(scope, document, token)
                     || !ready_guard.is_some_and(|guard| readiness_matches(scope, guard, "loading"))
@@ -324,6 +414,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if scope.has_terminated() || scope.is_execution_terminating() {
                 fail_with_partial!("deferred-tail restoration failed".to_string());
             }
+            if let Some(url) = fixture_url.as_deref() {
+                if !origin_guard.is_some_and(|guard| readiness_matches(scope, guard, url)) {
+                    fail_with_partial!("fixture origin changed".to_string());
+                }
+            }
             if let Some((document, token, event, global)) = lifecycle {
                 let Some(advance) = advance_range else {
                     return Err("parser stage unavailable".into());
@@ -357,6 +452,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             .is_some_and(|guard| readiness_matches(scope, guard, expected))
                     {
                         fail_with_partial!("host parser lifecycle retired".to_string());
+                    }
+                    if let Some(url) = fixture_url.as_deref() {
+                        if !origin_guard.is_some_and(|guard| readiness_matches(scope, guard, url)) {
+                            fail_with_partial!("fixture origin changed".to_string());
+                        }
                     }
                     let stage = v8::Integer::new(scope, 5);
                     if advance
@@ -400,7 +500,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .ok_or("invalid classic report")?
                 .insert(
                     "classicParserTail".into(),
-                    if stage_lifecycle {
+                    if stage_origin {
+                        "staged-range-origin-v4"
+                    } else if stage_lifecycle {
                         "staged-range-lifecycle-v3"
                     } else if stage_range {
                         "staged-range-scripts-v2"
@@ -409,6 +511,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     .into(),
                 );
+            if let Some(url) = fixture_url {
+                report
+                    .as_object_mut()
+                    .ok_or("invalid classic report")?
+                    .insert("classicOrigin".into(), url.into());
+            }
             println!("{report}");
         } else {
             println!("{result}");

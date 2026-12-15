@@ -55,14 +55,14 @@ export function runClassicProbe(plan, executable) {
   try {
     const probe = join(dir, 'scripts.json'), document = join(dir, 'fixture.html');
     writeFileSync(probe, JSON.stringify(plan.scripts)); writeFileSync(document, plan.html);
-    const run = spawnSync(executable, [probe, document, ...(plan.deferredTail ? ['--stage-range-lifecycle'] : [])], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
+    const run = spawnSync(executable, [probe, document, ...(plan.deferredTail ? ['--stage-range-origin', 'http://wpt.test/'+plan.file] : [])], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
     if (run.error?.code === 'ETIMEDOUT') return {file:plan.file,resources:plan.resources,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
     if (run.error || run.status !== 0) return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:run.error?.message || run.stderr || `exit ${run.status}`,results:[],complete:null};
     const data = JSON.parse(run.stdout);
-    if (plan.deferredTail && data.outcome !== 'harness-error' && data.classicParserTail !== NATIVE_DEFERRED_TAIL_MODEL) {
+    if (plan.deferredTail && data.outcome !== 'harness-error' && (data.classicParserTail !== NATIVE_DEFERRED_TAIL_MODEL || data.classicOrigin !== 'http://wpt.test/'+plan.file)) {
       return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:'missing deferred-tail proof',results:[],complete:null};
     }
-    return {...data,file:plan.file,resources:plan.resources,host:run.stderr.trim(),...(CLASSIC_ADAPTED_CASES.includes(plan.file) ? {classicHost:{model:'preparsed-document-output-suppressed',...(data.classicParserTail === NATIVE_DEFERRED_TAIL_MODEL ? {parserTail:NATIVE_DEFERRED_TAIL_MODEL} : {})}} : {})};
+    return {...data,file:plan.file,resources:plan.resources,host:run.stderr.trim(),...(CLASSIC_ADAPTED_CASES.includes(plan.file) ? {classicHost:{model:'preparsed-document-output-suppressed',...(data.classicParserTail === NATIVE_DEFERRED_TAIL_MODEL ? {parserTail:NATIVE_DEFERRED_TAIL_MODEL,origin:data.classicOrigin} : {})}} : {})};
   } finally { rmSync(dir, {recursive:true, force:true}); }
 }
 function cli([root, file, executable]) {

@@ -1460,5 +1460,39 @@ fn auxiliary_about_blank_keeps_actual_document_url_distinct_from_inherited_base(
         actual,
         r#"["about:blank","https://frames.test/root/list","https://frames.test/root/list","https://frames.test/root/edit","about:blank"]"#
     );
+    assert_js(scope, "history.replaceState(null,'','#next'); document.URL==='about:blank#next'");
+    assert_eq!(auxiliary_document_url(popup).as_deref(), Some("about:blank#next"));
+    assert_eq!(auxiliary_document_fallback_base(popup).as_deref(), Some("https://frames.test/root/list"));
+    assert_eq!(auxiliary_document_url(root).as_deref(), Some("https://frames.test/root/list"));
     host.windows.borrow_mut().clear();
+}
+
+#[test]
+fn same_document_history_updates_managed_open_base() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    *host.deny.borrow_mut() = true;
+    isolate.set_slot(Rc::clone(&host));
+    {
+        v8::scope!(let scope, &mut isolate);
+        let template = auxiliary_window_template(scope);
+        let context = v8::Context::new(scope, v8::ContextOptions { global_template: Some(template), ..Default::default() });
+        let origin = v8::String::new(scope, "http://wpt.test").unwrap();
+        context.set_security_token(origin.into());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_independent_html(scope, "<!doctype html><body></body>");
+        let key = v8::String::new(scope, "document").unwrap();
+        let document = context.global(scope).get(scope, key.into()).unwrap();
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        let url = "http://wpt.test/dom/ranges/Range-set.html";
+        assert!(seed_primary_document_location(scope, document, url));
+        assert!(install_auxiliary_context(scope, context, url, Some(AuxiliaryHost { open: admit, close })));
+        assert_js(scope, "history.pushState(null,'','/new/page');open('child','_blank')===null");
+        assert_eq!(auxiliary_document_url(context).as_deref(), Some("http://wpt.test/new/page"));
+        assert_eq!(host.requests.borrow().last().unwrap().url, "http://wpt.test/new/child");
+        assert_js(scope, "const b=document.createElement('base');b.href='../base/';document.head.append(b);open('asset','_blank')===null");
+        assert_eq!(host.requests.borrow().last().unwrap().url, "http://wpt.test/base/asset");
+        browser_env::reset();
+    }
 }
