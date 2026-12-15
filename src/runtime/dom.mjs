@@ -3003,11 +3003,15 @@ function sheetTextContent(el, sheet) {
 }
 // Merge the text run starting at kids[i] (k = kids[i], known non-empty Text).
 function normalizeTextRun(parent, kids, k, i) {
-  let more = '';
-  for (let j = i + 1; j < kids.length && kids[j].nodeType === TEXT_NODE; j++) more += kids[j].data;
+  let more = '', lastNonempty = i;
+  for (let j = i + 1; j < kids.length && kids[j].nodeType === TEXT_NODE; j++) {
+    const data = kids[j].data;
+    more += data;
+    if (data !== '') lastNonempty = j;
+  }
   const length = k.length;
   if (more !== '') k.__replace(length, 0, more);
-  if (liveRanges.length !== 0) liveMerge(parent, k, i, length);
+  if (liveRanges.length !== 0) liveMerge(parent, k, i, length, lastNonempty);
   while (i + 1 < kids.length && kids[i + 1].nodeType === TEXT_NODE) parent.removeChild(kids[i + 1]);
 }
 // Single-node insert into `parent` before `ref` (null = append). Called after pre-insert
@@ -3609,8 +3613,8 @@ function liveSplit(node, offset, next, parent, index) {
   });
 }
 // normalize: the Text siblings after `node` (at `index`) merge into it
-function liveMerge(parent, node, index, length) {
-  for (let cur = node.nextSibling, i = index + 1; cur !== null && cur.nodeType === TEXT_NODE; cur = cur.nextSibling, i++) {
+function liveMerge(parent, node, index, length, lastNonempty) {
+  for (let cur = node.nextSibling, i = index + 1; i <= lastNonempty && cur !== null && cur.nodeType === TEXT_NODE; cur = cur.nextSibling, i++) {
     eachLive((r) => {
       if (rangeState(r).startContainer === cur) { rangeState(r).startContainer = node; rangeState(r).startOffset += length; }
       if (rangeState(r).endContainer === cur) { rangeState(r).endContainer = node; rangeState(r).endOffset += length; }
