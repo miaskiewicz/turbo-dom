@@ -1,0 +1,21 @@
+# Exact-source full DOM WPT candidates at f5f396777
+
+Four sequential candidate runs use clean source `f5f396777ae7e15fb636d24b886833350330e63e`, the frozen 401 source/URL pairs and the byte-identical source-bound preflight used by the fresh Chrome oracle. Selection SHA-256: `2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3`. WPT revision: `e4262470e942d456c363f674c6b5eec749845aca`. The separately archived Chrome oracle is commit `53689d1b4`, folder `chrome-wire-401-f5f396777`; its complete report and journal are also retained here. No opt-in Observable, overlay, WPT assertion patch or expectation rewrite was used.
+
+| Run | Complete | Unsupported | Timeout | Harness error | Named WPT pass / fail |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chrome 158 oracle | 401 | 0 | 0 | 0 | 46,729 / 319 |
+| npm chrome-158 | 387 | 14 | 0 | 0 | 46,510 / 452 |
+| Rust chrome-158 | 401 | 0 | 0 | 0 | 46,729 / 319 |
+| npm spec | 387 | 14 | 0 | 0 | 46,605 / 357 |
+| Rust spec | 401 | 0 | 0 | 0 | 46,840 / 208 |
+
+These are named subtests, not internal assertion calls. Missing variants are not passes. Spec reports score original WPT expectations without Chrome input. They retain all observed statuses and variant-level timeouts separately. No partial named results are invented when a timed-out process returns none. The 14 npm Observable variants remain unsupported because the stock optional runtime is absent. MessageChannel's original five subtests now run in spec mode. Original old-stock evidence remains unchanged.
+
+Chrome comparisons succeed against the same source and plan. The qualified npm comparator records 1,401 matching and 60 differing observations, 14 excluded variants and 15 uncomparable variants. Another 43,779 observations remain provisional by host model, with one adapter-confounded heuristic. The qualified Rust comparator records 1,686 matching and zero differing observations, no excluded variants and 15 uncomparable variants; 43,641 observations remain provisional by host model. All 15 uncomparable variants have failing or duplicate Chrome tests. These comparator counts are distinct from WPT pass/fail counts. Raw pairs: npm has 46,817 matching and 145 differing statuses across 46,962 pairs (387 variants), including 313 both-fail pairs. Rust has 47,048 matching and zero differing statuses across all 401 variants, including 319 both-fail pairs. Raw status pair files retain baseline WPT failures and unpaired rows; raw agreement is not a full host or DOM certificate.
+
+Parser/CSS addons and all four native probes were rebuilt from this checkout. Only source mtimes were advanced to force own-package relinks after shared-target aliases; compiler package paths and source hashes were checked. Authored NAPI loader/type files were restored byte-for-byte after generation. Binaries were copied read-only and hashed before/after all runs. Build logs, generated inputs, SDK hashes, dependency closure and exact command arrays remain saved. This is controlled local incremental build evidence, not independent or fully hermetic build attestation.
+
+`raw-files.json.gz` is a JSON map of relative filenames to exact UTF-8 bytes. It retains all five reports and full journals, strict scores, qualified comparisons, raw status pairs, every failure, preflight/frozen list, source/build hashes and logs. Native binaries are not committed; hashes and read-only local copies remain under `/private/tmp/full-mode-candidates-f5f396777/artifacts`.
+
+Run `python3 verify.py` to check archive bytes and the four saved candidate report/journal hashes without execution. To repeat semantic validation, unpack the JSON map to a fresh directory, then run `node validate.mjs /path/to/clean/f5/source /path/to/unpacked`. The source must have the recorded dependencies available. `controller.py` records the full build/run procedure; its CLI takes `--repo --out --wpt --target --sdk --chrome --playwright --source`. Prepare a new output directory with the saved frozen selection, preflight and byte-identical Chrome oracle files before using it. The controller builds candidates and uses that saved oracle; it does not rerun Chrome. Exact recorded argv, working directories and environment identities are in `commands.json` and `before-identity.json`.
