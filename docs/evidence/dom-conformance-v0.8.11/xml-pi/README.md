@@ -49,3 +49,5 @@ The [DOM method](https://dom.spec.whatwg.org/#dom-document-createprocessinginstr
 - `pi-legacy-enclosing-mark`: `Should get a ProcessingInstruction for target "⃣A" and data "x".`
 - `pi-legacy-letter-number`: `Should get a ProcessingInstruction for target "AⅦ" and data "x".`
 - `pi-legacy-compatibility`: `Should get a ProcessingInstruction for target "豈" and data "x".`
+
+The local candidate exact XHTML WPT report is `legacy-points-candidate-wpt.json`. Its 49 named results match `ordinal-chrome-wpt-extract.json` exactly: both have 35 passes and 14 failures. The seven added failures are the intentional Chrome-matching deviations above, not WPT passes. The report records untracked local dependency links; its probe-to-source identity is a local build claim, not independently certified.

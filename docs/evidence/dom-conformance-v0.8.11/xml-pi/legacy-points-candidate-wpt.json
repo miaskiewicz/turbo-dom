@@ -1,0 +1,320 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": "?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "538236a12f9891c4519a26f8321d0c74bcdfb95781b1b78dd44a0687aefb9b63"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "0301dfecd9f75f4a34496ab9f376b8d4e15eb33e4d8edddb993f9eed64d2fdf2"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "browserEnv",
+  "implementation": "d8bae36e0dca860f2a20a55e4a1f68f405eb1be5",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "probe": "64e6220ab37360cabf6bfc5e7fe95398ca6bdb51ddf657f40ee1f6d5834b86f0",
+    "documentProbe": "39d80d7e24db6f43c199ab1084aa1a54f3c9a58ec273cbc37090ec76720b83e2"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 35,
+    "fail": 14,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+      "resources": {
+        "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/nodes/Document-createProcessingInstruction.js": "6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65"
+      },
+      "results": [
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\" and data \"?>\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"-A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \".A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"0A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \" A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\tA\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A B\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\\tB\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+          "status": 1,
+          "message": "assert_throws_dom: function \"function() {\n        document.createProcessingInstruction(invalid[i][0], invalid[i][1])\n      }\" did not throw"
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+          "status": 1,
+          "message": "assert_throws_dom: function \"function() {\n        document.createProcessingInstruction(invalid[i][0], invalid[i][1])\n      }\" did not throw"
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+          "status": 1,
+          "message": "assert_throws_dom: function \"function() {\n        document.createProcessingInstruction(invalid[i][0], invalid[i][1])\n      }\" did not throw"
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+          "status": 1,
+          "message": "assert_throws_dom: function \"function() {\n        document.createProcessingInstruction(invalid[i][0], invalid[i][1])\n      }\" did not throw"
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"·A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"×A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A×\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"÷A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A÷\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \";\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \" \" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\ud800\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\ufffe\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\uffff\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"󰀀\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"􏿿\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\\\A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\f\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target 0 and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"0\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"xml:fail\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \":\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"_0\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A-B\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A.B\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A·A\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"À\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"a0\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\\ufffd\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"𐀀\" and data \"x\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+          "status": 1,
+          "message": "Invalid processing instruction"
+        },
+        {
+          "name": "Document.createProcessingInstruction in XML documents",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}
