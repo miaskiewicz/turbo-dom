@@ -1,0 +1,26 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "out": [
+      {
+        "initial": null,
+        "after": null,
+        "calls": 1,
+        "unchanged": true,
+        "own": false
+      },
+      {
+        "initial": null,
+        "after": null,
+        "calls": 1,
+        "unchanged": true,
+        "own": false
+      }
+    ],
+    "errors": [
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ]
+  }
+}

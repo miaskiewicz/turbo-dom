@@ -700,6 +700,7 @@ export class Node extends EventTarget {
   }
 
   get textContent() {
+    if (this.#cssNative === undefined && (isRuntimeDocument(this) || isDocumentType(this))) return null;
     // __sheet is only ever set on <style> elements (sheet getter gates on it), so
     // this is one predicted-false read for every other element on the hot path.
     const sheet = this.__sheet;
@@ -707,6 +708,7 @@ export class Node extends EventTarget {
     return collectTextContent(this.__children());
   }
   set textContent(value) {
+    if (this.#cssNative === undefined && (isRuntimeDocument(this) || isDocumentType(this))) { if (value != null) `${value}`; return; }
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }
     const removed = observed(this) ? this.__children().slice() : null;
     const removedBases = this.__detachKids();
