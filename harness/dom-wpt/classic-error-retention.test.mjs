@@ -44,3 +44,14 @@ test('classic result capture reads each callback field once', { skip: !root || !
   assert.equal(result.outcome, 'harness-error');
   assert.deepEqual(result.partialResults, [{name:'once', status:0, message:null}]);
 });
+
+test('classic result capture keeps public sink access order', { skip: !root || !probe }, () => {
+  const plan = nativeClassicPlan(root, source);
+  plan.scripts = [
+    `let cb;globalThis.setup=()=>{};globalThis.add_result_callback=f=>cb=f;globalThis.add_completion_callback=()=>{};globalThis.emit=()=>{const order=[];const sink={get push(){order.push('push');return function(){if(order.join(',')!=='sink,push,name,status,message')throw Error('wrong order')}}};Object.defineProperty(globalThis,'__wptResults',{configurable:true,get(){order.push('sink');return sink}});cb({get name(){order.push('name');return 'first'},get status(){order.push('status');return 0},get message(){order.push('message');return null}});if(order.join(',')!=='sink,push,name,status,message')throw Error('wrong sink order');Object.defineProperty(globalThis,'__wptResults',{configurable:true,value:[],writable:true});cb({name:'second',status:0,message:null})};`,
+    `emit();throw new Error('injected error');`,
+  ];
+  const result = runClassicProbe(plan, probe);
+  assert.equal(result.outcome, 'harness-error');
+  assert.deepEqual(result.partialResults, [{name:'first', status:0, message:null}, {name:'second', status:0, message:null}]);
+});
