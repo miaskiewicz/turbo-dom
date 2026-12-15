@@ -29,3 +29,8 @@ failures. It reported 100% lines/functions and 97.02% branches against the
 configured 97.3% branch threshold. Native parser and combined addon used for
 the gate were built at `a43ca62d3`; the tracked Rust build inputs match the
 `771886a44` base.
+
+At clean rebased commit `77687c1ca`, the same WPT output was reproduced with
+unchanged SHA-256. The full npm gate returned success with 1,778 passes, one
+skip and no failures; it reported 97.03% branches against the configured 97.3%
+threshold. The addon build inputs still match `a43ca62d3`.
