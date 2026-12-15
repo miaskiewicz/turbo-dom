@@ -20,6 +20,8 @@ The baseline npm run did not support these variants; none is a pass.
 - [ ] `/dom/observable/tentative/observable-switchMap.any.html`
 - [ ] `/dom/observable/tentative/observable-take.any.html`
 
+Targeted selector fixes are merged; see [selector replay](evidence/npm-selector-collections-0811/README.md). A combined 401-variant rerun remains pending.
+
 ## npm Chrome mode: 34 differing variants
 
 These variants have at least one paired subtest status different from Chrome. This is a raw comparison; it does not certify the host adapter.
@@ -44,11 +46,11 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [ ] `/dom/nodes/Node-insertBefore.html` (6 differing subtests)
 - [ ] `/dom/nodes/Node-properties.html` (3 differing subtests)
 - [ ] `/dom/nodes/Node-replaceChild.html` (1 differing subtest)
-- [ ] `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html` (1 differing subtest)
-- [ ] `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html` (1 differing subtest)
-- [ ] `/dom/nodes/ParentNode-querySelectorAll-scope-change.html` (1 differing subtest)
+- [x] `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html` (1 differing subtest; targeted replay passes both modes)
+- [x] `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html` (1 differing subtest; targeted replay passes both modes)
+- [x] `/dom/nodes/ParentNode-querySelectorAll-scope-change.html` (1 differing subtest; targeted replay passes both modes)
 - [ ] `/dom/nodes/attributes-namednodemap.html` (5 differing subtests)
-- [ ] `/dom/nodes/getElementsByClassName-14.htm` (1 differing subtest)
+- [x] `/dom/nodes/getElementsByClassName-14.htm` (1 differing subtest; targeted replay passes both modes)
 - [ ] `/dom/nodes/getElementsByClassName-20.htm` (1 differing subtest)
 - [ ] `/dom/nodes/getElementsByClassName-21.htm` (1 differing subtest)
 - [ ] `/dom/nodes/getElementsByClassName-22.htm` (1 differing subtest)
@@ -233,15 +235,15 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html`
 
-- [ ] Using :host pseudo-class selector in shadow DOM
+- [x] Using :host pseudo-class selector in shadow DOM (targeted replay passes both modes)
 
 ### `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html`
 
-- [ ] Child combinator
+- [x] Child combinator (targeted replay passes both modes)
 
 ### `/dom/nodes/ParentNode-querySelectorAll-scope-change.html`
 
-- [ ] Change the scope of querySelectorAll
+- [x] Change the scope of querySelectorAll (targeted replay passes both modes)
 
 ### `/dom/nodes/attributes-namednodemap.html`
 
@@ -253,7 +255,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/getElementsByClassName-14.htm`
 
-- [ ] document.getElementsByClassName(): case-insensitive (quirks mode)
+- [x] document.getElementsByClassName(): case-insensitive (quirks mode) (targeted replay passes both modes)
 
 ### `/dom/nodes/getElementsByClassName-20.htm`
 
@@ -294,11 +296,11 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ## Reporting and validation
 
-- [ ] Track the 189 PI expectations separately, with exact evidence and current-standard justification. Keep raw WPT results intact.
-- [ ] Report expected failures, unexpected failures, unexpected passes, and stale or missing expectations. Do not silently hide assertions.
+- [x] Track 189 PI and two click expectations separately, with exact evidence and current-standard justification. Keep raw WPT results intact. See [classification evidence](evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/README.md).
+- [x] Report expected failures, unexpected failures, unexpected passes, and stale or missing expectations. Raw assertions remain intact.
 - [ ] Validate all 401 host adapters for Rust, npm, and Chrome; investigate assertion-mutation escapes and unexecuted controls.
 - [ ] Rerun Rust and npm in strict and Chrome modes. Record raw and classified results and compare with pinned Chrome 158.
 - [ ] Document any intentional Chrome-versus-standard behavior in code and in the repository deviation records.
 - [ ] Merge verified fixes locally into the release branch and update this checklist with evidence. Do not open a PR or run remote CI.
 
-The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
+The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. Two click failures in the original 19 Rust cases are also classified as expected WPT mismatches against current HTML; the original npm run instead has two unexpected passes for those cases. The original 19 and 72 lists remain as baseline history. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
