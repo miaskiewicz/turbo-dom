@@ -60,6 +60,8 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [ ] `/dom/window-extends-event-target.html` (2 differing subtests)
 - [ ] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest)
 
+Nine cases below pass a targeted Rust strict replay; Chrome behavior stayed unchanged. See [Rust evidence](evidence/dom-conformance-v0.8.11/rust-document-strict/README.md). A combined battery rerun remains pending.
+
 ## Rust strict mode: 19 non-PI failures
 
 Each box is one failed WPT subtest in the baseline. Verify its standard and host before changing runtime behavior.
@@ -90,18 +92,18 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/DOMImplementation-createDocument.html`
 
-- [ ] createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR"
-- [ ] createDocument test: "http://example.com/","f:o:o",null,null
-- [ ] createDocument test: "http://example.com/","f::oo",null,null
-- [ ] createDocument test: metadata for "http://example.com/","f::oo",null
-- [ ] createDocument test: characterSet aliases for "http://example.com/","f::oo",null
-- [ ] createDocument test: "http://example.com/","prefix::local",null,null
-- [ ] createDocument test: metadata for "http://example.com/","prefix::local",null
-- [ ] createDocument test: characterSet aliases for "http://example.com/","prefix::local",null
+- [x] createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR" (targeted Rust strict replay passes)
+- [x] createDocument test: "http://example.com/","f:o:o",null,null (targeted Rust strict replay passes)
+- [x] createDocument test: "http://example.com/","f::oo",null,null (targeted Rust strict replay passes)
+- [x] createDocument test: metadata for "http://example.com/","f::oo",null (targeted Rust strict replay passes)
+- [x] createDocument test: characterSet aliases for "http://example.com/","f::oo",null (targeted Rust strict replay passes)
+- [x] createDocument test: "http://example.com/","prefix::local",null,null (targeted Rust strict replay passes)
+- [x] createDocument test: metadata for "http://example.com/","prefix::local",null (targeted Rust strict replay passes)
+- [x] createDocument test: characterSet aliases for "http://example.com/","prefix::local",null (targeted Rust strict replay passes)
 
 ### `/dom/nodes/Document-cloneNode-base-url-xml.window.html`
 
-- [ ] Clone of an XHTML document with a <base>
+- [x] Clone of an XHTML document with a <base> (targeted Rust strict replay passes)
 
 ### `/dom/nodes/querySelector-mixed-case.html`
 
