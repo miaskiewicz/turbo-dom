@@ -1053,6 +1053,25 @@ export class DocumentType extends Node {
   __clone(doc) { return new DocumentType(doc, this.name, this.publicId, this.systemId); } // turbo-dom#35
 }
 
+// InsertAdjacent uses ASCII case-insensitive positions.
+const adjacentLower = String.prototype.toLowerCase;
+function adjacentPosition(text) {
+  for (let i=0;i<text.length;i++) if (cssOriginApply(classCodeAt,text,[i]) > 127) throw domError('SyntaxError', 'Invalid position');
+  const value = cssOriginApply(adjacentLower,text,[]);
+  if (value !== 'beforebegin' && value !== 'afterbegin' && value !== 'beforeend' && value !== 'afterend') throw domError('SyntaxError', 'Invalid position');
+  return value;
+}
+function insertAdjacentNode(element, position, node) {
+  const parent = element.parentNode;
+  switch (position) {
+    case 'beforebegin': if (!parent) return null; parent.insertBefore(node, element); break;
+    case 'afterbegin': element.insertBefore(node, element.firstChild); break;
+    case 'beforeend': element.appendChild(node); break;
+    case 'afterend': if (!parent) return null; parent.insertBefore(node, element.nextSibling); break;
+  }
+  return node;
+}
+
 // ------------------------------------------------------------ Element ----
 const classListOwners = new WeakMap();
 const classListCache = new WeakMap();
@@ -1950,16 +1969,20 @@ export class Element extends Node {
 
   // adjacency
   insertAdjacentElement(position, el) {
-    const p = this.parentNode;
-    switch (position) {
-      case 'beforebegin': if (p) p.insertBefore(el, this); break;
-      case 'afterbegin': this.insertBefore(el, this.firstChild); break;
-      case 'beforeend': this.appendChild(el); break;
-      case 'afterend': if (p) p.insertBefore(el, this.nextSibling); break;
-    }
-    return el;
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    const text = `${position}`;
+    if (!cssNativeElementBrand(el)) throw new TypeError('Element required');
+    const p = adjacentPosition(text);
+    return insertAdjacentNode(this, p, el);
   }
-  insertAdjacentText(position, text) { this.insertAdjacentElement(position, this.ownerDocument.createTextNode(text)); }
+  insertAdjacentText(position, text) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    const convertedPosition = `${position}`, convertedText = `${text}`;
+    const p = adjacentPosition(convertedPosition);
+    insertAdjacentNode(this, p, this.ownerDocument.createTextNode(convertedText));
+  }
 
   // commonly-reflected properties
   get tabIndex() { return this.hasAttribute('tabindex') ? parseInt(this.getAttribute('tabindex'), 10) || 0 : (/^(a|button|input|select|textarea)$/.test(this.localName) ? 0 : -1); }
