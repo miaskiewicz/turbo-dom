@@ -20,7 +20,7 @@ The baseline npm run did not support these variants; none is a pass.
 - [ ] `/dom/observable/tentative/observable-switchMap.any.html`
 - [ ] `/dom/observable/tentative/observable-take.any.html`
 
-Targeted selector fixes are merged; see [selector replay](evidence/npm-selector-collections-0811/README.md). A combined 401-variant rerun remains pending.
+Targeted selector, table and attribute-map fixes are merged; see [selector replay](evidence/npm-selector-collections-0811/README.md), [table replay](evidence/npm-table-collections-0811/README.md), and [attribute-map replay](evidence/dom-conformance-v0.8.11/npm-named-node-map-reads/README.md). A combined 401-variant rerun remains pending.
 
 ## npm Chrome mode: 34 differing variants
 
@@ -30,7 +30,7 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [ ] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests)
 - [ ] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests)
 - [ ] `/dom/collections/HTMLCollection-supported-property-names.html` (1 differing subtest)
-- [ ] `/dom/collections/namednodemap-supported-property-names.html` (3 differing subtests)
+- [x] `/dom/collections/namednodemap-supported-property-names.html` (3 differing subtests; targeted replay passes both modes)
 - [ ] `/dom/events/Event-dispatch-click.tentative.html` (2 differing subtests)
 - [ ] `/dom/events/Event-dispatch-throwing.html` (2 differing subtests)
 - [ ] `/dom/events/event-global-set-before-handleEvent-lookup.window.html` (1 differing subtest)
@@ -49,12 +49,12 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/ParentNode-querySelectorAll-scope-change.html` (1 differing subtest; targeted replay passes both modes)
-- [ ] `/dom/nodes/attributes-namednodemap.html` (5 differing subtests)
+- [x] `/dom/nodes/attributes-namednodemap.html` (5 differing subtests; targeted replay passes both modes)
 - [x] `/dom/nodes/getElementsByClassName-14.htm` (1 differing subtest; targeted replay passes both modes)
-- [ ] `/dom/nodes/getElementsByClassName-20.htm` (1 differing subtest)
-- [ ] `/dom/nodes/getElementsByClassName-21.htm` (1 differing subtest)
-- [ ] `/dom/nodes/getElementsByClassName-22.htm` (1 differing subtest)
-- [ ] `/dom/nodes/getElementsByClassName-25.htm` (1 differing subtest)
+- [x] `/dom/nodes/getElementsByClassName-20.htm` (1 differing subtest; targeted replay passes both modes)
+- [x] `/dom/nodes/getElementsByClassName-21.htm` (1 differing subtest; targeted replay passes both modes)
+- [x] `/dom/nodes/getElementsByClassName-22.htm` (1 differing subtest; targeted replay passes both modes)
+- [x] `/dom/nodes/getElementsByClassName-25.htm` (1 differing subtest; targeted replay passes both modes)
 - [ ] `/dom/ranges/Range-cloneContents-around-shadow.tentative.html` (1 differing subtest)
 - [ ] `/dom/ranges/Range-extractContents-around-shadow.tentative.html` (1 differing subtest)
 - [ ] `/dom/window-extends-event-target.html` (2 differing subtests)
@@ -137,9 +137,9 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/collections/namednodemap-supported-property-names.html`
 
-- [ ] Object.getOwnPropertyNames on NamedNodeMap
-- [ ] Object.getOwnPropertyNames on NamedNodeMap of input
-- [ ] Object.getOwnPropertyNames on NamedNodeMap after attribute removal
+- [x] Object.getOwnPropertyNames on NamedNodeMap (targeted replay passes both modes)
+- [x] Object.getOwnPropertyNames on NamedNodeMap of input (targeted replay passes both modes)
+- [x] Object.getOwnPropertyNames on NamedNodeMap after attribute removal (targeted replay passes both modes)
 
 ### `/dom/events/Event-dispatch-throwing.html`
 
@@ -249,11 +249,11 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/attributes-namednodemap.html`
 
-- [ ] an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element
-- [ ] setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`
-- [ ] setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names
-- [ ] an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element
-- [ ] an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element
+- [x] an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element (targeted replay passes both modes)
+- [x] setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes` (targeted replay passes both modes)
+- [x] setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names (targeted replay passes both modes)
+- [x] an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element (targeted replay passes both modes)
+- [x] an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element (targeted replay passes both modes)
 
 ### `/dom/nodes/getElementsByClassName-14.htm`
 
@@ -261,19 +261,19 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/getElementsByClassName-20.htm`
 
-- [ ] get elements in document then add element to collection
+- [x] get elements in document then add element to collection (targeted replay passes both modes)
 
 ### `/dom/nodes/getElementsByClassName-21.htm`
 
-- [ ] delete element from collection
+- [x] delete element from collection (targeted replay passes both modes)
 
 ### `/dom/nodes/getElementsByClassName-22.htm`
 
-- [ ] move item in collection order
+- [x] move item in collection order (targeted replay passes both modes)
 
 ### `/dom/nodes/getElementsByClassName-25.htm`
 
-- [ ] verify spacing is handled correctly
+- [x] verify spacing is handled correctly (targeted replay passes both modes)
 
 ### `/dom/nodes/querySelector-mixed-case.html`
 
