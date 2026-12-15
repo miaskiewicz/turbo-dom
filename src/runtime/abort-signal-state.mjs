@@ -1,7 +1,19 @@
-let hostIsProxy;
+let hostIsProxy, nativeAbortOptions;
 if (typeof globalThis.AbortSignal === 'function') {
-  try { hostIsProxy = (await import('node:util')).types.isProxy; } catch {}
+  try {
+    hostIsProxy = (await import('node:util')).types.isProxy;
+    const { addAbortListener } = await import('node:events');
+    const probe = new globalThis.AbortController().signal;
+    const add = globalThis.EventTarget.prototype.addEventListener;
+    Object.defineProperty(probe, 'addEventListener', { value(type, callback, options) {
+      nativeAbortOptions = options;
+      return Reflect.apply(add, this, [type, callback, options]);
+    } });
+    const subscription = addAbortListener(probe, Function.prototype);
+    subscription[Symbol.dispose]();
+  } catch {}
 }
+export function isNativeAbortOptions(options) { return options !== undefined && options === nativeAbortOptions; }
 // Shared signal state keeps abort algorithms separate from event listeners.
 export const signalStates = new WeakMap();
 const hostSignal = globalThis.AbortSignal;

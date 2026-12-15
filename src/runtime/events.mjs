@@ -1,4 +1,4 @@
-import { signalAborted, signalSubscription, signalListenerChanged } from './abort-signal-state.mjs';
+import { signalAborted, signalSubscription, signalListenerChanged, signalStates } from './abort-signal-state.mjs';
 
 // Event system — implemented fully (it's small and load-bearing; laziness saves
 // nothing here). Capture + target + bubble phases, composedPath, stop/prevent.
@@ -259,13 +259,15 @@ const eventTargetBrands = new WeakSet();
 export function isWindowEventTarget(value) { return windowEventTargets.has(value); }
 export function isEventTarget(value) { return eventTargetBrands.has(value) || windowEventTargets.has(value); }
 
+export function initializeEventTarget(target) { target.__listeners = null; eventTargetBrands.add(target); }
+const ordinaryHasInstance = Function.prototype[Symbol.hasInstance];
 export class EventTarget {
+  static [Symbol.hasInstance](value) { return Reflect.apply(ordinaryHasInstance, this, [value]) || (this === EventTarget && signalStates.has(value)); }
   constructor() {
     // type -> array of { callback, capture, once, passive }. Lazily created on
     // first addEventListener — most inflated nodes never get a listener, so this
     // skips a Map allocation per node (inflation is a top hot path).
-    this.__listeners = null;
-    eventTargetBrands.add(this);
+    initializeEventTarget(this);
   }
 
   addEventListener(type, callback, options) {
@@ -544,7 +546,7 @@ function retargetForListener(event, shadowTarget, relatedTarget, node) {
 // default action) — user-event/React rely on these to see the new value.
 function finishActivation(target, event, activation) {
   if (event.defaultPrevented) activation.undo();
-  else if (activation.fireChange) {
+  else if (activation.fireChange && target.isConnected) {
     target.dispatchEvent(new Event('input', { bubbles: true }));
     target.dispatchEvent(new Event('change', { bubbles: true }));
   }
