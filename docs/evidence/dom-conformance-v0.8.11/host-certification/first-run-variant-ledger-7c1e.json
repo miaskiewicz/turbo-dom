@@ -3972,6 +3972,7 @@
     {
       "source": "dom/nodes/Attr-prefix.html",
       "variant": "/dom/nodes/Attr-prefix.html",
+      "auditEvidence": "attr-prefix/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",

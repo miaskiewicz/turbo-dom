@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/nodes/Attr-prefix.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 1,
+      "count": 6
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 6
+    }
+  }
+}

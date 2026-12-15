@@ -1,0 +1,150 @@
+{
+  "hashes": {
+    "dom/nodes/Attr-prefix.html": "57e69d9b5bf883beadaac2d8d98e655af86ec505f288b7a18fe65203c1c5be9c",
+    "dom/nodes/attributes.js": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attr.prefix present (HTML)",
+            0
+          ],
+          [
+            "Attr.prefix absent (HTML)",
+            0
+          ],
+          [
+            "Attr.prefix present (SVG)",
+            0
+          ],
+          [
+            "Attr.prefix absent (SVG)",
+            0
+          ],
+          [
+            "Attr.prefix present (MathML)",
+            1
+          ],
+          [
+            "Attr.prefix absent (MathML)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attr.prefix present (HTML)",
+            0
+          ],
+          [
+            "Attr.prefix absent (HTML)",
+            0
+          ],
+          [
+            "Attr.prefix present (SVG)",
+            0
+          ],
+          [
+            "Attr.prefix absent (SVG)",
+            0
+          ],
+          [
+            "Attr.prefix present (MathML)",
+            0
+          ],
+          [
+            "Attr.prefix absent (MathML)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attr.prefix present (HTML)",
+            1
+          ],
+          [
+            "Attr.prefix absent (HTML)",
+            1
+          ],
+          [
+            "Attr.prefix present (SVG)",
+            1
+          ],
+          [
+            "Attr.prefix absent (SVG)",
+            1
+          ],
+          [
+            "Attr.prefix present (MathML)",
+            1
+          ],
+          [
+            "Attr.prefix absent (MathML)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attr.prefix present (HTML)",
+            1
+          ],
+          [
+            "Attr.prefix absent (HTML)",
+            1
+          ],
+          [
+            "Attr.prefix present (SVG)",
+            1
+          ],
+          [
+            "Attr.prefix absent (SVG)",
+            1
+          ],
+          [
+            "Attr.prefix present (MathML)",
+            1
+          ],
+          [
+            "Attr.prefix absent (MathML)",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}
