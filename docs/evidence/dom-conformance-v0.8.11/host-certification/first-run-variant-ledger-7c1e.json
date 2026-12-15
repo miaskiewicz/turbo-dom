@@ -194,6 +194,7 @@
     {
       "source": "dom/attributes-are-nodes.html",
       "variant": "/dom/attributes-are-nodes.html",
+      "auditEvidence": "attribute-node/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
