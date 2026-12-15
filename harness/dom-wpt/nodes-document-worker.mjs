@@ -1,3 +1,4 @@
+import {heldDoctype} from './doctype-generation-held.mjs';
 import {FEATURE_GENERATION_SOURCE, FEATURE_PROOF_EVIDENCE, validFeatureResources, guardFeatureScript, FEATURE_SENTINEL, consumeFeatureSentinel} from './feature-generation-proof.mjs';
 import {COLLECTION_SENTINEL, consumeCollectionSentinel} from './collection-iteration-proof.mjs';
 import { isPiOutputSource, validPiOutputResources, PI_SENTINEL, consumePiSentinel } from './pi-output-proof.mjs';
@@ -144,6 +145,7 @@ function unsupported(file, reason) {
 export function documentProbeTimedOut(run) { return run.error?.code === 'ETIMEDOUT'; }
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: nodes-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
+  if (heldDoctype('browserEnv',file)) { unsupported(file, 'generated subtests unverified'); return; }
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the node document adapter'); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }

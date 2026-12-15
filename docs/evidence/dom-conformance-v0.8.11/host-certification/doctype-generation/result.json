@@ -1,0 +1,717 @@
+{
+  "hashes": {
+    "dom/nodes/DOMImplementation-createDocumentType.html": "291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createDocumentType(\"\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"1234\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"1234\", \"test\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"test\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"test\", \"test\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:_\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:h0\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:test\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:_.\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:a-\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"l_:_\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:_0\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:a0\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns0:test\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:EEE.\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:_-\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"a.b:c\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"a-b:c.j\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"a-b:c\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"1foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo1\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"f1oo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"@foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo@\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"f@oo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:{\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:}\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:~\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:'\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:!\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:@\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:#\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:$\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:%\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:^\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:&\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:*\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:(\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:)\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:+\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:=\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:[\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:]\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:\\\\\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:/\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:;\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:`\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:<\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:>\", \"\", \"\") should throw INVALID_CHARACTER_ERR",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:,\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:a \", \"\", \"\") should throw INVALID_CHARACTER_ERR",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:\\\"\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"{\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"}\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"'\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"~\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"`\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"@\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"#\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"$\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"%\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"^\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"&\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"*\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"(\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\")\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"f:oo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\":foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo:\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"prefix::local\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"foo\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"foo\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"f'oo\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"f'oo\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"f\\\"oo\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"f\\\"oo\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"f'o\\\"o\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"f'o\\\"o\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"foo>\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"foo>\") should work",
+            0
+          ],
+          [
+            "DOMImplementation.createDocumentType(qualifiedName, publicId, systemId)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "createDocumentType(\"\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"1234\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"1234\", \"test\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"test\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"test:root\", \"test\", \"test\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:_\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:h0\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:test\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:_.\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"_:a-\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"l_:_\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:_0\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:a0\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns0:test\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:EEE.\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"ns:_-\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"a.b:c\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"a-b:c.j\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"a-b:c\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"1foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo1\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"f1oo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"@foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo@\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"f@oo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:{\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:}\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:~\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:'\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:!\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:@\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:#\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:$\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:%\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:^\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:&\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:*\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:(\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:)\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:+\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:=\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:[\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:]\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:\\\\\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:/\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:;\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:`\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:<\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:>\", \"\", \"\") should throw INVALID_CHARACTER_ERR",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:,\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:a \", \"\", \"\") should throw INVALID_CHARACTER_ERR",
+            0
+          ],
+          [
+            "createDocumentType(\"edi:\\\"\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"{\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"}\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"'\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"~\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"`\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"@\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"#\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"$\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"%\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"^\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"&\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"*\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"(\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\")\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"f:oo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\":foo\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo:\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"prefix::local\", \"\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"foo\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"foo\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"f'oo\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"f'oo\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"f\\\"oo\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"f\\\"oo\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"f'o\\\"o\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"f'o\\\"o\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"foo>\", \"\") should work",
+            0
+          ],
+          [
+            "createDocumentType(\"foo\", \"\", \"foo>\") should work",
+            0
+          ],
+          [
+            "DOMImplementation.createDocumentType(qualifiedName, publicId, systemId)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "DOMImplementation.createDocumentType(qualifiedName, publicId, systemId)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "DOMImplementation.createDocumentType(qualifiedName, publicId, systemId)",
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

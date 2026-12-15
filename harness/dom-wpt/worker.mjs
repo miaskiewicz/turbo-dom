@@ -1,3 +1,4 @@
+import {heldDoctype} from './doctype-generation-held.mjs';
 import {FEATURE_GENERATION_SOURCE, FEATURE_PROOF_EVIDENCE, validFeatureResources, guardFeatureScript, FEATURE_SENTINEL, consumeFeatureSentinel} from './feature-generation-proof.mjs';
 import {COLLECTION_ITERABLE_SOURCE, COLLECTION_PROOF_EVIDENCE, validCollectionResources, guardCollectionScript, COLLECTION_SENTINEL, consumeCollectionSentinel} from './collection-iteration-proof.mjs';
 import {NPM_TEXTCONTENT,validNpmTextContent} from './cohorts/npm-textcontent.mjs';
@@ -35,6 +36,7 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
+if (heldDoctype('npm',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'generated subtests unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;

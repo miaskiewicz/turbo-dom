@@ -1,3 +1,4 @@
+import {heldDoctype} from './doctype-generation-held.mjs';
 import { heldListener } from './listener-held.mjs';
 import { TAKE_RECORDS } from './cohorts/observer-authored-async.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
@@ -28,7 +29,7 @@ const BLANK_DOCUMENT_CASES = new Set([...COHORT,
 // Kept pure for self-tests. Unknown document adapters and generated formats
 // return unsupported; a cohort review never silently enables another worker.
 export function dispatch(row, engine, tools, nodesDocuments = []) {
-  if (heldListener(engine,row.source)) return null;
+  if (heldListener(engine,row.source) || heldDoctype(engine,row.source)) return null;
   if (row.support[engine] !== 'reviewed') return null;
   if (row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && Object.hasOwn(REVIEWED_WORKERS, row.source)) {
     return engine === 'chrome' && tools.chrome && tools.playwright ? { script: 'dedicated-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] } : null;

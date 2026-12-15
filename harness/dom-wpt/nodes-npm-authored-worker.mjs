@@ -1,3 +1,4 @@
+import {heldDoctype} from './doctype-generation-held.mjs';
 // The npm HTML host is admitted only for these exact reviewed WPT bytes.
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -26,6 +27,7 @@ export function reviewed(rootArg, file) {
   } catch { return false; }
 }
 async function cli([root, file]) {
+  if (heldDoctype('npm',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'generated subtests unverified',results:[],complete:null})); return; }
   if (!reviewed(root,file)) {
     process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'npm fixture or harness bytes not reviewed',results:[]}));
   } else {

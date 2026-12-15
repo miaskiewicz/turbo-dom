@@ -6150,6 +6150,7 @@
     {
       "source": "dom/nodes/DOMImplementation-createDocumentType.html",
       "variant": "/dom/nodes/DOMImplementation-createDocumentType.html",
+      "auditEvidence": "doctype-generation/README.md (generator false pass; local routes held)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",

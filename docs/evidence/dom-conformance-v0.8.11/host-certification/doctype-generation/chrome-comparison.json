@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/nodes/DOMImplementation-createDocumentType.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 82
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 82
+    }
+  }
+}
