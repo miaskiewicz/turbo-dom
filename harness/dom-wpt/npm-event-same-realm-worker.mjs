@@ -28,7 +28,7 @@ const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.fr
 const generatedTitle=reviewedSources[file].generatedTitle;
 const generatedScript=reviewedSources[file].generatedScript === true;
 if(generatedTitle && !source.startsWith('// META: title='+generatedTitle+'\n')) {write({file,outcome:'unsupported',reason:'generated title metadata changed',resources,results:[],complete:null});await new Promise(()=>{});}
-const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : generatedScript ? '<!doctype html>' : source), host=globalThis, nativeSetTimeout=setTimeout, realmTypeError=TypeError;
+const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : generatedScript ? '<!doctype html>' : source), host=globalThis, nativeSetTimeout=setTimeout, nativeSetImmediate=setImmediate, nativeLogError=console.error.bind(console), realmTypeError=TypeError;
 if(generatedTitle && env.document.title!==generatedTitle) {write({file,outcome:'unsupported',reason:'generated title unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
 if (file===SIGNAL_GUARD_SOURCE && !validRuntimeAbortProvider(env.window)) {write({file,outcome:'unsupported',reason:'runtime abort provider proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 const realmRangeError=RangeError;
@@ -136,11 +136,24 @@ const blocks=(generatedTitle || generatedScript) ? [[null,'',file===SIGNAL_GUARD
 if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
 const executedSourceSha256=createHash('sha256').update(blocks[0][2]).digest('hex');
 if(observable && executedSourceSha256!==observableExecutedSourceSha256(file)) {write({file,outcome:'unsupported',reason:'Observable executed source differs from reviewed guard',resources,results:[],complete:null});await new Promise(()=>{});}
+const asyncErrors=[];
+const unhandledRejection=reason=>{
+  let message;try {message=String(reason);}catch {message='Unprintable unhandled rejection';}
+  asyncErrors.push({kind:'unhandled-rejection',message});
+  try {nativeLogError('Unhandled Observable WPT rejection:',reason);}catch {process.stderr.write('Unhandled Observable WPT rejection\n');}
+};
+if(observable)process.on('unhandledRejection',unhandledRejection);
 if(!earlyFixture) {try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
 catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}}
 else results=earlyRows;
 host.done();env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([completion,new Promise(resolve=>nativeSetTimeout(resolve,10000))]);
+if(observable) {
+  // Node reports unhandled rejections after the current microtask checkpoint.
+  await new Promise(resolve=>nativeSetImmediate(resolve));
+  process.removeListener('unhandledRejection',unhandledRejection);
+  if(asyncErrors.length) {write({file,outcome:'harness-error',reason:'Unhandled Node rejection after WPT execution',resources,results,complete,asyncErrors});await new Promise(()=>{});}
+}
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
 const expected=reviewedSources[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}

@@ -1,3 +1,4 @@
+import {chromeDeliveryFixture} from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -26,6 +27,7 @@ function execute(file,expected=resources(file),extraEnv={},wpt=root,runtime=inte
 }
 
 test('14 exact Observable Window routes require real-task same-realm evidence',()=>{
+  assert.equal(validObservableEvidence({file:'unknown',clock:'node-real',outputSuppressed:true,windowHost:observableEvidence(files[0])}),false);
   assert.equal(files.length,14);assert.equal(files.reduce((n,f)=>n+SAME_REALM_OBSERVABLE_SOURCES[f].count,0),86);
   for(const file of files) {
     const row={source:file,url:variant(file),support:{npm:'reviewed'}};
@@ -89,7 +91,7 @@ test('subtest loss and extra rows fail exact inventory; real product failures re
 test('old split-VM reports fail closed in comparator, oracle and coverage',async()=>{
  const{compareBattery}=await import('./battery-compare.mjs');const{failureOracle}=await import('./failure-oracle.mjs');const{applyRuntimeReports}=await import('./uncovered-report.mjs');const{WPT_REVISION}=await import('./official-manifest.mjs');
  for(const file of files){const url=variant(file),row={source:file,url,type:'testharness'},closure=resources(file),base={file,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources:closure,results:[{name:'pass',status:0},{name:'fail',status:1,message:'genuine failure'}]};
- const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:0,windowHostFail:1},reports:[report]});
+ const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:0,windowHostFail:1},reports:[engine==='chrome'?chromeDeliveryFixture(report):report]});
  const chrome=make('chrome',{...base,browserVersion:'158.0.8127.88',results:base.results.map(row=>({...row,status:0}))}),expected=new Map(['npm','browserEnv','chrome'].map(engine=>[`${engine}\0${file}\0${url}`,closure]));
  for(const changed of [{clock:'virtual'},{clock:'node-real',windowHost:{model:'observable-map-guard',assertion:'subscriber-step-and-count-v1'}}]){const candidate=make('npm',{...base,...changed});assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'window-host-evidence-missing');assert.equal(applyRuntimeReports({records:[]},[row],{npm:candidate,browserEnv:make('browserEnv',base),chrome},expected).records.find(row=>row.engine==='npm').category,'runtime-unverified');}
  const candidate=make('npm',{...base,clock:'node-real',outputSuppressed:true,executedSourceSha256:observableExecutedSourceSha256(file),windowHost:observableEvidence(file)});assert.ok(compareBattery(candidate,chrome).subtests.every(row=>row.outcome==='window-host-needs-confirmation'));assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'window-host-needs-confirmation');
@@ -152,5 +154,15 @@ test('aliased Error constructors cannot satisfy Node-main realm proof',{skip:!en
    const report=execute(file,resources(file),{NODE_OPTIONS:'--import='+pathToFileURL(preload).href});
    assert.equal(report.outcome,'unsupported');assert.match(report.reason,/intrinsic error constructors/);assert.deepEqual(report.results,[]);
   }
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+
+test('post-completion unhandled Promise rejection cannot disappear on process exit',{skip:!enabled},()=>{
+ const dir=mkdtempSync(join(tmpdir(),'observable-unhandled-rejection-')),preload=join(dir,'preload.mjs'),file=files[0];
+ try {
+  writeFileSync(preload,`import vm from 'node:vm';const old=vm.runInThisContext;vm.runInThisContext=function(code,options){if(options?.filename===${JSON.stringify(file)})code="Promise.reject(Error('unhandled-observable-promise-fault'));"+code;return Reflect.apply(old,this,[code,options])};`);
+  const report=execute(file,resources(file),{NODE_OPTIONS:'--import='+pathToFileURL(preload).href});
+  assert.equal(report.outcome,'harness-error');assert.match(report.reason,/Unhandled Node rejection/);assert.match(report.asyncErrors[0].message,/unhandled-observable-promise-fault/);assert.match(report.workerStderr,/unhandled-observable-promise-fault/);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

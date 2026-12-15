@@ -102,7 +102,7 @@ export const SAME_REALM_OBSERVABLE_SOURCES=Object.freeze(Object.fromEntries(Obje
     "observable": true
   }
 }).map(([file,entry])=>[file,Object.freeze(entry)])));
-export const SAME_REALM_OBSERVABLE_EVIDENCE=Object.freeze({...SAME_REALM_EVENT_EVIDENCE,output:'suppressed',reporterScript:'pinned-not-executed',clockModel:'node-real-tasks',taskOrderSentinel:'microtask-before-timer',observableListenerSentinel:'captured-failure',errorReportingSentinel:'three-trusted-error-events',intrinsicErrors:'engine-error-type-range',rangeErrorAssertion:'captured-failure',scope:'provisional'});
+export const SAME_REALM_OBSERVABLE_EVIDENCE=Object.freeze({...SAME_REALM_EVENT_EVIDENCE,output:'suppressed',reporterScript:'pinned-not-executed',clockModel:'node-real-tasks',taskOrderSentinel:'microtask-before-timer',observableListenerSentinel:'captured-failure',errorReportingSentinel:'three-trusted-error-events',intrinsicErrors:'engine-error-type-range',postCompletionCheckpoint:'node-event-loop-turn',rangeErrorAssertion:'captured-failure',scope:'provisional'});
 export function observableEvidence(file) {
   return {...SAME_REALM_OBSERVABLE_EVIDENCE,...(file===OBSERVABLE_MAP_SOURCE ? {observableAssertionGuard:OBSERVABLE_MAP_GUARD} : file===OBSERVABLE_PASSIVE_SOURCE ? {observableAssertionGuard:OBSERVABLE_PASSIVE_GUARD} : {})};
 }
@@ -117,5 +117,5 @@ export function validObservableResources(file,resources) {
 }
 export function validObservableEvidence(row) {
   const host=row.windowHost;
-  return row.outputSuppressed===true && row.clock==='node-real' && row.executedSourceSha256===observableExecutedSourceSha256(row.file) && validSameRealmEvidence(host) && Object.entries(observableEvidence(row.file)).every(([key,value])=>host?.[key]===value);
+  return Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,row.file) && row.outputSuppressed===true && row.clock==='node-real' && row.executedSourceSha256===observableExecutedSourceSha256(row.file) && validSameRealmEvidence(host) && Object.entries(observableEvidence(row.file)).every(([key,value])=>host?.[key]===value);
 }
