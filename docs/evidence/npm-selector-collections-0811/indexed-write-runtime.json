@@ -1,0 +1,220 @@
+[
+  {
+    "mode": "chrome",
+    "result": [
+      {
+        "kind": "document-tag",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      },
+      {
+        "kind": "element-tag",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      },
+      {
+        "kind": "live-node",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      },
+      {
+        "kind": "static-node",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "result": [
+      {
+        "kind": "document-tag",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      },
+      {
+        "kind": "element-tag",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      },
+      {
+        "kind": "live-node",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      },
+      {
+        "kind": "static-node",
+        "indices": [
+          {
+            "key": "0",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": true
+          },
+          {
+            "key": "999",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": true,
+            "own": false
+          },
+          {
+            "key": "4294967295",
+            "strict": "ok",
+            "reflect": true,
+            "unchanged": false,
+            "own": true
+          }
+        ]
+      }
+    ]
+  }
+]

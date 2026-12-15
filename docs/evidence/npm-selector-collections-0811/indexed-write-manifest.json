@@ -1,0 +1,10 @@
+{
+  "kind": "held-indexed-write-gap",
+  "runtimeCommit": "6f8540be0c72afaa5f106f36cd47da8bc9abb6c5",
+  "files": {
+    "indexed-write-control.mjs": "c282c781b644b5fac826ccd527e90d490bdeb9d658baef4c42c34acb6fdac97c",
+    "indexed-write-chrome.mjs": "6dd80eca6fd04177dc64c5d14721244b4a9ed6fe5195fabafba64940d6cf02d7",
+    "indexed-write-chrome158.json": "a74117b034f7b8c7d4bd288b6d7b505b0864e30176fc4ed308959aaaa47e5e6c",
+    "indexed-write-runtime.json": "749fb830892b8b93c03a1d75b267453d24f9f25433af058d4be2abff196266be"
+  }
+}
