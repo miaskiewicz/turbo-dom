@@ -1,0 +1,425 @@
+{
+  "Node-childNodes-cache-throw": {
+    "fixture": "51ba334f5edd54b9a230da333b7dd861e72b75919ed96b8ead1e3f1f58010207",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Node-childNodes-cache-2-throw": {
+    "fixture": "839de909ded716c6244c87d4602b15ddd29b5db0631fb1442bcedfeead8f26e1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug with replaceChild",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug with replaceChild",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug with replaceChild",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Node.childNodes caching bug with replaceChild",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Node-nodeValue-throw": {
+    "fixture": "e06dade66ac4b9b2d78333a48cbcb94240024287de87ea192befe243da006e4d",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Text.nodeValue",
+              0
+            ],
+            [
+              "Comment.nodeValue",
+              0
+            ],
+            [
+              "ProcessingInstruction.nodeValue",
+              0
+            ],
+            [
+              "Element.nodeValue",
+              0
+            ],
+            [
+              "Document.nodeValue",
+              0
+            ],
+            [
+              "DocumentFragment.nodeValue",
+              0
+            ],
+            [
+              "DocumentType.nodeValue",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Text.nodeValue",
+              1
+            ],
+            [
+              "Comment.nodeValue",
+              1
+            ],
+            [
+              "ProcessingInstruction.nodeValue",
+              1
+            ],
+            [
+              "Element.nodeValue",
+              1
+            ],
+            [
+              "Document.nodeValue",
+              1
+            ],
+            [
+              "DocumentFragment.nodeValue",
+              1
+            ],
+            [
+              "DocumentType.nodeValue",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Text.nodeValue",
+              0
+            ],
+            [
+              "Comment.nodeValue",
+              0
+            ],
+            [
+              "ProcessingInstruction.nodeValue",
+              0
+            ],
+            [
+              "Element.nodeValue",
+              0
+            ],
+            [
+              "Document.nodeValue",
+              0
+            ],
+            [
+              "DocumentFragment.nodeValue",
+              0
+            ],
+            [
+              "DocumentType.nodeValue",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Text.nodeValue",
+              1
+            ],
+            [
+              "Comment.nodeValue",
+              1
+            ],
+            [
+              "ProcessingInstruction.nodeValue",
+              1
+            ],
+            [
+              "Element.nodeValue",
+              1
+            ],
+            [
+              "Document.nodeValue",
+              1
+            ],
+            [
+              "DocumentFragment.nodeValue",
+              1
+            ],
+            [
+              "DocumentType.nodeValue",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Node-normalize-2-throw": {
+    "fixture": "c7f0b996a8682b2471bf99154b673f334464d711644ccc7219ae1cdaa3d8df87",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              0
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              1
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              0
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              1
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Node-normalize-2-noop": {
+    "fixture": "c7f0b996a8682b2471bf99154b673f334464d711644ccc7219ae1cdaa3d8df87",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              0
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              0
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              0
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              0
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "normalize should move range's end boundary point into t1",
+              0
+            ],
+            [
+              "normalize should move range's start boundary point into t1",
+              0
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

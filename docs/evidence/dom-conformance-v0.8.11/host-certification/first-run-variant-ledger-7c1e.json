@@ -10621,6 +10621,7 @@
     {
       "source": "dom/nodes/Node-childNodes-cache-2.html",
       "variant": "/dom/nodes/Node-childNodes-cache-2.html",
+      "auditEvidence": "node-mutation-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -10667,6 +10668,7 @@
     {
       "source": "dom/nodes/Node-childNodes-cache.html",
       "variant": "/dom/nodes/Node-childNodes-cache.html",
+      "auditEvidence": "node-mutation-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -11601,6 +11603,7 @@
     {
       "source": "dom/nodes/Node-nodeValue.html",
       "variant": "/dom/nodes/Node-nodeValue.html",
+      "auditEvidence": "node-mutation-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -11648,6 +11651,7 @@
     {
       "source": "dom/nodes/Node-normalize-2.html",
       "variant": "/dom/nodes/Node-normalize-2.html",
+      "auditEvidence": "node-mutation-four/README.md (source-identified native member faults; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
