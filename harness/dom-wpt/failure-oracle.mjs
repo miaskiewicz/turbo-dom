@@ -31,42 +31,50 @@ export function failureOracle(candidate, chrome) {
     if (controls.has(row.variant)) throw new Error(`duplicate Chrome variant: ${row.variant}`);
     controls.set(row.variant, row);
   }
-  const failures = [], seen = new Set();
-  for (const row of candidate.reports) for (const test of row.results ?? []) {
-    if (test.status !== 1) continue;
-    const id = `${row.variant}\0${test.name}`;
-    if (seen.has(id)) throw new Error(`duplicate candidate failure: ${row.variant} ${test.name}`);
-    seen.add(id);
-    const match = controls.get(row.variant);
-    if (!row.file || !row.variant || !test.name) throw new Error('incomplete candidate test identity');
-    const classic = expectsClassicHost(candidate.engine, row.file);
-    const loadHost = expectsPrecreatedLoad(candidate.engine, row.file), invalidLoad = !validPrecreatedLoad(candidate.engine, row);
-    const splitWindow = expectsWindowHost(candidate.engine, row.file), invalidWindow = !validWindowHost(candidate.engine, row);
-    const invalidClock = !validVirtualClock(candidate.engine, row);
-    const invalidClassic = classic && !validClassicEvidence(row.classicHost, row.file, candidate.engine);
-    const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
-    const invalidFrame = frame && !validFrameEvidence(row.frameHost, frame);
-    const record = { source: row.file, variant: row.variant, subtest: test.name, candidateStatus: test.status, candidateOutcome: row.outcome,
-      candidateMessage: test.message ?? null, candidateLoadHost:row.loadHost ?? null, candidateWindowHost:row.windowHost ?? null, candidateClock: row.clock ?? 'host', candidateFrameHost: row.frameHost ?? null, candidateClassicHost:row.classicHost ?? null, candidateResources: row.resources ?? null,
-      attribution: invalidLoad ? 'precreated-load-evidence-missing' : loadHost ? loadProvisionalOutcome(row) : invalidWindow ? 'window-host-evidence-missing' : invalidClassic ? 'classic-host-evidence-missing' : splitWindow ? 'window-host-needs-confirmation' : invalidClock ? 'virtual-clock-evidence-missing' : classic ? 'classic-host-needs-confirmation' : invalidFrame ? 'staged-frame-evidence-missing' : candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : (row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length) ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
-      controlState: 'missing', chrome: null };
-    if (!validShadowQueryEvidence(candidate.engine,row) || invalidLoad || invalidWindow || invalidClock || invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
-    else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&
-        match.browserVersion === CHROME_VERSION && sameResources(row.resources, match.resources, row.file)) {
-      const rows = (match.results ?? []).filter(control => control.name === test.name);
-      if (rows.length === 1 && [0, 1].includes(rows[0].status)) {
-        record.chrome = { status: rows[0].status, message: rows[0].message ?? null,
-          version: match.browserVersion, executableSha256: CHROME_SHA256, resources: match.resources };
-        record.controlState = rows[0].status === 0 ? 'chrome-passes' : 'both-fail-needs-direct-probe';
-      } else record.controlState = 'missing-or-ambiguous-subtest';
-    } else if (match) record.controlState = 'incomplete-or-mismatched-control';
-    failures.push(record);
+  const failures = [], incompleteFailures = [], incompleteVariants = [], seen = new Set();
+  for (const row of chrome.reports) {
+    if (row.outcome !== 'complete' || resultOutcome(row) !== 'complete') incompleteVariants.push({engine:'chrome',source:row.file,variant:row.variant,outcome:row.outcome ?? null});
+  }
+  for (const row of candidate.reports) {
+    const countable = row.outcome === 'complete' && resultOutcome(row) === 'complete';
+    if (!countable) incompleteVariants.push({engine:candidate.engine,source:row.file,variant:row.variant,outcome:row.outcome ?? null});
+    const rows = countable ? (row.results ?? []) : [...(row.results ?? []), ...(row.partialResults ?? [])];
+    for (const test of rows) {
+      if (test.status !== 1) continue;
+      const id = `${row.variant}\0${test.name}`;
+      if (countable && seen.has(id)) throw new Error(`duplicate candidate failure: ${row.variant} ${test.name}`);
+      if (countable) seen.add(id);
+      const match = controls.get(row.variant);
+      if (!row.file || !row.variant || !test.name) throw new Error('incomplete candidate test identity');
+      const classic = expectsClassicHost(candidate.engine, row.file);
+      const loadHost = expectsPrecreatedLoad(candidate.engine, row.file), invalidLoad = !validPrecreatedLoad(candidate.engine, row);
+      const splitWindow = expectsWindowHost(candidate.engine, row.file), invalidWindow = !validWindowHost(candidate.engine, row);
+      const invalidClock = !validVirtualClock(candidate.engine, row);
+      const invalidClassic = classic && !validClassicEvidence(row.classicHost, row.file, candidate.engine);
+      const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
+      const invalidFrame = frame && !validFrameEvidence(row.frameHost, frame);
+      const record = { source: row.file, variant: row.variant, subtest: test.name, candidateStatus: test.status, candidateOutcome: row.outcome,
+        candidateMessage: test.message ?? null, candidateLoadHost:row.loadHost ?? null, candidateWindowHost:row.windowHost ?? null, candidateClock: row.clock ?? 'host', candidateFrameHost: row.frameHost ?? null, candidateClassicHost:row.classicHost ?? null, candidateResources: row.resources ?? null,
+        attribution: invalidLoad ? 'precreated-load-evidence-missing' : loadHost ? loadProvisionalOutcome(row) : invalidWindow ? 'window-host-evidence-missing' : invalidClassic ? 'classic-host-evidence-missing' : splitWindow ? 'window-host-needs-confirmation' : invalidClock ? 'virtual-clock-evidence-missing' : classic ? 'classic-host-needs-confirmation' : invalidFrame ? 'staged-frame-evidence-missing' : candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : (row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length) ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
+        controlState: 'missing', chrome: null };
+      if (!validShadowQueryEvidence(candidate.engine,row) || invalidLoad || invalidWindow || invalidClock || invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
+      else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&
+          match.browserVersion === CHROME_VERSION && sameResources(row.resources, match.resources, row.file)) {
+        const rows = (match.results ?? []).filter(control => control.name === test.name);
+        if (rows.length === 1 && [0, 1].includes(rows[0].status)) {
+          record.chrome = { status: rows[0].status, message: rows[0].message ?? null,
+            version: match.browserVersion, executableSha256: CHROME_SHA256, resources: match.resources };
+          record.controlState = rows[0].status === 0 ? 'chrome-passes' : 'both-fail-needs-direct-probe';
+        } else record.controlState = 'missing-or-ambiguous-subtest';
+      } else if (match) record.controlState = 'incomplete-or-mismatched-control';
+      (countable ? failures : incompleteFailures).push(record);
+    }
   }
   if (failures.length !== candidate.totals.fail + (candidate.totals.virtualClockFail ?? 0) + (candidate.totals.windowHostFail ?? 0) + (candidate.totals.classicHostFail ?? 0) + (candidate.totals.loadHostFail ?? 0)) throw new Error('candidate failure count mismatch');
   return { schema: 1, revision: candidate.revision, scope: candidate.scope, engine: candidate.engine,
     candidateImplementation: candidate.implementation, chromeImplementation: chrome.implementation,
     chromeVersion: CHROME_VERSION, chromeExecutableSha256: CHROME_SHA256,
-    policy: 'DOM Standard by default; verified Chrome behavior wins. Both-fail and missing controls need direct probes.', failures };
+    policy: 'DOM Standard by default; verified Chrome behavior wins. Both-fail and missing controls need direct probes.', failures, incompleteFailures, incompleteVariants };
 }
 function cli(args) {
   if (args.length !== 2) throw new Error('Usage: failure-oracle.mjs candidate.json chrome.json > checked-in-oracle.json');
@@ -74,6 +82,6 @@ function cli(args) {
   const artifact = failureOracle(JSON.parse(candidateBytes), JSON.parse(chromeBytes));
   artifact.inputSha256 = { candidate: createHash('sha256').update(candidateBytes).digest('hex'), chrome: createHash('sha256').update(chromeBytes).digest('hex') };
   console.log(JSON.stringify(artifact, null, 2));
-  if (artifact.failures.some(row => row.controlState !== 'chrome-passes')) process.exitCode = 2;
+  if (artifact.incompleteVariants.length || artifact.incompleteFailures.length || artifact.failures.some(row => row.controlState !== 'chrome-passes')) process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

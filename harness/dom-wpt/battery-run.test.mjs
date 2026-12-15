@@ -218,11 +218,11 @@ test('virtual and missing-clock results do not inflate ordinary totals', async (
   const { summarizeBatteryReports } = await import('./battery-run.mjs');
   const source='dom/observable/tentative/observable-every.any.js';
   const totals=summarizeBatteryReports([{type:'testharness'}],[
-    {file:source,outcome:'complete',clock:'virtual',results:[{status:0},{status:1}]},
+    {file:source,outcome:'complete',complete:{status:0},clock:'virtual',results:[{status:0},{status:1}]},
     {file:source,outcome:'harness-error',results:[{status:1}]},
   ],'browserEnv');
   assert.equal(totals.pass,0);assert.equal(totals.fail,0);
-  assert.equal(totals.virtualClockPass,1);assert.equal(totals.virtualClockFail,2);
+  assert.equal(totals.virtualClockPass,1);assert.equal(totals.virtualClockFail,1);
 });
 
 test('virtual worker resource mismatch preserves observed failures', async () => {
@@ -258,7 +258,7 @@ test('npm classic evidence and resource mismatches retain failed subtests', asyn
   assert.equal(missing.reason,'missing classic host evidence');
   const totals=summarizeBatteryReports([row],[missing],'npm');
   assert.equal(totals.fail,0);
-  assert.equal(totals.classicHostFail,1);
+  assert.equal(totals.classicHostFail,0);
 });
 
 test('frame worker resource mismatch preserves results', async () => {
@@ -336,7 +336,7 @@ test('precreated load totals stay provisional even without evidence', async () =
   assert.equal(missing.outcome,'harness-error');assert.equal(missing.reason,'missing precreated load-event evidence');
   assert.deepEqual(missing.results,result.results);
   const totals=summarizeBatteryReports([row],[missing],'browserEnv');
-  assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,1);assert.equal(totals.loadHostFail,1);
+  assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,0);assert.equal(totals.loadHostFail,0);
 });
 
 
@@ -511,7 +511,7 @@ test('range synthetic load totals remain provisional and reject old evidence', a
     const missing=prepareBatteryReport(result,engine,row,result.resources);
     assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,result.results);
     const totals=summarizeBatteryReports([row],[missing],engine);
-    assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,1);assert.equal(totals.loadHostFail,1);
+    assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,0);assert.equal(totals.loadHostFail,0);
     assert.equal(prepareBatteryReport({...result,loadHost:rangeLoadHost(engine,source)},engine,row,result.resources).outcome,'complete');
   }
 });
@@ -564,4 +564,18 @@ test('npm textContent suppression requires host evidence and provisional totals'
  const row={source,url:'/'+source,type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
  assert.equal(prepareBatteryReport(result,'npm',row,result.resources).outcome,'harness-error');
  const good=prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'npm',row,result.resources);assert.equal(good.outcome,'complete');const totals=summarizeBatteryReports([row],[good],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.classicHostPass,1);assert.equal(totals.classicHostFail,1);
+});
+
+test('non-complete reports keep rows without counting pass or fail', async () => {
+  const { summarizeBatteryReports } = await import('./battery-run.mjs');
+  const row={file:'dom/a.html',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}]};
+  for(const outcome of ['harness-error','timeout','unsupported','incomplete']) {
+    const report={...row,outcome,partialResults:[{name:'extra',status:1}]};
+    const totals=summarizeBatteryReports([{type:'testharness'}],[report],'browserEnv');
+    assert.equal(totals.pass,0,outcome);assert.equal(totals.fail,0,outcome);
+    assert.equal(report.results.length,2,outcome);assert.equal(report.partialResults.length,1,outcome);
+  }
+  const broken={...row,outcome:'complete',results:[...row.results,{name:'unrun',status:3}]};
+  const totals=summarizeBatteryReports([{type:'testharness'}],[broken],'browserEnv');
+  assert.equal(totals.complete,0);assert.equal(totals.harnessError,1);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.notRunSubtests,1);
 });

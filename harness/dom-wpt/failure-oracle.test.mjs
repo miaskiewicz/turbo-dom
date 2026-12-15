@@ -23,7 +23,7 @@ test('rejects wrong Chrome binary and duplicate failure identities', () => {
 
 test('missing source hashes and incomplete candidate cases are not attributed', () => {
   let [a,b]=pair();a.reports[0].resources={};b.reports[0].resources={};assert.equal(failureOracle(a,b).failures[0].controlState,'incomplete-or-mismatched-control');
-  [a,b]=pair();a.reports[0].outcome='harness-error';assert.equal(failureOracle(a,b).failures[0].controlState,'candidate-incomplete');
+  [a,b]=pair();a.reports[0].outcome='harness-error';a.totals.fail=0;const diagnostic=failureOracle(a,b);assert.equal(diagnostic.failures.length,0);assert.equal(diagnostic.incompleteFailures[0].controlState,'candidate-incomplete');
 });
 
 test('rejects a report whose declared failure count omits results', () => {
@@ -302,4 +302,14 @@ test('guarded observable map failure needs exact marker and stays provisional',a
 test('npm textContent failure requires output-suppression evidence',async()=>{
  const {NPM_TEXTCONTENT:file}=await import('./cohorts/npm-textcontent.mjs');const [a,b]=pair();a.engine='npm';for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}a.totals={fail:0,classicHostFail:1};
  assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-evidence-missing');a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-needs-confirmation');
+});
+
+test('partial failures stay diagnostic and outside counted failures',()=>{
+ const [a,b]=pair();a.reports[0].outcome='timeout';a.reports[0].results=[];a.reports[0].partialResults=[{name:'partial',status:1,message:'early failure'}];a.totals.fail=0;
+ const result=failureOracle(a,b);assert.deepEqual(result.failures,[]);assert.equal(result.incompleteFailures.length,1);assert.equal(result.incompleteFailures[0].subtest,'partial');assert.equal(result.incompleteFailures[0].controlState,'candidate-incomplete');
+});
+
+test('zero-row incomplete variants keep oracle CLI non-green', async()=>{
+ const {spawnSync}=await import('node:child_process');const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {fileURLToPath}=await import('node:url');
+ const dir=mkdtempSync(join(tmpdir(),'wpt-oracle-incomplete-'));try{for(const outcome of ['timeout','harness-error']){const [a,b]=pair();a.reports[0].outcome=outcome;a.reports[0].results=[];a.reports[0].complete=null;a.totals.fail=0;const ca=join(dir,'candidate.json'),cb=join(dir,'chrome.json');writeFileSync(ca,JSON.stringify(a));writeFileSync(cb,JSON.stringify(b));const run=spawnSync(process.execPath,[fileURLToPath(new URL('./failure-oracle.mjs',import.meta.url)),ca,cb],{encoding:'utf8'});assert.equal(run.status,2,outcome);const data=JSON.parse(run.stdout);assert.deepEqual(data.failures,[]);assert.deepEqual(data.incompleteFailures,[]);assert.equal(data.incompleteVariants[0].outcome,outcome)}const [a,b]=pair();a.reports[0].results[0].status=0;a.totals.fail=0;b.reports[0].outcome='timeout';b.reports[0].results=[];b.reports[0].complete=null;const ca=join(dir,'candidate.json'),cb=join(dir,'chrome.json');writeFileSync(ca,JSON.stringify(a));writeFileSync(cb,JSON.stringify(b));const run=spawnSync(process.execPath,[fileURLToPath(new URL('./failure-oracle.mjs',import.meta.url)),ca,cb],{encoding:'utf8'});assert.equal(run.status,2);assert.equal(JSON.parse(run.stdout).incompleteVariants[0].engine,'chrome')}finally{rmSync(dir,{recursive:true,force:true})}
 });

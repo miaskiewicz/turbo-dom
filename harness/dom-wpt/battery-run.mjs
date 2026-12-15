@@ -128,12 +128,14 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
 export function summarizeBatteryReports(variants, reports, engine) {
   const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, windowHostPass: 0, windowHostFail: 0, loadHostPass: 0, loadHostFail: 0, classicHostPass: 0, classicHostFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
   for (const report of reports) {
-    if (report.outcome === 'complete') totals.complete++;
+    const countable = report.outcome === 'complete' && resultOutcome(report) === 'complete';
+    if (countable) totals.complete++;
     else if (report.outcome === 'unsupported') totals.unsupported++;
     else if (report.outcome === 'timeout') totals.timeout++;
     else if (report.outcome === 'incomplete') totals.incompleteVariants++;
     else totals.harnessError++;
     for (const result of report.results) {
+      if ((result.status === 0 || result.status === 1) && !countable) continue;
       if (result.status === 0) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostPass++; else if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (expectsClassicHost(engine, report.file)) totals.classicHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
       else if (result.status === 1) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostFail++; else if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (expectsClassicHost(engine, report.file)) totals.classicHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
       else if (result.status === 2) totals.timeoutSubtests++;

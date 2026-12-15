@@ -189,7 +189,9 @@ rejects asynchronous tests, dynamic or nested resources, and unsupported script
 scheduling that the lightweight hosts cannot trace. This conservative scan can
 also reject harmless text; such files stay unsupported until a fuller host is
 available. Battery totals distinguish timed-out subtests, not-run subtests,
-failed preconditions and incomplete variants. They are excluded from comparisons.
+failed preconditions and incomplete variants. Pass and fail totals include only
+complete reports; earlier rows from incomplete reports stay diagnostic and are
+excluded from comparisons.
 
 Reviewed XML/XHTML fixtures use the Chrome XML worker with XML MIME and tracked
 script hashes. The npm and browser-env adapters still report those XML documents
@@ -232,7 +234,10 @@ Each record identifies the WPT source, exact variant and subtest, source and
 resource hashes, candidate output, Chrome 158 version and executable hash. The
 artifact binds to both report hashes. Missing or incomplete controls remain
 explicit; its command exits 2 until each failure has a passing Chrome control.
-If both engines fail, their failure statuses do not prove equal behavior: record
+`incompleteFailures` preserves failure rows from incomplete candidate reports,
+and `incompleteVariants` records incomplete candidate or Chrome variants even
+when they have no rows. Neither enters counted failures; either keeps the command
+non-green. If both engines fail, their failure statuses do not prove equal behavior: record
 a direct, pinned Chrome behavior probe before deciding whether Chrome differs
 from the standard. The native Rust API probe needs its own paired Chrome oracle;
 it is not a WPT JavaScript run. Keep artifacts in versioned repository files.

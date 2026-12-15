@@ -23,7 +23,7 @@ test('authored worker preserves reported failures through top-level throw and ti
    const run=spawnSync(process.execPath,[worker,root,file,JSON.stringify(expected)],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);
    const result=JSON.parse(run.stdout);assert.equal(result.outcome,['timeout','pending'].includes(kind)?'timeout':'harness-error');assert.equal(result.results.length,1);assert.equal(result.results[0].name,'observed failure');assert.equal(result.results[0].status,1);
    const row={source:file,url:'/'+file,type:'testharness'};const report=prepareBatteryReport(result,'npm',row,expected,true);
-   assert.equal(report.outcome,result.outcome);assert.equal(report.results[0].status,1);assert.equal(summarizeBatteryReports([row],[report],'npm').fail,1);
+   assert.equal(report.outcome,result.outcome);assert.equal(report.results[0].status,1);assert.equal(summarizeBatteryReports([row],[report],'npm').fail,0);
   }
   const harness=join(root,'resources/testharness.js');
   writeFileSync(harness,readFileSync(harness,'utf8')+"\nadd_result_callback=cb=>{cb({name:'setup failure',status:1,message:'synthetic'});throw new Error('broken callback')};");
