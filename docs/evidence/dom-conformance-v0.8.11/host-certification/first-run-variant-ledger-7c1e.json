@@ -10388,6 +10388,7 @@
     {
       "source": "dom/nodes/MutationObserver-overlapping-registrations.html",
       "variant": "/dom/nodes/MutationObserver-overlapping-registrations.html",
+      "auditEvidence": "observer-overlap/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
