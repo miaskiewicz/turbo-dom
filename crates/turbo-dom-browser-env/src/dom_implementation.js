@@ -54,8 +54,6 @@
     if(doctype!=null&&apply(type,doctype,[])!==10)throw new TypeErrorValue('The value is not a DocumentType');
     if(name)name=qualified(namespace,name);
     const document=native('xml',this,namespace,name,doctype==null?null:doctype);
-    setPrototype(document,XMLDocument.prototype);
-    native('clonePrototype',document,XMLDocument.prototype);
     return document;
   });
   method('createHTMLDocument',0,function(title){
@@ -116,6 +114,8 @@
   define(XMLDocument.prototype,Symbol.toStringTag,{__proto__:null,value:'XMLDocument',configurable:true});
   define(XMLDocument,'prototype',{__proto__:null,writable:false});
   define(g,'XMLDocument',{__proto__:null,value:XMLDocument,writable:true,configurable:true});
+  const xmlPrototype=XMLDocument.prototype;
+  native('register',g,which=>which===0?prototype:xmlPrototype);
   for(const [prototype,name] of [[Node.prototype,'nodeName'],[Element.prototype,'tagName']]) {
     const descriptor=Object.getOwnPropertyDescriptor(prototype,name),original=descriptor.get;
     descriptor.get=make(function(){const qualified=native('qualifiedName',this);return qualified===undefined?apply(original,this,[]):qualified;},'get '+name,0);

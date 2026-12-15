@@ -122,6 +122,7 @@ const REGISTRY: &[&[Entry]] = &[
     super::SLOTS,
     super::custom_elements::SLOTS,
     super::document_legacy::SLOTS,
+    super::dom_implementation::SLOTS,
     super::editing::SLOTS,
     super::element_internals::SLOTS,
     super::event_listeners::SLOTS,

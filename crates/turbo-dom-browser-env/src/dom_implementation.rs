@@ -2,6 +2,9 @@
 //! nodes; implementation receivers and metadata stay in private interface records.
 use super::*;
 
+struct RealmPrototypes(v8::Weak<v8::Function>);
+fn_slots!([RealmPrototypes]);
+
 fn key<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> Option<v8::Local<'s, v8::String>> {
     v8::String::new(scope, name)
 }
@@ -167,6 +170,17 @@ pub(super) fn initialize<'s>(
     }
     Some(())
 }
+fn realm_prototype<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    which: u32,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let context = scope.get_current_context();
+    let factory = context.get_slot::<RealmPrototypes>()?.0.to_local(scope)?;
+    let receiver = v8::undefined(scope);
+    let which = v8::Integer::new_from_unsigned(scope, which);
+    v8::Local::<v8::Object>::try_from(factory.call(scope, receiver.into(), &[which.into()])?).ok()
+}
+
 fn invoke<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: &v8::FunctionCallbackArguments<'s>,
@@ -174,6 +188,11 @@ fn invoke<'s>(
     let operation = args.get(0).to_rust_string_lossy(scope);
     let receiver = v8::Local::<v8::Object>::try_from(args.get(1)).ok()?;
     match operation.as_str() {
+        "register" => {
+            let callback = v8::Local::<v8::Function>::try_from(args.get(2)).ok()?;
+            context_rehydrate::capture::<RealmPrototypes>(scope, callback)?;
+            return Some(v8::undefined(scope).into());
+        }
         "clonePrototype" => {
             let _dom = DomScope::for_object(scope, receiver);
             let handle = handle_of(scope, receiver)?;
@@ -196,12 +215,31 @@ fn invoke<'s>(
         _ => {}
     }
     let owner = document(scope, receiver)?;
+    let context = owner.get_creation_context(scope)?;
+    let id = dom_id_of(scope, owner);
+    let registered = DOM_CONTEXTS.with(|contexts| {
+        contexts.borrow().get(&id).and_then(|entry| entry.to_local(scope)) == Some(context)
+    });
+    if !registered {
+        return None;
+    }
+    let _dom = DomScope::enter(id);
+    let handle = handle_of(scope, owner)?;
+    if with_tree(|tree| tree.node_type_id(handle)) != Some(9) {
+        return None;
+    }
     if operation == "check" {
         return Some(v8::undefined(scope).into());
     }
+    let scope = &mut v8::ContextScope::new(scope, context);
     if operation == "doctype" {
         return invoke_doctype(scope, args, owner);
     }
+    let prototype = if operation == "xml" {
+        Some(realm_prototype(scope, 1)?)
+    } else {
+        None
+    };
     let doc = parse_html_document(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
@@ -213,7 +251,13 @@ fn invoke<'s>(
     if operation != "xml" {
         return None;
     }
-    invoke_xml(scope, args, doc)
+    let prototype = prototype?;
+    let value = invoke_xml(scope, args, doc)?;
+    if doc.set_prototype(scope, prototype.into()) != Some(true) {
+        return None;
+    }
+    seed_clone_prototype(scope, doc, prototype.into())?;
+    Some(value)
 }
 
 fn invoke_implementation<'s>(
@@ -230,7 +274,16 @@ fn invoke_implementation<'s>(
     if let Some(implementation) = field(scope, state, "nativeImplementation") {
         return Some(implementation);
     }
-    let prototype = args.get(2).to_object(scope)?;
+    let context = receiver.get_creation_context(scope)?;
+    let id = dom_id_of(scope, receiver);
+    let registered = DOM_CONTEXTS.with(|contexts| {
+        contexts.borrow().get(&id).and_then(|entry| entry.to_local(scope)) == Some(context)
+    });
+    if !registered {
+        return None;
+    }
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let prototype = realm_prototype(scope, 0)?;
     let object = build_implementation_object(scope, receiver, state, prototype)?;
     Some(object.into())
 }
@@ -451,4 +504,32 @@ pub(crate) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__domImplementationNative", dispatch);
     run_js(scope, include_str!("dom_implementation.js"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_realm_prototype_fails_before_document_creation() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        let code = v8::String::new(scope, "globalThis.impl=document.implementation").unwrap();
+        v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap();
+        let owner = context.remove_slot::<RealmPrototypes>().unwrap();
+        let before = NEXT_DOM_ID.with(std::cell::Cell::get);
+        let code = v8::String::new(scope, "(()=>{try{impl.createDocument(null,'root')}catch(e){return e.name}})()").unwrap();
+        let result = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap();
+        assert_eq!(result.to_rust_string_lossy(scope), "TypeError");
+        assert_eq!(NEXT_DOM_ID.with(std::cell::Cell::get), before);
+        context.set_slot(owner);
+        let code = v8::String::new(scope, "document.implementation.createDocument(null,'root').documentElement.localName").unwrap();
+        let result = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap();
+        assert_eq!(result.to_rust_string_lossy(scope), "root");
+        reset();
+    }
 }

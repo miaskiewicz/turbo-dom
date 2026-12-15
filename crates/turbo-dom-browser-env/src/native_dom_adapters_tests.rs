@@ -204,6 +204,36 @@ fn dom_parser_cross_realm_brand_and_document() {
 }
 
 #[test]
+fn dom_implementation_cross_realm_factories() {
+    // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+      const f=document.createElement('iframe');f.src='http://localhost/child';document.body.append(f);const w=f.contentWindow;
+      const gp=Object.getOwnPropertyDescriptor(Document.prototype,'implementation').get,gc=Object.getOwnPropertyDescriptor(w.Document.prototype,'implementation').get;
+      const p=gc.call(document),c=gp.call(w.document);
+      const getter=[p===document.implementation,c===w.document.implementation,Object.getPrototypeOf(p)===DOMImplementation.prototype,Object.getPrototypeOf(c)===w.DOMImplementation.prototype];
+      const xml=[[DOMImplementation.prototype.createDocument,p],[DOMImplementation.prototype.createDocument,c],[w.DOMImplementation.prototype.createDocument,p],[w.DOMImplementation.prototype.createDocument,c]].map(([m,i])=>{const d=m.call(i,null,'root');return [d.URL,Object.getPrototypeOf(d)===XMLDocument.prototype,Object.getPrototypeOf(d)===w.XMLDocument.prototype,d.documentElement.ownerDocument===d]});
+      const html=[[DOMImplementation.prototype.createHTMLDocument,p],[DOMImplementation.prototype.createHTMLDocument,c],[w.DOMImplementation.prototype.createHTMLDocument,p],[w.DOMImplementation.prototype.createHTMLDocument,c]].map(([m,i])=>{const d=m.call(i,'x');return [Object.getPrototypeOf(d)===HTMLDocument.prototype,Object.getPrototypeOf(d)===w.HTMLDocument.prototype,d.title]});
+      const dt=[[DOMImplementation.prototype.createDocumentType,p],[DOMImplementation.prototype.createDocumentType,c],[w.DOMImplementation.prototype.createDocumentType,p],[w.DOMImplementation.prototype.createDocumentType,c]].map(([m,i])=>{const d=m.call(i,'x','','');return [Object.getPrototypeOf(d)===DocumentType.prototype,Object.getPrototypeOf(d)===w.DocumentType.prototype,d.ownerDocument===document,d.ownerDocument===w.document]});
+      const inert=w.document.implementation.createHTMLDocument('x'),ii=gp.call(inert),idoc=DOMImplementation.prototype.createDocument.call(ii,null,'root');
+      return {getter,xml,html,dt,inert:[Object.getPrototypeOf(ii)===w.DOMImplementation.prototype,Object.getPrototypeOf(idoc)===w.XMLDocument.prototype,idoc.documentElement.ownerDocument===idoc]};
+    })())"#), r#"{"getter":[true,true,true,true],"xml":[["about:blank",true,false,true],["about:blank",false,true,true],["about:blank",true,false,true],["about:blank",false,true,true]],"html":[[true,false,"x"],[false,true,"x"],[true,false,"x"],[false,true,"x"]],"dt":[[true,false,true,false],[false,true,false,true],[true,false,true,false],[false,true,false,true]],"inert":[true,true,true]}"#);
+}
+
+#[test]
+fn dom_implementation_cross_realm_ignores_guest_globals_and_survives_removal() {
+    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+      const f=document.createElement('iframe');f.src='http://localhost/child';document.body.append(f);
+      const w=f.contentWindow,doc=w.document,ip=w.DOMImplementation.prototype,xp=w.XMLDocument.prototype;let reads=0;
+      Object.defineProperty(w,'DOMImplementation',{configurable:true,get(){reads++;throw Error('guest')}});
+      Object.defineProperty(w,'XMLDocument',{configurable:true,get(){reads++;throw Error('guest')}});
+      const getter=Object.getOwnPropertyDescriptor(Document.prototype,'implementation').get,i=getter.call(doc),log=[];
+      const d=DOMImplementation.prototype.createDocument.call(i,{toString(){log.push('namespace');f.remove();return 'urn:x'}},{toString(){log.push('name');return 'root'}});
+      const clone=d.cloneNode(true),again=getter.call(doc),late=DOMImplementation.prototype.createDocument.call(again,null,'root');
+      return [Object.getPrototypeOf(i)===ip,Object.getPrototypeOf(d)===xp,Object.getPrototypeOf(clone)===xp,again===i,Object.getPrototypeOf(late)===xp,reads,d.documentElement.namespaceURI,log,document.URL];
+    })())"#), r#"[true,true,true,true,true,0,"urn:x",["namespace","name"],"http://localhost/"]"#);
+}
+
+#[test]
 fn dom_parser_preserves_utf16_and_independent_document_ownership() {
     assert_eq!(
         evaluate(
