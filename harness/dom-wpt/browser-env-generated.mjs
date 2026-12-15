@@ -1,4 +1,5 @@
 import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
+import {INTERFACE_OBJECT_NAMES,INTERFACE_OBJECT_SENTINEL} from './cohorts/interface-objects.mjs';
 import {OBSERVABLE_MAP_SOURCE,OBSERVABLE_MAP_GUARD,guardObservableMap} from './observable-map-guard.mjs';
 import {OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_PASSIVE_GUARD,guardObservablePassive} from './observable-passive-guard.mjs';
 import { SIGNAL_GUARD_SOURCE,SIGNAL_GUARD,guardSignal } from './signal-listener-guard.mjs';
@@ -44,7 +45,7 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false, touchFeatureProof = false, pinnedTitle = null } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false, touchFeatureProof = false, pinnedTitle = null, interfaceObjectsProof = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -89,6 +90,13 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
         setup({explicit_done:true${output ? '' : ',output:false'}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
+        if (${interfaceObjectsProof}) {
+          const before=__wptResults.length;
+          (0,eval)(${JSON.stringify(INTERFACE_OBJECT_SENTINEL)});
+          const row=__wptResults[before];
+          if (__wptResults.length!==before+1 || row?.name!=='__wpt_interface_sentinel__' || row.status!==1 || row.message!=='assert_true: interface assertion sentinel expected true got false') throw new Error('interface assertion sentinel failed');
+          __wptResults.splice(before,1);
+        }
         if (${JSON.stringify(pinnedTitle)} !== null) {
           const before=__wptResults.length;
           (0,eval)(${JSON.stringify(TITLE_SENTINEL)});
@@ -116,6 +124,12 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
           windowHost={model:'custom-event-sentinel',assertion:'captured-wpt-failure'};
         }
       }
+    }
+    if (${interfaceObjectsProof}) {
+      const guard=globalThis.__wptInterfaceGuard;
+      if (!guard?.done || !guard.seen || !guard.outer || guard.inner!==guard.outer*${INTERFACE_OBJECT_NAMES.length}) return JSON.stringify({outcome:'harness-error',reason:'interface enumeration delivery incomplete',results:__wptResults,complete:null});
+      const expected=['Interface objects properties should not be Enumerable',...${JSON.stringify(INTERFACE_OBJECT_NAMES)}.map(name=>'Should be able to delete '+name+'.')];
+      if (__wptResults.length!==expected.length || expected.some(name=>__wptResults.filter(row=>row.name===name).length!==1)) return JSON.stringify({outcome:'harness-error',reason:'interface objects WPT rows missing',results:__wptResults,complete:null});
     }
     done();dispatchEvent(new Event('load'));
     for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();

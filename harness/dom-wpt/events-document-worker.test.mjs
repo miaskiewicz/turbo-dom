@@ -93,7 +93,8 @@ test('interface fixture retains its native load event after Event is deleted', {
   const result=JSON.parse(run.stdout);
   assert.equal(result.complete.status,0);
   assert.equal(result.results.length,23);
-  assert.deepEqual(result.loadHost,{model:'precreated-synthetic-load-event'});
+  assert.deepEqual(result.loadHost,{model:'precreated-load-interface-objects-v3',assertion:'captured-wpt-failure',rows:'23-names',enumeration:'counted-sentinel'});
+  assert.equal(result.outputSuppressed,true);
   assert.deepEqual(result.resources,resources);
 });
 

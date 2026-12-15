@@ -7,7 +7,7 @@ import { WINDOW_PATH_SOURCE, WINDOW_PATH_SHA, WINDOW_PATH_MODEL, PATH_SENTINEL, 
 import { DETACHED_SOURCE, DETACHED_MODEL, DETACHED_SENTINEL, validDetachedResources, validDetachedSentinel } from './detached-activation-guard.mjs';
 import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, SRC_SENTINEL, nativeSrcEvidence } from './cohorts/src-element-sentinel.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
-import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
+import { INTERFACE_OBJECTS_MODEL, guardInterfaceObjectsScript, validInterfaceResources, INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
 import { EVENT_WINDOW_BLOBS, CHANNEL_SOURCE, WHEEL_HANDLER_SOURCE, WHEEL_HANDLER_SHA, CUSTOM_EVENT_SOURCE, LISTENER_THIS_SOURCE, LISTENER_THIS_SHA } from './cohorts/npm-window-events.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run only reviewed synchronous event fixtures with their authored HTML in the
@@ -47,6 +47,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if(file===INTERFACE_OBJECTS && !validInterfaceResources(observed)) { unsupported(file,'interface objects resources changed'); return; }
   if(file===WINDOW_PATH_SOURCE && (observed[file]!==WINDOW_PATH_SHA || observed['resources/testharness.js']!=='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || observed['resources/testharnessreport.js']!=='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae' || Object.keys(observed).length!==3)) return unsupported(file,'window path fixture or harness bytes not reviewed');
   if (file===WINDOW_ERROR_SOURCE && !validWindowErrorResources(observed)) return unsupported(file,'nested window error fixture or harness bytes not reviewed');
   if (file===DETACHED_SOURCE && !validDetachedResources(observed)) return unsupported(file, 'attached input fixture or harness bytes not reviewed');
@@ -69,6 +70,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     }
     scripts.push(script);
   }
+  if(file===INTERFACE_OBJECTS){try{if(scripts.length!==2)throw Error('interface inline script count');scripts[1]=guardInterfaceObjectsScript(scripts[1]);}catch(error){unsupported(file,error.message);return;}}
   if(file===CAPTURE_SOURCE){try{if(scripts.length!==2)throw Error('capture inline script count');scripts[1]=guardCapture(html,scripts[1],observed);}catch(error){unsupported(file,error.message);return;}}
   if(file===CANCEL_SOURCE){try{if(scripts.length!==2)throw Error('cancelBubble inline script count');scripts[1]=guardCancelBubble(html,scripts[1],observed);}catch(error){unsupported(file,error.message);return;}}
   if (file === CHANNEL_SOURCE) scripts.splice(1, 0, "(()=>{if(typeof MessageChannel!=='function'||typeof MessagePort!=='function')throw Error('MessageChannel provider unavailable');const c=new MessageChannel(),p=new MessageChannel(),b=new ArrayBuffer(1);if(!(p.port1 instanceof MessagePort))throw Error('MessagePort provider unavailable');c.port2.postMessage({b,p:p.port1},[b,p.port1]);let moved=false;try{c.port2.postMessage(0,[p.port1])}catch(e){moved=e.name==='DataCloneError'}if(b.byteLength!==0||!moved)throw Error('MessageChannel transfer provider unavailable')})();");
@@ -134,7 +136,7 @@ function cli([rootArg, file, executable, expectedArg]) {
       if(check.error||check.status!==0) throw Error(check.error?.message||check.stderr||`exit ${check.status}`);
       if(!nativeSrcEvidence(JSON.parse(check.stdout))){unsupported(file,'srcElement assertion probe failed');return;}
     }
-    let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html' && file !== CHANNEL_SOURCE,wheelSentinel:file === WHEEL_HANDLER_SOURCE,customEventSentinel:file === CUSTOM_EVENT_SOURCE});
+    let code=makeGeneratedProbe(scripts, {output:file !== INTERFACE_OBJECTS && file !== 'dom/events/Event-subclasses-constructors.html' && file !== CHANNEL_SOURCE,interfaceObjectsProof:file===INTERFACE_OBJECTS,wheelSentinel:file === WHEEL_HANDLER_SOURCE,customEventSentinel:file === CUSTOM_EVENT_SOURCE});
     if(file===INTERFACE_OBJECTS) {
       const marker="done();dispatchEvent(new Event('load'));";
       if(!code.startsWith('(async()=>{') || !code.includes(marker)) throw Error('load event probe shape changed');
@@ -147,7 +149,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(PRESTOP_SOURCES.includes(file) ? {windowHost:{model:PRESTOP_MODEL}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file===CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file===CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...(file===WINDOW_PATH_SOURCE ? {windowHost:{model:WINDOW_PATH_MODEL,assertion:'harness-error'}} : {}), ...(file===WINDOW_ERROR_SOURCE ? {windowHost:{model:WINDOW_ERROR_MODEL,assertion:'captured-wpt-failure'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS && data.outcome === undefined ? {outputSuppressed:true,loadHost:{model:INTERFACE_OBJECTS_MODEL,assertion:'captured-wpt-failure',rows:'23-names',enumeration:'counted-sentinel'}} : {}), ...(PRESTOP_SOURCES.includes(file) ? {windowHost:{model:PRESTOP_MODEL}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file===CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file===CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...(file===WINDOW_PATH_SOURCE ? {windowHost:{model:WINDOW_PATH_MODEL,assertion:'harness-error'}} : {}), ...(file===WINDOW_ERROR_SOURCE ? {windowHost:{model:WINDOW_ERROR_MODEL,assertion:'captured-wpt-failure'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

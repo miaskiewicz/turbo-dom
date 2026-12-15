@@ -393,9 +393,12 @@ The exact `dom/historical-mutation-events.html` fixture requires nine event
 delivery sentinels in the local hosts. Old results without this proof are
 unverified; native and npm outcomes remain provisional.
 
-The native `dom/interface-objects.html` adapter creates its synthetic load event
-before the fixture deletes the `Event` global. Its results are provisional and
-need confirmation in a browser host; they do not count as confirmed parity.
+The native `dom/interface-objects.html` adapter precreates its synthetic load
+event before the fixture deletes `Event` and suppresses WPT report drawing. It
+pins the fixture and harness, checks enumeration and all 23 named rows, and verifies delivery of a failing
+WPT assertion. An early enumeration failure retains the failed row but leaves
+the host unverified because the loop did not finish. Old results fail closed;
+new results remain provisional.
 
 The classic host also admits the pinned Node.compareDocumentPosition fixture.
 Its pre-parsed document makes npm and native results provisional.

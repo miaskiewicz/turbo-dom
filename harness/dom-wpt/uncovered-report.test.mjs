@@ -157,7 +157,7 @@ test('precreated load event remains uncovered and needs evidence', async () => {
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const run=native=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
   assert.ok(run(item).records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-unverified'));
-  for(const status of [0,1]) assert.ok(run({...item,loadHost:{model:'precreated-synthetic-load-event'},results:[{name:'a',status}]}).records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-precreated-load-needs-confirmation'));
+  for(const status of [0,1]) assert.ok(run({...item,outputSuppressed:true,loadHost:{model:'precreated-load-interface-objects-v3',assertion:'captured-wpt-failure',rows:'23-names',enumeration:'counted-sentinel'},results:[{name:'a',status}]}).records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-precreated-load-needs-confirmation'));
 });
 
 test('synthetic DOMContentLoaded outcomes remain uncovered', async () => {
