@@ -1,0 +1,45 @@
+{
+  "kind": "independent actual Chrome callable/null iterator control",
+  "browserVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "857f0e65f38f5ef44e9d73719ba76d270c69b395d3cc68ac3a0e5853a77268a4",
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "result": {
+    "already": "real",
+    "live": "live",
+    "iteratorThis": true,
+    "sequence": "ok",
+    "reads": 1,
+    "calls": 1,
+    "invalidItem": "TypeError",
+    "invalidLog": [],
+    "primitiveInputs": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "nextReason": "first",
+    "nextLog": [
+      "next getter",
+      "next call",
+      "next call"
+    ],
+    "badIterators": [
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "noIterator": "TypeError",
+    "callableReason": "callable",
+    "nullIterators": [
+      "TypeError",
+      "TypeError"
+    ]
+  },
+  "expectedMatches": true
+}

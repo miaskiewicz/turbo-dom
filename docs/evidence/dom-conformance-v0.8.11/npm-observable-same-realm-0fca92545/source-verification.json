@@ -1,0 +1,58 @@
+{
+  "hostCommit": "053515078a04830ddce3fb727853ccec411f6fd1",
+  "allMatched": true,
+  "files": [
+    {
+      "file": "harness/dom-wpt/npm-observable-same-realm.mjs",
+      "sha256": "ffea36392d36d27ff9518a87896f6a4e8255d25469746630575c7d29a5d4f199",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "sha256": "51967886f985f9aeb71667ffc39ecaaa48354ec9a679e8c8429265a64b20d440",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/dispatch.mjs",
+      "sha256": "d6ef90de3dcf2a7ce3fc97b1f2d87cff6c4b15428ba9cb8cabcd617a30dd73b1",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/battery-plan.mjs",
+      "sha256": "02af7ccfa0076c221093ff0f1df9930fe6db38199113f63f029462f060a899ee",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/virtual-clock-evidence.mjs",
+      "sha256": "8a1eba46dc2fbd8d3c9d01b83f4d536a55698d2dbc1a8effec634ab98cff66ab",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/cohorts/npm-window-events.mjs",
+      "sha256": "ed78bc6fa5bea0308038f6e968506ab6f97d4406d7744399d3472784639b4f38",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    }
+  ],
+  "proofSummary": {
+    "variants": 14,
+    "cases": 86,
+    "pass": 86,
+    "fail": 0,
+    "rawStatusMatches": 86,
+    "differences": [],
+    "allRowsProvisional": true
+  },
+  "exactCoverageCleared": true
+}

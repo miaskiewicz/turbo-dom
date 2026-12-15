@@ -1,0 +1,13 @@
+✔ any uses private signal slots and ordered Web IDL conversion like Chrome 158 (1.626917ms)
+✔ native source reason overrides cannot affect runtime composites (0.121459ms)
+✔ signalReason preserves branded conversion and ignores public overrides (0.182292ms)
+✔ weak signal subscriptions read genuine reason and can detach (0.111125ms)
+✔ idle and detached composites collect; active abort work survives until delivery (239.178416ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 309.78625

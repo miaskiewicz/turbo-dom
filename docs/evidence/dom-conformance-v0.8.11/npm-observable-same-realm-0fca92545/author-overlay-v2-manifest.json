@@ -1,0 +1,31 @@
+{
+  "status": "HOLD; author rerun, not independent review approval",
+  "head": "fb220a6bfd45c3db717e9a5ceefff4d7f19f7981",
+  "files": {
+    "src/runtime/dom.mjs": "d9954efded4e800016f9bf2fd3194aec47f4cb0fcadf07aa876811a7511cd482",
+    "src/runtime/observable.mjs": "a9222d855015cb6b6b1a83b7c81e606ac08ab6f7f1e134847bd8a897ae93d5ab",
+    "src/runtime/events.mjs": "d30cb33af9880596b758d103aa631d9b934c57d6eee6c33e1902420c7e93be43",
+    "src/runtime/window.mjs": "b345626899b2bc917926c60657e89507e2843f531d38181963b76c221ec3dd7b",
+    "src/runtime/error-reporting.mjs": "21d9592779c41338597114e15bcfa2c8d8dc3e377e00f9212ed2b796c755fd80",
+    "test/observable-review-edges.mjs": "8011f7fa76de6f94cfbc464ebda7d4046a3804b96af113104fb6311ee8163e9d"
+  },
+  "originalProbeSha256": "141191756099514935b6a7506bc9ec2ee3439845913bb948ee41843c6239fc96",
+  "authorProbeSha256": "2964bab373d91316cf941ae5db828a6f9d1f274aa932347b411561c948ec7fef",
+  "authorResultSha256": "5ad510165bef7503aee069cfb7aa47ae5b518d248f14b4e8c96fca80ddf07df0",
+  "patchSha256": "246ea2b57675c7c5fdd94079a33cb8ae70d0c446280efd580163cb5d5c947785",
+  "fullGate": {
+    "tests": 1997,
+    "pass": 1994,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "branches": 97.32,
+    "log": "/private/tmp/npm-observable-followup-integration-cov-v1.log"
+  },
+  "blockers": [
+    "species-free Promise reaction hook",
+    "standalone EventTarget constructor/prototype identity and full realm chain design"
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "kind": "exact-source same-realm npm host diagnostics; not release runtime validation",
+  "hostBaseCommit": "e045032c7",
+  "runtimeBaseCommit": "fb220a6bfd45c3db717e9a5ceefff4d7f19f7981",
+  "overlayStatus": "UNCOMMITTED AUTHOR OVERLAY v2; HELD, NOT MERGE APPROVAL",
+  "runtimeRoot": "/private/tmp/observable-same-realm-integration-overlay-v2",
+  "noReporterRoot": "/private/tmp/observable-same-realm-integration-fb220",
+  "wptRoot": "/private/tmp/wpt-e4262470",
+  "focusedCommand": "WPT_TEST_ROOT=/private/tmp/wpt-e4262470 OBSERVABLE_INTEGRATION_ROOT=/private/tmp/observable-same-realm-integration-overlay-v2 OBSERVABLE_NO_REPORTER_ROOT=/private/tmp/observable-same-realm-integration-fb220 node --test harness/dom-wpt/npm-observable-same-realm.test.mjs harness/dom-wpt/observable-async-npm.test.mjs harness/dom-wpt/battery-compare.test.mjs harness/dom-wpt/battery-plan.test.mjs harness/dom-wpt/failure-oracle.test.mjs harness/dom-wpt/uncovered-report.test.mjs",
+  "focusedResults": {
+    "tests": 211,
+    "pass": 211,
+    "fail": 0,
+    "skipped": 0
+  },
+  "existingEventHostCommand": "WPT_TEST_ROOT=/private/tmp/wpt-e4262470 node --test harness/dom-wpt/npm-event-same-realm.test.mjs",
+  "existingEventHostResults": {
+    "tests": 4,
+    "pass": 4,
+    "fail": 0,
+    "skipped": 0
+  },
+  "proofCommand": "node run-overlay-proof.mjs",
+  "normalHookLog": "/private/tmp/observable-same-realm-final-hook.log",
+  "noFullWptBattery": true,
+  "noNativeBuild": true,
+  "proofLimit": "All positive Observable execution is against named author overlay on committed runtime base. Current release base lacks Observable and is rejected. Final merged runtime requires a fresh run.",
+  "testSourceSha256": {
+    "npm-observable-same-realm.test.mjs": "5050b5b5166368403df1517eee1473056f3ce87d7555af9288653cac1c023e29",
+    "npm-event-same-realm.test.mjs": "c169e58b85f642ad50c4baa891c98874750df93a628278e57be9e0a195a3a3d3",
+    "observable-async-npm.test.mjs": "487d0048d52b82b6eb13aef783fad03e46c1b239a3fc735b66a96c4aaa4e7817",
+    "battery-compare.test.mjs": "f7f451d53e56e4ca6e28d06c5f191caeac04797ae56304176eb9f4cc0cc16096",
+    "battery-plan.test.mjs": "8b8d9e1d0e22aa4903dbae3ddf9a634a3929438521f4381cc2d3007e3b52b5c7",
+    "failure-oracle.test.mjs": "c4005d72df40652a18b689811dd87b3f85d76d0a28dd4ff085f3976f536dcdbe",
+    "uncovered-report.test.mjs": "2d7689cb58b1cdc19a660960f6a084d8a90f38668e2f5d86c04e72dbdc5fa0ed"
+  },
+  "firstNormalHook": {
+    "sourceCommit": "cdabdd3bb",
+    "exitCode": 0,
+    "tests": 1962,
+    "pass": 1959,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.29,
+    "requiredExactBranches": 97.3,
+    "exactFloorMet": false,
+    "note": "Normal Node hook accepted despite printed branch coverage below required exact floor. This is a hold, not an exact coverage pass.",
+    "retainedLog": "first-normal-hook.log.gz"
+  },
+  "hostSourceCommit": "053515078a04830ddce3fb727853ccec411f6fd1",
+  "finalNormalHook": {
+    "sourceCommit": "053515078",
+    "exitCode": 0,
+    "tests": 1995,
+    "pass": 1992,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "coveredLines": 23722,
+    "totalLines": 23722,
+    "coveredFunctions": 3946,
+    "totalFunctions": 3946,
+    "coveredBranches": 16384,
+    "totalBranches": 16828,
+    "branchPercent": 97.36154028999287,
+    "integerFloorCheck": "16384*1000 >= 16828*973",
+    "exactFloorMet": true,
+    "retainedLog": "final-normal-hook.log.gz"
+  },
+  "sourceChecks": [
+    {
+      "file": "harness/dom-wpt/npm-observable-same-realm.mjs",
+      "sha256": "ffea36392d36d27ff9518a87896f6a4e8255d25469746630575c7d29a5d4f199",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "sha256": "51967886f985f9aeb71667ffc39ecaaa48354ec9a679e8c8429265a64b20d440",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/dispatch.mjs",
+      "sha256": "d6ef90de3dcf2a7ce3fc97b1f2d87cff6c4b15428ba9cb8cabcd617a30dd73b1",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/battery-plan.mjs",
+      "sha256": "02af7ccfa0076c221093ff0f1df9930fe6db38199113f63f029462f060a899ee",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/virtual-clock-evidence.mjs",
+      "sha256": "8a1eba46dc2fbd8d3c9d01b83f4d536a55698d2dbc1a8effec634ab98cff66ab",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    },
+    {
+      "file": "harness/dom-wpt/cohorts/npm-window-events.mjs",
+      "sha256": "ed78bc6fa5bea0308038f6e968506ab6f97d4406d7744399d3472784639b4f38",
+      "matchesCommit": true,
+      "matchesProof": true,
+      "matchesIntegration": true
+    }
+  ],
+  "coverageFollowup": {
+    "mergedRelease": "e045032c7",
+    "genuineConversionAndGcCommit": "600d48ded",
+    "genuineDomRectIteratorCommit": "46e11f70d",
+    "independentPinnedChromeControl": "coverage-controls-chrome158.json",
+    "thresholdChanged": false
+  }
+}
