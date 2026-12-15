@@ -123,7 +123,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap();
+const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap(), creationRealmRecords = new WeakSet();
 const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set;
 const realmConstruct = Reflect.construct, realmSetPrototype = Object.setPrototypeOf;
 const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.ownKeys, realmCreate = Object.create, realmPrototypeOf = Object.getPrototypeOf;
@@ -478,7 +478,7 @@ export class Node extends EventTarget {
       cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
       this.#cssNative = record;
     } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
-    this.#creationRealm = creationRealm === undefined ? textDocumentRealm(ownerDocument) : creationRealm;
+    this.#creationRealm = checkedCreationRealm(creationRealm === undefined ? textDocumentRealm(ownerDocument) : creationRealm);
     this.ownerDocument = ownerDocument || null;
     this.parentNode = null;
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
@@ -4183,7 +4183,7 @@ export class DOMParser {
     if (arguments.length < 2) throw new TypeError('Two arguments required');
     str = `${str}`; type = `${type}`;
     const realm = cssOriginApply(realmGet, parserTextRealms, [this]);
-    if (type === 'text/html') return parseDocument(str, realm);
+    if (type === 'text/html') return parseDocumentInRealm(str, realm);
     if (type !== 'text/xml' && type !== 'application/xml' && type !== 'application/xhtml+xml' && type !== 'image/svg+xml') throw new TypeError('Invalid MIME type');
     return parseXmlDocument(str, type, realm);
   }
@@ -5254,7 +5254,8 @@ for (const constructor of [XMLDocument, DOMImplementation, ProcessingInstruction
 }
 
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
-export function parseDocument(html, realm) {
+export function parseDocument(html) { return parseDocumentInRealm(html, null); }
+function parseDocumentInRealm(html, realm) {
   const source = String(html), soa = parseBufferForRuntime(source), exact = prepareHtmlPiDocumentUnits(source);
   const doc = new Document();
   assignDocumentTextRealm(doc, realm);
@@ -5288,6 +5289,11 @@ function asciiLowerTagName(name) { const lower = cssOriginApply(tagNameLowerCase
 function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag)); }
 
 
+function checkedCreationRealm(realm) {
+  if (realm == null) return null;
+  if (!cssOriginApply(cssOriginHas,creationRealmRecords,[realm])) throw new TypeError('Invalid creation realm');
+  return realm;
+}
 function textDocumentRealm(document) {
   return cssOriginApply(realmGet, documentTextRealms, [document]) ?? null;
 }
@@ -5315,6 +5321,7 @@ function retargetMaterializedRealm(node, realm) {
   }
 }
 function assignDocumentTextRealm(document, realm, keepPrototype = false) {
+  realm=checkedCreationRealm(realm);
   if (!realm) return document;
   cssOriginApply(realmSet, documentTextRealms, [document, realm]);
   storeNodeCreationRealm(document, realm);
@@ -5353,7 +5360,9 @@ function realmConstructor(constructor, parent, prototypeParent, handler) {
 }
 // Window Text families own their prototypes. Adoption never changes these records.
 export function createWindowTextRealm(document) {
+  if (!isRuntimeDocument(document)) throw new TypeError('Illegal invocation');
   const realm = {__proto__:null};
+  cssOriginApply(cssOriginAdd,creationRealmRecords,[realm]);
   const illegal = () => { throw new TypeError('Illegal constructor'); };
   let TextConstructor, CdataConstructor, DocumentConstructor, XmlConstructor, ParserConstructor;
   const getText = () => {

@@ -145,3 +145,19 @@ test('private creation-window reader retains origin after adoption and rejects f
     assert.equal(readNodeCreationWindow(fake),null);
   } finally {a.reset();b.reset();}
 });
+
+
+test('public runtime calls cannot inject a creation-window record', async () => {
+  const {Text,parseDocument}=await import('../src/runtime/index.mjs');
+  const {createWindowTextRealm,readNodeCreationWindow}=await import('../src/runtime/dom.mjs');
+  const env=createEnvironment();let calls=0;
+  const forged=new Proxy({window:env.window},{get(){calls++;throw Error('guest')},getPrototypeOf(){calls++;throw Error('guest')}});
+  try {
+    assert.throws(()=>new Text(env.document,'text',forged),TypeError);
+    assert.throws(()=>createWindowTextRealm(forged),TypeError);
+    const parsed=parseDocument('<p>text</p>',forged);
+    assert.equal(parsed.querySelector('p').textContent,'text');
+    assert.equal(readNodeCreationWindow(parsed),null);
+    assert.equal(calls,0);
+  } finally {env.reset();}
+});
