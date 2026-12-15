@@ -230,13 +230,13 @@ export class EventTarget {
   }
 
   addEventListener(type, callback, options) {
-    if (callback == null) return;
     // Inlined option parsing — avoids a throwaway normalizeOptions object AND a
     // per-call .some() closure on this hot path (React attaches many listeners
     // at mount). Boolean options → capture; object → capture/once/passive.
     let capture = false, once = false, passive = false;
     if (typeof options === 'boolean') capture = options;
-    else if (options) { capture = !!options.capture; once = !!options.once; passive = !!options.passive; }
+    else if (options) { capture = !!options.capture; once = !!options.once; passive = !!options.passive; if (callback == null) void options.signal; }
+    if (callback == null) return;
     if (!this.__listeners) this.__listeners = new Map();
     let list = this.__listeners.get(type);
     if (!list) { list = []; this.__listeners.set(type, list); }
@@ -249,8 +249,8 @@ export class EventTarget {
   }
 
   removeEventListener(type, callback, options) {
-    if (!this.__listeners) return;
     const capture = typeof options === 'boolean' ? options : !!(options && options.capture);
+    if (!this.__listeners) return;
     const list = this.__listeners.get(type);
     if (!list) return;
     for (let i = 0; i < list.length; i++) {
