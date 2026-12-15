@@ -588,3 +588,20 @@ fn snapshot_restores_svg_rounded_measure() {
     assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(r);for(const [k,v] of Object.entries({width:20,height:12,rx:2.5,ry:1.5}))r.setAttribute(k,v);return String(r.getTotalLength())})()"),"60.441619873046875");
     reset();
 }
+
+#[test]
+fn legacy_dom_error_survives_snapshot() {
+    crate::browser_env::tests::init_v8();
+    let mut window = install_from_snapshot(PAGE).expect("a blob");
+    let (isolate, context) = window.parts();
+    v8::scope!(let scope, isolate);
+    let context = v8::Local::new(scope, context);
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert_eq!(
+        eval(
+            scope,
+            "(()=>{const e=new DOMError('Bad','detail');return e.name+':'+e.message})()"
+        ),
+        "Bad:detail"
+    );
+}

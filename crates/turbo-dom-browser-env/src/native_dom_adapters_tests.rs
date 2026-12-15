@@ -727,3 +727,15 @@ fn create_document_undefined_name_matches_chrome() {
     .unwrap();
     assert_eq!(actual, oracle["cases"]);
 }
+
+#[test]
+fn legacy_dom_error_surface_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/dom-error-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    let actual: serde_json::Value =
+        serde_json::from_str(&evaluate(include_str!("dom_error_probe.js"))).unwrap();
+    assert_eq!(actual, oracle["surface"]);
+}

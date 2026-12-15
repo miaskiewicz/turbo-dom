@@ -122,6 +122,33 @@
     return ctor;
   };
 
+  // DOM-DEVIATION:legacy-domerror: Chrome 158 still exposes this removed interface.
+  let domErrorOwner = g, domErrorDescriptor;
+  while (domErrorOwner && !domErrorDescriptor) {
+    domErrorDescriptor = getOwnPropertyDescriptor(domErrorOwner, 'DOMError');
+    if (!domErrorDescriptor) domErrorOwner = getPrototypeOf(domErrorOwner);
+  }
+  if (!domErrorDescriptor) {
+    const domErrorState = new WeakMapC();
+    function domString(value) {
+      if (typeof value === 'symbol') throw new TypeErr('Cannot convert a Symbol value to a string');
+      return StringCtor(value);
+    }
+    function DOMErrorImpl(name, message) {
+      if (arguments.length < 1) throw new TypeErr('DOMError requires an argument');
+      mapSet(domErrorState, this, { name: domString(name), message: message === undefined ? '' : domString(message) });
+    }
+    const domErrorValue = (self) => {
+      const value = mapGet(domErrorState, self);
+      if (!value) throw new TypeErr('Illegal invocation');
+      return value;
+    };
+    accessor(DOMErrorImpl.prototype, 'name', function () { return domErrorValue(this).name; });
+    accessor(DOMErrorImpl.prototype, 'message', function () { return domErrorValue(this).message; });
+    tag(DOMErrorImpl.prototype, 'DOMError');
+    iface(DOMErrorImpl, 'DOMError', 1);
+  }
+
   // %IteratorPrototype% (the object with the shared @@iterator that returns `this`), captured at
   // install from a pristine Array iterator. A URLSearchParams iterator's prototype inherits from it,
   // so `it[Symbol.iterator]() === it` without defining @@iterator on the iterator itself — matching

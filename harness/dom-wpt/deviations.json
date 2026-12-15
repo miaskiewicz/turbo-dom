@@ -206,7 +206,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -230,7 +230,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\udb7f\udfff\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -254,7 +254,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"\u00aa\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -270,6 +270,30 @@
         "path": "harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json",
         "sha256": "bd54a5e42b2166dd67f0c3fdb50eac1a817b39b3128ce3308e4adb36d394c64e",
         "controlId": "feminine-target"
+      }
+    },
+    {
+      "id": "legacy-domerror",
+      "specUrl": "https://dom.spec.whatwg.org/#historical",
+      "test": {
+        "source": "dom/historical.html",
+        "variant": "/dom/historical.html",
+        "subtest": "Historical DOM features must be removed: DOMError",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "2f7a68508cbe641d5241fae0901a26dd4bdc6be1a4f94f0324f235e5e18d2f69"
+      },
+      "rationale": "The DOM Standard lists DOMError as a removed historical interface and the exact WPT expects it absent. Pinned Chrome 158 instead exposes a constructible DOMError, so browser-env provides its observed interface for Chrome compatibility.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/platform_globals.js",
+        "line": 125
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/dom-error/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/dom-error-chrome-158.json",
+        "sha256": "ad446b0acc6f031eafbbb342564f26305d886c81e8a0fadf9da4802ba10988cf",
+        "controlId": "legacy-domerror"
       }
     }
   ]
