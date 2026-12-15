@@ -55,3 +55,14 @@ test('classic result capture keeps public sink access order', { skip: !root || !
   assert.equal(result.outcome, 'harness-error');
   assert.deepEqual(result.partialResults, [{name:'first', status:0, message:null}, {name:'second', status:0, message:null}]);
 });
+
+test('classic error snapshot excludes a callback whose sink throws', { skip: !root || !probe }, () => {
+  const plan = nativeClassicPlan(root, source);
+  plan.scripts = [
+    `let cb;globalThis.setup=()=>{};globalThis.add_result_callback=f=>cb=f;globalThis.add_completion_callback=()=>{};globalThis.emit=()=>{cb({name:'delivered',status:0,message:null});__wptResults={push(){throw Error('sink failed')}};cb({name:'not delivered',status:1,message:null})};`,
+    `emit();`,
+  ];
+  const result = runClassicProbe(plan, probe);
+  assert.equal(result.outcome, 'harness-error');
+  assert.deepEqual(result.partialResults, [{name:'delivered',status:0,message:null}]);
+});

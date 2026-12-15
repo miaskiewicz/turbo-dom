@@ -93,7 +93,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Ok(());
             }
             if index == 0 {
-                let registration = r#"(()=>{const rows=[];Object.setPrototypeOf(rows,null);const stringify=JSON.stringify,create=Object.create,apply=Reflect.apply;setup({explicit_done:true,output:false});add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=create(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;rows[rows.length]=row;apply(push,target,[{name,status,message}])});add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});return ()=>stringify(rows)})()"#;
+                let registration = r#"(()=>{const rows=[];Object.setPrototypeOf(rows,null);const stringify=JSON.stringify,create=Object.create,apply=Reflect.apply;setup({explicit_done:true,output:false});add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=create(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;apply(push,target,[{name,status,message}]);rows[rows.length]=row});add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});return ()=>stringify(rows)})()"#;
                 let source = v8::String::new(scope, registration).unwrap();
                 let value = v8::Script::compile(scope, source, None)
                     .and_then(|code| code.run(scope))
