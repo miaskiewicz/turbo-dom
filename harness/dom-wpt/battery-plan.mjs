@@ -1,3 +1,4 @@
+import {titleFor} from './generated-title-proof.mjs';
 import {CREATEDOC_GENERATION_SOURCE} from './createdocument-generation-proof.mjs';
 import {DOCTYPE_GENERATION_SOURCE} from './doctype-generation-proof.mjs';
 import {FEATURE_GENERATION_SOURCE} from './feature-generation-proof.mjs';
@@ -41,6 +42,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (['npm','browserEnv'].includes(engine) && titleFor(route?.args?.[0])) return 'pinned-generated-title';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===TOKENLIST_ITERATION_SOURCE) return 'guarded-tokenlist-iteration';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===FEATURE_GENERATION_SOURCE) return 'guarded-feature-generation';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CREATEDOC_GENERATION_SOURCE) return 'guarded-createdocument-generation';

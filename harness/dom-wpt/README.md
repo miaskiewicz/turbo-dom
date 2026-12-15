@@ -550,3 +550,8 @@ The local npm and browser-env routes for `DOMImplementation-createDocument.html`
 use a source-pinned 214-callback guard, 434-row check, and WPT assertion
 sentinel. Old local reports fail closed. Guarded results remain provisional;
 Chrome uses the original fixture.
+
+The exact generated `Event-isTrusted.any.js` and
+`Event-dispatch-listener-order.window.js` Window routes supply their pinned
+page titles and check delivery of a failing WPT assertion. Old local reports
+fail closed; new reports remain provisional and preserve actual test failures.

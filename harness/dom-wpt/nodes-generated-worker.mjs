@@ -1,3 +1,4 @@
+import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
 import {OBSERVABLE_MAP_SOURCE,OBSERVABLE_MAP_GUARD,guardObservableMap} from './observable-map-guard.mjs';
 import {OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_PASSIVE_GUARD,guardObservablePassive} from './observable-passive-guard.mjs';
 import { XML_CLONE_SOURCE, XML_CLONE_MODEL, validXmlCloneResources } from './cohorts/npm-xml-clone.mjs';
@@ -42,6 +43,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
   if (ABORT_PROOF_SOURCES.includes(file) && !validAbortProofResources(file,variant,frozen)) throw new UnsupportedGenerated('unreviewed abort proof resources');
   const read = path => { const bytes=frozen.get('/'+path); if (!bytes) throw new UnsupportedGenerated('helper absent from preflight resource closure'); return bytes.toString('utf8'); };
   const source = read(file);
+  if (titleFor(file) && !validTitleResources(file,observed)) throw new UnsupportedGenerated('generated title resources changed');
   if (file === LEGACY_ACTIVATION_SOURCE && (gitBlobHash(source) !== LEGACY_ACTIVATION_BLOB || !validLegacyResources(observed))) throw new UnsupportedGenerated('unreviewed legacy activation source');
   if (file === HANDLE_LOOKUP_SOURCE && gitBlobHash(source) !== HANDLE_LOOKUP_BLOB) throw new UnsupportedGenerated('unreviewed handleEvent lookup source');
   if (file === SIGNAL_SOURCE && gitBlobHash(source) !== SIGNAL_BLOB) throw new UnsupportedGenerated('unreviewed signal listener source');
@@ -82,14 +84,15 @@ export function generatedPlan(rootArg, file, variant, expected) {
   }
   const guardedSource=file===OBSERVABLE_MAP_SOURCE ? guardObservableMap(source,observed) : file===OBSERVABLE_PASSIVE_SOURCE ? guardObservablePassive(source,observed) : file===CONSTRUCTIBLE_SOURCE ? guardConstructible(source,observed) : file===SIGNAL_GUARD_SOURCE ? guardSignal(source,observed) : source;
   const plan={ file, source:guardedSource, scripts, harness: read('resources/testharness.js'), resources:observed };
+  if (titleFor(file)) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
   if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE,OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_MAP_SOURCE].includes(file)) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
   return plan;
 }
 
 export async function executeGenerated(plan, create = createEnvironment, { timeoutMs = 8000 } = {}) {
-  if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE,OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_MAP_SOURCE].includes(plan.file) && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified guarded plan');
+  if(([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE,OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_MAP_SOURCE].includes(plan.file) || titleFor(plan.file)) && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified guarded plan');
   if (plan.file === LEGACY_ACTIVATION_SOURCE && (!validLegacyResources(plan.resources) || gitBlobHash(plan.source) !== LEGACY_ACTIVATION_BLOB || plan.scripts.length || createHash('sha256').update(plan.harness).digest('hex') !== plan.resources['resources/testharness.js'])) throw new UnsupportedGenerated('unverified legacy activation plan');
-  const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
+  const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : titleFor(plan.file) ? '<!doctype html><html><head><title>'+titleFor(plan.file)+'</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   try {
     if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
     if (NPM_OBSERVER_ASYNC.includes(plan.file) && !await verifyObserverHost(create,plan.harness)) throw new UnsupportedGenerated('observer host microtask or assertion sentinel failed');
@@ -116,6 +119,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
       signalErrorRealm = vm.runInContext(`(() => { try { new EventTarget().addEventListener('x', () => {}, {signal:null}); return 'none'; } catch (error) { return error instanceof TypeError ? 'vm' : 'other'; } })()`, context);
     }
     let eventTypeErrorMatchesVm;
+    if (titleFor(plan.file) && env.document.getElementsByTagName('title')[0]?.firstChild?.data !== titleFor(plan.file)) throw new UnsupportedGenerated('generated title unavailable');
     if (plan.file === EVENT_CTOR_SOURCE) {
       if (env.document.getElementsByTagName('title')[0]?.firstChild?.data !== EVENT_CTOR_TITLE) throw new UnsupportedGenerated('generated title unavailable');
       eventTypeErrorMatchesVm = vm.runInContext(`(() => { try { Event(''); } catch (error) { return error instanceof TypeError; } throw new Error('Event call did not throw'); })()`, context);
@@ -126,9 +130,13 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     if (typeof context.setup !== 'function' || typeof context.done !== 'function' ||
         typeof context.add_result_callback !== 'function' || typeof context.add_completion_callback !== 'function')
       throw new Error('invalid WPT testharness');
-    context.setup({ explicit_done: true });
+    context.setup({ explicit_done: true, ...(titleFor(plan.file) ? {output:false} : {}) });
     context.add_result_callback(test => results.push({ name: test.name, status: test.status, message: test.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; });
+    if (titleFor(plan.file)) {
+      const before=results.length;vm.runInContext(TITLE_SENTINEL,context,{filename:'generated-title-sentinel.js',timeout:5000});
+      if(!consumeTitleSentinel(results,before)) { context.done(); throw new UnsupportedGenerated('generated title assertion sentinel failed'); }
+    }
     if (plan.file === LEGACY_ACTIVATION_SOURCE) {
       const before=results.length;
       vm.runInContext(LEGACY_SENTINEL,context,{filename:'legacy-activation-sentinel.js',timeout:5000});
@@ -152,13 +160,14 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
       throw error;
     }
     if (asyncRequested) throw new UnsupportedGenerated('async WPT unsupported');
+    if (titleFor(plan.file) && (results.length!==1 || results[0].name!==titleFor(plan.file) || ![0,1].includes(results[0].status))) { context.done(); return {file:plan.file,outcome:'harness-error',reason:'generated title test delivery mismatch',results,complete,resources:plan.resources}; }
     context.done();
     env.window.dispatchEvent(new env.window.Event('load'));
     // Allow synchronous harness completion scheduled through the event loop.
     const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file) || NPM_OBSERVER_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(titleFor(plan.file) ? {outputSuppressed:true} : {}), ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(titleFor(plan.file) ? {windowHost:titleEvidence(plan.file)} : plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
 
   } finally { env.reset?.(); }
 }

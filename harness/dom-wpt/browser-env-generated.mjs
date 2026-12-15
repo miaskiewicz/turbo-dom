@@ -1,3 +1,4 @@
+import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
 import {OBSERVABLE_MAP_SOURCE,OBSERVABLE_MAP_GUARD,guardObservableMap} from './observable-map-guard.mjs';
 import {OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_PASSIVE_GUARD,guardObservablePassive} from './observable-passive-guard.mjs';
 import { SIGNAL_GUARD_SOURCE,SIGNAL_GUARD,guardSignal } from './signal-listener-guard.mjs';
@@ -43,13 +44,17 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false, touchFeatureProof = false } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false, touchFeatureProof = false, pinnedTitle = null } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
     globalThis.clearTimeout=()=>{};
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     let windowHost;
+    if (${JSON.stringify(pinnedTitle)} !== null) {
+      document.title = ${JSON.stringify(pinnedTitle)};
+      if (document.getElementsByTagName('title')[0]?.firstChild?.data !== ${JSON.stringify(pinnedTitle)}) throw new Error('generated title unavailable');
+    }
     if (${touchFeatureProof}) windowHost={model:${JSON.stringify(NATIVE_TOUCH_MODEL)},touchFeature:'ontouchstart' in document};
     if (${eventTitle}) {
       document.title = ${JSON.stringify(EVENT_CTOR_TITLE)};
@@ -84,6 +89,11 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
         setup({explicit_done:true${output ? '' : ',output:false'}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
+        if (${JSON.stringify(pinnedTitle)} !== null) {
+          const before=__wptResults.length;
+          (0,eval)(${JSON.stringify(TITLE_SENTINEL)});
+          if (!(${consumeTitleSentinel.toString()})(__wptResults,before)) throw new Error('generated title assertion sentinel failed');
+        }
         if (${legacyActivationSentinel}) {
           const before=__wptResults.length;
           (0,eval)(${JSON.stringify(LEGACY_SENTINEL)});
@@ -127,6 +137,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   }
   const {frozen,observed} = snapshot;
   if (ABORT_PROOF_SOURCES.includes(file) && !validAbortProofResources(file,variant,frozen)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed abort proof resources',resources:observed,results:[],complete:null})); return; }
+  if (titleFor(file) && !validTitleResources(file,observed)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'generated title resources changed',results:[],resources:observed})); return; }
   const source = frozen.get('/'+file).toString('utf8');
   if (file === LEGACY_ACTIVATION_SOURCE && (gitBlobHash(source) !== LEGACY_ACTIVATION_BLOB || !validLegacyResources(observed))) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed legacy activation source',results:[]})); return; }
   if (file === TOUCH_SOURCE && !validNativeTouchResources(source,observed)) {process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'touch fixture or harness bytes not reviewed',resources:observed,results:[]}));return;}
@@ -150,12 +161,13 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-window-'));
   try {
     const probeFile = join(dir, 'probe.js');
-    writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE,legacyActivationSentinel:file === LEGACY_ACTIVATION_SOURCE,abortSentinel:ABORT_PROOF_SOURCES.includes(file),touchFeatureProof:file===TOUCH_SOURCE}));
+    writeFileSync(probeFile, makeGeneratedProbe(scripts,{output:!titleFor(file),eventTitle:file === EVENT_CTOR_SOURCE,legacyActivationSentinel:file === LEGACY_ACTIVATION_SOURCE,abortSentinel:ABORT_PROOF_SOURCES.includes(file),touchFeatureProof:file===TOUCH_SOURCE,pinnedTitle:titleFor(file) ?? null}));
     const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
+    if (titleFor(file)) { if (data.results?.length!==1 || data.results[0].name!==titleFor(file) || ![0,1].includes(data.results[0].status)) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:'generated title test delivery mismatch',resources:observed,results:data.results ?? [],complete:data.complete ?? null})); return; } data.windowHost=titleEvidence(file); data.outputSuppressed=true; }
     process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(file===OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : file===OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : file===SIGNAL_GUARD_SOURCE ? {windowHost:{model:'signal-listener-guard',assertion:SIGNAL_GUARD}} : {}) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
