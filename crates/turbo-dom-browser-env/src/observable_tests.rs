@@ -259,7 +259,51 @@ fn observable_snapshot_contexts_keep_private_brands_and_realms() {
           if(value!==8)throw Error('snapshot mapping');
         })()"#,
         );
+        run_js_checked(scope, "globalThis.snapshotTerminalDone=false;globalThis.snapshotTerminalValue=null;const snapshotPromise=Observable.prototype.first.call(new child.Observable(s=>{s.next(9);s.complete()}));if(!(snapshotPromise instanceof Promise))throw Error('wrong Promise realm');snapshotPromise.then(v=>{snapshotTerminalValue=v;snapshotTerminalDone=true},e=>{snapshotTerminalValue=String(e);snapshotTerminalDone=true});");
+        scope.perform_microtask_checkpoint();
+        run_js_checked(scope, "if(!snapshotTerminalDone||snapshotTerminalValue!==9)throw Error('snapshot terminal: '+snapshotTerminalValue);");
     }
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[test]
+fn observable_terminal_methods_match_chrome() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(
+        scope,
+        r#"globalThis.terminalDone=false;globalThis.terminalFailure=null;
+      (async()=>{
+        const check=(v,m)=>{if(!v)throw Error(m)};const eq=(a,b,m)=>check(JSON.stringify(a)===JSON.stringify(b),m+':'+JSON.stringify(a));
+        const empty=new Observable(s=>s.complete());
+        for(const name of ['first','last']){let e;try{await empty[name]()}catch(x){e=x}check(e instanceof RangeError,'empty '+name)}
+        let error;try{await empty.reduce(()=>0)}catch(e){error=e}check(error instanceof TypeError,'empty reduce');
+        check(await empty.every(()=>false),'empty every');check(await empty.find(()=>true)===undefined,'empty find');eq(await empty.toArray(),[],'empty array');
+        for(const name of ['every','find','reduce','forEach']){let promise;try{promise=empty[name]()}catch{throw Error(name+' threw synchronously')}let e;try{await promise}catch(x){e=x}check(e instanceof TypeError,name+' missing');}
+        const log=[];const stream=new Observable(s=>{s.addTeardown(()=>log.push('teardown'));for(let i=1;i<=3;i++){log.push(['before',i,s.active]);s.next(i);log.push(['after',i,s.active])}s.complete()});
+        check(await stream.find((v,i)=>{log.push(['predicate',v,i]);return v===2})===2,'find value');
+        eq(log,[['before',1,true],['predicate',1,0],['after',1,true],['before',2,true],['predicate',2,1],'teardown',['after',2,false],['before',3,false],['after',3,false]],'find teardown');
+        const calls=[];check(await new Observable(s=>{s.next('a');s.next('b');s.complete()}).reduce((a,b,i)=>{calls.push([a,b,i]);return a+b})==='ab','reduce');eq(calls,[['a','b',1]],'reduce index');
+        const undefinedCalls=[];check(await new Observable(s=>{s.next(4);s.next(7);s.complete()}).reduce((a,v,i)=>{undefinedCalls.push([a,v,i]);return a+v},undefined)===11,'undefined seed');eq(undefinedCalls,[[4,7,1]],'undefined seed index');
+        const getterController=new AbortController();let getterReads=0,getterStarted=0;const cold=new Observable(()=>getterStarted++);let getterError;try{await cold.first({get signal(){getterReads++;getterController.abort('getter');return getterController.signal}})}catch(e){getterError=e}check(getterError==='getter'&&getterReads===1&&getterStarted===0,'reentrant signal getter');
+        const getterFailure=new Error('bad getter');try{await cold.first({get signal(){throw getterFailure}})}catch(e){getterError=e}check(getterError===getterFailure,'throwing signal getter');
+        for(const [name,args] of [['every',[()=>true]],['first',[]],['reduce',[()=>true]]]){let p;try{p=Observable.prototype[name].call({},...args)}catch{throw Error('brand threw synchronously')}let e;try{await p}catch(x){e=x}check(e instanceof TypeError,'brand rejection '+name)}
+        const savedPromise=globalThis.Promise,savedAbort=AbortController.prototype.abort,savedApply=Reflect.apply;let poisoned;try{globalThis.Promise=function(){throw Error('poison Promise')};AbortController.prototype.abort=function(){throw Error('poison abort')};Reflect.apply=function(){throw Error('poison apply')};poisoned=new Observable(s=>{s.next(1);s.complete()}).first()}finally{globalThis.Promise=savedPromise;AbortController.prototype.abort=savedAbort;Reflect.apply=savedApply}check(await poisoned===1,'poisoned globals');
+        const aborted=new AbortController();aborted.abort('reason');let started=0,rejected;const source=new Observable(()=>started++);try{await source.first({signal:aborted.signal})}catch(e){rejected=e}check(rejected==='reason'&&started===0,'already aborted');
+        const active=new AbortController();let current;const pending=new Observable(s=>{current=s});const result=pending.last({signal:active.signal});active.abort('later');try{await result}catch(e){rejected=e}check(rejected==='later'&&!current.active,'later abort');
+        const e=new Error('predicate');let observed;const p=new Observable(s=>{s.next(1);observed=s.active}).every(()=>{throw e});try{await p}catch(x){rejected=x}check(rejected===e&&!observed,'predicate error');
+        for(const name of ['every','find','first','last','reduce','forEach','toArray']){const d=Object.getOwnPropertyDescriptor(Observable.prototype,name);check(d.enumerable&&d.configurable&&d.writable,'descriptor '+name)}
+      })().then(()=>terminalDone=true,e=>{terminalFailure=String(e);terminalDone=true});"#,
+    );
+    scope.perform_microtask_checkpoint();
+    run_js_checked(
+        scope,
+        "if(!terminalDone||terminalFailure)throw Error('terminal: '+terminalFailure);",
+    );
     reset();
 }

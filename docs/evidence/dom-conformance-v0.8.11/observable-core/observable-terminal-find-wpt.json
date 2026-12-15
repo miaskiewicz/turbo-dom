@@ -1,0 +1,47 @@
+{
+  "file": "dom/observable/tentative/observable-find.any.js",
+  "variant": "/dom/observable/tentative/observable-find.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty (bounded virtual timers)",
+  "clock": "virtual",
+  "resources": {
+    "dom/observable/tentative/observable-find.any.js": "52e9308bae0faed706a7dec4f5944b91456b6fbf0a8cb59bccbe5314d1e49c36",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "find(): Promise resolves with the first value that passes the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "find(): Promise resolves with undefined if no value passes the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "find(): Promise rejects with the error emitted from the source Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "find(): Promise rejects with any error thrown from the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "find(): Passes the index of the value to the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "find(): Rejects with AbortError when the signal is aborted",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}

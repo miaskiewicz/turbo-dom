@@ -16,6 +16,7 @@
   const controllerAbort = AbortControllerValue.prototype.abort, report = g.reportError;
   const reasonGetter = Object.getOwnPropertyDescriptor(g.AbortSignal.prototype, 'reason').get;
   const finite = Number.isFinite, trunc = Math.trunc;
+  const PromiseValue = Promise, RangeErrorValue = RangeError;
   const nodeType = Object.getOwnPropertyDescriptor(g.Node.prototype, 'nodeType').get;
   const nativeTarget = ns.eventTargetNativeBrand;
   const addEvent = g.EventTarget.prototype.addEventListener, removeEvent = g.EventTarget.prototype.removeEventListener;
@@ -139,6 +140,63 @@
   for(const name of ['map','filter'])method(observableProto,name,1,function(callback){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a callback');callable(callback,name);return transform(this,callback,name,0);});
   const integer=value=>{let n=+value;if(!finite(n)||n===0)return 0;n=trunc(n);const modulus=18446744073709551616;n%=modulus;if(n<0)n+=modulus;return n;};
   for(const name of ['drop','take'])method(observableProto,name,1,function(value){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a count');return transform(this,null,name,integer(value));});
+  function terminal(source,mode,callback,seed,hasSeed,options,argumentCount) {
+    return new PromiseValue((resolve,reject)=>{
+      let external,hook,finished=false,index=0,seen=hasSeed,value=seed;
+      const controller=new AbortControllerValue(),signal=apply(controllerSignal,controller,[]);
+      function finish(ok,result) {
+        if(finished)return;
+        finished=true;
+        if(external&&hook)signalSubscription(external,hook,false);
+        apply(controllerAbort,controller,[ok?undefined:result]);
+        if(ok)resolve(result);else reject(result);
+      }
+      try {
+        record(source,'Observable');
+        if(mode==='every'||mode==='find'||mode==='reduce'||mode==='forEach'){
+          if(argumentCount<1)typeError(mode+' requires a callback');
+          callable(callback,mode);
+        }
+        dictionary(options,'ObservableSubscriptionOptions');
+        external=options==null?undefined:options.signal;
+        if(external===null)external=undefined;
+        if(external!==undefined){
+          if(signalAborted(external)){finish(false,apply(reasonGetter,external,[]));return;}
+          hook=()=>finish(false,apply(reasonGetter,external,[]));
+          signalSubscription(external,hook,true);
+        }
+        const values=[];
+        const observer={__proto__:null,next(item){
+          if(finished)return;
+          try {
+            if(mode==='first'){finish(true,item);return;}
+            if(mode==='last'){seen=true;value=item;return;}
+            if(mode==='toArray'){push(values,item);return;}
+            if(mode==='reduce'){
+              if(!seen){seen=true;value=item;index++;return;}
+              value=apply(callback,undefined,[value,item,index++]);return;
+            }
+            const result=apply(callback,undefined,[item,index++]);
+            if(mode==='find'&&result)finish(true,item);
+            else if(mode==='every'&&!result)finish(true,false);
+          }catch(error){finish(false,error);}
+        },error(error){finish(false,error);},complete(){
+          if(finished)return;
+          if(mode==='first'||mode==='last'){
+            if(!seen)finish(false,new RangeErrorValue('No values in Observable'));else finish(true,value);
+          }else if(mode==='reduce'){
+            if(!seen)finish(false,new TypeErrorValue('Reduce of empty array with no initial value'));else finish(true,value);
+          }else if(mode==='every')finish(true,true);
+          else if(mode==='toArray')finish(true,values);
+          else finish(true,undefined);
+        }};
+        apply(subscribeMethod,source,[observer,{signal}]);
+      }catch(error){finish(false,error);}
+    });
+  }
+  for(const name of ['every','find','forEach'])method(observableProto,name,1,function(callback,options){return terminal(this,name,callback,undefined,false,options,arguments.length);});
+  for(const name of ['first','last','toArray'])method(observableProto,name,0,function(options){return terminal(this,name,undefined,undefined,false,options,arguments.length);});
+  method(observableProto,'reduce',1,function(callback,initial,options){return terminal(this,'reduce',callback,initial,arguments.length>1&&initial!==undefined,options,arguments.length);});
   method(g.EventTarget.prototype,'when',1,function(type,options){
     let branded=this===g||nativeTarget(this);if(!branded)try{apply(nodeType,this,[]);branded=true;}catch{}
     if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');
