@@ -6242,6 +6242,7 @@
     {
       "source": "dom/nodes/DOMImplementation-hasFeature.html",
       "variant": "/dom/nodes/DOMImplementation-hasFeature.html",
+      "auditEvidence": "hasfeature-generation/README.md (generator false pass; local routes held)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",

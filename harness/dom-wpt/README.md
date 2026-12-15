@@ -535,3 +535,8 @@ The local npm and browser-env routes for `HTMLCollection-iterator.html` use
 a source-pinned count guard and a captured WPT assertion sentinel because the
 original for-of row can pass on an empty collection. Old local reports fail
 closed. Guarded results remain provisional; Chrome uses the original fixture.
+
+The local npm and browser-env routes for `DOMImplementation-hasFeature.html`
+are held: its outer generator can pass after registering no inner tests. Old
+local reports fail closed pending source-pinned generation and assertion proof.
+Chrome's original fixture remains unchanged.
