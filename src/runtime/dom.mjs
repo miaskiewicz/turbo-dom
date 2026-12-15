@@ -938,6 +938,8 @@ const processingInstructionToken = Symbol('ProcessingInstruction');
 // XML Name per https://www.w3.org/TR/xml/#NT-Name; the U+FFFD exception is
 // deliberately shared with Chrome 158.0.8127.88 (see the deviation registry).
 const processingInstructionName = /^[:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}][:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}\-\.0-9\u00b7\u0300-\u036f\u203f-\u2040]*$/u;
+const processingInstructionOrdinalName = /^[:A-Z_a-z\u00aa\u00ba][:A-Z_a-z\u00aa\u00ba0-9.\-]*$/u;
+const processingInstructionLegacyNames = /^(?:A‿|ʳA|֑A\.B|िA|⃣A|AⅦ|豈)$/u;
 // Captured intrinsics keep page prototype edits out of pseudo-attribute parsing.
 const piApply = Reflect.apply, piExec = RegExp.prototype.exec;
 const piCodePointAt = String.prototype.codePointAt, piIndexOf = String.prototype.indexOf, piSlice = String.prototype.slice;
@@ -973,14 +975,14 @@ function pseudoValue(raw) {
   }
   return value;
 }
-function parsePseudoAttributes(data) {
+function parsePseudoAttributes(data, spec) {
   if (piCall(piExec, /[\ud800-\udfff]/u, data) !== null) return [];
   const attrs = [], names = new piSet();
   let i = 0;
   while (pseudoSpace(data[i])) i++;
   while (i < data.length) {
     // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome accepts a terminating > or />.
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return orderPiAttributes(attrs);
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return spec ? [] : orderPiAttributes(attrs);
     pseudoName.lastIndex = i;
     const match = piCall(piExec, pseudoName, data);
     if (!match || piCall(piSetHas, names, match[0])) return [];
@@ -995,12 +997,12 @@ function parsePseudoAttributes(data) {
     const value = pseudoValue(piCall(piSlice, data, i, end));
     if (value === null) return [];
     piAppend(attrs, [name, value]); i = end + 1;
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return orderPiAttributes(attrs);
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return spec ? [] : orderPiAttributes(attrs);
     if (i < data.length && !pseudoSpace(data[i])) return [];
     while (pseudoSpace(data[i])) i++;
   }
   // DOM-DEVIATION:pi-attribute-reparse-order: Chrome enumerates hash buckets.
-  return orderPiAttributes(attrs);
+  return spec ? attrs : orderPiAttributes(attrs);
 }
 function serializePseudoAttributes(attrs, xml) {
   let out = '';
@@ -1031,6 +1033,7 @@ export class ProcessingInstruction extends CharacterData {
   #target;
   #owner;
   #attrs = null;
+  #attrsMode;
   static { rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
   constructor(...args) {
     const token = args[0], ownerDocument = args[1], target = args[2], data = args[3];
@@ -1041,12 +1044,20 @@ export class ProcessingInstruction extends CharacterData {
   get nodeType() { return PROCESSING_INSTRUCTION_NODE; }
   get nodeName() { return this.#target; }
   __replace(offset, count, value) { this.#attrs = null; super.__replace(offset, count, value); }
-  #attributes() { return this.#attrs ??= parsePseudoAttributes(this._data); }
+  #attributes() {
+    const mode = documentConformance(this.#owner);
+    if (this.#attrs === null || this.#attrsMode !== mode) {
+      this.#attrs = parsePseudoAttributes(this._data, mode === 'spec'); this.#attrsMode = mode;
+    }
+    return this.#attrs;
+  }
   // DOM-DEVIATION:pi-attribute-range: Chrome leaves Range boundaries unchanged.
   #write(attrs) {
     const old = this._data;
-    this._data = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner));
-    this.#attrs = attrs;
+    const serialized = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner));
+    if (documentConformance(this.#owner) === 'spec') liveData(this, 0, old.length, serialized.length);
+    this._data = serialized;
+    this.#attrs = attrs; this.#attrsMode = documentConformance(this.#owner);
     notifyMutation(this, 'characterData', null, null, null, null, old, null, null, this.#owner);
   }
   hasAttributes() { return this.#attributes().length !== 0; }
@@ -1099,6 +1110,7 @@ export class ProcessingInstruction extends CharacterData {
     if (i === attrs.length) i = -1;
     if (i < 0 && (force === undefined || !!force)) { piAppend(attrs, [name, '']); this.#write(attrs); }
     else if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); this.#write(attrs); }
+    if (documentConformance(this.#owner) === 'spec') return force === undefined ? i < 0 : !!force;
   }
   __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
 }
@@ -1306,43 +1318,66 @@ Object.defineProperty(ClassList.prototype, Symbol.iterator, {value:Array.prototy
 const attributeSnapshotSources = new WeakMap();
 const attributeSnapshotCache = new WeakMap();
 const attrState = new WeakMap();
+const attributeStateGet = WeakMap.prototype.get, attributeStateSet = WeakMap.prototype.set;
 const attrToken = Symbol('Attr');
 function qualifiedAttributeName(a) { return a.prefix ? `${a.prefix}:${a.name}` : a.name; }
 function attributeNamespace(a) { return a.namespace ?? (a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null); }
 function normalizeAttributeNamespace(ns) { if (ns == null) return null; ns = `${ns}`; return ns === '' ? null : ns; }
 const snapshotApply = Reflect.apply;
-let snapshotSetAttribute, snapshotSetAttributeNS, snapshotRemoveAttributeNS;
+let snapshotSetAttribute, snapshotSetAttributeNS, snapshotRemoveAttributeNS, snapshotGetAttributeNode, snapshotGetAttributeNodeNS, snapshotSetAttributeNode, snapshotSetAttributeNodeNS, snapshotRemoveAttributeNode;
 export class Attr extends Node {
   constructor(token, document, source, owner = null) {
     if (token !== attrToken) throw new TypeError('Illegal constructor');
-    super(document); attrState.set(this, {source, owner});
-    attributeSnapshotSources.set(this, source); attributeSnapshotCache.set(source, this);
+    super(document); snapshotApply(attributeStateSet, attrState, [this, {source, owner, localName:source.name, prefix:source.prefix || '', namespace:attributeNamespace(source)}]);
+    snapshotApply(attributeStateSet,attributeSnapshotSources,[this,source]); snapshotApply(attributeStateSet,attributeSnapshotCache,[source,this]);
   }
   get nodeType() { return 2; }
-  get name() { return qualifiedAttributeName(attrState.get(this).source); }
+  get name() { const state = snapshotApply(attributeStateGet, attrState, [this]); return state.prefix ? `${state.prefix}:${state.localName}` : state.localName; }
   get nodeName() { return this.name; }
-  get localName() { return attrState.get(this).source.name; }
-  get prefix() { return attrState.get(this).source.prefix || null; }
-  get namespaceURI() { return attributeNamespace(attrState.get(this).source); }
+  get localName() { return snapshotApply(attributeStateGet, attrState, [this]).localName; }
+  get prefix() { return snapshotApply(attributeStateGet, attrState, [this]).prefix || null; }
+  get namespaceURI() { return snapshotApply(attributeStateGet, attrState, [this]).namespace; }
   get specified() { return true; }
-  get ownerElement() { const {owner, source} = attrState.get(this); return owner && owner.__attrs.includes(source) ? owner : null; }
-  get value() { return attrState.get(this).source.value; }
+  get ownerElement() { return attachedAttributeOwner(snapshotApply(attributeStateGet, attrState, [this])); }
+  get value() { return snapshotApply(attributeStateGet, attrState, [this]).source.value; }
   set value(value) {
-    const serialized = `${value}`, {source} = attrState.get(this), owner = this.ownerElement;
+    const serialized = `${value}`, state = snapshotApply(attributeStateGet, attrState, [this]), {source} = state, owner = attachedAttributeOwner(state);
+    const old = source.value; source.value = serialized;
     if (owner) {
-      if (this.namespaceURI !== null) snapshotApply(snapshotSetAttributeNS, owner, [this.namespaceURI, this.name, serialized]);
-      else snapshotApply(snapshotSetAttribute, owner, [this.name, serialized]);
-    } else source.value = serialized;
+      resetNewlySelectable(owner, qualifiedAttributeName(source), old);
+      notifyMutation(owner, 'attributes', null, null, null, state.localName, old, null, state.namespace);
+    }
   }
   get nodeValue() { return this.value; }
   set nodeValue(value) { this.value = value == null ? '' : value; }
   get textContent() { return this.value; }
   set textContent(value) { this.value = value == null ? '' : value; }
-  __clone(doc) { const state = attrState.get(this); return new Attr(attrToken, doc, cssNativeAttribute({...state.source})); }
+  __clone(doc) { const state = snapshotApply(attributeStateGet, attrState, [this]); return new Attr(attrToken, doc, cssNativeAttribute({name:state.localName,prefix:state.prefix,namespace:state.namespace,value:state.source.value})); }
 }
-function attributeSnapshot(owner, _row, source) {
-  return attributeSnapshotCache.get(source) ?? applyNodeCreationRealm(new Attr(attrToken, owner.ownerDocument, source, owner), nodeCreationRealm(owner));
+function attachedAttributeOwner(state) {
+  const {owner,source} = state;
+  if (!owner) return null;
+  const rows = namespaceLookupAttrs(owner);
+  for (let i=0;i<rows.length;i++) if (namespaceLookupRow(rows,i) === source) return owner;
+  return null;
 }
+function attributeSnapshot(owner, _row, source, coldPrefix) {
+  const cached = snapshotApply(attributeStateGet,attributeSnapshotCache,[source]);
+  if (cached) return cached;
+  const attr = applyNodeCreationRealm(new Attr(attrToken, collectionElementDocument(owner), source, owner), nodeCreationRealm(owner));
+  if (coldPrefix !== undefined) snapshotApply(attributeStateGet, attrState, [attr]).prefix = coldPrefix;
+  return attr;
+}
+// DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers null namespace.
+function qualifiedAttributeIndex(owner, rows, name) {
+  let first = -1;
+  for (let i=0;i<rows.length;i++) if (qualifiedAttributeName(rows[i]) === name) {
+    if (attributeNamespace(rows[i]) === null) return first < 0 || documentConformance(collectionElementDocument(owner)) !== 'spec' ? i : first;
+    if (first < 0) first = i;
+  }
+  return first;
+}
+function qualifiedAttributeRow(owner, rows, name) { const i=qualifiedAttributeIndex(owner,rows,name); return i<0 ? undefined : rows[i]; }
 
 const namespaceChildren = Node.prototype.__children;
 const namespaceSeenCtor = WeakSet, namespaceSeenHas = WeakSet.prototype.has, namespaceSeenAdd = WeakSet.prototype.add;
@@ -1415,20 +1450,51 @@ function namespaceLookupUri(element, prefix) {
   return null;
 }
 
-function setAttributeNodeInternal(owner, attr, namespaced) {
-  const state = attrState.get(attr);
+export function selectorForeignAttributeNameInsensitive(element) {
+  const owner = collectionElementDocument(element);
+  return !collectionElementIsHtml(element) && isHtmlDocument(owner) && documentConformance(owner) !== 'spec';
+}
+function asciiAttributeNameEqual(a,b) {
+  if(a.length!==b.length)return false;
+  for(let i=0;i<a.length;i++) {
+    let x=cssOriginApply(attributeNameCodeAt,a,[i]), y=cssOriginApply(attributeNameCodeAt,b,[i]);
+    if(x>=65&&x<=90)x+=32;if(y>=65&&y<=90)y+=32;if(x!==y)return false;
+  }
+  return true;
+}
+// DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign names in HTML.
+export function matchForeignSelectorAttribute(element,name,anyNamespace,match) {
+  const rows=namespaceLookupAttrs(element);
+  for(let i=0;i<rows.length;i++) {
+    const row=namespaceLookupRow(rows,i), local=namespaceOwnData(row,'name');
+    if((!anyNamespace && namespaceLookupAttrNamespace(row)!==null) || !asciiAttributeNameEqual(local,name))continue;
+    const result=match(namespaceOwnData(row,'value'));
+    if(result || !anyNamespace)return result;
+  }
+  return false;
+}
+
+function setAttributeNodeInternal(owner, attr, _namespaced) {
+  if (!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
+  const state = snapshotApply(namespaceAttrGet, attrState, [attr]);
   if (!state) throw new TypeError('Expected Attr');
-  const previousOwner = attr.ownerElement;
+  for (const key of ['name','prefix','namespace','value']) namespaceOwnData(state.source,key);
+  const previousOwner = attachedAttributeOwner(state);
   if (previousOwner && previousOwner !== owner) throw domError('InUseAttributeError', 'Attribute is already in use');
-  const attrs = owner.__attrs ?? (owner.__attrs = owner.__buildAttrs());
-  const index = attrs.findIndex(row => namespaced ? attributeNamespace(row) === attr.namespaceURI && row.name === attr.localName : qualifiedAttributeName(row) === attr.name);
-  const previous = index < 0 ? null : attributeSnapshot(owner, {}, attrs[index]);
+  const attrs = namespaceLookupAttrs(owner);
+  let index = -1;
+  for (let i=0;i<attrs.length;i++) { const row = namespaceLookupRow(attrs,i); if (namespaceLookupAttrNamespace(row) === state.namespace && namespaceOwnData(row,'name') === state.localName) { index=i; break; } }
+  const spec = documentConformance(collectionElementDocument(owner)) === 'spec';
+  // DOM-DEVIATION:attribute-node-prefix: Chrome preserves the element slot name.
+  const previous = index < 0 ? null : attributeSnapshot(owner, {}, attrs[index], spec ? undefined : state.prefix);
   if (previous === attr) return attr;
-  const old = previous ? previous.value : null;
-  if (index < 0) attrs.push(state.source); else attrs[index] = state.source;
-  state.owner = owner; attr.ownerDocument = owner.ownerDocument;
-  resetNewlySelectable(owner, attr.name, old);
-  notifyMutation(owner, 'attributes', null, null, null, attr.localName, old, null, attr.namespaceURI);
+  const old = previous ? snapshotApply(attributeStateGet, attrState, [previous]).source.value : null;
+  state.source.name = state.localName; state.source.namespace = state.namespace;
+  state.source.prefix = index >= 0 && !spec ? namespaceOwnData(attrs[index],'prefix') || '' : state.prefix;
+  if (index < 0) piAppend(attrs, state.source); else attrs[index] = state.source;
+  state.owner = owner; attr.ownerDocument = collectionElementDocument(owner);
+  resetNewlySelectable(owner, qualifiedAttributeName(state.source), old);
+  notifyMutation(owner, 'attributes', null, null, null, state.localName, old, null, state.namespace);
   return previous;
 }
 
@@ -1514,14 +1580,14 @@ export class Element extends Node {
   // attrs inflate lazily: a buffer-backed element leaves __attrs undefined and
   // builds the array from the SoA only when an attribute is first touched (many
   // elements are inflated for traversal but never have attrs read).
-  __buildAttrs() { const doc = this.ownerDocument, buf = doc && doc.__buf; return (this.__attrIdx >= 0 && buf) ? cssNativeAttrs(buf.attrs(this.__attrIdx)) : cssNativeArray(); }
+  __buildAttrs() { const doc = collectionElementDocument(this), buf = doc && doc.__buf; return (this.__attrIdx >= 0 && buf) ? cssNativeAttrs(buf.attrs(this.__attrIdx)) : cssNativeArray(); }
   getAttribute(name) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('One argument required');
     if (typeof name !== 'string') name = `${name}`;
     name = attributeReadName(this, name);
     const at = this.__attrs;
-    if (at !== undefined) { for (let i = 0; i < at.length; i++) if (qualifiedAttributeName(at[i]) === name) return at[i].value; return null; }
+    if (at !== undefined) return qualifiedAttributeRow(this,at,name)?.value ?? null;
     const doc = this.ownerDocument, buf = doc && doc.__buf;        // lazy: read column, don't materialize
     return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, name) : null;
   }
@@ -1546,7 +1612,7 @@ export class Element extends Node {
       if (flags === 2 && collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
     }
     if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
-    const a = this.__attrs.find((x) => qualifiedAttributeName(x) === name);
+    const a = qualifiedAttributeRow(this,this.__attrs,name);
     const old = a ? a.value : null;
     if (a) a.value = value;
     else this.__attrs.push(cssNativeAttribute({ name, value, prefix: '' }));
@@ -1556,8 +1622,8 @@ export class Element extends Node {
   removeAttribute(name) {
     if (!this.__ns) name = ('' + name).toLowerCase();
     if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
-    const a = this.__attrs.find((x) => qualifiedAttributeName(x) === name);
-    this.__attrs = cssNativeArray(this.__attrs.filter((x) => qualifiedAttributeName(x) !== name));
+    const a = qualifiedAttributeRow(this,this.__attrs,name);
+    if (a) { const index=this.__attrs.indexOf(a); piRemove(this.__attrs,index); }
     if (a) {
       resetNewlySelectable(this, name, a.value);
       notifyMutation(this, 'attributes', null, null, null, a.name, a.value, null, attributeNamespace(a));
@@ -1571,8 +1637,7 @@ export class Element extends Node {
     if (!validAttributeName(name)) throw invalidName(name);
     if (collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
     const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
-    let found = null;
-    for (let i=0; i<attrs.length; i++) if (qualifiedAttributeName(attrs[i]) === name) { found = attrs[i]; break; }
+    const found = qualifiedAttributeRow(this,attrs,name);
     if (found) {
       if (force === true) return true;
       snapshotApply(snapshotRemoveAttributeNS, this, [attributeNamespace(found), found.name]);
@@ -1583,15 +1648,21 @@ export class Element extends Node {
     return true;
   }
   get attributes() {
+    if (this.__attributesMap != null) return this.__attributesMap;
     // Live NamedNodeMap (memoized for identity): length/indexing read __attrs on
     // every access, so a captured reference shrinks as attributes are removed —
     // React 19's releaseSingletonInstance `while (attrs.length)` loop terminates.
-    return this.__attributesMap ?? (this.__attributesMap = liveNamedNodeMap(this, () =>
-      (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => attributeSnapshot(this, {
-        name: a.name, localName: a.name, value: a.value, prefix: a.prefix || null,
-        namespaceURI: a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null,
-        ownerElement: this,
-      }, a))));
+    const rows = () => namespaceLookupAttrs(this);
+    const item = index => { const attrs=rows(); return index<attrs.length ? attributeSnapshot(this,{},namespaceLookupRow(attrs,index)) : undefined; };
+    return this.__attributesMap ?? (this.__attributesMap = liveNamedNodeMap({
+      length: () => rows().length, item,
+      getNamedItem: name => snapshotApply(snapshotGetAttributeNode,this,[name]),
+      getNamedItemNS: (ns,name) => snapshotApply(snapshotGetAttributeNodeNS,this,[ns,name]),
+      setNamedItem: attr => snapshotApply(snapshotSetAttributeNode,this,[attr]),
+      setNamedItemNS: attr => snapshotApply(snapshotSetAttributeNodeNS,this,[attr]),
+      removeNamedItem: name => { const attr=snapshotApply(snapshotGetAttributeNode,this,[name]); if(!attr)throw domError('NotFoundError','Attribute not found'); return snapshotApply(snapshotRemoveAttributeNode,this,[attr]); },
+      removeNamedItemNS: (ns,name) => { const attr=snapshotApply(snapshotGetAttributeNodeNS,this,[ns,name]); if(!attr)throw domError('NotFoundError','Attribute not found'); return snapshotApply(snapshotRemoveAttributeNode,this,[attr]); },
+    }));
   }
 
   get id() { return this.getAttributeNS(null, 'id') || ''; }
@@ -2062,7 +2133,7 @@ export class Element extends Node {
   }
   getAttributeNode(name) {
     name = `${name}`; if (!this.__ns && isHtmlDocument(this.ownerDocument)) name = name.toLowerCase();
-    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => qualifiedAttributeName(x) === name);
+    const a = qualifiedAttributeRow(this,this.__attrs ?? (this.__attrs = this.__buildAttrs()),name);
     return a ? attributeSnapshot(this, {}, a) : null;
   }
   getAttributeNodeNS(ns, name) {
@@ -2077,7 +2148,7 @@ export class Element extends Node {
   setAttributeNode(attr) { return setAttributeNodeInternal(this, attr, false); }
   setAttributeNodeNS(attr) { return setAttributeNodeInternal(this, attr, true); }
   removeAttributeNode(attr) {
-    const state = attrState.get(attr);
+    const state = snapshotApply(attributeStateGet, attrState, [attr]);
     if (!state || attr.ownerElement !== this) throw domError('NotFoundError', 'Attribute is not owned by this element');
     this.removeAttributeNS(attr.namespaceURI, attr.localName);
     return attr;
@@ -4931,7 +5002,25 @@ export class Document extends Node {
     if (arguments.length < 2 || typeof target === 'symbol' || typeof data === 'symbol') throw new TypeError('ProcessingInstruction needs target and data');
     target = `${target}`; data = `${data}`;
     // DOM-DEVIATION:pi-replacement-character: DOM's XML Name permits U+FFFD, but Chrome 158 rejects it; see docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md.
-    if (!processingInstructionName.test(target) || (documentConformance(this) !== 'spec' && /[\ud800-\udfff\ufffd]/u.test(target)) || /[\ud800-\udfff]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
+    // DOM-DEVIATION:pi-emoji-target: Chrome 158 rejects this valid XML name.
+    // DOM-DEVIATION:pi-upper-plane-target: Chrome 158 rejects this valid XML name.
+    // DOM-DEVIATION:pi-feminine-target: Chrome 158 accepts this non-XML name.
+    // DOM-DEVIATION:pi-feminine-continuation: Chrome accepts this non-XML name.
+    // DOM-DEVIATION:pi-masculine-start: Chrome accepts this non-XML name.
+    // DOM-DEVIATION:pi-masculine-continuation: Chrome accepts this non-XML name.
+    // DOM-DEVIATION:pi-legacy-connector: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-modifier: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-hebrew-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-devanagari-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
+    const spec = documentConformance(this) === 'spec';
+    const valid = spec ? processingInstructionName.test(target) :
+      (processingInstructionName.test(target) || processingInstructionOrdinalName.test(target)) &&
+      !processingInstructionLegacyNames.test(target) && !/[\ud800-\udfff\ufffd]/u.test(target) &&
+      !/^(?:\u{1f600}|\u{effff})$/u.test(target);
+    if (!valid || /[\ud800-\udfff]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
     return new ProcessingInstruction(processingInstructionToken, this, target, data);
   }
   createComment(data) { return new Comment(this, String(data)); }
@@ -5282,6 +5371,11 @@ labelRoot = Node.prototype.getRootNode;
 labelChildren = Node.prototype.__children;
 namespaceBuildAttrs = Element.prototype.__buildAttrs;
 snapshotSetAttribute = Element.prototype.setAttribute;
+snapshotGetAttributeNode = Element.prototype.getAttributeNode;
+snapshotGetAttributeNodeNS = Element.prototype.getAttributeNodeNS;
+snapshotSetAttributeNode = Element.prototype.setAttributeNode;
+snapshotSetAttributeNodeNS = Element.prototype.setAttributeNodeNS;
+snapshotRemoveAttributeNode = Element.prototype.removeAttributeNode;
 snapshotSetAttributeNS = Element.prototype.setAttributeNS;
 snapshotRemoveAttributeNS = Element.prototype.removeAttributeNS;
 installHyperlinkComponents(Element.prototype);

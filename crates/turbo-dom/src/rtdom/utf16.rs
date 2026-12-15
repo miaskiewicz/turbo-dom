@@ -336,7 +336,9 @@ impl Tree {
             return None;
         }
         let rows = self.native_attributes(node);
-        let index = qualified_index(&rows, |record| record.qualified == name)?;
+        let index = qualified_index(&rows, self.is_spec_mode(), |record| {
+            record.qualified == name
+        })?;
         let data = &rows[index];
         self.attribute_units
             .get(&(node, data.ns.clone(), data.local.clone()))
@@ -345,7 +347,9 @@ impl Tree {
     #[must_use]
     pub fn get_attribute_utf16(&self, node: Handle, name: &str) -> Option<Vec<u16>> {
         let rows = self.native_attributes(node);
-        let index = qualified_index(&rows, |record| record.qualified == name)?;
+        let index = qualified_index(&rows, self.is_spec_mode(), |record| {
+            record.qualified == name
+        })?;
         let data = &rows[index];
         Some(self.native_attribute_value(node, data))
     }

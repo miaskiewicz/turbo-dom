@@ -1072,6 +1072,7 @@ fn install_independent_tree_mode(scope: &mut v8::PinScope, tree: Tree, init_scri
         install_with_tree(scope, tree);
     } else {
         install_document_body(scope, tree);
+        sync_dom_conformance_globals(scope);
     }
 }
 
@@ -1162,6 +1163,11 @@ fn parse_html_tree_with<'s>(
     sanitizer: Option<(&sanitizer::Config, bool)>,
 ) -> v8::Local<'s, v8::Object> {
     tree.set_processing_instructions(true);
+    let mode = scope
+        .get_current_context()
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::Chrome158, |mode| *mode);
+    tree.set_dom_conformance(mode);
     let id = NEXT_DOM_ID.with(|next| {
         let id = next.get();
         next.set(id + 1);
@@ -11799,19 +11805,72 @@ fn computed_style_touch(
     }
 }
 
-/// Policy for documented DOM/Chrome divergences. See docs/DOM-CONFORMANCE-MODES.md.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum DomConformance {
-    #[default]
-    Chrome158,
-    Spec,
-}
+/// Policy for documented DOM/Chrome divergences, shared with the native Tree.
+pub use turbo_dom_parser::rtdom::DomConformance;
 
 /// Set this context's policy before guest code runs. It survives document resets.
 /// Works with prebootstrapped snapshot contexts. Other contexts keep their own policy.
 /// This is a trusted host setting; changing it also affects this context's existing DOM.
 pub fn set_dom_conformance(scope: &mut v8::PinScope, mode: DomConformance) {
-    scope.get_current_context().set_slot(std::rc::Rc::new(mode));
+    dom_isolation::install(scope);
+    let context = scope.get_current_context();
+    context.set_slot(std::rc::Rc::new(mode));
+    let ids = DOM_CONTEXTS.with(|contexts| {
+        contexts
+            .borrow()
+            .iter()
+            .filter_map(|(id, owner)| (owner.to_local(scope) == Some(context)).then_some(*id))
+            .collect::<Vec<_>>()
+    });
+    for id in ids {
+        let _dom = DomScope::enter(id);
+        with_tree_mut(|tree| tree.set_dom_conformance(mode));
+    }
+    sync_dom_conformance_globals(scope);
+}
+
+fn dom_error_constructor_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
+    let name = v8::String::new(scope, "turbo-dom.conformance.DOMError").unwrap();
+    v8::Private::for_api(scope, Some(name))
+}
+fn capture_dom_error_constructor(scope: &mut v8::PinScope) {
+    if setup_result(scope).is_err() {
+        return;
+    }
+    let global = scope.get_current_context().global(scope);
+    let name = v8::String::new(scope, "DOMError").unwrap();
+    if let Some(constructor) = global.get(scope, name.into()) {
+        let key = dom_error_constructor_key(scope);
+        global.set_private(scope, key, constructor);
+    }
+}
+fn sync_dom_conformance_globals(scope: &mut v8::PinScope) {
+    if setup_result(scope).is_err() {
+        return;
+    }
+    let context = scope.get_current_context();
+    let global = context.global(scope);
+    let key = dom_error_constructor_key(scope);
+    let Some(constructor) = global
+        .get_private(scope, key)
+        .filter(|value| value.is_function())
+    else {
+        return;
+    };
+    let name = v8::String::new(scope, "DOMError").unwrap();
+    if context
+        .get_slot::<DomConformance>()
+        .is_some_and(|mode| *mode == DomConformance::Spec)
+    {
+        global.delete(scope, name.into());
+    } else {
+        global.define_own_property(
+            scope,
+            name.into(),
+            constructor,
+            v8::PropertyAttribute::DONT_ENUM,
+        );
+    }
 }
 
 fn dom_spec_mode(
@@ -11819,8 +11878,16 @@ fn dom_spec_mode(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
-    let context = v8::Local::<v8::Object>::try_from(args.get(0))
-        .ok()
+    dom_isolation::install(scope);
+    let object = v8::Local::<v8::Object>::try_from(args.get(0)).ok();
+    if let Some(object) = object {
+        let _owner = DomScope::for_object(scope, object);
+        if handle_of(scope, object).is_some() {
+            rv.set_bool(with_tree(Tree::is_spec_mode).unwrap_or(false));
+            return;
+        }
+    }
+    let context = object
         .and_then(|object| object.get_creation_context(scope))
         .unwrap_or_else(|| scope.get_current_context());
     let mode = context.get_slot::<DomConformance>();
@@ -12092,6 +12159,7 @@ fn install_with_tree(scope: &mut v8::PinScope, tree: Tree) {
     // `run_init_scripts` on its own, which made it easy to forget on a new
     // path.
     install_document_body(scope, tree);
+    sync_dom_conformance_globals(scope);
     // turbo-dom#394: embedder init scripts run after the engine is in place
     // but before the embedder executes the parser's inline `<script>`s.
     run_init_scripts(scope);
@@ -12100,7 +12168,12 @@ fn install_with_tree(scope: &mut v8::PinScope, tree: Tree) {
 /// The install work proper: snapshot fast path when enabled, otherwise the
 /// split/full path. Kept separate from [`run_init_scripts`] so every caller
 /// of [`install_with_tree`] runs init scripts in exactly one place.
-fn install_document_body(scope: &mut v8::PinScope, tree: Tree) {
+fn install_document_body(scope: &mut v8::PinScope, mut tree: Tree) {
+    let mode = scope
+        .get_current_context()
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::Chrome158, |mode| *mode);
+    tree.set_dom_conformance(mode);
     if snapshot_path() {
         #[cfg(test)]
         let before = ENGINE_SCRIPTS_RUN.with(std::cell::Cell::get);
@@ -12763,10 +12836,28 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     }
     bind_method(scope, global, "__frameGenerationNative", frame_identity::generation);
     bind_method(scope, global, "__frameRecordNative", frame_identity::record);
-    bind_method(scope, global, "__frameElementNative", frame_identity::frame_element);
-    bind_method(scope, global, "__frameExistingNative", frame_identity::existing);
+    bind_method(
+        scope,
+        global,
+        "__frameElementNative",
+        frame_identity::frame_element,
+    );
+    bind_method(
+        scope,
+        global,
+        "__frameExistingNative",
+        frame_identity::existing,
+    );
     run_js(scope, BOOTSTRAP);
-    bind_method(scope, global, "__domSpecMode", dom_spec_mode);
+    // Pure policy reads must not flush observers or custom-element reactions.
+    let mode_reader = v8::FunctionTemplate::builder(ext!(FunctionCallback, dom_spec_mode))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(1)
+        .build(scope)
+        .get_function(scope)
+        .unwrap();
+    let mode_key = v8::String::new(scope, "__domSpecMode").unwrap();
+    global.set(scope, mode_key.into(), mode_reader.into());
     run_js(
         scope,
         "__tsNs.domSpecMode = globalThis.__domSpecMode; delete globalThis.__domSpecMode;",
@@ -12924,6 +13015,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // Platform globals: URL, URLSearchParams, TextEncoder, TextDecoder (present in Chrome 156+).
     // Self-contained module; URL/URLSearchParams marshal to the rust-url backend bound above.
     run_js(scope, include_str!("platform_globals.js"));
+    capture_dom_error_constructor(scope);
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).

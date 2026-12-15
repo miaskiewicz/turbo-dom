@@ -1,18 +1,6 @@
 // Live collections. Each reads its backing array on every access, so they
 // reflect mutations immediately — the exact place happy-dom bleeds liveness bugs.
 
-function stringKeyMethod(key, getArray, extra, tag) {
-  if (key === 'length') return getArray().length;
-  if (key === 'item') return function item(i) {
-    if (arguments.length === 0) throw new TypeError('item requires an index');
-    const index = i >>> 0;
-    return getArray()[index] ?? null;
-  };
-  if (key === 'toString') return () => `[object ${tag}]`;
-  if (Object.hasOwn(extra, key)) return extra[key](getArray());
-  return undefined;
-}
-
 let collectionAttribute, collectionIsHtml, collectionIsSpec;
 export function installCollectionAccessors(attribute, isHtml, isSpec) {
   if (!collectionAttribute) { collectionAttribute = attribute; collectionIsHtml = isHtml; collectionIsSpec = isSpec; }
@@ -27,7 +15,7 @@ function collectionIndex(key) {
   return value < 4294967295 ? value : null;
 }
 const CollectionSet = Set, collectionSetHas = Set.prototype.has, collectionSetAdd = Set.prototype.add;
-const collectionDefine = Object.defineProperty;
+const collectionDefine = Object.defineProperty, collectionHasOwn = Object.hasOwn;
 function collectionPush(list,value) { collectionDefine(list,list.length,{__proto__:null,value,writable:true,enumerable:true,configurable:true}); }
 function collectionNames(elements) {
   const names=[], seen=new CollectionSet();
@@ -49,46 +37,6 @@ function collectionNamedItem(elements, name) {
   for(let i=0;i<elements.length;i++) if(htmlElement(elements[i]) && attr(elements[i],'name')===name) return elements[i];
   return null;
 }
-function makeLive(getArray, extra = {}, tag = 'NodeList') {
-  const target = {};
-  return new Proxy(target, {
-    get(_t, key, receiver) {
-      if (typeof key === 'string') {
-        const index = collectionIndex(key);
-        if (index !== null) return getArray()[index];
-        const value = stringKeyMethod(key, getArray, extra, tag);
-        if (value !== undefined) return value;
-        if (Reflect.has(_t, key)) return Reflect.get(_t, key, receiver);
-        return undefined;
-      }
-      if (key === Symbol.iterator) return collectionArrayValues;
-      return undefined;
-    },
-    has(_t, key) {
-      if (typeof key === 'string') {
-        const index = collectionIndex(key);
-        if (index !== null) return index < getArray().length;
-        return key === 'length' || key === 'item' || Object.hasOwn(extra, key) || Reflect.has(_t, key);
-      }
-      return key === Symbol.iterator;
-    },
-    ownKeys() {
-      const arr = getArray();
-      const indices = [...arr.keys()].map(String);
-      return indices.concat('length');
-    },
-    getOwnPropertyDescriptor(_t, key) {
-      const arr = getArray();
-      if (key === 'length') return { configurable: true, enumerable: false, value: arr.length };
-      if (typeof key === 'string') {
-        const index = collectionIndex(key);
-        if (index !== null) return index < arr.length ? { configurable: true, enumerable: true, value: arr[index] } : undefined;
-      }
-      return undefined;
-    },
-  });
-}
-
 export function liveNodeList(getArray) {
   return platformCollection(getArray, 'NodeList');
 }
@@ -97,18 +45,34 @@ export function liveHTMLCollection(getArray) {
   return platformCollection(getArray, 'HTMLCollection');
 }
 
-// Live NamedNodeMap for Element.attributes. length/indexing read getArray() on
-// every access, so React 19's `while (attrs.length) removeAttributeNode(attrs[0])`
-// loop sees the map shrink and terminates (a snapshot array never would).
-export function liveNamedNodeMap(el, getArray) {
-  return makeLive(getArray, {
-    getNamedItem: (arr) => (name) => arr.find((a) => a.name === name) ?? null,
-    getNamedItemNS: (arr) => (ns, name) => arr.find((a) => a.namespaceURI === (ns == null || ns === '' ? null : String(ns)) && a.localName === String(name)) ?? null,
-    setNamedItem: () => (attr) => el.setAttributeNode(attr),
-    setNamedItemNS: () => (attr) => el.setAttributeNodeNS(attr),
-    removeNamedItem: () => (name) => { const attr = el.getAttributeNode(name); if (!attr) throw new DOMException("Attribute not found", "NotFoundError"); return el.removeAttributeNode(attr); },
-    removeNamedItemNS: () => (ns, name) => { const attr = el.getAttributeNodeNS(ns, name); if (!attr) throw new DOMException("Attribute not found", "NotFoundError"); return el.removeAttributeNode(attr); },
-  }, 'NamedNodeMap');
+// Read only the requested Attr. A length or method read must not warm Attr handles.
+export function liveNamedNodeMap(accessors) {
+  const target = {};
+  const item = function item(index) { if (!arguments.length) throw new TypeError('item requires an index'); return accessors.item(index >>> 0) ?? null; };
+  const toString = () => '[object NamedNodeMap]';
+  return new Proxy(target, {
+    get(target,key,receiver) {
+      if (typeof key === 'string') {
+        const index=collectionIndex(key); if(index!==null)return accessors.item(index);
+        if(key==='length')return accessors.length();
+        if(key==='item')return item;
+        if(key==='toString')return toString;
+        if(collectionHasOwn(accessors,key))return accessors[key];
+        return collectionReflectGet(target,key,receiver);
+      }
+      return key===Symbol.iterator ? collectionArrayValues : undefined;
+    },
+    has(target,key) {
+      if(typeof key==='string') { const index=collectionIndex(key); if(index!==null)return index<accessors.length(); return key==='length'||key==='item'||collectionHasOwn(accessors,key)||collectionReflectHas(target,key); }
+      return key===Symbol.iterator;
+    },
+    ownKeys() { const keys=[]; for(let i=0;i<accessors.length();i++)collectionPush(keys,`${i}`); collectionPush(keys,'length'); return keys; },
+    getOwnPropertyDescriptor(_target,key) {
+      if(key==='length')return {configurable:true,enumerable:false,value:accessors.length()};
+      if(typeof key==='string') {const index=collectionIndex(key);if(index!==null && index<accessors.length())return {configurable:true,enumerable:true,value:accessors.item(index)};}
+      return undefined;
+    },
+  });
 }
 
 // Platform collection brands. Backing functions stay private; getters and

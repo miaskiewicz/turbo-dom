@@ -64,3 +64,195 @@ fn dom_conformance_modes_are_context_local_and_survive_reinstall() {
     }
     reset();
 }
+
+fn probe_records(scope: &mut v8::PinScope) -> serde_json::Value {
+    evaluate_json(
+        scope,
+        &format!(
+            "({})(globalThis)",
+            include_str!("../../../test/fixtures/dom-conformance-records.js")
+        ),
+    )
+}
+fn evaluate_json(scope: &mut v8::PinScope, expression: &str) -> serde_json::Value {
+    let source = v8::String::new(scope, &format!("JSON.stringify({expression})")).unwrap();
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    let value = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope));
+    let value = value
+        .unwrap_or_else(|| panic!("{}", scope.exception().unwrap().to_rust_string_lossy(scope)));
+    serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap()
+}
+
+#[test]
+fn dom_conformance_all_registered_record_families_use_pinned_results() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_independent_html_checked(scope, "<body>");
+        let actual = probe_records(scope);
+        let spec = mode == DomConformance::Spec;
+        let expected = if spec {
+            "standardExpected"
+        } else {
+            "chromeObserved"
+        };
+        let fixtures: [(serde_json::Value, &str, Option<&str>); 6] = [
+            (
+                serde_json::from_str(include_str!(
+                    "../../../harness/dom-wpt/oracles/htmlcollection-priority-chrome-158.json"
+                ))
+                .unwrap(),
+                "collection",
+                Some("namedItem"),
+            ),
+            (
+                serde_json::from_str(include_str!(
+                    "../../../harness/dom-wpt/oracles/event-target-order-chrome-158.json"
+                ))
+                .unwrap(),
+                "events",
+                Some("order"),
+            ),
+            (
+                serde_json::from_str(include_str!(
+                    "../../../harness/dom-wpt/oracles/pi-toggle-chrome-158.json"
+                ))
+                .unwrap(),
+                "toggle",
+                None,
+            ),
+            (
+                serde_json::from_str(include_str!(
+                    "../../../harness/dom-wpt/oracles/pi-attribute-range-chrome-158.json"
+                ))
+                .unwrap(),
+                "range",
+                None,
+            ),
+            (
+                serde_json::from_str(include_str!(
+                    "../../../harness/dom-wpt/oracles/pi-attribute-terminator-chrome-158.json"
+                ))
+                .unwrap(),
+                "trailing",
+                None,
+            ),
+            (
+                serde_json::from_str(include_str!(
+                    "../../../harness/dom-wpt/oracles/pi-attribute-reparse-order-chrome-158.json"
+                ))
+                .unwrap(),
+                "reparse",
+                None,
+            ),
+        ];
+        for (fixture, result, field) in fixtures {
+            assert_eq!(fixture["chromeVersion"], "158.0.8127.88");
+            let mut value = &fixture["controls"][0][expected];
+            if let Some(field) = field {
+                value = &value[field];
+            }
+            let observed = if matches!(result, "collection" | "toggle" | "range" | "trailing") {
+                &actual[result][0]
+            } else {
+                &actual[result]
+            };
+            assert_eq!(observed, value, "{mode:?} {result}");
+        }
+        assert_eq!(actual["reparseAgain"], actual["reparse"]);
+        assert_eq!(
+            actual["targets"],
+            serde_json::Value::Array(
+                (0..14)
+                    .map(|index| serde_json::Value::Bool(if index < 10 { spec } else { !spec }))
+                    .collect()
+            )
+        );
+        assert_eq!(
+            actual["toggle"],
+            if spec {
+                serde_json::json!(["true", "true", "false", "false"])
+            } else {
+                serde_json::json!(["undefined", "undefined", "undefined", "undefined"])
+            }
+        );
+        assert_eq!(actual["domError"], !spec);
+        assert_eq!(actual["foreign"], serde_json::json!([!spec, true, !spec]));
+        for row in actual["prefix"].as_array().unwrap() {
+            assert_eq!(
+                row[0],
+                if spec {
+                    serde_json::Value::Null
+                } else {
+                    serde_json::json!("replacement")
+                }
+            );
+            assert_eq!(row[1], "id");
+            assert_eq!(row[2], "p:id");
+            assert_eq!(row[3], true);
+            assert_eq!(row[4], true);
+        }
+        assert_eq!(
+            actual["priority"],
+            if spec {
+                serde_json::json!([
+                    ["read", "namespaced", 2],
+                    ["set", "changed", 2],
+                    ["remove", "plain", 1],
+                    ["node", "urn:test", 2],
+                    ["has", true, 2]
+                ])
+            } else {
+                serde_json::json!([
+                    ["read", "plain", 2],
+                    ["set", "namespaced", 2],
+                    ["remove", "namespaced", 1],
+                    ["node", null, 2],
+                    ["has", true, 2]
+                ])
+            }
+        );
+        evaluate_json(
+            scope,
+            r#"(() => {
+          const doc = document.implementation.createDocument(null, 'root');
+          globalThis.__modePI = doc.createProcessingInstruction('x', 'a="1" x="2" c="3"');
+          __modePI.getAttributeNames();
+          globalThis.__modeSVG = document.createElementNS('http://www.w3.org/2000/svg','svg');
+          __modeSVG.setAttribute('viewBox','x'); document.body.append(__modeSVG);
+          document.querySelectorAll('[viewbox]');
+          return true;
+        })()"#,
+        );
+        // Update existing cached child Trees and connected selectors as well as globals.
+        set_dom_conformance(
+            scope,
+            if spec {
+                DomConformance::Chrome158
+            } else {
+                DomConformance::Spec
+            },
+        );
+        let changed = probe_records(scope);
+        assert_eq!(changed["domError"], spec);
+        assert_eq!(changed["foreign"], serde_json::json!([spec, true, spec]));
+        let retained = evaluate_json(
+            scope,
+            r#"[__modePI.getAttributeNames(), __modeSVG.matches('[viewbox]'), document.querySelectorAll('[viewbox]').length]"#,
+        );
+        assert_eq!(
+            retained,
+            if spec {
+                serde_json::json!([["c", "a", "x"], true, 1])
+            } else {
+                serde_json::json!([["a", "x", "c"], false, 0])
+            }
+        );
+    }
+    reset();
+}

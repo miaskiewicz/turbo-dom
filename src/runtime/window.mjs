@@ -1,6 +1,7 @@
 import { AbortController, AbortSignal } from './abort.mjs';
+import { DOMError } from './dom-error.mjs';
 import { copyDocumentConformance, documentConformance } from './conformance.mjs';
-import { setEventClock, dispatchTrustedEvent } from './events.mjs';
+import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { readLocationURL, initialLocationURL } from './navigation.mjs';
 import { registerDocumentURLReader } from './url-reflection.mjs';
@@ -39,7 +40,9 @@ import {
 } from './events.mjs';
 
 const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
-const windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
+const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
+const windowReflectGet = Reflect.get, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
 const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
@@ -365,8 +368,13 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
       windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
+  const WindowEventTarget = spec ? new Proxy(EventTarget, {
+    construct(target, args, newTarget) { return registerEventTargetConformance(Reflect.construct(target, args, newTarget), document); },
+    get(target,key,receiver) { return key===Symbol.hasInstance && receiver===WindowEventTarget ? windowEventTargetInstanceCheck : windowReflectGet(target,key,receiver); },
+  }) : EventTarget;
   const base = {
     document,
+    EventTarget: WindowEventTarget,
     // Each constructor keeps the document of its own window.
     Range: new Proxy(Range, {
       construct(target, _args, newTarget) {
@@ -392,6 +400,11 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
+
+  for (const name of ['Document','EventTarget']) windowDefine(base, name, {enumerable:false});
+
+  // DOM-DEVIATION:legacy-domerror: Chrome retains this removed interface.
+  if (!spec) windowDefine(base, 'DOMError', {value:DOMError,writable:true,configurable:true});
 
   // Per-env lazy globals: ONLY those that capture document/url/windowProxy.
   // Everything env-independent lives in the module-level SHARED_LAZY (built once,
@@ -482,7 +495,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: [...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       internalLocation = null;

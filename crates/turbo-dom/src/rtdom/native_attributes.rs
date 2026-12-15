@@ -13,12 +13,13 @@ pub(super) struct NativeAttribute {
 // the same qualified name; ties otherwise retain list order.
 pub(super) fn qualified_index(
     rows: &[NativeAttribute],
+    spec: bool,
     mut matches: impl FnMut(&NativeAttribute) -> bool,
 ) -> Option<usize> {
     let mut first = None;
     for (index, record) in rows.iter().enumerate() {
         if matches(record) {
-            if record.ns.is_none() {
+            if spec || record.ns.is_none() {
                 return Some(index);
             }
             if first.is_none() {
@@ -158,13 +159,17 @@ impl Tree {
                     Some(self.native_attribute_value(owner, &data))
                 }
                 super::AttrList::Namespaced(rows) => {
-                    let index = qualified_index(rows, |data| data.qualified.matches_units(name))?;
+                    let index = qualified_index(rows, self.is_spec_mode(), |data| {
+                        data.qualified.matches_units(name)
+                    })?;
                     Some(self.native_attribute_value(owner, &rows[index]))
                 }
             };
         }
         let rows = self.native_attributes(owner);
-        let index = qualified_index(&rows, |data| data.qualified.matches_units(name))?;
+        let index = qualified_index(&rows, self.is_spec_mode(), |data| {
+            data.qualified.matches_units(name)
+        })?;
         Some(self.native_attribute_value(owner, &rows[index]))
     }
     /// Exact qualified-name lookup using Chrome's null-namespace priority.
@@ -175,7 +180,9 @@ impl Tree {
         name: &[u16],
     ) -> Option<AttributeDataUtf16> {
         let rows = self.native_attributes(owner);
-        let index = qualified_index(&rows, |data| data.qualified.matches_units(name))?;
+        let index = qualified_index(&rows, self.is_spec_mode(), |data| {
+            data.qualified.matches_units(name)
+        })?;
         Some(self.unit_record(owner, &rows[index]))
     }
     #[must_use]
@@ -239,8 +246,8 @@ impl Tree {
     pub fn set_attribute_units(&mut self, owner: Handle, name: &[u16], value: &[u16]) {
         let name = DomString::from_units(name);
         let rows = self.native_attributes(owner);
-        let old =
-            qualified_index(&rows, |data| data.qualified == name).map(|index| rows[index].clone());
+        let old = qualified_index(&rows, self.is_spec_mode(), |data| data.qualified == name)
+            .map(|index| rows[index].clone());
         let old_units = if self.is_recording() {
             old.as_ref().and_then(|data| {
                 self.attribute_units
@@ -253,7 +260,8 @@ impl Tree {
         let text = String::from_utf16_lossy(value);
         let styled = old.as_ref().is_some_and(|data| data.ns.is_some())
             || self.attribute_change_is_styled(owner, &name, Some(&text));
-        let data = self.ensure_attrs(owner).set_qualified(name, &text);
+        let spec = self.is_spec_mode();
+        let data = self.ensure_attrs(owner).set_qualified(name, &text, spec);
         self.retain_native_attribute_value(owner, &data, value);
         self.sync_attribute_node(owner, &data);
         self.bump_owner_attribute(owner, &data.local, styled);
@@ -283,7 +291,9 @@ impl Tree {
     }
     pub fn remove_attribute_units(&mut self, owner: Handle, name: &[u16]) {
         let rows = self.native_attributes(owner);
-        let Some(index) = qualified_index(&rows, |data| data.qualified.matches_units(name)) else {
+        let Some(index) = qualified_index(&rows, self.is_spec_mode(), |data| {
+            data.qualified.matches_units(name)
+        }) else {
             return;
         };
         let data = &rows[index];

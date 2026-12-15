@@ -706,7 +706,7 @@ fn attribute_bytes(attr: &super::AttributeData) -> usize {
 }
 fn processing_instruction_cache_bytes(data: &super::ProcessingInstructionData) -> usize {
     data.attributes.borrow().as_ref().map_or(0, |attrs| {
-        attrs.iter().fold(0usize, |total, (name, value)| {
+        attrs.1.iter().fold(0usize, |total, (name, value)| {
             total
                 .saturating_add(std::mem::size_of::<(Vec<u16>, Vec<u16>)>())
                 .saturating_add(name.len().saturating_add(value.len()).saturating_mul(2))

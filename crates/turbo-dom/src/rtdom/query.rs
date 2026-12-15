@@ -2006,7 +2006,7 @@ fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
     };
     // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign names in HTML documents.
     // XML stays exact.
-    if tree.is_html_document() && !html {
+    if tree.is_html_document() && !html && !tree.is_spec_mode() {
         let scalar;
         let matcher = if let AttrMatch::Units(m) = &a.m {
             m

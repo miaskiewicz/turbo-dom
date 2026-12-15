@@ -351,7 +351,7 @@
   // DOM-DEVIATION:standalone-eventtarget-order: pinned Chrome runs target listeners in registration order.
   // Single-target fast path (no parent hook). Preserved from the pre-#381 implementation: at
   // AT_TARGET both capture and non-capture listeners fire in registration order.
-  function dispatchSingle(event,record,target){if(specMode(target)){invokeAt(event,record,target,true,2);if(!record.stopImmediate)invokeAt(event,record,target,false,2);}else invokeAt(event,record,target,null,2);}
+  function dispatchSingle(event,record,target){if(specMode(target)){invokeAt(event,record,target,true,2);if(!record.stop)invokeAt(event,record,target,false,2);}else invokeAt(event,record,target,null,2);}
   // Multi-level dispatch across the parent chain: capture -> AT_TARGET -> bubble, with the
   // listener-less fast-skip. `host` keeps the listener-less fast-skip from applying to
   // host-initiated dispatch (bubbling reaches side-effects on empty paths; preserved).

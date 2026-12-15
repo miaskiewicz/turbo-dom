@@ -209,8 +209,8 @@
   }
   const collection = collectionInterface('HTMLCollection');
   const nodeList = collectionInterface('NodeList');
-  // An id match anywhere in the collection wins over an earlier name match.
-  const named = (list,name)=>{if(name==='')return null;for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
+  // DOM-DEVIATION:htmlcollection-id-priority: Chrome prefers a matching ID.
+  const named = (list,name)=>{if(name==='')return null;if(list.length&&specMode(list[0])){for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute,node,'id')===name||(call(namespace,node)===html&&call(getAttribute,node,'name')===name))return node;}return null;}for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
   method(collection.proto, 'namedItem', function (name) { if (!arguments.length) throw new TypeError('namedItem requires 1 argument'); return named(collection.record(this)(), string(name)); }, 1);
   // Web IDL iterable methods are the realm's Array methods, including identity.
   for (const [name,implementation] of [['entries',collectionEntries],['keys',collectionKeys],['values',collectionValues],['forEach',collectionForEach]])

@@ -67,7 +67,11 @@ fn decode_value(value: &str) -> Option<Vec<u16>> {
     }
     Some(out.encode_utf16().collect())
 }
+#[cfg(test)]
 pub(super) fn parse(units: &[u16]) -> Attributes {
+    parse_with_mode(units, false)
+}
+pub(super) fn parse_with_mode(units: &[u16], spec: bool) -> Attributes {
     let Ok(text) = String::from_utf16(units) else {
         return Vec::new();
     };
@@ -81,7 +85,11 @@ pub(super) fn parse(units: &[u16]) -> Attributes {
     while at < bytes.len() {
         // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome stops at a tag terminator.
         if bytes[at] == b'>' || bytes.get(at..at + 2) == Some(b"/>") {
-            return blink_order::order(attrs);
+            return if spec {
+                Vec::new()
+            } else {
+                blink_order::order(attrs)
+            };
         }
         let start = at;
         let Some(first) = text[at..].chars().next() else {
@@ -139,7 +147,11 @@ pub(super) fn parse(units: &[u16]) -> Attributes {
             at += 1;
         }
     }
-    blink_order::order(attrs)
+    if spec {
+        attrs
+    } else {
+        blink_order::order(attrs)
+    }
 }
 pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool) -> Vec<u16> {
     let mut out = Vec::new();

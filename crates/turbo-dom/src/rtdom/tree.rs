@@ -154,7 +154,7 @@ enum NewNode {
 struct ProcessingInstructionData {
     target: DomString,
     data: DomString,
-    attributes: RefCell<Option<pi_pseudoattrs::Attributes>>,
+    attributes: RefCell<Option<(DomConformance, pi_pseudoattrs::Attributes)>>,
 }
 #[derive(Clone)]
 struct DoctypeData {
@@ -265,14 +265,16 @@ impl AttrList {
             Self::Namespaced(Box::new(records.into_iter().collect()))
         }
     }
-    fn get(&self, name: &str) -> Option<&str> {
+    fn get(&self, name: &str, spec: bool) -> Option<&str> {
         match self {
             Self::Plain(rows) => rows
                 .iter()
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.as_str()),
-            Self::Namespaced(rows) => qualified_index(rows, |record| record.qualified == name)
-                .map(|index| rows[index].value.as_str()),
+            Self::Namespaced(rows) => {
+                qualified_index(rows, spec, |record| record.qualified == name)
+                    .map(|index| rows[index].value.as_str())
+            }
         }
     }
     fn for_each(&self, mut callback: impl FnMut(Option<&str>, &str, &str, Option<&str>, &str)) {
@@ -323,10 +325,10 @@ impl AttrList {
             Self::Plain(_) => unreachable!(),
         }
     }
-    fn set(&mut self, name: &str, value: &str) -> NativeAttribute {
-        self.set_qualified(DomString::from(name), value)
+    fn set(&mut self, name: &str, value: &str, spec: bool) -> NativeAttribute {
+        self.set_qualified(DomString::from(name), value, spec)
     }
-    fn set_qualified(&mut self, name: DomString, value: &str) -> NativeAttribute {
+    fn set_qualified(&mut self, name: DomString, value: &str, spec: bool) -> NativeAttribute {
         match self {
             Self::Plain(rows) => {
                 if let Some((_, slot)) = rows.iter_mut().find(|(key, _)| *key == name) {
@@ -337,7 +339,8 @@ impl AttrList {
                 NativeAttribute::plain(name, value.into())
             }
             Self::Namespaced(rows) => {
-                if let Some(index) = qualified_index(rows, |record| record.qualified == name) {
+                if let Some(index) = qualified_index(rows, spec, |record| record.qualified == name)
+                {
                     let record = &mut rows[index];
                     record.legacy.value = value.into();
                     record.clone()
@@ -351,7 +354,7 @@ impl AttrList {
     }
     fn set_namespace(&mut self, attribute: NativeAttribute) {
         if attribute.ns.is_none() && attribute.prefix.is_none() && matches!(self, Self::Plain(_)) {
-            self.set_qualified(attribute.qualified, &attribute.legacy.value);
+            self.set_qualified(attribute.qualified, &attribute.legacy.value, false);
             return;
         }
         let rows = self.records_mut();
@@ -364,10 +367,10 @@ impl AttrList {
             rows.push(attribute);
         }
     }
-    fn remove(&mut self, name: &str) -> Option<NativeAttribute> {
-        self.remove_qualified(&DomString::from(name))
+    fn remove(&mut self, name: &str, spec: bool) -> Option<NativeAttribute> {
+        self.remove_qualified(&DomString::from(name), spec)
     }
-    fn remove_qualified(&mut self, name: &DomString) -> Option<NativeAttribute> {
+    fn remove_qualified(&mut self, name: &DomString, spec: bool) -> Option<NativeAttribute> {
         match self {
             Self::Plain(rows) => {
                 let index = rows.iter().position(|(key, _)| key == name)?;
@@ -375,7 +378,7 @@ impl AttrList {
                 Some(NativeAttribute::plain(name, value))
             }
             Self::Namespaced(rows) => {
-                let index = qualified_index(rows, |record| &record.qualified == name)?;
+                let index = qualified_index(rows, spec, |record| &record.qualified == name)?;
                 Some(rows.remove(index))
             }
         }
@@ -601,7 +604,16 @@ pub use storage::{
 };
 pub use tree_access::{LocalAttributes, ParseOptions};
 
+/// Policy for the documented DOM Standard/Chrome 158 differences.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DomConformance {
+    #[default]
+    Chrome158,
+    Spec,
+}
+
 pub struct Tree {
+    dom_conformance: DomConformance,
     buf: Soa,
     source_positions: FxHashMap<Handle, SourcePosition>,
     source_attribute_positions: FxHashMap<Handle, FxHashMap<Box<[u16]>, SourcePosition>>,
@@ -755,6 +767,22 @@ pub(crate) struct QueryCache {
 }
 
 impl Tree {
+    /// Per-tree policy; changing it invalidates selectors and style generations.
+    pub fn set_dom_conformance(&mut self, mode: DomConformance) {
+        if self.dom_conformance != mode {
+            self.dom_conformance = mode;
+            self.bump();
+        }
+    }
+    #[must_use]
+    pub fn dom_conformance(&self) -> DomConformance {
+        self.dom_conformance
+    }
+    #[must_use]
+    pub fn is_spec_mode(&self) -> bool {
+        self.dom_conformance == DomConformance::Spec
+    }
+
     #[must_use]
     pub fn parse(html: &str) -> Tree {
         let (buf, compat_mode) = core::parse_html_soa_with_compat_mode(html);
@@ -806,6 +834,7 @@ impl Tree {
             source_attribute_positions: FxHashMap::default(),
             compat_mode,
             html_document: true,
+            dom_conformance: DomConformance::Chrome158,
             processing_instructions: false,
             null_fragment_scripts: false,
             buf_len,
@@ -1131,7 +1160,7 @@ impl Tree {
     }
     pub fn get_attribute(&self, h: Handle, name: &str) -> Option<&str> {
         if let Some(ov) = self.attrs_ov.get(h) {
-            return ov.get(name);
+            return ov.get(name, self.is_spec_mode());
         }
         if self.is_new(h) {
             return None;
@@ -1158,7 +1187,7 @@ impl Tree {
                 } else {
                     parsed_attribute_namespace(prefix, local)
                 };
-                if namespace.is_none() {
+                if self.is_spec_mode() || namespace.is_none() {
                     return Some(value);
                 }
                 if first.is_none() {
@@ -1541,7 +1570,7 @@ impl Tree {
         if let Some(old) = replaced {
             let old_data = self.native_attribute_data(old).unwrap().clone();
             // DOM-DEVIATION:attribute-node-prefix: Chrome preserves the element slot name.
-            if !previously_materialized {
+            if !previously_materialized && !self.is_spec_mode() {
                 let mut detached = data.clone();
                 detached.legacy.value.clone_from(&old_data.legacy.value);
                 if let NewNode::Attribute { data: current, .. } =
@@ -1553,7 +1582,7 @@ impl Tree {
             self.detach_attribute_node(owner, &old_data);
         }
         let units = self.node_value_utf16(node).unwrap_or_default();
-        self.set_native_attribute_ns_value(owner, &data);
+        self.set_native_attribute_ns_record(owner, &data, !self.is_spec_mode());
         self.retain_native_attribute_value(owner, &data, &units);
         self.attribute_units
             .remove(&(node, data.ns.clone(), data.local.clone()));
@@ -1599,6 +1628,14 @@ impl Tree {
         }
     }
     fn set_native_attribute_ns_value(&mut self, owner: Handle, data: &NativeAttribute) {
+        self.set_native_attribute_ns_record(owner, data, true);
+    }
+    fn set_native_attribute_ns_record(
+        &mut self,
+        owner: Handle,
+        data: &NativeAttribute,
+        preserve_name: bool,
+    ) {
         let key = (owner, data.ns.clone(), data.local.clone());
         let old_record = self
             .native_attributes(owner)
@@ -1609,7 +1646,7 @@ impl Tree {
             .map(|record| record.legacy.value.to_string());
         // setAttributeNS changes an existing value without renaming its Attr.
         let mut preserved;
-        let data = if let Some(record) = old_record {
+        let data = if let Some(record) = old_record.filter(|_| preserve_name) {
             preserved = record;
             preserved.legacy.value.clone_from(&data.legacy.value);
             &preserved
@@ -2249,8 +2286,9 @@ impl Tree {
         };
         let old_units = self.recorded_attribute_units(h, name);
         let styled = self.attribute_change_is_styled(h, name, Some(value));
+        let spec = self.is_spec_mode();
         let ov = self.ensure_attrs(h);
-        let changed = ov.set(name, value);
+        let changed = ov.set(name, value, spec);
         self.attribute_units
             .remove(&(h, changed.ns.clone(), changed.local.clone()));
         self.sync_attribute_node(h, &changed);
@@ -2269,8 +2307,9 @@ impl Tree {
         };
         let old_units = self.recorded_attribute_units(h, name);
         let styled = self.attribute_change_is_styled(h, name, None);
+        let spec = self.is_spec_mode();
         let ov = self.ensure_attrs(h);
-        let removed = ov.remove(name);
+        let removed = ov.remove(name, spec);
         if let Some(removed) = &removed {
             self.detach_attribute_node(h, removed);
             self.attribute_units
@@ -2697,11 +2736,22 @@ impl Tree {
         let NewNode::ProcessingInstruction(data) = self.new_ref(node) else {
             return None;
         };
-        if data.attributes.borrow().is_none() {
+        if data
+            .attributes
+            .borrow()
+            .as_ref()
+            .is_none_or(|(mode, _)| *mode != self.dom_conformance)
+        {
             let value = self.node_value_utf16(node)?;
-            *data.attributes.borrow_mut() = Some(pi_pseudoattrs::parse(&value));
+            *data.attributes.borrow_mut() = Some((
+                self.dom_conformance,
+                pi_pseudoattrs::parse_with_mode(&value, self.is_spec_mode()),
+            ));
         }
-        data.attributes.borrow().clone()
+        data.attributes
+            .borrow()
+            .as_ref()
+            .map(|(_, attrs)| attrs.clone())
     }
 
     /// Retain attributes after a binding updates the instruction's data.
@@ -2716,7 +2766,7 @@ impl Tree {
         let NewNode::ProcessingInstruction(data) = self.new_ref(node) else {
             return false;
         };
-        *data.attributes.borrow_mut() = Some(attrs);
+        *data.attributes.borrow_mut() = Some((self.dom_conformance, attrs));
         true
     }
 

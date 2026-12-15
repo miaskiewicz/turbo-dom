@@ -37,6 +37,12 @@ pub(super) fn dispatch(
         return;
     };
     let index = attrs.iter().position(|(key, _)| *key == name);
+    let spec = with_tree(Tree::is_spec_mode).unwrap_or(false);
+    let toggle_result = if args.get(3).is_undefined() {
+        index.is_none()
+    } else {
+        args.get(3).is_true()
+    };
     match op {
         0 => rv.set(v8::Boolean::new(scope, !attrs.is_empty()).into()),
         1 => {
@@ -98,8 +104,16 @@ pub(super) fn dispatch(
                     .is_some_and(|doc| dom_implementation::is_xml_document(scope, doc));
                 let serialized = Tree::serialize_processing_instruction_attributes(&attrs, xml);
                 // DOM-DEVIATION:pi-attribute-range: Chrome leaves existing Range boundaries unchanged.
-                with_tree_mut(|tree| tree.set_text_content_utf16(node, &serialized));
+                if spec {
+                    let old_length = character_units(node).len();
+                    replace_character_data(scope, node, 0, old_length, &serialized);
+                } else {
+                    with_tree_mut(|tree| tree.set_text_content_utf16(node, &serialized));
+                }
                 with_tree(|tree| tree.set_processing_instruction_attribute_cache(node, attrs));
+            }
+            if op == 6 && spec {
+                rv.set_bool(toggle_result);
             }
         }
         _ => {}

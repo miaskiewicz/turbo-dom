@@ -1,3 +1,4 @@
+import { selectorForeignAttributeNameInsensitive, matchForeignSelectorAttribute } from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -1210,6 +1211,7 @@ const IMPLICIT_CI_TYPE = new Set(['input', 'button', 'ol']);
 function matchAttr(el, a) {
   const html = isHtml(el);
   const name = html ? a.lname : a.name;
+  if (!html && !activeFacts && selectorForeignAttributeNameInsensitive(el)) return matchForeignSelectorAttribute(el,name,a.ns === 'any',value=>matchValue(a.match,value,a.ci === true));
   if (a.ns === 'any') return matchAttrAnyNs(el, name, a.match, a.ci === true);
   const raw = plainAttr(el, name);
   if (raw === null) return false;

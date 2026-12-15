@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 4933
+          "line": 5004
         }
       ]
     },
@@ -49,7 +49,7 @@
       "rationale": "The DOM algorithm chooses the first element matching either ID or name. The pinned direct Chrome 158 control instead chooses a later matching ID before an earlier HTML name. The npm collection intentionally follows this observed Chrome behavior for compatibility.",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 47
+        "line": 35
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-htmlcollection-names/README.md"
@@ -58,7 +58,13 @@
         "path": "harness/dom-wpt/oracles/htmlcollection-priority-chrome-158.json",
         "sha256": "dd599c173b1732d03026eb992c31fdb9fce7a99eef0f4f00cddfc6849fd80c58",
         "controlId": "name-before-id"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+          "line": 212
+        }
+      ]
     },
     {
       "id": "standalone-eventtarget-order",
@@ -90,7 +96,13 @@
         "route": "events-document-worker.mjs",
         "wptEvidence": "harness/dom-wpt/oracles/deviation-wpt-signatures-d365.json",
         "wptEvidenceSha256": "92ff9de198bea45adcdfcf05ea986efbab7eac970919f9bc538b89461e150367"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/events.mjs",
+          "line": 479
+        }
+      ]
     },
     {
       "id": "pi-toggle-return",
@@ -102,7 +114,7 @@
       "rationale": "The DOM algorithm returns a boolean. Pinned Chrome 158 returns undefined for add, retain and remove; browser-env and npm intentionally follow Chrome for this direct control.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
-        "line": 58
+        "line": 64
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -115,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1092
+          "line": 1103
         }
       ]
     },
@@ -129,7 +141,7 @@
       "rationale": "The DOM character-data replacement algorithm moves boundaries inside removed data to offset zero. Pinned Chrome 158 instead retains both offsets after PI attribute writes, even beyond the new data length; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
-        "line": 100
+        "line": 106
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -142,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1045
+          "line": 1054
         }
       ]
     },
@@ -156,7 +168,7 @@
       "rationale": "The XML pseudo-attribute grammar rejects trailing raw markup. Pinned Chrome 158 instead keeps attributes before an unquoted tag terminator and ignores the trailing text; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs",
-        "line": 82
+        "line": 86
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -169,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 982
+          "line": 984
         }
       ]
     },
@@ -196,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1002
+          "line": 1004
         }
       ]
     },
@@ -222,7 +234,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-emoji-chrome-158.json",
         "sha256": "01956a529405816df60180a55a08ba554597279bfc2599ce5ed4b1160ed277e5",
         "controlId": "emoji-target"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5005
+        }
+      ]
     },
     {
       "id": "pi-upper-plane-target",
@@ -246,7 +264,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-upper-plane-chrome-158.json",
         "sha256": "9262970bec4e3ba47c4372def961f30959606a402c587e2c2305eb81dd7feac5",
         "controlId": "upper-plane-target"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5006
+        }
+      ]
     },
     {
       "id": "pi-feminine-target",
@@ -270,7 +294,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json",
         "sha256": "bd54a5e42b2166dd67f0c3fdb50eac1a817b39b3128ce3308e4adb36d394c64e",
         "controlId": "feminine-target"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5007
+        }
+      ]
     },
     {
       "id": "legacy-domerror",
@@ -294,7 +324,13 @@
         "path": "harness/dom-wpt/oracles/dom-error-chrome-158.json",
         "sha256": "ad446b0acc6f031eafbbb342564f26305d886c81e8a0fadf9da4802ba10988cf",
         "controlId": "legacy-domerror"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/window.mjs",
+          "line": 406
+        }
+      ]
     },
     {
       "id": "attribute-node-prefix",
@@ -309,7 +345,7 @@
       "rationale": "The DOM attribute replacement algorithm puts the replacement attribute in the list, so its new qualified name is used for lookup. Pinned Chrome 158 instead retains the prior element slot name while exposing the new Attr name. Turbo DOM follows this observed behavior.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/tree.rs",
-        "line": 1543
+        "line": 1572
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
@@ -318,7 +354,13 @@
         "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
         "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
         "controlId": "attribute-node-prefix"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 1488
+        }
+      ]
     },
     {
       "id": "attribute-null-namespace-priority",
@@ -339,7 +381,13 @@
         "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
         "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
         "controlId": "attribute-null-namespace-priority"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 1371
+        }
+      ]
     },
     {
       "id": "pi-feminine-continuation",
@@ -363,7 +411,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
         "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
         "controlId": "feminine-continuation"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5008
+        }
+      ]
     },
     {
       "id": "pi-masculine-start",
@@ -387,7 +441,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
         "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
         "controlId": "masculine-start"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5009
+        }
+      ]
     },
     {
       "id": "pi-masculine-continuation",
@@ -411,7 +471,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
         "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
         "controlId": "masculine-continuation"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5010
+        }
+      ]
     },
     {
       "id": "pi-legacy-connector",
@@ -435,7 +501,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "connector-continuation"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5011
+        }
+      ]
     },
     {
       "id": "pi-legacy-modifier",
@@ -459,7 +531,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "modifier-start"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5012
+        }
+      ]
     },
     {
       "id": "pi-legacy-hebrew-mark",
@@ -483,7 +561,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "hebrew-mark-start"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5013
+        }
+      ]
     },
     {
       "id": "pi-legacy-devanagari-mark",
@@ -507,7 +591,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "devanagari-mark-start"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5014
+        }
+      ]
     },
     {
       "id": "pi-legacy-enclosing-mark",
@@ -531,7 +621,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "enclosing-mark-start"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5015
+        }
+      ]
     },
     {
       "id": "pi-legacy-letter-number",
@@ -555,7 +651,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "letter-number-continuation"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5016
+        }
+      ]
     },
     {
       "id": "pi-legacy-compatibility",
@@ -579,7 +681,13 @@
         "path": "harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json",
         "sha256": "b8b19cd09cdf47f43daf6f84920c207dabfdcfc684f932d3d25027ad4466f357",
         "controlId": "compatibility-start"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5017
+        }
+      ]
     },
     {
       "id": "foreign-attribute-selector-case",
@@ -600,7 +708,13 @@
         "path": "harness/dom-wpt/oracles/svg-selector-case-chrome-158.json",
         "sha256": "419fc452f8c7f6433374d534c63c8e04695d4cf49016543fbbec3c0bddded4b5",
         "controlId": "foreign-attribute-selector-case"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 1465
+        }
+      ]
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { signalAborted, signalSubscription, signalListenerChanged, signalStates } from './abort-signal-state.mjs';
 
+import { documentConformance } from './conformance.mjs';
 // Event system — implemented fully (it's small and load-bearing; laziness saves
 // nothing here). Capture + target + bubble phases, composedPath, stop/prevent.
 
@@ -261,6 +262,10 @@ export function isEventTarget(value) { return eventApply(eventHas, eventTargetBr
 
 export function initializeEventTarget(target) { target.__listeners = null; eventTargetBrands.add(target); }
 const ordinaryHasInstance = Function.prototype[Symbol.hasInstance];
+const targetConformanceOwners = new WeakMap();
+export function registerEventTargetConformance(target, document) {
+  eventApply(trustSet, targetConformanceOwners, [target, document]); return target;
+}
 export class EventTarget {
   static [Symbol.hasInstance](value) { return Reflect.apply(ordinaryHasInstance, this, [value]) || (this === EventTarget && signalStates.has(value)); }
   constructor() {
@@ -470,7 +475,12 @@ function shadowPath(start, event, path) {
 function propagate(event, path, shadowTarget, relatedTarget, domTarget) {
   // Standalone EventTarget and Window dispatches do not have a DOM path.
   if (!domTarget) {
-    if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget);
+    const spec = documentConformance(eventApply(trustGet, targetConformanceOwners, [path[0]])) === 'spec';
+    // DOM-DEVIATION:standalone-eventtarget-order: Chrome uses registration order.
+    if (spec) {
+      if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);
+      if (!eventState(event).stop) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, false);
+    } else if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget);
     return;
   }
   // capturing: root -> just before target

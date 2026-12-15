@@ -1,9 +1,9 @@
-# DOM conformance policy (first milestone)
+# DOM conformance policy
 
-This feature is incomplete. It provides the policy seam and switches the proven
-cases listed below. `spec` does **not** yet disable every registered deviation
-and does not promise full DOM conformance. The compatibility default preserves
-existing behavior; it does not claim complete Chrome 158 emulation.
+Choose the DOM Standard or pinned Chrome 158 behavior for the 24 proven
+differences in [`deviations.json`](../harness/dom-wpt/deviations.json).
+`chrome-158` is the default. These modes cover the registered differences;
+neither name promises full DOM conformance or complete Chrome emulation.
 
 ## npm runtime
 
@@ -14,13 +14,21 @@ const compatible = createEnvironment('<body>', { domConformance: 'chrome-158' })
 ```
 
 Only `spec` and `chrome-158` are accepted. Omission selects `chrome-158`.
-Validation happens before parsing or parser selection. Each environment stores
-policy in a private WeakMap keyed by its document. Concurrent environments do
-not change one another. `reset()` retains policy. Document clones, template
-owner documents, `implementation.createDocument()`/`createHTMLDocument()`,
+Validation happens before parsing or parser selection. A private WeakMap holds
+policy per document. Concurrent environments do not change one another.
+`reset()` retains policy. Document clones, template owner documents,
+`implementation.createDocument()`/`createHTMLDocument()`,
 `new env.window.Document()`/`HTMLDocument()`, and that window's `DOMParser`
-inherit it. Direct module-level constructors retain the compatibility default.
-An adopted node uses its new owner document's policy.
+inherit it. Standalone `new env.window.EventTarget()` instances use their own
+environment's policy. Direct module-level constructors keep the compatibility
+default. Adopted nodes use their new owner document's policy. Guest properties
+such as `ownerDocument` and `__domConformance` cannot choose a policy.
+
+The compatibility policy also closes prior npm gaps for these pinned cases:
+XML PI target validation, the historical DOMError interface, Attr prefix/slot
+identity, qualified attribute lookup, and foreign attribute selector casing.
+This preserves existing demonstrated Chrome behavior while making those paths
+match the same pinned control as browser-env.
 
 ## Rust browser-env
 
@@ -30,49 +38,64 @@ browser_env::set_dom_conformance(scope, DomConformance::Spec);
 browser_env::install_with_html(scope, "<body>");
 ```
 
-`DomConformance::Chrome158` is the default when no policy is set. This trusted
-host setting lives in a typed V8 context slot, with no global/thread-local mode
-and no page-visible setting. Set it before installing/running guest code. It
-also works with a prebootstrapped snapshot context. The callback reads the
-context slot at runtime rather than freezing policy into the snapshot. Document
-resets/reinstalls keep policy; separate contexts keep independent slots. Calling
-the host setter again changes the policy for existing objects in that context.
-This milestone does not add policy to the standalone Rust `Tree` API.
+`DomConformance::Chrome158` is the default. This trusted host setting lives in a
+typed V8 context slot, with no global/thread-local mode and no page-visible knob.
+Set it before installing/running guest code. Use the existing
+`install_independent_html` API for simultaneous documents in different contexts
+of one isolate. Contexts and isolates keep separate policy slots.
 
-## Cases switched in this milestone
+The callback reads policy at runtime instead of freezing it into the snapshot.
+Prebootstrapped snapshot contexts work. Resets/reinstalls and inert document
+factories retain policy. Calling the host setter again updates existing Trees
+owned by that context, clears mode-sensitive PI parse results, invalidates
+selector/style generations, and hides/restores the historical DOMError global.
 
-The source of truth for evidence and exact IDs is
-[`harness/dom-wpt/deviations.json`](../harness/dom-wpt/deviations.json). Existing
-pinned Chrome controls remain unchanged.
+## Native Tree
 
-| Registered case | npm runtime | Rust browser-env | `spec` result |
-| --- | --- | --- | --- |
-| `pi-replacement-character` | yes | yes | U+FFFD target accepted |
-| `htmlcollection-id-priority` | yes | no registered native deviation | First ID **or** HTML name in tree order |
-| `standalone-eventtarget-order` | no registered npm deviation | yes | Capture before noncapture at target |
-| `pi-emoji-target`, `pi-upper-plane-target` | no registered npm deviation | yes | Valid XML targets accepted |
-| `pi-feminine-target`, `pi-feminine-continuation`, `pi-masculine-start`, `pi-masculine-continuation` | no registered npm deviation | yes | Non-XML ordinal targets rejected |
-| `pi-legacy-connector`, `pi-legacy-modifier`, `pi-legacy-hebrew-mark`, `pi-legacy-devanagari-mark`, `pi-legacy-enclosing-mark`, `pi-legacy-letter-number`, `pi-legacy-compatibility` | no registered npm deviation | yes | Valid XML targets accepted |
+```rust
+use turbo_dom::rtdom::{DomConformance, Tree};
+let mut tree = Tree::parse("<svg viewBox='x'></svg>");
+tree.set_dom_conformance(DomConformance::Spec);
+assert!(tree.query_selector("[viewbox]").is_none());
+```
 
-## Remaining registered cases
+The shared enum is available from `rtdom` and browser-env. Tree policy controls
+qualified attribute operations, replacement slot names, PI pseudo-attribute
+parsing/order, and foreign selector names. Each Tree owns its mode. A mode
+change invalidates query/style caches and keys cached PI parses by mode. The
+low-level Tree creation API remains unchecked; Web IDL coercion, exception,
+listener, Range, and global-interface behavior belong to the browser bindings.
 
-These registered cases still need mode handling on the paths noted below. They
-are release work still to do, not hidden fallbacks advertised as spec behavior:
+## Registered behavior
 
-| ID | Required follow-up |
-| --- | --- |
-| `legacy-domerror` | Omit the removed interface in browser-env spec mode; npm already omits it |
-| `attribute-node-prefix` | Replace the stored qualified slot name in Rust core; npm already uses the new name for the exact control |
-| `attribute-null-namespace-priority` | Choose the first qualified-name match instead of null-namespace priority in Rust core and npm |
-| `pi-toggle-return` | Boolean return after add/retain/remove in both runtimes |
-| `pi-attribute-range` | Apply CharacterData range-boundary updates in both runtimes |
-| `pi-attribute-trailing-markup` | Reject the whole malformed pseudo-attribute parse in JS and Rust core |
-| `pi-attribute-reparse-order` | Preserve source order instead of Blink bucket order in JS and Rust core |
-| `foreign-attribute-selector-case` | Case-sensitive foreign attribute names in Rust core selectors |
+The table applies to npm and browser-env. Chrome results come from the unchanged
+pinned controls linked in the registry. Native Tree tests cover core behavior;
+the shared binding probe covers both runtimes and concurrent modes.
 
-To finish this feature, thread policy through the native Tree's pseudo-attribute
-and selector paths without a process-global setting, test each remaining exact
-registered case against its pinned control and standard result, and validate both
-adapters with both policies. Document factory/cross-realm ownership needs review
-when native core policy is added. No automatic WPT-deviation suppression changes
-are included: harness runs must explicitly select and report the policy they test.
+| Registered IDs | `spec` | `chrome-158` |
+| --- | --- | --- |
+| `pi-replacement-character`, `pi-emoji-target`, `pi-upper-plane-target` | Accept valid XML names | Reject the exact pinned names |
+| `pi-feminine-target`, `pi-feminine-continuation`, `pi-masculine-start`, `pi-masculine-continuation` | Reject non-XML ordinal names | Accept the pinned ordinal names |
+| `pi-legacy-connector`, `pi-legacy-modifier`, `pi-legacy-hebrew-mark`, `pi-legacy-devanagari-mark`, `pi-legacy-enclosing-mark`, `pi-legacy-letter-number`, `pi-legacy-compatibility` | Accept valid XML names | Reject the exact pinned names |
+| `htmlcollection-id-priority` | First ID or HTML name in tree order | Any matching ID wins |
+| `standalone-eventtarget-order` | Capture before noncapture at target | Registration order |
+| `pi-toggle-return` | Boolean add/retain/remove result | Undefined |
+| `pi-attribute-range` | Apply CharacterData boundary updates | Retain offsets after attribute writes |
+| `pi-attribute-trailing-markup` | Reject malformed pseudo-attribute data | Retain attributes before raw terminator |
+| `pi-attribute-reparse-order` | Source order | Pinned Blink bucket order |
+| `legacy-domerror` | Interface absent | Pinned constructible interface present |
+| `attribute-node-prefix` | Replacement Attr name becomes element slot name | Preserve element slot name independently of Attr name |
+| `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |
+| `foreign-attribute-selector-case` | Foreign attribute names exact | ASCII-insensitive in HTML documents; XML exact |
+
+## Limits and release validation
+
+This switch does not remove other conformance gaps. In particular, npm's existing
+XMLSerializer namespace-fixup gap remains: an extra XML attribute-control surface
+may omit generated namespace declarations. Tests compare that surface's lookup
+metadata separately and retain the complete pinned foreign-selector surface.
+This is outside the registered prefix/priority decisions selected by the mode.
+
+WPT deviation suppression is unchanged. Harness runs must explicitly select and
+report their policy; compatibility evidence must not be presented as a spec run.
+Release adapter validation and the release checklist remain separate gates.
