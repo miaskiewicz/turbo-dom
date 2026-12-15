@@ -1,3 +1,6 @@
+import {SAME_REALM_TREEWALKER_SOURCES,treeWalkerNodeEvidence,validTreeWalkerNodeResources,TREEWALKER_HELPER_SENTINEL,consumeTreeWalkerHelperProof} from './npm-treewalker-same-realm.mjs';
+import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
+import {NPM_TREEWALKER} from './cohorts/npm-treewalker.mjs';
 import {SAME_REALM_TOKENLIST_SOURCES,TOKENLIST_NODE_EVIDENCE,TOKENLIST_NODE_SCRIPT_SHA256} from './npm-tokenlist-same-realm.mjs';
 import {guardTokenListScript,TOKENLIST_SENTINEL,consumeTokenListSentinel,validTokenListResources} from './tokenlist-iteration-proof.mjs';
 import { SAME_REALM_OBSERVABLE_SOURCES, observableEvidence, observableExecutedSourceSha256, validObservableResources } from './npm-observable-same-realm.mjs';
@@ -17,7 +20,8 @@ import {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel} from './cohorts/npm-wi
 import {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_EVENT_SOURCES,SAME_REALM_CUSTOM_PROOF,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const [root,file,expectedArg]=process.argv.slice(2);
-const reviewedSources={...SAME_REALM_EVENT_SOURCES,...SAME_REALM_OBSERVABLE_SOURCES,...SAME_REALM_TOKENLIST_SOURCES};
+const reviewedSources={...SAME_REALM_EVENT_SOURCES,...SAME_REALM_OBSERVABLE_SOURCES,...SAME_REALM_TOKENLIST_SOURCES,...SAME_REALM_TREEWALKER_SOURCES};
+const treewalker=Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,file);
 const tokenlist=Object.hasOwn(SAME_REALM_TOKENLIST_SOURCES,file);
 const observable=Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,file);
 const write=value=>process.stdout.write(JSON.stringify(value),()=>process.exit(0));
@@ -26,7 +30,7 @@ let snapshot;
 try {snapshot=snapshotResources(root,file,JSON.parse(expectedArg));}
 catch(error) {write({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,resources:error.observedResources??{},results:[],complete:null});await new Promise(()=>{});}
 const resources=snapshot.observed;
-if (!(observable ? validObservableResources(file,resources) : tokenlist ? validTokenListResources(resources) : validSameRealmResources(file,resources))) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
+if (!(observable ? validObservableResources(file,resources) : treewalker ? validTreeWalkerNodeResources(file,resources) : tokenlist ? validTokenListResources(resources) : validSameRealmResources(file,resources))) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
 const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.frozen.get('/resources/testharness.js').toString('utf8');
 const generatedTitle=reviewedSources[file].generatedTitle;
 const generatedScript=reviewedSources[file].generatedScript === true;
@@ -80,6 +84,10 @@ function runtimeErrorIsSameRealm() {
   if(observable) checks.push(()=>env.window.Observable.prototype.subscribe.call({}),()=>env.window.Observable.from({}));
   if(reviewedSources[file].customSentinel) { const getter=Object.getOwnPropertyDescriptor(env.window.CustomEvent.prototype,'detail').get; checks.push(()=>getter.call({})); }
   return checks.every(check=>{try {check();return false;} catch(error) {return error instanceof realmTypeError && error.constructor===realmTypeError;}});
+}
+if(treewalker) {
+  try {const error=runtimeEventBrandError(env.window);if(Object.getPrototypeOf(error)!==realmTypeError.prototype)throw Error('wrong runtime error realm');}
+  catch(error) {write({file,outcome:'unsupported',reason:'TreeWalker runtime intrinsic error proof failed: '+error.message,resources,results:[],complete:null});await new Promise(()=>{});}
 }
 const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');
 if (!runtimeErrorIsSameRealm() || RangeError!==realmRangeError || foreignError instanceof realmTypeError || host.window===host || host.self!==host.window || env.document.defaultView!==host.window || TypeError!==realmTypeError) {
@@ -164,7 +172,23 @@ if(tokenlist) {
   vm.runInThisContext(TOKENLIST_SENTINEL,{filename:'same-realm-tokenlist-sentinel.js',timeout:5000});
   if(!consumeTokenListSentinel(results,0)) {write({file,outcome:'unsupported',reason:'DOMTokenList assertion sentinel failed',resources,results:[],complete:null});await new Promise(()=>{});}
 }
+const executedHelpers={};
+if(treewalker) {
+  for(const name of Object.keys(SAME_REALM_TREEWALKER_SOURCES[file].helpers)) {
+    const bytes=snapshot.frozen.get('/'+name);
+    vm.runInThisContext(bytes.toString('utf8'),{filename:name,timeout:5000});
+    executedHelpers[name]=createHash('sha256').update(bytes).digest('hex');
+  }
+  if(Object.keys(executedHelpers).length) {
+    if(typeof host.assert_node!=='function') {write({file,outcome:'unsupported',reason:'TreeWalker original helper unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
+    const before=results.length;
+    try {vm.runInThisContext(TREEWALKER_HELPER_SENTINEL,{filename:'same-realm-treewalker-helper-sentinel.js',timeout:5000});}
+    catch(error) {write({file,outcome:'unsupported',reason:'TreeWalker helper positive proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
+    if(!consumeTreeWalkerHelperProof(results,before)) {write({file,outcome:'unsupported',reason:'TreeWalker helper assertion proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
+  }
+}
 const executedSourceSha256=createHash('sha256').update(blocks[0][2]).digest('hex');
+if(treewalker && executedSourceSha256!==SAME_REALM_TREEWALKER_SOURCES[file].scriptSha256) {write({file,outcome:'unsupported',reason:'TreeWalker original inline source changed',resources,results:[],complete:null});await new Promise(()=>{});}
 if(tokenlist && executedSourceSha256!==TOKENLIST_NODE_SCRIPT_SHA256) {write({file,outcome:'unsupported',reason:'DOMTokenList executed guard source changed',resources,results:[],complete:null});await new Promise(()=>{});}
 if(observable && executedSourceSha256!==observableExecutedSourceSha256(file)) {write({file,outcome:'unsupported',reason:'Observable executed source differs from reviewed guard',resources,results:[],complete:null});await new Promise(()=>{});}
 const asyncErrors=[];
@@ -189,6 +213,6 @@ if(tokenlist && !nativeArrayUnchanged()) {write({file,outcome:'unsupported',reas
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
 const expected=reviewedSources[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
-const windowHost=tokenlist ? TOKENLIST_NODE_EVIDENCE : observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
-write({file,resources,results,complete,windowHost,...(tokenlist ? {outputSuppressed:true,executedSourceSha256} : {}),...(observable ? {clock:'node-real',outputSuppressed:true,executedSourceSha256} : {})});
+const windowHost=treewalker ? treeWalkerNodeEvidence(file) : tokenlist ? TOKENLIST_NODE_EVIDENCE : observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
+write({file,resources,results,complete,windowHost,...(treewalker ? {outputSuppressed:true,executedSourceSha256,executedHelpers,...(file===NPM_TREEWALKER ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {})} : {}),...(tokenlist ? {outputSuppressed:true,executedSourceSha256} : {}),...(observable ? {clock:'node-real',outputSuppressed:true,executedSourceSha256} : {})});
 await new Promise(()=>{});

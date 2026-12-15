@@ -1,3 +1,4 @@
+import {SAME_REALM_TREEWALKER_SOURCES} from './npm-treewalker-same-realm.mjs';
 import {SAME_REALM_TOKENLIST_SOURCES} from './npm-tokenlist-same-realm.mjs';
 import {expectsAuthoredVm} from './npm-authored-host.mjs';
 import { SAME_REALM_OBSERVABLE_SOURCES } from './npm-observable-same-realm.mjs';
@@ -48,6 +49,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if(engine==='npm' && Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,route?.args?.[0])) return 'node-main-realm-treewalker';
   if(expectsAuthoredVm(engine,route?.args?.[0]))return 'npm-authored-split-vm-topology';
   if(engine==='npm' && Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,route?.args?.[0])) return 'node-main-realm-observable';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === 'dom/nodes/name-validation.html') return 'suppressed-harness-output';

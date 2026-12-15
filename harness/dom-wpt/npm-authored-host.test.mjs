@@ -83,7 +83,7 @@ test('real authored results retain original arrays and meaningful npm failures',
     // Relocate only relative imports in the old controller; WPT bytes stay exact.
     writeFileSync(baseline,baseSource.replace(/from '(\.\.?\/[^']+)'/g,(_,name)=>'from '+JSON.stringify(new URL(name,new URL('./worker.mjs',import.meta.url)).href)));
     const healthyByFile=new Map();
-    for(const target of [file,'dom/nodes/Document-createTextNode.html','dom/nodes/ParentNode-children.html','dom/collections/HTMLCollection-as-prototype.html','dom/collections/HTMLCollection-live-item-removal.html','dom/collections/namednodemap-supported-property-names.html','dom/traversal/TreeWalker-basic.html','dom/traversal/NodeIterator-removal-during-filtering.html']){
+    for(const target of [file,'dom/nodes/Document-createTextNode.html','dom/nodes/ParentNode-children.html','dom/collections/HTMLCollection-as-prototype.html','dom/collections/HTMLCollection-live-item-removal.html','dom/collections/namednodemap-supported-property-names.html','dom/traversal/TreeWalker-walking-outside-a-tree.html','dom/traversal/NodeIterator-removal-during-filtering.html']){
       const expected=resourcesFor(root,target),old=spawnSync(process.execPath,[baseline,root,target,JSON.stringify(expected)],{encoding:'utf8',timeout:15000,maxBuffer:16000000});assert.equal(old.status,0,old.stderr);
       const {child,report}=run(root,target,expected);assert.equal(child.status,0,child.stderr);const original=JSON.parse(old.stdout);
       assert.deepEqual(report.results,original.results,target);assert.deepEqual(report.complete,original.complete,target);assert.equal(validAuthoredVm(report),true,target);healthyByFile.set(target,report);
@@ -92,7 +92,7 @@ test('real authored results retain original arrays and meaningful npm failures',
     const runtime=new URL('../../src/runtime/index.mjs',import.meta.url).href;
     for(const [target,patch] of [
       ['dom/nodes/Document-createTextNode.html',`import {Document} from ${JSON.stringify(runtime)};Document.prototype.createTextNode=function(data){return this.createComment(data)}`],
-      ['dom/traversal/TreeWalker-basic.html',`import {createEnvironment} from ${JSON.stringify(runtime)};const env=createEnvironment('');env.window.TreeWalker.prototype.nextNode=function(){return null};env.reset();`],
+      ['dom/traversal/TreeWalker-walking-outside-a-tree.html',`import {createEnvironment} from ${JSON.stringify(runtime)};const env=createEnvironment('');env.window.TreeWalker.prototype.nextNode=function(){return null};env.reset();`],
     ]){
       const preload=join(dir,'fault.mjs');writeFileSync(preload,patch);const {child,report}=run(root,target,resourcesFor(root,target),preload);assert.equal(child.status,0,child.stderr);const prior=new Map(healthyByFile.get(target).results.map(row=>[row.name,row.status]));const changed=report.results.filter(row=>row.status===1&&prior.get(row.name)===0);assert.ok(changed.length,target+' must turn a healthy assertion into a failure');assert.equal(validAuthoredVm(report),true,target);console.log('authored-native-fault-control '+JSON.stringify({file:target,healthyToFailed:changed.map(row=>row.name)}));
     }
@@ -113,7 +113,7 @@ test('real authored results retain original arrays and meaningful npm failures',
     ]){
       const preload=join(dir,'bad-topology.mjs');writeFileSync(preload,`await import(${JSON.stringify(new URL('./cohorts/npm-window-events.mjs',import.meta.url).href)});\n`+patch);const {child}=run(root,file,resourcesFor(root,file),preload);assert.notEqual(child.status,0);assert.match(child.stderr,/(?:authored VM (?:topology|TypeError intrinsic) unverified|authored runtime document binding unverified|runtime (?:Event|TypeError).*unverified)/);
     }
-    const target='dom/traversal/TreeWalker-basic.html',expected=resourcesFor(root,target),copy=join(dir,'changed');
+    const target='dom/traversal/TreeWalker-walking-outside-a-tree.html',expected=resourcesFor(root,target),copy=join(dir,'changed');
     for(const name of Object.keys(expected)){const path=join(copy,name);mkdirSync(dirname(path),{recursive:true});copyFileSync(join(root,name),path);}
     const changed=readFileSync(join(copy,target),'utf8')+'\n ';writeFileSync(join(copy,target),changed);expected[target]=sha(changed);
     const {child}=run(copy,target,expected);assert.notEqual(child.status,0);assert.match(child.stderr,/authored VM topology unverified/);

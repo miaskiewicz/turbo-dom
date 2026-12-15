@@ -91,9 +91,9 @@ test('source-scoped adapted hosts stay provisional in planner counts', async () 
   const { provisionalHost } = await import('./battery-plan.mjs');
   for (const file of [
     'dom/nodes/Node-insertBefore.html',
-    'dom/nodes/Document-createTreeWalker.html',
     'dom/nodes/DOMImplementation-createHTMLDocument.html',
   ]) assert.equal(provisionalHost('npm', {script:'nodes-npm-authored-worker.mjs',args:[file]}), 'preparsed-classic-document', file);
+  assert.equal(provisionalHost('npm', {script:'npm-event-same-realm-worker.mjs',args:['dom/nodes/Document-createTreeWalker.html']}), 'node-main-realm-treewalker');
   assert.equal(provisionalHost('npm', {script:'nodes-npm-authored-worker.mjs',args:['dom/nodes/Element-classlist.html']}), 'classlist-observer-proof');
   for (const engine of ['npm','browserEnv']) assert.equal(provisionalHost(engine, {script:'nodes-document-worker.mjs',args:['dom/nodes/DOMImplementation-createDocument.html']}), 'guarded-createdocument-generation');
   for (const file of ['dom/nodes/case.html', 'dom/nodes/DOMImplementation-createHTMLDocument.html', 'dom/events/Event-subclasses-constructors.html'])
