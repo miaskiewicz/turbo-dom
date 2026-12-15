@@ -90,6 +90,12 @@ test('real worker exposes product faults and refuses lost listener assertions', 
     assert.equal(report.complete.status,0);
     assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    const staticFile='dom/ranges/StaticRange-constructor.html';
+    writeFileSync(preload,`import {NodeRange} from ${JSON.stringify(domModule)}; const descriptor=Object.getOwnPropertyDescriptor(NodeRange.prototype,'startContainer'); const old=descriptor.get; descriptor.get=function(){Reflect.apply(old,this,[]);return null}; Object.defineProperty(NodeRange.prototype,'startContainer',descriptor);`);
+    report=run(root,staticFile,resources(staticFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.complete.status,0);
+    assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
+    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
     writeFileSync(preload,`import {EventTarget} from ${JSON.stringify(eventModule)}; EventTarget.prototype.dispatchEvent=function(){return true};`);
     report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.outcome,'unsupported');

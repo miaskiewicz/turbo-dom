@@ -597,13 +597,15 @@ from older probes lack this proof and are not confirmed coverage.
 
 The npm `Event-initEvent.html`, `Event-subclasses-constructors.html`,
 `CharacterData-appendData.html`, `CharacterData-substringData.html`,
-`Range-comparePoint-2.html` and `Range-intersectsNode-binding.html` routes
+`Range-comparePoint-2.html`, `Range-intersectsNode-binding.html` and
+`StaticRange-constructor.html` routes
 run their pinned original scripts in a child process in the npm runtime's Node
 realm. The runtime's thrown TypeErrors and the test script's TypeError are the
 same intrinsic; the adapter does not replace TypeError or translate exceptions.
 The runtime Window remains distinct from Node's actual global object. The host
 also retains Node globals and uses a pre-parsed document, so both passes and
-failures remain provisional. The pinned route checks the exact three-resource
+failures remain provisional. The StaticRange case also uses the runtime XML
+parser; general XML parser parity is not established. The pinned route checks the exact three-resource
 closure, subtest names and count, an intentionally failing test, a foreign-realm
 TypeError assertion, and listener assertion delivery. Old split-VM reports lack
 this evidence and remain unverified.
