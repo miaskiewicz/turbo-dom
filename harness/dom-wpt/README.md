@@ -595,7 +595,8 @@ must pass. Both passes and failures remain provisional: File streams, the full
 Web IDL surface and general browser-host parity are not established. Results
 from older probes lack this proof and are not confirmed coverage.
 
-The npm `Event-initEvent.html` and `Event-subclasses-constructors.html` routes
+The npm `Event-initEvent.html`, `Event-subclasses-constructors.html`,
+`CharacterData-appendData.html` and `CharacterData-substringData.html` routes
 run their pinned original scripts in a child process in the npm runtime's Node
 realm. The runtime's thrown TypeErrors and the test script's TypeError are the
 same intrinsic; the adapter does not replace TypeError or translate exceptions.

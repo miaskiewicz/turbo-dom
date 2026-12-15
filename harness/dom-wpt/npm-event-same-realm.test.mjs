@@ -71,9 +71,16 @@ import {readFileSync as requireRead} from 'node:fs';
 test('real worker exposes product faults and refuses lost listener assertions', {skip:!root},()=>{
   const dir=mkdtempSync(join(tmpdir(),'event-realm-fault-'));
   try {
-    const file=files[0], preload=join(dir,'preload.mjs');
+    const file='dom/events/Event-initEvent.html', preload=join(dir,'preload.mjs');
     writeFileSync(preload,`import {Event} from ${JSON.stringify(eventModule)}; const old=Event.prototype.initEvent; Event.prototype.initEvent=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`);
     let report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.complete.status,0);
+    assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
+    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    const dataFile='dom/nodes/CharacterData-appendData.html';
+    const domModule=new URL('../../src/runtime/dom.mjs',import.meta.url).href;
+    writeFileSync(preload,`import {CharacterData} from ${JSON.stringify(domModule)}; const old=CharacterData.prototype.appendData; CharacterData.prototype.appendData=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`);
+    report=run(root,dataFile,resources(dataFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.complete.status,0);
     assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
