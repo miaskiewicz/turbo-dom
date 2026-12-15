@@ -5,7 +5,7 @@ export const CHROME_INIT = 'window.__wptResults=[];window.__wptComplete=null;';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const collector = Buffer.from(CHROME_COLLECTOR), init = Buffer.from(CHROME_INIT);
 const collectorHash = sha(collector), initHash = sha(init);
-const model = 'playwright-response-bodies-v1';
+const model = 'cdp-fetch-response-bytes-v2';
 export function instrumentChromeResource(path, bytes) {
   return path === '/resources/testharness.js' ? Buffer.concat([bytes, collector]) : bytes;
 }
@@ -23,22 +23,33 @@ export function createChromeDelivery(resources, generated = new Map(), route) {
   const instrumented = harness ? {'resources/testharness.js':{sha256:sha(instrumentChromeResource('/resources/testharness.js',harness)),bytes:harness.length+collector.length,prefixSha256:sha(harness),prefixBytes:harness.length}} : {};
   const plans = Object.fromEntries([...generated].map(([path, bytes]) => [path, {sha256:sha(bytes),bytes:Buffer.byteLength(bytes)}]));
   const responses = [], ignored = [], errors = [], pending = [];
-  let page, listener, fixtureOrigin;
+  let page, session, listener, fixtureOrigin, mainFrameId, accepting = false;
   return {
     async observe(target, origin) {
       if (page) throw Error('Chrome delivery observer already attached');
       page = target; fixtureOrigin = origin;
-      listener = response => {
+      session = await page.context().newCDPSession(page);
+      mainFrameId = (await session.send('Page.getFrameTree')).frameTree.frame.id;
+      accepting = true;
+      listener = event => {
+        if (!accepting || !['http:', 'https:'].includes(new URL(event.request.url).protocol)) {
+          session.send('Fetch.continueRequest',{requestId:event.requestId}).catch(()=>{});
+          return;
+        }
         pending.push((async () => {
-          const url = new URL(response.url());
-          if (!['http:', 'https:'].includes(url.protocol)) return;
-          const path = url.pathname + url.search;
+          const url = new URL(event.request.url), path = url.pathname + url.search;
+          let row, destination = responses;
           try {
-            const bytes = await response.body(), status = response.status();
-            const request = response.request();
-            const mainDocument = request.isNavigationRequest() && request.frame() === page.mainFrame();
-            const row = {url:url.href,path,status,mainDocument,contentType:response.headers()['content-type'] || '',sha256:sha(bytes),bytes:bytes.length};
-            if (url.origin !== origin) { errors.push('response outside fixture origin: ' + path); return; }
+            if (event.responseStatusCode === undefined) throw Error('no response status');
+            const captured = await session.send('Fetch.getResponseBody',{requestId:event.requestId});
+            if (captured.base64Encoded !== true) throw Error('raw response body was not base64 encoded');
+            const bytes = Buffer.from(captured.body,'base64');
+            if (bytes.toString('base64') !== captured.body) throw Error('noncanonical response body base64');
+            const headers = event.responseHeaders || [];
+            const contentType = headers.find(header=>header.name.toLowerCase()==='content-type')?.value || '';
+            row = {url:url.href,path,status:event.responseStatusCode,mainDocument:event.resourceType==='Document'&&event.frameId===mainFrameId,
+              contentType,headers,bodySource:'Fetch.getResponseBody/base64',captureId:event.requestId,sha256:sha(bytes),bytes:bytes.length};
+            if (url.origin !== origin) throw Error('response outside fixture origin');
             const name = decodeURIComponent(url.pathname), original = upstream.get(name), plan = plans[path];
             if (plan) row.kind = 'generated';
             else if (original) {
@@ -50,38 +61,48 @@ export function createChromeDelivery(resources, generated = new Map(), route) {
                 row.appendBytes = Math.max(0, bytes.length - original.bytes);
                 row.appendSha256 = sha(bytes.subarray(original.bytes));
               }
-            } else if (name === '/favicon.ico' && status === 404) { ignored.push(row); return; }
-            else { errors.push('response outside resource closure: ' + path); return; }
-            responses.push(row);
-          } catch (error) { errors.push('cannot read response body: ' + path + ': ' + error.message); }
+            } else if (name === '/favicon.ico' && row.status === 404) destination = ignored;
+            else throw Error('response outside resource closure');
+          } catch (error) { errors.push('cannot capture raw response body: ' + path + ': ' + error.message); row = null; }
+          try {
+            await session.send('Fetch.continueRequest',{requestId:event.requestId});
+            if (row) { row.continuedUnchanged = true; destination.push(row); }
+          } catch (error) { errors.push('cannot continue unchanged response: ' + path + ': ' + error.message); }
         })());
       };
-      page.on('response', listener);
+      session.on('Fetch.requestPaused', listener);
+      await session.send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Response'}]});
       await page.addInitScript({content:CHROME_INIT});
     },
     async finish() {
-      // All fixture requests precede its completion callback. Drain body reads
-      // after that callback; no server-side planned bytes stand in for delivery.
+      // Fetch supplies network body bytes before document/script charset decoding.
+      // Never reconstruct raw bytes from renderer text or server-side plans.
+      accepting = false;
       let count = -1;
       while (count !== pending.length) { count = pending.length; await Promise.all(pending); }
-      if (page) page.off('response', listener);
-      const requested = new Set(responses.map(row => row.resource).filter(Boolean));
-      return {schema:1,model,route,fixtureOrigin,resourceRole:'upstream-wpt-sha256',initScript:{sha256:initHash,bytes:init.length},
-        instrumentation:{kind:'append-result-observers-v1',sha256:collectorHash,bytes:collector.length},
-        generated:plans,instrumented,responses,notRequested:sorted([...upstream.keys()].map(path=>path.slice(1)).filter(name=>!requested.has(name))),ignored,errors,
-        note:'Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification.'};
+      if (session) {
+        await session.send('Fetch.disable');
+        session.off('Fetch.requestPaused', listener);
+        await session.detach();
+      }
+      const observed = new Set(responses.map(row => row.resource).filter(Boolean));
+      return {schema:2,model,route,fixtureOrigin,resourceRole:'upstream-wpt-sha256',measurementBoundary:'wpt-completion',
+        transport:{protocol:'Fetch.getResponseBody',stage:'Response',encoding:'base64',continuation:'Fetch.continueRequest',rewrites:false},
+        initScript:{sha256:initHash,bytes:init.length},instrumentation:{kind:'append-result-observers-v1',sha256:collectorHash,bytes:collector.length},
+        generated:plans,instrumented,responses,notObserved:sorted([...upstream.keys()].map(path=>path.slice(1)).filter(name=>!observed.has(name))),ignored,errors,
+        note:'Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification.'};
     },
   };
 }
 export function validChromeDelivery(report) {
   const delivery = report?.chromeDelivery, resources = report?.resources;
-  if (!delivery || delivery.schema !== 1 || delivery.model !== model || delivery.resourceRole !== 'upstream-wpt-sha256' ||
+  if (!delivery || delivery.schema !== 2 || delivery.model !== model || delivery.resourceRole !== 'upstream-wpt-sha256' || delivery.measurementBoundary !== 'wpt-completion' || delivery.transport?.protocol !== 'Fetch.getResponseBody' || delivery.transport?.stage !== 'Response' || delivery.transport?.encoding !== 'base64' || delivery.transport?.continuation !== 'Fetch.continueRequest' || delivery.transport?.rewrites !== false ||
       !resources || typeof resources !== 'object' || Array.isArray(resources) || !Object.hasOwn(resources,report.file) ||
       !Object.hasOwn(resources,'resources/testharness.js') || !Object.values(resources).every(validHash) ||
       delivery.initScript?.sha256 !== initHash || delivery.initScript?.bytes !== init.length ||
       delivery.instrumentation?.kind !== 'append-result-observers-v1' || delivery.instrumentation?.sha256 !== collectorHash || delivery.instrumentation?.bytes !== collector.length ||
       !Array.isArray(delivery.responses) || !delivery.responses.length || !Array.isArray(delivery.errors) || delivery.errors.length ||
-      !delivery.instrumented || typeof delivery.instrumented !== 'object' || Array.isArray(delivery.instrumented) || !Array.isArray(delivery.ignored) || !Array.isArray(delivery.notRequested) || !delivery.generated || typeof delivery.generated !== 'object' || Array.isArray(delivery.generated)) return false;
+      !delivery.instrumented || typeof delivery.instrumented !== 'object' || Array.isArray(delivery.instrumented) || !Array.isArray(delivery.ignored) || !Array.isArray(delivery.notObserved) || !delivery.generated || typeof delivery.generated !== 'object' || Array.isArray(delivery.generated)) return false;
   let fixtureOrigin;
   try { const origin = new URL(delivery.fixtureOrigin); if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || origin.origin !== delivery.fixtureOrigin || !origin.port) return false; fixtureOrigin = origin.origin; } catch { return false; }
   const generated = /\.(?:any|window)\.js$/.test(report.file), variant = report.variant || '/' + report.file;
@@ -95,9 +116,15 @@ export function validChromeDelivery(report) {
   for (const plan of Object.values(delivery.generated)) if (!validHash(plan?.sha256) || !validSize(plan?.bytes)) return false;
   const seen = new Set(), seenGenerated = new Set();
   let mainDocumentSeen = false;
+  const captures = new Set();
   for (const response of delivery.responses) {
     if (!response || typeof response.path !== 'string' || !response.path.startsWith('/') || response.status !== 200 || typeof response.contentType !== 'string' || !response.contentType || !validHash(response.sha256) || !validSize(response.bytes)) return false;
     try { const url = new URL(response.url); if (url.origin !== fixtureOrigin || url.pathname + url.search !== response.path) return false; } catch { return false; }
+    if (response.bodySource !== 'Fetch.getResponseBody/base64' || response.continuedUnchanged !== true || typeof response.captureId !== 'string' || !response.captureId || captures.has(response.captureId)) return false;
+    captures.add(response.captureId);
+    if (!Array.isArray(response.headers) || response.headers.some(header=>typeof header?.name!=='string'||typeof header.value!=='string')) return false;
+    const types=response.headers.filter(header=>header.name.toLowerCase()==='content-type');
+    if (types.length!==1 || types[0].value!==response.contentType) return false;
     if (typeof response.mainDocument !== 'boolean') return false;
     if (response.mainDocument) { if (response.path !== variant) return false; mainDocumentSeen = true; }
     const mime = contentTypeFor(response.path);
@@ -116,6 +143,6 @@ export function validChromeDelivery(report) {
     seen.add(name);
   }
   if (!mainDocumentSeen || !seen.has(report.file) || !seen.has('resources/testharness.js') || Object.keys(delivery.generated).some(path=>!seenGenerated.has(path))) return false;
-  if (JSON.stringify(delivery.notRequested) !== JSON.stringify(sorted(Object.keys(resources).filter(name=>!seen.has(name))))) return false;
-  return delivery.ignored.every(row=>row?.url === fixtureOrigin + '/favicon.ico' && row.path === '/favicon.ico' && row.status === 404 && validHash(row.sha256) && validSize(row.bytes));
+  if (JSON.stringify(delivery.notObserved) !== JSON.stringify(sorted(Object.keys(resources).filter(name=>!seen.has(name))))) return false;
+  return delivery.ignored.every(row=>row?.bodySource === 'Fetch.getResponseBody/base64' && row.continuedUnchanged === true && row.url === fixtureOrigin + '/favicon.ico' && row.path === '/favicon.ico' && row.status === 404 && validHash(row.sha256) && validSize(row.bytes));
 }

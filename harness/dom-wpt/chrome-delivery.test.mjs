@@ -21,7 +21,7 @@ test('retained real Chrome controls bind five routes and both worker helper load
   assert.equal(proof.chromeExecutableSha256,executable);
   assert.equal(proof.wptRevision,WPT_REVISION);
   for (const [file, hash] of Object.entries(proof.sourceHashes)) assert.equal(sha(readFileSync(new URL('./'+file,import.meta.url))),hash,file);
-  assert.equal(proof.reports.length,7);
+  assert.equal(proof.reports.length,10);
   assert.equal(new Set(proof.reports.map(row=>row.worker)).size,5);
   for (const {worker,report} of proof.reports) {
     assert.equal(report.browserVersion,'158.0.8127.88');
@@ -38,18 +38,22 @@ test('retained real Chrome controls bind five routes and both worker helper load
 });
 test('missing, foreign, truncated and altered delivery evidence fails closed', () => {
   const mutations = [
-    row=>{delete row.chromeDelivery;}, row=>{row.chromeDelivery.schema=2;}, row=>{row.chromeDelivery.route='foreign.mjs';},
+    row=>{delete row.chromeDelivery;}, row=>{row.chromeDelivery.schema=1;}, row=>{row.chromeDelivery.route='foreign.mjs';},
+    row=>{row.chromeDelivery.model='playwright-response-bodies-v1';}, row=>{row.chromeDelivery.transport.encoding='utf8';}, row=>{row.chromeDelivery.transport.rewrites=true;},
     row=>{row.chromeDelivery.initScript.sha256='0'.repeat(64);}, row=>{row.chromeDelivery.instrumentation.sha256='0'.repeat(64);},
     row=>{row.chromeDelivery.instrumented['resources/testharness.js'].sha256='0'.repeat(64);},
+    row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').bodySource='renderer-text';},
+    row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').continuedUnchanged=false;},
     row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').sha256='0'.repeat(64);},
     row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').prefixSha256='0'.repeat(64);},
     row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').appendSha256='0'.repeat(64);},
     row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').appendBytes--;},
     row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').contentType='text/plain';},
     row=>{row.chromeDelivery.responses.find(r=>r.kind==='instrumented-upstream').url='http://elsewhere.test/resources/testharness.js';},
+    row=>{row.chromeDelivery.responses[1].captureId=row.chromeDelivery.responses[0].captureId;},
     row=>{row.chromeDelivery.responses=row.chromeDelivery.responses.filter(r=>r.resource!==row.file);},
     row=>{row.chromeDelivery.responses.find(r=>r.mainDocument).mainDocument=false;},
-    row=>{row.chromeDelivery.notRequested.push('foreign.js');}, row=>{row.chromeDelivery.errors.push('body unavailable');},
+    row=>{row.chromeDelivery.notObserved.push('foreign.js');}, row=>{row.chromeDelivery.errors.push('body unavailable');},
     row=>{row.chromeDelivery.responses.push({...row.chromeDelivery.responses[0],resource:'foreign.js'});},
   ];
   for (const mutate of mutations) {const row=fixture();mutate(row);assert.equal(validChromeDelivery(row),false);}

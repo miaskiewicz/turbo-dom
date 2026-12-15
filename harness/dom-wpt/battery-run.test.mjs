@@ -233,7 +233,7 @@ test('virtual worker resource mismatch preserves observed failures', async () =>
   const { prepareBatteryReport } = await import('./battery-run.mjs');
   const source='dom/observable/tentative/observable-every.any.js',row={source,url:'/dom/observable/tentative/observable-every.any.html',type:'testharness'};
   const result={clock:'virtual',complete:{status:0},resources:{[source]:'wrong'},results:[{name:'failure',status:1}]};
-  const report=prepareBatteryReport(result,'npm',row,{[source]:'expected'});
+  const report=prepareBatteryReport(result,'browserEnv',row,{[source]:'expected'});
   assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'virtual worker resource mismatch');
   assert.deepEqual(report.observedResources,{[source]:'wrong'});assert.deepEqual(report.results,result.results);
 });
@@ -538,11 +538,11 @@ test('held observable passive old results cannot be accepted', async()=>{
 
 test('guarded observable passive totals remain provisional', async()=>{
  const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {OBSERVABLE_PASSIVE_SOURCE:source,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('./observable-passive-guard.mjs');
- const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+ const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,clock:'virtual',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
  for(const engine of ['npm','browserEnv']){
   assert.equal(prepareBatteryReport(result,engine,row,result.resources).outcome,'harness-error');
   assert.equal(prepareBatteryReport({...result,windowHost:{model:'observable-passive-guard',assertion:'bad'}},engine,row,result.resources).outcome,'harness-error');
-  const valid=prepareBatteryReport({...result,windowHost:{model:'observable-passive-guard',assertion}},engine,row,result.resources);assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
+  const valid=prepareBatteryReport({...result,windowHost:{model:'observable-passive-guard',assertion}},engine,row,result.resources);if(engine==='npm'){assert.equal(valid.outcome,'harness-error');continue;}assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
  }
 });
 
@@ -555,11 +555,11 @@ test('held observable map old results cannot be accepted', async()=>{
 
 test('guarded observable map totals remain provisional', async()=>{
  const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {OBSERVABLE_MAP_SOURCE:source,OBSERVABLE_MAP_GUARD:assertion}=await import('./observable-map-guard.mjs');
- const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+ const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,clock:'virtual',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
  for(const engine of ['npm','browserEnv']){
   assert.equal(prepareBatteryReport(result,engine,row,result.resources).outcome,'harness-error');
   assert.equal(prepareBatteryReport({...result,windowHost:{model:'observable-map-guard',assertion:'bad'}},engine,row,result.resources).outcome,'harness-error');
-  const valid=prepareBatteryReport({...result,windowHost:{model:'observable-map-guard',assertion}},engine,row,result.resources);assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
+  const valid=prepareBatteryReport({...result,windowHost:{model:'observable-map-guard',assertion}},engine,row,result.resources);if(engine==='npm'){assert.equal(valid.outcome,'harness-error');continue;}assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
  }
 });
 

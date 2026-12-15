@@ -29,11 +29,11 @@ export function chromeDeliveryFixture(row, {includeHarness=false, defaultAlias=f
     resources[name] ||= resources[row.file];
     responses.push({path:variant,status:200,contentType:mime(variant),resource:name,kind:'upstream',sha256:resources[name],bytes:20});
   }
-  for (const response of responses) { response.url = 'http://127.0.0.1:12345' + response.path; response.mainDocument = response.path === variant; }
-  return {...row,chromeDelivery:{schema:1,fixtureOrigin:'http://127.0.0.1:12345',model:'playwright-response-bodies-v1',route,resourceRole:'upstream-wpt-sha256',
+  for (const [index,response] of responses.entries()) { response.bodySource='Fetch.getResponseBody/base64';response.continuedUnchanged=true;response.captureId='fixture-'+index;response.headers=[{name:'content-type',value:response.contentType}];response.url = 'http://127.0.0.1:12345' + response.path; response.mainDocument = response.path === variant; }
+  return {...row,chromeDelivery:{schema:2,measurementBoundary:'wpt-completion',transport:{protocol:'Fetch.getResponseBody',stage:'Response',encoding:'base64',continuation:'Fetch.continueRequest',rewrites:false},fixtureOrigin:'http://127.0.0.1:12345',model:'cdp-fetch-response-bytes-v2',route,resourceRole:'upstream-wpt-sha256',
     initScript:{sha256:sha(CHROME_INIT),bytes:Buffer.byteLength(CHROME_INIT)},instrumentation:{kind:'append-result-observers-v1',sha256:sha(CHROME_COLLECTOR),bytes:appendBytes},
     instrumented:{'resources/testharness.js':{sha256:served,bytes:prefixBytes+appendBytes,prefixSha256:resources['resources/testharness.js'],prefixBytes}},
-    generated,responses,notRequested:Object.keys(resources).filter(name=>!responses.some(response=>response.resource===name)).sort(),ignored:[],errors:[],note:'Synthetic comparator fixture; no execution claimed.'}};
+    generated,responses,notObserved:Object.keys(resources).filter(name=>!responses.some(response=>response.resource===name)).sort(),ignored:[],errors:[],note:'Synthetic comparator fixture; no execution claimed.'}};
 }
 export function comparatorDeliveryFixtures(candidate, chrome) {
   for (const row of candidate.reports || []) chromeDeliveryFixture(row,{includeHarness:true,defaultAlias:true});

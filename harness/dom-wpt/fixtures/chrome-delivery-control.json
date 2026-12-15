@@ -4,7 +4,7 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "sourceHashes": {
-    "chrome-delivery.mjs": "e724c0cc929db7454cc133dd221ca26ebf81641cac910e9aba80f88aeba7fa3b",
+    "chrome-delivery.mjs": "1675a07c1a5304bc374248064e1fa9eb21a7fbc7264ed69394ff4b42e8b38b8d",
     "chrome-delivery-proof.mjs": "a93006ab0e6b73d6c2a894e49dd8cbbf49d98c7d919d079ab60c3fbafdb17bc4",
     "chrome-worker.mjs": "94a71e065d4a85a460640553d09b6f2d4da50b353291e4e8f5b6f8e87960b8cb",
     "generated-chrome-worker.mjs": "26f346982fdb7c4f0f6776c7a2c1ede97c5346f1448e1de6dbeca03fc16e4f91",
@@ -25,11 +25,19 @@
           "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
         },
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61689",
+          "fixtureOrigin": "http://127.0.0.1:50894",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -50,33 +58,71 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61689/dom/nodes/Document-createTreeWalker.html",
+              "url": "http://127.0.0.1:50894/dom/nodes/Document-createTreeWalker.html",
               "path": "/dom/nodes/Document-createTreeWalker.html",
               "status": 200,
               "mainDocument": true,
               "contentType": "text/html",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:40 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1682"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d",
               "bytes": 1682,
               "resource": "dom/nodes/Document-createTreeWalker.html",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61689/resources/testharnessreport.js",
-              "path": "/resources/testharnessreport.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript",
-              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
-              "bytes": 1231,
-              "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:61689/resources/testharness.js",
+              "url": "http://127.0.0.1:50894/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:40 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
               "bytes": 198647,
               "resource": "resources/testharness.js",
@@ -84,13 +130,81 @@
               "prefixBytes": 198420,
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50894/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:40 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50894/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:40 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "results": [
           {
@@ -136,11 +250,19 @@
           "dom/events/EventTarget-constructible.any.js": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e"
         },
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "generated-chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61692",
+          "fixtureOrigin": "http://127.0.0.1:50898",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -166,21 +288,70 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61692/dom/events/EventTarget-constructible.any.html",
+              "url": "http://127.0.0.1:50898/dom/events/EventTarget-constructible.any.html",
               "path": "/dom/events/EventTarget-constructible.any.html",
               "status": 200,
               "mainDocument": true,
               "contentType": "text/html; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:41 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "366"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "15e6d9a828bda4f4fecd5e1f156a0b1db2de4b8b1c443a0e4291ec886094f28c",
               "bytes": 366,
-              "kind": "generated"
+              "kind": "generated",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61692/resources/testharness.js",
+              "url": "http://127.0.0.1:50898/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:41 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
               "bytes": 198647,
               "resource": "resources/testharness.js",
@@ -188,35 +359,117 @@
               "prefixBytes": 198420,
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61692/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:50898/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:41 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
               "bytes": 1231,
               "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61692/dom/events/EventTarget-constructible.any.js",
+              "url": "http://127.0.0.1:50898/dom/events/EventTarget-constructible.any.js",
               "path": "/dom/events/EventTarget-constructible.any.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:41 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1971"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
               "sha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
               "bytes": 1971,
               "resource": "dom/events/EventTarget-constructible.any.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50898/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:41 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-5.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "browserVersion": "158.0.8127.88",
         "results": [
@@ -255,11 +508,19 @@
           "dom/nodes/attributes.js": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf"
         },
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "xml-chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61696",
+          "fixtureOrigin": "http://127.0.0.1:50902",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -280,22 +541,71 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61696/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "url": "http://127.0.0.1:50902/dom/nodes/Attr-prefix-xhtml.xhtml",
               "path": "/dom/nodes/Attr-prefix-xhtml.xhtml",
               "status": 200,
               "mainDocument": true,
               "contentType": "application/xhtml+xml",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "application/xhtml+xml"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:42 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1059"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "de1fc398908403fee26343b30577a7d5ae996f982a0f469860ba505aa9ca17f0",
               "bytes": 1059,
               "resource": "dom/nodes/Attr-prefix-xhtml.xhtml",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61696/resources/testharness.js",
+              "url": "http://127.0.0.1:50902/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:42 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
               "bytes": 198647,
               "resource": "resources/testharness.js",
@@ -303,35 +613,117 @@
               "prefixBytes": 198420,
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61696/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:50902/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:42 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
               "bytes": 1231,
               "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61696/dom/nodes/attributes.js",
+              "url": "http://127.0.0.1:50902/dom/nodes/attributes.js",
               "path": "/dom/nodes/attributes.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:42 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "930"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
               "sha256": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf",
               "bytes": 930,
               "resource": "dom/nodes/attributes.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50902/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:42 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-5.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "results": [
           {
@@ -364,11 +756,19 @@
         },
         "browserVersion": "158.0.8127.88",
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "abort-any-window.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61698",
+          "fixtureOrigin": "http://127.0.0.1:50904",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -394,21 +794,70 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61698/dom/abort/abort-signal-any.any.html",
+              "url": "http://127.0.0.1:50904/dom/abort/abort-signal-any.any.html",
               "path": "/dom/abort/abort-signal-any.any.html",
               "status": 200,
               "mainDocument": true,
               "contentType": "text/html; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:43 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "426"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "58528fee43ce26bea92d088edc3c2a26ea690bfa77b7828976029e16aa68be5d",
               "bytes": 426,
-              "kind": "generated"
+              "kind": "generated",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61698/resources/testharness.js",
+              "url": "http://127.0.0.1:50904/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:43 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
               "bytes": 198647,
               "resource": "resources/testharness.js",
@@ -416,46 +865,153 @@
               "prefixBytes": 198420,
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61698/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:50904/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:43 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
               "bytes": 1231,
               "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61698/dom/abort/abort-signal-any.any.js",
-              "path": "/dom/abort/abort-signal-any.any.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript; charset=utf-8",
-              "sha256": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665",
-              "bytes": 150,
-              "resource": "dom/abort/abort-signal-any.any.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:61698/dom/abort/resources/abort-signal-any-tests.js",
+              "url": "http://127.0.0.1:50904/dom/abort/resources/abort-signal-any-tests.js",
               "path": "/dom/abort/resources/abort-signal-any-tests.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:43 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "8807"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
               "sha256": "2459485339b8f8096e9c39f280cfa9ea6fdf2e62291ad28681fa2b9da00866f2",
               "bytes": 8807,
               "resource": "dom/abort/resources/abort-signal-any-tests.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50904/dom/abort/abort-signal-any.any.js",
+              "path": "/dom/abort/abort-signal-any.any.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:43 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "150"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-5.0",
+              "sha256": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665",
+              "bytes": 150,
+              "resource": "dom/abort/abort-signal-any.any.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50904/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:43 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-6.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "results": [
           {
@@ -546,11 +1102,19 @@
           "dom/abort/AbortSignal.any.js": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81"
         },
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "dedicated-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61703",
+          "fixtureOrigin": "http://127.0.0.1:50910",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -580,82 +1144,263 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61703/dom/abort/AbortSignal.any.worker.html",
+              "url": "http://127.0.0.1:50910/dom/abort/AbortSignal.any.worker.html",
               "path": "/dom/abort/AbortSignal.any.worker.html",
               "status": 200,
               "mainDocument": true,
               "contentType": "text/html; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "250"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "8ea88b01d04b263d1de2bb8d762a65847dc11204bf2e9bec8012849475316720",
               "bytes": 250,
-              "kind": "generated"
+              "kind": "generated",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61703/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:50910/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50910/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
               "bytes": 1231,
               "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61703/resources/testharness.js",
-              "path": "/resources/testharness.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript; charset=utf-8",
-              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
-              "bytes": 198647,
-              "resource": "resources/testharness.js",
-              "kind": "instrumented-upstream",
-              "prefixBytes": 198420,
-              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
-              "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
-            },
-            {
-              "url": "http://127.0.0.1:61703/resources/testharness.js",
-              "path": "/resources/testharness.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript; charset=utf-8",
-              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
-              "bytes": 198647,
-              "resource": "resources/testharness.js",
-              "kind": "instrumented-upstream",
-              "prefixBytes": 198420,
-              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
-              "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
-            },
-            {
-              "url": "http://127.0.0.1:61703/dom/abort/AbortSignal.any.worker.js",
+              "url": "http://127.0.0.1:50910/dom/abort/AbortSignal.any.worker.js",
               "path": "/dom/abort/AbortSignal.any.worker.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "222"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
               "sha256": "dc6e7d35c4245bd12a0b7792c9522fad731cd1cb56a0d88e7d6ce6e0a91151c1",
               "bytes": 222,
-              "kind": "generated"
+              "kind": "generated",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61703/dom/abort/AbortSignal.any.js",
+              "url": "http://127.0.0.1:50910/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-6.0",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50910/dom/abort/AbortSignal.any.js",
               "path": "/dom/abort/AbortSignal.any.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript; charset=utf-8",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "627"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-7.0",
               "sha256": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81",
               "bytes": 627,
               "resource": "dom/abort/AbortSignal.any.js",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50910/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:44 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-5.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "browserVersion": "158.0.8127.88",
         "results": [
@@ -688,11 +1433,19 @@
           "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
         },
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61707",
+          "fixtureOrigin": "http://127.0.0.1:50913",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -713,33 +1466,71 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61707/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "url": "http://127.0.0.1:50913/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "path": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "status": 200,
               "mainDocument": true,
               "contentType": "text/html",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:46 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1763"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "634a4713e1ade0ba3d8cd39ed2fd6ff1bbc25387e6184c2c303ecec3f7822b15",
               "bytes": 1763,
               "resource": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61707/resources/testharnessreport.js",
-              "path": "/resources/testharnessreport.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript",
-              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
-              "bytes": 1231,
-              "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:61707/resources/testharness.js",
+              "url": "http://127.0.0.1:50913/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:46 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
               "bytes": 198647,
               "resource": "resources/testharness.js",
@@ -747,13 +1538,81 @@
               "prefixBytes": 198420,
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50913/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:46 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50913/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:46 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "results": [
           {
@@ -785,11 +1644,19 @@
           "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
         },
         "chromeDelivery": {
-          "schema": 1,
-          "model": "playwright-response-bodies-v1",
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:61710",
+          "fixtureOrigin": "http://127.0.0.1:50916",
           "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
           "initScript": {
             "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
             "bytes": 49
@@ -810,33 +1677,71 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:61710/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "url": "http://127.0.0.1:50916/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "path": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "status": 200,
               "mainDocument": true,
               "contentType": "text/html",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:47 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1763"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
               "sha256": "634a4713e1ade0ba3d8cd39ed2fd6ff1bbc25387e6184c2c303ecec3f7822b15",
               "bytes": 1763,
               "resource": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
-              "kind": "upstream"
+              "kind": "upstream",
+              "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:61710/resources/testharnessreport.js",
-              "path": "/resources/testharnessreport.js",
-              "status": 200,
-              "mainDocument": false,
-              "contentType": "text/javascript",
-              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
-              "bytes": 1231,
-              "resource": "resources/testharnessreport.js",
-              "kind": "upstream"
-            },
-            {
-              "url": "http://127.0.0.1:61710/resources/testharness.js",
+              "url": "http://127.0.0.1:50916/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
               "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:47 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
               "bytes": 198647,
               "resource": "resources/testharness.js",
@@ -844,13 +1749,81 @@
               "prefixBytes": 198420,
               "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
               "appendBytes": 227,
-              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50916/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:47 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
             }
           ],
-          "notRequested": [],
-          "ignored": [],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50916/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:47 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
           "errors": [],
-          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
         },
         "results": [
           {
@@ -860,6 +1833,701 @@
           },
           {
             "name": "Range in shadow should stay in the shadow after the host parent is removed",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "chrome-worker.mjs",
+      "report": {
+        "file": "dom/events/CustomEvent.html",
+        "variant": "/dom/events/CustomEvent.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/events/CustomEvent.html": "4aaf8d6fdedafb2522239727d463734e0053546f858dd346c643ef83936d7bf5",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:50919",
+          "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:50919/dom/events/CustomEvent.html",
+              "path": "/dom/events/CustomEvent.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:48 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1081"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
+              "sha256": "4aaf8d6fdedafb2522239727d463734e0053546f858dd346c643ef83936d7bf5",
+              "bytes": 1081,
+              "resource": "dom/events/CustomEvent.html",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50919/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:48 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50919/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:48 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            }
+          ],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50919/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:48 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
+          "errors": [],
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "CustomEvent dispatching.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "First parameter to initCustomEvent should be mandatory.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "initCustomEvent's default parameter values.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "chrome-worker.mjs",
+      "report": {
+        "file": "dom/events/Event-constants.html",
+        "variant": "/dom/events/Event-constants.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/events/Event-constants.html": "68e38865775319d0800cc4a55a263104671a0e71a09dd7d0cdafb21701f0e16a",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/constants.js": "d234258f5a4a56afb58094e08e53a079f30a8e2f2932531b0f9cd873918e7777"
+        },
+        "chromeDelivery": {
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:50922",
+          "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:50922/dom/events/Event-constants.html",
+              "path": "/dom/events/Event-constants.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:49 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "618"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
+              "sha256": "68e38865775319d0800cc4a55a263104671a0e71a09dd7d0cdafb21701f0e16a",
+              "bytes": 618,
+              "resource": "dom/events/Event-constants.html",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50922/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:49 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50922/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:49 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50922/dom/constants.js",
+              "path": "/dom/constants.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:49 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "409"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
+              "sha256": "d234258f5a4a56afb58094e08e53a079f30a8e2f2932531b0f9cd873918e7777",
+              "bytes": 409,
+              "resource": "dom/constants.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            }
+          ],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50922/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:49 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-5.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
+          "errors": [],
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "Constants for eventPhase on Event interface object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for eventPhase on Event prototype object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for eventPhase on Event object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for eventPhase on CustomEvent object.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "chrome-worker.mjs",
+      "report": {
+        "file": "dom/attributes-are-nodes.html",
+        "variant": "/dom/attributes-are-nodes.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/attributes-are-nodes.html": "6477bf99390a853034c8bedbea76734e4aabbcf5cc756093c2079bc6c02eb759",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 2,
+          "model": "cdp-fetch-response-bytes-v2",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:50926",
+          "resourceRole": "upstream-wpt-sha256",
+          "measurementBoundary": "wpt-completion",
+          "transport": {
+            "protocol": "Fetch.getResponseBody",
+            "stage": "Response",
+            "encoding": "base64",
+            "continuation": "Fetch.continueRequest",
+            "rewrites": false
+          },
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:50926/dom/attributes-are-nodes.html",
+              "path": "/dom/attributes-are-nodes.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/html"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:50 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1641"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-1.0",
+              "sha256": "6477bf99390a853034c8bedbea76734e4aabbcf5cc756093c2079bc6c02eb759",
+              "bytes": 1641,
+              "resource": "dom/attributes-are-nodes.html",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50926/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:50 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "198647"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-2.0",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+              "continuedUnchanged": true
+            },
+            {
+              "url": "http://127.0.0.1:50926/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "headers": [
+                {
+                  "name": "content-type",
+                  "value": "text/javascript"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:50 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "1231"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-3.0",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream",
+              "continuedUnchanged": true
+            }
+          ],
+          "notObserved": [],
+          "ignored": [
+            {
+              "url": "http://127.0.0.1:50926/favicon.ico",
+              "path": "/favicon.ico",
+              "status": 404,
+              "mainDocument": false,
+              "contentType": "",
+              "headers": [
+                {
+                  "name": "Date",
+                  "value": "Tue, 15 Dec 2026 17:47:50 GMT"
+                },
+                {
+                  "name": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "name": "Keep-Alive",
+                  "value": "timeout=5"
+                },
+                {
+                  "name": "Content-Length",
+                  "value": "20"
+                }
+              ],
+              "bodySource": "Fetch.getResponseBody/base64",
+              "captureId": "interception-job-4.0",
+              "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
+              "bytes": 20,
+              "continuedUnchanged": true
+            }
+          ],
+          "errors": [],
+          "note": "Network response body bytes are captured before charset decoding; response-stage observation pauses delivery without rewriting headers or bodies. This is not untouched-network-timing or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "Attrs are subclasses of Nodes",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "appendChild with an attribute as the child should fail",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "replaceChild with an attribute as the child should fail",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "insertBefore with an attribute as the child should fail",
             "status": 0,
             "message": null
           }
