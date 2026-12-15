@@ -1,3 +1,4 @@
+import { SAME_REALM_EVENT_SOURCES } from './npm-event-same-realm.mjs';
 import { heldListener } from './listener-held.mjs';
 import { TAKE_RECORDS } from './cohorts/observer-authored-async.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
@@ -61,6 +62,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(FRAME_BLOBS, row.source)) return { script:'frame-realm-document.mjs', args:[row.source,row.url,tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(EVENT_SYNC_BLOBS, row.source)) return { script: 'events-synchronous-async-worker.mjs', args: [row.source, tools.documentProbe] };
+  if (engine === 'npm' && Object.hasOwn(SAME_REALM_EVENT_SOURCES, row.source)) return { script:'npm-event-same-realm-worker.mjs', args:[row.source] };
   if (engine === 'npm' && Object.hasOwn(EVENT_WINDOW_BLOBS, row.source)) return { script: 'npm-window-event-worker.mjs', args: [row.source] };
   if (engine === 'npm' && Object.hasOwn(CLASSIC_NPM_BLOBS, row.source)) return { script:'npm-classic-worker.mjs', args:[row.source,row.url] };
   if (engine === 'npm' && row.source === TAKE_RECORDS) return {script:'take-records-npm-worker.mjs',args:[row.source,row.url]};

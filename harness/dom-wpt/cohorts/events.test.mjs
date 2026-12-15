@@ -114,7 +114,7 @@ test('combined plan routes both guarded init event sources', async()=>{
  for(const file of ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html']) {
   const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);
   assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
-  assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-synchronous-async-worker.mjs');
+  assert.equal(dispatch(row,'npm',{}).script,file.endsWith('Event-initEvent.html')?'npm-event-same-realm-worker.mjs':'npm-window-event-worker.mjs');assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-synchronous-async-worker.mjs');
  }
 });
 

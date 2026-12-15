@@ -1,0 +1,86 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,mkdirSync,copyFileSync,appendFileSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname,join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {dispatch} from './dispatch.mjs';
+import {provisionalHost} from './battery-plan.mjs';
+import {workerRequiresResources,checkedBatteryOutcome} from './battery-run.mjs';
+import {validWindowHost} from './cohorts/npm-window-events.mjs';
+import {SAME_REALM_EVENT_SOURCES,SAME_REALM_EVENT_EVIDENCE,SAME_REALM_HARNESS,SAME_REALM_REPORTER,validSameRealmEvidence,validSameRealmResources} from './npm-event-same-realm.mjs';
+
+const files=Object.keys(SAME_REALM_EVENT_SOURCES);
+const resources=file=>({[file]:SAME_REALM_EVENT_SOURCES[file].sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER});
+const worker=fileURLToPath(new URL('./npm-event-same-realm-worker.mjs',import.meta.url));
+const eventModule=new URL('../../src/runtime/events.mjs',import.meta.url).href;
+const root=process.env.WPT_TEST_ROOT;
+function run(root,file,closure,extraEnv={}) {
+  const child=spawnSync(process.execPath,[worker,root,file,JSON.stringify(closure)],{encoding:'utf8',timeout:20000,maxBuffer:4_000_000,env:{...process.env,...extraEnv}});
+  assert.equal(child.status,0,child.stderr || String(child.error));
+  return JSON.parse(child.stdout);
+}
+
+test('same-realm route requires exact evidence and resource closure',()=>{
+  for(const file of files) {
+    const row={source:file,url:`/${file}`,support:{npm:'reviewed'}};
+    const route=dispatch(row,'npm',{});
+    assert.equal(route.script,'npm-event-same-realm-worker.mjs');
+    assert.equal(provisionalHost('npm',route),'node-main-realm-distinct-window');
+    assert.equal(workerRequiresResources(route.script,row),true);
+    assert.equal(validSameRealmResources(file,resources(file)),true);
+    assert.equal(validSameRealmResources(file,{...resources(file),extra:'x'}),false);
+    assert.equal(validSameRealmResources(file,{...resources(file),'resources/testharness.js':'changed'}),false);
+    assert.equal(validSameRealmResources('unknown',resources(file)),false);
+    assert.equal(validWindowHost('npm',{file,windowHost:SAME_REALM_EVENT_EVIDENCE}),true);
+    assert.equal(validWindowHost('npm',{file}),false);
+    assert.equal(validWindowHost('npm',{file,windowHost:{model:'window-host',exceptionRealm:'vm-runtime-split'}}),false);
+    for(const key of Object.keys(SAME_REALM_EVENT_EVIDENCE)) {
+      const changed={...SAME_REALM_EVENT_EVIDENCE,[key]:'altered'};
+      assert.equal(validSameRealmEvidence(changed),false,key);
+      assert.equal(validWindowHost('npm',{file,windowHost:changed}),false,key);
+    }
+    assert.equal(checkedBatteryOutcome({results:[],complete:{status:0}},'npm',file),'harness-error');
+  }
+});
+
+test('real pinned worker runs both inventories and rejects drift', {skip:!root},()=>{
+  for(const file of files) {
+    const report=run(root,file,resources(file));
+    assert.equal(report.complete.status,0);
+    assert.equal(report.results.length,SAME_REALM_EVENT_SOURCES[file].count);
+    assert.ok(report.results.every(row=>row.status===0));
+    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+  }
+  const dir=mkdtempSync(join(tmpdir(),'event-realm-drift-'));
+  try {
+    const file=files[0];
+    for(const name of Object.keys(resources(file))) {mkdirSync(dirname(join(dir,name)),{recursive:true});copyFileSync(join(root,name),join(dir,name));}
+    appendFileSync(join(dir,file),'\n<!-- changed -->\n');
+    const changed=createHash('sha256').update(requireRead(join(dir,file))).digest('hex');
+    const report=run(dir,file,{...resources(file),[file]:changed});
+    assert.equal(report.outcome,'unsupported');
+    assert.match(report.reason,/closure changed/);
+    assert.deepEqual(report.results,[]);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+import {readFileSync as requireRead} from 'node:fs';
+test('real worker exposes product faults and refuses lost listener assertions', {skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'event-realm-fault-'));
+  try {
+    const file=files[0], preload=join(dir,'preload.mjs');
+    writeFileSync(preload,`import {Event} from ${JSON.stringify(eventModule)}; const old=Event.prototype.initEvent; Event.prototype.initEvent=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`);
+    let report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.complete.status,0);
+    assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
+    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    writeFileSync(preload,`import {EventTarget} from ${JSON.stringify(eventModule)}; EventTarget.prototype.dispatchEvent=function(){return true};`);
+    report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.outcome,'unsupported');
+    assert.match(report.reason,/listener proof failed/);
+    assert.deepEqual(report.results,[]);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

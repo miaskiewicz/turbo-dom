@@ -1,3 +1,4 @@
+import { SAME_REALM_EVENT_EVIDENCE } from '../npm-event-same-realm.mjs';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { heldListener } from '../listener-held.mjs';
 import { PRESTOP_SOURCES } from '../prestopped-sentinel.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!==HISTORICAL_MUTATION_SOURCE && !PRESTOP_SOURCES.includes(x.path) && x.path!=='dom/events/Event-init-while-dispatching.html' && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!=='dom/events/Event-subclasses-constructors.html' && x.path!==HISTORICAL_MUTATION_SOURCE && !PRESTOP_SOURCES.includes(x.path) && x.path!=='dom/events/Event-init-while-dispatching.html' && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
   assert.ok(cases.length>0);
   for(const entry of cases) {
     const url='/'+entry.path;
@@ -108,10 +109,11 @@ test('initEvent route requires listener proof and realm evidence', async()=>{
  const {CASES}=await import('./events-synchronous-async.mjs');
  const entry=CASES.find(row=>row.path===INIT_EVENT_SOURCE), url='/'+entry.path;
  const [row]=plan([{path:entry.path,type:'testharness',variants:[{url}]}],[entry]);
- assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
+ assert.equal(dispatch(row,'npm',{}).script,'npm-event-same-realm-worker.mjs');
  assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
  assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}}),false);
- assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split',initAssertions:'captured-wpt-failures'}}),true);
+ assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split',initAssertions:'captured-wpt-failures'}}),false);
+ assert.equal(validWindowHost('npm',{file:entry.path,windowHost:SAME_REALM_EVENT_EVIDENCE}),true);
 });
 
 test('old initEvent failures remain unverified despite realm evidence',async()=>{

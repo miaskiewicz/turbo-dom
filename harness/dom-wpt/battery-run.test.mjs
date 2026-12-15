@@ -1,3 +1,4 @@
+import { SAME_REALM_EVENT_EVIDENCE } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -300,7 +301,7 @@ test('generic worker resource mismatch keeps observed evidence', async () => {
 
 test('npm authored wrapper requires expected resources', async () => {
   const { workerRequiresResources } = await import('./battery-run.mjs');
-  for (const script of ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs']) assert.equal(workerRequiresResources(script),true);
+  for (const script of ['npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs']) assert.equal(workerRequiresResources(script),true);
   assert.equal(workerRequiresResources('npm-classic-worker.mjs'),false);
 });
 
@@ -469,9 +470,10 @@ test('init event results require assertion evidence on both hosts', async () => 
  for (const file of INIT_GUARD_SOURCES) for(const engine of ['npm','browserEnv']) for(const status of [0,1]) {
   const row={file,complete:{status:0},results:[{name:'a',status}]};
   const model=engine==='npm'?'split-vm-global-real-window':'init-event-assertion-probe';
-  const host={model,initAssertions:'captured-wpt-failures',...(engine==='npm'&&file.endsWith('Event-initEvent.html')?{exceptionRealm:'vm-runtime-split'}:{})};
+  const same=engine==='npm'&&file.endsWith('Event-initEvent.html');
+  const host=same?SAME_REALM_EVENT_EVIDENCE:{model,initAssertions:'captured-wpt-failures'};
   assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');
-  assert.equal(checkedBatteryOutcome({...row,windowHost:{...host,initAssertions:'wrong'}},engine,file),'harness-error');
+  assert.equal(checkedBatteryOutcome({...row,windowHost:{...host,...(same?{listenerSentinel:'wrong'}:{initAssertions:'wrong'})}},engine,file),'harness-error');
   assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');
   assert.equal(workerBudget({script:'events-synchronous-async-worker.mjs'},{source:file}),30000);
  }

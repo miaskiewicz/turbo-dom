@@ -1,3 +1,4 @@
+import { SAME_REALM_EVENT_SOURCES } from './npm-event-same-realm.mjs';
 import { FORM_DATA_HOST_SOURCE } from './form-data-host-proof.mjs';
 import {titleFor} from './generated-title-proof.mjs';
 import {CREATEDOC_GENERATION_SOURCE} from './createdocument-generation-proof.mjs';
@@ -43,6 +44,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (engine === 'npm' && Object.hasOwn(SAME_REALM_EVENT_SOURCES,route?.args?.[0])) return 'node-main-realm-distinct-window';
   if (engine === 'browserEnv' && route?.args?.[0] === FORM_DATA_HOST_SOURCE) return 'experimental-file-formdata-host';
   if (['npm','browserEnv'].includes(engine) && titleFor(route?.args?.[0])) return 'pinned-generated-title';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===TOKENLIST_ITERATION_SOURCE) return 'guarded-tokenlist-iteration';

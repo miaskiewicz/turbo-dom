@@ -1,0 +1,68 @@
+// This child process runs pinned scripts and npm runtime in Node's own realm.
+// Its Window is not the Node global; results are explicitly provisional.
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import {createEnvironment} from '../../src/runtime/index.mjs';
+import {snapshotResources} from './resource-snapshot.mjs';
+import {initSentinel,validInitSentinel,INIT_EVENT_SOURCE} from './cohorts/init-event-sentinel.mjs';
+import {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_EVENT_SOURCES,validSameRealmResources} from './npm-event-same-realm.mjs';
+
+const [root,file,expectedArg]=process.argv.slice(2);
+const write=value=>process.stdout.write(JSON.stringify(value),()=>process.exit(0));
+if (!Object.hasOwn(SAME_REALM_EVENT_SOURCES,file)) {write({file,outcome:'unsupported',reason:'unreviewed same-realm fixture',results:[],complete:null});await new Promise(()=>{});}
+let snapshot;
+try {snapshot=snapshotResources(root,file,JSON.parse(expectedArg));}
+catch(error) {write({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,resources:error.observedResources??{},results:[],complete:null});await new Promise(()=>{});}
+const resources=snapshot.observed;
+if (!validSameRealmResources(file,resources)) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
+const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.frozen.get('/resources/testharness.js').toString('utf8');
+const env=createEnvironment(source), host=globalThis, nativeSetTimeout=setTimeout, realmTypeError=TypeError;
+const excluded=new Set(['globalThis','TypeError','Error','Object','Array','Function','Promise','Symbol','Reflect']);
+for(const key of env.globalKeys) if(typeof key==='string' && !excluded.has(key)) {
+  try {Object.defineProperty(host,key,{value:env.window[key],writable:true,configurable:true,enumerable:true});} catch {}
+}
+host.window=env.window;host.self=env.window;host.parent=env.window;host.top=env.window;
+function runtimeErrorIsSameRealm() {
+  const targetGetter=Object.getOwnPropertyDescriptor(env.window.Event.prototype,'target').get;
+  const checks=[()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({})];
+  return checks.every(check=>{try {check();return false;} catch(error) {return error instanceof realmTypeError && error.constructor===realmTypeError;}});
+}
+const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');
+if (!runtimeErrorIsSameRealm() || foreignError instanceof realmTypeError || host.window===host || host.self!==host.window || env.document.defaultView!==host.window || TypeError!==realmTypeError) {
+  write({file,outcome:'unsupported',reason:'same-realm host identity proof failed',resources,results:[],complete:null});await new Promise(()=>{});
+}
+vm.runInThisContext(harness,{filename:'testharness.js',timeout:5000});
+for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in host)) {try {host[key]=env.window[key];} catch {}}
+let results=[],complete=null,finish;
+const completion=new Promise(resolve=>{finish=resolve});
+host.setup({explicit_done:true,output:false});
+host.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
+host.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message};finish();});
+// These must fail through the real testharness; never count them as WPT rows.
+host.__sameRealmForeignError=foreignError;
+const sentinelScript=`test(()=>assert_unreached('same-realm-sentinel'),'__same_realm_assertion');\ntest(()=>assert_throws_js(TypeError,()=>{throw __sameRealmForeignError}),'__same_realm_foreign');`;
+vm.runInThisContext(sentinelScript,{filename:'same-realm-sentinels.js',timeout:5000});
+const sentinels=results.splice(0);
+const assertion=sentinels.find(row=>row.name==='__same_realm_assertion'), foreign=sentinels.find(row=>row.name==='__same_realm_foreign');
+if(sentinels.length!==2 || assertion?.status!==1 || assertion.message!=='assert_unreached: same-realm-sentinel Reached unreachable code' || foreign?.status!==1 || !foreign.message?.includes('same-realm-foreign') || !foreign.message?.includes('expected instance of function')) {
+  write({file,outcome:'unsupported',reason:'same-realm assertion proof failed',resources,results:[],complete:null});await new Promise(()=>{});
+}
+// Check listener assertion delivery in this same host, not a split VM.
+const listenerScript=file===INIT_EVENT_SOURCE ? initSentinel(file) : `(()=>{const t=async_test('__wpt_init_listener_Event');t.step(()=>{const e=new Event('type');const target=document.createElement('div');target.addEventListener('type',t.step_func(()=>assert_unreached('__wpt_init_listener_Event')));target.dispatchEvent(e)});t.done()})();`;
+vm.runInThisContext(listenerScript,{filename:'same-realm-listener-sentinel.js',timeout:5000});
+const listenerRows=results.splice(0);
+if (!validInitSentinel(INIT_EVENT_SOURCE,{results:listenerRows,complete:null},false)) {
+  write({file,outcome:'unsupported',reason:'same-realm listener proof failed',resources,results:[],complete:null});await new Promise(()=>{});
+}
+const blocks=[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
+if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
+try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
+catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}
+host.done();env.window.dispatchEvent(new env.window.Event('load'));
+await Promise.race([completion,new Promise(resolve=>nativeSetTimeout(resolve,10000))]);
+const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
+const expected=SAME_REALM_EVENT_SOURCES[file];
+if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
+const windowHost=SAME_REALM_EVENT_EVIDENCE;
+write({file,resources,results,complete,windowHost});
+await new Promise(()=>{});
