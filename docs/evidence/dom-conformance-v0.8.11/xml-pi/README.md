@@ -27,3 +27,11 @@ The [DOM Standard](https://dom.spec.whatwg.org/#dom-document-createprocessingins
 ## Validated deviation: pi-feminine-target
 
 The [DOM Standard](https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction) uses XML Name validation. The exact subtest is `Should throw an INVALID_CHARACTER_ERR for target "ª" and data "x".` in `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml` and `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`. XML NameStartChar excludes U+00AA; pinned Chrome 158 accepts it in HTML, XML and XHTML. Browser-env deliberately matches this exact target. The oracle is `harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json`; its collector is `scripts/xml-pi-feminine-chrome-control.mjs`. No broader name parity is claimed.
+
+## Ordinal PI target controls
+
+The [DOM method](https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction) uses the [XML Name production](https://www.w3.org/TR/xml/#NT-Name). That grammar excludes U+00AA and U+00BA in both initial and later positions. Pinned Chrome 158 accepts these characters in the exact ASCII-name cases below. Browser-env admits those letters in ASCII names. The bounded controls do not establish parity for every name or general Unicode name parity. The direct oracle is `harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json`; its source-pinned collector also checks 420 bounded ASCII/ordinal names in an XHTML window and HTML/XML/XHTML controls, including invalid punctuation. The exact WPT revision and source digest are in the registry.
+
+- `pi-feminine-continuation`: `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, subtest `Should throw an INVALID_CHARACTER_ERR for target "Aª" and data "x".`
+- `pi-masculine-start`: `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, subtest `Should throw an INVALID_CHARACTER_ERR for target "º" and data "x".`
+- `pi-masculine-continuation`: `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, `/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml`, subtest `Should throw an INVALID_CHARACTER_ERR for target "Aº" and data "x".`

@@ -14,7 +14,7 @@
       "rationale": "The XML Name production admits U+FFFD, and the exact WPT expects a ProcessingInstruction. A direct XHTML window control in pinned Chrome 158 instead throws InvalidCharacterError, so both native and npm paths intentionally follows the user-selected Chrome behavior and retains the WPT failure.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 61
+        "line": 63
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -213,7 +213,7 @@
       "rationale": "The XML Name production admits U+1F600, and the exact XHTML WPT expects a ProcessingInstruction. The pinned direct Chrome 158 control instead throws InvalidCharacterError. Browser-env deliberately matches this specific observed Chrome behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 64
+        "line": 66
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -237,7 +237,7 @@
       "rationale": "The XML Name production admits U+EFFFF, and the exact XHTML WPT expects a ProcessingInstruction. The pinned direct Chrome 158 control instead throws InvalidCharacterError. Browser-env deliberately matches this specific observed Chrome behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 65
+        "line": 67
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -261,7 +261,7 @@
       "rationale": "The XML Name production excludes U+00AA, and the exact XHTML WPT expects InvalidCharacterError. The pinned direct Chrome 158 control instead accepts that target. Browser-env deliberately matches this specific observed Chrome behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 66
+        "line": 68
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -339,6 +339,78 @@
         "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
         "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
         "controlId": "attribute-null-namespace-priority"
+      }
+    },
+    {
+      "id": "pi-feminine-continuation",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for Aª, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 69
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
+        "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
+        "controlId": "feminine-continuation"
+      }
+    },
+    {
+      "id": "pi-masculine-start",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for º, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 70
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
+        "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
+        "controlId": "masculine-start"
+      }
+    },
+    {
+      "id": "pi-masculine-continuation",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for Aº, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 71
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json",
+        "sha256": "d989a2c57577777aebb31be7ae93a9f9207b8379f8f0e3abcb90ab99d832f495",
+        "controlId": "masculine-continuation"
       }
     }
   ]
