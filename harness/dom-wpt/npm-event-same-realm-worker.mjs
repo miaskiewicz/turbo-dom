@@ -27,7 +27,8 @@ function runtimeErrorIsSameRealm() {
   const dataGetter=Object.getOwnPropertyDescriptor(env.window.CharacterData.prototype,'data').get;
   const rangeGetter=Object.getOwnPropertyDescriptor(env.window.Range.prototype,'commonAncestorContainer').get;
   const staticGetter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(env.window.StaticRange.prototype),'startContainer').get;
-  const checks=[()=>staticGetter.call({}),()=>rangeGetter.call({}),()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({}),()=>dataGetter.call({})];
+  const walkerGetter=Object.getOwnPropertyDescriptor(env.window.TreeWalker.prototype,'root').get;
+  const checks=[()=>walkerGetter.call({}),()=>staticGetter.call({}),()=>rangeGetter.call({}),()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({}),()=>dataGetter.call({})];
   return checks.every(check=>{try {check();return false;} catch(error) {return error instanceof realmTypeError && error.constructor===realmTypeError;}});
 }
 const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');
@@ -41,6 +42,18 @@ const completion=new Promise(resolve=>{finish=resolve});
 host.setup({explicit_done:true,output:false});
 host.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
 host.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message};finish();});
+// This fixture calls setup() before defining tests. Run its pinned helper and
+// script before the sentinel rows, then retain its rows for the final report.
+const earlyFixture=file==='dom/traversal/TreeWalker-acceptNode-filter.html';
+let earlyRows=[];
+if(earlyFixture) {
+  vm.runInThisContext(snapshot.frozen.get('/dom/traversal/support/assert-node.js').toString('utf8'),{filename:'assert-node.js',timeout:5000});
+  const blocks=[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
+  if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
+  try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
+  catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}
+  earlyRows=results.splice(0);
+}
 // These must fail through the real testharness; never count them as WPT rows.
 host.__sameRealmForeignError=foreignError;
 const sentinelScript=`test(()=>assert_unreached('same-realm-sentinel'),'__same_realm_assertion');\ntest(()=>assert_throws_js(TypeError,()=>{throw __sameRealmForeignError}),'__same_realm_foreign');`;
@@ -59,8 +72,9 @@ if (!validInitSentinel(INIT_EVENT_SOURCE,{results:listenerRows,complete:null},fa
 }
 const blocks=[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
 if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
-try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
-catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}
+if(!earlyFixture) {try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
+catch(error) {write({file,outcome:'harness-error',reason:String(error?.stack||error),resources,results,complete:null});await new Promise(()=>{});}}
+else results=earlyRows;
 host.done();env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([completion,new Promise(resolve=>nativeSetTimeout(resolve,10000))]);
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');

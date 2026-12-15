@@ -13,7 +13,7 @@ import {validWindowHost} from './cohorts/npm-window-events.mjs';
 import {SAME_REALM_EVENT_SOURCES,SAME_REALM_EVENT_EVIDENCE,SAME_REALM_HARNESS,SAME_REALM_REPORTER,validSameRealmEvidence,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const files=Object.keys(SAME_REALM_EVENT_SOURCES);
-const resources=file=>({[file]:SAME_REALM_EVENT_SOURCES[file].sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER});
+const resources=file=>({[file]:SAME_REALM_EVENT_SOURCES[file].sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER,...SAME_REALM_EVENT_SOURCES[file].helpers});
 const worker=fileURLToPath(new URL('./npm-event-same-realm-worker.mjs',import.meta.url));
 const eventModule=new URL('../../src/runtime/events.mjs',import.meta.url).href;
 const root=process.env.WPT_TEST_ROOT;
@@ -51,8 +51,9 @@ test('real pinned worker runs both inventories and rejects drift', {skip:!root},
     const report=run(root,file,resources(file));
     assert.equal(report.complete.status,0);
     assert.equal(report.results.length,SAME_REALM_EVENT_SOURCES[file].count);
-    if(file!=='dom/ranges/Range-intersectsNode-binding.html') assert.ok(report.results.every(row=>row.status===0));
+    if(!['dom/ranges/Range-intersectsNode-binding.html','dom/traversal/TreeWalker-acceptNode-filter.html'].includes(file)) assert.ok(report.results.every(row=>row.status===0));
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    if(file==='dom/traversal/TreeWalker-acceptNode-filter.html') assert.equal(report.results.find(row=>row.name==='Testing with raw function filter').status,0);
   }
   const dir=mkdtempSync(join(tmpdir(),'event-realm-drift-'));
   try {
@@ -95,6 +96,14 @@ test('real worker exposes product faults and refuses lost listener assertions', 
     report=run(root,staticFile,resources(staticFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.complete.status,0);
     assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
+    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    const walkerFile='dom/traversal/TreeWalker-acceptNode-filter.html';
+    const badHelper={...resources(walkerFile),'dom/traversal/support/assert-node.js':'0'.repeat(64)};
+    assert.equal(validSameRealmResources(walkerFile,badHelper),false);
+    writeFileSync(preload,`import {TreeWalker} from ${JSON.stringify(domModule)}; TreeWalker.prototype.nextNode=function(){return null};`);
+    report=run(root,walkerFile,resources(walkerFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.complete.status,0);
+    assert.equal(report.results.find(row=>row.name==='Testing with raw function filter').status,1);
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
     writeFileSync(preload,`import {EventTarget} from ${JSON.stringify(eventModule)}; EventTarget.prototype.dispatchEvent=function(){return true};`);
     report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});

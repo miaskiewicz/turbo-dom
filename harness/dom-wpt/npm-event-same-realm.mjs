@@ -8,6 +8,7 @@ export const SAME_REALM_EVENT_SOURCES=Object.freeze({
   'dom/ranges/Range-comparePoint-2.html':Object.freeze({sha256:'0070855ad9d02766f846db8b80e44d91cdf9fdf1824f9d6ea5e199b4dc3e3efd',count:3,namesSha256:'af7025b81761be863486371cdb9a0a972d5f07c37ed5a53f021f926c16282b44'}),
   'dom/ranges/Range-intersectsNode-binding.html':Object.freeze({sha256:'9cafe5759d66802292e50727ce2e7d7b15903debc594c43977489d3481916c38',count:1,namesSha256:'a13eff192d7e33f2423171e7814e12160a92fffbd09679a9aff61d2764857ccb'}),
   'dom/ranges/StaticRange-constructor.html':Object.freeze({sha256:'3d2414e33a541ab0c8f899cf8f664983e84d3a6d211486b3f4cb0157e4e46bc0',count:17,namesSha256:'58b98d0a4b5bf56d6b265bdbe9d8a9b4a0c4f926c12ef0d7eceaf1647eccc2c7'}),
+  'dom/traversal/TreeWalker-acceptNode-filter.html':Object.freeze({sha256:'e30b0c4908136a4a6367e36fa80ea8fa1b7662df00b734816aa7c4f03eb0633c',count:14,namesSha256:'e9179dc1cb9f052275f02724a451c61a42e32a2418d70378876266c8f88545d6',helpers:Object.freeze({'dom/traversal/support/assert-node.js':'f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096'})}),
   'dom/events/Event-initEvent.html':Object.freeze({sha256:'053c70ec17a994c038eb91f11952258a9198aa823fd9af0b439aad3b457287c2',count:12,namesSha256:'a0591590255b34f3a1d7186a352074bec9662488b26745cdc4f4d862d5e08cd2'}),
   'dom/events/Event-subclasses-constructors.html':Object.freeze({sha256:'a8f6483d991ba5e6cefef9e7a3e599d04c4855a8ba93633992e83c4ac2ae7e98',count:49,namesSha256:'a312881c71570c9f57f031731cafe199cbf3bf11b78f8a46ca540216787091f6'}),
 });
@@ -15,7 +16,8 @@ export const SAME_REALM_HARNESS='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf46
 export const SAME_REALM_REPORTER='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
 export function validSameRealmResources(file,resources) {
   const source=SAME_REALM_EVENT_SOURCES[file];
-  return !!source && Object.keys(resources).length===3 && resources[file]===source.sha256 && resources['resources/testharness.js']===SAME_REALM_HARNESS && resources['resources/testharnessreport.js']===SAME_REALM_REPORTER;
+  const expected={[file]:source?.sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER,...source?.helpers};
+  return !!source && Object.keys(resources).length===Object.keys(expected).length && Object.entries(expected).every(([key,hash])=>resources[key]===hash);
 }
 export function validSameRealmEvidence(host) {
   return host?.model===SAME_REALM_EVENT_MODEL && host?.runtimeErrorRealm==='node-main' && host?.windowIsGlobal===false && host?.foreignErrorAssertion==='captured-failure' && host?.assertionSentinel==='captured-failure' && host?.listenerSentinel==='captured-failure' && host?.scope==='provisional';
