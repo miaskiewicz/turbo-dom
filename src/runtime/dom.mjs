@@ -3066,17 +3066,58 @@ function rangeCollapsed(range) {
   const state = rangeState(range);
   return state.startContainer === state.endContainer && state.startOffset === state.endOffset;
 }
+const staticRangeStates = new WeakMap(), rangeInterfaceToken = {};
+function abstractRangeState(range) {
+  const state = cssOriginApply(rangeWeakGet, rangeStates, [range]) ?? cssOriginApply(rangeWeakGet, staticRangeStates, [range]);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state;
+}
+export class AbstractRange {
+  constructor(token) { if (token !== rangeInterfaceToken) throw new TypeError('Illegal constructor'); }
+  get startOffset() { return abstractRangeState(this).startOffset; }
+  get endOffset() { return abstractRangeState(this).endOffset; }
+  get collapsed() { const state = abstractRangeState(this); return state.startContainer === state.endContainer && state.startOffset === state.endOffset; }
+}
+export class NodeRange extends AbstractRange {
+  constructor(token) { super(token); }
+  get startContainer() { return abstractRangeState(this).startContainer; }
+  get endContainer() { return abstractRangeState(this).endContainer; }
+}
+export class StaticRange extends NodeRange {
+  constructor(init) {
+    super(rangeInterfaceToken);
+    if (init === null || (typeof init !== 'object' && typeof init !== 'function')) throw new TypeError('StaticRangeInit required');
+    const endContainer = init.endContainer;
+    if (!cssNativeNodeBrand(endContainer)) throw new TypeError('endContainer must be a Node');
+    const endValue = init.endOffset;
+    if (endValue === undefined) throw new TypeError('endOffset required');
+    const endOffset = endValue >>> 0;
+    const startContainer = init.startContainer;
+    if (!cssNativeNodeBrand(startContainer)) throw new TypeError('startContainer must be a Node');
+    const startValue = init.startOffset;
+    if (startValue === undefined) throw new TypeError('startOffset required');
+    const startOffset = startValue >>> 0;
+    if (isDocumentType(startContainer) || isDocumentType(endContainer) || cssOriginApply(namespaceAttrHas, attrState, [startContainer]) || cssOriginApply(namespaceAttrHas, attrState, [endContainer])) throw domError('InvalidNodeTypeError', 'Invalid range container');
+    cssOriginApply(rangeWeakSet, staticRangeStates, [this, {__proto__:null, startContainer, startOffset, endContainer, endOffset}]);
+  }
+}
+Object.defineProperty(AbstractRange, 'length', {value:0});
+Object.defineProperty(NodeRange, 'length', {value:0});
+for (const [proto, names] of [[AbstractRange.prototype, ['startOffset','endOffset','collapsed']], [NodeRange.prototype, ['startContainer','endContainer']]]) {
+  for (const name of names) Object.defineProperty(proto, name, {...Object.getOwnPropertyDescriptor(proto, name), enumerable:true});
+}
+for (const proto of [AbstractRange.prototype, NodeRange.prototype]) {
+  const constructor = Object.getOwnPropertyDescriptor(proto, 'constructor');
+  delete proto.constructor;
+  Object.defineProperty(proto, 'constructor', constructor);
+}
+for (const [proto, name] of [[AbstractRange.prototype,'AbstractRange'],[NodeRange.prototype,'NodeRange'],[StaticRange.prototype,'StaticRange']]) Object.defineProperty(proto, Symbol.toStringTag, {value:name, configurable:true});
 export class Range {
   constructor(doc) {
     const state = {__proto__: null, doc, startContainer: doc, endContainer: doc, startOffset: 0, endOffset: 0};
     cssOriginApply(rangeWeakSet, rangeStates, [this, state]);
     cssOriginApply(rangeArrayPush, liveRanges, [new rangeWeakRef(this)]);
   }
-  get startContainer() { return rangeState(this).startContainer; }
-  get endContainer() { return rangeState(this).endContainer; }
-  get startOffset() { return rangeState(this).startOffset; }
-  get endOffset() { return rangeState(this).endOffset; }
-  get collapsed() { return rangeCollapsed(this); }
   __set(isStart, node, offset) {
     offset >>>= 0;
     checkPoint(node, offset);
@@ -3333,10 +3374,8 @@ for (const [name, value] of Object.entries({ START_TO_START: 0, START_TO_END: 1,
   Object.defineProperty(Range.prototype, name, descriptor);
 }
 
-for (const key of ['startContainer', 'endContainer', 'startOffset', 'endOffset']) {
-  const descriptor = Object.getOwnPropertyDescriptor(Range.prototype, key);
-  Object.defineProperty(Range.prototype, key, {...descriptor, enumerable: true});
-}
+Object.setPrototypeOf(Range.prototype, NodeRange.prototype);
+Object.setPrototypeOf(Range, NodeRange);
 
 Object.defineProperty(Range.prototype, Symbol.toStringTag, { value: 'Range', configurable: true });
 
