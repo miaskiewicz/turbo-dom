@@ -1,6 +1,8 @@
 import { EventTarget, fireAbortEvent, initializeEventTarget } from './events.mjs';
 import { signalStates, signalAborted, weakSignalSubscription, isNativeAbortOptions, signalReason } from './abort-signal-state.mjs';
 const token = {}, controllers = new WeakMap(), nativeActiveDependents = new WeakMap();
+const controllerGet = WeakMap.prototype.get, controllerApply = Reflect.apply;
+export function readControllerSignal(controller) { const signal=controllerApply(controllerGet,controllers,[controller]);if(!signal)throw new TypeError('Illegal invocation');return signal; }
 const HostDOMException = globalThis.DOMException;
 const hostSetTimeout = globalThis.setTimeout;
 const NativeAbortSignal = globalThis.AbortSignal, NativeAbortController = globalThis.AbortController;
@@ -189,7 +191,7 @@ export class AbortSignal extends SignalBase {
 }
 export class AbortController {
   constructor() { controllers.set(this, makeSignal()); }
-  get signal() { const signal = controllers.get(this); if (!signal) throw new TypeError('Illegal invocation'); return signal; }
+  get signal() { return readControllerSignal(this); }
   abort(reason) { const signal = controllers.get(this); if (!signal) throw new TypeError('Illegal invocation'); abortSignal(signal, abortReason(reason)); }
   get [Symbol.toStringTag]() { return 'AbortController'; }
 }

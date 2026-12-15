@@ -359,7 +359,7 @@
     const path=collectPath(target,state);
     if(!host&&!anyPathListener(path,record.type))return;
     for(let i=path.length-1;i>0;i--){if(record.stop||record.stopImmediate)return;invokeAt(event,record,path[i],true,1);}
-    if(!record.stop&&!record.stopImmediate)invokeAt(event,record,target,null,2);
+    if(!record.stop&&!record.stopImmediate)dispatchSingle(event,record,target);
     if(record.bubbles)for(let i=1;i<path.length;i++){if(record.stop||record.stopImmediate)return;invokeAt(event,record,path[i],false,3);}
   }
   function dispatchTarget(event,target,host=false){
@@ -396,7 +396,7 @@
     const state=readEvent(event);if(state.dispatching||state.initialized===false)throw new Exception('The event is already being dispatched or uninitialized','InvalidStateError');
     state.dispatching=true;state.trusted=host;state.target=g;state.currentTarget=g;state.eventPhase=2;state.path=objectFreeze([g]);
     const legacy=host&&(state.type==='load'||state.type==='pageshow'||state.type==='unload');if(legacy)state.target=document;
-    try{invoke(event,null,2);}finally{if(!legacy){state.currentTarget=null;state.eventPhase=0;state.path=objectFreeze([]);state.dispatching=false;state.stop=false;state.stopImmediate=false;}state.passive=false;}
+    try{if(specMode(g)){invoke(event,true,2);if(!state.stop)invoke(event,false,2);}else invoke(event,null,2);}finally{if(!legacy){state.currentTarget=null;state.eventPhase=0;state.path=objectFreeze([]);state.dispatching=false;state.stop=false;state.stopImmediate=false;}state.passive=false;}
     return !state.defaultPrevented;
   }
   for(const type of 'abort blur cancel change click close contextmenu dblclick error focus hashchange input invalid keydown keypress keyup languagechange load message messageerror offline online pagehide pageshow popstate rejectionhandled reset resize scroll storage submit toggle unhandledrejection unload wheel beforeunload'.split(' ')){

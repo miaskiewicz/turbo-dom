@@ -19,10 +19,23 @@ policy per document. Concurrent environments do not change one another.
 `reset()` retains policy. Document clones, template owner documents,
 `implementation.createDocument()`/`createHTMLDocument()`,
 `new env.window.Document()`/`HTMLDocument()`, and that window's `DOMParser`
-inherit it. Standalone `new env.window.EventTarget()` instances use their own
-environment's policy. Direct module-level constructors keep the compatibility
+inherit it. Runtime-owned EventTarget, Window, controller signals, AbortSignal static-factory
+results, and MessagePort instances use their environment's policy. Direct module-level constructors keep the compatibility
 default. Adopted nodes use their new owner document's policy. Guest properties
 such as `ownerDocument` and `__domConformance` cannot choose a policy.
+
+Policy is assigned before parser inflation, including XHTML template owner
+documents. Materialized nested template contents receive the destination's inert
+owner document on adoption; creation origin stays unchanged. Signal wrappers keep
+genuine native backing, exact native Request cancellation reasons, and isolated,
+freezable constructors. Native host objects created outside this runtime retain
+their host's behavior.
+
+The fresh [scope control](../test/fixtures/dom-conformance-scope-chrome158.json)
+records all seven runtime target kinds in pinned Chrome and warm/nested template
+owner transitions. Its [probe](../test/fixtures/dom-conformance-scope-probe.js) and
+[collector](../scripts/dom-conformance-scope-chrome-control.mjs) are hashed in the
+control; recording verifies the exact Chrome executable and source hashes.
 
 The compatibility policy also closes prior npm gaps for these pinned cases:
 XML PI target validation, the historical DOMError interface, Attr prefix/slot

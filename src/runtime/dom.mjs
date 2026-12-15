@@ -1321,14 +1321,17 @@ const attrState = new WeakMap();
 const attributeStateGet = WeakMap.prototype.get, attributeStateSet = WeakMap.prototype.set;
 const attrToken = Symbol('Attr');
 function qualifiedAttributeName(a) { return a.prefix ? `${a.prefix}:${a.name}` : a.name; }
-function attributeNamespace(a) { return a.namespace ?? (a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null); }
+function attributeNamespace(a) { return namespaceLookupAttrNamespace(a); }
 function normalizeAttributeNamespace(ns) { if (ns == null) return null; ns = `${ns}`; return ns === '' ? null : ns; }
 const snapshotApply = Reflect.apply;
 let snapshotSetAttribute, snapshotSetAttributeNS, snapshotRemoveAttributeNS, snapshotGetAttributeNode, snapshotGetAttributeNodeNS, snapshotSetAttributeNode, snapshotSetAttributeNodeNS, snapshotRemoveAttributeNode;
 export class Attr extends Node {
   constructor(token, document, source, owner = null) {
     if (token !== attrToken) throw new TypeError('Illegal constructor');
-    super(document); snapshotApply(attributeStateSet, attrState, [this, {source, owner, localName:source.name, prefix:source.prefix || '', namespace:attributeNamespace(source)}]);
+    super(document);
+    const localName=namespaceOwnData(source,'name'), prefix=namespaceOwnData(source,'prefix') ?? '', namespace=namespaceLookupAttrNamespace(source);
+    if(typeof localName!=='string'||typeof prefix!=='string'||(namespace!==null&&typeof namespace!=='string'))throw new TypeError('Invalid attribute storage');
+    snapshotApply(attributeStateSet, attrState, [this, {source, owner, localName, prefix, namespace}]);
     snapshotApply(attributeStateSet,attributeSnapshotSources,[this,source]); snapshotApply(attributeStateSet,attributeSnapshotCache,[source,this]);
   }
   get nodeType() { return 2; }
@@ -1498,6 +1501,7 @@ function setAttributeNodeInternal(owner, attr, _namespaced) {
   return previous;
 }
 
+const templateElements = new WeakSet();
 let rehomeCollectionElement;
 export class Element extends Node {
   #textState;
@@ -1529,6 +1533,7 @@ export class Element extends Node {
     super(ownerDocument, cssNativeElementKind, namespace);
     if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
     registerLabelKind(this, localName, namespace);
+    if(namespace===''&&localName==='template')cssOriginApply(cssOriginAdd,templateElements,[this]);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
@@ -1554,7 +1559,7 @@ export class Element extends Node {
   // read. <meta>'s `content` reflects its attribute; no other element has the property.
   get content() {
     if (this.__ns === '') {
-      if (this.localName === 'template') return this.__content ?? (this.__content = applyNodeCreationRealm(new DocumentFragment(this.ownerDocument.__templateDocument()), nodeCreationRealm(this)));
+      if (cssOriginApply(cssOriginHas,templateElements,[this])) return this.__content ?? (this.__content = applyNodeCreationRealm(new DocumentFragment(xmlTemplateDocument(collectionElementDocument(this))), nodeCreationRealm(this)));
       if (this.localName === 'meta') return this.getAttribute('content') ?? '';
     }
     return undefined;
@@ -4515,6 +4520,11 @@ function rehomeAttributeOwners(node, doc) {
     if (attr) attr.ownerDocument = doc;
   }
 }
+function adoptTemplateContents(node, doc) {
+  if (!cssOriginApply(cssOriginHas,templateElements,[node])) return;
+  const content=namespaceOwnData(node,'__content');
+  if (isRuntimeFragment(content)) adoptInto(content,xmlTemplateDocument(doc));
+}
 function adoptInto(node, doc) {
   if (node.ownerDocument === doc) return;
   const old = node.ownerDocument;
@@ -4531,6 +4541,7 @@ function adoptInto(node, doc) {
   documentBaseShadowOwnerChanged(node, doc);
   for (const c of kids) adoptInto(c, doc);
   if (node.__shadow) adoptInto(node.__shadow, doc); // shadow-including descendants
+  adoptTemplateContents(node,doc);
 }
 // Same buffer: switch the owner of the inflated nodes; the rest inflate in `doc` later
 // (a node's children only exist once its __kids is built, so none is left behind).
@@ -4543,6 +4554,7 @@ function rehome(node, doc) {
   const kids = node.__kids;
   if (kids) for (let i = 0; i < kids.length; i++) rehome(kids[i], doc);
   if (node.__shadow) rehome(node.__shadow, doc);
+  adoptTemplateContents(node,doc);
 }
 
 // DOM "adopt" (after the node left its old parent): re-home the subtree, bump the old
@@ -4789,7 +4801,7 @@ export class Document extends Node {
     isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
     isQuirksDocument = (document) => document.#compatMode === 'BackCompat';
     createHtmlPiInertDocument = (buffer, mode, owner) => {
-      const inert = constructXmlInstance(Document, [], Document.prototype);
+      const inert = copyDocumentConformance(owner,constructXmlInstance(Document, [], Document.prototype));
       assignDocumentTextRealm(inert, textDocumentRealm(owner));
       inert.__buf=buffer; inert.#compatMode=mode; inert.#htmlDocument=true; inert.__inert=true;
       cssOriginDefine(inert,'__version',{value:++VERSION,writable:true,enumerable:true,configurable:true});
@@ -4799,7 +4811,7 @@ export class Document extends Node {
       const inert = document.__inert;
       if (inert === true) return document;
       if (inert !== undefined) return inert;
-      const doc = constructXmlInstance(Document, [], Document.prototype);
+      const doc = copyDocumentConformance(document,constructXmlInstance(Document, [], Document.prototype));
       assignDocumentTextRealm(doc, textDocumentRealm(document));
       doc.__buf = document.__buf;
       doc.#compatMode = document.#compatMode;

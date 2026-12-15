@@ -256,3 +256,41 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
     }
     reset();
 }
+
+#[test]
+fn dom_conformance_scope_includes_window_signals_ports_and_template_adoption() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../test/fixtures/dom-conformance-scope-chrome158.json"
+    ))
+    .unwrap();
+    let source = include_str!("../../../test/fixtures/dom-conformance-scope-probe.js")
+        .trim()
+        .trim_end_matches(';');
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_independent_html_checked(scope, "<body>");
+        // Supply the embedder scheduler; this probe dispatches before timers run.
+        evaluate_json(scope, "(() => { globalThis.__modeTasks=[];globalThis.setTimeout=callback=>__modeTasks.push(callback);return true; })()");
+        let actual = evaluate_json(scope, &format!("({source})(globalThis)"));
+        assert_eq!(actual["template"], oracle["surface"]["template"]);
+        for (index, row) in actual["orders"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(row[0], oracle["surface"]["orders"][index][0]);
+            assert_eq!(
+                row[1],
+                if mode == DomConformance::Spec {
+                    serde_json::json!(["capturing", "bubbling"])
+                } else {
+                    oracle["surface"]["orders"][index][1].clone()
+                },
+                "{mode:?} {}",
+                row[0]
+            );
+        }
+    }
+    reset();
+}

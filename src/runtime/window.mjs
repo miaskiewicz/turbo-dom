@@ -1,6 +1,6 @@
-import { AbortController, AbortSignal } from './abort.mjs';
+import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
-import { copyDocumentConformance, documentConformance } from './conformance.mjs';
+import { documentConformance } from './conformance.mjs';
 import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { readLocationURL, initialLocationURL } from './navigation.mjs';
@@ -40,9 +40,15 @@ import {
 } from './events.mjs';
 
 const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
+const windowSignalFactories = {__proto__:null,abort:AbortSignal.abort,timeout:AbortSignal.timeout,any:AbortSignal.any};
 const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
 const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
-const windowReflectGet = Reflect.get, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortController].map(original=>{
+  const raw=Object.getOwnPropertyDescriptors(original.prototype),descriptors={__proto__:null};
+  for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
+  return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
+}));
 const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
@@ -342,6 +348,32 @@ export function readNativeCssWindowContext(document){
   const base=record.base;
   return{width:installedWindowAxis(document,base,'innerWidth',SHARED_LAZY.innerWidth()),height:installedWindowAxis(document,base,'innerHeight',SHARED_LAZY.innerHeight()),devicePixelRatio:installedWindowAxis(document,base,'devicePixelRatio',SHARED_LAZY.devicePixelRatio())};
 }
+function copyConformanceInterface(constructor, original) {
+  const metadata=cssWindowApply(cssWindowGet,conformanceInterfaces,[original]);
+  for(const key of windowReflectOwnKeys(metadata.descriptors))if(key!=='constructor')windowDefine(constructor.prototype,key,metadata.descriptors[key]);
+  windowDefine(constructor,'name',{__proto__:null,value:metadata.name,configurable:true});
+  windowDefine(constructor,'length',{__proto__:null,value:metadata.length,configurable:true});
+}
+function conformanceEventTargetConstructor(document) {
+  class Target extends EventTarget {
+    constructor(...args){super(...args);registerEventTargetConformance(this,document);}
+    static [Symbol.hasInstance](value){return this===Target ? windowEventTargetInstanceCheck(value) : eventWindowApply(windowEventTargetHasInstance,this,[value]);}
+  }
+  copyConformanceInterface(Target,EventTarget);return Target;
+}
+function conformanceAbortConstructors(document) {
+  class Signal extends AbortSignal {}
+  const bind = signal => { windowSetPrototype(signal,Signal.prototype); return registerEventTargetConformance(signal,document); };
+  for(const name of ['abort','timeout','any'])windowDefine(Signal,name,{__proto__:null,value:new Proxy(windowSignalFactories[name],{
+    apply(target,receiver,args){return bind(eventWindowApply(target,receiver,args));},
+  }),writable:true,configurable:true});
+  class Controller extends AbortController {
+    constructor(...args){super(...args);bind(readControllerSignal(this));}
+  }
+  copyConformanceInterface(Signal,AbortSignal);copyConformanceInterface(Controller,AbortController);
+  return {Signal,Controller};
+}
+
 export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1' } = {}) {
   if (cssBackend !== 'js' && cssBackend !== 'rust') throw new TypeError('turbo-dom: cssBackend must be "js" or "rust"');
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
@@ -360,6 +392,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
   const spec = documentConformance(document) === 'spec';
+  const abortConstructors = spec ? conformanceAbortConstructors(document) : null;
   const textRealm=createWindowTextRealm(document);
   const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true};
   const materializeTextRealm=(target,key) => {
@@ -368,13 +401,13 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
       windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
-  const WindowEventTarget = spec ? new Proxy(EventTarget, {
-    construct(target, args, newTarget) { return registerEventTargetConformance(Reflect.construct(target, args, newTarget), document); },
-    get(target,key,receiver) { return key===Symbol.hasInstance && receiver===WindowEventTarget ? windowEventTargetInstanceCheck : windowReflectGet(target,key,receiver); },
-  }) : EventTarget;
+  const WindowEventTarget = spec ? conformanceEventTargetConstructor(document) : EventTarget;
   const base = {
     document,
     EventTarget: WindowEventTarget,
+    AbortController: spec ? abortConstructors.Controller : AbortController, AbortSignal: spec ? abortConstructors.Signal : AbortSignal,
+    MessagePort: spec ? new Proxy(MessagePort,{construct(target,args,newTarget){return registerEventTargetConformance(windowReflectConstruct(target,args,newTarget),document);}}) : MessagePort,
+    MessageChannel: spec ? new Proxy(MessageChannel,{construct(target,args,newTarget){const channel=windowReflectConstruct(target,args,newTarget);registerEventTargetConformance(windowReflectDescriptor(channel,'port1').value,document);registerEventTargetConformance(windowReflectDescriptor(channel,'port2').value,document);return channel;}}) : MessageChannel,
     // Each constructor keeps the document of its own window.
     Range: new Proxy(Range, {
       construct(target, _args, newTarget) {
@@ -401,10 +434,10 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
 
-  for (const name of ['Document','EventTarget']) windowDefine(base, name, {enumerable:false});
+  for (const name of ['Document','EventTarget','AbortController','AbortSignal']) windowDefine(base, name, {__proto__:null,enumerable:false});
 
   // DOM-DEVIATION:legacy-domerror: Chrome retains this removed interface.
-  if (!spec) windowDefine(base, 'DOMError', {value:DOMError,writable:true,configurable:true});
+  if (!spec) windowDefine(base, 'DOMError', {__proto__:null,value:DOMError,writable:true,configurable:true});
 
   // Per-env lazy globals: ONLY those that capture document/url/windowProxy.
   // Everything env-independent lives in the module-level SHARED_LAZY (built once,
@@ -481,6 +514,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
 
   eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
   registerWindowEventTarget(windowProxy, document);
+  registerEventTargetConformance(windowProxy,document);
   document.defaultView = windowProxy;
   textRealm.setWindow(windowProxy);
   let visibilityStyleReader;

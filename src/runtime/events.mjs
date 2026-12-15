@@ -360,6 +360,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
+  const clearStops=!!domTarget || documentConformance(eventApply(trustGet,targetConformanceOwners,[target]))==='spec';
   let cleared = false;
   try {
     setEventTarget(event, target);
@@ -373,13 +374,13 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
     const activationTarget = clickActivationTarget(event, path);
     const activation = preClickActivation(activationTarget);
     dispatchCore(event, path, hasListener, useShadow, target, !!domTarget);
-    finishEventDispatch(event, !!domTarget);
+    finishEventDispatch(event, clearStops);
     cleared = true;
     if (activation) finishActivation(activationTarget, event, activation);
     if (activationTarget) runDefaultAction(activationTarget, event);
     return !event.defaultPrevented;
   } finally {
-    if (!cleared) finishEventDispatch(event, !!domTarget);
+    if (!cleared) finishEventDispatch(event, clearStops);
   }
 }
 function finishEventDispatch(event, clearStops) {

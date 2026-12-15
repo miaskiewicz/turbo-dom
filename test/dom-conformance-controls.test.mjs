@@ -66,3 +66,23 @@ test('Attr attachment rejects accessor row metadata without invoking it', () => 
   let calls=0;Object.defineProperty(row,'prefix',{get(){calls++;return 'p';},set(){calls++;}});
   assert.throws(()=>document.createElement('y').setAttributeNode(attr),/Invalid node storage/);assert.equal(calls,0);
 });
+
+test('cold Attr metadata and missing namespace ignore guest getters',()=>{
+  const {document}=createEnvironment(),owner=document.createElement('x');owner.setAttributeNS('urn:a','p:x','old');
+  const replacement=document.createAttributeNS('urn:a','q:x');replacement.value='new';let calls=0;
+  Object.defineProperty(owner.__attrs[0],'prefix',{get(){calls++;return 'p';},configurable:true});
+  assert.throws(()=>owner.setAttributeNodeNS(replacement),/Invalid node storage/);assert.equal(calls,0);
+  const plain=document.createElement('x');plain.setAttribute('a','value');
+  const prior=Object.getOwnPropertyDescriptor(Object.prototype,'namespace');
+  Object.defineProperty(Object.prototype,'namespace',{configurable:true,get(){calls++;throw new Error('inherited namespace');}});
+  try {assert.equal(plain.getAttribute('a'),'value');assert.equal(plain.getAttributeNode('a').namespaceURI,null);assert.equal(calls,0);}
+  finally {if(prior)Object.defineProperty(Object.prototype,'namespace',prior);else delete Object.prototype.namespace;}
+});
+test('cold Attr metadata rejects non-string primitive fields',()=>{
+  const {document}=createEnvironment();
+  for(const [key,value,name]of[['namespace',{},'x'],['prefix',0,'x'],['name',undefined,'p:undefined']]){
+    const owner=document.createElement('x');owner.setAttribute('x','old');const row=owner.__attrs[0];
+    if(key==='name')row.prefix='p';row[key]=value;
+    assert.throws(()=>owner.getAttributeNode(name),/Invalid attribute storage/);
+  }
+});
