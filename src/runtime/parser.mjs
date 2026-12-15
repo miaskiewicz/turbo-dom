@@ -90,6 +90,8 @@ function parserFacade(binding) {
       throw new TypeError(`turbo-dom: combined native parser missing ${name}`);
     cssDefine(facade, name, {__proto__:null, value:field.value, writable:true, enumerable:true, configurable:true});
   }
+  const htmlPi = cssDescriptor(binding, 'parseHtmlPiFragment');
+  if (htmlPi && cssOwn(htmlPi, 'value') && typeof htmlPi.value === 'function') cssDefine(facade, 'parseHtmlPiFragment', {__proto__:null, value:htmlPi.value, writable:true, enumerable:true, configurable:true});
   const xml = cssDescriptor(binding, 'parseXml');
   if (xml && cssOwn(xml, 'value') && typeof xml.value === 'function') cssDefine(facade, 'parseXml', {__proto__:null, value:xml.value, writable:true, enumerable:true, configurable:true});
   return facade;

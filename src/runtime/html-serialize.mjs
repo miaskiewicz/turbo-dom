@@ -69,7 +69,7 @@ function serializeNode(node, out, xml) {
       break;
     }
     case 7: // processing instruction
-      out.push(`<?${node.target} ${node.data}${xml ? "?" : ""}>`);
+      out.push(`<?${node.target} ${node.data}?>`);
       break;
     case 8: // comment
       out.push(`<!--${node.data}-->`);

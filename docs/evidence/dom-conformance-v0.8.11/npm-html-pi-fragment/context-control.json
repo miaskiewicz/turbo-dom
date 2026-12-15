@@ -1,0 +1,25 @@
+{
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "mode": "CSS1Compat",
+      "form": false,
+      "html": "<?p ?><input><table><form></form><tbody><tr><td>x</td></tr></tbody></table>"
+    },
+    {
+      "mode": "CSS1Compat",
+      "form": true,
+      "html": "<?p ?><input><table><tbody><tr><td>x</td></tr></tbody></table>"
+    },
+    {
+      "mode": "BackCompat",
+      "form": false,
+      "html": "<?p ?><input><table><form></form><tbody><tr><td>x</td></tr></tbody></table>"
+    },
+    {
+      "mode": "BackCompat",
+      "form": true,
+      "html": "<?p ?><input><table><tbody><tr><td>x</td></tr></tbody></table>"
+    }
+  ]
+}

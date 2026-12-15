@@ -111,7 +111,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -2119,15 +2119,67 @@ function nestedFragmentNodes(doc, frag) {
   for (const rawChild of frag.children) nodes.push(doc.__inflateNested(rawChild));
   return nodes;
 }
+const htmlPiCharCodeAt = String.prototype.charCodeAt, htmlPiNativeWellFormed = String.prototype.isWellFormed;
+const htmlPiStartsWith = String.prototype.startsWith, htmlPiEndsWith = String.prototype.endsWith;
+function htmlPiOnlyScript(source) {
+  return piCall(htmlPiStartsWith, source, '<script>') && piCall(htmlPiEndsWith, source, '</script>')
+    && piCall(piIndexOf, source, '</', 8) === source.length - 9;
+}
+function htmlPiWellFormed(source) {
+  if (typeof htmlPiNativeWellFormed === 'function') return piCall(htmlPiNativeWellFormed, source);
+  for (let i = 0; i < source.length; i++) {
+    const unit = piCall(htmlPiCharCodeAt, source, i);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = piCall(htmlPiCharCodeAt, source, ++i);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) return false;
+  }
+  return true;
+}
+function htmlPiOwnValue(object, name) {
+  const field = cssOriginDescriptor(object, name);
+  return field && piHasOwn(field, 'value') ? field.value : undefined;
+}
+function htmlPiFormAncestor(context) {
+  let node = context;
+  for (let count = 0; node !== null && count < 1024; count++) {
+    if (!cssNativeNodeBrand(node)) return undefined;
+    if (cssNativeElementBrand(node)) {
+      const name = cssOriginDescriptor(node, 'localName');
+      const ns = cssOriginDescriptor(node, '__ns');
+      if (!name || !ns || !piHasOwn(name, 'value') || !piHasOwn(ns, 'value')) return undefined;
+      if (name.value === 'form' && ns.value === '') return true;
+    }
+    const parent = cssOriginDescriptor(node, 'parentNode');
+    if (!parent || !piHasOwn(parent, 'value')) return undefined;
+    node = parent.value;
+  }
+  return node === null ? false : undefined;
+}
 function parseMarkup(context, html, doc) {
   const source = String(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
   if (source === '') return [];
   const name = fragmentContextName(context);
   const binding = getParser();
-  const nodes = typeof binding.parseFragmentBuffer === 'function'
-    ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
-    : nestedFragmentNodes(doc, binding.parseFragment(source, name));
+  const piParser = piCall(piIndexOf, source, '<?') >= 0 && !htmlPiOnlyScript(source) && htmlPiWellFormed(source)
+    ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
+  let nodes;
+  const formAncestor = typeof piParser === 'function' && isHtmlDocument(doc)
+      && context !== null && htmlPiOwnValue(context, '__ns') === ''
+      && htmlPiOwnValue(context, 'localName') === 'div'
+    ? htmlPiFormAncestor(context) : undefined;
+  if (formAncestor !== undefined) {
+    const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
+    fragment.__kids = cssNativeArray();
+    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor]), fragment, doc, true);
+    nodes = fragment.__kids;
+    for (let i = 0; i < nodes.length; i++) nodes[i].parentNode = null;
+  } else {
+    nodes = typeof binding.parseFragmentBuffer === 'function'
+      ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
+      : nestedFragmentNodes(doc, binding.parseFragment(source, name));
+  }
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
   if (nodes.length !== 0 && doc.__ceRegistry !== undefined) parsedFragment(nodes);
   return nodes;
@@ -3306,12 +3358,18 @@ function parseXmlDocument(source, type) {
   const binding = getParser(), parse = binding.parseXml;
   if (typeof parse !== 'function') throw domError('NotSupportedError', 'XML parsing is not available in this parser binding.');
   const result = cssOriginApply(parse, binding, [source]);
-  const doc = constructXmlInstance(XMLDocument, [xmlDocumentToken, type], XMLDocument.prototype), parents = [doc];
+  const doc = constructXmlInstance(XMLDocument, [xmlDocumentToken, type], XMLDocument.prototype);
   const declaration = cssOriginDescriptor(result, 'declaration')?.value;
   if (declaration) cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
   doc.__kids = cssNativeArray();
+  materializeParserRecords(result, doc, doc, false);
+  return doc;
+}
+function materializeParserRecords(result, root, doc, htmlFragment) {
+  const parents = [root], templateContents = new WeakSet();
   for (let i = 1; i < result.nodes.length; i++) {
     const row = result.nodes[i], parent = parents[row.parent], owner = parent === doc ? doc : parent.ownerDocument;
+    if (row.nodeType === DOCUMENT_FRAGMENT_NODE && cssOriginApply(cssOriginHas, templateContents, [parent])) { piAppend(parents, parent); continue; }
     let node;
     if (row.nodeType === ELEMENT_NODE) {
       const colon = piCall(piIndexOf, row.name, ':'), local = colon < 0 ? row.name : piCall(piSlice, row.name, colon + 1);
@@ -3327,6 +3385,7 @@ function parseXmlDocument(source, type) {
         const namespace = cssOriginDescriptor(attr, 'namespace')?.value ?? null;
         piAppend(node.__attrs, cssNativeAttribute({name, value:attr.value, prefix, namespace}));
       }
+      if (htmlFragment && node.__ns === '' && node.__attrs.length !== 0) parsedIsAttribute(node);
     } else if (row.nodeType === TEXT_NODE) node = constructXmlInstance(Text, [owner, row.value], Text.prototype);
     else if (row.nodeType === CDATA_SECTION_NODE) node = constructXmlInstance(CDATASection, [cdataToken, owner, row.value], CDATASection.prototype);
     else if (row.nodeType === COMMENT_NODE) node = constructXmlInstance(Comment, [owner, row.value], Comment.prototype);
@@ -3337,10 +3396,10 @@ function parseXmlDocument(source, type) {
     piAppend(parent.__kids, node); node.parentNode = parent;
     if (row.nodeType === ELEMENT_NODE && cssOriginDescriptor(row, 'namespace')?.value === HTML_NS && node.localName === 'template') {
       node.__content = constructXmlInstance(DocumentFragment, [xmlTemplateDocument(owner)], DocumentFragment.prototype);
+      cssOriginApply(cssOriginAdd, templateContents, [node.__content]);
       piAppend(parents, node.__content);
     } else piAppend(parents, node);
   }
-  return doc;
 }
 export class DOMParser {
   #brand;
@@ -3858,6 +3917,7 @@ export class Document extends Node {
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
     isRuntimeDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document;
     isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
+    isQuirksDocument = (document) => document.#compatMode === 'BackCompat';
     xmlTemplateDocument = document => {
       const inert = document.__inert;
       if (inert === true) return document;

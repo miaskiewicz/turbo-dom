@@ -70,3 +70,6 @@ export interface XmlNode {
 export interface XmlResult { nodes: Array<XmlNode>; declaration?: string | null; wellFormed: boolean }
 /** Parse XML using the same builder as browser-env. */
 export declare function parseXml(source: string): XmlResult
+
+/** Parse an HTML div fragment with Chrome PI support. */
+export declare function parseHtmlPiFragment(source: string, quirks: boolean, formAncestor: boolean): XmlResult

@@ -210,6 +210,16 @@ mod napi_front {
         crate::xml_bridge::parse(&source)
     }
 
+    /// Parse an HTML div fragment with processing-instruction support.
+    #[napi(js_name = "parseHtmlPiFragment")]
+    pub fn parse_html_pi_fragment(
+        source: String,
+        quirks: bool,
+        form_ancestor: bool,
+    ) -> crate::xml_bridge::XmlResult {
+        crate::xml_bridge::parse_html_pi_fragment(&source, quirks, form_ancestor)
+    }
+
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
     #[napi(js_name = "parseBuffer")]
     pub fn parse_buffer(html: String) -> JsSoa {
@@ -245,6 +255,21 @@ mod wasm_front {
     pub fn parse_xml(source: &str) -> Result<JsValue, JsValue> {
         serde_wasm_bindgen::to_value(&crate::xml_bridge::parse(source))
             .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
+    /// Parse an HTML div fragment with processing-instruction support.
+    #[wasm_bindgen(js_name = parseHtmlPiFragment)]
+    pub fn parse_html_pi_fragment(
+        source: &str,
+        quirks: bool,
+        form_ancestor: bool,
+    ) -> Result<JsValue, JsValue> {
+        serde_wasm_bindgen::to_value(&crate::xml_bridge::parse_html_pi_fragment(
+            source,
+            quirks,
+            form_ancestor,
+        ))
+        .map_err(|error| JsValue::from_str(&error.to_string()))
     }
 
     /// Same contract as the native addon, marshaled via serde → JS object.

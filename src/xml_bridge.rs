@@ -73,27 +73,73 @@ fn record(tree: &Tree, node: Handle, parent: i32) -> XmlNode {
         },
     }
 }
-pub fn parse(source: &str) -> XmlResult {
-    let parsed = turbo_dom_core::rtdom::xml_documents::parse(source);
+fn flatten(tree: &Tree, root: Handle, declaration: Option<String>, well_formed: bool) -> XmlResult {
     let mut nodes = Vec::new();
-    let mut pending = vec![(parsed.tree.root(), -1)];
+    let mut pending = vec![(root, -1)];
     while let Some((node, parent)) = pending.pop() {
-        let index = i32::try_from(nodes.len()).expect("XML tree cannot exceed i32 index space");
-        nodes.push(record(&parsed.tree, node, parent));
-        for child in parsed.tree.children(node).into_iter().rev() {
+        let index = i32::try_from(nodes.len()).expect("parser tree cannot exceed i32 index space");
+        nodes.push(record(tree, node, parent));
+        for child in tree.children(node).into_iter().rev() {
             pending.push((child, index));
         }
     }
     XmlResult {
         nodes,
-        declaration: parsed.declaration,
-        well_formed: parsed.well_formed,
+        declaration,
+        well_formed,
     }
+}
+
+pub fn parse(source: &str) -> XmlResult {
+    let parsed = turbo_dom_core::rtdom::xml_documents::parse(source);
+    flatten(
+        &parsed.tree,
+        parsed.tree.root(),
+        parsed.declaration,
+        parsed.well_formed,
+    )
+}
+
+/// Parse an HTML div fragment with Chrome's processing-instruction tokenizer.
+pub fn parse_html_pi_fragment(source: &str, quirks: bool, form_ancestor: bool) -> XmlResult {
+    use turbo_dom_core::rtdom::tree::Namespace;
+    let mut tree = Tree::parse(if quirks { "" } else { "<!doctype html>" });
+    tree.set_processing_instructions(true);
+    let context = tree.create_element_ns("div", Namespace::Html);
+    if form_ancestor {
+        let form = tree.create_element_ns("form", Namespace::Html);
+        tree.append_child(form, context);
+    }
+    let units: Vec<u16> = source.encode_utf16().collect();
+    let fragment = tree.create_contextual_fragment_utf16(context, &units, false);
+    flatten(&tree, fragment, None, true)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn html_pi_fragment_respects_raw_text_and_comments() {
+        let result = parse_html_pi_fragment(
+            "<?p a=\"b\"?><!--?q?--><script>\"<?z?>\"</script>",
+            false,
+            false,
+        );
+        assert_eq!(result.nodes[0].node_type, 11);
+        assert!(result
+            .nodes
+            .iter()
+            .any(|node| node.node_type == 7 && node.name == "p" && node.value == "a=\"b\""));
+        assert!(result
+            .nodes
+            .iter()
+            .any(|node| node.node_type == 8 && node.value == "?q?"));
+        assert!(result
+            .nodes
+            .iter()
+            .any(|node| node.node_type == 3 && node.value == "\"<?z?>\""));
+    }
 
     #[test]
     fn empty_xml_tree_has_one_no_quirks_document_root() {
