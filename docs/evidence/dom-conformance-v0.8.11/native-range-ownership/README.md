@@ -46,4 +46,13 @@ jobs held. They do not prove a throughput guarantee or a deterministic cause for
 every historical timeout. The earlier stock 401 results remain unchanged. This
 is targeted cost evidence, not a new full parity score.
 
-Full native unit validation and independent review remain pending.
+The final full native unit gate passes: 1,736 passed, zero failed, ten ignored,
+exit zero. Independent read-only review of `11e037c87` clears the source, artifact
+identities, inputs/results, GC, reentry, and publication path. The [unfiltered
+native gate log](native-unit.log.gz) preserves 23 console messages with the same
+exact multiset as the prior clean release baseline. Their original test
+attribution remains incomplete; no new console-message signature appeared.
+
+The full gate took 226.42 s, with a host load average of 45.12 observed near its
+end. That gate duration is not a controlled performance comparison. The table
+above remains the separate quiet original-WPT comparison.
