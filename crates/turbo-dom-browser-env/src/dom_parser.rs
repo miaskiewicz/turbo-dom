@@ -45,7 +45,11 @@ fn parse<'s>(
     let Some(context) = parser.get_creation_context(scope) else {
         return;
     };
-    if context.get_slot::<DomContextId>().is_none() {
+    let owner = context.get_slot::<DomContextId>().map_or(0, |id| id.0);
+    let registered = DOM_CONTEXTS.with(|contexts| {
+        contexts.borrow().get(&owner).and_then(|entry| entry.to_local(scope)) == Some(context)
+    });
+    if !registered {
         if let Some(message) = v8::String::new(scope, "Illegal invocation") {
             let error = v8::Exception::type_error(scope, message);
             scope.throw_exception(error);
@@ -60,6 +64,7 @@ fn parse<'s>(
         };
         Some(factory.into())
     };
+    let _owner = DomScope::enter(owner);
     let scope = &mut v8::ContextScope::new(scope, context);
     let Some(document) = sanitizer::realm_document(scope) else {
         return;
