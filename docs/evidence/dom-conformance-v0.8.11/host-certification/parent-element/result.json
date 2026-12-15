@@ -1,0 +1,245 @@
+{
+  "hashes": {
+    "dom/nodes/Node-parentElement.html": "a42535e6a243ce0180d6c29078aea6e458c6fc085a6a3720ce68f32b5738ae58",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "When the parent is null, parentElement should be null",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (doctype)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (element)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (comment)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (element)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (element)",
+            0
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (element)",
+            0
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly in a document (element)",
+            0
+          ],
+          [
+            "parentElement should work correctly in a document (text)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "When the parent is null, parentElement should be null",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (doctype)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (element)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (comment)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (element)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (element)",
+            0
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (element)",
+            0
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly in a document (element)",
+            0
+          ],
+          [
+            "parentElement should work correctly in a document (text)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "When the parent is null, parentElement should be null",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (doctype)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (element)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (comment)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (element)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (element)",
+            1
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (text)",
+            1
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (element)",
+            1
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (text)",
+            1
+          ],
+          [
+            "parentElement should work correctly in a document (element)",
+            1
+          ],
+          [
+            "parentElement should work correctly in a document (text)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "When the parent is null, parentElement should be null",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (doctype)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (element)",
+            0
+          ],
+          [
+            "When the parent is a document, parentElement should be null (comment)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (element)",
+            0
+          ],
+          [
+            "parentElement should return null for children of DocumentFragments (text)",
+            0
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (element)",
+            1
+          ],
+          [
+            "parentElement should work correctly with DocumentFragments (text)",
+            1
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (element)",
+            1
+          ],
+          [
+            "parentElement should work correctly in disconnected subtrees (text)",
+            1
+          ],
+          [
+            "parentElement should work correctly in a document (element)",
+            1
+          ],
+          [
+            "parentElement should work correctly in a document (text)",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}
