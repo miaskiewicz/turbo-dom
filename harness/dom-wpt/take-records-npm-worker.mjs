@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 import {snapshotResources} from './resource-snapshot.mjs';
 import {TAKE_RECORDS, OBSERVER_AUTHORED_BLOBS, OBSERVER_HELPER, OBSERVER_HELPER_SHA} from './cohorts/observer-authored-async.mjs';
 import {verifyObserverHost} from './observer-npm-evidence.mjs';

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import { runClassicProbe } from './ranges-classic-worker.mjs';
 
 const probe=process.env.WPT_CLASSIC_PROBE;
@@ -43,11 +45,14 @@ test('native completion host control rejects late origin, parser and body change
 });
 
 
-test('saved completion runs bind probe source and match frozen Chrome rows',()=>{
+test('archived completion runs bind their source revision and frozen Chrome rows',()=>{
  const evidence=new URL('../../docs/evidence/dom-conformance-v0.8.11/range-classic-completion/',import.meta.url);
  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
  const identity=JSON.parse(readFileSync(new URL('source-identity.json',evidence)));
- for(const [file,expected] of Object.entries(identity.sourceSha256))assert.equal(hash(readFileSync(new URL('../../'+file,import.meta.url))),expected,file);
+ // These saved runs predate explicit mode selection. Keep their source claim historical.
+ const sourceCommit='bf61dbb092307feb20da165a3c21531f4113d304';
+ const repo=fileURLToPath(new URL('../..',import.meta.url));
+ for(const [file,expected] of Object.entries(identity.sourceSha256))assert.equal(hash(execFileSync('git',['-C',repo,'show',sourceCommit+':'+file])),expected,file);
  const packed=readFileSync(new URL('five-runs.json.gz',evidence));assert.equal(hash(packed),identity.fiveRunsSha256);
  const saved=JSON.parse(gunzipSync(packed));assert.equal(saved.probeSha256,identity.probeSha256);
  const chromeBytes=gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));

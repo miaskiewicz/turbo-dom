@@ -20,7 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { collectApprovals, isReviewed, readCohorts } from './battery-plan.mjs';
 
 const approvals = collectApprovals(await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url))));

@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { documentScripts } from './browser-env-document.mjs';
 import { gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 

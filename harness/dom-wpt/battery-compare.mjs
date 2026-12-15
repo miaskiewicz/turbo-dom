@@ -1,3 +1,4 @@
+import {validModeEvidence} from './conformance-mode.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { sameSelectedReports } from './common-selection.mjs';
@@ -19,6 +20,7 @@ const CHROME_VERSION = '158.0.8127.88';
 // A completed pair needs identical resources and subtest names and a passing
 // Chrome baseline before it can establish a product difference.
 export function compareBattery(candidate, chrome, evidence) {
+  if (candidate.domConformance !== undefined && candidate.domConformance !== 'chrome-158') throw Error('Chrome comparison requires chrome-158 mode; use battery-spec-report.mjs for spec');
   if (candidate.revision !== chrome.revision || candidate.scope !== chrome.scope || chrome.engine !== 'chrome' || chrome.binaryHashes?.chrome !== CHROME_SHA256) throw new Error('battery or Chrome identity mismatch');
   if (!sameSelectedReports(candidate, chrome)) throw new Error('common WPT selection mismatch');
   const deviation = deviationMatcher(evidence, candidate);
@@ -46,6 +48,7 @@ export function compareBattery(candidate, chrome, evidence) {
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
     if (frame && !validFrameEvidence(row.frameHost, frame)) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'missing or invalid staged-frame evidence' }); continue; }
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
+    if (candidate.domConformance === 'chrome-158' && (row.domConformance !== 'chrome-158' || !validModeEvidence(row.execution,candidate.engine,'chrome-158'))) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or conflicting runtime conformance control'}); continue; }
     if (!validChromeDelivery(other)) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or invalid Chrome delivery evidence'}); continue; }
     const controls = new Map();
     let invalid = null;
@@ -102,6 +105,6 @@ function cli(args) {
     else if (row.outcome === 'chrome-failure-unclassified') counts.chromeFailureUnclassified++;
     else counts[row.outcome]++;
   }
-  console.log(JSON.stringify({ revision: candidate.revision, scope: candidate.scope, engine: candidate.engine, counts, ...(evidence ? { deviationEvidence: evidence } : {}), ...data }, null, 2));
+  console.log(JSON.stringify({ revision: candidate.revision, scope: candidate.scope, engine: candidate.engine, domConformance:candidate.domConformance ?? null, counts, ...(evidence ? { deviationEvidence: evidence } : {}), ...data }, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

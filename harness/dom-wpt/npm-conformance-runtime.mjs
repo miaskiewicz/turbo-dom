@@ -1,0 +1,28 @@
+// Each harness environment gets an explicit trusted mode.
+import {createEnvironment as createRuntimeEnvironment} from '../../src/runtime/index.mjs';
+import {writeSync} from 'node:fs';
+import {Document} from '../../src/runtime/dom.mjs';
+import {setDocumentConformance} from '../../src/runtime/conformance.mjs';
+import {CONFORMANCE_ENV, conformanceMode} from './conformance-mode.mjs';
+
+export function createEnvironment(html, options) {
+  const mode = conformanceMode(process.env[CONFORMANCE_ENV]);
+  if (options?.domConformance !== undefined && options.domConformance !== mode) throw Error('worker conformance option mismatch');
+  const env = createRuntimeEnvironment(html, {...options, domConformance:mode});
+  attestDocument(env.document,mode);
+  return env;
+}
+export function createHarnessDocument() {
+  const mode=conformanceMode(process.env[CONFORMANCE_ENV]);
+  const document=new Document();
+  setDocumentConformance(document,mode);
+  attestDocument(document,mode);
+  return document;
+}
+function attestDocument(document,mode) {
+  let accepted = false;
+  try { accepted = document.createProcessingInstruction('\ufffd', '').target === '\ufffd'; }
+  catch (error) { if (error.name !== 'InvalidCharacterError') throw error; }
+  if (accepted !== (mode === 'spec')) throw Error('runtime conformance control failed');
+  try { writeSync(3, JSON.stringify({stage:'dom-conformance', engine:'npm', mode, control:'pi-replacement-character', accepted})+'\n'); } catch {}
+}

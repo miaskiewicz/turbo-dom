@@ -38,7 +38,7 @@ function ownWorker(worker) {
 }
 
 // Bound row runtime and reap the worker's own process group.
-export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} = {}) {
+export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024, env} = {}) {
   if (!Number.isFinite(timeout) || timeout <= 0) throw Error('positive worker timeout required');
   if (!Number.isSafeInteger(maxBuffer) || maxBuffer <= 0) throw Error('positive worker buffer limit required');
   return new Promise(resolve => {
@@ -46,6 +46,7 @@ export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} =
     const grouped = process.platform !== 'win32';
     const child = spawn(process.execPath, ['--require',traceModule,script,...args], {
       detached:grouped, stdio:['ignore','pipe','pipe','pipe'],
+      ...(env ? {env:{...process.env,...env}} : {}),
     });
     const chunks = {stdout:[],stderr:[],trace:[]}, sizes = {stdout:0,stderr:0,trace:0};
     let error, timer, forceTimer, finishTimer, finished = false, status = null, signal = null, firstOutputMs = null;

@@ -34,7 +34,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, sep } from 'node:path';
 import vm from 'node:vm';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
 if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }

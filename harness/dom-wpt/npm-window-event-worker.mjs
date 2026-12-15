@@ -11,7 +11,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { INIT_GUARD_SOURCES, npmInitSentinel } from './cohorts/init-event-sentinel.mjs';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { HELD_WINDOW_ERROR_SOURCE, CUSTOM_EVENT_SOURCE, CUSTOM_EVENT_SENTINEL, consumeCustomEventSentinel, EVENT_WINDOW_BLOBS, NAMED_SELECTOR_SOURCES, NAMED_SELECTOR_PROOF, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, HISTORICAL_MUTATION_SOURCE, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';

@@ -8,7 +8,7 @@ import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
 // Its Window is not the Node global; results are explicitly provisional.
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 import {snapshotResources} from './resource-snapshot.mjs';
 import {initSentinel,validInitSentinel,INIT_EVENT_SOURCE} from './cohorts/init-event-sentinel.mjs';
 import {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel} from './cohorts/npm-window-events.mjs';

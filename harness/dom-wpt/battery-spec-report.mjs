@@ -1,0 +1,48 @@
+// WPT assertions are the spec oracle. Chrome results are never an input.
+import {readFileSync, realpathSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {sameSelectedReports} from './common-selection.mjs';
+import {validModeEvidence} from './conformance-mode.mjs';
+import {checkedBatteryOutcome} from './battery-run.mjs';
+import {validClassicEvidence, expectsClassicHost} from './cohorts/range-classic.mjs';
+import {frameRequirements, validFrameEvidence} from './frame-realm-document.mjs';
+import {validShadowQueryEvidence} from './range-shadow-query.mjs';
+
+const statuses = ['pass','fail','timeout','notRun','preconditionFailed'];
+export function specBatteryReport(candidate) {
+  if (candidate.kind !== 'WPT variant battery' || candidate.domConformance !== 'spec' || !['npm','browserEnv'].includes(candidate.engine) || !Array.isArray(candidate.reports) || !candidate.reports.length) throw Error('explicit spec WPT battery required');
+  if (!sameSelectedReports(candidate,candidate)) throw Error('spec WPT selection mismatch');
+  const counts = {variants:0, complete:0, unsupported:0, harnessError:0, incomplete:0, pass:0, fail:0, timeout:0, notRun:0, preconditionFailed:0, unknown:0, assertions:0, unscoredAssertions:0};
+  const variants = [], subtests = [], seen = new Set();
+  for (const row of candidate.reports) {
+    if (seen.has(row.variant)) throw Error('duplicate spec variant');
+    seen.add(row.variant); counts.variants++;
+    const frame = frameRequirements(row.file);
+    let outcome = checkedBatteryOutcome(row, candidate.engine, row.file);
+    if (!['unsupported','timeout'].includes(outcome) && (!validModeEvidence(row.execution, candidate.engine, 'spec') || row.domConformance !== 'spec' || !validShadowQueryEvidence(candidate.engine,row) || (expectsClassicHost(candidate.engine,row.file) && !validClassicEvidence(row.classicHost,row.file,candidate.engine)) || (candidate.engine === 'browserEnv' && frame && !validFrameEvidence(row.frameHost,frame)))) outcome = 'harness-error';
+    if (outcome === 'complete') counts.complete++;
+    else if (outcome === 'unsupported') counts.unsupported++;
+    else if (outcome === 'harness-error') counts.harnessError++;
+    else counts.incomplete++;
+    variants.push({variant:row.variant, outcome, originalOutcome:row.outcome, adapterEvidence:{clock:row.clock ?? null, windowHost:row.windowHost ?? null, classicHost:row.classicHost ?? null, frameHost:row.frameHost ?? null, loadHost:row.loadHost ?? null}});
+    const names = new Set();
+    for (const test of row.results ?? []) {
+      if (names.has(test.name)) throw Error('duplicate spec subtest');
+      names.add(test.name);
+      const status = statuses[test.status] ?? 'unknown';
+      // Completed adapter execution is required for a counted assertion.
+      // Keep all other observations as diagnostics rather than silently dropping them.
+      const counted = outcome === 'complete';
+      if (counted) { counts[status]++; counts.assertions++; }
+      else counts.unscoredAssertions++;
+      subtests.push({variant:row.variant,name:test.name,status:test.status,outcome:status,counted,message:test.message ?? null});
+    }
+  }
+  return {kind:'WPT spec assertion report', oracle:'original WPT assertions; no Chrome filtering or deviation suppression', revision:candidate.revision,scope:candidate.scope,engine:candidate.engine,domConformance:'spec',implementation:candidate.implementation,selection:candidate.selection,sourceState:candidate.sourceState,binaryHashes:candidate.binaryHashes,buildClaim:candidate.buildClaim,counts,variants,subtests};
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  if (process.argv.length !== 3) throw Error('usage: battery-spec-report.mjs candidate-spec.json');
+  const bytes=readFileSync(process.argv[2]);
+  console.log(JSON.stringify({candidateSha256:createHash('sha256').update(bytes).digest('hex'),...specBatteryReport(JSON.parse(bytes.toString('utf8')))},null,2));
+}

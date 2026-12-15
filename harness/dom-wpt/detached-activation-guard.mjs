@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 export const DETACHED_SOURCE='dom/events/Event-dispatch-detached-input-and-change.html';
 export const DETACHED_MODEL='attached-input-activation-v1';
 const expected=Object.freeze({[DETACHED_SOURCE]:'ed4305aab5837ef933d90fb483d8ccc64ff141db2ee22fde611fa54e959d147f','resources/testharness.js':'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa','resources/testharnessreport.js':'3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae'});

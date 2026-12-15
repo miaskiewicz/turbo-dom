@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 export const CANCEL_SOURCE='dom/events/Event-cancelBubble.html';
 export const CANCEL_GUARD='stopper-and-phase-assertions-v1';
 const SOURCE_SHA='863af4ba15f1dba39423e91ff1d96f9a1b1fbf176c0156a0137829eaea08a372';

@@ -32,7 +32,10 @@ fn terminate_test_task(
     scope.terminate_execution();
 }
 
+mod wpt_conformance;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let conformance = wpt_conformance::selected()?;
     let path = std::env::args()
         .nth(1)
         .ok_or("pass a JavaScript probe path")?;
@@ -55,6 +58,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::set_dom_conformance(scope, conformance);
         browser_env::install_independent_html(scope, &html);
         // Explicit test-only fault; ordinary WPT probes never install it.
         if std::env::var_os("TURBO_DOM_WPT_TEST_TERMINATE").as_deref()
@@ -113,6 +117,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Ok(());
             }};
         }
+        wpt_conformance::attest(scope, conformance)?;
         let source = v8::String::new(scope, &probe).ok_or("probe exceeds V8 string limit")?;
         let value = v8::Script::compile(scope, source, None)
             .and_then(|code| code.run(scope))

@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 export const WINDOW_PATH_SOURCE='dom/events/window-composed-path.html';
 export const WINDOW_PATH_SHA='7c3e2ffb7330aa1dc73808cedcbfbbf39853d80906f84785dcc1d64a3ad2c734';
 export const WINDOW_PATH_MODEL='window-foo-assertion-v1';

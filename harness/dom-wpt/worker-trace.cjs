@@ -13,6 +13,11 @@ const spawnSync = childProcess.spawnSync;
 childProcess.spawnSync = function(executable, args, options) {
   trace('probe-start', {executable, timeoutMs:options?.timeout ?? null});
   const result = spawnSync.apply(this, arguments);
+  for (const line of String(result.stderr ?? '').split('\n')) {
+    if (line.startsWith('turbo-dom-wpt-conformance:')) {
+      try { trace('dom-conformance', JSON.parse(line.slice('turbo-dom-wpt-conformance:'.length))); } catch {}
+    }
+  }
   trace('probe-end', {status:result.status, signal:result.signal, errorCode:result.error?.code ?? null});
   return result;
 };

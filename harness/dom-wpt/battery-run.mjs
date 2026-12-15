@@ -1,4 +1,5 @@
 import { validChromeDelivery } from './chrome-delivery.mjs';
+import {CONFORMANCE_ENV, conformanceMode, validModeEvidence} from './conformance-mode.mjs';
 import {createJournal} from './run-journal.mjs';
 import {runWorker} from './worker-process.mjs';
 import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
@@ -262,6 +263,9 @@ async function cli(args) {
   const get = key => { const i = args.indexOf(key); return i < 0 ? null : args[i + 1]; };
   if (!args.includes('--execute')) throw new Error('Pass --execute to run the battery. Use battery-plan.mjs to list variants without running.');
   const rootArg = get('--wpt'), engine = get('--engine');
+  if (args.includes('--dom-conformance') && (!get('--dom-conformance') || get('--dom-conformance').startsWith('--'))) throw Error('dom conformance requires a value');
+  const domConformance = conformanceMode(get('--dom-conformance') ?? undefined);
+  if (!['npm','browserEnv'].includes(engine) && args.includes('--dom-conformance')) throw Error('dom conformance applies to npm and browserEnv only');
   if (!rootArg || !['npm', 'chrome', 'browserEnv', 'native'].includes(engine)) throw new Error('Usage: battery-run.mjs --execute --wpt PATH --engine npm|chrome|browserEnv|native [--chrome PATH --playwright PATH --probe PATH --document-probe PATH --classic-probe PATH --native-probe PATH]');
   const root = realpathSync(rootArg);
   const local = fileURLToPath(new URL('.', import.meta.url));
@@ -331,7 +335,7 @@ async function cli(args) {
   }
   const journalPath=get('--journal');
   if(args.includes('--journal') && (!journalPath || journalPath.startsWith('--'))) throw Error('journal requires a path');
-  const journal=journalPath ? createJournal(journalPath,{revision:WPT_REVISION,scope,engine,implementation,sourceState,binaryHashes,...(buildClaim?{buildClaim}:{}),...(selectionEvidence?{selection:selectionEvidence}:{}),variants:variants.map(row=>({source:row.source,url:row.url,type:row.type}))}) : null;
+  const journal=journalPath ? createJournal(journalPath,{revision:WPT_REVISION,scope,engine,domConformance:engine === 'chrome' ? null : domConformance,implementation,sourceState,binaryHashes,...(buildClaim?{buildClaim}:{}),...(selectionEvidence?{selection:selectionEvidence}:{}),variants:variants.map(row=>({source:row.source,url:row.url,type:row.type}))}) : null;
   const reports = [];
   const save=report=>recordReport(reports,journal,report);
   for (const row of variants) {
@@ -345,7 +349,7 @@ async function cli(args) {
     catch (error) { save(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const enforceResources = workerRequiresResources(worker.script, row);
     const expectedArg = enforceResources ? [JSON.stringify(resources)] : [];
-    const run = await runWorker(join(local, worker.script), [root, ...worker.args, ...expectedArg], {timeout:workerBudget(worker,row)});
+    const run = await runWorker(join(local, worker.script), [root, ...worker.args, ...expectedArg], {timeout:workerBudget(worker,row),env:{[CONFORMANCE_ENV]:engine === 'chrome' ? undefined : domConformance}});
     let report;
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
@@ -355,6 +359,11 @@ async function cli(args) {
     } catch (error) {
       report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [], workerOutput:{stdout:run.stdout,stderr:run.stderr} };
     }
+    if (['npm','browserEnv'].includes(engine) && report.outcome === 'complete' && !validModeEvidence(run.execution, engine, domConformance)) {
+      report.outcome = 'harness-error';
+      report.reason = 'missing or conflicting runtime conformance control';
+    }
+    report.domConformance = engine === 'chrome' ? null : domConformance;
     report.execution = {...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code ?? null};
     save(report);
   }
@@ -365,7 +374,7 @@ async function cli(args) {
   if(JSON.stringify(addonHashes(repo))!==JSON.stringify(addons) || JSON.stringify(finalBinaries)!==JSON.stringify(binaryHashes)) {journal?.close();throw Error('binary changed during battery');}
   const totals = summarizeBatteryReports(variants, reports, engine);
   journal?.finish(totals);
-  console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine,
+  console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine, domConformance:engine === 'chrome' ? null : domConformance,
     implementation, node: process.version,
     binaryHashes, ...(buildClaim ? {buildClaim} : {}), ...(selectionEvidence ? {selection:selectionEvidence} : {}), binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.', totals, reports }, null, 2));
   if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;

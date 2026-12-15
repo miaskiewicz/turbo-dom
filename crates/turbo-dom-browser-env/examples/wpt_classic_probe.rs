@@ -59,7 +59,10 @@ fn readiness_matches(
         .is_some_and(|value| value.is_true())
 }
 
+mod wpt_conformance;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let conformance = wpt_conformance::selected()?;
     let path = std::env::args()
         .nth(1)
         .ok_or("pass a JavaScript probe path")?;
@@ -134,6 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             context.set_security_token(origin.into());
         }
         let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::set_dom_conformance(scope, conformance);
         browser_env::install_independent_html(scope, &html);
         if let Some(url) = fixture_url.as_deref() {
             #[cfg(feature = "host-internals")]
@@ -221,6 +225,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .and_then(|code| code.run(scope))
             .ok_or("CSS setup failed")?;
         let prelude = r#"globalThis.__wptTasks=[];globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};globalThis.clearTimeout=()=>{};globalThis.__wptResults=[];globalThis.__wptComplete=null;"#;
+        wpt_conformance::attest(scope, conformance)?;
         let source = v8::String::new(scope, prelude).unwrap();
         v8::Script::compile(scope, source, None)
             .and_then(|code| code.run(scope))

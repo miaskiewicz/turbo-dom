@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 import {validCancelSentinel} from './cancel-bubble-guard.mjs';
 export const CAPTURE_SOURCE='dom/events/EventListenerOptions-capture.html';
 export const CAPTURE_GUARD='document-phase-assertions-v1';

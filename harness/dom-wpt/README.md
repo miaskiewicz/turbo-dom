@@ -666,3 +666,26 @@ script context. The exact fixture and harness closure, subtest names and a
 failing assertion sentinel are checked. Staging is a host adaptation, not
 proof of Window named-property behavior. Old reports lack this evidence;
 passes and failures stay provisional.
+
+## Explicit conformance runs
+
+`battery-run.mjs --engine npm|browserEnv --dom-conformance chrome-158|spec`
+selects policy for that run. Omission retains `chrome-158`. Chrome controls have
+no turbo-dom mode. Use the same refreshed common plan and frozen selection for
+both candidate runs. Each journal and final report records the selected mode.
+
+The worker process gets a trusted harness setting. npm passes it to each
+`createEnvironment` call. Rust probes set the typed V8 context slot before
+installing the DOM, including snapshot contexts. Each host checks a registered
+PI distinction before authored WPT execution and emits a separate fd3 trace
+control. Completed rows without that control become harness errors. Existing
+probe binaries without mode support cannot establish new mode evidence.
+
+Use `battery-compare.mjs candidate-chrome.json chrome.json` for the existing
+qualified pinned-Chrome comparison. It rejects spec candidates. Use
+`battery-spec-report.mjs candidate-spec.json` for original WPT assertion scores.
+The spec report accepts no Chrome input, applies no deviation suppression, and
+counts all assertions from valid completed variants. Incomplete or invalid
+adapter observations remain in its diagnostics and do not inflate pass/fail.
+Host assumptions remain visible alongside the score; a mode name does not
+prove full DOM conformance.

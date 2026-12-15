@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { generatedWindow, gitBlobHash, REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { OBSERVABLE_ASYNC_CASES } from './cohorts/observable-async-window.mjs';
 

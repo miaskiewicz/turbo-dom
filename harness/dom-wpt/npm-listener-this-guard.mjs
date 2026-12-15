@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {createEnvironment} from '../../src/runtime/index.mjs';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
 export const THIS_SOURCE='dom/events/EventTarget-this-of-listener.html';
 export const THIS_GUARD='twenty-target-listener-failures-v1';
 const SOURCE_SHA='e972d5d702242bb7219dd91476bdd9fe6aecb21c372ce88317d314b2364da086';

@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 
 export const SOURCE = 'dom/events/AddEventListenerOptions-passive.any.js';

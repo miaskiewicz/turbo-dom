@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { createEnvironment } from '../../src/runtime/index.mjs';
+import { createEnvironment } from './npm-conformance-runtime.mjs';
 
 export const PRESTOP_SOURCES=Object.freeze(['dom/events/Event-dispatch-bubble-canceled.html','dom/events/Event-dispatch-propagation-stopped.html']);
 export const PRESTOP_MODEL='unstopped-foo-path-v1';
