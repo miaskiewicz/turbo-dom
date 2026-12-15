@@ -1,0 +1,5 @@
+{"name":"script","bytes":250063,"oldMedianMs":0.18541700000000105,"newMedianMs":0.3956670000000031}
+{"name":"comment","bytes":250053,"oldMedianMs":2.789874999999995,"newMedianMs":2.942292000000009}
+{"name":"pi","bytes":220046,"oldMedianMs":9.294708000000014,"newMedianMs":9.121959000000004}
+{"name":"numeric","bytes":220051,"oldMedianMs":9.403333999999973,"newMedianMs":9.25708300000008}
+{"name":"sentinel","bytes":220055,"oldMedianMs":9.324415999999928,"newMedianMs":97.43125000000009}

@@ -2091,11 +2091,12 @@ function inflateOwnedFromBuffer(doc, buf, idx, nt) {
     case ELEMENT_NODE: node = inflateOwnedElement(doc, buf, idx); break;
     case TEXT_NODE: node = new Text(doc, buf.text(idx)); break;
     case COMMENT_NODE: node = new Comment(doc, buf.text(idx)); break;
+    case PROCESSING_INSTRUCTION_NODE: node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, doc, buf.tagName(idx), buf.text(idx)], ProcessingInstruction.prototype); break;
     case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, buf.text(idx), buf.publicId(idx), buf.systemId(idx)); break;
     case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
     default: node = new Comment(doc, ''); break;
   }
-  if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateOwnedKids(doc, buf, idx, node));
+  if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== PROCESSING_INSTRUCTION_NODE && nt !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateOwnedKids(doc, buf, idx, node));
   return node;
 }
 // The html5lib context string for a fragment parse: "" (no element / body context),
@@ -2275,6 +2276,7 @@ function inflateBufferNode(doc, idx, nt) {
     case ELEMENT_NODE: node = inflateBufferElement(doc, buf, idx); break;
     case TEXT_NODE: node = new Text(doc, buf.text(idx)); break;
     case COMMENT_NODE: node = new Comment(doc, buf.text(idx)); break;
+    case PROCESSING_INSTRUCTION_NODE: node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, doc, buf.tagName(idx), buf.text(idx)], ProcessingInstruction.prototype); break;
     case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, buf.text(idx), buf.publicId(idx), buf.systemId(idx)); break;
     case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
     default: node = new Comment(doc, ''); break;

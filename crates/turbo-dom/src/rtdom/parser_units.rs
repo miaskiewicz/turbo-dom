@@ -167,6 +167,33 @@ fn parsed_with_options(
     dom
 }
 impl Tree {
+    /// Parse scalar HTML into the PI-aware tree builder without DOM tree import.
+    #[must_use]
+    pub fn parse_pi_scalar_document(source: &str) -> RcDom {
+        let builder = TreeBuilder::new(
+            RcDom::default(),
+            TreeBuilderOpts {
+                scripting_enabled: false,
+                ..Default::default()
+            },
+        );
+        let tokenizer = Tokenizer::new(
+            core::ChromeTokens(builder),
+            TokenizerOpts {
+                processing_instructions: true,
+                ..Default::default()
+            },
+        );
+        let queue = BufferQueue::default();
+        queue.push_back(source.into());
+        while !matches!(tokenizer.feed(&queue), html5ever::TokenizerResult::Done) {}
+        tokenizer.end();
+        let dom = tokenizer.sink.0.sink;
+        if core::mentions_selectedcontent(source) {
+            core::fill_selectedcontent(&dom.document);
+        }
+        dom
+    }
     pub(super) fn fragment_context(
         &self,
         node: Handle,

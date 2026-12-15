@@ -223,7 +223,12 @@ mod napi_front {
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
     #[napi(js_name = "parseBuffer")]
     pub fn parse_buffer(html: String) -> JsSoa {
-        core::parse_html_soa(&html).into()
+        if html.contains("<?") {
+            core::parse_html_pi_soa(&html)
+        } else {
+            core::parse_html_soa(&html)
+        }
+        .into()
     }
 
     /// Parse an HTML fragment (innerHTML-style). `context` is the context element:
@@ -287,7 +292,11 @@ mod wasm_front {
 
     #[wasm_bindgen(js_name = "parseBuffer")]
     pub fn parse_buffer(html: &str) -> Result<JsValue, JsValue> {
-        let soa = core::parse_html_soa(html);
+        let soa = if html.contains("<?") {
+            core::parse_html_pi_soa(html)
+        } else {
+            core::parse_html_soa(html)
+        };
         serde_wasm_bindgen::to_value(&soa).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 

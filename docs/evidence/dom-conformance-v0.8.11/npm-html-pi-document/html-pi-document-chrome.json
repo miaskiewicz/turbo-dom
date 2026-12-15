@@ -1,0 +1,25 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "mode": "CSS1Compat",
+    "top": [
+      7,
+      "top",
+      "v"
+    ],
+    "inside": [
+      7,
+      "inside",
+      "b",
+      true
+    ],
+    "template": [
+      7,
+      "inner",
+      true
+    ],
+    "svg": "http://www.w3.org/2000/svg",
+    "color": "rgb(1, 2, 3)",
+    "html": "<?inside a=\"b\"?><p id=\"p\">text</p><template><?inner ?></template><svg><circle></circle></svg>"
+  }
+}

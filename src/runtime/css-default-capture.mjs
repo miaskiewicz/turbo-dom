@@ -12,6 +12,7 @@ import {
   Element,
   Text,
   Comment,
+  ProcessingInstruction,
   DocumentType,
   DocumentFragment,
   ShadowRoot,
@@ -55,7 +56,7 @@ const bufferMethods = objectFromEntries(
     .filter((name) => name !== 'constructor' && name !== 'soa')
     .map((name) => [name, descriptor(Buffer.prototype, name).value]),
 );
-const constructors = [Element, Text, Comment, DocumentType, DocumentFragment, SVGElement, MathMLElement, Document];
+const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, Document];
 const originalPrototypes = new NativeWeakSet();
 const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.prototype.add;
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
@@ -82,7 +83,7 @@ function constructionFields(Constructor) {
     return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );
-  if ([Text, Comment].includes(Constructor)) return `${nodeFields} _data`.split(' ');
+  if ([Text, Comment, ProcessingInstruction].includes(Constructor)) return `${nodeFields} _data`.split(' ');
   if (Constructor === DocumentType) return `${nodeFields} name publicId systemId`.split(' ');
   if (Constructor === Document)
     return `${nodeFields} __buf __version __cache __active defaultView __mo __moPending __ceRegistry __inert`.split(' ');
@@ -214,10 +215,10 @@ function guardBuffer(state) {
 }
 function validateBufferNode(state, index) {
   const type = number(state, 'nodeType', index);
-  if (![1, 3, 8, 10, 11].includes(type)) unsupported('unknown buffered node type');
-  if (type === 1 || type === 11) table(state, 'tagNames', number(state, 'tagId', index));
+  if (![1, 3, 7, 8, 10, 11].includes(type)) unsupported('unknown buffered node type');
+  if (type === 1 || type === 7 || type === 11) table(state, 'tagNames', number(state, 'tagId', index));
   if (type === 1) number(state, 'ns', index);
-  if ([3, 8, 10].includes(type)) {
+  if ([3, 7, 8, 10].includes(type)) {
     for (const key of type === 10 ? ['textId', 'pubId', 'sysId'] : ['textId']) {
       const textIndex = number(state, key, index);
       if (textIndex >= 0) table(state, 'strings', textIndex);
@@ -349,6 +350,7 @@ function nodeKind(node) {
     [Element, 'element'],
     [Text, 'text'],
     [Comment, 'comment'],
+    [ProcessingInstruction, 'comment'],
     [DocumentType, 'doctype'],
     [ShadowRoot, 'shadow'],
     [DocumentFragment, 'fragment'],

@@ -100,6 +100,14 @@ pub fn parse(source: &str) -> XmlResult {
     )
 }
 
+/// Parse an HTML document through the escaped PI transport.
+pub fn parse_html_pi_document(source: &str) -> (XmlResult, &'static str) {
+    let tree = Tree::parse_with_processing_instructions(source);
+    let mode = tree.compat_mode();
+    let result = flatten(&tree, tree.root(), None, true);
+    (result, mode)
+}
+
 /// Parse an HTML div fragment with Chrome's processing-instruction tokenizer.
 pub fn parse_html_pi_fragment(source: &str, quirks: bool, form_ancestor: bool) -> XmlResult {
     use turbo_dom_core::rtdom::tree::Namespace;

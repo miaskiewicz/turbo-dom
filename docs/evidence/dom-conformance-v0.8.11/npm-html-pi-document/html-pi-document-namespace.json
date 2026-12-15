@@ -1,0 +1,25 @@
+{
+  "version": "158.0.8127.88",
+  "out": [
+    {
+      "html": "<?p ?><svg><use xlink:href=\"#a\" xml:lang=\"en\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"></use></svg><template><svg><g></g></svg></template>",
+      "name": "xlink:href",
+      "local": "href",
+      "prefix": "xlink",
+      "ns": "http://www.w3.org/1999/xlink",
+      "value": "#a",
+      "svg": "http://www.w3.org/2000/svg",
+      "template": "http://www.w3.org/2000/svg"
+    },
+    {
+      "html": "<?p ?>A<svg><use xlink:href=\"#a\" xml:lang=\"en\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"></use></svg><template><svg><g></g></svg></template>",
+      "name": "xlink:href",
+      "local": "href",
+      "prefix": "xlink",
+      "ns": "http://www.w3.org/1999/xlink",
+      "value": "#a",
+      "svg": "http://www.w3.org/2000/svg",
+      "template": "http://www.w3.org/2000/svg"
+    }
+  ]
+}

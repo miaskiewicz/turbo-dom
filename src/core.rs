@@ -359,6 +359,7 @@ const NO_PI: &str = "html5ever never creates a processing instruction";
 
 struct SoaBuilder {
     soa: Soa,
+    pi_markers: bool,
     tag_map: rustc_hash::FxHashMap<String, u32>,
     attr_name_map: rustc_hash::FxHashMap<String, u32>,
     attr_prefix_map: rustc_hash::FxHashMap<String, u32>,
@@ -514,10 +515,27 @@ impl SoaBuilder {
                 self.soa.text_id[idx] = self.push_string(&contents.borrow());
             }
             NodeData::Comment { contents } => {
-                self.soa.node_type[idx] = COMMENT_NODE;
+                if let Some(instruction) = self
+                    .pi_markers
+                    .then(|| contents.strip_prefix("\u{f0000}\u{f0001}"))
+                    .flatten()
+                {
+                    let (target, data) = instruction
+                        .split_once(' ')
+                        .expect("PI tokenizer includes a separator");
+                    self.soa.node_type[idx] = 7;
+                    self.soa.tag_id[idx] = self.intern_tag(target);
+                    self.soa.text_id[idx] = self.push_string(data);
+                } else {
+                    self.soa.node_type[idx] = COMMENT_NODE;
+                    self.soa.text_id[idx] = self.push_string(contents);
+                }
+            }
+            NodeData::ProcessingInstruction { target, contents } => {
+                self.soa.node_type[idx] = 7;
+                self.soa.tag_id[idx] = self.intern_tag(target);
                 self.soa.text_id[idx] = self.push_string(contents);
             }
-            NodeData::ProcessingInstruction { .. } => unreachable!("{NO_PI}"),
             NodeData::Element {
                 name,
                 attrs,
@@ -606,6 +624,114 @@ pub fn parse_html_soa_with_compat_mode(html: &str) -> (Soa, &'static str) {
     soa_from_arena(html)
 }
 
+/// Parse PI-aware scalar HTML directly into the runtime columns.
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+#[must_use]
+pub fn parse_html_pi_soa(html: &str) -> Soa {
+    // The UTF-16 tokenizer escapes the private sentinel even when a numeric
+    // reference creates it in text or an attribute. Use its matching decoder.
+    if html.contains('\u{f0000}') || mentions_pi_escape_reference(html) {
+        return parse_html_pi_soa_escaped(html);
+    }
+    let dom = turbo_dom_core::rtdom::Tree::parse_pi_scalar_document(html);
+    let mut builder = soa_builder(0);
+    builder.pi_markers = true;
+    builder.alloc(&dom.document, -1);
+    builder.soa.compat_mode = compat_mode(dom.quirks_mode.get());
+    builder.soa
+}
+
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+fn mentions_pi_escape_reference(html: &str) -> bool {
+    let bytes = html.as_bytes();
+    let mut i = 0;
+    while i + 2 < bytes.len() {
+        if bytes[i] != b'&' || bytes[i + 1] != b'#' {
+            i += 1;
+            continue;
+        }
+        i += 2;
+        let hex = matches!(bytes.get(i), Some(b'x' | b'X'));
+        if hex {
+            i += 1;
+        }
+        let base = if hex { 16u32 } else { 10u32 };
+        let mut value = 0u32;
+        let mut digits = 0;
+        while let Some(&byte) = bytes.get(i) {
+            let digit = match byte {
+                b'0'..=b'9' => u32::from(byte - b'0'),
+                b'a'..=b'f' if hex => u32::from(byte - b'a') + 10,
+                b'A'..=b'F' if hex => u32::from(byte - b'A') + 10,
+                _ => break,
+            };
+            value = value.saturating_mul(base).saturating_add(digit);
+            digits += 1;
+            i += 1;
+        }
+        if digits > 0 && value == 0xf0000 {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+fn parse_html_pi_soa_escaped(html: &str) -> Soa {
+    let (result, mode) = crate::xml_bridge::parse_html_pi_document(html);
+    let mut builder = soa_builder(result.nodes.len());
+    let mut last_child = Vec::with_capacity(result.nodes.len());
+    for node in result.nodes {
+        let index = builder.push_slots(node.parent);
+        builder.link(
+            &mut last_child,
+            (index as i32, node.parent, node.node_type == 11),
+        );
+        builder.soa.node_type[index] = node.node_type as u8;
+        match node.node_type {
+            1 => {
+                builder.soa.ns[index] = match node.namespace.as_deref() {
+                    Some("http://www.w3.org/2000/svg") => 1,
+                    Some("http://www.w3.org/1998/Math/MathML") => 2,
+                    _ => 0,
+                };
+                builder.soa.tag_id[index] = builder.intern_tag(&node.name);
+                if !node.attributes.is_empty() {
+                    builder.soa.attr_start[index] = builder.soa.attr_name_id.len() as i32;
+                    builder.soa.attr_count[index] = node.attributes.len() as u32;
+                    for attr in node.attributes {
+                        let (prefix, local) = attr.name.split_once(':').unwrap_or(("", &attr.name));
+                        let name = builder.intern_attr_name(local);
+                        let value = builder.intern_attr_value(&attr.value);
+                        let prefix = builder.intern_attr_prefix(prefix);
+                        builder.soa.attr_name_id.push(name);
+                        builder.soa.attr_value_id.push(value);
+                        builder.soa.attr_prefix_id.push(prefix);
+                    }
+                }
+            }
+            3 | 7 | 8 | 10 => {
+                if node.node_type == 7 {
+                    builder.soa.tag_id[index] = builder.intern_tag(&node.name);
+                }
+                let value = if node.node_type == 10 {
+                    &node.name
+                } else {
+                    &node.value
+                };
+                builder.soa.text_id[index] = builder.push_string(value);
+                if node.node_type == 10 {
+                    builder.soa.pub_id[index] = builder.push_string(&node.public_id);
+                    builder.soa.sys_id[index] = builder.push_string(&node.system_id);
+                }
+            }
+            _ => {}
+        }
+    }
+    builder.soa.compat_mode = mode;
+    builder.soa
+}
+
 fn soa_builder(nodes: usize) -> SoaBuilder {
     let mut soa = Soa::default();
     // Every arena node but detached ones lands in the buffer: size the slots once.
@@ -626,6 +752,7 @@ fn soa_builder(nodes: usize) -> SoaBuilder {
     };
     SoaBuilder {
         soa,
+        pi_markers: false,
         // pre-reserve typical intern-table sizes so the build loop doesn't rehash:
         // tag/attr-name sets are small + bounded; values vary more.
         tag_map: fx(32),
@@ -1829,5 +1956,59 @@ mod tests {
         let empty = parse_html_soa_fragment("\0", "textarea");
         assert_eq!(empty.node_type, [DOCUMENT_NODE]);
         assert_eq!(empty.first_child[0], -1);
+    }
+}
+
+#[cfg(all(test, any(feature = "napi-bind", feature = "wasm-bind")))]
+mod pi_document_tests {
+    use super::*;
+
+    #[test]
+    fn sentinel_numeric_reference_scanner_handles_boundaries() {
+        for source in ["&#983040;", "&#000983040!", "&#xF0000;", "&#X000f0000!"] {
+            assert!(mentions_pi_escape_reference(source), "{source}");
+        }
+        for source in [
+            "&#65;",
+            "&#xF0001;",
+            "&#xF0000F;",
+            "&#99999999999999999999;",
+            "&#x;",
+            "&#",
+        ] {
+            assert!(!mentions_pi_escape_reference(source), "{source}");
+        }
+    }
+
+    #[test]
+    fn numeric_references_cannot_make_a_comment_marker() {
+        let source = "<!doctype html><?p &#xF0000;?><html><body><!--&#xF0000;&#xF0001;fake x--><p a='&#983040;&#xF0000!&#999999999999999999999999;'>&#xF0000;&#983040!</p></body></html>";
+        let soa = parse_html_pi_soa(source);
+        let comments: Vec<_> = soa
+            .node_type
+            .iter()
+            .enumerate()
+            .filter(|(_, ty)| **ty == 8)
+            .map(|(i, _)| &soa.strings[soa.text_id[i] as usize])
+            .collect();
+        let pis: Vec<_> = soa
+            .node_type
+            .iter()
+            .enumerate()
+            .filter(|(_, ty)| **ty == 7)
+            .map(|(i, _)| {
+                (
+                    &soa.tag_names[soa.tag_id[i] as usize],
+                    &soa.strings[soa.text_id[i] as usize],
+                )
+            })
+            .collect();
+        assert_eq!(comments, ["&#xF0000;&#xF0001;fake x"]);
+        assert_eq!(pis, [(&"p".to_string(), &"&#xF0000;".to_string())]);
+        assert!(soa
+            .attr_values
+            .iter()
+            .any(|value| value.contains('\u{f0000}')));
+        assert!(soa.strings.iter().any(|value| value.contains('\u{f0000}')));
     }
 }
