@@ -242,6 +242,7 @@
     {
       "source": "dom/collections/domstringmap-supported-property-names.html",
       "variant": "/dom/collections/domstringmap-supported-property-names.html",
+      "auditEvidence": "domstringmap/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",

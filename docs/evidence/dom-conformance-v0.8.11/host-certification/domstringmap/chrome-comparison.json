@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/collections/domstringmap-supported-property-names.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 5
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 5
+    }
+  }
+}
