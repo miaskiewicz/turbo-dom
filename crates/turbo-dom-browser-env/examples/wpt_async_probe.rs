@@ -24,6 +24,14 @@ fn register_snapshot(
     }
 }
 
+fn terminate_test_task(
+    scope: &mut v8::PinScope,
+    _args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    scope.terminate_execution();
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args()
         .nth(1)
@@ -48,6 +56,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::install_independent_html(scope, &html);
+        // Explicit test-only fault; ordinary WPT probes never install it.
+        if std::env::var_os("TURBO_DOM_WPT_TEST_TERMINATE").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            let callback = v8::Function::new(scope, terminate_test_task)
+                .ok_or("test termination hook unavailable")?;
+            let key = v8::String::new(scope, "__wptTestTerminate").unwrap();
+            if context
+                .global(scope)
+                .set(scope, key.into(), callback.into())
+                != Some(true)
+            {
+                return Err("test termination hook failed".into());
+            }
+        }
         let snapshot = Rc::new(PartialSnapshot::default());
         context.set_slot(snapshot.clone());
         let register = v8::Function::new(scope, register_snapshot)

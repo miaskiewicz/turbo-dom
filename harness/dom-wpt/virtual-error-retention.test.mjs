@@ -58,3 +58,27 @@ test('native snapshot registration is one-shot and fails closed', {skip:!probe},
  const bad=raw(prefix+`__wptRegisterSnapshot(()=>{throw Error('snapshot')});`+suffix);assert.notEqual(bad.status,0);assert.equal(bad.stdout,'');
  const absent=raw(prefix+suffix);assert.notEqual(absent.status,0);assert.equal(absent.stdout,'');
 });
+
+test('direct V8 termination never emits a snapshot or completed report', {skip:!root||!probe},()=>{
+ const cleanEnv={...process.env};delete cleanEnv.TURBO_DOM_WPT_TEST_TERMINATE;
+ const dir=mkdtempSync(join(tmpdir(),'virtual-direct-termination-'));
+ try {
+  const normal=join(dir,'normal.js');writeFileSync(normal,makeAsyncProbe([harness(),`test(()=>assert_false('__wptTestTerminate' in globalThis),'hook absent')`]));
+  const clean=spawnSync(probe,[normal],{encoding:'utf8',timeout:3000,env:cleanEnv});assert.equal(clean.status,0,clean.stderr);assert.deepEqual(JSON.parse(clean.stdout).results.map(({name,status})=>({name,status})),[{name:'hook absent',status:0}]);
+  const fault=join(dir,'fault.js');writeFileSync(fault,`__wptRegisterSnapshot(()=>{throw Error('snapshot invoked')});delete globalThis.__wptRegisterSnapshot;globalThis.__wptTakeTask=()=>()=>__wptTestTerminate();(async()=>{await new Promise(()=>{})})()`);
+  const stopped=spawnSync(probe,[fault],{encoding:'utf8',timeout:3000,env:{...cleanEnv,TURBO_DOM_WPT_TEST_TERMINATE:'1'}});
+  assert.notEqual(stopped.status,0);assert.equal(stopped.error,undefined);assert.equal(stopped.stdout,'');assert.match(stopped.stderr,/execution terminated/);assert.doesNotMatch(stopped.stderr,/snapshot invoked|snapshot failed/);
+ } finally {rmSync(dir,{recursive:true,force:true})}
+});
+
+test('virtual worker does not report completion on direct V8 termination', {skip:!root||!probe},()=>{
+ const file='dom/abort/AbortSignal.any.js',variant='/dom/abort/AbortSignal.any.html';
+ const names=[file,'resources/testharness.js','resources/testharnessreport.js'];
+ const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+ const dir=mkdtempSync(join(tmpdir(),'virtual-worker-termination-'));
+ try {const wrap=join(dir,'wrap.cjs');const inject=`if(i===1)scripts[i]=${JSON.stringify("test(()=>{},'before');async_test(t=>{setTimeout(()=>__wptTestTerminate(),0)},'pending')")};`;
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
+  const worker=new URL('./browser-env-async.mjs',import.meta.url),env={...process.env,TURBO_DOM_WPT_TEST_TERMINATE:'1'};
+  const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000,env});assert.notEqual(run.status,0);assert.equal(run.stdout,'');assert.match(run.stderr,/execution terminated/);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
