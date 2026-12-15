@@ -1,4 +1,4 @@
-import { signalReason } from '../src/runtime/abort-signal-state.mjs';
+import { signalReason, weakSignalSubscription } from '../src/runtime/abort-signal-state.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -29,4 +29,12 @@ test('signalReason preserves branded conversion and ignores public overrides', (
   let calls = 0;
   const proxy = new Proxy({}, {get(){calls++; throw Error('guest');}});
   assert.throws(() => signalReason(proxy), TypeError); assert.equal(calls, 0);
+});
+
+test('weak signal subscriptions read genuine reason and can detach', () => {
+  const source = new globalThis.AbortController(), target = {}, calls = [];
+  weakSignalSubscription(source.signal, target, (value, reason) => calls.push([value, reason]));
+  weakSignalSubscription(source.signal, target, () => calls.push('detached'))();
+  source.abort('weak reason');
+  assert.deepEqual(calls, [[target, 'weak reason']]);
 });

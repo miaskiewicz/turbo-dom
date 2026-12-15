@@ -24,13 +24,13 @@ const hostRemove = globalThis.EventTarget?.prototype.removeEventListener;
 const hostAny = hostSignal?.any;
 export function signalAborted(signal) {
   const state = signalStates.get(signal);
-  if (state) return state.aborted;
+  if (state) { state.refresh?.(); return state.aborted; }
   if ((hostIsProxy && hostIsProxy(signal)) || !hostAborted) throw new TypeError('Expected AbortSignal');
   return Reflect.apply(hostAborted, signal, []);
 }
 export function signalReason(signal) {
   const state = signalStates.get(signal);
-  if (state) return state.reason;
+  if (state) { state.refresh?.(); return state.reason; }
   signalAborted(signal);
   return Reflect.apply(hostReason, signal, []);
 }
@@ -52,4 +52,12 @@ export function signalSubscription(signal, callback) {
 export function signalListenerChanged(signal, type, delta) {
   const state = signalStates.get(signal);
   if (state && type === 'abort') { state.listenerCount += delta; state.retain?.(); }
+}
+
+export function weakSignalSubscription(signal, target, callback) {
+  const reference = new WeakRef(target);
+  return signalSubscription(signal, () => {
+    const current = reference.deref();
+    if (current) callback(current, signalReason(signal));
+  });
 }

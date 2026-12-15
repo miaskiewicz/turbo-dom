@@ -59,3 +59,11 @@ test('dependent Request signals abort before runtime source listeners like Chrom
   assert.equal(createHash('sha256').update(source).digest('hex'), evidence.probeSha256);
   assert.deepEqual(new Function('return ' + source)()(AbortSignal, AbortController, Request), evidence.result);
 });
+test('native-source Request reason visibility matches pinned Chrome 158', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {createHash} = await import('node:crypto');
+  const source = readFileSync(new URL('./fixtures/abort-native-request-reason-control.js', import.meta.url), 'utf8');
+  const evidence = JSON.parse(readFileSync(new URL('./fixtures/abort-native-request-reason-chrome158.json', import.meta.url)));
+  assert.equal(createHash('sha256').update(source).digest('hex'), evidence.probeSha256);
+  assert.deepEqual(new Function('return ' + source)()(AbortSignal, globalThis.AbortController, Request), evidence.result);
+});

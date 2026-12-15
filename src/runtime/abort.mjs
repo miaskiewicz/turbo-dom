@@ -1,6 +1,6 @@
 import { EventTarget, fireAbortEvent, initializeEventTarget } from './events.mjs';
-import { signalStates, signalAborted, signalSubscription, isNativeAbortOptions, signalReason } from './abort-signal-state.mjs';
-const token = {}, controllers = new WeakMap();
+import { signalStates, signalAborted, weakSignalSubscription, isNativeAbortOptions, signalReason } from './abort-signal-state.mjs';
+const token = {}, controllers = new WeakMap(), nativeActiveDependents = new WeakMap();
 const HostDOMException = globalThis.DOMException;
 const hostSetTimeout = globalThis.setTimeout;
 const NativeAbortSignal = globalThis.AbortSignal, NativeAbortController = globalThis.AbortController;
@@ -10,6 +10,7 @@ const nativeAborted = NativeAbortSignal && Object.getOwnPropertyDescriptor(Nativ
 const nativeReason = NativeAbortSignal && Object.getOwnPropertyDescriptor(NativeAbortSignal.prototype, 'reason').get;
 const nativeDispatch = globalThis.EventTarget?.prototype.dispatchEvent;
 const nativeAdd = globalThis.EventTarget?.prototype.addEventListener, nativeRemove = globalThis.EventTarget?.prototype.removeEventListener;
+const nativeKeepAlive = Function.prototype;
 function syncNative(state) {
   state.nativeDispatch = true;
   try { state.nativeController?.abort(state.reason); } finally { state.nativeDispatch = false; state.nativeListeners.clear(); }
@@ -18,6 +19,7 @@ const addListener = EventTarget.prototype.addEventListener, removeListener = Eve
 function stateOf(signal) {
   const state = signalStates.get(signal);
   if (!state) throw new TypeError('Illegal invocation');
+  state.refresh?.();
   return state;
 }
 function makeSignal(backing) { return new AbortSignal(token, backing); }
@@ -26,10 +28,15 @@ function sourcesOf(signal) {
   const state = stateOf(signal);
   return state.sources === null ? [signal] : state.sources;
 }
-function runAbortSteps(signal) {
+function runAbortAlgorithms(signal) {
   const state = stateOf(signal);
   for (const algorithm of state.algorithms) algorithm();
   state.algorithms.clear();
+}
+function runAbortSteps(signal) {
+  const state = stateOf(signal);
+  state.abortStepsPending = false;
+  runAbortAlgorithms(signal);
   syncNative(state);
   fireAbortEvent(signal);
   state.retain?.();
@@ -59,6 +66,13 @@ export class AbortSignal extends SignalBase {
     Object.setPrototypeOf(signal, new.target.prototype);
     initializeEventTarget(signal);
     signalStates.set(signal, { nativeController, nativeComposite: !!backing, nativeEventSeen: !!backing && Reflect.apply(nativeAborted, backing, []), nativeListeners: new Set(), aborted: false, reason: undefined, algorithms: new Set(), dependents: new Set(), activeDependents: new Set(), listenerCount: 0, sources: null, handler: null, handlerListener: null });
+    const state = signalStates.get(signal);
+    if (backing) state.refresh = () => {
+      if (!state.aborted && Reflect.apply(nativeAborted, signal, [])) {
+        state.aborted = true; state.reason = Reflect.apply(nativeReason, signal, []);
+        state.abortStepsPending = true;
+      }
+    };
     return signal;
   }
   addEventListener(type, callback, options) {
@@ -80,8 +94,10 @@ export class AbortSignal extends SignalBase {
     const state = stateOf(this);
     if (state.nativeComposite && !state.nativeEventSeen && event instanceof NativeEvent && event.isTrusted && Reflect.apply(nativeAborted, this, [])) {
       state.nativeEventSeen = true;
+      const needsSteps = state.abortStepsPending;
+      if (needsSteps) runAbortAlgorithms(this);
       const result = Reflect.apply(nativeDispatch, this, [event]);
-      if (!state.aborted) abortSignal(this, Reflect.apply(nativeReason, this, []));
+      if (needsSteps) runAbortSteps(this);
       return result;
     }
     return Reflect.apply(state.nativeDispatch ? nativeDispatch : dispatch, this, [event]);
@@ -148,16 +164,24 @@ export class AbortSignal extends SignalBase {
       for (const source of sourcesOf(signal)) state.sources.add(source);
     }
     state.retain = () => {
+      const needed = !state.aborted && (state.listenerCount > 0 || state.algorithms.size > 0);
+      if (state.nativeComposite && !!state.nativeRetained !== needed) {
+        state.nativeRetained = needed;
+        Reflect.apply(needed ? nativeAdd : nativeRemove, result, ['abort', nativeKeepAlive]);
+      }
       for (const source of state.sources) {
-        if (!signalStates.has(source)) continue;
-        const active = stateOf(source).activeDependents;
-        if (!state.aborted && (state.listenerCount > 0 || state.algorithms.size > 0)) active.add(result);
+        let active = signalStates.get(source)?.activeDependents;
+        if (!active) {
+          active = nativeActiveDependents.get(source);
+          if (!active) { active = new Set(); nativeActiveDependents.set(source, active); }
+        }
+        if (needed) active.add(result);
         else active.delete(result);
       }
     };
     for (const source of state.sources) {
       if (signalStates.has(source)) stateOf(source).dependents.add(new WeakRef(result));
-      else signalSubscription(source, () => abortSignal(result, signalReason(source)));
+      else if (!backing) weakSignalSubscription(source, result, abortSignal);
     }
     return result;
   }
