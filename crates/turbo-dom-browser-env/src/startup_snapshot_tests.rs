@@ -4,6 +4,44 @@
 use super::*;
 use std::borrow::Cow;
 
+struct SnapshotInstallGuard(bool);
+impl SnapshotInstallGuard {
+    fn enable() -> Self {
+        Self(SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true)))
+    }
+}
+impl Drop for SnapshotInstallGuard {
+    fn drop(&mut self) {
+        SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+    }
+}
+
+#[test]
+fn public_snapshot_switch_is_process_wide() {
+    const CHILD: &str = "TURBO_DOM_SNAPSHOT_SWITCH_TEST_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        set_snapshot_install(true);
+        assert!(std::thread::spawn(snapshot_path).join().unwrap());
+        set_snapshot_install(false);
+        assert!(!SNAPSHOT_INSTALL.load(std::sync::atomic::Ordering::Relaxed));
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "browser_env::crate_surface::startup_snapshot_tests::public_snapshot_switch_is_process_wide",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+}
+
 #[test]
 fn the_bootstrapped_shell_snapshots_and_deserializes() {
     crate::browser_env::tests::init_v8();
@@ -123,7 +161,7 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
             "undefined,undefined,undefined"
         );
     }
-    set_snapshot_install(true);
+    let _snapshot_install = SnapshotInstallGuard::enable();
     for page in ["<p id=x>one</p>", "<p id=x>two</p>"] {
         {
             v8::scope!(let scope, isolate);
@@ -217,7 +255,6 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
         }
         reset();
     }
-    set_snapshot_install(false);
 }
 
 /// An embedder can keep a [`snapshot_blob_with`] blob across processes (V8 rejects bytecode
@@ -252,7 +289,7 @@ fn saved_blob_bytes_install_with_the_recorded_reference_table() {
         .snapshot_blob(v8::StartupData::from(saved))
         .external_references(Cow::Borrowed(references));
     let isolate = &mut v8::Isolate::new(params);
-    set_snapshot_install(true);
+    let _snapshot_install = SnapshotInstallGuard::enable();
     {
         v8::scope!(let scope, isolate);
         let context =
@@ -268,7 +305,6 @@ fn saved_blob_bytes_install_with_the_recorded_reference_table() {
         assert_eq!(text.to_rust_string_lossy(scope), "saved");
     }
     reset();
-    set_snapshot_install(false);
 }
 
 /// A saved blob is keyed on the fingerprint, so it must change with the engine scripts the
@@ -345,7 +381,7 @@ fn host_text_decoder_survives_snapshot_install() {
     let context =
         v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default()).unwrap();
     let scope = &mut v8::ContextScope::new(scope, context);
-    set_snapshot_install(true);
+    let _snapshot_install = SnapshotInstallGuard::enable();
     crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let code = v8::String::new(scope, "TextDecoder === hostDecoder").unwrap();
     assert!(v8::Script::compile(scope, code, None)
@@ -353,7 +389,6 @@ fn host_text_decoder_survives_snapshot_install() {
         .run(scope)
         .unwrap()
         .is_true());
-    set_snapshot_install(false);
     reset();
 }
 
