@@ -1055,6 +1055,7 @@ export class DocumentType extends Node {
 // ------------------------------------------------------------ Element ----
 const classListOwners = new WeakMap();
 const classListCache = new WeakMap();
+const ClassListProxy = Proxy;
 let classListGetAttribute, classListSetAttribute;
 function classListOwner(list) {
   const owner = cssOriginApply(controlStateGet, classListOwners, [list]);
@@ -1062,61 +1063,145 @@ function classListOwner(list) {
   return owner;
 }
 function classListIndex(key) {
-  if (typeof key !== 'string' || !/^(?:0|[1-9][0-9]*)$/.test(key)) return -1;
-  const index = Number(key);
-  return Number.isSafeInteger(index) && index < 4294967295 ? index : -1;
+  if (typeof key !== 'string' || !key.length || key.length > 10) return -1;
+  if (key.length > 1 && key[0] === '0') return -1;
+  let value = 0;
+  for (let i=0;i<key.length;i++) {
+    const code = cssOriginApply(classListCharCode,key,[i]);
+    if (code < 48 || code > 57) return -1;
+    value = value * 10 + code - 48;
+  }
+  return value < 4294967295 ? value : -1;
 }
-function classListRead(list) { return [...new Set((Reflect.apply(classListGetAttribute, classListOwner(list), [null, 'class']) || '').split(/[\t\n\f\r ]+/).filter(Boolean))]; }
-function classListWrite(list, tokens) { Reflect.apply(classListSetAttribute, classListOwner(list), [null, 'class', tokens.join(' ')]); }
+const classListReflectGet = Reflect.get, classListReflectHas = Reflect.has, classListReflectOwnKeys = Reflect.ownKeys;
+const classListReflectDescriptor = Reflect.getOwnPropertyDescriptor, classListReflectDelete = Reflect.deleteProperty;
+const classListReflectDefine = Reflect.defineProperty, classListReflectSet = Reflect.set;
+const ClassListSet = Set, classListSetHas = Set.prototype.has, classListSetAdd = Set.prototype.add;
+const classListJoin = Array.prototype.join, classListCharCode = String.prototype.charCodeAt, classListSlice = String.prototype.slice;
+function classListPush(list, value) { cssOriginDefine(list, list.length, {__proto__:null,value,writable:true,enumerable:true,configurable:true}); }
+function classListFind(list, value) { for (let i=0;i<list.length;i++) if (list[i] === value) return i; return -1; }
+function classListSpace(code) { return code === 9 || code === 10 || code === 12 || code === 13 || code === 32; }
+function classListRead(list) {
+  const value = cssOriginApply(classListGetAttribute, classListOwner(list), [null, 'class']) || '';
+  const result = [], seen = new ClassListSet(); let start = 0;
+  for (let i=0;i<=value.length;i++) {
+    if (i !== value.length && !classListSpace(cssOriginApply(classListCharCode,value,[i]))) continue;
+    if (i > start) { const token = cssOriginApply(classListSlice,value,[start,i]); if (!cssOriginApply(classListSetHas,seen,[token])) { cssOriginApply(classListSetAdd,seen,[token]); classListPush(result,token); } }
+    start = i+1;
+  }
+  return result;
+}
+function classListWrite(list, tokens) { cssOriginApply(classListSetAttribute, classListOwner(list), [null, 'class', cssOriginApply(classListJoin,tokens,[' '])]); }
+function classListConvert(values) {
+  const converted = [];
+  for (let i=0;i<values.length;i++) classListPush(converted,`${values[i]}`);
+  return converted;
+}
+function classListValidate(token) {
+  if (!token.length) throw domError('SyntaxError', 'Token must not be empty');
+  for (let i=0;i<token.length;i++) if (classListSpace(cssOriginApply(classListCharCode,token,[i]))) throw domError('InvalidCharacterError', 'Token must not contain ASCII whitespace');
+}
+function classListRequired(count, needed) { if (count < needed) throw new TypeError('Token argument required'); }
+function classListFor(owner) {
+  if (!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
+  let list = cssOriginApply(controlStateGet,classListCache,[owner]);
+  if (!list) { list = new ClassList(owner); cssOriginApply(controlStateSet,classListCache,[owner,list]); }
+  return list;
+}
 const classListProxy = {
+  __proto__: null,
   get(target, key, receiver) {
     const index = classListIndex(key);
-    if (index >= 0) return classListRead(target)[index];
-    return Reflect.get(target, key, receiver);
+    if (index >= 0) { const list=classListRead(target); return index < list.length ? list[index] : undefined; }
+    return classListReflectGet(target, key, receiver);
   },
   has(target, key) {
     const index = classListIndex(key);
-    return index >= 0 ? index < classListRead(target).length : Reflect.has(target, key);
+    return index >= 0 ? index < classListRead(target).length : classListReflectHas(target, key);
   },
   ownKeys(target) {
-    return [...classListRead(target).map((_, index) => String(index)), ...Reflect.ownKeys(target)];
+    const tokens=classListRead(target), own=classListReflectOwnKeys(target), result=[];
+    for (let i=0;i<tokens.length;i++) classListPush(result,`${i}`);
+    for (let i=0;i<own.length;i++) classListPush(result,own[i]);
+    return result;
   },
   getOwnPropertyDescriptor(target, key) {
     const index = classListIndex(key);
     if (index >= 0) {
       const list = classListRead(target);
-      return index < list.length ? {value:list[index], writable:false, enumerable:true, configurable:true} : undefined;
+      return index < list.length ? {__proto__:null, value:list[index], writable:false, enumerable:true, configurable:true} : undefined;
     }
-    return Reflect.getOwnPropertyDescriptor(target, key);
+    const descriptor=classListReflectDescriptor(target, key);
+    return descriptor ? {__proto__:null, ...descriptor} : undefined;
   },
   preventExtensions() { return false; },
-  deleteProperty(target, key) { const index = classListIndex(key); return index >= 0 ? index >= classListRead(target).length : Reflect.deleteProperty(target, key); },
-  defineProperty(target, key, descriptor) { return classListIndex(key) >= 0 ? false : Reflect.defineProperty(target, key, descriptor); },
+  deleteProperty(target, key) { const index = classListIndex(key); return index >= 0 ? index >= classListRead(target).length : classListReflectDelete(target, key); },
+  defineProperty(target, key, descriptor) { return classListIndex(key) >= 0 ? false : classListReflectDefine(target, key, descriptor); },
   set(target, key, value, receiver) {
     if (classListIndex(key) >= 0) return true;
-    return Reflect.set(target, key, value, receiver);
+    return classListReflectSet(target, key, value, receiver);
   },
 };
 class ClassList {
   constructor(el) {
-    classListOwners.set(this, el);
-    const proxy = new Proxy(this, classListProxy);
-    classListOwners.set(proxy, el);
+    cssOriginApply(controlStateSet, classListOwners, [this, el]);
+    const proxy = new ClassListProxy(this, classListProxy);
+    cssOriginApply(controlStateSet, classListOwners, [proxy, el]);
     return proxy;
   }
   __list() { return classListRead(this); }
   __set(list) { classListWrite(this, list); }
-  contains(c) { return classListRead(this).includes(c); }
-  add(...cs) { const l = classListRead(this); for (const c of cs) if (!l.includes(c)) l.push(c); classListWrite(this, l); }
-  remove(...cs) { classListWrite(this, classListRead(this).filter((c) => !cs.includes(c))); }
-  toggle(c, force) {
-    const list = classListRead(this), has = list.includes(c);
-    if (force === true || (force === undefined && !has)) { if (!has) list.push(c); classListWrite(this, list); return true; }
-    classListWrite(this, list.filter(token => token !== c)); return false;
+  contains(token) {
+    classListOwner(this); classListRequired(arguments.length,1);
+    token = `${token}`;
+    return classListFind(classListRead(this),token) >= 0;
   }
-  replace(a, b) { const l = classListRead(this); const i = l.indexOf(a); if (i === -1) return false; l[i] = b; classListWrite(this, l); return true; }
+  add(...tokens) {
+    classListOwner(this); tokens=classListConvert(tokens);
+    for (let i=0;i<tokens.length;i++) classListValidate(tokens[i]);
+    const list=classListRead(this), seen=new ClassListSet();
+    for (let i=0;i<list.length;i++) cssOriginApply(classListSetAdd,seen,[list[i]]);
+    for (let i=0;i<tokens.length;i++) if (!cssOriginApply(classListSetHas,seen,[tokens[i]])) { cssOriginApply(classListSetAdd,seen,[tokens[i]]); classListPush(list,tokens[i]); }
+    classListWrite(this,list);
+  }
+  remove(...tokens) {
+    classListOwner(this); tokens=classListConvert(tokens);
+    for (let i=0;i<tokens.length;i++) classListValidate(tokens[i]);
+    const list=classListRead(this), result=[], removed=new ClassListSet();
+    if (tokens.length && cssOriginApply(classListGetAttribute,classListOwner(this),[null,'class']) === null) return;
+    for (let i=0;i<tokens.length;i++) cssOriginApply(classListSetAdd,removed,[tokens[i]]);
+    for (let i=0;i<list.length;i++) if (!cssOriginApply(classListSetHas,removed,[list[i]])) classListPush(result,list[i]);
+    classListWrite(this,result);
+  }
+  toggle(token, force) {
+    classListOwner(this); classListRequired(arguments.length,1);
+    token=`${token}`; classListValidate(token);
+    const list=classListRead(this), index=classListFind(list,token);
+    if (index < 0) {
+      if (force !== undefined && !force) return false;
+      classListPush(list,token); classListWrite(this,list); return true;
+    }
+    if (force !== undefined && !!force) return true;
+    const result=[]; for (let i=0;i<list.length;i++) if (i!==index) classListPush(result,list[i]);
+    classListWrite(this,result); return false;
+  }
+  replace(oldToken, newToken) {
+    classListOwner(this); classListRequired(arguments.length,2);
+    const tokens=classListConvert([oldToken,newToken]);
+    if (!tokens[0].length || !tokens[1].length) throw domError('SyntaxError', 'Token must not be empty');
+    classListValidate(tokens[0]); classListValidate(tokens[1]);
+    const list=classListRead(this), index=classListFind(list,tokens[0]);
+    if (index < 0) return false;
+    const result=[], existing=classListFind(list,tokens[1]);
+    const position=existing >= 0 && existing < index ? existing : index;
+    for (let i=0;i<list.length;i++) {
+      if (i===position) classListPush(result,tokens[1]);
+      else if (i!==index && i!==existing) classListPush(result,list[i]);
+    }
+    classListWrite(this,result); return true;
+  }
   get length() { return classListRead(this).length; }
-  item(i) { return classListRead(this)[i] ?? null; }
+  item(i) { classListOwner(this); classListRequired(arguments.length,1); const index=i >>> 0, list=classListRead(this); return index < list.length ? list[index] : null; }
   get value() { return cssOriginApply(classListGetAttribute, classListOwner(this), [null, 'class']) || ''; }
   set value(value) { const owner = classListOwner(this); const text = `${value}`; cssOriginApply(classListSetAttribute, owner, [null, 'class', text]); }
   toString() { return this.value; }
@@ -1404,7 +1489,8 @@ export class Element extends Node {
   }
   get className() { return this.getAttributeNS(null, 'class') || ''; }
   set className(v) { this.setAttributeNS(null, 'class', v); }
-  get classList() { let list = classListCache.get(this); if (!list) { list = new ClassList(this); classListCache.set(this, list); } return list; }
+  get classList() { return classListFor(this); }
+  set classList(value) { classListFor(this).value = value; }
 
   get dataset() {
     if (!this.__dataset) this.__dataset = makeDataset(this);
