@@ -718,3 +718,17 @@ result list. Missing, changed, swallowed or duplicate guard rows reject the
 receipt. Old model-only receipts stay unverified. This proves failure callback
 delivery, not browser parser timing, Window identity or error-realm equivalence.
 The host clears its own Node timer handles when execution ends, including errors.
+
+The frozen npm authored host audit found 197 source-pinned routes without a prior
+host receipt. These now require a measured VM topology receipt before the first
+authored script. It records that `window` is the context global while
+`document.defaultView` is the runtime Window, confirms both share the runtime
+document and Node constructor, and verifies a genuine runtime TypeError belongs
+to a different realm. The guard neither aliases Error constructors nor changes
+WPT scripts, helpers, setup, assertions, parser order or document output behavior.
+A changed source, missing/altered receipt or wrong measured topology fails closed.
+Both pass and fail rows remain provisional Window-host outcomes, excluded from
+ordinary parity totals. This one-time topology measurement does not prove complete
+Window behavior, later script mutations, parser timing, browser error-realm parity
+or assertion callback delivery for all authored sources. The separate classic and
+source-specific assertion guards retain their own scopes.

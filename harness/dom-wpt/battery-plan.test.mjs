@@ -98,7 +98,7 @@ test('source-scoped adapted hosts stay provisional in planner counts', async () 
   for (const engine of ['npm','browserEnv']) assert.equal(provisionalHost(engine, {script:'nodes-document-worker.mjs',args:['dom/nodes/DOMImplementation-createDocument.html']}), 'guarded-createdocument-generation');
   for (const file of ['dom/nodes/case.html', 'dom/nodes/DOMImplementation-createHTMLDocument.html', 'dom/events/Event-subclasses-constructors.html'])
     assert.equal(provisionalHost('browserEnv', {script:'nodes-document-worker.mjs',args:[file]}), 'preparsed-classic-document', file);
-  assert.equal(provisionalHost('npm', {script:'nodes-npm-authored-worker.mjs',args:['dom/nodes/Node-baseURI.html']}), null);
+  assert.equal(provisionalHost('npm', {script:'nodes-npm-authored-worker.mjs',args:['dom/nodes/Node-baseURI.html']}), 'npm-authored-split-vm-topology');
   assert.equal(provisionalHost('chrome', {script:'chrome-worker.mjs',args:['dom/nodes/Element-classlist.html']}), null);
 });
 

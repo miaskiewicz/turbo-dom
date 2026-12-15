@@ -1,0 +1,99 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync,mkdtempSync,writeFileSync,mkdirSync,copyFileSync,rmSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {spawnSync,execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {createEnvironment} from './npm-conformance-runtime.mjs';
+import {AUTHORED_VM_MODEL,AUTHORED_VM_SOURCES,expectsAuthoredVm,validAuthoredVm,measureAuthoredVm} from './npm-authored-host.mjs';
+import {validWindowHost} from './cohorts/npm-window-events.mjs';
+import {preflightResource,prepareBatteryReport,summarizeBatteryReports} from './battery-run.mjs';
+import {provisionalHost} from './battery-plan.mjs';
+const root=process.env.WPT_ROOT,sha=value=>createHash('sha256').update(value).digest('hex');
+const file='dom/nodes/Node-constants.html',resources={[file]:AUTHORED_VM_SOURCES[file]};
+function context(env){const sandbox={};for(const key of env.globalKeys)if(typeof key==='string')try{sandbox[key]=env.window[key]}catch{}const ctx=vm.createContext(sandbox);ctx.window=ctx.self=ctx.globalThis=ctx;return ctx;}
+test('all formerly unguarded frozen authored sources have exact source pins',()=>{
+  const inventory=JSON.parse(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/npm-classic-host-audit/routes.json',import.meta.url)));
+  const unguarded=inventory.hosts.filter(row=>row.provisional===null);
+  assert.equal(unguarded.length,197);
+  assert.deepEqual(Object.keys(AUTHORED_VM_SOURCES).sort(),unguarded.map(row=>row.source).sort());
+  for(const row of unguarded)assert.equal(AUTHORED_VM_SOURCES[row.source],row.preflight.resources[row.source],row.source);
+});
+test('authored receipt measures actual VM/native Window split without Error aliases',()=>{
+  const env=createEnvironment('');try{
+    const ctx=context(env);ctx.__authoredTopologyError='original';const proof=measureAuthoredVm(env,ctx,file,resources);
+    assert.equal(ctx.__authoredTopologyError,'original');assert.equal(proof.runtimeErrorRealm,'foreign-to-vm');
+    const row={file,resources,authoredHost:proof};assert.equal(validAuthoredVm(row),true);assert.equal(validWindowHost('npm',row),true);assert.equal(validWindowHost('browserEnv',row),false);
+    assert.equal(expectsAuthoredVm('browserEnv',file),false);assert.equal(Object.keys(AUTHORED_VM_SOURCES).length,197);
+    assert.equal(provisionalHost('npm',{script:'nodes-npm-authored-worker.mjs',args:[file]}),'npm-authored-split-vm-topology');
+    assert.equal(validWindowHost('npm',{file,resources}),false);
+    for(const key of Object.keys(proof)){const bad=structuredClone(row);delete bad.authoredHost[key];assert.equal(validWindowHost('npm',bad),false,key);}
+    for(const mutate of [r=>r.variant='/'+file+'?x',r=>r.resources[file]='0'.repeat(64),r=>r.authoredHost.runtimeErrorRealm='vm',r=>r.authoredHost.documentDefaultViewIsGlobal=true,r=>r.authoredHost.model='foreign']){const bad=structuredClone(row);mutate(bad);assert.equal(validWindowHost('npm',bad),false);}
+    ctx.TypeError=TypeError;assert.throws(()=>measureAuthoredVm(env,ctx,file,resources),/topology unverified/);
+  }finally{env.reset();}
+});
+test('a same-source foreign private getter fails even before canonical capture',async()=>{
+  const env=createEnvironment(''),prototype=env.window.Event.prototype,original=Object.getOwnPropertyDescriptor(prototype,'target');
+  try{
+    const Fake=class {#target=null;get target() { return this.#target; }};
+    Object.defineProperty(prototype,'target',{...Object.getOwnPropertyDescriptor(Fake.prototype,'target'),enumerable:true});
+    const isolated=await import('./runtime-event-error-proof.mjs?forged-before-capture');
+    assert.throws(()=>isolated.runtimeEventBrandError(env.window),/valid receiver unverified/);
+  }finally{Object.defineProperty(prototype,'target',original);env.reset();}
+});
+test('authored receipt remains provisional in ingestion and totals',()=>{
+  const env=createEnvironment('');try{
+    const row={source:file,url:'/'+file,type:'testharness'},authoredHost=measureAuthoredVm(env,context(env),file,resources);
+    for(const status of [0,1]){
+      const report={file,resources,authoredHost,results:[{name:'unit only',status}],complete:{status:0}};
+      const prepared=prepareBatteryReport(report,'npm',row,resources,true);assert.equal(prepared.outcome,'complete');
+      const totals=summarizeBatteryReports([row],[prepared],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);
+      assert.equal(totals.windowHostPass,status===0?1:0);assert.equal(totals.windowHostFail,status===1?1:0);
+      delete report.authoredHost;assert.equal(prepareBatteryReport(report,'npm',row,resources,true).outcome,'harness-error');
+    }
+  }finally{env.reset();}
+});
+function run(root,file,resources,preload){
+  const child=spawnSync(process.execPath,[...(preload?['--import',preload]:[]),'harness/dom-wpt/worker.mjs',root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:15000,maxBuffer:16000000});
+  return {child,report:child.status===0?JSON.parse(child.stdout):null};
+}
+function resourcesFor(root,file){const result=preflightResource(root,{source:file,url:'/'+file,type:'testharness'},'npm',new Set());assert.equal(result.status,'ready',result.reason);return result.resources;}
+test('real authored results retain original arrays and meaningful npm failures',{skip:!root,timeout:60000},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'npm-authored-topology-'));
+  try{
+    const baseline=join(dir,'baseline.mjs'),baseSource=execFileSync('git',['show','89f69a83d:harness/dom-wpt/worker.mjs'],{encoding:'utf8'});
+    // Relocate only relative imports in the old controller; WPT bytes stay exact.
+    writeFileSync(baseline,baseSource.replace(/from '(\.\.?\/[^']+)'/g,(_,name)=>'from '+JSON.stringify(new URL(name,new URL('./worker.mjs',import.meta.url)).href)));
+    const healthyByFile=new Map();
+    for(const target of [file,'dom/nodes/Document-createTextNode.html','dom/nodes/ParentNode-children.html','dom/collections/HTMLCollection-as-prototype.html','dom/collections/HTMLCollection-live-item-removal.html','dom/collections/namednodemap-supported-property-names.html','dom/traversal/TreeWalker-basic.html','dom/traversal/NodeIterator-removal-during-filtering.html']){
+      const expected=resourcesFor(root,target),old=spawnSync(process.execPath,[baseline,root,target,JSON.stringify(expected)],{encoding:'utf8',timeout:15000,maxBuffer:16000000});assert.equal(old.status,0,old.stderr);
+      const {child,report}=run(root,target,expected);assert.equal(child.status,0,child.stderr);const original=JSON.parse(old.stdout);
+      assert.deepEqual(report.results,original.results,target);assert.deepEqual(report.complete,original.complete,target);assert.equal(validAuthoredVm(report),true,target);healthyByFile.set(target,report);
+      console.log('authored-original-result-control '+JSON.stringify({file:target,rows:report.results.length,failures:report.results.filter(row=>row.status===1).length,resultSha256:sha(JSON.stringify([report.results,report.complete])),baselineSha256:sha(JSON.stringify([original.results,original.complete]))}));
+    }
+    const runtime=new URL('../../src/runtime/index.mjs',import.meta.url).href;
+    for(const [target,patch] of [
+      ['dom/nodes/Document-createTextNode.html',`import {Document} from ${JSON.stringify(runtime)};Document.prototype.createTextNode=function(data){return this.createComment(data)}`],
+      ['dom/traversal/TreeWalker-basic.html',`import {createEnvironment} from ${JSON.stringify(runtime)};const env=createEnvironment('');env.window.TreeWalker.prototype.nextNode=function(){return null};env.reset();`],
+    ]){
+      const preload=join(dir,'fault.mjs');writeFileSync(preload,patch);const {child,report}=run(root,target,resourcesFor(root,target),preload);assert.equal(child.status,0,child.stderr);const prior=new Map(healthyByFile.get(target).results.map(row=>[row.name,row.status]));const changed=report.results.filter(row=>row.status===1&&prior.get(row.name)===0);assert.ok(changed.length,target+' must turn a healthy assertion into a failure');assert.equal(validAuthoredVm(report),true,target);console.log('authored-native-fault-control '+JSON.stringify({file:target,healthyToFailed:changed.map(row=>row.name)}));
+    }
+    for(const patch of [
+      `import vm from 'node:vm';const run=vm.runInContext;vm.runInContext=function(source,ctx,options){if(options?.filename==='npm-authored-topology.js')ctx.TypeError=TypeError;return Reflect.apply(run,this,arguments)}`,
+      `import vm from 'node:vm';globalThis.TypeError=vm.runInNewContext('TypeError');`,
+      `import vm from 'node:vm';const run=vm.runInContext;vm.runInContext=function(source,ctx,options){if(options?.filename==='npm-authored-topology.js')ctx.window={};return Reflect.apply(run,this,arguments)}`,
+      `import {Event} from ${JSON.stringify(runtime)};Object.defineProperty(Event.prototype,'target',{configurable:true,get(){return null}});`,
+      `import {Event} from ${JSON.stringify(runtime)};delete Event.prototype.target;`,
+      `import {Event} from ${JSON.stringify(runtime)};Object.defineProperty(Event.prototype,'target',{configurable:true,get(){throw new TypeError('forged')}});`,
+      `import {Event} from ${JSON.stringify(runtime)};const Fake=class {#target=null;get target() { return this.#target; }};Object.defineProperty(Event.prototype,'target',{...Object.getOwnPropertyDescriptor(Fake.prototype,'target'),enumerable:true});`,
+    ]){
+      const preload=join(dir,'bad-topology.mjs');writeFileSync(preload,`await import(${JSON.stringify(new URL('./cohorts/npm-window-events.mjs',import.meta.url).href)});\n`+patch);const {child}=run(root,file,resourcesFor(root,file),preload);assert.notEqual(child.status,0);assert.match(child.stderr,/(?:authored VM topology unverified|runtime (?:Event|TypeError).*unverified)/);
+    }
+    const target='dom/traversal/TreeWalker-basic.html',expected=resourcesFor(root,target),copy=join(dir,'changed');
+    for(const name of Object.keys(expected)){const path=join(copy,name);mkdirSync(dirname(path),{recursive:true});copyFileSync(join(root,name),path);}
+    const changed=readFileSync(join(copy,target),'utf8')+'\n ';writeFileSync(join(copy,target),changed);expected[target]=sha(changed);
+    const {child}=run(copy,target,expected);assert.notEqual(child.status,0);assert.match(child.stderr,/authored VM topology unverified/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

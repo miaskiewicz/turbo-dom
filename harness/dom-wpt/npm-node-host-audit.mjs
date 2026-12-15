@@ -27,7 +27,7 @@ export async function auditNpmNodeHosts(root,selection) {
       hosts.push({...entry,semanticExecution:'not-run',preflight:checked});
     }
   }
-  const files=['npm-node-host-audit.mjs','npm-classic-worker.mjs','npm-classic-assertion-proof.mjs','nodes-npm-authored-worker.mjs','worker.mjs','dispatch.mjs','battery-plan.mjs','battery-run.mjs','cohorts/range-classic.mjs','cohorts/nodes-npm-authored.mjs','collection-iteration-proof.mjs','nodelist-iteration-proof.mjs','tokenlist-iteration-proof.mjs'];
+  const files=['runtime-event-error-proof.mjs','npm-authored-host.mjs','cohorts/npm-window-events.mjs','npm-node-host-audit.mjs','npm-classic-worker.mjs','npm-classic-assertion-proof.mjs','nodes-npm-authored-worker.mjs','worker.mjs','dispatch.mjs','battery-plan.mjs','battery-run.mjs','cohorts/range-classic.mjs','cohorts/nodes-npm-authored.mjs','collection-iteration-proof.mjs','nodelist-iteration-proof.mjs','tokenlist-iteration-proof.mjs'];
   return {kind:'bounded npm authored node/collection/traversal host audit; not a full battery or browser-host certification',wptRevision:WPT_REVISION,selectionSha256:frozen.selectionSha256,selectionVariants:401,
     sourceCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:base,encoding:'utf8'}).trim(),trackedDiffSha256:sha(execFileSync('git',['diff','HEAD','--'],{cwd:base})),
     sourceHashes:Object.fromEntries(files.map(file=>[file,sha(readFileSync(resolve(base,file)))])),routes,hosts};

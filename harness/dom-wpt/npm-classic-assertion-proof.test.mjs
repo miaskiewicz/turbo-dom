@@ -39,8 +39,10 @@ test('real npm API failures remain visible in authored node and traversal rows',
     ['dom/nodes/Node-contains.html','Node','contains',function(){return false;}],
     ['dom/nodes/Node-compareDocumentPosition.html','Node','compareDocumentPosition',function(){return 0;}],
     ['dom/traversal/NodeIterator.html','NodeIterator','nextNode',function(){return null;}],
-    ['dom/traversal/TreeWalker.html','TreeWalker','nextNode',function(){return null;}],
+    ['dom/traversal/TreeWalker.html','TreeWalker','firstChild',function(){return null;}],
   ]){
+    const healthy=await executeClassic(classicPlan(root,file,'/'+file));
+    const prior=new Map(healthy.results.map(row=>[row.name,row.status]));
     let target,old;
     try{
       const result=await executeClassic(classicPlan(root,file,'/'+file),html=>{
@@ -49,7 +51,9 @@ test('real npm API failures remain visible in authored node and traversal rows',
         Object.defineProperty(target,method,{...old,value:replacement});return env;
       });
       assert.equal(result.classicHost.assertion,CLASSIC_ASSERTION_MODEL,file);
-      assert.ok(result.results.some(row=>row.status===1),file);
+      const changed=result.results.filter(row=>row.status===1&&prior.get(row.name)===0);
+      assert.ok(changed.length,file+' must turn a healthy assertion into a failure');
+      console.log('classic-native-fault-control '+JSON.stringify({file,healthyToFailed:changed.map(row=>row.name)}));
     }finally{if(target)Object.defineProperty(target,method,old);}
   }
 });
