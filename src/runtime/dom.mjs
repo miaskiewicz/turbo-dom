@@ -235,14 +235,35 @@ function resolveInsertRef(sc, so, node) {
 }
 // createAttribute uses the attribute-name grammar and ASCII case folding.
 const attributeNameCodeAt = String.prototype.charCodeAt, attributeNameFromCode = String.fromCharCode;
-function validAttributeName(name) {
-  if (name.length === 0) return false;
-  for (let i = 0; i < name.length; i++) {
-    const code = cssOriginApply(attributeNameCodeAt, name, [i]);
-    if (isForbiddenNameChar(code) || code === 61) return false;
-  }
-  return true;
+const attributeNameCacheCreate = Object.create;
+let attributeNameCache = attributeNameCacheCreate(null), attributeNameCacheSize = 0;
+let attributeNameLast, attributeNameLastFlags, attributeNameSecond, attributeNameSecondFlags, attributeNameThird, attributeNameThirdFlags, attributeNameFourth, attributeNameFourthFlags;
+function rememberAttributeName(name, flags) {
+  attributeNameFourth = attributeNameThird; attributeNameFourthFlags = attributeNameThirdFlags;
+  attributeNameThird = attributeNameSecond; attributeNameThirdFlags = attributeNameSecondFlags;
+  attributeNameSecond = attributeNameLast; attributeNameSecondFlags = attributeNameLastFlags;
+  attributeNameLast = name; attributeNameLastFlags = flags;
 }
+function attributeNameFlags(name) {
+  if (name.length === 0) return 0;
+  if (name === attributeNameLast) return attributeNameLastFlags;
+  const cached = name.length <= 128 ? attributeNameCache[name] : undefined;
+  if (cached !== undefined) { rememberAttributeName(name, cached); return cached; }
+  let flags = 1;
+  for (let i = 0; i < name.length; i++) {
+    const ch = name[i];
+    if (ch === '\0' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r' || ch === ' ' || ch === '/' || ch === '>' || ch === '=') { flags = 0; break; }
+    if (ch >= 'A' && ch <= 'Z') flags = 2;
+  }
+  if (name.length <= 128) {
+    if (attributeNameCacheSize >= 256) { attributeNameCache = attributeNameCacheCreate(null); attributeNameCacheSize = 0; }
+    attributeNameCache[name] = flags;
+    attributeNameCacheSize++;
+    rememberAttributeName(name, flags);
+  }
+  return flags;
+}
+function validAttributeName(name) { return attributeNameFlags(name) !== 0; }
 function asciiLowerAttributeName(name) {
   let result = '';
   for (let i = 0; i < name.length; i++) {
@@ -1452,12 +1473,19 @@ export class Element extends Node {
   }
   getAttributeNames() { return (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => qualifiedAttributeName(a)); }
   setAttribute(name, value) {
-    if (!this.__ns) name = ('' + name).toLowerCase();
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    name = `${name}`; value = `${value}`;
+    if (name !== 'id' && name !== 'class') {
+      const flags = name === attributeNameLast ? attributeNameLastFlags : name === attributeNameSecond ? attributeNameSecondFlags : name === attributeNameThird ? attributeNameThirdFlags : name === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(name);
+      if (flags === 0) throw invalidName(name);
+      if (flags === 2 && collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
+    }
     if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
     const a = this.__attrs.find((x) => qualifiedAttributeName(x) === name);
     const old = a ? a.value : null;
-    if (a) a.value = String(value);
-    else this.__attrs.push(cssNativeAttribute({ name, value: String(value), prefix: '' }));
+    if (a) a.value = value;
+    else this.__attrs.push(cssNativeAttribute({ name, value, prefix: '' }));
     resetNewlySelectable(this, name, old);
     notifyMutation(this, 'attributes', null, null, null, a ? a.name : name, old, null, a ? attributeNamespace(a) : null);
   }
@@ -1472,6 +1500,11 @@ export class Element extends Node {
     }
   }
   toggleAttribute(name, force) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    name = `${name}`;
+    if (force !== undefined) force = !!force;
+    if (!validAttributeName(name)) throw invalidName(name);
     const has = this.hasAttribute(name);
     if (force === true || (force === undefined && !has)) { this.setAttribute(name, ''); return true; }
     this.removeAttribute(name); return false;
