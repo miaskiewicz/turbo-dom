@@ -1,3 +1,5 @@
+import { signalAborted, signalSubscription, signalListenerChanged } from './abort-signal-state.mjs';
+
 // Event system — implemented fully (it's small and load-bearing; laziness saves
 // nothing here). Capture + target + bubble phases, composedPath, stop/prevent.
 
@@ -39,7 +41,7 @@ function makeTrustToken() {
   const token = {};
   const descriptor = Object.getOwnPropertyDescriptor({get isTrusted() {
     if (!eventApply(eventHas, eventBrand, [this])) throw new TypeError('Illegal invocation');
-    return false;
+    return eventState(this).trusted === true;
   }}, 'isTrusted');
   eventApply(trustSet, trustTokens, [token, descriptor.get]);
   return token;
@@ -253,28 +255,32 @@ function retarget(a, b) {
   }
 }
 
+const eventTargetBrands = new WeakSet();
+export function isWindowEventTarget(value) { return windowEventTargets.has(value); }
+export function isEventTarget(value) { return eventTargetBrands.has(value) || windowEventTargets.has(value); }
+
 export class EventTarget {
   constructor() {
     // type -> array of { callback, capture, once, passive }. Lazily created on
     // first addEventListener — most inflated nodes never get a listener, so this
     // skips a Map allocation per node (inflation is a top hot path).
     this.__listeners = null;
+    eventTargetBrands.add(this);
   }
 
   addEventListener(type, callback, options) {
     // Inlined option parsing — avoids a throwaway normalizeOptions object AND a
     // per-call .some() closure on this hot path (React attaches many listeners
     // at mount). Boolean options → capture; object → capture/once/passive.
-    let capture = false, once = false, passive = false;
+    let capture = false, once = false, passive = false, signal;
     if (typeof options === 'boolean') capture = options;
     else if (options != null && (typeof options === 'object' || typeof options === 'function')) {
       capture = !!options.capture; once = !!options.once; passive = !!options.passive;
-      const signal = options.signal;
-      // Host signal brands and abort-driven removal are not modeled here yet.
-      if (signal !== undefined && (signal === null || typeof signal !== 'object')) throw new TypeError('Expected AbortSignal');
+      signal = options.signal;
+      if (signal !== undefined) signalAborted(signal);
     }
     else capture = !!options;
-    if (callback == null) return;
+    if (callback == null || (signal !== undefined && signalAborted(signal))) return;
     if (!this.__listeners) this.__listeners = new Map();
     let list = this.__listeners.get(type);
     if (!list) { list = []; this.__listeners.set(type, list); }
@@ -283,7 +289,10 @@ export class EventTarget {
     // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
     // snapshot, so a listener the current dispatch removed must be skipped (WHATWG).
     // Initialized here to keep the listener object shape monomorphic on the hot path.
-    list.push({ callback, capture, once, passive, removed: false });
+    const listener = { callback, capture, once, passive, removed: false, abortCleanup: null };
+    list.push(listener);
+    signalListenerChanged(this, type, 1);
+    if (signal !== undefined) listener.abortCleanup = signalSubscription(signal, () => removeListener(this, type, listener));
   }
 
   removeEventListener(type, callback, options) {
@@ -292,7 +301,7 @@ export class EventTarget {
     const list = this.__listeners.get(type);
     if (!list) return;
     for (let i = 0; i < list.length; i++) {
-      if (list[i].callback === callback && list[i].capture === capture) { list[i].removed = true; list.splice(i, 1); return; }
+      if (list[i].callback === callback && list[i].capture === capture) { removeListener(this, type, list[i]); return; }
     }
   }
 
@@ -307,7 +316,13 @@ export class EventTarget {
     return path;
   }
 
-  dispatchEvent(event) { return dispatchEventInternal(this, event, false); }
+  dispatchEvent(event) { eventState(event).trusted = false; return dispatchEventInternal(this, event, false); }
+}
+
+export function fireAbortEvent(target) {
+  const event = new Event('abort');
+  eventState(event).trusted = true;
+  dispatchEventInternal(target, event, false);
 }
 
 // Window listeners live separately from document listeners.
@@ -475,7 +490,10 @@ function skipsPhase(l, phase) {
   return phase === PHASE_CAPTURING ? !l.capture : phase === PHASE_BUBBLING && l.capture;
 }
 function removeListener(node, type, l) {
+  if (l.removed) return;
   l.removed = true;
+  signalListenerChanged(node, type, -1);
+  if (l.abortCleanup) { l.abortCleanup(); l.abortCleanup = null; }
   const storage = eventApply(trustGet, windowEventTargets, [node]) || node;
   const cur = storage.__listeners.get(type);
   const idx = cur ? cur.indexOf(l) : -1;

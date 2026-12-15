@@ -1,3 +1,4 @@
+import { AbortController, AbortSignal } from './abort.mjs';
 import { setEventClock } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { readLocationURL, initialLocationURL } from './navigation.mjs';
@@ -722,7 +723,7 @@ const STATIC_BASE = {
   MutationObserver, DOMParser, XMLSerializer, CSSStyleSheet,
   URL: TURBO_URL, URLSearchParams: typeof URLSearchParams !== 'undefined' ? URLSearchParams : undefined,
   Blob: BlobBase, File: TURBO_FILE, FileReader,
-  AbortController: globalThis.AbortController, AbortSignal: globalThis.AbortSignal, DOMException: globalThis.DOMException,
+  AbortController, AbortSignal, DOMException: globalThis.DOMException,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
   fetch: hostFetch ? turboFetch : undefined,
   Headers: globalThis.Headers, Request: globalThis.Request, Response: globalThis.Response,

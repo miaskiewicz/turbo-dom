@@ -15,7 +15,7 @@ test('signal option is read in Web IDL order for null and real listeners',()=>{
 });
 test('signal conversion does not inspect a supplied object',()=>{
  let calls=0;const signal=new Proxy({}, {get(){calls++;throw Error('guest')},getPrototypeOf(){calls++;throw Error('guest')}});
- const target=new EventTarget();target.addEventListener('x',()=>{},{signal});assert.equal(calls,0);
+ const target=new EventTarget();assert.throws(()=>target.addEventListener('x',()=>{},{signal}),TypeError);assert.equal(calls,0);
 });
 
 test('signal option conversion matches pinned Chrome for primitive values',()=>{
