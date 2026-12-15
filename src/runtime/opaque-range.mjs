@@ -129,3 +129,24 @@ export function opaqueValueOffsets(start, end, readLength) {
   if (first > length || last > length) return null;
   return {__proto__: null, start: first, end: last < first ? first : last};
 }
+
+// The caller supplies the current null-namespace type attribute or null.
+const opaqueCharCodeAt = String.prototype.charCodeAt, opaqueFromCharCode = String.fromCharCode;
+const opaqueInputTypes = {__proto__: null, text: true, search: true, tel: true, url: true, password: true,
+  email: true, number: true, range: true, date: true, 'datetime-local': true, month: true,
+  week: true, time: true, color: true, checkbox: true, radio: true, file: true, hidden: true,
+  submit: true, image: true, reset: true, button: true};
+export function opaqueInputType(raw) {
+  if (raw === null) return 'text';
+  if (typeof raw !== 'string') throw new TypeError('Expected input type attribute');
+  if (raw.length > 14) return 'text';
+  let type = '';
+  for (let i = 0; i < raw.length; i++) {
+    const code = apply(opaqueCharCodeAt, raw, [i]);
+    type += code >= 65 && code <= 90 ? apply(opaqueFromCharCode, undefined, [code + 32]) : apply(slice, raw, [i, i + 1]);
+  }
+  return opaqueInputTypes[type] ? type : 'text';
+}
+export function opaqueInputTypeSupported(type) {
+  return type === 'text' || type === 'search' || type === 'tel' || type === 'url' || type === 'password';
+}
