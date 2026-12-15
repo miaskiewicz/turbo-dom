@@ -22,3 +22,9 @@ The probe was built with `cargo build --offline -p turbo-dom-browser-env
 and its tests uncommitted. The probe SHA-256 is
 `f33cbd024b011be302259c64520e851a6f8b19528b0ee30c0d9af48952367915`.
 The focused Rust contract and startup-snapshot identity tests also passed.
+
+After rebase, the same six results were reproduced with a probe built from clean
+commit `a5451e1d8` using the command above. The probe SHA-256 is
+`8ef8aa2e33ed0844b920bcf1ec727d0d9a59598ed32ada0a839ac46cfe6bbe13`;
+the result JSON SHA-256 is unchanged. The focused contract and two-context
+snapshot tests passed at that commit.
