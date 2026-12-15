@@ -1,0 +1,44 @@
+{
+  "sourceCommit": "d3650594c14d5a66155baad0c424dccdfdbdbdf6",
+  "sourceRoot": "/Users/grzegorz/github-flux/turbo-dom",
+  "trackedStatus": "",
+  "builtAtUTC": "2026-12-15T01:35:54.994217+00:00",
+  "commands": {
+    "native": "source /private/tmp/turbo-surf-v0810-sdk/env.sh; CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true; touch source entry files; cargo build --offline --locked -p turbo-dom-browser-env --features host-internals --example parity_probe --example wpt_document_probe --example wpt_async_probe --example wpt_classic_probe",
+    "core": "cargo build --offline --locked -p turbo-dom --example dom_native_conformance",
+    "parser": "./node_modules/.bin/napi build --platform",
+    "combined": "cargo build --offline --locked --release --no-default-features --features napi-bind,css-backend --target aarch64-apple-darwin; copy resulting dylib to native-css/turbo-dom-css.darwin-arm64.node"
+  },
+  "artifactSha256": {
+    "/private/tmp/dom-401-d365-artifacts/dom_native_conformance": "b12b74bb5cf04592ae4cad76e038c7224bbf1d6feeaa4d33821522ed96e93d6c",
+    "/private/tmp/dom-401-d365-artifacts/parity_probe": "64e6220ab37360cabf6bfc5e7fe95398ca6bdb51ddf657f40ee1f6d5834b86f0",
+    "/private/tmp/dom-401-d365-artifacts/turbo-dom-css.darwin-arm64.node": "a321042225b8d165bfa6ee0e1bc567a4734e46eac30ddf6b539a07ef8ba54fca",
+    "/private/tmp/dom-401-d365-artifacts/turbo-dom-parser.darwin-arm64.node": "cc2299fa52d601bb6e9bc5fd0b756d2249e3a6c11c021432fab6caac89bc44b7",
+    "/private/tmp/dom-401-d365-artifacts/wpt_async_probe": "22a946a071e2e7dfc8dce89c05fc1b545fee322d819ebcc706e4966a78580e69",
+    "/private/tmp/dom-401-d365-artifacts/wpt_classic_probe": "938106a8974aa6ef0133e65e3d7f73f7b05071878f1f2553f1d11bc274c53aa2",
+    "/private/tmp/dom-401-d365-artifacts/wpt_document_probe": "8df56696f394e5d37ff6f7db501d6daed28b87e3f6e9260c8ed77f764f437f60"
+  },
+  "sdkSha256": {
+    "/private/tmp/turbo-surf-v0810-sdk/librusty_v8.a": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "/private/tmp/turbo-surf-v0810-sdk/src_binding.rs": "bf963f8bbf30922dd5792f836042dcae7f1cd9a1f23fb894e408c9be5a82ba34"
+  },
+  "generatedInputs": {
+    "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-v8/crate": {
+      "sha256": "fdf798c2ec42a5f7193d0934fd5e1c54a5af621d16b05a59f3acd94465da9810",
+      "files": 170,
+      "method": "relative path length, UTF-8 path, binary file SHA-256; sorted; skips symlinks, target and Cargo.lock"
+    },
+    "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-tiny-skia/crate": {
+      "sha256": "7e668d2a32bb2df74c6d1162cc0f062b8debc7a3aae3ed0d121b851da7489100",
+      "files": 189,
+      "method": "relative path length, UTF-8 path, binary file SHA-256; sorted; skips symlinks, target and Cargo.lock"
+    }
+  },
+  "generatedInputLimit": "Fingerprints identify consumed local ignored sources; this run did not independently regenerate and compare them to pinned upstream archives. Self-referential crate symlinks were skipped and preserved.",
+  "logs": [
+    "/private/tmp/dom-401-d365-native-build.log",
+    "/private/tmp/dom-401-d365-core-build.log",
+    "/private/tmp/dom-401-d365-parser-build.log",
+    "/private/tmp/dom-401-d365-css-build.log"
+  ]
+}
