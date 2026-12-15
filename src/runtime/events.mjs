@@ -28,6 +28,7 @@ const eventBrand = new WeakSet(), dispatchingEvents = new WeakSet();
 const eventAdd = WeakSet.prototype.add, eventHas = WeakSet.prototype.has, eventDelete = WeakSet.prototype.delete;
 const EventDOMException = globalThis.DOMException;
 const trustTokens = new WeakMap(), eventStates = new WeakMap();
+const windowEventTargets = new WeakMap(), documentEventWindows = new WeakMap();
 const trustGet = WeakMap.prototype.get, trustSet = WeakMap.prototype.set;
 function eventState(event) {
   const state = eventApply(trustGet, eventStates, [event]);
@@ -309,9 +310,20 @@ export class EventTarget {
   dispatchEvent(event) { return dispatchEventInternal(this, event, false); }
 }
 
-// The current window adapter stores its listeners on the document, but a
-// direct window dispatch retains EventTarget's registration order at target.
-export function dispatchWindowEvent(document, event) { return dispatchEventInternal(document, event, true); }
+// Window listeners live separately from document listeners.
+export function registerWindowEventTarget(window, document) {
+  eventApply(trustSet, windowEventTargets, [window, new EventTarget()]);
+  eventApply(trustSet, documentEventWindows, [document, window]);
+}
+const eventTargetAddListener = EventTarget.prototype.addEventListener;
+const eventTargetRemoveListener = EventTarget.prototype.removeEventListener;
+export function addWindowEventListener(window, args) {
+  return eventApply(eventTargetAddListener, eventApply(trustGet, windowEventTargets, [window]), args);
+}
+export function removeWindowEventListener(window, args) {
+  return eventApply(eventTargetRemoveListener, eventApply(trustGet, windowEventTargets, [window]), args);
+}
+export function dispatchWindowEvent(window, event) { return dispatchEventInternal(window, event, true); }
 function dispatchEventInternal(target, event, windowTarget) {
   if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
   if (eventApply(eventHas, dispatchingEvents, [event])) {
@@ -325,9 +337,11 @@ function dispatchEventInternal(target, event, windowTarget) {
   try {
     setEventTarget(event, target);
     const path = [];
-    const doc = target.ownerDocument || target;
+    const doc = windowTarget ? null : target.ownerDocument || target;
     const useShadow = !!(doc && doc.__hasShadow);
-    const hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
+    let hasListener;
+    if (windowTarget) { path.push(target); hasListener = hasListenerFor(target, event.type); }
+    else hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
     state.path = path;
     const activationTarget = clickActivationTarget(event, path);
     const activation = preClickActivation(activationTarget);
@@ -360,6 +374,7 @@ function clickActivationTarget(event, path) {
   return null;
 }
 function hasActivationBehavior(node) {
+  if (eventApply(trustGet, windowEventTargets, [node])) return false;
   if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
   const name = node.localName;
   if (name === 'input') return (node.getAttribute('type') || '').toLowerCase() !== 'hidden';
@@ -393,6 +408,7 @@ function runDefaultAction(target, event) {
   }
 }
 function hasListenerFor(node, type) {
+  node = eventApply(trustGet, windowEventTargets, [node]) || node;
   const l = node.__listeners && node.__listeners.get(type);
   return !!(l && l.length);
 }
@@ -404,7 +420,8 @@ function flatPath(start, type, path) {
   while (node) {
     path.push(node);
     if (!hasListener) hasListener = hasListenerFor(node, type);
-    node = node.parentNode || node.__owner || null;
+    const view = eventApply(trustGet, documentEventWindows, [node]);
+    node = view ? (type === 'load' ? null : view) : eventApply(trustGet, windowEventTargets, [node]) ? null : node.parentNode || node.__owner || null;
   }
   return hasListener;
 }
@@ -418,7 +435,10 @@ function shadowPath(start, event, path) {
   while (node) {
     path.push(node);
     if (!hasListener) hasListener = hasListenerFor(node, type);
-    if (node.__isShadowRoot) node = (!event.composed && node === targetRoot) ? null : (node.host || null);
+    const view = eventApply(trustGet, documentEventWindows, [node]);
+    if (view) node = type === 'load' ? null : view;
+    else if (eventApply(trustGet, windowEventTargets, [node])) node = null;
+    else if (node.__isShadowRoot) node = (!event.composed && node === targetRoot) ? null : (node.host || null);
     else node = node.parentNode || node.__owner || null;
   }
   return hasListener;
@@ -456,7 +476,8 @@ function skipsPhase(l, phase) {
 }
 function removeListener(node, type, l) {
   l.removed = true;
-  const cur = node.__listeners.get(type);
+  const storage = eventApply(trustGet, windowEventTargets, [node]) || node;
+  const cur = storage.__listeners.get(type);
   const idx = cur ? cur.indexOf(l) : -1;
   if (idx !== -1) cur.splice(idx, 1);
 }
@@ -477,7 +498,8 @@ function listenerSnapshot(list) {
 }
 // Run `node`'s listeners for `event` in `phase`.
 function invoke(event, node, phase, shadowTarget, relatedTarget, captureFilter = null) {
-  const list = node.__listeners && node.__listeners.get(event.type);
+  const storage = eventApply(trustGet, windowEventTargets, [node]) || node;
+  const list = storage.__listeners && storage.__listeners.get(event.type);
   if (!list || list.length === 0) return;
   event.currentTarget = node;
   event.eventPhase = phase;

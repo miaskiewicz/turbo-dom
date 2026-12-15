@@ -31,7 +31,7 @@ import {
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker,
 } from './dom.mjs';
 import {
-  EventTarget, dispatchWindowEvent, installEventWindowBrand,
+  EventTarget, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
@@ -306,9 +306,9 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     Image: function Image(w, h) { const img = document.createElement('img'); if (w != null) img.setAttribute('width', w); if (h != null) img.setAttribute('height', h); return img; },
     Audio: function Audio(src) { const a = document.createElement('audio'); if (src) a.setAttribute('src', src); return a; },
     getSelection: () => document.getSelection(),
-    dispatchEvent: (e) => dispatchWindowEvent(document, e),
-    addEventListener: (...a) => document.addEventListener(...a),
-    removeEventListener: (...a) => document.removeEventListener(...a),
+    dispatchEvent: (e) => dispatchWindowEvent(windowProxy, e),
+    addEventListener: (...a) => addWindowEventListener(windowProxy, a),
+    removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
 
   // Per-env lazy globals: ONLY those that capture document/url/windowProxy.
@@ -316,7 +316,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   // not re-allocated per test file) — see below. None constructed until touched.
   function queueNavigationEvent(event) {
     (globalThis.setTimeout || hostSetTimeout)(() => {
-      document.dispatchEvent(event);
+      dispatchWindowEvent(windowProxy, event);
       const view = document.defaultView;
       const listener = view['on' + event.type];
       if (typeof listener === 'function') listener.call(view, event);
@@ -382,6 +382,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   windowProxy = new Proxy(base, windowHandler);
 
   eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
+  registerWindowEventTarget(windowProxy, document);
   document.defaultView = windowProxy;
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {
