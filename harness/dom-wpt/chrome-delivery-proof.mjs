@@ -25,7 +25,7 @@ export function collectChromeDeliveryControls(root, chrome, playwright) {
     for (const [file, hash] of Object.entries(control.resources)) if (sha(readFileSync(resolve(root,file))) !== hash) throw Error('upstream resource changed during run: '+file);
     reports.push({worker,report});
   }
-  const files = ['chrome-delivery.mjs','chrome-delivery-proof.mjs','chrome-worker.mjs','generated-chrome-worker.mjs','xml-chrome-worker.mjs','abort-any-window.mjs','dedicated-worker.mjs'];
+  const files = ['chrome-delivery.mjs','removed-image-resource.mjs','cohorts/inert-image-node.mjs','chrome-delivery-proof.mjs','chrome-worker.mjs','generated-chrome-worker.mjs','xml-chrome-worker.mjs','abort-any-window.mjs','dedicated-worker.mjs'];
   return {schema:1,kind:'five real Chrome delivery route controls; not a full WPT battery',wptRevision:previous.wptRevision,
     chromeExecutableSha256:sha(readFileSync(chrome)),sourceHashes:Object.fromEntries(files.map(file=>[file,sha(readFileSync(resolve(base,file)))])),reports};
 }

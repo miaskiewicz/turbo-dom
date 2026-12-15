@@ -691,3 +691,13 @@ retains every raw status, including observations from invalid or interrupted
 adapters; those rows do not inflate the verified score.
 Host assumptions remain visible alongside the score; a mode name does not
 prove full DOM conformance.
+
+The removed-elements selector fixture contains a short-lived `img src="foo.jpg"`.
+That path is absent from both the pinned WPT tree and working tree. Chrome may
+request it before replacement. The Chrome route admits only its exact main-frame
+Image GET and genuine HTTP 404, with the fixed fallback body hash and length. A
+separate source-hashed manifest pins the authored file, both harness helpers,
+variant, and absence checks before and after execution. It does not add a fake
+image to the resource closure or suppress other 404s. The request may be canceled;
+when observed, at most one matching response is accepted and its raw bytes stay
+in delivery evidence. These bounded controls are not a full battery result.

@@ -1,3 +1,4 @@
+import { reviewMissingImageResource } from './removed-image-resource.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
 import {CONFORMANCE_ENV, conformanceMode, validModeEvidence} from './conformance-mode.mjs';
 import {createJournal} from './run-journal.mjs';
@@ -253,7 +254,8 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
 export function preflightResource(root, row, engine, trackedFiles, revision = WPT_REVISION) {
   try {
     const resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles), revision);
-    return { status: 'ready', resources };
+    const resourceManifest=engine==='chrome'?reviewMissingImageResource(root,row.source,row.url,resources):null;
+    return { status: 'ready', resources, ...(resourceManifest?{resourceManifest}: {}) };
   } catch (error) {
     return { status: error instanceof UnsupportedCapability ? 'unsupported' : 'error', reason: error.message };
   }

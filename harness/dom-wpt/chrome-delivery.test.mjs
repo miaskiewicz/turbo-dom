@@ -21,7 +21,7 @@ test('retained real Chrome controls bind five routes and both worker helper load
   assert.equal(proof.chromeExecutableSha256,executable);
   assert.equal(proof.wptRevision,WPT_REVISION);
   for (const [file, hash] of Object.entries(proof.sourceHashes)) assert.equal(sha(readFileSync(new URL('./'+file,import.meta.url))),hash,file);
-  assert.equal(proof.reports.length,10);
+  assert.equal(proof.reports.length,11);
   assert.equal(new Set(proof.reports.map(row=>row.worker)).size,5);
   for (const {worker,report} of proof.reports) {
     assert.equal(report.browserVersion,'158.0.8127.88');

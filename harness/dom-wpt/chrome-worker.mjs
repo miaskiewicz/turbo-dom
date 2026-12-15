@@ -1,3 +1,4 @@
+import { reviewMissingImageResource } from './removed-image-resource.mjs';
 import { createChromeDelivery, instrumentChromeResource } from './chrome-delivery.mjs';
 import { SOURCE as SHADOW_QUERY_SOURCE, BLOB as SHADOW_QUERY_BLOB, isShadowQuery, allowedShadowRequest } from './range-shadow-query.mjs';
 import { gitBlobHash } from './generated-window.mjs';
@@ -21,7 +22,8 @@ if (file === SHADOW_QUERY_SOURCE && gitBlobHash(frozen.get('/'+file).toString('u
 if (file === OPAQUE_HELPER_SOURCE && !isReviewedHelper(file, frozen.get('/'+file).toString('utf8'), OPAQUE_HELPER, frozen.get('/'+OPAQUE_HELPER).toString('utf8'))) throw new Error('unreviewed fixture or helper bytes');
 const require = createRequire(resolve(playwrightPath, 'package.json'));
 const { chromium } = require('playwright-core');
-const delivery = createChromeDelivery(frozen,new Map(),'chrome-worker.mjs');
+const resourceManifest=reviewMissingImageResource(root,file,variant ?? '/'+file,observed);
+const delivery = createChromeDelivery(frozen,new Map(),'chrome-worker.mjs',resourceManifest);
 const server = createServer((request, response) => {
   try {
     const url=new URL(request.url,'http://wpt.invalid');
@@ -44,5 +46,7 @@ try {
   if (variant) { const url=new URL(page.url()); if (url.pathname+url.search !== variant) throw new Error('shadow query URL mismatch'); }
   await page.waitForFunction(()=>window.__wptComplete!==null,null,{timeout:10000});
   const data=await page.evaluate(()=>({results:window.__wptResults,complete:window.__wptComplete}));
-  process.stdout.write(JSON.stringify({file,variant:variant ?? '/'+file,browserVersion:browser.version(),resources:observed,chromeDelivery:await delivery.finish(),...data}));
+  const chromeDelivery=await delivery.finish();
+  if(resourceManifest) { reviewMissingImageResource(root,file,variant ?? '/'+file,observed); chromeDelivery.resourceManifestChecks.after='pinned-tree-and-working-tree'; }
+  process.stdout.write(JSON.stringify({file,variant:variant ?? '/'+file,browserVersion:browser.version(),resources:observed,chromeDelivery,...data}));
 } finally { if(browser) await browser.close(); server.close(); }
