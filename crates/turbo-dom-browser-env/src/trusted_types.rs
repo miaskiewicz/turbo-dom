@@ -463,6 +463,10 @@ mod tests {
         set_prop(scope, global, "childGuestError", thrown);
         let result = eval(scope, r#"(()=>{let same=false;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){same=e===childGuestError}return [same,document.body.ownerDocument===document].join()})()"#);
         assert_eq!(result.to_rust_string_lossy(scope), "true,true");
+        let owner = child.remove_slot::<DomContextId>().unwrap();
+        let result = eval(scope, r#"(()=>{let error;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){error=[e.name,e instanceof TypeError]}return JSON.stringify([error,document.body.ownerDocument===document])})()"#);
+        assert_eq!(result.to_rust_string_lossy(scope), r#"[["TypeError",true],true]"#);
+        child.set_slot(owner);
         reset();
     }
 

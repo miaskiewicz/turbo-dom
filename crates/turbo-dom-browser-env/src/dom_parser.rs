@@ -45,6 +45,13 @@ fn parse<'s>(
     let Some(context) = parser.get_creation_context(scope) else {
         return;
     };
+    if context.get_slot::<DomContextId>().is_none() {
+        if let Some(message) = v8::String::new(scope, "Illegal invocation") {
+            let error = v8::Exception::type_error(scope, message);
+            scope.throw_exception(error);
+        }
+        return;
+    }
     let error_factory = if context == scope.get_current_context() {
         None
     } else {
