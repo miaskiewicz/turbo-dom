@@ -29,8 +29,8 @@
         "sha256": "2b2bf75fce2e68eef1982ac517e7d609403b3557146067e06db09010ab2d6969",
         "mode": "application/xhtml+xml",
         "route": "xml-browser-env-worker.mjs",
-        "wptEvidence": "harness/dom-wpt/oracles/deviation-wpt-signatures-d365.json",
-        "wptEvidenceSha256": "92ff9de198bea45adcdfcf05ea986efbab7eac970919f9bc538b89461e150367"
+        "wptEvidence": "harness/dom-wpt/oracles/deviation-wpt-signatures-6a146a0049.json",
+        "wptEvidenceSha256": "a66ab1d87a6b2db7eaf4b520c9f12f1bf254702a008a3f2fee09060f1e3de166"
       },
       "additionalCode": [
         {

@@ -57,6 +57,25 @@ test('only direct matched evidence classifies the exact registered deviation', (
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 
+test('current PI signature rejects the old error text and unrelated failures', () => {
+  const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
+  try {
+    const probe=join(dir,'probe');
+    writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"exception",name:"InvalidCharacterError"}))\n');chmodSync(probe,0o755);
+    const {candidate,chrome,registry,entry}=deviationPair(probe);
+    assert.match(entry.candidateProbe.wptEvidence,/deviation-wpt-signatures-6a146a0049\.json$/);
+    assert.equal(candidate.reports[0].results[0].message,chrome.reports[0].results[0].message);
+    assert.match(candidate.reports[0].results[0].message,/Failed to execute 'createProcessingInstruction'/);
+    let evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).subtests[0].outcome,'chrome-match-spec-deviation-source-claim-unverified');
+    for (const message of ['Invalid processing instruction','unrelated failure']) {
+      candidate.reports[0].results[0].message=message;
+      evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+      assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    }
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
 test('provisional host and source drift do not become confirmed deviations', () => {
   const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
   try {

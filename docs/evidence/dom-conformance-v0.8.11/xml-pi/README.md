@@ -51,3 +51,26 @@ The [DOM method](https://dom.spec.whatwg.org/#dom-document-createprocessinginstr
 - `pi-legacy-compatibility`: `Should get a ProcessingInstruction for target "豈" and data "x".`
 
 The local candidate exact XHTML WPT report is `legacy-points-candidate-wpt.json`. Its 49 named results match `ordinal-chrome-wpt-extract.json` exactly: both have 35 passes and 14 failures. The seven added failures are the intentional Chrome-matching deviations above, not WPT passes. The report records untracked local dependency links; its probe-to-source identity is a local build claim, not independently certified.
+
+## Current WPT signature at 6a146a0049
+
+The fresh frozen browser-env report for source claim `6a146a0049feda29de95edc28354e6c486bb53b6` changed the U+FFFD WPT failure text to Chrome's exact message:
+
+```text
+Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('�') is not a valid name.
+```
+
+Commit `37530a986562c47cb188df1a502201eef88e0725` changed the candidate exception text. The prior signature in `harness/dom-wpt/oracles/deviation-wpt-signatures-d365.json` records `Invalid processing instruction`; it remains historical evidence and is unchanged. The comparator's exact message check rejected the fresh text even though the checked-in direct U+FFFD control still returned `{result: "exception", name: "InvalidCharacterError"}` on the report-matched probe. The rejection was a stale signature, not evidence that the candidate now followed the standard.
+
+The new artifact is `harness/dom-wpt/oracles/deviation-wpt-signatures-6a146a0049.json`, SHA-256 `a66ab1d87a6b2db7eaf4b520c9f12f1bf254702a008a3f2fee09060f1e3de166`. Only the `pi-replacement-character` registry entry uses this pin. The artifact includes the extractor's EventTarget observation, but that registry entry keeps its prior pin. The new artifact records exact candidate and Chrome report hashes, candidate probe hash, Chrome version and executable hash, WPT resource hashes, and extractor hash. It was generated with the unchanged extractor:
+
+```sh
+node harness/dom-wpt/extract-deviation-signatures.mjs   /private/tmp/dom-full-6a146a0049/browserEnv-report.json   /private/tmp/dom-full-6a146a0049/chrome-report.json   /private/tmp/deviation-wpt-signatures-6a146a0049.json
+cmp /private/tmp/deviation-wpt-signatures-6a146a0049.json   harness/dom-wpt/oracles/deviation-wpt-signatures-6a146a0049.json
+```
+
+The full reports remain in the local frozen archive `/private/tmp/dom-full-6a146a0049`; their digests are in the new artifact. No report, direct Chrome oracle, candidate probe, extractor, or matcher was changed. The new pin does not retain classification for the old candidate failure text; replay of the old report needs its historical registry revision.
+
+Replaying the comparison with the frozen `artifacts/wpt_document_probe` yields 386 compared variants, one partially compared variant, and 14 uncomparable variants. The PI variant contributes 35 passing subtests, this one registered deviation, and 13 unclassified Chrome failures. The previous classification discarded that whole variant, so the 35 newly counted passes reflect comparison coverage, not new product behavior. The remaining 13 Chrome failures are still unclassified here; this narrow update does not certify their behavior or all PI targets.
+
+The result stays `chrome-match-spec-deviation-source-claim-unverified`. Direct controls run on the report-matched binary, but the source-to-binary identity is a caller-supplied claim. The WPT subtest still fails the standard. A test covers this fresh exact text, rejects the old text and unrelated text against the new pin, and keeps existing resource, source-claim, status, and direct-control checks.
