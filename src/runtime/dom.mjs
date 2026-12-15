@@ -2183,6 +2183,29 @@ export class DocumentFragment extends Node {
   get nodeName() { return '#document-fragment'; }
   querySelector(sel) { void this.#fragmentBrand; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
   querySelectorAll(sel) { void this.#fragmentBrand; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
+  getElementById(id) {
+    void this.#fragmentBrand;
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    id = `${id}`;
+    if (id === '') return null;
+    const lists = cssNativeArray(), positions = cssNativeArray();
+    let children = cssOriginApply(labelChildren, this, []), index = 0, depth = 0;
+    for (;;) {
+      if (index >= children.length) {
+        if (depth === 0) return null;
+        children = lists[--depth]; index = positions[depth];
+        continue;
+      }
+      const node = children[index++];
+      if (!cssNativeElementBrand(node)) continue;
+      if (cssOriginApply(classListGetAttribute, node, [null, 'id']) === id) return node;
+      const next = cssOriginApply(labelChildren, node, []);
+      if (next.length) {
+        lists[depth] = children; positions[depth++] = index;
+        children = next; index = 0;
+      }
+    }
+  }
   get children() { if (this.__childrenList) return this.__childrenList; const self = this; return (this.__childrenList = liveHTMLCollection(() => self.__children().filter((n) => n.nodeType === ELEMENT_NODE))); }
   // ParentNode element traversal (template content, fragments)
   get firstElementChild() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }

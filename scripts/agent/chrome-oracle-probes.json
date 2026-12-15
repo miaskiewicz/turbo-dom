@@ -82,5 +82,6 @@
   "scripts/svg-smil-lifecycle-chrome-control.mjs": "177c7d3b7b766e4a38971448f6f5b75cccb9d0d9740cfae7b337463e88e04cd9",
   "scripts/svg-smil-repeat-chrome-control.mjs": "a5f8a4903f9c6101611862f896233a1b98f284954cb47600c5a345fc8bb3c499",
   "scripts/takerecords-checkpoint-chrome-control.mjs": "eec57e98cd005fff3b13e281ae3a5fb710ffe051299987e627343039b1fe0ad8",
-  "scripts/svg-smil-live-chrome-control.mjs": "3389163694728144f3b0304c07f83969d9dc1857be1697087d1e58277aefb36c"
+  "scripts/svg-smil-live-chrome-control.mjs": "3389163694728144f3b0304c07f83969d9dc1857be1697087d1e58277aefb36c",
+  "scripts/fragment-id-chrome-control.mjs": "772a7418a280841b37d575f0cc3d2c803ab377bec118793205d30f4baf486891"
 }

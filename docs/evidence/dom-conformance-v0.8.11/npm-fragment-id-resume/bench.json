@@ -1,0 +1,63 @@
+{
+  "node": "v26.11.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "sourceSha256": "2f0350dcda222687dc89cb2c71bf66b1b4eb2b6734f83bd4bf9be5aedc3d9f17",
+  "note": "Median of seven rounds, 200 scalar lookups per round after 20 warmups. Existing ShadowRoot lookup is a local reference; Fragment previously had no method. No wall-clock threshold is asserted.",
+  "rows": [
+    {
+      "size": 100,
+      "id": "first",
+      "fragmentMethodMs": 0.0003437500000000071,
+      "existingShadowMethodMs": 0.0001327100000000314
+    },
+    {
+      "size": 100,
+      "id": "last",
+      "fragmentMethodMs": 0.003021039999999999,
+      "existingShadowMethodMs": 0.0015256249999999838
+    },
+    {
+      "size": 100,
+      "id": "missing",
+      "fragmentMethodMs": 0.0022389599999999986,
+      "existingShadowMethodMs": 0.0011520799999999909
+    },
+    {
+      "size": 1000,
+      "id": "first",
+      "fragmentMethodMs": 0.00010312499999997726,
+      "existingShadowMethodMs": 0.000021664999999977398
+    },
+    {
+      "size": 1000,
+      "id": "last",
+      "fragmentMethodMs": 0.013400205000000014,
+      "existingShadowMethodMs": 0.01155146000000002
+    },
+    {
+      "size": 1000,
+      "id": "missing",
+      "fragmentMethodMs": 0.013387915000000063,
+      "existingShadowMethodMs": 0.011657709999999995
+    },
+    {
+      "size": 2000,
+      "id": "first",
+      "fragmentMethodMs": 0.00009646000000003596,
+      "existingShadowMethodMs": 0.000021460000000104173
+    },
+    {
+      "size": 2000,
+      "id": "last",
+      "fragmentMethodMs": 0.026454169999999947,
+      "existingShadowMethodMs": 0.023093750000000027
+    },
+    {
+      "size": 2000,
+      "id": "missing",
+      "fragmentMethodMs": 0.026127290000000015,
+      "existingShadowMethodMs": 0.022782919999999932
+    }
+  ]
+}
