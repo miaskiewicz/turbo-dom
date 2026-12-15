@@ -1,0 +1,88 @@
+{
+  "featureCommit": "50292851635ac22deafc82290fd4215de34e4fa8",
+  "sourceBase": "3d7e7a951",
+  "runtimeNativeSourceDiffFromBc12": "empty; no src/crates/index.js/index.d.ts change",
+  "focused": {
+    "tests": 91,
+    "pass": 89,
+    "fail": 0,
+    "skip": 2,
+    "skipReason": "optional actual-native fixtures require explicit WPT_ROOT/WPT_CLASSIC_PROBE; frozen native result postprocessing tests do run"
+  },
+  "normalHook": {
+    "tests": 2336,
+    "pass": 2333,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.51,
+    "requiredPromiseHost": true,
+    "preflightFailures": [
+      "v1 missing pkg package",
+      "v2 missing pkg-web package",
+      "v3 missing css-wasm payload"
+    ],
+    "v4": "unchanged normal hook passed after adding ordinary package artifacts; no source/assertion/threshold changes"
+  },
+  "sourceSha256": {
+    "harness/dom-wpt/battery-spec-report.mjs": "535462829536b9077284855a589c280adf1a99a78e81eff6f53ca2843ccbba0d",
+    "harness/dom-wpt/strict-expected-failures.mjs": "930359315f1a04908e719142afb7da9a2465b36283fce98e3a0e4df4baf412c9",
+    "harness/dom-wpt/strict-expected-failures.json": "2493ff95dc756b806f10e4b48cd1dd726f14d80d0689d99cdf347f6b75b8cd2f",
+    "harness/dom-wpt/strict-expected-failures.test.mjs": "f4438a00bdc2f4f6864bf694c3ac125d7dd131869ab8074d19cb82384c59f062",
+    "harness/dom-wpt/fixtures/strict-click-frozen-report-v1.json.gz": "84a881a6365e3b21a975a3530b96e0750b196c532e6ca59b151108929aa57c07",
+    "harness/dom-wpt/fixtures/strict-pi-frozen-report-v1.json.gz": "e088b1a593230e91000efcb2d213ac71c413f5483bb97d454a18c95c9d426169"
+  },
+  "testArtifactsSha256": {
+    "turbo-dom-parser.darwin-arm64.node": "4fde401f26e1b00eba73623087eb89c8a5a1ab52045112ad12e170bb0754e937",
+    "native-css/turbo-dom-css.darwin-arm64.node": "93b399664495458358e2e0f25ad11ac9ff4572e16a0c945a6124bd98c84a0553",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "pkg/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "css-wasm/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787"
+  },
+  "artifactNotes": [
+    "Native parser and CSS copied exact from frozenbc12 source-matched artifacts; no new native build for harness-only change",
+    "Existing parser/CSS WASM packages copied from prior token feature test environment; no new WASM source-build identity claim",
+    "Genuine reviewed Promise147 host required, original receipt retained; no preload or fake API"
+  ],
+  "logs": {
+    "strict-expected-focused-v4.log.gz": {
+      "rawSha256": "5fefa2adf66add8c023672a2c4e29e927408e5f60f7f9c08e6cd2e7d02e9b8a0",
+      "archiveSha256": "de9ce5887b083178012f014f8909a9293a9c03c04e20a702fc0e60a00094f679"
+    },
+    "strict-expected-normal-commit-v1.log.gz": {
+      "rawSha256": "9dc5a75d82605cbceb806b99a5488733c7109b4fdd2124b84b0f96fa4e6a81e9",
+      "archiveSha256": "23dd6a1dfbd9d51cc0fc3e7668a9283cebd9558494d9b9d5365d57a9bd9cb107"
+    },
+    "strict-expected-normal-commit-v2.log.gz": {
+      "rawSha256": "e2d136a68dfde46ac666b173485cd73d900a2b0a7b225ac7d92adf7fcc3e33a5",
+      "archiveSha256": "12fd916d4860088a6a9c000795174732a47047af0c94ada7cf27dda3768f049c"
+    },
+    "strict-expected-normal-commit-v3.log.gz": {
+      "rawSha256": "e000290a4caec819c5591c55b254361432d8874b89c8f2d1f0f25cf5c1837509",
+      "archiveSha256": "0152625b81fb206b22f38a1e824ab44ea82f58f2956cb376cc4bca401de35438"
+    },
+    "strict-expected-normal-commit-v4.log.gz": {
+      "rawSha256": "c055121c0c583ad833c29f87dfcef944cbc2f205521c7569fd3dbf102391adae",
+      "archiveSha256": "4fccff78859d7d25edafa459cc4658bea1d349c9625401dd46d94ddfb3b2121d"
+    }
+  },
+  "fullBattery": "No new WPT execution; unchanged frozen reports only reclassified",
+  "packedEvidenceSha256": {
+    "strict-expected-normal-commit-v4.log.gz": "4fccff78859d7d25edafa459cc4658bea1d349c9625401dd46d94ddfb3b2121d",
+    "validation-summary-v1.json": "73ce6ac5ce80e3027c1b72afdf030c61cb69ef08ddee2ee4045c96104a35e12b",
+    "frozen-classified-reports-v1.json.gz": "7e538af27b4537b259e72ef2b9224ce7f8d1d0dce4cb06caa7fc6207dc34ea6b",
+    "strict-expected-normal-commit-v2.log.gz": "12fd916d4860088a6a9c000795174732a47047af0c94ada7cf27dda3768f049c",
+    "promise-host-receipt.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "README.md": "0c08d82d7885411225ca08c627cb97e18999159c00090bdd21e01a0825cc41b1",
+    "standards-review-v1.json": "26fce200355fe49244d5adb67bd23739da02fb4e2de56c4c0cb0a051a57405a8",
+    "click-activation-chrome158-v1.json": "ef64b6bda8bf336be6dc497afd9e08ae716c76d36e1ed938673dd58b174481d8",
+    "strict-expected-focused-v4.log.gz": "de9ce5887b083178012f014f8909a9293a9c03c04e20a702fc0e60a00094f679",
+    "click-activation-probe.js": "f550bd650255846dece812a0dcf8d3c2b3643c3fe6f4407ab11e85d6efea50f9",
+    "strict-expected-normal-commit-v3.log.gz": "0152625b81fb206b22f38a1e824ab44ea82f58f2956cb376cc4bca401de35438",
+    "click-activation-standards-v1.json": "be323f3b5bc58beb4b29823de1cb89b7d50adf71c8bd0142b841f4dd7262c368",
+    "click-activation-collector.mjs": "8df206facc207e43cba89497f259751738554ca3b001bb54f67a5de7cd46453c",
+    "strict-expected-normal-commit-v1.log.gz": "23dd6a1dfbd9d51cc0fc3e7668a9283cebd9558494d9b9d5365d57a9bd9cb107"
+  }
+}
