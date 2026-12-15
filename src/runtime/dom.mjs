@@ -232,6 +232,24 @@ function resolveInsertRef(sc, so, node) {
   if (node === ref) ref = ref.nextSibling;
   return [parent, ref];
 }
+// createAttribute uses the attribute-name grammar and ASCII case folding.
+const attributeNameCodeAt = String.prototype.charCodeAt, attributeNameFromCode = String.fromCharCode;
+function validAttributeName(name) {
+  if (name.length === 0) return false;
+  for (let i = 0; i < name.length; i++) {
+    const code = cssOriginApply(attributeNameCodeAt, name, [i]);
+    if (isForbiddenNameChar(code) || code === 61) return false;
+  }
+  return true;
+}
+function asciiLowerAttributeName(name) {
+  let result = '';
+  for (let i = 0; i < name.length; i++) {
+    const code = cssOriginApply(attributeNameCodeAt, name, [i]);
+    result += attributeNameFromCode(code >= 65 && code <= 90 ? code + 32 : code);
+  }
+  return result;
+}
 // DOM "valid element local name" (createElement / createElementNS, Chrome 156): an ASCII
 // letter followed by anything but ASCII whitespace, NULL, '/' and '>'; or ':', '_' or a
 // non-ASCII code point followed by ASCII alphanumerics, '-', '.', ':', '_' and non-ASCII.
@@ -4207,9 +4225,10 @@ export class Document extends Node {
   }
   createRange() { return new Range(this); }
   createAttribute(name) {
+    if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 1) throw new TypeError('Attribute name required');
-    name = `${name}`; if (!validLocalName(name)) throw invalidName(name);
-    if (this.#htmlDocument) name = name.toLowerCase();
+    name = `${name}`; if (!validAttributeName(name)) throw invalidName(name);
+    if (this.#htmlDocument) name = asciiLowerAttributeName(name);
     return new Attr(attrToken, this, cssNativeAttribute({name, value:'', prefix:'', namespace:null}));
   }
   createAttributeNS(namespace, qualifiedName) {
