@@ -3335,7 +3335,9 @@ export class Range {
     return cssOriginApply(rangeMethods.comparePoint, this, [node, offset]) === 0;
   }
   intersectsNode(node) {
-    if (rootOf(node) !== rootOf(rangeState(this).startContainer)) return false;
+    const state = rangeState(this);
+    if (!cssNativeNodeBrand(node)) throw new TypeError('Expected Node');
+    if (rootOf(node) !== rootOf(state.startContainer)) return false;
     const p = node.parentNode;
     if (!p) return true;
     const i = nodeIndex(node);
