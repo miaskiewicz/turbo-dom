@@ -1,0 +1,634 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Document-createTreeWalker.html",
+    "variant": "/dom/nodes/Document-createTreeWalker.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 5,
+    "pass": 4,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Required arguments to createTreeWalker should be required.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() {\n    document.createTreeWalker();\n  }\" threw object \"TypeError: Expected Document and Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+    "variant": "/dom/traversal/TreeWalker-acceptNode-filter.html",
+    "worker": "npm-event-same-realm-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 14,
+    "pass": 14,
+    "changes": [
+      {
+        "name": "performs `Get` on every traverse",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing with filter object: this value and `node` argument",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-basic.html",
+    "variant": "/dom/traversal/TreeWalker-basic.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 5,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Give an invalid root node to document.createTreeWalker().",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function () { document.createTreeWalker(); }\" threw object \"TypeError: Expected Document and Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-currentNode.html",
+    "variant": "/dom/traversal/TreeWalker-currentNode.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 4,
+    "pass": 3,
+    "changes": [
+      {
+        "name": "Test that we handle setting the currentNode to arbitrary nodes not under the root element.",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Test how we handle the case when the traversed to node is within the root, but the currentElement is not.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "Test that setting currentNode to non-Node values throws.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { w.currentNode = null; }\" threw object \"TypeError: TreeWalker currentNode must be a Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js",
+    "variant": "/dom/traversal/TreeWalker-nextNode-detached-currentNode.window.html",
+    "worker": "nodes-generated-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 3,
+    "pass": 3,
+    "changes": [
+      {
+        "name": "nextNode() returns null after exhausting a detached subtree",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "nextNode() terminates when iterating over template.content not under the walker's root",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+    "variant": "/dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 1,
+    "pass": 1,
+    "changes": [
+      {
+        "name": "Test that previousNode properly respects the filter.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+    "variant": "/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 1,
+    "pass": 1,
+    "changes": [
+      {
+        "name": "Test that previousSibling properly respects the filter.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-traversal-reject.html",
+    "variant": "/dom/traversal/TreeWalker-traversal-reject.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 6,
+    "changes": [
+      {
+        "name": "Testing nextNode",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing parentNode",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing previousNode",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+    "variant": "/dom/traversal/TreeWalker-traversal-skip-most.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 2,
+    "pass": 2,
+    "changes": [
+      {
+        "name": "Testing nextSibling",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-traversal-skip.html",
+    "variant": "/dom/traversal/TreeWalker-traversal-skip.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 6,
+    "changes": [
+      {
+        "name": "Testing firstChild",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing parentNode",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+    "variant": "/dom/traversal/TreeWalker-walking-outside-a-tree.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 1,
+    "pass": 1,
+    "changes": [
+      {
+        "name": "walking outside a tree",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/traversal/TreeWalker.html",
+    "variant": "/dom/traversal/TreeWalker.html",
+    "worker": "npm-classic-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 761,
+    "pass": 761,
+    "changes": [
+      {
+        "name": "Recursive filters need to throw",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(document, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(detachedDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(foreignDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(xmlDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(testDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Document-createTreeWalker.html",
+    "variant": "/dom/nodes/Document-createTreeWalker.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 5,
+    "pass": 4,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Required arguments to createTreeWalker should be required.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() {\n    document.createTreeWalker();\n  }\" threw object \"TypeError: Expected Document and Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+    "variant": "/dom/traversal/TreeWalker-acceptNode-filter.html",
+    "worker": "npm-event-same-realm-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 14,
+    "pass": 14,
+    "changes": [
+      {
+        "name": "performs `Get` on every traverse",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing with filter object: this value and `node` argument",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-basic.html",
+    "variant": "/dom/traversal/TreeWalker-basic.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 5,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Give an invalid root node to document.createTreeWalker().",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function () { document.createTreeWalker(); }\" threw object \"TypeError: Expected Document and Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-currentNode.html",
+    "variant": "/dom/traversal/TreeWalker-currentNode.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 4,
+    "pass": 3,
+    "changes": [
+      {
+        "name": "Test that we handle setting the currentNode to arbitrary nodes not under the root element.",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Test how we handle the case when the traversed to node is within the root, but the currentElement is not.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "Test that setting currentNode to non-Node values throws.",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "assert_throws_js: function \"function() { w.currentNode = null; }\" threw object \"TypeError: TreeWalker currentNode must be a Node\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js",
+    "variant": "/dom/traversal/TreeWalker-nextNode-detached-currentNode.window.html",
+    "worker": "nodes-generated-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 3,
+    "pass": 3,
+    "changes": [
+      {
+        "name": "nextNode() returns null after exhausting a detached subtree",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "nextNode() terminates when iterating over template.content not under the walker's root",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+    "variant": "/dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 1,
+    "pass": 1,
+    "changes": [
+      {
+        "name": "Test that previousNode properly respects the filter.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+    "variant": "/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 1,
+    "pass": 1,
+    "changes": [
+      {
+        "name": "Test that previousSibling properly respects the filter.",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-traversal-reject.html",
+    "variant": "/dom/traversal/TreeWalker-traversal-reject.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 6,
+    "changes": [
+      {
+        "name": "Testing nextNode",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing parentNode",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing previousNode",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+    "variant": "/dom/traversal/TreeWalker-traversal-skip-most.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 2,
+    "pass": 2,
+    "changes": [
+      {
+        "name": "Testing nextSibling",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-traversal-skip.html",
+    "variant": "/dom/traversal/TreeWalker-traversal-skip.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 6,
+    "changes": [
+      {
+        "name": "Testing firstChild",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Testing parentNode",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+    "variant": "/dom/traversal/TreeWalker-walking-outside-a-tree.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 1,
+    "pass": 1,
+    "changes": [
+      {
+        "name": "walking outside a tree",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/traversal/TreeWalker.html",
+    "variant": "/dom/traversal/TreeWalker.html",
+    "worker": "npm-classic-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 761,
+    "pass": 761,
+    "changes": [
+      {
+        "name": "Recursive filters need to throw",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(document, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(detachedDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(foreignDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(xmlDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "document.createTreeWalker(testDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  }
+]

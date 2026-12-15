@@ -4546,47 +4546,139 @@ Object.defineProperty(NodeIterator.prototype, Symbol.toStringTag, { value: 'Node
 // TreeWalker over the DOM.
 
 const treeWalkerToken = {};
+function walkerNodeType(node) {
+  if (cssNativeElementBrand(node)) return 1;
+  if (runtimeCdataBrand(node)) return 4;
+  if (isRuntimeText(node)) return 3;
+  if (runtimePiBrand(node)) return 7;
+  if (runtimeCommentBrand(node)) return 8;
+  if (isRuntimeDocument(node)) return 9;
+  if (isDocumentType(node)) return 10;
+  return 11;
+}
+function walkerChild(node, forward) {
+  const children = childrenOf(node);
+  return children[forward ? 0 : children.length - 1] ?? null;
+}
 export class TreeWalker {
-  #root; #whatToShow; #filter; #active = false;
+  #root; #whatToShow; #filter; #current; #active = false;
   constructor(token, root, whatToShow, filter) {
     if (token !== treeWalkerToken) throw new TypeError('Illegal constructor');
     this.#root = root; this.#whatToShow = whatToShow >>> 0;
     if (filter !== null && typeof filter !== 'object' && typeof filter !== 'function') throw new TypeError('TreeWalker filter must be an object');
-    this.#filter = filter; this.currentNode = root;
-    this.referenceNode = root; this.pointerBeforeReferenceNode = true;
+    this.#filter = filter; this.#current = root;
   }
   get root() { return this.#root; }
   get whatToShow() { return this.#whatToShow; }
   get filter() { return this.#filter; }
-  __show(node) {
+  get currentNode() { return this.#current; }
+  set currentNode(node) {
+    void this.#current;
+    if (!cssNativeNodeBrand(node)) throw new TypeError('TreeWalker currentNode must be a Node');
+    this.#current = node;
+  }
+  #show(node) {
     if (this.#active) throw domError('InvalidStateError', 'TreeWalker filter is active.');
-    if (!(this.#whatToShow & (1 << (node.nodeType - 1)))) return 3;
-    if (this.#filter !== null) {
-      this.#active = true;
-      try {
-        const callback = typeof this.#filter === 'function' ? this.#filter : this.#filter.acceptNode;
-        return (+cssOriginApply(callback, typeof this.#filter === 'function' ? undefined : this.#filter, [node])) & 0xffff;
-      } finally { this.#active = false; }
+    if (!(this.#whatToShow & (1 << (walkerNodeType(node) - 1)))) return 3;
+    if (this.#filter === null) return 1;
+    this.#active = true;
+    try {
+      const callback = typeof this.#filter === 'function' ? this.#filter : this.#filter.acceptNode;
+      return (+cssOriginApply(callback, typeof this.#filter === 'function' ? undefined : this.#filter, [node])) & 0xffff;
+    } finally { this.#active = false; }
+  }
+  parentNode() {
+    let node = this.#current;
+    while (node !== null && node !== this.#root) {
+      node = privateParent(node);
+      if (node !== null && this.#show(node) === 1) return this.#current = node;
     }
-    return 1;
+    return null;
   }
-  __flat() {
-    const out = [];
-    (function walk(n) { for (const c of (n.__children ? internalChildren(n) : [])) { out.push(c); walk(c); } })(this.root);
-    return out.filter((n) => this.__show(n) === 1);
+  #children(forward) {
+    let node = walkerChild(this.#current, forward);
+    while (node !== null) {
+      const result = this.#show(node);
+      if (result === 1) return this.#current = node;
+      if (result === 3) {
+        const child = walkerChild(node, forward);
+        if (child !== null) { node = child; continue; }
+      }
+      while (node !== null) {
+        const sibling = siblingOf(node, forward ? 1 : -1);
+        if (sibling !== null) { node = sibling; break; }
+        const parent = privateParent(node);
+        if (parent === null || parent === this.#root || parent === this.#current) return null;
+        node = parent;
+      }
+    }
+    return null;
   }
-  nextNode() { const all = this.__flat(); const i = all.indexOf(this.currentNode); const next = all[i + 1] ?? (this.currentNode === this.root ? all[0] : null); this.currentNode = next; this.referenceNode = next; return next ?? null; }
-  previousNode() { const all = this.__flat(); const i = all.indexOf(this.currentNode); const prev = i > 0 ? all[i - 1] : null; if (prev) { this.currentNode = prev; this.referenceNode = prev; } return prev ?? null; }
-  firstChild() { const k = (this.currentNode.__children ? internalChildren(this.currentNode) : []).filter((n) => this.__show(n) === 1); if (k[0]) { this.currentNode = k[0]; return k[0]; } return null; }
-  lastChild() { const k = (this.currentNode.__children ? internalChildren(this.currentNode) : []).filter((n) => this.__show(n) === 1); const last = k[k.length - 1]; if (last) { this.currentNode = last; return last; } return null; }
-  parentNode() { const p = this.currentNode.parentNode; if (p && p !== this.root.parentNode) { this.currentNode = p; return p; } return null; }
-  nextSibling() { const root = this.#root, current = this.currentNode; if (current === root) return null; let n = current.nextSibling; while (n && this.__show(n) !== 1) n = n.nextSibling; if (n) this.currentNode = n; return n ?? null; }
-  previousSibling() { const root = this.#root, current = this.currentNode; if (current === root) return null; let n = current.previousSibling; while (n && this.__show(n) !== 1) n = n.previousSibling; if (n) this.currentNode = n; return n ?? null; }
-  detach() {}
+  firstChild() { return this.#children(true); }
+  lastChild() { return this.#children(false); }
+  #siblings(forward) {
+    let node = this.#current;
+    if (node === this.#root) return null;
+    for (;;) {
+      let sibling = siblingOf(node, forward ? 1 : -1);
+      while (sibling !== null) {
+        node = sibling;
+        const result = this.#show(node);
+        if (result === 1) return this.#current = node;
+        sibling = walkerChild(node, forward);
+        if (result === 2 || sibling === null) sibling = siblingOf(node, forward ? 1 : -1);
+      }
+      node = privateParent(node);
+      if (node === null || node === this.#root || this.#show(node) === 1) return null;
+    }
+  }
+  nextSibling() { return this.#siblings(true); }
+  previousSibling() { return this.#siblings(false); }
+  previousNode() {
+    let node = this.#current;
+    while (node !== this.#root) {
+      let sibling = siblingOf(node, -1);
+      while (sibling !== null) {
+        node = sibling;
+        let result = this.#show(node), child;
+        while (result !== 2 && (child = walkerChild(node, false)) !== null) {
+          node = child; result = this.#show(node);
+        }
+        if (result === 1) return this.#current = node;
+        sibling = siblingOf(node, -1);
+      }
+      const parent = privateParent(node);
+      if (node === this.#root || parent === null) return null;
+      node = parent;
+      if (this.#show(node) === 1) return this.#current = node;
+    }
+    return null;
+  }
+  nextNode() {
+    let node = this.#current, result = 1;
+    for (;;) {
+      let child;
+      while (result !== 2 && (child = walkerChild(node, true)) !== null) {
+        node = child; result = this.#show(node);
+        if (result === 1) return this.#current = node;
+      }
+      let sibling = null, temporary = node;
+      while (temporary !== null) {
+        if (temporary === this.#root) return null;
+        sibling = siblingOf(temporary, 1);
+        if (sibling !== null) break;
+        temporary = privateParent(temporary);
+      }
+      if (sibling === null) return null;
+      node = sibling; result = this.#show(node);
+      if (result === 1) return this.#current = node;
+    }
+  }
+  detach() { void this.#root; }
 }
 
 Object.defineProperty(TreeWalker, 'length', {value: 0, configurable: true});
-for (const name of ['root','whatToShow','filter']) {
+for (const name of ['root','whatToShow','filter','currentNode']) {
   const descriptor = Object.getOwnPropertyDescriptor(TreeWalker.prototype, name);
   Object.defineProperty(TreeWalker.prototype, name, {...descriptor, enumerable: true});
 }
@@ -5501,7 +5593,7 @@ export class Document extends Node {
 
   // TreeWalker / NodeIterator (whatToShow: 1 elements, 4 text, 0xFFFFFFFF all)
   createTreeWalker(root, whatToShow = 0xffffffff, filter = null) {
-    if (!cssNativeNodeBrand(root)) throw new TypeError('TreeWalker root must be a Node');
+    if (!isRuntimeDocument(this) || !cssNativeNodeBrand(root)) throw new TypeError('Expected Document and Node');
     return new TreeWalker(treeWalkerToken, root, whatToShow, filter);
   }
   createNodeIterator(root, whatToShow = 0xffffffff, filter = null) {
