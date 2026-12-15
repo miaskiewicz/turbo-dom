@@ -1253,7 +1253,7 @@ function qualifiedAttributeName(a) { return a.prefix ? `${a.prefix}:${a.name}` :
 function attributeNamespace(a) { return a.namespace ?? (a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null); }
 function normalizeAttributeNamespace(ns) { if (ns == null) return null; ns = `${ns}`; return ns === '' ? null : ns; }
 const snapshotApply = Reflect.apply;
-let snapshotSetAttribute, snapshotSetAttributeNS;
+let snapshotSetAttribute, snapshotSetAttributeNS, snapshotRemoveAttributeNS;
 export class Attr extends Node {
   constructor(token, document, source, owner = null) {
     if (token !== attrToken) throw new TypeError('Illegal constructor');
@@ -1505,9 +1505,18 @@ export class Element extends Node {
     name = `${name}`;
     if (force !== undefined) force = !!force;
     if (!validAttributeName(name)) throw invalidName(name);
-    const has = this.hasAttribute(name);
-    if (force === true || (force === undefined && !has)) { this.setAttribute(name, ''); return true; }
-    this.removeAttribute(name); return false;
+    if (collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
+    const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
+    let found = null;
+    for (let i=0; i<attrs.length; i++) if (qualifiedAttributeName(attrs[i]) === name) { found = attrs[i]; break; }
+    if (found) {
+      if (force === true) return true;
+      snapshotApply(snapshotRemoveAttributeNS, this, [attributeNamespace(found), found.name]);
+      return false;
+    }
+    if (force === false) return false;
+    snapshotApply(snapshotSetAttribute, this, [name, '']);
+    return true;
   }
   get attributes() {
     // Live NamedNodeMap (memoized for identity): length/indexing read __attrs on
@@ -4880,4 +4889,5 @@ labelChildren = Node.prototype.__children;
 namespaceBuildAttrs = Element.prototype.__buildAttrs;
 snapshotSetAttribute = Element.prototype.setAttribute;
 snapshotSetAttributeNS = Element.prototype.setAttributeNS;
+snapshotRemoveAttributeNS = Element.prototype.removeAttributeNS;
 installHyperlinkComponents(Element.prototype);

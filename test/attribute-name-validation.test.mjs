@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Document,Element} from '../src/runtime/dom.mjs';
+import {Document,Element,MutationObserver} from '../src/runtime/dom.mjs';
 
 test('attribute methods validate names and required arguments before mutation',()=>{
  const doc=new Document(),el=doc.createElement('x');let calls=0;
@@ -57,4 +57,24 @@ test('cache eviction ignores a replaced Object.create',()=>{
  try {Object.create=()=>{calls++;throw Error('guest');};for(let i=0;i<270;i++)el.setAttribute(`data-evict-${i}`,'x');}
  finally {Object.create=old;}
  assert.equal(calls,0);assert.equal(el.getAttribute('data-evict-269'),'x');
+});
+
+test('toggleAttribute preserves XHTML name case and ignores overridden methods',()=>{
+ const doc=new Document(),element=doc.createElementNS('http://www.w3.org/1999/xhtml','div');let calls=0;
+ element.setAttribute('ID','v');
+ for(const name of ['hasAttribute','setAttribute','removeAttribute'])Object.defineProperty(element,name,{configurable:true,get(){calls++;throw Error('guest');}});
+ assert.equal(element.toggleAttribute('ID',true),true);assert.deepEqual(element.getAttributeNames(),['ID']);
+ assert.equal(element.toggleAttribute('ID',false),false);assert.deepEqual(element.getAttributeNames(),[]);
+ assert.equal(element.toggleAttribute('ID'),true);assert.deepEqual(element.getAttributeNames(),['ID']);
+ assert.equal(calls,0);
+});
+
+
+test('toggleAttribute removes only the first matching qualified name',()=>{
+ const el=new Document().createElement('x');
+ el.setAttributeNS('urn:a','p:id','a');el.setAttributeNS('urn:b','p:id','b');
+ const observer=new MutationObserver(()=>{});observer.observe(el,{attributes:true,attributeOldValue:true});
+ assert.equal(el.toggleAttribute('p:id',false),false);
+ assert.deepEqual(Array.from(el.attributes,a=>[a.name,a.namespaceURI,a.value]),[['p:id','urn:b','b']]);
+ assert.deepEqual(observer.takeRecords().map(r=>[r.type,r.attributeName,r.attributeNamespace,r.oldValue]),[['attributes','id','urn:a','a']]);
 });
