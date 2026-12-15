@@ -2,7 +2,7 @@
 
 These local controls used Chrome for Testing 158.0.8127.88, executable SHA-256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`. Each `.cjs` collector and `.json` result is retained together. They cover synchronous subscription, multicast, abort, teardown, observer conversion, error reporting, callback receivers and `EventTarget.when` options. These controls do not establish async scheduling or callback-realm error fidelity.
 
-The initial browser-env scope is the Observable and Subscriber core, `EventTarget.when`, and synchronous `map`, `filter`, `drop` and `take`. Flattening and recovery operators and `Observable.from` remain unimplemented; no full Observable conformance claim is made.
+The initial browser-env scope is the Observable and Subscriber core, `EventTarget.when`, and synchronous `map`, `filter`, `drop` and `take`. Flattening and recovery operators remain unimplemented; no full Observable conformance claim is made.
 
 `teardown-chrome.cjs` (SHA-256 `57033b24da0081b52be352184a6d7ebe059cd5bb3f32d558041bcedde1d54b16`) checks late teardown and a new subscription during teardown. Its result has SHA-256 `2913292a8591d91daee960ceff86eef403bc4a854f842e71e94a158ef198594d`.
 
@@ -15,3 +15,5 @@ On that base, the focused Observable library tests passed 9/9 and strict browser
 `observable-terminal-edges-chrome.cjs` (SHA-256 `d884410dddf7d6a9bd4e7466f8c529b17558a3a9d78f12867f08b929b10d8911`) checks promise rejection for bad receivers and options, signal-getter reentry, poisoned globals and an undefined reduce seed. Result SHA-256: `c736e378f96dfb95e4f6d2bfefd17d55871fd5db1274c316d0f93de1d6c24abb`.
 
 The terminal-operator draft adds `every`, `find`, `first`, `last`, `reduce`, `forEach` and `toArray`. Five existing async WPT variants produced 34 IDs and statuses matching saved pinned Chrome. Their exact source and resource hashes are in `observable-terminal-*-wpt.json`. The virtual-clock worker supplies the host adaptation; these results do not prove general async scheduling. The probe SHA-256 was `63f7c78e0fb58eef613c3946b0890763e555af837d64bf200c6e339390d4a0f4`, built on `1ff52b95f` with `observable.js` SHA-256 `aeba834ab794f894d6500b8305e7b4aea8507c811651ec6ca8a01dbb182db56b`.
+
+The `observable-from-*-chrome` controls measure selected Observable, iterator, async iterator and Promise inputs, invalid inputs, cancellation, late errors, cross-realm values and poisoned Promise constructors. They use Chrome 158 and retain the collector and result together; async error observation is limited to 30 ms. They do not prove every async iterator or Promise edge.

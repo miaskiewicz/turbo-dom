@@ -1,0 +1,7 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.argv[2],headless:true});try{const page=await browser.newPage();console.log(JSON.stringify(await page.evaluate(async()=>{
+const out={},frame=document.createElement('iframe');document.body.append(frame);const child=frame.contentWindow;const log=[];const p=Promise.resolve(5);Object.defineProperty(p,Symbol.asyncIterator,{get(){log.push('async');return undefined}});Object.defineProperty(p,Symbol.iterator,{get(){log.push('sync');return undefined}});Object.defineProperty(p,'then',{get(){log.push('then');return Promise.prototype.then}});let a=Observable.from(p);log.push('made');out.promise=await a.toArray();out.promiseLog=log;
+for(const [name,x] of [['foreign',child.Promise.resolve(7)],['proxy',new Proxy(Promise.resolve(8),{})],['boxedString',new String('ab')]])try{out[name]=['ok',await Observable.from(x).toArray()]}catch(e){out[name]=['error',e.name]}
+const order=[];let calls=0;const source={ [Symbol.iterator](){return{next(){if(++calls>10)throw Error('iterator cap');return{get done(){order.push('done');return false},get value(){order.push('value');return 2}}},return(){order.push('return');return {done:true}}}}};out.first=await Observable.from(source).first();out.order=order;
+frame.remove();return out;
+})));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

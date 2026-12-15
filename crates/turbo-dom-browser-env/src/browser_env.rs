@@ -12622,6 +12622,8 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     bind_method(scope, global, "__observableCall", observable_calls::call);
     bind_method(scope, global, "__observableReport", observable_calls::report_incumbent);
     bind_method(scope, global, "__observableErrorFactory", observable_calls::error_factory);
+    bind_method(scope, global, "__observableIsPromise", observable_calls::is_promise);
+    bind_method(scope, global, "__observablePromiseThen", observable_calls::promise_then);
     run_js(scope, include_str!("observable.js"));
     element_members::install(scope);
     html_dialog::install(scope);

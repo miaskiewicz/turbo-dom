@@ -2,6 +2,8 @@
   'use strict';
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
   const nativeCall = g.__observableCall; delete g.__observableCall;
+  const isPromise = g.__observableIsPromise; delete g.__observableIsPromise;
+  const nativePromiseThen = g.__observablePromiseThen; delete g.__observablePromiseThen;
   const nativeReport = g.__observableReport; delete g.__observableReport;
   const errorFactory = g.__observableErrorFactory; delete g.__observableErrorFactory;
   const get = ns.observableGetRecord, set = ns.observableSetRecord;
@@ -17,6 +19,8 @@
   const reasonGetter = Object.getOwnPropertyDescriptor(g.AbortSignal.prototype, 'reason').get;
   const finite = Number.isFinite, trunc = Math.trunc;
   const PromiseValue = Promise, RangeErrorValue = RangeError;
+  const promiseResolve = PromiseValue.resolve;
+  const iteratorSymbol = Symbol.iterator, asyncIteratorSymbol = Symbol.asyncIterator;
   const nodeType = Object.getOwnPropertyDescriptor(g.Node.prototype, 'nodeType').get;
   const nativeTarget = ns.eventTargetNativeBrand;
   const addEvent = g.EventTarget.prototype.addEventListener, removeEvent = g.EventTarget.prototype.removeEventListener;
@@ -197,6 +201,62 @@
   for(const name of ['every','find','forEach'])method(observableProto,name,1,function(callback,options){return terminal(this,name,callback,undefined,false,options,arguments.length);});
   for(const name of ['first','last','toArray'])method(observableProto,name,0,function(options){return terminal(this,name,undefined,undefined,false,options,arguments.length);});
   method(observableProto,'reduce',1,function(callback,initial,options){return terminal(this,'reduce',callback,initial,arguments.length>1&&initial!==undefined,options,arguments.length);});
+  const sinkActive=Object.getOwnPropertyDescriptor(subscriberProto,'active').get;
+  function inputMethod(input,key) {
+    const value=input[key];
+    if(value===undefined||value===null)return undefined;
+    return callable(value,'iterator method');
+  }
+  function objectResult(value) {
+    if(value===null||(typeof value!=='object'&&typeof value!=='function'))typeError('Expected iterator.next() to return an Object');
+    return value;
+  }
+  function promiseStep(value,onValue,onError) {
+    const promise=isPromise(value)?value:apply(promiseResolve,PromiseValue,[value]);
+    nativePromiseThen(promise,onValue,onError);
+  }
+  function fromInput(input) {
+    if(input===null||(typeof input!=='object'&&typeof input!=='function'))typeError('Input cannot be converted to an Observable');
+    const existing=get(input);if(existing&&existing.kind==='Observable')return input;
+    const asyncMethod=inputMethod(input,asyncIteratorSymbol);
+    const syncMethod=asyncMethod?undefined:inputMethod(input,iteratorSymbol);
+    const promise=!asyncMethod&&!syncMethod&&isPromise(input);
+    if(!asyncMethod&&!syncMethod&&!promise)typeError('Input cannot be converted to an Observable');
+    return new Observable(sink=>{
+      if(promise){
+        nativePromiseThen(input,value=>{if(apply(sinkActive,sink,[])){apply(sinkNext,sink,[value]);apply(sinkComplete,sink,[]);}},error=>{apply(sinkError,sink,[error]);});
+        return;
+      }
+      let iterator,next,closed=false;
+      function fail(error){closed=true;apply(sinkError,sink,[error]);}
+      try {
+        const method=inputMethod(input,asyncMethod?asyncIteratorSymbol:iteratorSymbol);
+        if(!method)typeError('Iterator method is missing');
+        iterator=objectResult(apply(method,input,[]));next=callable(iterator.next,'iterator next');
+      }catch(error){fail(error);return;}
+      apply(sinkTeardown,sink,[()=>{
+        if(closed)return;closed=true;
+        const close=iterator.return;
+        if(close!==undefined&&close!==null){callable(close,'iterator return');const result=apply(close,iterator,[]);if(result===null||(typeof result!=='object'&&typeof result!=='function'))typeError('Expected return() to return an Object');}
+      }]);
+      if(asyncMethod){
+        const pump=()=>{
+          if(closed||!apply(sinkActive,sink,[]))return;
+          let result;try{result=apply(next,iterator,[]);}catch(error){fail(error);return;}
+          try {promiseStep(result,step=>{
+            if(closed||!apply(sinkActive,sink,[]))return;
+            try{step=objectResult(step);const value=step.value;if(step.done){closed=true;apply(sinkComplete,sink,[]);}else{apply(sinkNext,sink,[value]);pump();}}catch(error){fail(error);}
+          },fail);}catch(error){fail(error);}
+        };
+        pump();return;
+      }
+      while(!closed&&apply(sinkActive,sink,[])){
+        try{const step=objectResult(apply(next,iterator,[]));const value=step.value;if(step.done){closed=true;apply(sinkComplete,sink,[]);return;}apply(sinkNext,sink,[value]);}
+        catch(error){fail(error);return;}
+      }
+    });
+  }
+  define(Observable,'from',{value:make(function(input){if(arguments.length<1)typeError('from requires an input');return fromInput(input);},'from',1),writable:true,enumerable:true,configurable:true});
   method(g.EventTarget.prototype,'when',1,function(type,options){
     let branded=this===g||nativeTarget(this);if(!branded)try{apply(nodeType,this,[]);branded=true;}catch{}
     if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');

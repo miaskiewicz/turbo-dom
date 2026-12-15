@@ -252,6 +252,7 @@ fn observable_snapshot_contexts_keep_private_brands_and_realms() {
           const log=[];addEventListener('error',e=>{log.push('parent:'+e.error.message);e.preventDefault()});
           child.addEventListener('error',e=>{log.push('child:'+e.error.message);e.preventDefault()});
           let sub;const source=new child.Observable(s=>{sub=s});
+          if(Observable.from(source)!==source)throw Error('foreign Observable identity');
           Observable.prototype.subscribe.call(source,child.Function('throw Error("callback")'));
           Subscriber.prototype.next.call(sub,1);sub.error(new Error('explicit'));
           if(JSON.stringify(log)!=='["child:callback","parent:explicit"]')throw Error('snapshot realm '+JSON.stringify(log));
@@ -260,8 +261,9 @@ fn observable_snapshot_contexts_keep_private_brands_and_realms() {
         })()"#,
         );
         run_js_checked(scope, "globalThis.snapshotTerminalDone=false;globalThis.snapshotTerminalValue=null;const snapshotPromise=Observable.prototype.first.call(new child.Observable(s=>{s.next(9);s.complete()}));if(!(snapshotPromise instanceof Promise))throw Error('wrong Promise realm');snapshotPromise.then(v=>{snapshotTerminalValue=v;snapshotTerminalDone=true},e=>{snapshotTerminalValue=String(e);snapshotTerminalDone=true});");
+        run_js_checked(scope, "globalThis.snapshotFromDone=false;globalThis.snapshotFromValue=null;Observable.from(child.Promise.resolve(12)).first().then(v=>{snapshotFromValue=v;snapshotFromDone=true},e=>{snapshotFromValue=String(e);snapshotFromDone=true});");
         scope.perform_microtask_checkpoint();
-        run_js_checked(scope, "if(!snapshotTerminalDone||snapshotTerminalValue!==9)throw Error('snapshot terminal: '+snapshotTerminalValue);");
+        run_js_checked(scope, "if(!snapshotTerminalDone||snapshotTerminalValue!==9)throw Error('snapshot terminal: '+snapshotTerminalValue);if(!snapshotFromDone||snapshotFromValue!==12)throw Error('snapshot from: '+snapshotFromValue);");
     }
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
@@ -304,6 +306,45 @@ fn observable_terminal_methods_match_chrome() {
     run_js_checked(
         scope,
         "if(!terminalDone||terminalFailure)throw Error('terminal: '+terminalFailure);",
+    );
+    reset();
+}
+
+#[test]
+fn observable_from_inputs_match_chrome() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(
+        scope,
+        r#"globalThis.fromDone=false;globalThis.fromFailure=null;
+      (async()=>{
+        const check=(v,m)=>{if(!v)throw Error(m)};const eq=(a,b,m)=>check(JSON.stringify(a)===JSON.stringify(b),m+':'+JSON.stringify(a));
+        const source=new Observable(s=>s.complete());check(Observable.from(source)===source,'identity');
+        for(const x of [null,1,'abc',Symbol(),{},new Proxy(Promise.resolve(1),{})]){let e;try{Observable.from(x)}catch(x){e=x}check(e instanceof TypeError,'invalid input')}
+        const log=[];const input={get [Symbol.asyncIterator](){log.push('get async');return undefined},get [Symbol.iterator](){log.push('get sync');return function(){log.push('call sync');let n=0;return{next(){log.push('next');return n++<2?{value:n,done:false}:{done:true}}}}}};
+        const stream=Observable.from(input);log.push('made');eq(await stream.toArray(),[1,2],'iterable values');eq(log,['get async','get sync','made','get sync','call sync','next','next','next'],'iterator getter order');
+        const order=[];let calls=0;const stopped={ [Symbol.iterator](){return{next(){if(++calls>10)throw Error('cap');return{get value(){order.push('value');return 2},get done(){order.push('done');return false}}},return(){order.push('return');return {done:true}}}}};
+        check(await Observable.from(stopped).first()===2,'first value');eq(order,['value','done','return'],'iterator close');
+        const bad=[];let error;try{await Observable.from({[Symbol.iterator](){return{next(){bad.push('next');throw Error('next')},return(){bad.push('return');return {done:true}}}}}).toArray()}catch(e){error=e}check(error?.message==='next','next error');eq(bad,['next'],'no close on next error');
+        eq(await Observable.from(Promise.resolve(7)).toArray(),[7],'promise');const poisoned=Promise.resolve(3);let constructorReads=0;Object.defineProperty(poisoned,'constructor',{get(){constructorReads++;throw Error('constructor poison')}});eq(await Observable.from(poisoned).toArray(),[3],'poisoned promise constructor');check(constructorReads===0,'promise constructor read');async function* gen(){yield 8;yield 9}eq(await Observable.from(gen()).toArray(),[8,9],'async iterable');let asyncCount=0,asyncReads=0;const asyncPoison={ [Symbol.asyncIterator](){return{next(){const p=Promise.resolve(asyncCount++?{done:true}:{value:4,done:false});Object.defineProperty(p,'constructor',{get(){asyncReads++;throw Error('poison')}});return p}}}};eq(await Observable.from(asyncPoison).toArray(),[4],'poisoned async next');check(asyncReads===0,'async promise constructor read');
+        const errors=[];const errorListener=e=>{errors.push(e.error);e.preventDefault()};addEventListener('error',errorListener);
+        try{
+          for(const kind of ['throw','primitive']){let n=0;const items={[Symbol.iterator](){return{next(){if(++n>10)throw Error('cap');return{value:1,done:false}},return(){if(kind==='throw')throw Error('return thrown');return 5}}}};check(await Observable.from(items).first()===1,'return resolved');}
+          check(errors.length===2&&errors[0].message==='return thrown'&&errors[1] instanceof TypeError,'return errors');
+          let rejectPromise;const inputPromise=new Promise((resolve,reject)=>{rejectPromise=reject});const promiseController=new AbortController();let promiseDelivered=false;Observable.from(inputPromise).subscribe(()=>promiseDelivered=true,{signal:promiseController.signal});promiseController.abort();rejectPromise(Error('late promise'));await Promise.resolve();await Promise.resolve();check(!promiseDelivered&&errors.some(e=>e.message==='late promise'),'late promise rejection');
+          let rejectNext;const pending={[Symbol.asyncIterator](){return{next(){return new Promise((resolve,reject)=>{rejectNext=reject})},return(){return Promise.resolve({done:true})}}}};const controller=new AbortController();let delivered=false;Observable.from(pending).subscribe(()=>delivered=true,{signal:controller.signal});controller.abort();rejectNext(Error('late next'));await Promise.resolve();await Promise.resolve();check(!delivered&&errors.some(e=>e.message==='late next'),'late async rejection');
+        }finally{removeEventListener('error',errorListener)}
+        const d=Object.getOwnPropertyDescriptor(Observable,'from');check(d.value.length===1&&d.writable&&d.enumerable&&d.configurable,'descriptor');
+      })().then(()=>fromDone=true,e=>{fromFailure=String(e);fromDone=true});"#,
+    );
+    scope.perform_microtask_checkpoint();
+    run_js_checked(
+        scope,
+        "if(!fromDone||fromFailure)throw Error('Observable.from: '+fromFailure);",
     );
     reset();
 }

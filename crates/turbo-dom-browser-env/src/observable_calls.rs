@@ -89,3 +89,28 @@ pub(super) fn report_incumbent(
     let scope = &mut v8::ContextScope::new(scope, context);
     custom_elements::report_value(scope, args.get(0));
 }
+
+/// Test the V8 Promise brand without invoking guest code.
+pub(super) fn is_promise(
+    _scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    rv.set_bool(args.get(0).is_promise());
+}
+
+/// Attach Promise reactions without consulting guest-visible `then`.
+pub(super) fn promise_then(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let (Ok(promise), Ok(fulfilled), Ok(rejected)) = (
+        v8::Local::<v8::Promise>::try_from(args.get(0)),
+        v8::Local::<v8::Function>::try_from(args.get(1)),
+        v8::Local::<v8::Function>::try_from(args.get(2)),
+    ) else {
+        return;
+    };
+    let _ = promise.then2(scope, fulfilled, rejected);
+}
