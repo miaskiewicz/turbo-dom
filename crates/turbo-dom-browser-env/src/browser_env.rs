@@ -1984,6 +1984,27 @@ fn with_tree<R>(f: impl FnOnce(&Tree) -> R) -> Option<R> {
     DOM.with(|d| d.borrow().as_ref().map(|s| f(&s.tree)))
 }
 fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
+    with_tree_mut_tracking(f, true)
+}
+
+/// CharacterData values cannot move wrappers between ownership components.
+/// Keep pending ownership work and the full mutation/observer lifecycle.
+fn set_character_data_units(node: Handle, units: &[u16]) -> Option<()> {
+    let may_reparent =
+        with_tree(|tree| !matches!(tree.node_type_id(node), 3 | 4 | 7 | 8)).unwrap_or(true);
+    with_tree_mut_tracking(
+        |tree| tree.set_text_content_utf16(node, units),
+        may_reparent,
+    )
+}
+
+/// Only for detached leaf/empty-fragment allocation. `wrap` observes and places
+/// the new wrapper before projection; no existing wrapper changes component.
+fn with_tree_new_node(f: impl FnOnce(&mut Tree) -> Handle) -> Option<Handle> {
+    with_tree_mut_tracking(f, false)
+}
+
+fn with_tree_mut_tracking<R>(f: impl FnOnce(&mut Tree) -> R, may_reparent: bool) -> Option<R> {
     mutation_observers::may_queue_events();
     let recording = mutation_observers::recording();
     DOM.with(|d| {
@@ -1995,7 +2016,7 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
             } else {
                 s.tree.stop_recording();
             }
-            s.ownership_dirty = true;
+            s.ownership_dirty |= may_reparent;
             let result = f(&mut s.tree);
             s.document_base
                 .refresh(&s.tree, s.event_handlers.base_url(), false);
@@ -2560,7 +2581,7 @@ fn replace_character_data(
     let inserted = data.to_vec();
     range_live::replacing_data(scope, node, offset, count, inserted.len());
     units.splice(offset..offset + count, inserted);
-    with_tree_mut(|tree| tree.set_text_content_utf16(node, &units));
+    set_character_data_units(node, &units);
 }
 fn el_split_text(
     scope: &mut v8::PinScope,
@@ -4071,7 +4092,7 @@ fn doc_create_attribute<'s, 'i>(
     if !dom_implementation::is_xml_document(scope, args.this()) {
         lower_ascii_units(&mut name);
     }
-    if let Some(node) = with_tree_mut(|tree| tree.create_attribute_units(None, &name, &[])) {
+    if let Some(node) = with_tree_new_node(|tree| tree.create_attribute_units(None, &name, &[])) {
         let object = wrap(scope, node);
         rv.set(object.into());
     }
@@ -4106,7 +4127,7 @@ fn doc_create_attribute_ns<'s, 'i>(
         }
     };
     if let Some(node) =
-        with_tree_mut(|tree| tree.create_attribute_units(namespace.as_deref(), &name, &[]))
+        with_tree_new_node(|tree| tree.create_attribute_units(namespace.as_deref(), &name, &[]))
     {
         let object = wrap(scope, node);
         rv.set(object.into());
@@ -5749,8 +5770,9 @@ fn doc_create_element_ns<'s, 'i>(
             return;
         }
     };
-    let made =
-        with_tree_mut(|tree| tree.create_element_namespace_units(namespace.as_deref(), &qualified));
+    let made = with_tree_new_node(|tree| {
+        tree.create_element_namespace_units(namespace.as_deref(), &qualified)
+    });
     if let Some(h) = made {
         let node = wrap(scope, h);
         rv.set(node.into());
@@ -5765,7 +5787,7 @@ fn doc_create_fragment(
     if receiver_handle(scope, &args, &[9]).is_none() {
         return;
     }
-    if let Some(h) = with_tree_mut(|t| t.create_document_fragment()) {
+    if let Some(h) = with_tree_new_node(|t| t.create_document_fragment()) {
         let node = wrap(scope, h);
         rv.set(node.into());
     }
@@ -5782,7 +5804,7 @@ fn doc_create_comment(
     let Some(data) = dom_units(scope, args.get(0)) else {
         return;
     };
-    if let Some(h) = with_tree_mut(|t| t.create_comment_utf16(&data)) {
+    if let Some(h) = with_tree_new_node(|t| t.create_comment_utf16(&data)) {
         let node = wrap(scope, h);
         rv.set(node.into());
     }
@@ -6531,7 +6553,7 @@ fn set_text_content<'s>(
     } else {
         range_live::replacing_children(scope, h);
     }
-    with_tree_mut(|t| t.set_text_content_utf16(h, &units));
+    set_character_data_units(h, &units);
     element_relations::attribute_node_changed(scope, h);
     css_policy::invalidate_sheet(h);
 }
@@ -8838,7 +8860,7 @@ fn set_node_data(
     };
     html_popover::attribute_node_change(scope, h, Some(&String::from_utf16_lossy(&data)));
     range_live::replacing_data(scope, h, 0, character_units(h).len(), data.len());
-    with_tree_mut(|t| t.set_text_content_utf16(h, &data));
+    set_character_data_units(h, &data);
     element_relations::attribute_node_changed(scope, h);
 }
 
@@ -8984,7 +9006,7 @@ fn doc_create_element<'s>(
     };
     let xml = dom_implementation::is_xml_document(scope, args.this());
     let namespace = dom_implementation::default_element_namespace(scope, args.this());
-    let Some(h) = with_tree_mut(|tree| {
+    let Some(h) = with_tree_new_node(|tree| {
         if xml {
             let namespace = if namespace.is_some() {
                 turbo_dom_parser::rtdom::tree::Namespace::Html
@@ -9014,7 +9036,7 @@ fn doc_create_text_node(
     let Some(data) = dom_units(scope, args.get(0)) else {
         return;
     };
-    let Some(h) = with_tree_mut(|t| t.create_text_node_utf16(&data)) else {
+    let Some(h) = with_tree_new_node(|t| t.create_text_node_utf16(&data)) else {
         return;
     };
     let node = wrap(scope, h);

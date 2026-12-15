@@ -395,7 +395,7 @@ fn invoke_doctype<'s>(
     let public = dom_units(scope, args.get(3))?;
     let system = dom_units(scope, args.get(4))?;
     let _dom = DomScope::for_object(scope, owner);
-    let node = with_tree_mut(|tree| tree.create_document_type_units(&name, &public, &system))?;
+    let node = with_tree_new_node(|tree| tree.create_document_type_units(&name, &public, &system))?;
     Some(wrap(scope, node).into())
 }
 

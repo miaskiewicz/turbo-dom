@@ -1068,7 +1068,7 @@ pub fn dispatch<'s>(
         "createCDATA" if kind == 9 => {
             // createCDATASection converted and validated the data with string().
             let data = dom_units(scope, args.get(2)).expect("string data");
-            let node = with_tree_mut(|tree| tree.create_cdata_section_utf16(&data))
+            let node = with_tree_new_node(|tree| tree.create_cdata_section_utf16(&data))
                 // invariant: an installed DOM tree is in scope
                 .unwrap();
             rv.set(wrap(scope, node).into());
@@ -1078,7 +1078,7 @@ pub fn dispatch<'s>(
             let target = dom_units(scope, args.get(2)).expect("string target");
             let data = dom_units(scope, args.get(3)).expect("string data");
             let node =
-                with_tree_mut(|tree| tree.create_processing_instruction_units(&target, &data))
+                with_tree_new_node(|tree| tree.create_processing_instruction_units(&target, &data))
                     // invariant: an installed DOM tree is in scope
                     .unwrap();
             rv.set(wrap(scope, node).into());
