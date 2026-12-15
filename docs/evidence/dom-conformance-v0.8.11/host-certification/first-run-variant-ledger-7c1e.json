@@ -5555,7 +5555,8 @@
             "variant": "/dom/nodes/Document-getElementById.html",
             "outcome": "compared",
             "cases": 18
-          }
+          },
+          "auditEvidence": "document-get-id/README.md"
         },
         "browserEnv": {
           "route": "nodes-document-worker.mjs",
@@ -5571,7 +5572,8 @@
             "variant": "/dom/nodes/Document-getElementById.html",
             "outcome": "compared",
             "cases": 18
-          }
+          },
+          "auditEvidence": "document-get-id/README.md"
         },
         "chrome": {
           "route": "chrome-worker.mjs",
@@ -5581,7 +5583,8 @@
           "subtestStatus": {
             "0": 18
           },
-          "certification": "unproven"
+          "certification": "unproven",
+          "auditEvidence": "document-get-id/README.md"
         }
       }
     },
