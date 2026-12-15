@@ -5772,6 +5772,7 @@
     {
       "source": "dom/nodes/Document-implementation.html",
       "variant": "/dom/nodes/Document-implementation.html",
+      "auditEvidence": "document-implementation/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
