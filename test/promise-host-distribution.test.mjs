@@ -28,3 +28,11 @@ test('optional ABI distribution stays separate from the existing parser CSS arti
   const packageJson=JSON.parse(read('package.json'));assert.ok(packageJson.files.includes('native-promise/*.json'));
   assert.equal(packageJson.scripts['check:artifacts'],'python3 scripts/css-artifacts.py check && python3 scripts/promise-host-artifacts.py check');
 });
+
+test('feature branch pushes cannot start CI or publication workflows',()=>{
+  const header=path=>{const source=readFileSync(new URL('../.github/workflows/'+path,import.meta.url),'utf8');return source.slice(source.indexOf('\non:\n'),source.indexOf('\njobs:\n'));};
+  for(const name of ['ci.yml','mutation-sweep.yml','publish-resume.yml'])assert.doesNotMatch(header(name),/^  push:/m);
+  assert.match(header('ci.yml'),/^  pull_request:/m);assert.match(header('ci.yml'),/^  workflow_call:/m);
+  const publish=header('publish.yml');assert.match(publish,/^  push:\n    tags: \['v\*'\]/m);
+  assert.doesNotMatch(publish,/^    branches(?:-ignore)?:/m);assert.doesNotMatch(publish,/^    tags-ignore:/m);
+});
