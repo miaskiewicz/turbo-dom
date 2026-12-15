@@ -6,6 +6,8 @@ export function conformanceMode(value = 'chrome-158') {
   return value;
 }
 export function validModeEvidence(execution, engine, mode) {
-  const entries = execution?.trace?.filter(row => row.stage === 'dom-conformance' && row.engine === engine) ?? [];
-  return entries.length > 0 && entries.every(row => row.mode === mode && row.control === 'pi-replacement-character' && row.accepted === (mode === 'spec'));
+  if (!['npm','browserEnv'].includes(engine) || !['chrome-158','spec'].includes(mode) || execution?.traceTruncated !== false || !Array.isArray(execution.trace)) return false;
+  if (execution.trace.some(row => !row || typeof row !== 'object' || Array.isArray(row) || typeof row.stage !== 'string' || ['invalid-trace','truncated-trace'].includes(row.stage))) return false;
+  const entries = execution.trace.filter(row => row.stage === 'dom-conformance');
+  return entries.length > 0 && entries.every(row => row.engine === engine && row.mode === mode && row.control === 'pi-replacement-character' && row.accepted === (mode === 'spec'));
 }

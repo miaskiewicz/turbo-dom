@@ -1,3 +1,4 @@
+import {CONFORMANCE_ENV,conformanceMode} from './conformance-mode.mjs';
 // Audited WPT fixtures with one or two inert blank same-origin iframes.
 // This does not model navigation, srcdoc, iframe lifecycle or cross-origin frames.
 import { createHash } from 'node:crypto';
@@ -41,9 +42,20 @@ export function validFrameEvidence(host, plan) {
     host.frames.length === plan.ids.length && host.frames.every((frame, i) => frame?.id === plan.ids[i] && typeof frame.replaced === 'boolean') &&
     JSON.stringify(host.namedGlobals) === JSON.stringify(plan.named));
 }
-export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null) {
+export function validFrameModeEvidence(host, plan, mode) {
+  return ['chrome-158','spec'].includes(mode) && validFrameEvidence(host,plan) &&
+    host.conformance?.mode === mode && host.conformance.control === 'pi-replacement-character' &&
+    host.conformance.rootAccepted === (mode === 'spec') &&
+    host.frames.every(frame => frame.conformanceAccepted === (mode === 'spec'));
+}
+export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null, mode=conformanceMode(process.env[CONFORMANCE_ENV])) {
+  mode=conformanceMode(mode);
   if(!scripts.length)throw new Error('testharness missing');
   const stage=`(() => {
+    const mode=${JSON.stringify(mode)},expectedAccepted=mode==='spec';
+    const check=doc=>{try{return doc.createProcessingInstruction('�','').target==='�'}catch(e){if(e.name!=='InvalidCharacterError')throw e;return false}};
+    const rootAccepted=check(document);
+    if(rootAccepted!==expectedAccepted)throw Error('root DOM conformance mismatch');
     const ids=${JSON.stringify(ids)}, named=${JSON.stringify(named)}, frames=document.querySelectorAll('iframe'), seen=[], staged=[];
     if(frames.length!==ids.length)throw Error('unexpected blank frame count');
     for(let i=0;i<ids.length;i++) {
@@ -66,14 +78,16 @@ export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null) 
         if(descriptor&&!descriptor.configurable)throw Error('named global cannot be staged');
         Object.defineProperty(globalThis,id,{value:frame,writable:true,configurable:true,enumerable:true});
       }
-      seen.push(child);staged.push({id,replaced});
+      const conformanceAccepted=check(child.document);
+      if(conformanceAccepted!==expectedAccepted)throw Error('child frame DOM conformance mismatch');
+      seen.push(child);staged.push({id,replaced,conformanceAccepted});
     }
     if(!ids.length) for(const id of named) {
       const descriptor=Object.getOwnPropertyDescriptor(globalThis,id);
       if(descriptor&&!descriptor.configurable)throw Error('named global cannot be staged');
       Object.defineProperty(globalThis,id,{get(){return document.getElementById(id) ?? undefined},configurable:true,enumerable:true});
     }
-    globalThis.__wptFrameHost={model:ids.length?'native-same-origin-blank-frame':'native-document-named-globals',frames:staged,namedGlobals:named,...(${JSON.stringify(layoutFlush)}?{layoutFlush:${JSON.stringify(layoutFlush)}}:{})};
+    globalThis.__wptFrameHost={model:ids.length?'native-same-origin-blank-frame':'native-document-named-globals',frames:staged,namedGlobals:named,conformance:{mode,control:'pi-replacement-character',rootAccepted},...(${JSON.stringify(layoutFlush)}?{layoutFlush:${JSON.stringify(layoutFlush)}}:{})};
   })();\n`;
   const probe=makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
   return `(async()=>{const result=JSON.parse(await ${probe});result.frameHost=globalThis.__wptFrameHost;return JSON.stringify(result)})()`;

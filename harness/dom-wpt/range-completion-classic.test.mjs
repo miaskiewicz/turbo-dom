@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
 import { runClassicProbe } from './ranges-classic-worker.mjs';
 
 const probe=process.env.WPT_CLASSIC_PROBE;
@@ -50,9 +48,10 @@ test('archived completion runs bind their source revision and frozen Chrome rows
  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
  const identity=JSON.parse(readFileSync(new URL('source-identity.json',evidence)));
  // These saved runs predate explicit mode selection. Keep their source claim historical.
- const sourceCommit='bf61dbb092307feb20da165a3c21531f4113d304';
- const repo=fileURLToPath(new URL('../..',import.meta.url));
- for(const [file,expected] of Object.entries(identity.sourceSha256))assert.equal(hash(execFileSync('git',['-C',repo,'show',sourceCommit+':'+file])),expected,file);
+ const sources=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/range-classic-completion-source-bf61dbb09.json.gz',import.meta.url))));
+ assert.equal(sources.sourceCommit,'bf61dbb092307feb20da165a3c21531f4113d304');
+ assert.deepEqual(Object.keys(sources.files).sort(),Object.keys(identity.sourceSha256).sort());
+ for(const [file,expected] of Object.entries(identity.sourceSha256))assert.equal(hash(sources.files[file]),expected,file);
  const packed=readFileSync(new URL('five-runs.json.gz',evidence));assert.equal(hash(packed),identity.fiveRunsSha256);
  const saved=JSON.parse(gunzipSync(packed));assert.equal(saved.probeSha256,identity.probeSha256);
  const chromeBytes=gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));

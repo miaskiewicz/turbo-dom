@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { createEnvironment } from '../../../src/runtime/index.mjs';
+import { createEnvironment } from '../npm-conformance-runtime.mjs';
 export const INIT_EVENT_SOURCE = 'dom/events/Event-initEvent.html';
 export const INIT_WHILE_SOURCE = 'dom/events/Event-init-while-dispatching.html';
 export const INIT_GUARD_SOURCES = Object.freeze([INIT_EVENT_SOURCE, INIT_WHILE_SOURCE]);

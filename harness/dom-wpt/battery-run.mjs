@@ -28,7 +28,7 @@ import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './g
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
-import { BLOBS as FRAME_BLOBS, framePlan, frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
+import { BLOBS as FRAME_BLOBS, framePlan, frameRequirements, validFrameEvidence, validFrameModeEvidence } from './frame-realm-document.mjs';
 import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 export { dispatch } from './dispatch.mjs';
@@ -354,7 +354,7 @@ async function cli(args) {
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
-      if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
+      if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameModeEvidence(result.frameHost, framePlan(root, row.source, row.url),domConformance)) throw new Error('missing or invalid staged-frame evidence');
       report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {
       report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [], workerOutput:{stdout:run.stdout,stderr:run.stderr} };

@@ -8,7 +8,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
 import { validVirtualClock } from './virtual-clock-evidence.mjs';
-import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
+import { frameRequirements, validFrameEvidence, validFrameModeEvidence } from './frame-realm-document.mjs';
 import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 import { collectDeviationEvidence, deviationMatcher } from './deviation-evidence.mjs';
 import { dirname, resolve } from 'node:path';
@@ -21,6 +21,7 @@ const CHROME_VERSION = '158.0.8127.88';
 // Chrome baseline before it can establish a product difference.
 export function compareBattery(candidate, chrome, evidence) {
   if (candidate.domConformance !== undefined && candidate.domConformance !== 'chrome-158') throw Error('Chrome comparison requires chrome-158 mode; use battery-spec-report.mjs for spec');
+  if (candidate.domConformance === undefined && candidate.reports?.some(row => Object.hasOwn(row,'domConformance') || row.execution?.trace?.some(entry => entry.stage === 'dom-conformance'))) throw Error('missing top-level mode with per-row mode evidence; legacy downgrade forbidden');
   if (candidate.revision !== chrome.revision || candidate.scope !== chrome.scope || chrome.engine !== 'chrome' || chrome.binaryHashes?.chrome !== CHROME_SHA256) throw new Error('battery or Chrome identity mismatch');
   if (!sameSelectedReports(candidate, chrome)) throw new Error('common WPT selection mismatch');
   const deviation = deviationMatcher(evidence, candidate);
@@ -46,6 +47,7 @@ export function compareBattery(candidate, chrome, evidence) {
     if (other.browserVersion !== CHROME_VERSION) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'Chrome version mismatch' }); continue; }
     if (expectsClassicHost(candidate.engine, row.file) && !validClassicEvidence(row.classicHost, row.file, candidate.engine)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
+    if (frame && candidate.domConformance === 'chrome-158' && !validFrameModeEvidence(row.frameHost,frame,'chrome-158')) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or invalid child-frame conformance evidence'}); continue; }
     if (frame && !validFrameEvidence(row.frameHost, frame)) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'missing or invalid staged-frame evidence' }); continue; }
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
     if (candidate.domConformance === 'chrome-158' && (row.domConformance !== 'chrome-158' || !validModeEvidence(row.execution,candidate.engine,'chrome-158'))) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or conflicting runtime conformance control'}); continue; }

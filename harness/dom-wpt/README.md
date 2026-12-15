@@ -685,7 +685,9 @@ Use `battery-compare.mjs candidate-chrome.json chrome.json` for the existing
 qualified pinned-Chrome comparison. It rejects spec candidates. Use
 `battery-spec-report.mjs candidate-spec.json` for original WPT assertion scores.
 The spec report accepts no Chrome input, applies no deviation suppression, and
-counts all assertions from valid completed variants. Incomplete or invalid
-adapter observations remain in its diagnostics and do not inflate pass/fail.
+counts named WPT subtest statuses from valid completed or incomplete variants.
+Timeout, not-run and failed-precondition statuses stay counted. `observedCounts`
+retains every raw status, including observations from invalid or interrupted
+adapters; those rows do not inflate the verified score.
 Host assumptions remain visible alongside the score; a mode name does not
 prove full DOM conformance.

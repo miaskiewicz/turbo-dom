@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { createEnvironment } from '../../../src/runtime/index.mjs';
+import { createEnvironment } from '../npm-conformance-runtime.mjs';
 export const SRC_ELEMENT_SOURCE = 'dom/events/event-src-element-nullable.html';
 export const SRC_ELEMENT_SHA = '53c49fef294af5ed509b47a3848808fd3a8442d8c7911567b8e925d724af7575';
 export const SRC_SENTINEL_NAME = '__wpt_src_element_sentinel';
