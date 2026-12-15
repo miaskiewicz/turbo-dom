@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 444
+          "line": 475
         }
       ]
     },

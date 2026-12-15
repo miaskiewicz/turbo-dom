@@ -487,8 +487,14 @@ Native event subclass tests suppress reporter drawing to finish. Outcomes stay
 provisional until the pre-parsed host is checked against the browser.
 
 The npm at-target event fixture uses the runtime MessageChannel polyfill. The
-worker verifies that provider against a fresh runtime and records it. All npm
-outcomes stay provisional; Chrome failures remain uncomparable.
+worker checks private paired-port records in two fresh runtime Windows, the
+selected mode's event order, and queued message delivery in both directions.
+It requires privately registered runtime constructors and pins the runtime port
+sender and EventTarget methods before those checks.
+Scoped spec constructors may differ between Windows. The check rejects host or
+unbranded ports and broken delivery. It does not prove structured cloning,
+transfer, cross-realm delivery or full MessagePort conformance. All npm outcomes
+stay provisional; Chrome failures remain uncomparable.
 
 The separate `surf-frame-worker.mjs` runs one pinned iframe fixture as provisional
 Surf evidence. It does not contribute to standalone browser-env totals. It records

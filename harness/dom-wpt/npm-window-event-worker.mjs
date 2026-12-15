@@ -41,7 +41,7 @@ const loadEvent = npmLoadFactory(file, env.window);
 for(const key of env.globalKeys) if(typeof key==='string') { try { sandbox[key]=env.window[key]; } catch {} }
 if (file===CHANNEL_SOURCE) {
   const reference=createEnvironment('<!doctype html>');
-  const valid=validRuntimeChannelProvider(env, reference);
+  const valid=await validRuntimeChannelProvider(env, reference);
   reference.reset?.();
   if (!valid) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'reviewed runtime MessageChannel unavailable',results:[],complete:null}), () => process.exit(0)); await new Promise(() => {}); }
 }

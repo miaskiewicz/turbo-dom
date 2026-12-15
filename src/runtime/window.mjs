@@ -227,13 +227,44 @@ class MessagePort extends EventTarget {
     }, 0);
   }
 }
+export const runtimePortPostMessage = MessagePort.prototype.postMessage;
+const runtimeChannelConstructors = new WeakSet(), runtimePortConstructors = new WeakSet();
+const runtimeChannelHas = WeakSet.prototype.has, runtimeChannelAdd = WeakSet.prototype.add;
+export function isRuntimePortConstructor(constructor) {
+  return runtimeChannelApply(runtimeChannelHas, runtimePortConstructors, [constructor]);
+}
+export function isRuntimeChannelConstructor(constructor) {
+  return runtimeChannelApply(runtimeChannelHas, runtimeChannelConstructors, [constructor]);
+}
+const runtimeChannels = new WeakMap();
+const runtimeChannelGet = WeakMap.prototype.get, runtimeChannelSet = WeakMap.prototype.set;
+const runtimeChannelApply = Reflect.apply;
+export function readRuntimeChannelPorts(channel) {
+  const pair = runtimeChannelApply(runtimeChannelGet, runtimeChannels, [channel]);
+  return pair ? [pair[0], pair[1]] : null;
+}
 class MessageChannel {
   constructor() {
-    this.port1 = new MessagePort();
-    this.port2 = new MessagePort();
-    this.port1.__other = this.port2;
-    this.port2.__other = this.port1;
+    const port1 = new MessagePort(), port2 = new MessagePort();
+    this.port1 = port1;
+    this.port2 = port2;
+    port1.__other = port2;
+    port2.__other = port1;
+    runtimeChannelApply(runtimeChannelSet, runtimeChannels, [this, [port1, port2]]);
   }
+}
+
+runtimeChannelApply(runtimeChannelAdd, runtimeChannelConstructors, [MessageChannel]);
+runtimeChannelApply(runtimeChannelAdd, runtimePortConstructors, [MessagePort]);
+function conformanceMessagePortConstructor(document) {
+  const Constructor = new Proxy(MessagePort,{construct(target,args,newTarget){return registerEventTargetConformance(windowReflectConstruct(target,args,newTarget),document);}});
+  runtimeChannelApply(runtimeChannelAdd, runtimePortConstructors, [Constructor]);
+  return Constructor;
+}
+function conformanceMessageChannelConstructor(document) {
+  const Constructor = new Proxy(MessageChannel,{construct(target,args,newTarget){const channel=windowReflectConstruct(target,args,newTarget);registerEventTargetConformance(windowReflectDescriptor(channel,'port1').value,document);registerEventTargetConformance(windowReflectDescriptor(channel,'port2').value,document);return channel;}});
+  runtimeChannelApply(runtimeChannelAdd, runtimeChannelConstructors, [Constructor]);
+  return Constructor;
 }
 
 // Env-independent lazy global factories — built ONCE at module load, shared by
@@ -411,8 +442,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     document,
     EventTarget: WindowEventTarget,
     AbortController: spec ? abortConstructors.Controller : AbortController, AbortSignal: spec ? abortConstructors.Signal : AbortSignal,
-    MessagePort: spec ? new Proxy(MessagePort,{construct(target,args,newTarget){return registerEventTargetConformance(windowReflectConstruct(target,args,newTarget),document);}}) : MessagePort,
-    MessageChannel: spec ? new Proxy(MessageChannel,{construct(target,args,newTarget){const channel=windowReflectConstruct(target,args,newTarget);registerEventTargetConformance(windowReflectDescriptor(channel,'port1').value,document);registerEventTargetConformance(windowReflectDescriptor(channel,'port2').value,document);return channel;}}) : MessageChannel,
+    MessagePort: spec ? conformanceMessagePortConstructor(document) : MessagePort,
+    MessageChannel: spec ? conformanceMessageChannelConstructor(document) : MessageChannel,
     // Each constructor keeps the document of its own window.
     Range: new Proxy(Range, {
       construct(target, _args, newTarget) {

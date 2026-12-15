@@ -92,7 +92,7 @@ export function stageNamedGlobals(file, context, window, document) {
 }
 export const CHANNEL_SOURCE = 'dom/events/Event-dispatch-order-at-target.html';
 export const CHANNEL_PROVIDER = 'npm-runtime-message-channel';
-export function validRuntimeChannelProvider(env, reference) { return typeof env.window.MessageChannel === 'function' && env.globalKeys.includes('MessageChannel') && env.window.MessageChannel === reference.window.MessageChannel && env.window.MessageChannel !== globalThis.MessageChannel; }
+export {validRuntimeChannelProvider} from '../runtime-channel-provider.mjs';
 export const SINGLE_ERROR_SOURCE = 'dom/events/Event-stopImmediatePropagation.html';
 export function shouldForwardSingleTestError(file, error) { return file === SINGLE_ERROR_SOURCE && error?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT'; }
 export function singleTestTimeout(file, error, results) { return file === SINGLE_ERROR_SOURCE && error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? {file,outcome:'timeout',reason:'VM script timed out',results,complete:null,windowHost:{model:WINDOW_HOST_MODEL,errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed'}} : null; }

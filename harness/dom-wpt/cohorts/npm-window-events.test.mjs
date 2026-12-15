@@ -46,12 +46,11 @@ test('worker refuses modified source or harness', {skip:!root},()=>{
 });
 
 
-test('MessageChannel evidence requires exact runtime provider', () => {
+test('MessageChannel evidence rejects unbranded constructor matches', async () => {
   class Channel {}
   const env={window:{MessageChannel:Channel},globalKeys:['MessageChannel']};
-  assert.equal(validRuntimeChannelProvider(env,{window:{MessageChannel:Channel}}),true);
-  assert.equal(validRuntimeChannelProvider(env,{window:{MessageChannel:class Other {}}}),false);
-  assert.equal(validRuntimeChannelProvider({...env,globalKeys:[]},{window:{MessageChannel:Channel}}),false);
+  assert.equal(await validRuntimeChannelProvider(env,{window:{MessageChannel:Channel}}),false);
+  assert.equal(await validRuntimeChannelProvider({...env,globalKeys:[]},env),false);
 });
 
 

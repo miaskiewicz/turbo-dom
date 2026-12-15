@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createEnvironment} from '../src/runtime/index.mjs';
+import {readRuntimeChannelPorts,isRuntimeChannelConstructor,isRuntimePortConstructor} from '../src/runtime/window.mjs';
+test('channel pair records require real construction and cannot be changed through the read result',()=>{
+ const env=createEnvironment('<body>'),channel=new env.window.MessageChannel();
+ assert.equal(isRuntimeChannelConstructor(env.window.MessageChannel),true);
+ assert.equal(isRuntimePortConstructor(env.window.MessagePort),true);
+ assert.equal(isRuntimePortConstructor(function Fake(){}),false);
+ assert.equal(isRuntimeChannelConstructor(function Fake(){}),false);
+ const spec=createEnvironment('<body>',{domConformance:'spec'});assert.equal(isRuntimeChannelConstructor(spec.window.MessageChannel),true);
+ assert.equal(isRuntimePortConstructor(spec.window.MessagePort),true);
+ new spec.window.MessagePort();
+ assert.equal(readRuntimeChannelPorts({}),null);
+ assert.equal(readRuntimeChannelPorts(Object.create(env.window.MessageChannel.prototype)),null);
+ const pair=readRuntimeChannelPorts(channel);
+ assert.deepEqual(pair,[channel.port1,channel.port2]);
+ pair[0]=null;channel.port1=null;
+ assert.notEqual(readRuntimeChannelPorts(channel)[0],null);
+});
