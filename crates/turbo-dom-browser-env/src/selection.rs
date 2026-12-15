@@ -1362,16 +1362,30 @@ fn dispatch<'s>(
 }
 
 pub(super) fn install(scope: &mut v8::PinScope) {
+    let _ = install_impl(scope, false);
+}
+
+/// Check that the initializer returned and retained all live hooks.
+/// Only use on a fresh, unpublished context; discard it after failure.
+#[allow(dead_code)]
+pub(super) fn install_checked(scope: &mut v8::PinScope) -> bool {
+    install_impl(scope, true)
+}
+
+fn install_impl(scope: &mut v8::PinScope, checked: bool) -> bool {
+    if checked {
+        scope.get_current_context().remove_slot::<Hooks>();
+    }
     let Some((record, static_record)) = range_contents::accessors(scope) else {
-        return;
+        return false;
     };
     let Some(native) = v8::Function::new(scope, ext!(FunctionCallback, dispatch)) else {
-        return;
+        return false;
     };
     let Some(initializer) = super::engine_expression(scope, include_str!("selection.js"))
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
     else {
-        return;
+        return false;
     };
     let receiver = v8::undefined(scope);
     let Some(hooks) = initializer
@@ -1382,8 +1396,16 @@ pub(super) fn install(scope: &mut v8::PinScope) {
         )
         .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok())
     else {
-        return;
+        return false;
     };
+    install_hooks(scope, hooks, checked)
+}
+
+fn install_hooks<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    hooks: v8::Local<'s, v8::Array>,
+    checked: bool,
+) -> bool {
     let focus = hooks
         .get_index(scope, 0)
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
@@ -1402,8 +1424,13 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let sync = hooks
         .get_index(scope, 1)
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
-    if let Some(sync) = sync {
-        range_contents::set_selection_sync(scope, sync);
+    let sync_ok = if checked {
+        sync.is_some()
+    } else {
+        sync.is_some_and(|sync| range_contents::set_selection_sync(scope, sync))
+    };
+    if !sync_ok && checked {
+        return false;
     }
     let stored: Vec<v8::Local<v8::Value>> = [focus, textarea, input_type, removed, keyboard]
         .into_iter()
@@ -1418,6 +1445,15 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     if let (Some(focus), Some(textarea), Some(input_type), Some(removed), Some(keyboard)) =
         (focus, textarea, input_type, removed, keyboard)
     {
+        let stored = v8::Array::new_with_elements(scope, &stored);
+        if checked {
+            if context_rehydrate::try_store(scope, HOOKS_NAME, stored.into()).is_none() {
+                return false;
+            }
+            if !sync.is_some_and(|sync| range_contents::set_selection_sync(scope, sync)) {
+                return false;
+            }
+        }
         scope
             .get_current_context()
             .set_slot(std::rc::Rc::new(Hooks {
@@ -1427,14 +1463,54 @@ pub(super) fn install(scope: &mut v8::PinScope) {
                 removed,
                 keyboard,
             }));
-        let stored = v8::Array::new_with_elements(scope, &stored);
-        context_rehydrate::store(scope, HOOKS_NAME, stored.into());
+        if !checked {
+            context_rehydrate::store(scope, HOOKS_NAME, stored.into());
+        }
+        return sync_ok;
     }
+    false
 }
 
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+
+    #[test]
+    fn checked_install_rejects_missing_hook() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
+        let source = v8::String::new(
+            scope,
+            "[()=>{},()=>{},()=>{},()=>{},()=>{},null]",
+        )
+        .unwrap();
+        let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        let hooks = v8::Local::<v8::Array>::try_from(value).unwrap();
+        assert!(!install_hooks(scope, hooks, true));
+        super::super::reset();
+    }
+
+    #[test]
+    fn checked_install_rejects_a_frozen_private_store() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
+        let store = context_rehydrate::store_object(scope, context).unwrap();
+        assert_eq!(store.set_integrity_level(scope, v8::IntegrityLevel::Frozen), Some(true));
+        {
+            v8::tc_scope!(let caught, scope);
+            assert!(!install_checked(caught));
+        }
+        assert!(context.get_slot::<Hooks>().is_none());
+        super::super::reset();
+    }
 
     /// Run an async probe against the binding with one FIFO timer queue shared by the
     /// private selection/popover scheduler and the probe's own setTimeout; returns its JSON.
