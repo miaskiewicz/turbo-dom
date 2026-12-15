@@ -197,8 +197,8 @@ function extractPartial(doc, frag, move, node, from, fromOff, to, toOff) {
   const copy = node.cloneNode(false);
   frag.appendChild(copy);
   const sub = new Range(doc);
-  sub.startContainer = from; sub.startOffset = fromOff; sub.endContainer = to; sub.endOffset = toOff;
-  copy.appendChild(sub.__extract(move));
+  rangeState(sub).startContainer = from; rangeState(sub).startOffset = fromOff; rangeState(sub).endContainer = to; rangeState(sub).endOffset = toOff;
+  copy.appendChild(cssOriginApply(rangeMethods.extract, sub, [move]));
 }
 function assertNoDoctype(contained) {
   if (contained.some((c) => c.nodeType === DOCUMENT_TYPE_NODE)) throw domError('HierarchyRequestError', 'A doctype cannot be extracted.');
@@ -2539,8 +2539,8 @@ function insertSingle(parent, node, ref) {
 function compareBoundaryByHow(r, source, how) {
   const thisEnd = how === 1 || how === 2, srcEnd = how === 2 || how === 3;
   return compareBoundary(
-    thisEnd ? r.endContainer : r.startContainer, thisEnd ? r.endOffset : r.startOffset,
-    srcEnd ? source.endContainer : source.startContainer, srcEnd ? source.endOffset : source.startOffset);
+    thisEnd ? rangeState(r).endContainer : rangeState(r).startContainer, thisEnd ? rangeState(r).endOffset : rangeState(r).startOffset,
+    srcEnd ? rangeState(source).endContainer : rangeState(source).startContainer, srcEnd ? rangeState(source).endOffset : rangeState(source).startOffset);
 }
 function resolveBefore(parent, ref, afterRef) {
   if (!afterRef) return ref;
@@ -2815,158 +2815,177 @@ function parentOrThrow(node) {
   return p;
 }
 
+const rangeStates = new WeakMap();
+const rangeWeakGet = WeakMap.prototype.get, rangeWeakSet = WeakMap.prototype.set;
+const rangeWeakRef = typeof WeakRef === 'function' ? WeakRef : null;
+const rangeDeref = rangeWeakRef ? rangeWeakRef.prototype.deref : null;
+const rangeArrayPush = Array.prototype.push;
+function rangeState(range) {
+  const state = cssOriginApply(rangeWeakGet, rangeStates, [range]);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state;
+}
+function rangeCollapsed(range) {
+  const state = rangeState(range);
+  return state.startContainer === state.endContainer && state.startOffset === state.endOffset;
+}
 export class Range {
   constructor(doc) {
-    this.__doc = doc;
-    this.startContainer = doc; this.endContainer = doc;
-    this.startOffset = 0; this.endOffset = 0;
-    liveRanges.push(new WeakRef(this));
+    const state = {__proto__: null, doc, startContainer: doc, endContainer: doc, startOffset: 0, endOffset: 0};
+    cssOriginApply(rangeWeakSet, rangeStates, [this, state]);
+    cssOriginApply(rangeArrayPush, liveRanges, [new rangeWeakRef(this)]);
   }
-  get collapsed() { return this.startContainer === this.endContainer && this.startOffset === this.endOffset; }
+  get startContainer() { return rangeState(this).startContainer; }
+  get endContainer() { return rangeState(this).endContainer; }
+  get startOffset() { return rangeState(this).startOffset; }
+  get endOffset() { return rangeState(this).endOffset; }
+  get collapsed() { return rangeCollapsed(this); }
   __set(isStart, node, offset) {
     offset >>>= 0;
     checkPoint(node, offset);
-    const [n, o] = isStart ? [this.endContainer, this.endOffset] : [this.startContainer, this.startOffset];
+    const state = rangeState(this);
+    const n = isStart ? state.endContainer : state.startContainer;
+    const o = isStart ? state.endOffset : state.startOffset;
     const otherRoot = rootOf(n) !== rootOf(node);
     if (isStart) {
-      if (otherRoot || compareBoundary(node, offset, n, o) > 0) { this.endContainer = node; this.endOffset = offset; }
-      this.startContainer = node; this.startOffset = offset;
+      if (otherRoot || compareBoundary(node, offset, n, o) > 0) { rangeState(this).endContainer = node; rangeState(this).endOffset = offset; }
+      rangeState(this).startContainer = node; rangeState(this).startOffset = offset;
     } else {
-      if (otherRoot || compareBoundary(node, offset, n, o) < 0) { this.startContainer = node; this.startOffset = offset; }
-      this.endContainer = node; this.endOffset = offset;
+      if (otherRoot || compareBoundary(node, offset, n, o) < 0) { rangeState(this).startContainer = node; rangeState(this).startOffset = offset; }
+      rangeState(this).endContainer = node; rangeState(this).endOffset = offset;
     }
   }
-  setStart(node, offset) { this.__set(true, node, offset); }
-  setEnd(node, offset) { this.__set(false, node, offset); }
-  setStartBefore(node) { this.setStart(parentOrThrow(node), nodeIndex(node)); }
-  setStartAfter(node) { this.setStart(parentOrThrow(node), nodeIndex(node) + 1); }
-  setEndBefore(node) { this.setEnd(parentOrThrow(node), nodeIndex(node)); }
-  setEndAfter(node) { this.setEnd(parentOrThrow(node), nodeIndex(node) + 1); }
+  setStart(node, offset) { cssOriginApply(rangeMethods.set, this, [true, node, offset]); }
+  setEnd(node, offset) { cssOriginApply(rangeMethods.set, this, [false, node, offset]); }
+  setStartBefore(node) { cssOriginApply(rangeMethods.setStart, this, [parentOrThrow(node), nodeIndex(node)]); }
+  setStartAfter(node) { cssOriginApply(rangeMethods.setStart, this, [parentOrThrow(node), nodeIndex(node) + 1]); }
+  setEndBefore(node) { cssOriginApply(rangeMethods.setEnd, this, [parentOrThrow(node), nodeIndex(node)]); }
+  setEndAfter(node) { cssOriginApply(rangeMethods.setEnd, this, [parentOrThrow(node), nodeIndex(node) + 1]); }
   // selectNode: container is the node's parent, offsets bracket the node.
-  selectNode(node) { const p = parentOrThrow(node), i = nodeIndex(node); this.startContainer = this.endContainer = p; this.startOffset = i; this.endOffset = i + 1; }
+  selectNode(node) { const p = parentOrThrow(node), i = nodeIndex(node); rangeState(this).startContainer = rangeState(this).endContainer = p; rangeState(this).startOffset = i; rangeState(this).endOffset = i + 1; }
   selectNodeContents(node) {
     if (node.nodeType === DOCUMENT_TYPE_NODE) throw domError('InvalidNodeTypeError', 'The node is a doctype.');
-    this.startContainer = this.endContainer = node; this.startOffset = 0; this.endOffset = nodeLength(node);
+    rangeState(this).startContainer = rangeState(this).endContainer = node; rangeState(this).startOffset = 0; rangeState(this).endOffset = nodeLength(node);
   }
-  collapse(toStart) { if (toStart) { this.endContainer = this.startContainer; this.endOffset = this.startOffset; } else { this.startContainer = this.endContainer; this.startOffset = this.endOffset; } }
+  collapse(toStart) { if (toStart) { rangeState(this).endContainer = rangeState(this).startContainer; rangeState(this).endOffset = rangeState(this).startOffset; } else { rangeState(this).startContainer = rangeState(this).endContainer; rangeState(this).startOffset = rangeState(this).endOffset; } }
   // common ancestor: walk up from start until it contains end (per spec).
   get commonAncestorContainer() {
-    let container = this.startContainer;
-    while (!isInclusiveAncestor(container, this.endContainer)) container = container.parentNode;
+    let container = rangeState(this).startContainer;
+    while (!isInclusiveAncestor(container, rangeState(this).endContainer)) container = container.parentNode;
     return container;
   }
-  cloneRange() { const r = new Range(this.__doc); r.startContainer = this.startContainer; r.endContainer = this.endContainer; r.startOffset = this.startOffset; r.endOffset = this.endOffset; return r; }
+  cloneRange() { const r = new Range(rangeState(this).doc); rangeState(r).startContainer = rangeState(this).startContainer; rangeState(r).endContainer = rangeState(this).endContainer; rangeState(r).startOffset = rangeState(this).startOffset; rangeState(r).endOffset = rangeState(this).endOffset; return r; }
   compareBoundaryPoints(how, source) {
     how = (+how >>> 0) & 0xffff;
     if (!(how >= 0 && how <= 3)) throw domError('NotSupportedError', 'The comparison method is not supported.');
-    if (rootOf(this.startContainer) !== rootOf(source.startContainer)) throw domError('WrongDocumentError', 'The two ranges are in different trees.');
+    if (rootOf(rangeState(this).startContainer) !== rootOf(rangeState(source).startContainer)) throw domError('WrongDocumentError', 'The two ranges are in different trees.');
     return compareBoundaryByHow(this, source, how);
   }
   comparePoint(node, offset) {
-    if (rootOf(node) !== rootOf(this.startContainer)) throw domError('WrongDocumentError', 'The node is in a different tree.');
+    if (rootOf(node) !== rootOf(rangeState(this).startContainer)) throw domError('WrongDocumentError', 'The node is in a different tree.');
     offset >>>= 0;
     checkPoint(node, offset);
-    if (compareBoundary(node, offset, this.startContainer, this.startOffset) < 0) return -1;
-    if (compareBoundary(node, offset, this.endContainer, this.endOffset) > 0) return 1;
+    if (compareBoundary(node, offset, rangeState(this).startContainer, rangeState(this).startOffset) < 0) return -1;
+    if (compareBoundary(node, offset, rangeState(this).endContainer, rangeState(this).endOffset) > 0) return 1;
     return 0;
   }
   isPointInRange(node, offset) {
-    if (rootOf(node) !== rootOf(this.startContainer)) return false;
-    return this.comparePoint(node, offset) === 0;
+    if (rootOf(node) !== rootOf(rangeState(this).startContainer)) return false;
+    return cssOriginApply(rangeMethods.comparePoint, this, [node, offset]) === 0;
   }
   intersectsNode(node) {
-    if (rootOf(node) !== rootOf(this.startContainer)) return false;
+    if (rootOf(node) !== rootOf(rangeState(this).startContainer)) return false;
     const p = node.parentNode;
     if (!p) return true;
     const i = nodeIndex(node);
-    return compareBoundary(p, i, this.endContainer, this.endOffset) < 0 && compareBoundary(p, i + 1, this.startContainer, this.startOffset) > 0;
+    return compareBoundary(p, i, rangeState(this).endContainer, rangeState(this).endOffset) < 0 && compareBoundary(p, i + 1, rangeState(this).startContainer, rangeState(this).startOffset) > 0;
   }
   // a node is contained when it lies wholly between the two boundary points.
   __contains(n) {
-    return rootOf(n) === rootOf(this.startContainer) && compareBoundary(n, 0, this.startContainer, this.startOffset) > 0
-      && compareBoundary(n, nodeLength(n), this.endContainer, this.endOffset) < 0;
+    return rootOf(n) === rootOf(rangeState(this).startContainer) && compareBoundary(n, 0, rangeState(this).startContainer, rangeState(this).startOffset) > 0
+      && compareBoundary(n, nodeLength(n), rangeState(this).endContainer, rangeState(this).endOffset) < 0;
   }
   // where a range collapses after extract/delete: the start, or just after its
   // highest ancestor that does not contain the end.
   __collapsePoint() {
-    const sc = this.startContainer;
-    if (isInclusiveAncestor(sc, this.endContainer)) return [sc, this.startOffset];
+    const sc = rangeState(this).startContainer;
+    if (isInclusiveAncestor(sc, rangeState(this).endContainer)) return [sc, rangeState(this).startOffset];
     let ref = sc;
-    while (!isInclusiveAncestor(ref.parentNode, this.endContainer)) ref = ref.parentNode;
+    while (!isInclusiveAncestor(ref.parentNode, rangeState(this).endContainer)) ref = ref.parentNode;
     return [ref.parentNode, nodeIndex(ref) + 1];
   }
   // DOM "extract" (move = true) and "clone the contents" (move = false).
   __extract(move) {
-    const frag = this.__doc.createDocumentFragment();
-    if (this.collapsed) return frag;
-    const sc = this.startContainer, so = this.startOffset, ec = this.endContainer, eo = this.endOffset;
-    if (sc === ec && isCharData(sc)) { cutData(frag, sc, so, eo, move); if (move) this.collapse(true); return frag; }
-    this.__extractSpan(frag, move, sc, so, ec, eo);
+    const frag = rangeState(this).doc.createDocumentFragment();
+    if (rangeCollapsed(this)) return frag;
+    const sc = rangeState(this).startContainer, so = rangeState(this).startOffset, ec = rangeState(this).endContainer, eo = rangeState(this).endOffset;
+    if (sc === ec && isCharData(sc)) { cutData(frag, sc, so, eo, move); if (move) cssOriginApply(rangeMethods.collapse, this, [true]); return frag; }
+    cssOriginApply(rangeMethods.extractSpan, this, [frag, move, sc, so, ec, eo]);
     return frag;
   }
   __extractSpan(frag, move, sc, so, ec, eo) {
-    const common = this.commonAncestorContainer;
+    const common = cssOriginApply(rangeMethods.common, this, []);
     const firstPartial = isInclusiveAncestor(sc, ec) ? null : childOfAncestor(sc, common);
     const lastPartial = isInclusiveAncestor(ec, sc) ? null : childOfAncestor(ec, common);
-    const contained = common.__children().filter((c) => this.__contains(c));
+    const contained = common.__children().filter((c) => cssOriginApply(rangeMethods.contains, this, [c]));
     assertNoDoctype(contained);
-    const [newNode, newOffset] = move ? this.__collapsePoint() : [null, 0];
-    extractSpanBody(this.__doc, frag, move, firstPartial, lastPartial, contained, sc, so, ec, eo);
-    if (move) { this.startContainer = this.endContainer = newNode; this.startOffset = this.endOffset = newOffset; }
+    const [newNode, newOffset] = move ? cssOriginApply(rangeMethods.collapsePoint, this, []) : [null, 0];
+    extractSpanBody(rangeState(this).doc, frag, move, firstPartial, lastPartial, contained, sc, so, ec, eo);
+    if (move) { rangeState(this).startContainer = rangeState(this).endContainer = newNode; rangeState(this).startOffset = rangeState(this).endOffset = newOffset; }
   }
-  cloneContents() { return this.__extract(false); }
+  cloneContents() { return cssOriginApply(rangeMethods.extract, this, [false]); }
   extractContents() {
-    if (ceScope(this.__doc)) return withReactions(METHOD.extractContents, this, []);
-    return this.__extract(true);
+    if (ceScope(rangeState(this).doc)) return withReactions(METHOD.extractContents, this, []);
+    return cssOriginApply(rangeMethods.extract, this, [true]);
   }
   deleteContents() {
-    if (ceScope(this.__doc)) { withReactions(METHOD.deleteContents, this, []); return; }
-    if (this.collapsed) return;
-    const sc = this.startContainer, so = this.startOffset, ec = this.endContainer, eo = this.endOffset;
-    if (sc === ec && isCharData(sc)) { sc.replaceData(so, eo - so, ''); this.collapse(true); return; }
+    if (ceScope(rangeState(this).doc)) { withReactions(METHOD.deleteContents, this, []); return; }
+    if (rangeCollapsed(this)) return;
+    const sc = rangeState(this).startContainer, so = rangeState(this).startOffset, ec = rangeState(this).endContainer, eo = rangeState(this).endOffset;
+    if (sc === ec && isCharData(sc)) { sc.replaceData(so, eo - so, ''); cssOriginApply(rangeMethods.collapse, this, [true]); return; }
     // contained nodes whose parent is not contained, in tree order
     const doomed = [];
-    (function walk(r, n) { for (const c of n.__children()) { if (r.__contains(c)) doomed.push(c); else walk(r, c); } })(this, this.commonAncestorContainer);
-    const [newNode, newOffset] = this.__collapsePoint();
+    (function walk(r, n) { for (const c of n.__children()) { if (cssOriginApply(rangeMethods.contains, r, [c])) doomed.push(c); else walk(r, c); } })(this, cssOriginApply(rangeMethods.common, this, []));
+    const [newNode, newOffset] = cssOriginApply(rangeMethods.collapsePoint, this, []);
     if (isCharData(sc)) sc.replaceData(so, sc.length - so, '');
     for (const n of doomed) n.parentNode.removeChild(n);
     if (isCharData(ec)) ec.replaceData(0, eo, '');
-    this.startContainer = this.endContainer = newNode; this.startOffset = this.endOffset = newOffset;
+    rangeState(this).startContainer = rangeState(this).endContainer = newNode; rangeState(this).startOffset = rangeState(this).endOffset = newOffset;
   }
   // DOM "insert": splits a Text start node; the end point follows the insertion
   // (the live-range steps for the split and the insert, applied to this range).
   insertNode(node) {
-    const sc = this.startContainer, so = this.startOffset;
+    const sc = rangeState(this).startContainer, so = rangeState(this).startOffset;
     assertInsertableAt(sc, node);
-    const wasCollapsed = this.collapsed;
+    const wasCollapsed = rangeCollapsed(this);
     const [parent, ref] = resolveInsertRef(sc, so, node);
     if (node.parentNode) node.parentNode.removeChild(node);
     const at = ref ? nodeIndex(ref) : nodeLength(parent);
     const count = node.nodeType === DOCUMENT_FRAGMENT_NODE ? nodeLength(node) : 1;
     parent.insertBefore(node, ref);
-    if (wasCollapsed) { this.endContainer = parent; this.endOffset = at + count; }
+    if (wasCollapsed) { rangeState(this).endContainer = parent; rangeState(this).endOffset = at + count; }
   }
   surroundContents(node) {
-    if (ceScope(this.__doc)) { withReactions(METHOD.surroundContents, this, [node]); return; }
+    if (ceScope(rangeState(this).doc)) { withReactions(METHOD.surroundContents, this, [node]); return; }
     // a non-Text node partially contained: an ancestor of one boundary but not the other
     const partly = (from, other) => { for (let n = from; n; n = n.parentNode) if (!isInclusiveAncestor(n, other) && !isTextNode(n)) return true; return false; };
-    if (partly(this.startContainer, this.endContainer) || partly(this.endContainer, this.startContainer)) {
+    if (partly(rangeState(this).startContainer, rangeState(this).endContainer) || partly(rangeState(this).endContainer, rangeState(this).startContainer)) {
       throw domError('InvalidStateError', 'The range partially selects a non-Text node.');
     }
     const t = node.nodeType;
     if (t === DOCUMENT_NODE || t === DOCUMENT_TYPE_NODE || t === DOCUMENT_FRAGMENT_NODE) throw domError('InvalidNodeTypeError', 'The node cannot surround a range.');
-    const frag = this.__extract(true);
+    const frag = cssOriginApply(rangeMethods.extract, this, [true]);
     while (node.firstChild) node.removeChild(node.firstChild);
-    this.insertNode(node);
+    cssOriginApply(rangeMethods.insertNode, this, [node]);
     node.appendChild(frag);
-    this.selectNode(node);
+    cssOriginApply(rangeMethods.selectNode, this, [node]);
   }
   // the range's text: the Text data between the boundary points, in tree order.
   toString() {
-    const sc = this.startContainer, so = this.startOffset, ec = this.endContainer, eo = this.endOffset;
+    const sc = rangeState(this).startContainer, so = rangeState(this).startOffset, ec = rangeState(this).endContainer, eo = rangeState(this).endOffset;
     if (sc === ec && isTextNode(sc)) return sc.data.slice(so, eo);
     let s = isTextNode(sc) ? sc.data.slice(so) : '';
-    (function walk(r, n) { for (const c of n.__children()) { if (isTextNode(c) && r.__contains(c)) s += c.data; walk(r, c); } })(this, this.commonAncestorContainer);
+    (function walk(r, n) { for (const c of n.__children()) { if (isTextNode(c) && cssOriginApply(rangeMethods.contains, r, [c])) s += c.data; walk(r, c); } })(this, cssOriginApply(rangeMethods.common, this, []));
     if (isTextNode(ec)) s += ec.data.slice(0, eo);
     return s;
   }
@@ -2974,11 +2993,11 @@ export class Range {
   // Text/Comment start uses its parent; a document, fragment or <html> context parses as body).
   createContextualFragment(html) {
     if (arguments.length === 0) throw new TypeError("Failed to execute 'createContextualFragment' on 'Range': 1 argument required, but only 0 present.");
-    const sc = this.startContainer;
+    const sc = rangeState(this).startContainer;
     let context = sc.nodeType === ELEMENT_NODE ? sc : isCharData(sc) ? sc.parentElement : null;
     if (context !== null && context.__ns === '' && context.localName === 'html') context = null;
-    const frag = this.__doc.createDocumentFragment();
-    const nodes = parseMarkup(context, html, this.__doc);
+    const frag = rangeState(this).doc.createDocumentFragment();
+    const nodes = parseMarkup(context, html, rangeState(this).doc);
     for (const n of nodes) n.parentNode = frag;
     frag.__kids = cssNativeArray(nodes);
     return frag;
@@ -2988,46 +3007,56 @@ export class Range {
   detach() {}
 }
 
+// Internal range operations bypass page-overridden instance methods and accessors.
+const rangeMethods = {
+  __proto__: null, set: Range.prototype.__set, setStart: Range.prototype.setStart, setEnd: Range.prototype.setEnd,
+  comparePoint: Range.prototype.comparePoint, extract: Range.prototype.__extract, extractSpan: Range.prototype.__extractSpan,
+  collapsePoint: Range.prototype.__collapsePoint, contains: Range.prototype.__contains, collapse: Range.prototype.collapse,
+  insertNode: Range.prototype.insertNode, selectNode: Range.prototype.selectNode, selectNodeContents: Range.prototype.selectNodeContents,
+  toString: Range.prototype.toString, common: Object.getOwnPropertyDescriptor(Range.prototype, 'commonAncestorContainer').get,
+};
+
 // ---- live ranges (DOM "live range" steps; Range objects held weakly) ----
-let liveRanges = [];
+const liveRanges = Object.assign(Object.create(null), {length: 0});
 function eachLive(fn) {
   let w = 0;
   for (let i = 0; i < liveRanges.length; i++) {
-    const r = liveRanges[i].deref();
+    const r = cssOriginApply(rangeDeref, liveRanges[i], []);
     if (r === undefined) continue;
     liveRanges[w++] = liveRanges[i];
     fn(r);
   }
+  for (let i = w; i < liveRanges.length; i++) delete liveRanges[i];
   liveRanges.length = w;
 }
 // node "insert": boundaries in `parent` past `index` shift by `count`
 function liveInsert(parent, index, count) {
   eachLive((r) => {
-    if (r.startContainer === parent && r.startOffset > index) r.startOffset += count;
-    if (r.endContainer === parent && r.endOffset > index) r.endOffset += count;
+    if (rangeState(r).startContainer === parent && rangeState(r).startOffset > index) rangeState(r).startOffset += count;
+    if (rangeState(r).endContainer === parent && rangeState(r).endOffset > index) rangeState(r).endOffset += count;
   });
 }
 // node "remove": boundaries inside `node` go to (parent, index); later ones in parent shift
 function liveRemove(parent, node, index) {
   eachLive((r) => {
-    if (isInclusiveAncestor(node, r.startContainer)) { r.startContainer = parent; r.startOffset = index; }
-    if (isInclusiveAncestor(node, r.endContainer)) { r.endContainer = parent; r.endOffset = index; }
-    if (r.startContainer === parent && r.startOffset > index) r.startOffset--;
-    if (r.endContainer === parent && r.endOffset > index) r.endOffset--;
+    if (isInclusiveAncestor(node, rangeState(r).startContainer)) { rangeState(r).startContainer = parent; rangeState(r).startOffset = index; }
+    if (isInclusiveAncestor(node, rangeState(r).endContainer)) { rangeState(r).endContainer = parent; rangeState(r).endOffset = index; }
+    if (rangeState(r).startContainer === parent && rangeState(r).startOffset > index) rangeState(r).startOffset--;
+    if (rangeState(r).endContainer === parent && rangeState(r).endOffset > index) rangeState(r).endOffset--;
   });
 }
 // "replace all": every child goes, so boundaries in or under `parent` end at (parent, 0)
 function liveReplaceAll(parent) {
   eachLive((r) => {
-    if (isInclusiveAncestor(parent, r.startContainer)) { r.startContainer = parent; r.startOffset = 0; }
-    if (isInclusiveAncestor(parent, r.endContainer)) { r.endContainer = parent; r.endOffset = 0; }
+    if (isInclusiveAncestor(parent, rangeState(r).startContainer)) { rangeState(r).startContainer = parent; rangeState(r).startOffset = 0; }
+    if (isInclusiveAncestor(parent, rangeState(r).endContainer)) { rangeState(r).endContainer = parent; rangeState(r).endOffset = 0; }
   });
 }
 // "replace data" of `count` units at `offset` with `added` units
 function liveData(node, offset, count, added) {
   eachLive((r) => {
-    if (r.startContainer === node) r.startOffset = dataPoint(r.startOffset, offset, count, added);
-    if (r.endContainer === node) r.endOffset = dataPoint(r.endOffset, offset, count, added);
+    if (rangeState(r).startContainer === node) rangeState(r).startOffset = dataPoint(rangeState(r).startOffset, offset, count, added);
+    if (rangeState(r).endContainer === node) rangeState(r).endOffset = dataPoint(rangeState(r).endOffset, offset, count, added);
   });
 }
 function dataPoint(at, offset, count, added) {
@@ -3037,20 +3066,20 @@ function dataPoint(at, offset, count, added) {
 // "split a Text node" (after the new node went in at index + 1)
 function liveSplit(node, offset, next, parent, index) {
   eachLive((r) => {
-    if (r.startContainer === node && r.startOffset > offset) { r.startContainer = next; r.startOffset -= offset; }
-    if (r.endContainer === node && r.endOffset > offset) { r.endContainer = next; r.endOffset -= offset; }
-    if (r.startContainer === parent && r.startOffset === index + 1) r.startOffset++;
-    if (r.endContainer === parent && r.endOffset === index + 1) r.endOffset++;
+    if (rangeState(r).startContainer === node && rangeState(r).startOffset > offset) { rangeState(r).startContainer = next; rangeState(r).startOffset -= offset; }
+    if (rangeState(r).endContainer === node && rangeState(r).endOffset > offset) { rangeState(r).endContainer = next; rangeState(r).endOffset -= offset; }
+    if (rangeState(r).startContainer === parent && rangeState(r).startOffset === index + 1) rangeState(r).startOffset++;
+    if (rangeState(r).endContainer === parent && rangeState(r).endOffset === index + 1) rangeState(r).endOffset++;
   });
 }
 // normalize: the Text siblings after `node` (at `index`) merge into it
 function liveMerge(parent, node, index, length) {
   for (let cur = node.nextSibling, i = index + 1; cur !== null && cur.nodeType === TEXT_NODE; cur = cur.nextSibling, i++) {
     eachLive((r) => {
-      if (r.startContainer === cur) { r.startContainer = node; r.startOffset += length; }
-      if (r.endContainer === cur) { r.endContainer = node; r.endOffset += length; }
-      if (r.startContainer === parent && r.startOffset === i) { r.startContainer = node; r.startOffset = length; }
-      if (r.endContainer === parent && r.endOffset === i) { r.endContainer = node; r.endOffset = length; }
+      if (rangeState(r).startContainer === cur) { rangeState(r).startContainer = node; rangeState(r).startOffset += length; }
+      if (rangeState(r).endContainer === cur) { rangeState(r).endContainer = node; rangeState(r).endOffset += length; }
+      if (rangeState(r).startContainer === parent && rangeState(r).startOffset === i) { rangeState(r).startContainer = node; rangeState(r).startOffset = length; }
+      if (rangeState(r).endContainer === parent && rangeState(r).endOffset === i) { rangeState(r).endContainer = node; rangeState(r).endOffset = length; }
     });
     length += cur.data.length;
   }
@@ -3067,32 +3096,46 @@ for (const [name, value] of Object.entries({ START_TO_START: 0, START_TO_END: 1,
   Object.defineProperty(Range.prototype, name, descriptor);
 }
 
+for (const key of ['startContainer', 'endContainer', 'startOffset', 'endOffset']) {
+  const descriptor = Object.getOwnPropertyDescriptor(Range.prototype, key);
+  Object.defineProperty(Range.prototype, key, {...descriptor, enumerable: true});
+}
+
 Object.defineProperty(Range.prototype, Symbol.toStringTag, { value: 'Range', configurable: true });
 
 function makeSelection(doc) {
-  let ranges = [];
+  const makeList = () => ({__proto__: null, length: 0});
+  let ranges = makeList();
   const sel = {
     get rangeCount() { return ranges.length; },
-    get isCollapsed() { return ranges.length === 0 || ranges.every((r) => r.collapsed); },
-    get anchorNode() { return ranges[0] ? ranges[0].startContainer : null; },
-    get focusNode() { return ranges[0] ? ranges[0].endContainer : null; },
-    get anchorOffset() { return ranges[0] ? ranges[0].startOffset : 0; },
-    get focusOffset() { return ranges[0] ? ranges[0].endOffset : 0; },
-    get type() { return ranges.length === 0 ? 'None' : ranges[0].collapsed ? 'Caret' : 'Range'; },
-    addRange(r) { ranges.push(r); },
-    removeAllRanges() { ranges = []; },
-    removeRange(r) { ranges = ranges.filter((x) => x !== r); },
+    get isCollapsed() {
+      for (let i = 0; i < ranges.length; i++) if (!rangeCollapsed(ranges[i])) return false;
+      return true;
+    },
+    get anchorNode() { return ranges[0] ? rangeState(ranges[0]).startContainer : null; },
+    get focusNode() { return ranges[0] ? rangeState(ranges[0]).endContainer : null; },
+    get anchorOffset() { return ranges[0] ? rangeState(ranges[0]).startOffset : 0; },
+    get focusOffset() { return ranges[0] ? rangeState(ranges[0]).endOffset : 0; },
+    get type() { return ranges.length === 0 ? 'None' : rangeCollapsed(ranges[0]) ? 'Caret' : 'Range'; },
+    addRange(r) { rangeState(r); ranges[ranges.length++] = r; },
+    removeAllRanges() { ranges = makeList(); },
+    removeRange(r) {
+      let w = 0;
+      for (let i = 0; i < ranges.length; i++) if (ranges[i] !== r) ranges[w++] = ranges[i];
+      for (let i = w; i < ranges.length; i++) delete ranges[i];
+      ranges.length = w;
+    },
     getRangeAt(i) { return ranges[i]; },
     // collapse(node, offset): a single collapsed range at the point.
-    collapse(node, offset = 0) { if (node == null) { ranges = []; return; } const r = new Range(doc); r.setStart(node, offset); r.setEnd(node, offset); ranges = [r]; },
-    collapseToStart() { if (ranges[0]) ranges[0].collapse(true); },
-    collapseToEnd() { if (ranges[0]) ranges[0].collapse(false); },
+    collapse(node, offset = 0) { if (node == null) { ranges = makeList(); return; } const r = new Range(doc); cssOriginApply(rangeMethods.setStart, r, [node, offset]); cssOriginApply(rangeMethods.setEnd, r, [node, offset]); ranges = makeList(); ranges[ranges.length++] = r; },
+    collapseToStart() { if (ranges[0]) cssOriginApply(rangeMethods.collapse, ranges[0], [true]); },
+    collapseToEnd() { if (ranges[0]) cssOriginApply(rangeMethods.collapse, ranges[0], [false]); },
     // extend(node, offset): move the focus (range end) to the new point.
-    extend(node, offset = 0) { if (!ranges[0]) ranges = [new Range(doc)]; ranges[0].setEnd(node, offset); },
-    selectAllChildren(node) { const r = new Range(doc); r.selectNodeContents(node); ranges = [r]; },
-    setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset) { const r = new Range(doc); r.setStart(anchorNode, anchorOffset); r.setEnd(focusNode, focusOffset); ranges = [r]; },
-    empty() { ranges = []; },
-    toString() { return ranges[0] ? ranges[0].toString() : ''; },
+    extend(node, offset = 0) { if (!ranges[0]) ranges[ranges.length++] = new Range(doc); cssOriginApply(rangeMethods.setEnd, ranges[0], [node, offset]); },
+    selectAllChildren(node) { const r = new Range(doc); cssOriginApply(rangeMethods.selectNodeContents, r, [node]); ranges = makeList(); ranges[ranges.length++] = r; },
+    setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset) { const r = new Range(doc); cssOriginApply(rangeMethods.setStart, r, [anchorNode, anchorOffset]); cssOriginApply(rangeMethods.setEnd, r, [focusNode, focusOffset]); ranges = makeList(); ranges[ranges.length++] = r; },
+    empty() { ranges = makeList(); },
+    toString() { return ranges[0] ? cssOriginApply(rangeMethods.toString, ranges[0], []) : ''; },
   };
   return sel;
 }
@@ -3100,22 +3143,24 @@ function makeSelection(doc) {
 // NodeIterator pointers follow tree order, including the root.
 const iteratorToken = {};
 const iteratorHooks = new WeakMap();
+const iteratorIndexOf = Array.prototype.indexOf, iteratorAt = Array.prototype.at;
 const iteratorChildren = Node.prototype.__children;
 const iteratorContains = Node.prototype.contains;
-function childrenOf(node) { return iteratorChildren.call(node); }
+function childrenOf(node) { return cssOriginApply(iteratorChildren, node, []); }
 function siblingOf(node, offset) {
   const parent = node.parentNode;
   if (!parent) return null;
   const siblings = childrenOf(parent);
-  return siblings[siblings.indexOf(node) + offset] ?? null;
+  return siblings[cssOriginApply(iteratorIndexOf, siblings, [node]) + offset] ?? null;
 }
-let liveIterators = [];
+const liveIterators = Object.assign(Object.create(null), {length: 0});
 function eachIterator(fn) {
   let w = 0;
-  for (const ref of liveIterators) {
-    const iterator = ref.deref();
+  for (let i = 0; i < liveIterators.length; i++) {
+    const ref = liveIterators[i], iterator = cssOriginApply(rangeDeref, ref, []);
     if (iterator) { liveIterators[w++] = ref; fn(iterator); }
   }
+  for (let i = w; i < liveIterators.length; i++) delete liveIterators[i];
   liveIterators.length = w;
 }
 function nextTree(node, root, skipChildren = false) {
@@ -3132,14 +3177,14 @@ function previousTree(node, root) {
   const sibling = siblingOf(node, -1);
   if (!sibling) return node.parentNode;
   node = sibling;
-  while (childrenOf(node).length) node = childrenOf(node).at(-1);
+  while (childrenOf(node).length) node = cssOriginApply(iteratorAt, childrenOf(node), [-1]);
   return node;
 }
 function iteratorRemove(node) {
-  eachIterator((iterator) => iteratorHooks.get(iterator).remove(node));
+  eachIterator((iterator) => cssOriginApply(rangeWeakGet, iteratorHooks, [iterator]).remove(node));
 }
 function iteratorRemoveAll(parent, kids) {
-  eachIterator((iterator) => iteratorHooks.get(iterator).removeAll(parent, kids));
+  eachIterator((iterator) => cssOriginApply(rangeWeakGet, iteratorHooks, [iterator]).removeAll(parent, kids));
 }
 export class NodeIterator {
   #root; #whatToShow; #filter; #reference; #candidate = null; #active = false;
@@ -3149,8 +3194,8 @@ export class NodeIterator {
     if (filter !== null && typeof filter !== 'object' && typeof filter !== 'function') throw new TypeError('NodeIterator filter must be an object');
     this.#filter = filter;
     this.#reference = { node: root, before: true };
-    iteratorHooks.set(this, { remove: (node) => this.#remove(node), removeAll: (parent, kids) => this.#removeAll(parent, kids) });
-    liveIterators.push(new WeakRef(this));
+    cssOriginApply(rangeWeakSet, iteratorHooks, [this, { remove: (node) => this.#remove(node), removeAll: (parent, kids) => this.#removeAll(parent, kids) }]);
+    cssOriginApply(rangeArrayPush, liveIterators, [new rangeWeakRef(this)]);
   }
   get root() { return this.#root; }
   get referenceNode() { return this.#reference.node; }
@@ -3158,13 +3203,13 @@ export class NodeIterator {
   get whatToShow() { return this.#whatToShow; }
   get filter() { return this.#filter; }
   #adjust(pointer, removed) {
-    if (!pointer || !iteratorContains.call(removed, pointer.node) || iteratorContains.call(removed, this.#root)) return pointer;
+    if (!pointer || !cssOriginApply(iteratorContains, removed, [pointer.node]) || cssOriginApply(iteratorContains, removed, [this.#root])) return pointer;
     if (pointer.before) {
       const next = nextTree(removed, this.#root, true);
       if (next) return { node: next, before: true };
     }
     let node = siblingOf(removed, -1);
-    if (node) while (childrenOf(node).length) node = childrenOf(node).at(-1);
+    if (node) while (childrenOf(node).length) node = cssOriginApply(iteratorAt, childrenOf(node), [-1]);
     else node = removed.parentNode;
     return { node, before: false };
   }
@@ -3175,8 +3220,9 @@ export class NodeIterator {
   #removeAll(parent, kids) {
     const adjust = (pointer) => {
       if (!pointer) return pointer;
-      for (const child of kids) {
-        if (iteratorContains.call(child, pointer.node) && !iteratorContains.call(child, this.#root)) return { node: parent, before: false };
+      for (let i = 0; i < kids.length; i++) {
+        const child = kids[i];
+        if (cssOriginApply(iteratorContains, child, [pointer.node]) && !cssOriginApply(iteratorContains, child, [this.#root])) return { node: parent, before: false };
       }
       return pointer;
     };

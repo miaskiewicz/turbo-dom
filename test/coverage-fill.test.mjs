@@ -739,9 +739,8 @@ test('Range.toString returns "" when start container has no children accessor', 
   const c = document.getElementById('c');
   const r = document.createRange();
   // cross-container range (start != end) on element container → toString returns ''
-  r.startContainer = c;
-  r.endContainer = c.children[0];
-  r.startOffset = 0; r.endOffset = 0;
+  r.setStart(c, 0);
+  r.setEnd(c.children[0], 0);
   assert.equal(r.toString(), '');
 });
 
