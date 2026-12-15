@@ -1,0 +1,85 @@
+{
+  "hashes": {
+    "dom/collections/HTMLCollection-live-item-removal.html": "b29d3647471a263c25b88223e2099e4429112190bad7ebae4654dcd8aab6b4b9",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "getElementsByClassName collection should update live when removing item(0)",
+            0
+          ],
+          [
+            "document.body.getElementsByClassName collection should update live when removing item(0)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "getElementsByClassName collection should update live when removing item(0)",
+            0
+          ],
+          [
+            "document.body.getElementsByClassName collection should update live when removing item(0)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "getElementsByClassName collection should update live when removing item(0)",
+            1
+          ],
+          [
+            "document.body.getElementsByClassName collection should update live when removing item(0)",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "getElementsByClassName collection should update live when removing item(0)",
+            1
+          ],
+          [
+            "document.body.getElementsByClassName collection should update live when removing item(0)",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

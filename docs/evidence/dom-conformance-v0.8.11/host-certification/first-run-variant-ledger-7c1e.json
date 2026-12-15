@@ -482,6 +482,7 @@
     {
       "source": "dom/collections/HTMLCollection-live-item-removal.html",
       "variant": "/dom/collections/HTMLCollection-live-item-removal.html",
+      "auditEvidence": "htmlcollection-live-removal/README.md (partial source-pinned fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
