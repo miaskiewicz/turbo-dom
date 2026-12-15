@@ -3699,7 +3699,7 @@ Object.defineProperty(NodeIterator.prototype, Symbol.toStringTag, { value: 'Node
 
 const treeWalkerToken = {};
 export class TreeWalker {
-  #root; #whatToShow; #filter;
+  #root; #whatToShow; #filter; #active = false;
   constructor(token, root, whatToShow, filter) {
     if (token !== treeWalkerToken) throw new TypeError('Illegal constructor');
     this.#root = root; this.#whatToShow = whatToShow >>> 0;
@@ -3711,13 +3711,16 @@ export class TreeWalker {
   get whatToShow() { return this.#whatToShow; }
   get filter() { return this.#filter; }
   __show(node) {
-    const bit = node.nodeType === ELEMENT_NODE ? 1 : node.nodeType === TEXT_NODE ? 4 : node.nodeType === CDATA_SECTION_NODE ? 8 : node.nodeType === PROCESSING_INSTRUCTION_NODE ? 64 : node.nodeType === COMMENT_NODE ? 128 : 0xffffffff;
-    if (!(this.whatToShow & bit) && this.whatToShow !== 0xffffffff) return 3; // FILTER_SKIP
-    if (this.filter) {
-      const fn = typeof this.filter === 'function' ? this.filter : this.filter.acceptNode;
-      return fn.call(this.filter, node);
+    if (this.#active) throw domError('InvalidStateError', 'TreeWalker filter is active.');
+    if (!(this.#whatToShow & (1 << (node.nodeType - 1)))) return 3;
+    if (this.#filter !== null) {
+      this.#active = true;
+      try {
+        const callback = typeof this.#filter === 'function' ? this.#filter : this.#filter.acceptNode;
+        return (+cssOriginApply(callback, typeof this.#filter === 'function' ? undefined : this.#filter, [node])) & 0xffff;
+      } finally { this.#active = false; }
     }
-    return 1; // FILTER_ACCEPT
+    return 1;
   }
   __flat() {
     const out = [];
