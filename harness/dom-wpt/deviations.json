@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 481
+          "line": 500
         }
       ]
     },
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 475
+          "line": 486
         }
       ]
     },

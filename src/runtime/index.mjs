@@ -1,3 +1,4 @@
+export { getObservableSupport } from './observable.mjs';
 export { NodeFilter } from './node-filter.mjs';
 import { validateDomConformance, setDocumentConformance } from './conformance.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';

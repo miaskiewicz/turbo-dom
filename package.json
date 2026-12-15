@@ -52,6 +52,11 @@
     "pkg-web/turbo_dom_parser_bg.wasm",
     "pkg-web/turbo_dom_parser_bg.wasm.d.ts",
     "native-css/*.node",
+    "native-promise/*.node",
+    "native-promise/promise_host.cc",
+    "native-promise/binding.gyp",
+    "native-promise/README.md",
+    "scripts/build-promise-host.mjs",
     "pkg-css/package.json",
     "pkg-css/turbo_dom_css.js",
     "pkg-css/turbo_dom_css.d.ts",
@@ -143,7 +148,8 @@
     "preconformance:rtdom": "python3 scripts/prepare-generated.py --download",
     "prebuild:rtdom": "python3 scripts/prepare-generated.py --download",
     "prebench:compare:all": "python3 scripts/prepare-generated.py --download",
-    "preprofile:churn": "python3 scripts/prepare-generated.py --download"
+    "preprofile:churn": "python3 scripts/prepare-generated.py --download",
+    "build:promise-host": "node scripts/build-promise-host.mjs"
   },
   "keywords": [
     "dom",

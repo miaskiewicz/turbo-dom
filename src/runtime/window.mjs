@@ -1,8 +1,9 @@
 import { ValidityState } from './form-validity.mjs';
+import { ErrorEvent, installErrorReporting } from './error-reporting.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
 import { documentConformance } from './conformance.mjs';
-import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance } from './events.mjs';
+import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
 import { installObservable } from './observable.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
@@ -31,7 +32,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  readNodeCreationWindow, Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -50,7 +51,7 @@ const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortControll
   for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
   return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
 }));
-const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
+const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
 function materializeStatic(target, key, deleted) {
@@ -60,6 +61,7 @@ function materializeStatic(target, key, deleted) {
 const eventWindows = new WeakSet();
 const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowApply = Reflect.apply;
 installEventWindowBrand(value => eventWindowApply(eventWindowHas, eventWindows, [value]));
+installEventCreationWindowReader(readNodeCreationWindow);
 
 // Minimal DataTransfer / clipboard primitives some libraries (user-event) need.
 // Formats are normalized per WHATWG HTML: lowercase, then "text" -> "text/plain"
@@ -411,7 +413,15 @@ function conformanceAbortConstructors(document) {
   return {Signal,Controller};
 }
 
-export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1' } = {}) {
+function installWindowObservables(window,base) {
+  const operation=installObservable(window);
+  if(!operation)return [];
+  base.when=operation;
+  return ['Observable','Subscriber'];
+}
+
+export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1', observable = false } = {}) {
+  if (typeof observable !== 'boolean')throw new TypeError('turbo-dom: observable must be a boolean');
   if (cssBackend !== 'js' && cssBackend !== 'rust') throw new TypeError('turbo-dom: cssBackend must be "js" or "rust"');
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
@@ -467,7 +477,6 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     Audio: function Audio(src) { const a = document.createElement('audio'); if (src) a.setAttribute('src', src); return a; },
     getSelection: () => document.getSelection(),
     dispatchEvent: (e) => dispatchWindowEvent(windowProxy, e),
-    when: (...args) => Reflect.apply(EventTarget.prototype.when, windowProxy, args),
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
@@ -555,7 +564,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   registerEventTargetConformance(windowProxy,document);
   document.defaultView = windowProxy;
   textRealm.setWindow(windowProxy);
-  installObservable(windowProxy);
+  installErrorReporting(windowProxy, base);
+  const observableGlobals=observable?installWindowObservables(windowProxy,base):[];
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {
     if (!visibilityStyleReader) visibilityStyleReader = lazy.getComputedStyle();
@@ -568,7 +578,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: ['Observable', 'Subscriber', ...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: [...observableGlobals, ...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);
@@ -832,7 +842,7 @@ const STATIC_BASE = {
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
-  Event, CustomEvent,
+  Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,
@@ -904,7 +914,6 @@ const STATIC_BASE = {
   atob: (s) => turboAtob(String(s)),
   MessageChannel, MessagePort,
   BroadcastChannel: globalThis.BroadcastChannel, EventSource: globalThis.EventSource,
-  reportError: (e) => { void e; },
   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
   cancelIdleCallback: (id) => hostClearTimeout(id),
   CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },

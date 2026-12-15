@@ -48,6 +48,18 @@ function makeTrustToken() {
   return token;
 }
 const eventTrust = makeTrustToken(), customTrust = makeTrustToken(), popTrust = makeTrustToken();
+let creationWindowReader = null;
+export function installEventCreationWindowReader(reader) {
+  if (creationWindowReader || typeof reader !== 'function') throw new TypeError('Event creation window reader already installed or invalid');
+  creationWindowReader = reader;
+}
+export function eventCreationWindow(target) {
+  if (windowEventTargets.has(target)) return target;
+  const creation=creationWindowReader?.(target);
+  if(creation)return creation;
+  const owner=eventApply(trustGet,targetConformanceOwners,[target]);
+  return owner&&eventApply(trustGet,documentEventWindows,[owner]);
+}
 let nodeBrand = null, windowBrand = null, nodeOwner = null;
 export function installEventWindowBrand(brand) {
   if (windowBrand !== null || typeof brand !== 'function') throw new TypeError('Event window brand already installed or invalid');
@@ -337,6 +349,13 @@ export function dispatchTrustedEvent(target, event) {
   return dispatchEventInternal(target, event, false, true);
 }
 
+export function dispatchWindowErrorEvent(window, event) {
+  const state = eventState(event), errors = [];
+  state.trusted = true; state.reportedExceptions = errors;
+  try { return {uncanceled:dispatchEventInternal(window, event, true, true),errors}; }
+  finally { delete state.reportedExceptions; }
+}
+
 // Window listeners live separately from document listeners.
 export function registerWindowEventTarget(window, document) {
   eventApply(trustSet, windowEventTargets, [window, new EventTarget()]);
@@ -551,7 +570,11 @@ function invoke(event, node, phase, shadowTarget, relatedTarget, captureFilter =
 function invokeListener(event, node, phase, l, captureFilter) {
   if (l.removed || (captureFilter !== null && l.capture !== captureFilter) || skipsPhase(l, phase)) return false;
   if (l.once) removeListener(node, event.type, l);
-  callListener(node, event, l);
+  try { callListener(node, event, l); } catch (error) {
+    const errors = eventState(event).reportedExceptions;
+    if (!errors) throw error;
+    errors.push(error);
+  }
   return eventState(event).immediate;
 }
 function retargetForListener(event, shadowTarget, relatedTarget, node) {

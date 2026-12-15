@@ -1,28 +1,57 @@
 // Observable algorithms shared in behavior with the native browser environment.
 // Host calls stay here; subscription state stays private to this window.
-import { isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
-import { signalAborted, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
+import { EventTarget as RuntimeEventTarget, eventCreationWindow, isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
+import { AbortSignal as RuntimeAbortSignal } from './abort.mjs';
+import { signalAborted, signalReason, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
 
-let hostIsPromise;
-if (typeof globalThis.AbortSignal === 'function') {
-  try { hostIsPromise = (await import('node:util/types')).isPromise; } catch {}
+import { promiseHost } from './promise-host.mjs';
+import { reportToHost } from './error-reporting.mjs';
+let observableSupport;
+export function getObservableSupport() {
+  if (!observableSupport) {
+    const {react, isPromise, ...support}=promiseHost();
+    observableSupport=Object.freeze(support);
+  }
+  return observableSupport;
 }
 
-const observableTypes = new WeakMap();
+const records = new WeakMap(), windowTypes = new WeakMap();
+const whenDispatcher = {when(type, options = undefined) {
+  if(!isEventTarget(this))throw new TypeError('Illegal invocation');
+  const owner=eventCreationWindow(this);
+  const types=owner&&windowTypes.get(owner);
+  if(!types){const error=new Error('Observable window is unavailable');error.name='NotSupportedError';throw error;}
+  return Reflect.apply(types.when,this,arguments);
+}}.when;
+function installWhen(prototype,method) {
+  if(!Object.getOwnPropertyDescriptor(prototype,'when'))Object.defineProperty(prototype,'when',{value:method,writable:true,enumerable:true,configurable:true});
+}
+function scopedWhen(window) {
+  const fallback=new WeakRef(window);
+  return {when(type,options=undefined){return Reflect.apply(whenDispatcher,this??fallback.deref(),arguments);}}.when;
+}
+
 export function installObservable(window) {
   if (Object.getOwnPropertyDescriptor(window, 'Observable') || Object.getOwnPropertyDescriptor(window, 'Subscriber')) return;
-  if (!hostIsPromise || typeof window.AbortController !== 'function') return;
-  let types = observableTypes.get(window.AbortController);
-  if (!types) {
-    types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: window.EventTarget, reportError: window.reportError };
-    createObservableTypes(types);
-    observableTypes.set(window.AbortController, types);
+  if(typeof window.AbortController!=='function')return;
+  const host=promiseHost();
+  if (!host.available) {
+    const error=new Error(`Observable host unavailable: ${host.reason}`);
+    error.name='NotSupportedError';throw error;
   }
+  const types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: {prototype:window.EventTarget.prototype}, reportError: window.reportError };
+  createObservableTypes(types,host);
+  windowTypes.set(window, types);
+  const method=scopedWhen(window);
+  // Only private scoped prototypes can gain methods without changing defaults.
+  if(window.EventTarget!==RuntimeEventTarget)installWhen(window.EventTarget.prototype,method);
+  if(window.AbortSignal!==RuntimeAbortSignal)installWhen(window.AbortSignal.prototype,method);
   for (const name of ['Observable', 'Subscriber']) Object.defineProperty(window, name, {value:types[name],writable:true,configurable:true});
+  return method;
 }
 
-function createObservableTypes(g) {
-  const records = new WeakMap(), subscriptions = new WeakMap();
+function createObservableTypes(g, {react,isPromise:hostIsPromise}) {
+  const subscriptions = new WeakMap();
   const get = value => records.get(value), set = (value, state) => records.set(value, state);
   function signalSubscription(signal, callback, add) {
     let hooks = subscriptions.get(signal);
@@ -42,20 +71,25 @@ function createObservableTypes(g) {
     Object.defineProperty(fn, 'length', { value: length, configurable: true });
     return fn;
   }
-  const nativeReport = error => g.reportError(error);
+  const nativeReport = error => { try { g.reportError(error); } catch { reportToHost(error); } };
   const nativeCall = (callback, receiver, hasValue, value) => {
     try { return Reflect.apply(callback, receiver, hasValue ? [value] : []); }
     catch (error) { nativeReport(error); }
   };
-  const promiseThen = Promise.prototype.then;
-  const nativePromiseThen = (promise, fulfilled, rejected) => Reflect.apply(promiseThen, promise, [fulfilled, rejected]);
+  const reaction = callback => value => {
+    try { callback(value); } catch (error) { nativeReport(error); }
+  };
+  const nativePromiseThen = (promise, fulfilled, rejected) => {
+    // Private reactions never return guest values into the derived Promise.
+    react(promise, reaction(fulfilled), reaction(rejected));
+  };
   const isPromise = hostIsPromise;
   const errorFactory = delegate => ({ error(value) { return delegate.call(this, value, undefined, arguments.length); } }).error;
   const apply = Reflect.apply, define = Object.defineProperty, create = Object.create;
   const TypeErrorValue = TypeError, StringValue = String, AbortControllerValue = g.AbortController;
   const controllerSignal = Object.getOwnPropertyDescriptor(AbortControllerValue.prototype, 'signal').get;
-  const controllerAbort = AbortControllerValue.prototype.abort, report = g.reportError;
-  const reasonGetter = Object.getOwnPropertyDescriptor(g.AbortSignal.prototype, 'reason').get;
+  const controllerAbort = AbortControllerValue.prototype.abort, report = nativeReport;
+  const reasonGetter = function () { return signalReason(this); };
   const finite = Number.isFinite, trunc = Math.trunc;
   const PromiseValue = Promise, RangeErrorValue = RangeError;
   const promiseResolve = PromiseValue.resolve;
@@ -94,7 +128,7 @@ function createObservableTypes(g) {
   function close(state, reason) {
     if(!state.active)return;
     state.active=false;
-    if(state.source.current===state)state.source.current=null;
+    if(state.source.current?.deref()===state)state.source.current=null;
     const observers=state.observers;
     for(let i=0;i<observers.length;i++){
       const o=observers[i];if(o.signal&&o.hook)signalSubscription(o.signal,o.hook,false);
@@ -125,25 +159,29 @@ function createObservableTypes(g) {
   define(subscriberProto,'error',{value:errorFactory(function(value,incumbent,count){const state=record(this,'Subscriber');if(count<1)typeError('error requires a value');if(!state.active){nativeReport(value,incumbent);return;}close(state,value);notify(state,'error',value,incumbent);clearObservers(state);}),writable:true,enumerable:true,configurable:true});
   method(subscriberProto,'complete',0,function(){const state=record(this,'Subscriber');if(!state.active)return;close(state,undefined);notify(state,'complete');clearObservers(state);});
   method(subscriberProto,'addTeardown',1,function(callback){const state=record(this,'Subscriber');if(arguments.length<1)typeError('addTeardown requires a callback');callable(callback,'teardown');if(state.active)push(state.teardowns,callback);else safe(callback,undefined,[]);});
+  const optionalCallback=(value,label)=>value===undefined||value===null?null:callable(value,label);
   function observerFrom(value) {
     const observer={__proto__:null,active:true,receiver:undefined,next:null,error:null,complete:null,signal:null,hook:null};
     if(value===undefined||value===null)return observer;
     if(typeof value==='function'){observer.next=value;return observer;}
     dictionary(value,'Observer');
-    const complete=value.complete;
-    if(complete!==undefined&&complete!==null)observer.complete=callable(complete,'complete');
-    const error=value.error;
-    if(error!==undefined&&error!==null)observer.error=callable(error,'error');
-    const next=value.next;
-    if(next!==undefined&&next!==null)observer.next=callable(next,'next');
+    observer.complete=optionalCallback(value.complete,'complete');
+    observer.error=optionalCallback(value.error,'error');
+    observer.next=optionalCallback(value.next,'next');
     return observer;
   }
+  function addObserver(state,observer,signal) {
+    push(state.observers,observer);
+    if(signal){observer.signal=signal;observer.hook=()=>detachObserver(state,observer);signalSubscription(signal,observer.hook,true);}
+  }
+  function runSource(source,state,subscriber) {
+    try{apply(source.callback,undefined,[subscriber]);}catch(error){if(state.active){close(state,error);notify(state,'error',error);clearObservers(state);}else apply(report,g,[error]);}
+  }
   function subscribe(source, observer, signal) {
-    let state=source.current;
+    let state=source.current?.deref();
     if(state&&state.active){
       if(signal&&signalAborted(signal))return;
-      push(state.observers,observer);
-      if(signal){observer.signal=signal;observer.hook=()=>detachObserver(state,observer);signalSubscription(signal,observer.hook,true);}
+      addObserver(state,observer,signal);
       return;
     }
     const controller=new AbortControllerValue(),signalValue=apply(controllerSignal,controller,[]);
@@ -153,10 +191,9 @@ function createObservableTypes(g) {
     if(signal&&signalAborted(signal)){
       state.active=false;apply(controllerAbort,controller,[apply(reasonGetter,signal,[])]);
     }else{
-      source.current=state;push(state.observers,observer);
-      if(signal){observer.signal=signal;observer.hook=()=>detachObserver(state,observer);signalSubscription(signal,observer.hook,true);}
+      source.current=new WeakRef(state);addObserver(state,observer,signal);
     }
-    try{apply(source.callback,undefined,[subscriber]);}catch(error){if(state.active){close(state,error);notify(state,'error',error);clearObservers(state);}else apply(report,g,[error]);}
+    runSource(source,state,subscriber);
   }
   method(observableProto,'subscribe',0,function(observer,options){
     const source=record(this,'Observable'),converted=observerFrom(observer);dictionary(options,'SubscribeOptions');
@@ -182,6 +219,26 @@ function createObservableTypes(g) {
   for(const name of ['map','filter'])method(observableProto,name,1,function(callback){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a callback');callable(callback,name);return transform(this,callback,name,0);});
   const integer=value=>{let n=+value;if(!finite(n)||n===0)return 0;n=trunc(n);const modulus=18446744073709551616;n%=modulus;if(n<0)n+=modulus;return n;};
   for(const name of ['drop','take'])method(observableProto,name,1,function(value){record(this,'Observable');if(arguments.length<1)typeError(name+' requires a count');return transform(this,null,name,integer(value));});
+  function terminalOptions(source,mode,callback,options,count) {
+    record(source,'Observable');
+    if(mode==='every'||mode==='some'||mode==='find'||mode==='reduce'||mode==='forEach'){
+      if(count<1)typeError(mode+' requires a callback');
+      callable(callback,mode);
+    }
+    dictionary(options,'ObservableSubscriptionOptions');
+    const signal=options==null?undefined:options.signal;
+    return signal===null?undefined:signal;
+  }
+  function predicateResult(mode,result,item,finish) {
+    if(mode==='find'&&result)finish(true,item);
+    else if(mode==='every'&&!result)finish(true,false);
+    else if(mode==='some'&&result)finish(true,true);
+  }
+  function finishValue(mode,seen,value,finish) {
+    if(seen){finish(true,value);return;}
+    const ErrorValue=mode==='reduce'?TypeErrorValue:RangeErrorValue;
+    finish(false,new ErrorValue(mode==='reduce'?'Reduce of empty array with no initial value':'No values in Observable'));
+  }
   function terminal(source,mode,callback,seed,hasSeed,options,argumentCount) {
     return new PromiseValue((resolve,reject)=>{
       let external,hook,finished=false,index=0,seen=hasSeed,value=seed;
@@ -194,14 +251,7 @@ function createObservableTypes(g) {
         if(ok)resolve(result);else reject(result);
       }
       try {
-        record(source,'Observable');
-        if(mode==='every'||mode==='some'||mode==='find'||mode==='reduce'||mode==='forEach'){
-          if(argumentCount<1)typeError(mode+' requires a callback');
-          callable(callback,mode);
-        }
-        dictionary(options,'ObservableSubscriptionOptions');
-        external=options==null?undefined:options.signal;
-        if(external===null)external=undefined;
+        external=terminalOptions(source,mode,callback,options,argumentCount);
         if(external!==undefined){
           if(signalAborted(external)){finish(false,apply(reasonGetter,external,[]));return;}
           hook=()=>finish(false,apply(reasonGetter,external,[]));
@@ -219,16 +269,12 @@ function createObservableTypes(g) {
               value=apply(callback,undefined,[value,item,index++]);return;
             }
             const result=apply(callback,undefined,[item,index++]);
-            if(mode==='find'&&result)finish(true,item);
-            else if(mode==='every'&&!result)finish(true,false);
-            else if(mode==='some'&&result)finish(true,true);
+            predicateResult(mode,result,item,finish);
           }catch(error){finish(false,error);}
         },error(error){finish(false,error);},complete(){
           if(finished)return;
-          if(mode==='first'||mode==='last'){
-            if(!seen)finish(false,new RangeErrorValue('No values in Observable'));else finish(true,value);
-          }else if(mode==='reduce'){
-            if(!seen)finish(false,new TypeErrorValue('Reduce of empty array with no initial value'));else finish(true,value);
+          if(mode==='first'||mode==='last'||mode==='reduce'){
+            finishValue(mode,seen,value,finish);
           }else if(mode==='every')finish(true,true);
           else if(mode==='some')finish(true,false);
           else if(mode==='toArray')finish(true,values);
@@ -255,18 +301,23 @@ function createObservableTypes(g) {
     const promise=isPromise(value)?value:apply(promiseResolve,PromiseValue,[value]);
     nativePromiseThen(promise,onValue,onError);
   }
+  function inputKind(input) {
+    const asyncMethod=inputMethod(input,asyncIteratorSymbol);
+    if(asyncMethod)return {asyncMethod,promise:false};
+    if(inputMethod(input,iteratorSymbol))return {promise:false};
+    if(isPromise(input))return {promise:true};
+    typeError('Input cannot be converted to an Observable');
+  }
   function fromInput(input) {
     if(input===null||(typeof input!=='object'&&typeof input!=='function'))typeError('Input cannot be converted to an Observable');
     const existing=get(input);if(existing&&existing.kind==='Observable')return input;
-    const asyncMethod=inputMethod(input,asyncIteratorSymbol);
-    const syncMethod=asyncMethod?undefined:inputMethod(input,iteratorSymbol);
-    const promise=!asyncMethod&&!syncMethod&&isPromise(input);
-    if(!asyncMethod&&!syncMethod&&!promise)typeError('Input cannot be converted to an Observable');
+    const {asyncMethod,promise}=inputKind(input);
     return new Observable(sink=>{
       if(promise){
         nativePromiseThen(input,value=>{if(apply(sinkActive,sink,[])){apply(sinkNext,sink,[value]);apply(sinkComplete,sink,[]);}},error=>{apply(sinkError,sink,[error]);});
         return;
       }
+      if(!apply(sinkActive,sink,[]))return;
       let iterator,next,closed=false;
       function fail(error){closed=true;apply(sinkError,sink,[error]);}
       try {
@@ -285,15 +336,18 @@ function createObservableTypes(g) {
           let result;try{result=apply(next,iterator,[]);}catch(error){fail(error);return;}
           try {promiseStep(result,step=>{
             if(closed||!apply(sinkActive,sink,[]))return;
-            try{step=objectResult(step);const value=step.value;if(step.done){closed=true;apply(sinkComplete,sink,[]);}else{apply(sinkNext,sink,[value]);pump();}}catch(error){fail(error);}
+            try{step=objectResult(step);if(step.done){closed=true;apply(sinkComplete,sink,[]);}else{apply(sinkNext,sink,[step.value]);pump();}}catch(error){fail(error);}
           },fail);}catch(error){fail(error);}
         };
         pump();return;
       }
+      function pumpSync() {
       while(!closed&&apply(sinkActive,sink,[])){
         try{const step=objectResult(apply(next,iterator,[]));const value=step.value;if(step.done){closed=true;apply(sinkComplete,sink,[]);return;}apply(sinkNext,sink,[value]);}
         catch(error){fail(error);return;}
       }
+      }
+      pumpSync();
     });
   }
   define(Observable,'from',{value:make(function(input){if(arguments.length<1)typeError('from requires an input');return fromInput(input);},'from',1),writable:true,enumerable:true,configurable:true});
@@ -314,6 +368,7 @@ function createObservableTypes(g) {
     return new Observable(sink=>{
       const signal=apply(sinkSignal,sink,[]),queue=[];
       let head=0,index=0,inner=false,outerDone=false,draining=false;
+      function finishFlat(){if(outerDone&&!inner&&queue.length===0&&apply(sinkActive,sink,[]))apply(sinkComplete,sink,[]);}
       function drain(){
         if(draining||inner||!apply(sinkActive,sink,[]))return;
         draining=true;
@@ -325,7 +380,7 @@ function createObservableTypes(g) {
             apply(subscribeMethod,mapped,[{__proto__:null,next(value){apply(sinkNext,sink,[value]);},error(error){apply(sinkError,sink,[error]);},complete(){inner=false;drain();}},{signal}]);
           }
           if(head===queue.length){queue.length=0;head=0;}
-          if(outerDone&&!inner&&queue.length===0&&apply(sinkActive,sink,[]))apply(sinkComplete,sink,[]);
+          finishFlat();
         }finally{draining=false;}
       }
       apply(subscribeMethod,source,[{__proto__:null,next(value){push(queue,value);drain();},error(error){apply(sinkError,sink,[error]);},complete(){outerDone=true;drain();}},{signal}]);
@@ -383,7 +438,7 @@ function createObservableTypes(g) {
       }},{signal}]);
     });
   });
-  method(g.EventTarget.prototype,'when',1,function(type,options){
+  g.when=make(function(type,options){
     const branded=nativeTarget(this);
     if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');
     type=string(type);dictionary(options,'ObservableEventListenerOptions');let capture=false,passive;
@@ -398,7 +453,7 @@ function createObservableTypes(g) {
         else apply(removeEvent,target,[type,listener,capture]);
       }]);
     });
-  });
+  },'when',1);
   define(g,'Observable',{value:Observable,writable:true,configurable:true});
   define(g,'Subscriber',{value:Subscriber,writable:true,configurable:true});
 

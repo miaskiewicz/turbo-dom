@@ -1,9 +1,12 @@
-import test from 'node:test';
+import nodeTest from 'node:test';
+import {getObservableSupport} from '../src/runtime/index.mjs';
+const observableSupport=getObservableSupport();
+const test=(name,fn)=>nodeTest(name,{skip:observableSupport.available?false:`Observable host unavailable: ${observableSupport.reason}`},fn);
 import assert from 'node:assert/strict';
 import { createEnvironment } from '../src/runtime/index.mjs';
 
 test('Observable unsubscribe closes upstream before abort events and runs teardown once', () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   const events = [], controller = new w.AbortController();
   let sink;
   const source = new w.Observable(subscriber => {
@@ -24,7 +27,7 @@ test('Observable unsubscribe closes upstream before abort events and runs teardo
 });
 
 test('Observable subscribers share a source until the final observer leaves', () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   const first = new w.AbortController(), second = new w.AbortController();
   let runs = 0, closed = 0, sink;
   const source = new w.Observable(subscriber => {
@@ -42,7 +45,7 @@ test('Observable subscribers share a source until the final observer leaves', ()
 });
 
 test('Observable transform failures stop synchronous source and reject terminals', async () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   const error = new Error('mapper');
   let active;
   const source = new w.Observable(subscriber => {
@@ -54,7 +57,7 @@ test('Observable transform failures stop synchronous source and reject terminals
 });
 
 test('EventTarget.when removes its listener on abort and rejects unbranded receivers', () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true,domConformance:'spec'});
   const target = new w.EventTarget(), controller = new w.AbortController(), values = [];
   target.when('change').subscribe(event => values.push(event.type), {signal:controller.signal});
   target.dispatchEvent(new w.Event('change')); controller.abort(); target.dispatchEvent(new w.Event('change'));
@@ -66,7 +69,7 @@ test('EventTarget.when removes its listener on abort and rejects unbranded recei
 
 
 test('Window.when delivers window events and stays separate from document events', () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   const controller = new w.AbortController(), values = [];
   w.when('change').subscribe(event => values.push(event.target), {signal:controller.signal});
   w.document.dispatchEvent(new w.Event('change'));
@@ -77,7 +80,7 @@ test('Window.when delivers window events and stays separate from document events
 
 test('Observable terminal errors use the runtime realm and reject foreign error identity', async () => {
   const { runInNewContext } = await import('node:vm');
-  const first = createEnvironment().window, second = createEnvironment().window;
+  const first = createEnvironment(undefined,{observable:true}).window, second = createEnvironment(undefined,{observable:true}).window;
   const ForeignRangeError = runInNewContext('RangeError');
   for (const w of [first, second]) {
     await assert.rejects(w.Observable.from([]).first(), error => error instanceof RangeError && !(error instanceof ForeignRangeError));
@@ -87,7 +90,7 @@ test('Observable terminal errors use the runtime realm and reject foreign error 
 
 test('Promise conversion checks the real brand without user code or rejection handling', async () => {
   const { runInNewContext } = await import('node:vm');
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   const promise = Promise.resolve(7);
   Object.defineProperty(promise, 'constructor', { get() { throw Error('constructor touched'); } });
   assert.doesNotThrow(() => w.Observable.from(promise));
@@ -99,7 +102,7 @@ test('Promise conversion checks the real brand without user code or rejection ha
   const url = new URL('../src/runtime/index.mjs', import.meta.url).href;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
     const {createEnvironment} = await import(${JSON.stringify(url)});
-    const {window:w} = createEnvironment();
+    const {window:w} = createEnvironment(undefined,{observable:true});
     process.on('unhandledRejection', error => { if(error.message==='unobserved') process.stdout.write('unhandled'); });
     w.Observable.from(Promise.reject(Error('unobserved')));
     await new Promise(resolve=>setTimeout(resolve,10));
@@ -109,7 +112,7 @@ test('Promise conversion checks the real brand without user code or rejection ha
 });
 
 test('terminal operators preserve values, callback indices, early exit and cancellation reasons', async () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   const from = () => w.Observable.from([2, 4, 6]);
   assert.equal(await from().first(), 2); assert.equal(await from().last(), 6);
   assert.equal(await from().every(x => x % 2 === 0), true);
@@ -133,7 +136,7 @@ test('terminal operators preserve values, callback indices, early exit and cance
 });
 
 test('transform operators forward terminal signals and close their upstream', async () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   assert.deepEqual(await w.Observable.from([1,2,3,4]).filter(x=>x%2===0).drop(1).take(1).toArray(), [4]);
   let started=false;
   assert.deepEqual(await new w.Observable(()=>{started=true;}).take(0).toArray(), []);
@@ -150,7 +153,7 @@ test('transform operators forward terminal signals and close their upstream', as
 });
 
 test('flattening queues inner subscriptions, replaces switched sources and recovers errors', async () => {
-  const { window: w } = createEnvironment();
+  const { window: w } = createEnvironment(undefined,{observable:true});
   let outer, inner; const seen=[];
   const source=new w.Observable(s=>{outer=s;});
   const result=source.flatMap(value=>value===1?new w.Observable(s=>{inner=s;}):[value]);
@@ -174,7 +177,7 @@ test('flattening queues inner subscriptions, replaces switched sources and recov
 });
 
 test('finalization and takeUntil preserve teardown and terminal order', async () => {
-  const { window: w } = createEnvironment(); const events=[];
+  const { window: w } = createEnvironment(undefined,{observable:true}); const events=[];
   const source=new w.Observable(s=>{s.addTeardown(()=>events.push('source'));s.next(1);s.complete();});
   assert.deepEqual(await source.finally(()=>events.push('finally')).toArray(),[1]);
   assert.deepEqual(events,['source','finally']);
@@ -188,7 +191,7 @@ test('finalization and takeUntil preserve teardown and terminal order', async ()
 });
 
 test('inspection sees subscription, values, terminal events and explicit abort', async () => {
-  const { window: w }=createEnvironment(), events=[];
+  const { window: w }=createEnvironment(undefined,{observable:true}), events=[];
   assert.deepEqual(await w.Observable.from([1]).inspect({subscribe:()=>events.push('subscribe'),next:x=>events.push(x),complete:()=>events.push('complete')}).toArray(),[1]);
   assert.deepEqual(events,['subscribe',1,'complete']);
   const controller=new w.AbortController(), reason=Error('abort');let sink;
@@ -204,7 +207,7 @@ test('inspection sees subscription, values, terminal events and explicit abort',
 });
 
 test('from consumes async iterators, closes early and reports invalid iterator results', async () => {
-  const {window:w}=createEnvironment(); let closed=0;
+  const {window:w}=createEnvironment(undefined,{observable:true}); let closed=0;
   async function* values(){try{yield 1;yield 2;}finally{closed++;}}
   assert.deepEqual(await w.Observable.from(values()).toArray(),[1,2]);assert.equal(closed,1);
   assert.equal(await w.Observable.from(values()).first(),1);await new Promise(resolve=>setImmediate(resolve));assert.equal(closed,2);
@@ -219,7 +222,7 @@ test('from consumes async iterators, closes early and reports invalid iterator r
 });
 
 test('inactive and aborted subscriptions keep lifecycle and callback exceptions isolated', () => {
-  const {window:w}=createEnvironment(); const error=Error('abort'), controller=new w.AbortController();
+  const {window:w}=createEnvironment(undefined,{observable:true}); const error=Error('abort'), controller=new w.AbortController();
   controller.abort(error);let active;
   new w.Observable(s=>{active=s.active;assert.equal(s.signal.reason,error);s.addTeardown(()=>{});}).subscribe(null,{signal:controller.signal});
   assert.equal(active,false);
@@ -234,7 +237,7 @@ test('inactive and aborted subscriptions keep lifecycle and callback exceptions 
 });
 
 test('switchMap abort closes both the current inner and outer with the same reason', () => {
-  const {window:w}=createEnvironment(), controller=new w.AbortController();let outer,inner;
+  const {window:w}=createEnvironment(undefined,{observable:true}), controller=new w.AbortController();let outer,inner;
   const reason=Error('cancel');
   new w.Observable(s=>{outer=s;}).switchMap(()=>new w.Observable(s=>{inner=s;})).subscribe(null,{signal:controller.signal});
   outer.next(1);controller.abort(reason);
@@ -243,13 +246,13 @@ test('switchMap abort closes both the current inner and outer with the same reas
 });
 
 test('catch forwards errors from a replacement Observable', async () => {
-  const {window:w}=createEnvironment(), original=Error('original'), replacement=Error('replacement');
+  const {window:w}=createEnvironment(undefined,{observable:true}), original=Error('original'), replacement=Error('replacement');
   const source=new w.Observable(s=>s.error(original));
   await assert.rejects(source.catch(error=>{assert.equal(error,original);return new w.Observable(s=>s.error(replacement));}).toArray(),error=>error===replacement);
 });
 
 test('Observable rejects invalid callbacks, dictionaries and subscriber calls before source work', async () => {
-  const {window:w}=createEnvironment();let runs=0,sink;
+  const {window:w}=createEnvironment(undefined,{observable:true,domConformance:'spec'});let runs=0,sink;
   const source=new w.Observable(s=>{runs++;sink=s;});
   for(const name of ['map','filter','flatMap','switchMap','catch','finally','take','drop','takeUntil'])assert.throws(()=>source[name](),TypeError);
   for(const value of [false,1,'bad',Symbol('bad')]) {
@@ -269,7 +272,7 @@ test('Observable rejects invalid callbacks, dictionaries and subscriber calls be
 });
 
 test('source exceptions and pre-aborted additional observers preserve active subscription', async () => {
-  const {window:w}=createEnvironment(),error=Error('source');let sink;
+  const {window:w}=createEnvironment(undefined,{observable:true}),error=Error('source');let sink;
   await assert.rejects(new w.Observable(()=>{throw error}).toArray(),reason=>reason===error);
   assert.doesNotThrow(()=>new w.Observable(s=>{s.complete();throw error}).subscribe());
   const source=new w.Observable(s=>{sink=s;}),first=new w.AbortController(),second=new w.AbortController();
@@ -280,7 +283,7 @@ test('source exceptions and pre-aborted additional observers preserve active sub
 });
 
 test('observer removal during next skips its pending callback and options preserve passive semantics', () => {
-  const {window:w}=createEnvironment();let sink;
+  const {window:w}=createEnvironment(undefined,{observable:true,domConformance:'spec'});let sink;
   const controller=new w.AbortController(),source=new w.Observable(s=>{sink=s;}),seen=[];
   source.subscribe(()=>{seen.push('first');controller.abort();});
   source.subscribe(()=>seen.push('removed'),{signal:controller.signal});sink.next(1);sink.complete();
@@ -292,7 +295,7 @@ test('observer removal during next skips its pending callback and options preser
 });
 
 test('async iterator records can be synchronous and pending delivery stops after cancellation', async () => {
-  const {window:w}=createEnvironment();let index=0;
+  const {window:w}=createEnvironment(undefined,{observable:true});let index=0;
   const plain={[Symbol.asyncIterator](){return {next(){return index++?{done:true}:{value:3,done:false}}}}};
   assert.deepEqual(await w.Observable.from(plain).toArray(),[3]);
   let resolve;const controller=new w.AbortController(),seen=[];
@@ -303,7 +306,7 @@ test('async iterator records can be synchronous and pending delivery stops after
 
 test('Observable install preserves existing interfaces and declines missing host capability', async () => {
   const {installObservable}=await import('../src/runtime/observable.mjs');
-  const {window:w}=createEnvironment(),original=w.Observable;
+  const {window:w}=createEnvironment(undefined,{observable:true}),original=w.Observable;
   installObservable(w);assert.equal(w.Observable,original);
   const Subscriber=function ExistingSubscriber(){},provided={Subscriber};
   installObservable(provided);assert.equal(provided.Subscriber,Subscriber);assert.equal(provided.Observable,undefined);
@@ -311,7 +314,7 @@ test('Observable install preserves existing interfaces and declines missing host
 });
 
 test('empty switchMap completes and invalid iterator return does not replace first value', async () => {
-  const {window:w}=createEnvironment();
+  const {window:w}=createEnvironment(undefined,{observable:true});
   assert.deepEqual(await w.Observable.from([]).switchMap(value=>[value]).toArray(),[]);
   let closed=0;
   const input={[Symbol.iterator](){return {next(){return {value:4,done:false}},return(){closed++;return 1}}}};

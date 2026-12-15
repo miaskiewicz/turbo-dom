@@ -30,6 +30,9 @@ export type CssRequestProtocol = 'wire-v1' | 'context-template-v1' | 'native-ass
 export type CustomElementState = 'undefined' | 'failed' | 'uncustomized' | 'precustomized' | 'custom';
 
 export interface EnvironmentOptions {
+  /** Optional Observable host. Defaults to false; throws NotSupportedError if unavailable.
+   * EventTarget/AbortSignal.when requires domConformance: spec. Node.when is not supported. */
+  observable?: boolean;
   /** Per-environment policy for documented divergences. Defaults to chrome-158. See docs/DOM-CONFORMANCE-MODES.md for current scope. */
   domConformance?: 'chrome-158' | 'spec';
   /** Experimental local opt-in for the independent Rust CSS capability. Defaults to js. */
@@ -175,3 +178,14 @@ export declare const NodeFilter: {
   readonly SHOW_DOCUMENT_FRAGMENT: 1024;
   readonly SHOW_NOTATION: 2048;
 };
+
+/** Optional native Observable host support; this does not certify Window realm equivalence. */
+export interface ObservableSupport {
+  readonly available: boolean;
+  readonly backend?: 'public-v8-promise-then';
+  readonly reason?: string;
+  readonly code?: string;
+  readonly nodeAbi?: string;
+  readonly target?: string;
+}
+export declare function getObservableSupport(): Readonly<ObservableSupport>;
