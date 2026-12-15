@@ -4562,6 +4562,10 @@ export class Document extends Node {
 
   // ---- queries ----
   getElementById(id) {
+    if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    if (typeof id !== 'string') id = `${id}`;
+    if (id === '') return null;
     const v = this.__version || 0;
     const cache = this.__idCache;
     if (cache) { const c = cache.get(id); if (c !== undefined && c.v === v) return c.el; }
