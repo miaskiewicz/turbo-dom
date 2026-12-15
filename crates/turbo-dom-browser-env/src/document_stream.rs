@@ -394,6 +394,8 @@ fn frame<'s>(
         .is_some();
     let context = v8::Context::new(scope, Default::default());
     context.set_security_token(parent.get_security_token(scope));
+    // Resolve the genuine owning document, not the getter's lexical realm or page properties.
+    inherit_dom_conformance(parent, context);
     {
         let scope = &mut v8::ContextScope::new(scope, context);
         if inherit_file_host {

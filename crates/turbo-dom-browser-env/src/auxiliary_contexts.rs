@@ -366,6 +366,7 @@ pub fn install_nested(
         .borrow_mut()
         .push(Rc::downgrade(&record));
     context.set_slot(Rc::new(Slot(record)));
+    super::inherit_dom_conformance(parent_context, context);
     install_registered_surface(scope, context)
 }
 
@@ -473,6 +474,7 @@ pub fn commit_navigation(
     {
         return false;
     }
+    super::inherit_dom_conformance(previous, current);
     *record.context.borrow_mut() = v8::Weak::new(scope, current);
     *record.url.borrow_mut() = url.to_owned();
     *record.base_url.borrow_mut() = url.to_owned();
@@ -511,6 +513,7 @@ pub fn commit_isolated_navigation(
     {
         return false;
     }
+    super::inherit_dom_conformance(previous, current);
     let record = Rc::new(State {
         id: previous_record.id,
         creation_source: previous_record.creation_source,
@@ -543,6 +546,10 @@ pub fn commit_isolated_navigation(
 
 fn install_surface(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) -> bool {
     let scope = &mut v8::ContextScope::new(scope, context);
+    let mode = context
+        .get_slot::<super::DomConformance>()
+        .map_or(super::DomConformance::Chrome158, |mode| *mode);
+    super::set_dom_conformance(scope, mode);
     if !super::auxiliary_window_proxy::install_document(scope, context) {
         return false;
     }
@@ -1050,6 +1057,7 @@ pub fn open<'s>(
                 return None;
             }
         }
+        super::inherit_dom_conformance(source, context);
         if !install_registered_surface(scope, context) {
             (host.close)(scope, context);
             super::host_internals::retire_context(context);

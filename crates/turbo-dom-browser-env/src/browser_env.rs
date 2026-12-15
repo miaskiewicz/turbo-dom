@@ -11829,6 +11829,20 @@ pub fn set_dom_conformance(scope: &mut v8::PinScope, mode: DomConformance) {
     sync_dom_conformance_globals(scope);
 }
 
+/// Copy a creator policy only when the host has not configured the target.
+/// New contexts consume it during bootstrap; staged admission applies it to its Tree.
+pub(super) fn inherit_dom_conformance(
+    source: v8::Local<v8::Context>,
+    target: v8::Local<v8::Context>,
+) {
+    if target.get_slot::<DomConformance>().is_none() {
+        let mode = source
+            .get_slot::<DomConformance>()
+            .map_or(DomConformance::Chrome158, |mode| *mode);
+        target.set_slot(std::rc::Rc::new(mode));
+    }
+}
+
 fn dom_error_constructor_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
     let name = v8::String::new(scope, "turbo-dom.conformance.DOMError").unwrap();
     v8::Private::for_api(scope, Some(name))
@@ -16202,3 +16216,7 @@ mod observable_calls;
 #[cfg(test)]
 #[path = "conformance_tests.rs"]
 mod conformance_tests;
+
+#[cfg(test)]
+#[path = "frame_conformance_tests.rs"]
+mod frame_conformance_tests;

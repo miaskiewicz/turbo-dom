@@ -63,6 +63,18 @@ factories retain policy. Calling the host setter again updates existing Trees
 owned by that context, clears mode-sensitive PI parse results, invalidates
 selector/style generations, and hides/restores the historical DOMError global.
 
+Real iframe contexts inherit their actual owning document's policy before
+bootstrap and guest init scripts. Nested frames and replacement frame contexts
+use the same rule, including cross-context adoption. Borrowing another realm's
+getter or forging page properties cannot select the policy. Existing child
+contexts keep their own policy if the parent host changes its setting later.
+
+Host-managed staged nested contexts, new popups, and navigation replacements
+inherit the creator/previous context's policy at admission, before deferred init
+scripts. An explicit host setting on the target takes precedence. Selecting an
+existing named popup preserves its policy. Unrelated new contexts keep the
+compatibility default, even when created while a spec context is active.
+
 ## Native Tree
 
 ```rust
