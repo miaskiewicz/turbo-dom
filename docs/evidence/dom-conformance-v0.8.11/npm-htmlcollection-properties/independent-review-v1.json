@@ -1,0 +1,40 @@
+{
+  "commit": "cc9e5a8f25ac9455bb84a6b296d993397f8f6c27",
+  "base": "525e3e9f0",
+  "result": "CLEAR bounded source/control review; no blocker",
+  "sourceSha256": {
+    "collections": "01a08d60d8eb24d0df1e3a5d039111dd62462a45527c8efc2d3cc1d37f772a05",
+    "dom": "b5715f0178ad0345443d487a57f6428606d37afbfc283ef1f229c7c3acc8f554",
+    "conformance": "a1b3e1a1ee43a5587f5f5aa794c7014f1edd296355dcfda6450df565541841d6"
+  },
+  "freshIndependentChrome": "Normal reviewed wrapper; exact Chrome158 binary/V8 pin; full result equals retained v2; source+collector SHA match. No personal browser profile/network navigation.",
+  "freshIndependentTests": {
+    "pass": 19,
+    "fail": 0,
+    "skip": 0
+  },
+  "normalHookVerified": {
+    "tests": 2353,
+    "pass": 2350,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.52
+  },
+  "semantics": "Named deletion is false only for supported visible virtual names; real own/prototype descriptors and symbols retain ordinary behavior. Chrome blocks derived named assignment; current WebIDL Set ignores named properties while taking ordinary descriptor so spec mode permits receiver-own field. New npm-only decision recorded explicitly.",
+  "privateOwner": "Decision callback reads captured privateOwner of genuine collection element; uses current adopted owner profile. Poisoned ownerDocument/getAttribute/getAttributeNS never called in pinned control; cross-profile adopt tests pass. No public owner can choose mode.",
+  "invariants": "No new indexed assignment/define trap change. Returning false on virtual deletion/set cannot claim fake target mutation; real nonconfig own properties shadow virtual names and continue ordinary set/delete behavior. The broad Reflect vs strict experiment was rejected and retained. Existing whole-platform limitations remain outside this bounded patch.",
+  "limits": "Source/control review only; author original WPT replay pending when reviewed. No full401, native spec-mode implementation, whole exotic parity or fake intrinsic alias claim. Existing VM TypeError and Array.values identity gaps remain explicit. Native ShouldThrowOnError distinction cannot be faked with JS Proxy.",
+  "references": [
+    "https://webidl.spec.whatwg.org/#legacy-platform-object-set",
+    "https://webidl.spec.whatwg.org/#legacy-platform-object-delete",
+    "https://dom.spec.whatwg.org/#interface-htmlcollection"
+  ],
+  "logsSha256": {
+    "htmlcollection-independent-focused-v1.log": "fddc583c5bfe0bd8e78d871aa2e93a5381fcbc6a7af98b7dc5d5ea476cfd6bfb",
+    "htmlcollection-independent-chrome-control-v1.json": "e395404a7f8feb63a274bf19cc66a52c1f6216bd2b590c66cb6970427846444a",
+    "htmlcollection-independent-chrome-record-v1.log": "6698d11ad1cc958742fed400499479f9f87843497fd37997d1c1f0a9dfae9397"
+  }
+}

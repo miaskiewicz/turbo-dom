@@ -1,0 +1,81 @@
+{
+  "featureCommit": "cc9e5a8f25ac9455bb84a6b296d993397f8f6c27",
+  "baseCommit": "525e3e9f0",
+  "sourceSha256": {
+    "src/runtime/collections.mjs": "01a08d60d8eb24d0df1e3a5d039111dd62462a45527c8efc2d3cc1d37f772a05",
+    "src/runtime/dom.mjs": "b5715f0178ad0345443d487a57f6428606d37afbfc283ef1f229c7c3acc8f554",
+    "src/runtime/conformance.mjs": "a1b3e1a1ee43a5587f5f5aa794c7014f1edd296355dcfda6450df565541841d6",
+    "harness/dom-wpt/deviations.json": "d1f05fcbdcfedb056748e625ed652114a559d822c7b4ac6cdd386a0d0e348f3d",
+    "harness/dom-wpt/oracles/htmlcollection-inherited-name-chrome-158.json": "fcc26ba9446da2e5eb9ed91ced14a889693003e57e3b4e3f8fa408be5770ec68",
+    "test/htmlcollection-named-properties.test.mjs": "0d8fe708ddb94c19611f5a5ede047eac03f3d2b0c0a565735240e800182f2595",
+    "scripts/htmlcollection-named-properties-probe.js": "44f70acac15ce549dc8cb7dea9c0102bd33187f4bae9a5e299ab0253b41a5948",
+    "scripts/htmlcollection-named-properties-chrome-control.mjs": "66ed3d923fba0d286bedbbc861696d1194b48e7a417c5007a910d7e8aaa4bce7",
+    "test/fixtures/htmlcollection-named-properties-chrome158-v2.json": "2b0f8eb201281091ba6ac4fba5923f454b17d2e36889344df5d748eb29d2a598"
+  },
+  "baselineArchive": "../full-mode-bc12ae6ec/raw-files.json.gz",
+  "baselineArchiveSha256": "f290e3609bc51cf6b9b2b5822f02428b44c909ee7cab95505e39a6e188c5f7d4",
+  "normalGate": {
+    "tests": 2353,
+    "pass": 2350,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.52
+  },
+  "limitations": "No indexed set/define fix, intrinsic aliases, full401 run, native rebuild, complete lint pass, broad host/exotic parity or foreign-platform claim.",
+  "files": {
+    "README.md": {
+      "sha256": "c33c5d4623861ee057170402dc309634d7c880a1f0355b25f655be931bcb9fe6"
+    },
+    "capture-wpt-v1.mjs": {
+      "sha256": "5e0a77be0fe1a72c8312884d2d8cc7b58c66dcc0d91a6c0912d026c282d4a942"
+    },
+    "collection-properties-chrome-control.mjs": {
+      "sha256": "820ad629fd83e8dd5e4b78d12e54eea68066833b35442f29d0039ac790d975fc"
+    },
+    "collection-properties-chrome158.json": {
+      "sha256": "82d7dc87d9ca98742624cfaa0452eb91dfbeacce2f5b2519b412cbbc6d6b245a"
+    },
+    "collection-properties-probe.js": {
+      "sha256": "f00ee58b92dd22ccc3cc5380e1b6608af1c88caa318ed9dc52c323c8989e11a1"
+    },
+    "complexity-base-v1.log.gz": {
+      "sha256": "b0ecb4dc622f7aedd12afa0506db8b440e368b4df3d05e672794de22704993fd",
+      "rawSha256": "b3b71a54970e1c6ba90452e8146bd70f9e9671750d351feaed0a1de5ef9736d9"
+    },
+    "complexity-feature-v1.log.gz": {
+      "sha256": "e1b82988aaf7c91331b87033547c9de8966e86018935fbfe05f21d2c5fb49217",
+      "rawSha256": "7efc4d92394e8316b3f1cea3be91596f2f3fed45b6c2fe80a0ac21b8348c6d14"
+    },
+    "gate-artifacts-v1.json": {
+      "sha256": "fb9ee055e58b77d319ba9b4ac29a0282769b15302e9e4364d5b63180709d3e1f"
+    },
+    "independent-review-v1.json": {
+      "sha256": "2267c12a09a44896d5a6c2f1578a340f575fe28309cd0a4046e866cff5c55291"
+    },
+    "normal-commit-v3.log.gz": {
+      "sha256": "d1befa7f233424aaab3287e0cb2aa7e933d195385bb15ee44a4968259ceab811",
+      "rawSha256": "a72eff683592247339b00fe8925e4ed3aba0900c4627a5fe7769e9d9f542c74c"
+    },
+    "normal-preflight-missing-pkg-css-v2.log.gz": {
+      "sha256": "ae5334a295ea0b7cb4569504cdea012b187548449a18fe4813876ecdde1f13d2",
+      "rawSha256": "f3de183f32459963947c961991938fd955adc47d8714aaa9070d0bc2d0909c80"
+    },
+    "normal-preflight-missing-pkg-v1.log.gz": {
+      "sha256": "dd896c6e02ada706cf7331da7505dc7c3bccbbd5a069b3cbe64724e5093e4798",
+      "rawSha256": "cb5ab9fd16a0e987261405499c86bd4c5156a2a9d802a529be2ce5c5308c45b3"
+    },
+    "promise-host-receipt.json": {
+      "sha256": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4"
+    },
+    "verify.mjs": {
+      "sha256": "af7c371ed0939fa212e99b1526b8d2ec8bd5d3049899a26153f7e109c76a534a"
+    },
+    "wpt-records-v1.json.gz": {
+      "sha256": "5850b70bb66e32d6c34fa12789b3954028fbcb68f5123981ab69a8d1b54b2866",
+      "rawSha256": "61a1be389c57611aed2c002a72cc3f01de89a04786e4e58c7c47e45452306d23"
+    }
+  }
+}

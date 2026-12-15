@@ -1,0 +1,8 @@
+{
+  "pkg/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+  "pkg-web/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+  "css-wasm/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787",
+  "native-css/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+  "native-promise/promise-host.node-v147.darwin-arm64.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+  "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e"
+}
