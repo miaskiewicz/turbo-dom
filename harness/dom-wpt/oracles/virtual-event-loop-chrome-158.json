@@ -1,0 +1,36 @@
+{
+  "version": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "ef667b6def45c075d1a2e5448544a3817bd23bc6dc8140534f10d59ee8f2b31e",
+  "harnessSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+  "collectorSha256": "c4b49076e9a3e94c1bbcff9744d3705dca3725e3de2c8b7d2a024c7e4b4e2061",
+  "result": {
+    "rows": [
+      {
+        "name": "callback failure sentinel",
+        "status": 1,
+        "message": "assert_true: callback sentinel expected true got false"
+      },
+      {
+        "name": "virtual event loop trace",
+        "status": 0,
+        "message": null
+      }
+    ],
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "trace": [
+      "sync",
+      "pre-task microtask",
+      "task one",
+      "observer",
+      "task microtask",
+      "observer microtask",
+      "task two",
+      "nested task",
+      "observer task"
+    ]
+  }
+}
