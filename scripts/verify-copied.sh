@@ -642,6 +642,9 @@ OWNED="$OWNED counter_deep_math_chrome158.json counter_deep_math_probe.js counte
 OWNED="$OWNED create_attribute_case_chrome158.json create_attribute_case_probe.js select_move_chrome158.json select_move_probe.js"
 OWNED="$OWNED text_setter_nullish_chrome158.json text_setter_nullish_probe.js treewalker_filter_values_chrome158.json treewalker_filter_values_probe.js"
 
+# Crate-authored Chrome probes and File host frame controls.
+OWNED="$OWNED attr_prefix_chrome_probe.js create_document_undefined_chrome158.json create_document_undefined_probe.js dom_error_probe.js file_host_frame_chrome158.json file_host_frame_probe.js svg_selector_case_probe.js"
+
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
 if [ "${1:-}" = "--turbo-test" ]; then
