@@ -11,7 +11,7 @@ import { resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { INIT_GUARD_SOURCES, npmInitSentinel } from './cohorts/init-event-sentinel.mjs';
 import { createEnvironment } from '../../src/runtime/index.mjs';
-import { HELD_WINDOW_ERROR_SOURCE, CUSTOM_EVENT_SOURCE, CUSTOM_EVENT_SENTINEL, consumeCustomEventSentinel, EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, HISTORICAL_MUTATION_SOURCE, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
+import { HELD_WINDOW_ERROR_SOURCE, CUSTOM_EVENT_SOURCE, CUSTOM_EVENT_SENTINEL, consumeCustomEventSentinel, EVENT_WINDOW_BLOBS, NAMED_SELECTOR_SOURCES, NAMED_SELECTOR_PROOF, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, HISTORICAL_MUTATION_SOURCE, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
 const [rootArg, file, expectedArg] = process.argv.slice(2), root = realpathSync(rootArg);
@@ -19,7 +19,7 @@ if(heldListener('npm',file) || [HELD_WINDOW_ERROR_SOURCE].includes(file)) { proc
 const digest = value => createHash('sha256').update(value).digest('hex');
 function resource(name) { const path=realpathSync(resolve(root,name)); if(!path.startsWith(root+sep)) throw Error('resource outside WPT root'); return readFileSync(path,'utf8'); }
 let source, harness, reporter, resources;
-if (file===HISTORICAL_MUTATION_SOURCE) {
+if (file===HISTORICAL_MUTATION_SOURCE || Object.hasOwn(NAMED_SELECTOR_SOURCES,file)) {
   try {
     const snapshot=snapshotResources(rootArg,file,JSON.parse(expectedArg));
     resources=snapshot.observed;
@@ -56,6 +56,13 @@ let complete=null, finish;
 const done=new Promise(resolve=>{finish=resolve});
 context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
 context.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message};finish()});
+if(Object.hasOwn(NAMED_SELECTOR_SOURCES,file)) {
+  const before=results.length;
+  vm.runInContext(`test(()=>assert_unreached('named-selector-sentinel'),'__named_selector_sentinel')`,context,{filename:'named-selector-sentinel.js',timeout:5000});
+  const sentinel=results.splice(before);
+  if(sentinel.length!==1 || sentinel[0].name!=='__named_selector_sentinel' || sentinel[0].status!==1 || sentinel[0].message!=='assert_unreached: named-selector-sentinel Reached unreachable code') {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'named selector assertion proof failed',resources,results:[],complete:null}),()=>process.exit(0));await new Promise(()=>{});}
+}
+
 if(file===HISTORICAL_MUTATION_SOURCE) {
   const before=results.length;vm.runInContext(HISTORICAL_PROOF_SCRIPT,context,{filename:'historical-mutation-proof.js',timeout:5000});
   if(!consumeHistoricalProof(results,before)) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'historical event delivery proof failed',results:[],complete:null}),()=>process.exit(0));await new Promise(()=>{});}
@@ -81,5 +88,6 @@ for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 if (file===DOMCONTENT_SOURCE) env.document.dispatchEvent(new env.window.Event('DOMContentLoaded',{bubbles:true}));
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
-process.stdout.write(JSON.stringify({file,results,complete,...(resources?{resources}:{}),...historicalTimeout(file,complete),windowHost:{model:file===WINDOW_PATH_SOURCE?WINDOW_PATH_MODEL:PRESTOP_SOURCES.includes(file)?PRESTOP_MODEL:WINDOW_HOST_MODEL,...(file===WINDOW_PATH_SOURCE?{assertion:'failed-subtest'}:{}),...(file===HISTORICAL_MUTATION_SOURCE ? {historicalMutationProof:HISTORICAL_PROOF_MODEL} : {}),...(INIT_GUARD_SOURCES.includes(file) ? {initAssertions:'captured-wpt-failures'} : {}),...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
+if(Object.hasOwn(NAMED_SELECTOR_SOURCES,file) && JSON.stringify(results.map(row=>row.name))!==JSON.stringify(NAMED_SELECTOR_SOURCES[file].names)) {process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'named selector subtest inventory mismatch',resources,results,complete}),()=>process.exit(0));await new Promise(()=>{});}
+process.stdout.write(JSON.stringify({file,results,complete,...(resources?{resources}:{}),...historicalTimeout(file,complete),windowHost:{model:file===WINDOW_PATH_SOURCE?WINDOW_PATH_MODEL:PRESTOP_SOURCES.includes(file)?PRESTOP_MODEL:WINDOW_HOST_MODEL,...(file===WINDOW_PATH_SOURCE?{assertion:'failed-subtest'}:{}),...(file===HISTORICAL_MUTATION_SOURCE ? {historicalMutationProof:HISTORICAL_PROOF_MODEL} : {}),...(INIT_GUARD_SOURCES.includes(file) ? {initAssertions:'captured-wpt-failures'} : {}),...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...(Object.hasOwn(NAMED_SELECTOR_SOURCES,file) ? {namedSelectorProof:NAMED_SELECTOR_PROOF} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
 await new Promise(() => {});

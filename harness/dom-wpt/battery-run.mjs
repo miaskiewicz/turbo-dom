@@ -6,7 +6,7 @@ import { selectCommonPlan, selectedListDigest, validateFrozenSelection } from '.
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
-import { HOST_ABORT_ASYNC, expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
+import { HOST_ABORT_ASYNC, NAMED_SELECTOR_SOURCES, expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -96,7 +96,7 @@ export function workerBudget(worker, row) {
 }
 
 export function workerRequiresResources(script, row) {
-  if (script === 'npm-window-event-worker.mjs' && row?.source === 'dom/historical-mutation-events.html') return true;
+  if (script === 'npm-window-event-worker.mjs' && (row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
   return ['npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 

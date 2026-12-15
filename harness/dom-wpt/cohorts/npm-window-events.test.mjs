@@ -162,13 +162,14 @@ test('reviewed move fixtures stage only their unique stable named nodes', async 
 });
 
 test('move fixture evidence must name each staged ID', async () => {
-  const {NAMED_WINDOW_IDS}=await import('./npm-window-events.mjs');
+  const {NAMED_WINDOW_IDS,NAMED_SELECTOR_SOURCES,NAMED_SELECTOR_PROOF}=await import('./npm-window-events.mjs');
   for(const [file,names] of Object.entries(NAMED_WINDOW_IDS)) {
     const host={model:'split-vm-global-real-window'};
     assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
     host.namedGlobals=names.slice(1);
     assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
     host.namedGlobals=[...names];
+    if(Object.hasOwn(NAMED_SELECTOR_SOURCES,file)) { assert.equal(validWindowHost('npm',{file,windowHost:host}),false);host.namedSelectorProof=NAMED_SELECTOR_PROOF; }
     assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
   }
 });

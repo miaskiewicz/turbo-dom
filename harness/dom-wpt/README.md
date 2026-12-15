@@ -621,3 +621,10 @@ in-transit hooks. It checks authored npm, native document and Chrome workers,
 including a deliberately dropped sentinel. It does not certify those hosts or
 any fixture. Set `WPT_ROOT`, `WPT_NATIVE_DOCUMENT_PROBE`, `WPT_CHROME` and
 `PLAYWRIGHT_CORE` to run it with local artifacts.
+
+The npm `querySelector-empty-id.html` and `querySelector-id-nth-child.html`
+fixtures use the split Window host with a unique, pre-parsed ID staged into the
+script context. The exact fixture and harness closure, subtest names and a
+failing assertion sentinel are checked. Staging is a host adaptation, not
+proof of Window named-property behavior. Old reports lack this evidence;
+passes and failures stay provisional.
