@@ -3,7 +3,7 @@
   "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "baseCommit": "566dd75e4",
   "sourceSha256": {
-    "src/runtime/dom.mjs": "8b7fa9cbb1059f730f7b1fd07e00254db7ea774dbcc436f75ada99cdfb0cc898",
+    "src/runtime/dom.mjs": "107e2c4797f0ef59d53c6e53a81880cce8048362cebd2813ce347abe89e64273",
     "src/runtime/window.mjs": "d55a5035a9e31d8611fc7fdf86e614e34edcada21b3ff03156401c08431fd4d7",
     "src/runtime/dom-rect.mjs": "44dc46d48d36939ee8a986ec864f5b582c631b84aa914bf7420f48e0449a66d5",
     "src/runtime/opaque-range.mjs": "4e68bfd03f65b43374f35ada1c164f73955438afe3825a9cb8eee100071a3471",
@@ -1055,5 +1055,12 @@
         "message": null
       }
     }
-  ]
+  ],
+  "privateBrandFollowup": {
+    "baseCommit": "bf657520c393cb6ced761eb313a8c6be3f7d5f6f",
+    "oracle": "test/fixtures/opaque-brands-chrome158.json",
+    "probe": "test/fixtures/opaque-brands-probe.js",
+    "oracleSha256": "a2c8f26fcf265be63382309ac4ac8d81b0a7e7e10686dd4a92e417ace2c96d74",
+    "scope": "Genuine control private brands; hostile wrapper names, namespaces, ancestor pointers and shadow-host pointers; unrelated mutation isolation."
+  }
 }

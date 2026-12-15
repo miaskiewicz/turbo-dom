@@ -733,7 +733,7 @@ export class Node extends EventTarget {
   // handles. Base discovery separately skips base-free buffer-backed subtrees so
   // the ordinary React container-clear path retains lazy inflation.
   __detachKids() {
-    if (hasActiveOpaqueRanges()) forEachOpaqueControl(control => { if (control !== this && opaqueWithin(control, this)) disconnectOpaqueValueRanges(control); });
+    disconnectOpaqueSubtree(this, false);
     const removedBases = removedDocumentBaseChildren(this);
     const kids = this.__kids;
     if (!kids) return removedBases;
@@ -1599,7 +1599,7 @@ export class Element extends Node {
   // ---- form-control properties (on the prototype so libraries that read
   //      element.constructor.prototype descriptors — e.g. user-event — find them) ----
   get value() {
-    const t = this.localName;
+    const t = isInputControl(this) ? 'input' : isTextareaControl(this) ? 'textarea' : this.localName;
     if (t === 'select') return selectValue(this);
     if (t === 'option') return this.hasAttribute('value') ? this.getAttribute('value') : this.textContent;
     if (t === 'input' && (this.type === 'checkbox' || this.type === 'radio')) return this.getAttribute('value') ?? 'on';
@@ -1607,7 +1607,7 @@ export class Element extends Node {
     return undefined;
   }
   set value(x) {
-    const t = this.localName;
+    const t = isInputControl(this) ? 'input' : isTextareaControl(this) ? 'textarea' : this.localName;
     if (t === 'select') { for (const o of this.getElementsByTagName('option')) o.selected = (o.value === String(x)); return; }
     if (t === 'option') { this.setAttribute('value', x); return; }
     const value = normalizeControlValue(this, x);
@@ -1622,9 +1622,9 @@ export class Element extends Node {
     }
     touchCssState(this.ownerDocument);
   }
-  get defaultValue() { return this.localName === 'textarea' ? this.textContent : this.getAttribute('value') ?? ''; }
+  get defaultValue() { return isTextareaControl(this) ? this.textContent : this.getAttribute('value') ?? ''; }
   set defaultValue(v) {
-    if (this.localName === 'textarea') this.textContent = String(v);
+    if (isTextareaControl(this)) this.textContent = String(v);
     else this.setAttribute('value', v);
   }
   get valueAsNumber() { const v = this.value; return v === '' || v == null ? NaN : Number(v); }
@@ -1661,7 +1661,7 @@ export class Element extends Node {
     if (arguments.length === 0 || arguments.length === 2) throw new TypeError('Provide a replacement or a replacement and both boundaries.');
     if (!['select', 'start', 'end', 'preserve'].includes(mode)) throw new TypeError('Unknown selection mode.');
     // Chrome initializes a clean input's editing buffer before replacement.
-    const value = this.localName === 'input' && textControlState(this)?.value === undefined ? '' : textControlValue(this);
+    const value = isInputControl(this) && textControlState(this)?.value === undefined ? '' : textControlValue(this);
     const oldStart = this.selectionStart, oldEnd = this.selectionEnd;
     start >>>= 0; end >>>= 0;
     if (start > end) throw domError('IndexSizeError', 'The start exceeds the end.');
@@ -1685,7 +1685,7 @@ export class Element extends Node {
   set defaultChecked(x) { if (x) this.setAttribute('checked', ''); else this.removeAttribute('checked'); }
 
   get type() {
-    if (this.localName === 'input') return inputControlType(this);
+    if (isInputControl(this)) return inputControlType(this);
     if (this.localName === 'button') return (this.getAttribute('type') || 'submit').toLowerCase();
     return this.getAttribute('type') || undefined;
   }
@@ -2160,7 +2160,8 @@ export class Element extends Node {
 }
 
 
-const opaqueControlSnapshots = new WeakMap(), textControlInterfaceToken = {};
+const opaqueControlSnapshots = new WeakMap(), textControlInterfaceToken = {}, OpaqueWeakSet = WeakSet;
+let isInputControl, isTextareaControl;
 const opaqueConnectedGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected').get;
 const opaqueBufferAttribute = Buffer.prototype.attrGetPlain;
 function textControlAttribute(control, name) {
@@ -2173,7 +2174,7 @@ function textControlAttribute(control, name) {
   return control.__attrIdx >= 0 && buffer ? cssOriginApply(opaqueBufferAttribute, buffer, [control.__attrIdx, name]) : null;
 }
 function createControlValueRange(control, start, end, count, input) {
-  if (!cssNativeElementBrand(control) || control.__ns !== '' || control.localName !== (input ? 'input' : 'textarea')) throw new TypeError('Illegal invocation');
+  if (!(input ? isInputControl(control) : isTextareaControl(control))) throw new TypeError('Illegal invocation');
   if (count < 2) throw new TypeError('Two offsets required');
   // Convert first; valueOf can change the control or throw.
   const offsets = opaqueValueOffsets(start, end, () => {
@@ -2187,6 +2188,8 @@ function createControlValueRange(control, start, end, count, input) {
   return range;
 }
 export class HTMLInputElement extends Element {
+  #controlBrand;
+  static { isInputControl = value => cssNativeElementBrand(value) && #controlBrand in value; }
   constructor(doc, tag, ns, token) {
     if (token !== textControlInterfaceToken) { const custom = constructCustomElement(new.target); if (custom !== null) return custom; throw new TypeError('Illegal constructor'); }
     super(doc, tag, ns);
@@ -2194,6 +2197,8 @@ export class HTMLInputElement extends Element {
   createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, true); }
 }
 export class HTMLTextAreaElement extends Element {
+  #controlBrand;
+  static { isTextareaControl = value => cssNativeElementBrand(value) && #controlBrand in value; }
   constructor(doc, tag, ns, token) {
     if (token !== textControlInterfaceToken) { const custom = constructCustomElement(new.target); if (custom !== null) return custom; throw new TypeError('Illegal constructor'); }
     super(doc, tag, ns);
@@ -2211,20 +2216,34 @@ function updateOpaqueValue(control, start, end, oldValue, newValue) {
   replaceOpaqueValueRanges(control, start, end, oldValue, newValue);
   cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control]).value = newValue;
 }
-function opaqueWithin(control, root) {
-  for (let node = control; node; node = node.parentNode ?? (node.__isShadowRoot ? node.host : null)) if (node === root) return true;
-  return false;
+function disconnectOpaqueSubtree(root, includeRoot = true) {
+  if (!hasActiveOpaqueRanges()) return;
+  const pending = {__proto__:null, 0:root}, seen = new OpaqueWeakSet();
+  let count = 1;
+  while (count !== 0) {
+    const node = pending[--count];
+    if (!cssNativeNodeBrand(node) || cssOriginApply(cssOriginHas, seen, [node])) continue;
+    cssOriginApply(cssOriginAdd, seen, [node]);
+    if (node !== root || includeRoot) {
+      if (isInputControl(node) || isTextareaControl(node)) disconnectOpaqueValueRanges(node);
+      const shadow = cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]);
+      if (shadow) pending[count++] = shadow;
+    }
+    // Only materialized child handles can own a live range. Avoid guest getters.
+    const kids = cssOriginDescriptor(node, '__kids')?.value;
+    if (kids && isNativeCssArray(kids)) for (let i = 0; i < kids.length; i++) pending[count++] = kids[i];
+  }
 }
 function syncOpaqueControls(type, removed) {
   if (!hasActiveOpaqueRanges()) return;
   const roots = type === 'childList' ? recordNodes(removed) : EMPTY_NODES;
+  for (const root of roots) disconnectOpaqueSubtree(root);
   forEachOpaqueControl(control => {
-    for (const root of roots) if (opaqueWithin(control, root)) { disconnectOpaqueValueRanges(control); return; }
     const snapshot = cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control]);
-    const currentType = control.localName === 'input' ? inputControlType(control) : null;
+    const currentType = isInputControl(control) ? inputControlType(control) : null;
     if (snapshot.type !== currentType) { disconnectOpaqueValueRanges(control); return; }
     const value = textControlValue(control);
-    if (type !== 'reset' && control.localName === 'input' && textControlState(control)?.value === undefined) snapshot.value = value;
+    if (type !== 'reset' && isInputControl(control) && textControlState(control)?.value === undefined) snapshot.value = value;
     else updateOpaqueValue(control, 0, snapshot.value.length, snapshot.value, value);
   });
 }
@@ -4282,25 +4301,25 @@ const nonSelectableInputs = new Set([
   'color', 'checkbox', 'radio', 'file', 'submit', 'image', 'reset', 'button', 'email',
 ]);
 function textControlValue(el) {
-  return textControlState(el)?.value ?? (el.localName === 'textarea' ? collectTextContent(cssOriginApply(labelChildren, el, [])).replace(/\r\n?/g, '\n') : normalizeControlValue(el, textControlAttribute(el, 'value') ?? ''));
+  return textControlState(el)?.value ?? (isTextareaControl(el) ? collectTextContent(cssOriginApply(labelChildren, el, [])).replace(/\r\n?/g, '\n') : normalizeControlValue(el, textControlAttribute(el, 'value') ?? ''));
 }
 function inputControlType(el) { return opaqueInputType(textControlAttribute(el, 'type')); }
 function normalizeControlValue(el, value) {
-  if (el.localName === 'input') {
+  if (isInputControl(el)) {
     const type = opaqueInputType(textControlAttribute(el, 'type'));
     let text = value === null ? '' : String(value);
     if (opaqueInputTypeSupported(type)) text = text.replace(/[\r\n]/g, '');
     if (type === 'url') text = text.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
     return sanitizeInputValue(type, text) ?? '';
   }
-  if (el.localName === 'textarea') return String(value === null ? '' : value).replace(/\r\n?/g, '\n');
+  if (isTextareaControl(el)) return String(value === null ? '' : value).replace(/\r\n?/g, '\n');
   return String(value);
 }
 function supportsTextSelection(el) {
-  return el.localName === 'textarea' || (el.localName === 'input' && !nonSelectableInputs.has(inputControlType(el)));
+  return isTextareaControl(el) || (isInputControl(el) && !nonSelectableInputs.has(inputControlType(el)));
 }
 function resetNewlySelectable(el, name, oldValue) {
-  if (name === 'type' && el.localName === 'input' && oldValue !== null &&
+  if (name === 'type' && isInputControl(el) && oldValue !== null &&
       nonSelectableInputs.has(oldValue.toLowerCase()) && supportsTextSelection(el)) {
     const state = ensureTextControlState(el);
     state.start = state.end = 0;

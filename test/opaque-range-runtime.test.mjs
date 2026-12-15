@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {createEnvironment} from '../src/runtime/index.mjs';
 
-for (const name of ['offset', 'input-type', 'value-edit', 'value-matrix', 'value-unicode', 'lifecycle']) {
+for (const name of ['offset', 'input-type', 'value-edit', 'value-matrix', 'value-unicode', 'lifecycle', 'brands']) {
   test(`npm OpaqueRange matches Chrome 158 ${name}`, () => {
     const source = readFileSync(new URL(`./fixtures/opaque-${name}-probe.js`, import.meta.url), 'utf8');
     const chrome = JSON.parse(readFileSync(new URL(`./fixtures/opaque-${name}-chrome158.json`, import.meta.url), 'utf8'));
