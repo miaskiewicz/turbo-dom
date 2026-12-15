@@ -63,6 +63,7 @@ export function registerOpaqueValueRange(control, range, start, end) {
   set(states, range, value);
   if (finalizer) apply(finalRegister, finalizer, [range, entry, entry]);
 }
+export function opaqueValueRangeControl(range) { return state(range).control; }
 export function opaqueValueRangeStart(range) { return state(range).start; }
 export function opaqueValueRangeEnd(range) { return state(range).end; }
 export function opaqueValueRangeCollapsed(range) { const value = state(range); return value.start === value.end; }
@@ -114,6 +115,7 @@ export function replaceOpaqueValueRanges(control, start, end, oldValue, newValue
       const value = state(range), originalEnd = value.end;
       value.start = shifted(value.start, start, end, added);
       value.end = start === 0 && end > 0 && originalEnd === end ? 0 : shifted(originalEnd, start, end, added);
+      if (value.start > newValue.length) value.start = value.end = newValue.length;
       if (value.start > value.end) value.start = value.end;
     }
     entry = next;

@@ -7,8 +7,9 @@
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
 import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, installDocumentBaseIntrinsics } from './url-reflection.mjs';
+import { registerOpaqueValueRange, opaqueValueRangeControl, opaqueValueRangeStart, opaqueValueRangeEnd, disconnectOpaqueValueRange, disconnectOpaqueValueRanges, hasActiveOpaqueRanges, forEachOpaqueControl, replaceOpaqueValueRanges, opaqueValueOffsets, opaqueInputType, opaqueInputTypeSupported } from './opaque-range.mjs';
 import { orderPiAttributes } from './pi-order.mjs';
-import { DOMRect } from './dom-rect.mjs';
+import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
@@ -722,7 +723,7 @@ export class Node extends EventTarget {
   // bump the document version so getElementsBy* caches invalidate after direct
   // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass
   // insertBefore/removeChild.
-  __touch(added = null, removed = null) { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
+  __touch(added = null, removed = null) { syncOpaqueControls('childList', removed); const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
 
   // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite
   // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these
@@ -732,6 +733,7 @@ export class Node extends EventTarget {
   // handles. Base discovery separately skips base-free buffer-backed subtrees so
   // the ordinary React container-clear path retains lazy inflation.
   __detachKids() {
+    if (hasActiveOpaqueRanges()) forEachOpaqueControl(control => { if (control !== this && opaqueWithin(control, this)) disconnectOpaqueValueRanges(control); });
     const removedBases = removedDocumentBaseChildren(this);
     const kids = this.__kids;
     if (!kids) return removedBases;
@@ -1421,7 +1423,7 @@ export class Element extends Node {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
-    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== XmlInternalTarget) {
+    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== HTMLInputElement && new.target !== HTMLTextAreaElement && new.target !== XmlInternalTarget) {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
@@ -1611,6 +1613,7 @@ export class Element extends Node {
     const value = normalizeControlValue(this, x);
     if (t === 'input' && (this.type === 'checkbox' || this.type === 'radio')) { this.setAttribute('value', value); return; }
     const previous = supportsTextSelection(this) ? textControlValue(this) : null;
+    if (previous !== null) updateOpaqueValue(this, 0, previous.length, previous, value);
     const state = ensureTextControlState(this);
     state.value = value;
     if (previous !== null && previous !== value) {
@@ -1657,12 +1660,19 @@ export class Element extends Node {
     requireTextSelection(this);
     if (arguments.length === 0 || arguments.length === 2) throw new TypeError('Provide a replacement or a replacement and both boundaries.');
     if (!['select', 'start', 'end', 'preserve'].includes(mode)) throw new TypeError('Unknown selection mode.');
-    const value = textControlValue(this), oldStart = this.selectionStart, oldEnd = this.selectionEnd;
+    // Chrome initializes a clean input's editing buffer before replacement.
+    const value = this.localName === 'input' && textControlState(this)?.value === undefined ? '' : textControlValue(this);
+    const oldStart = this.selectionStart, oldEnd = this.selectionEnd;
     start >>>= 0; end >>>= 0;
     if (start > end) throw domError('IndexSizeError', 'The start exceeds the end.');
     start = Math.min(start, value.length); end = Math.min(end, value.length);
     const text = String(replacement), replacementEnd = start + text.length;
-    this.value = value.slice(0, start) + text + value.slice(end);
+    const next = normalizeControlValue(this, value.slice(0, start) + text + value.slice(end));
+    updateOpaqueValue(this, start, end, value, next);
+    const state = ensureTextControlState(this);
+    state.value = next;
+    if (next !== value) { state.start = state.end = next.length; state.direction = 'none'; }
+    touchCssState(this.ownerDocument);
     setReplacementSelection(this, mode, oldStart, oldEnd, start, end, replacementEnd);
   }
   select() {
@@ -1675,11 +1685,11 @@ export class Element extends Node {
   set defaultChecked(x) { if (x) this.setAttribute('checked', ''); else this.removeAttribute('checked'); }
 
   get type() {
-    if (this.localName === 'input') return (this.getAttribute('type') || 'text').toLowerCase();
+    if (this.localName === 'input') return inputControlType(this);
     if (this.localName === 'button') return (this.getAttribute('type') || 'submit').toLowerCase();
     return this.getAttribute('type') || undefined;
   }
-  set type(x) { this.setAttribute('type', x); }
+  set type(x) { this.setAttributeNS(null, 'type', x); }
   get disabled() { return this.hasAttribute('disabled'); }
   set disabled(x) { if (x) this.setAttribute('disabled', ''); else this.removeAttribute('disabled'); }
   get readOnly() { return this.hasAttribute('readonly'); }
@@ -2144,10 +2154,80 @@ export class Element extends Node {
     if (this.localName !== 'form') return;
     if (!this.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }))) return;
     for (const el of this.elements) resetControl(el);
+    syncOpaqueControls('reset', null);
     touchCssState(this.ownerDocument);
   }
 }
 
+
+const opaqueControlSnapshots = new WeakMap(), textControlInterfaceToken = {};
+const opaqueConnectedGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected').get;
+const opaqueBufferAttribute = Buffer.prototype.attrGetPlain;
+function textControlAttribute(control, name) {
+  const attrs = control.__attrs;
+  if (attrs !== undefined) {
+    for (const attr of attrs) if (attr.name === name && attributeNamespace(attr) === null) return attr.value;
+    return null;
+  }
+  const buffer = collectionElementDocument(control)?.__buf;
+  return control.__attrIdx >= 0 && buffer ? cssOriginApply(opaqueBufferAttribute, buffer, [control.__attrIdx, name]) : null;
+}
+function createControlValueRange(control, start, end, count, input) {
+  if (!cssNativeElementBrand(control) || control.__ns !== '' || control.localName !== (input ? 'input' : 'textarea')) throw new TypeError('Illegal invocation');
+  if (count < 2) throw new TypeError('Two offsets required');
+  // Convert first; valueOf can change the control or throw.
+  const offsets = opaqueValueOffsets(start, end, () => {
+    if (input && !opaqueInputTypeSupported(inputControlType(control))) throw domError('NotSupportedError', 'Unsupported input type');
+    return textControlValue(control).length;
+  });
+  if (!offsets) throw domError('IndexSizeError', 'Offset exceeds the value length');
+  const range = new OpaqueRange(rangeInterfaceToken);
+  registerOpaqueValueRange(control, range, offsets.start, offsets.end);
+  cssOriginApply(rangeWeakSet, opaqueControlSnapshots, [control, {__proto__:null, value:textControlValue(control), type:input ? inputControlType(control) : null}]);
+  return range;
+}
+export class HTMLInputElement extends Element {
+  constructor(doc, tag, ns, token) {
+    if (token !== textControlInterfaceToken) { const custom = constructCustomElement(new.target); if (custom !== null) return custom; throw new TypeError('Illegal constructor'); }
+    super(doc, tag, ns);
+  }
+  createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, true); }
+}
+export class HTMLTextAreaElement extends Element {
+  constructor(doc, tag, ns, token) {
+    if (token !== textControlInterfaceToken) { const custom = constructCustomElement(new.target); if (custom !== null) return custom; throw new TypeError('Illegal constructor'); }
+    super(doc, tag, ns);
+  }
+  createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, false); }
+}
+for (const Type of [HTMLInputElement, HTMLTextAreaElement]) {
+  Object.defineProperty(Type, 'length', {value:0});
+  Object.defineProperty(Type.prototype, Symbol.toStringTag, {value:Type.name, configurable:true});
+  for (const name of ['value', 'defaultValue', 'type', 'checked', 'defaultChecked', 'selected', 'disabled', 'required', 'readOnly', 'selectionStart', 'selectionEnd', 'selectionDirection', 'setSelectionRange', 'setRangeText', 'select']) Object.defineProperty(Type.prototype, name, Object.getOwnPropertyDescriptor(Element.prototype, name));
+  Object.defineProperty(Type.prototype, 'createValueRange', {...Object.getOwnPropertyDescriptor(Type.prototype, 'createValueRange'), enumerable:true});
+}
+function updateOpaqueValue(control, start, end, oldValue, newValue) {
+  if (!hasActiveOpaqueRanges() || !cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control])) return;
+  replaceOpaqueValueRanges(control, start, end, oldValue, newValue);
+  cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control]).value = newValue;
+}
+function opaqueWithin(control, root) {
+  for (let node = control; node; node = node.parentNode ?? (node.__isShadowRoot ? node.host : null)) if (node === root) return true;
+  return false;
+}
+function syncOpaqueControls(type, removed) {
+  if (!hasActiveOpaqueRanges()) return;
+  const roots = type === 'childList' ? recordNodes(removed) : EMPTY_NODES;
+  forEachOpaqueControl(control => {
+    for (const root of roots) if (opaqueWithin(control, root)) { disconnectOpaqueValueRanges(control); return; }
+    const snapshot = cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control]);
+    const currentType = control.localName === 'input' ? inputControlType(control) : null;
+    if (snapshot.type !== currentType) { disconnectOpaqueValueRanges(control); return; }
+    const value = textControlValue(control);
+    if (type !== 'reset' && control.localName === 'input' && textControlState(control)?.value === undefined) snapshot.value = value;
+    else updateOpaqueValue(control, 0, snapshot.value.length, snapshot.value, value);
+  });
+}
 
 // ------------------------------------------------------------- SVGElement ----
 // SVG elements expose their geometry/identity attributes as SVGAnimated{String,Length,
@@ -2196,7 +2276,7 @@ const isOption = (options) => (options !== null && typeof options === 'object' &
 // Element factory: SVG namespace → SVGElement, MathML → MathMLElement, everything else → Element. One place so
 // every construction site (buffer inflation, innerHTML, cloneNode, createElementNS) agrees.
 function newElement(doc, tag, ns) {
-  return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : new Element(doc, tag, ns);
+  return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : new Element(doc, tag, ns);
 }
 
 
@@ -3433,9 +3513,13 @@ function rangeCollapsed(range) {
   return state.startContainer === state.endContainer && state.startOffset === state.endOffset;
 }
 const staticRangeStates = new WeakMap(), rangeInterfaceToken = {};
-function abstractRangeState(range) {
+function abstractRangeState(range, nodeOnly = false) {
   const state = cssOriginApply(rangeWeakGet, rangeStates, [range]) ?? cssOriginApply(rangeWeakGet, staticRangeStates, [range]);
-  if (!state) throw new TypeError('Illegal invocation');
+  if (!state) {
+    if (nodeOnly) throw new TypeError('Illegal invocation');
+    const startOffset = opaqueValueRangeStart(range), endOffset = opaqueValueRangeEnd(range);
+    return {startOffset, endOffset};
+  }
   return state;
 }
 export class AbstractRange {
@@ -3444,10 +3528,29 @@ export class AbstractRange {
   get endOffset() { return abstractRangeState(this).endOffset; }
   get collapsed() { const state = abstractRangeState(this); return state.startContainer === state.endContainer && state.startOffset === state.endOffset; }
 }
+export class OpaqueRange extends AbstractRange {
+  constructor(token) { super(token); }
+  disconnect() { disconnectOpaqueValueRange(this); }
+  getClientRects() {
+    requireOpaqueGeometry(this);
+    return emptyDOMRectList();
+  }
+  getBoundingClientRect() {
+    requireOpaqueGeometry(this);
+    return new DOMRect();
+  }
+}
+function requireOpaqueGeometry(range) {
+  const control = opaqueValueRangeControl(range);
+  if (control !== null && cssOriginApply(opaqueConnectedGetter, control, [])) throw domError('NotSupportedError', 'Connected OpaqueRange geometry requires layout');
+}
+for (const name of ['disconnect', 'getClientRects', 'getBoundingClientRect']) Object.defineProperty(OpaqueRange.prototype, name, {...Object.getOwnPropertyDescriptor(OpaqueRange.prototype, name), enumerable:true});
+Object.defineProperty(OpaqueRange.prototype, Symbol.toStringTag, {value:'OpaqueRange', configurable:true});
+Object.defineProperty(OpaqueRange, 'length', {value:0});
 export class NodeRange extends AbstractRange {
   constructor(token) { super(token); }
-  get startContainer() { return abstractRangeState(this).startContainer; }
-  get endContainer() { return abstractRangeState(this).endContainer; }
+  get startContainer() { return abstractRangeState(this, true).startContainer; }
+  get endContainer() { return abstractRangeState(this, true).endContainer; }
 }
 export class StaticRange extends NodeRange {
   constructor(init) {
@@ -4179,11 +4282,17 @@ const nonSelectableInputs = new Set([
   'color', 'checkbox', 'radio', 'file', 'submit', 'image', 'reset', 'button', 'email',
 ]);
 function textControlValue(el) {
-  return textControlState(el)?.value ?? (el.localName === 'textarea' ? el.textContent.replace(/\r\n?/g, '\n') : el.getAttribute('value') ?? '');
+  return textControlState(el)?.value ?? (el.localName === 'textarea' ? collectTextContent(cssOriginApply(labelChildren, el, [])).replace(/\r\n?/g, '\n') : normalizeControlValue(el, textControlAttribute(el, 'value') ?? ''));
 }
-function inputControlType(el) { return (el.getAttribute('type') || 'text').toLowerCase(); }
+function inputControlType(el) { return opaqueInputType(textControlAttribute(el, 'type')); }
 function normalizeControlValue(el, value) {
-  if (el.localName === 'input') return sanitizeInputValue(inputControlType(el), value === null ? '' : String(value)) ?? '';
+  if (el.localName === 'input') {
+    const type = opaqueInputType(textControlAttribute(el, 'type'));
+    let text = value === null ? '' : String(value);
+    if (opaqueInputTypeSupported(type)) text = text.replace(/[\r\n]/g, '');
+    if (type === 'url') text = text.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
+    return sanitizeInputValue(type, text) ?? '';
+  }
   if (el.localName === 'textarea') return String(value === null ? '' : value).replace(/\r\n?/g, '\n');
   return String(value);
 }
@@ -4323,6 +4432,7 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   if (!doc) return;
   // bump the DOM version on every structural/attribute mutation — invalidates
   // the document's getElementsBy* caches. Unconditional (independent of observers).
+  syncOpaqueControls(type, removed);
   const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? doc.__version : undefined;
   doc.__version = ++VERSION;
   updateDocumentBase(target, type, attributeName, added, removed);
@@ -4709,7 +4819,7 @@ export class Document extends Node {
     if (!this.#htmlDocument) return newElement(this, raw, nsShort(this.#contentType === 'application/xhtml+xml' ? HTML_NS : null));
     const flags = raw === attributeNameLast ? attributeNameLastFlags : raw === attributeNameSecond ? attributeNameSecondFlags : raw === attributeNameThird ? attributeNameThirdFlags : raw === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(raw);
     const name = flags === 1 ? raw : asciiLowerAttributeName(raw);
-    if (documentCustomRegistry(this) === undefined && options === undefined) return new Element(this, name, '');
+    if (documentCustomRegistry(this) === undefined && options === undefined) return newElement(this, name, '');
     return createCustomElement(this, name, isOption(options), true);
   }
   // DOM "create an element NS": validate and extract the qualified name (Chrome 156 keeps
@@ -4729,7 +4839,7 @@ export class Document extends Node {
     if (prefix !== null) el.__prefix = prefix;
     return el;
   }
-  __newHtmlElement(localName) { return new Element(this, localName, ''); }
+  __newHtmlElement(localName) { return newElement(this, localName, ''); }
   createTextNode(data) { return new Text(this, String(data)); }
   createCDATASection(data) {
     if (typeof this !== 'object' || this === null || !(#htmlDocument in this)) throw new TypeError('Illegal invocation');

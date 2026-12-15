@@ -18,6 +18,8 @@ import {
   ShadowRoot,
   SVGElement,
   MathMLElement,
+  HTMLInputElement,
+  HTMLTextAreaElement,
 } from './dom.mjs';
 import { Buffer } from './buffer.mjs';
 import { cssFocusTarget, cssStateSnapshot } from './css-invalidation.mjs';
@@ -56,7 +58,7 @@ const bufferMethods = objectFromEntries(
     .filter((name) => name !== 'constructor' && name !== 'soa')
     .map((name) => [name, descriptor(Buffer.prototype, name).value]),
 );
-const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, Document];
+const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Document];
 const originalPrototypes = new NativeWeakSet();
 const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.prototype.add;
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
@@ -79,7 +81,7 @@ function originalValue(object,name,value) { const field=descriptor(object,name);
 
 const nodeFields = '__listeners ownerDocument parentNode __idx __kids';
 function constructionFields(Constructor) {
-  if ([Element, SVGElement, MathMLElement].includes(Constructor))
+  if ([Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
     return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );
@@ -541,6 +543,10 @@ function selectorState(node) {
   const result=nativeCreate(null);
   for(const name of ownNames(nativeStateGetters)){
     // CSS uses the native control state, not an author/React IDL accessor.
+    for (const Type of [HTMLInputElement, HTMLTextAreaElement]) {
+      const field=descriptor(Type.prototype,name);
+      if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+    }
     const field=descriptor(Element.prototype,name);
     if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
     result[name]=apply(nativeStateGetters[name],node,[]);

@@ -57,3 +57,31 @@ for (const Type of [DOMRectReadOnly, DOMRect]) {
   Object.defineProperty(Type, 'fromRect', { enumerable: true });
 }
 Object.defineProperty(DOMRectReadOnly.prototype, 'toJSON', { enumerable: true });
+
+const rectListValues = new WeakMap(), rectListToken = {};
+export class DOMRectList {
+  constructor(token, values) {
+    if (token !== rectListToken) throw new TypeError('Illegal constructor');
+    rectListValues.set(this, values);
+  }
+  get length() {
+    const values = rectListValues.get(this);
+    if (!values) throw new TypeError('Illegal invocation');
+    return values.length;
+  }
+  item(index) {
+    const values = rectListValues.get(this);
+    if (!values) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('Index required');
+    return values[index >>> 0] ?? null;
+  }
+  [Symbol.iterator]() {
+    const values = rectListValues.get(this);
+    if (!values) throw new TypeError('Illegal invocation');
+    return values[Symbol.iterator]();
+  }
+}
+Object.defineProperty(DOMRectList.prototype, Symbol.toStringTag, {value:'DOMRectList', configurable:true});
+Object.defineProperty(DOMRectList, 'length', {value:0});
+for (const name of ['length', 'item']) Object.defineProperty(DOMRectList.prototype, name, {...Object.getOwnPropertyDescriptor(DOMRectList.prototype, name), enumerable:true});
+export function emptyDOMRectList() { return new DOMRectList(rectListToken, []); }

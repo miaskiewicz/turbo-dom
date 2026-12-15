@@ -20,14 +20,14 @@ import {
   FileReader, makeCanvasStub,
   makeLocation, makeHistory,
 } from './stubs.mjs';
-import { DOMRect, DOMRectReadOnly } from './dom-rect.mjs';
+import { DOMRect, DOMRectReadOnly, DOMRectList } from './dom-rect.mjs';
 import { makeGetComputedStyle } from './cascade.mjs';
 import { makeDefaultGetComputedStyle } from './css-default.mjs';
 import { makeCustomElements, constructCustomElement } from './custom-elements.mjs';
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  Node, Attr, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, Event, CustomEvent,
+  Node, Attr, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker,
 } from './dom.mjs';
 import {
@@ -38,7 +38,7 @@ import {
 
 const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
 const windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
-const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1};
+const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
 function materializeStatic(target, key, deleted) {
@@ -656,7 +656,7 @@ function cssSupports(a, b) {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, AbstractRange, NodeRange, StaticRange, DOMRect, DOMRectReadOnly,
+  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList,
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
@@ -683,8 +683,8 @@ const STATIC_BASE = {
   SVGTitleElement: tagClass('title'), SVGDescElement: tagClass('desc'),
   SVGForeignObjectElement: tagClass('foreignObject'),
   SVGGraphicsElement: Element, SVGGeometryElement: Element, SVGTextContentElement: Element,
-  HTMLAnchorElement: tagClass('a'), HTMLInputElement: tagClass('input'),
-  HTMLTextAreaElement: tagClass('textarea'), HTMLSelectElement: tagClass('select'),
+  HTMLAnchorElement: tagClass('a'), HTMLInputElement,
+  HTMLTextAreaElement, HTMLSelectElement: tagClass('select'),
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
   HTMLFormElement: tagClass('form'), HTMLImageElement: tagClass('img'),
   HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement: tagClass('template'),
