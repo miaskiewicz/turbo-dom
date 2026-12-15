@@ -147,6 +147,17 @@ fn dom_parser_url_follows_conversion_without_guest_getters() {
 }
 
 #[test]
+fn dom_parser_uses_its_child_realm_url() {
+    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+      const frame=document.createElement('iframe');frame.src='http://localhost/child';document.body.append(frame);
+      const child=frame.contentWindow;
+      const a=new DOMParser().parseFromString('<root/>','application/xml');
+      const b=new child.DOMParser().parseFromString('<root/>','application/xml');
+      return [document.URL,child.document.URL,a.URL,b.URL];
+    })())"#), r#"["http://localhost/","http://localhost/child","http://localhost/","http://localhost/child"]"#);
+}
+
+#[test]
 fn dom_parser_preserves_utf16_and_independent_document_ownership() {
     assert_eq!(
         evaluate(
