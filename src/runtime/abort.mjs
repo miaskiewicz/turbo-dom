@@ -1,10 +1,13 @@
 import { EventTarget, fireAbortEvent, initializeEventTarget } from './events.mjs';
-import { signalStates, signalAborted, signalSubscription, isNativeAbortOptions } from './abort-signal-state.mjs';
+import { signalStates, signalAborted, signalSubscription, isNativeAbortOptions, signalReason } from './abort-signal-state.mjs';
 const token = {}, controllers = new WeakMap();
 const HostDOMException = globalThis.DOMException;
 const hostSetTimeout = globalThis.setTimeout;
 const NativeAbortSignal = globalThis.AbortSignal, NativeAbortController = globalThis.AbortController;
 const SignalBase = NativeAbortSignal || EventTarget;
+const nativeAny = NativeAbortSignal?.any, NativeEvent = globalThis.Event;
+const nativeAborted = NativeAbortSignal && Object.getOwnPropertyDescriptor(NativeAbortSignal.prototype, 'aborted').get;
+const nativeReason = NativeAbortSignal && Object.getOwnPropertyDescriptor(NativeAbortSignal.prototype, 'reason').get;
 const nativeDispatch = globalThis.EventTarget?.prototype.dispatchEvent;
 const nativeAdd = globalThis.EventTarget?.prototype.addEventListener, nativeRemove = globalThis.EventTarget?.prototype.removeEventListener;
 function syncNative(state) {
@@ -17,7 +20,7 @@ function stateOf(signal) {
   if (!state) throw new TypeError('Illegal invocation');
   return state;
 }
-function makeSignal() { return new AbortSignal(token); }
+function makeSignal(backing) { return new AbortSignal(token, backing); }
 function abortReason(reason) { return reason === undefined ? new HostDOMException('signal is aborted without reason', 'AbortError') : reason; }
 function sourcesOf(signal) {
   const state = stateOf(signal);
@@ -49,19 +52,20 @@ function abortSignal(signal, reason) {
   for (const dependent of dependents) runAbortSteps(dependent);
 }
 export class AbortSignal extends SignalBase {
-  constructor(key) {
+  constructor(key, backing) {
     if (key !== token) throw new TypeError('Illegal constructor');
-    const nativeController = NativeAbortController ? new NativeAbortController() : null;
-    const signal = nativeController ? Object.setPrototypeOf(nativeController.signal, new.target.prototype) : Object.create(new.target.prototype);
+    const nativeController = !backing && NativeAbortController ? new NativeAbortController() : null;
+    const signal = backing || nativeController?.signal || Object.create(new.target.prototype);
+    Object.setPrototypeOf(signal, new.target.prototype);
     initializeEventTarget(signal);
-    signalStates.set(signal, { nativeController, nativeListeners: new Set(), aborted: false, reason: undefined, algorithms: new Set(), dependents: new Set(), activeDependents: new Set(), listenerCount: 0, sources: null, handler: null, handlerListener: null });
+    signalStates.set(signal, { nativeController, nativeComposite: !!backing, nativeEventSeen: !!backing && Reflect.apply(nativeAborted, backing, []), nativeListeners: new Set(), aborted: false, reason: undefined, algorithms: new Set(), dependents: new Set(), activeDependents: new Set(), listenerCount: 0, sources: null, handler: null, handlerListener: null });
     return signal;
   }
   addEventListener(type, callback, options) {
     const state = stateOf(this);
     // Node's genuine addAbortListener uses a private, frozen options object.
     // Keep host cancellation hooks on the native backing event target.
-    if (state.nativeController && isNativeAbortOptions(options)) {
+    if ((state.nativeController || state.nativeComposite) && isNativeAbortOptions(options)) {
       state.nativeListeners.add(callback);
       return Reflect.apply(nativeAdd, this, [type, callback, options]);
     }
@@ -72,7 +76,16 @@ export class AbortSignal extends SignalBase {
     if (state.nativeListeners.delete(callback)) Reflect.apply(nativeRemove, this, [type, callback, options]);
     return Reflect.apply(removeListener, this, [type, callback, options]);
   }
-  dispatchEvent(event) { return Reflect.apply(stateOf(this).nativeDispatch ? nativeDispatch : dispatch, this, [event]); }
+  dispatchEvent(event) {
+    const state = stateOf(this);
+    if (state.nativeComposite && !state.nativeEventSeen && event instanceof NativeEvent && event.isTrusted && Reflect.apply(nativeAborted, this, [])) {
+      state.nativeEventSeen = true;
+      const result = Reflect.apply(nativeDispatch, this, [event]);
+      if (!state.aborted) abortSignal(this, Reflect.apply(nativeReason, this, []));
+      return result;
+    }
+    return Reflect.apply(state.nativeDispatch ? nativeDispatch : dispatch, this, [event]);
+  }
   get aborted() { return stateOf(this).aborted; }
   get reason() { return stateOf(this).reason; }
   throwIfAborted() { const state = stateOf(this); if (state.aborted) throw state.reason; }
@@ -106,14 +119,25 @@ export class AbortSignal extends SignalBase {
     tick(); return signal;
   }
   static any(signals) {
-    if (signals == null || typeof signals[Symbol.iterator] !== 'function') throw new TypeError('Expected iterable signals');
-    const list = Array.from(signals);
-    for (const signal of list) signalAborted(signal);
-    const result = makeSignal(), state = stateOf(result);
+    if (signals === null || (typeof signals !== 'object' && typeof signals !== 'function')) throw new TypeError('Expected iterable signals');
+    const method = signals[Symbol.iterator];
+    if (typeof method !== 'function') throw new TypeError('Expected iterable signals');
+    const iterator = Reflect.apply(method, signals, []);
+    if (iterator === null || (typeof iterator !== 'object' && typeof iterator !== 'function')) throw new TypeError('Expected iterator');
+    const next = iterator.next, list = [];
+    for (;;) {
+      const step = Reflect.apply(next, iterator, []);
+      if (step === null || (typeof step !== 'object' && typeof step !== 'function')) throw new TypeError('Expected iterator result');
+      if (step.done) break;
+      const signal = step.value;
+      signalAborted(signal); list.push(signal);
+    }
+    const backing = nativeAny ? Reflect.apply(nativeAny, NativeAbortSignal, [list]) : undefined;
+    const result = makeSignal(backing), state = stateOf(result);
     state.sources = new Set();
     for (const signal of list) {
       if (signalAborted(signal)) {
-        state.aborted = true; state.reason = signal.reason; syncNative(state); return result;
+        state.aborted = true; state.reason = signalReason(signal); syncNative(state); return result;
       }
     }
     for (const signal of list) {
@@ -133,7 +157,7 @@ export class AbortSignal extends SignalBase {
     };
     for (const source of state.sources) {
       if (signalStates.has(source)) stateOf(source).dependents.add(new WeakRef(result));
-      else signalSubscription(source, () => abortSignal(result, source.reason));
+      else signalSubscription(source, () => abortSignal(result, signalReason(source)));
     }
     return result;
   }

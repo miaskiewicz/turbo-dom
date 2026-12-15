@@ -18,6 +18,7 @@ export function isNativeAbortOptions(options) { return options !== undefined && 
 export const signalStates = new WeakMap();
 const hostSignal = globalThis.AbortSignal;
 const hostAborted = hostSignal && Object.getOwnPropertyDescriptor(hostSignal.prototype, 'aborted').get;
+const hostReason = hostSignal && Object.getOwnPropertyDescriptor(hostSignal.prototype, 'reason').get;
 const hostAdd = globalThis.EventTarget?.prototype.addEventListener;
 const hostRemove = globalThis.EventTarget?.prototype.removeEventListener;
 const hostAny = hostSignal?.any;
@@ -26,6 +27,12 @@ export function signalAborted(signal) {
   if (state) return state.aborted;
   if ((hostIsProxy && hostIsProxy(signal)) || !hostAborted) throw new TypeError('Expected AbortSignal');
   return Reflect.apply(hostAborted, signal, []);
+}
+export function signalReason(signal) {
+  const state = signalStates.get(signal);
+  if (state) return state.reason;
+  signalAborted(signal);
+  return Reflect.apply(hostReason, signal, []);
 }
 export function signalSubscription(signal, callback) {
   const state = signalStates.get(signal);

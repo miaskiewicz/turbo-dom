@@ -51,3 +51,11 @@ test('long timeouts do not keep the Node process alive', () => {
   const run = spawnSync(process.execPath, ['--input-type=module','-e', `import {AbortSignal} from ${JSON.stringify(module)}; AbortSignal.timeout(2 ** 32); console.log('done');`], {encoding:'utf8',timeout:3000});
   assert.equal(run.status, 0, String(run.error || run.stderr)); assert.equal(run.stdout.trim(), 'done');
 });
+test('dependent Request signals abort before runtime source listeners like Chrome 158', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {createHash} = await import('node:crypto');
+  const source = readFileSync(new URL('./fixtures/abort-request-order-control.js', import.meta.url), 'utf8');
+  const evidence = JSON.parse(readFileSync(new URL('./fixtures/abort-request-order-chrome158.json', import.meta.url)));
+  assert.equal(createHash('sha256').update(source).digest('hex'), evidence.probeSha256);
+  assert.deepEqual(new Function('return ' + source)()(AbortSignal, AbortController, Request), evidence.result);
+});

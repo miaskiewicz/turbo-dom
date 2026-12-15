@@ -1,0 +1,33 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "probeSha256": "1a7e505ca266a00e28e0cd82ad70c500a376da9192baa0ea332c58fab301a60e",
+  "result": {
+    "already": "real",
+    "live": "live",
+    "iteratorThis": true,
+    "sequence": "ok",
+    "reads": 1,
+    "calls": 1,
+    "invalidItem": "TypeError",
+    "invalidLog": [],
+    "primitiveInputs": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "nextReason": "first",
+    "nextLog": [
+      "next getter",
+      "next call",
+      "next call"
+    ],
+    "badIterators": [
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "noIterator": "TypeError"
+  }
+}

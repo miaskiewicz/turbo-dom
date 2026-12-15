@@ -1,0 +1,16 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "probeSha256": "4b176a65853ba70d3cedcc21ce6216eba11fbda468e41b9489ece4de3d9a9fb7",
+  "result": [
+    [
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true
+    ]
+  ]
+}
