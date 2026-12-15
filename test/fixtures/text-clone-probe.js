@@ -1,0 +1,1 @@
+function probe(document){const out=[];for(const tag of ['input','textarea']){const el=document.createElement(tag);el.defaultValue='base';el.value='edited';el.setSelectionRange(1,4);const clone=el.cloneNode(true);out.push([tag,clone.value,clone.defaultValue,clone.selectionStart,clone.selectionEnd]);}return out;}

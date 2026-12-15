@@ -361,6 +361,8 @@ const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInsta
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const controlStateGet = WeakMap.prototype.get, controlStateSet = WeakMap.prototype.set;
 const checkedState = new WeakMap(), selectedState = new WeakMap();
+let textControlState, ensureTextControlState, clearTextControlValue;
+
 const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
 const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
 const readSelected = node => cssOriginApply(controlStateGet, selectedState, [node]);
@@ -1267,7 +1269,11 @@ function setAttributeNodeInternal(owner, attr, namespaced) {
 
 let rehomeCollectionElement;
 export class Element extends Node {
+  #textState;
   static {
+    textControlState = element => element.#textState;
+    ensureTextControlState = element => element.#textState ??= {__proto__: null, value: undefined, start: undefined, end: undefined, direction: undefined};
+    clearTextControlValue = element => { if (element.#textState) element.#textState.value = undefined; };
     rehomeCollectionElement = (node, document) => {
       setCollectionElementDocument(node, document);
     };
@@ -1443,11 +1449,13 @@ export class Element extends Node {
     const t = this.localName;
     if (t === 'select') { for (const o of this.getElementsByTagName('option')) o.selected = (o.value === String(x)); return; }
     if (t === 'option') { this.setAttribute('value', x); return; }
+    const value = normalizeControlValue(this, x);
     const previous = supportsTextSelection(this) ? textControlValue(this) : null;
-    this.__value = normalizeControlValue(this, x);
-    if (previous !== null && previous !== this.__value) {
-      this.__selStart = this.__selEnd = this.__value.length;
-      this.__selDir = 'none';
+    const state = ensureTextControlState(this);
+    state.value = value;
+    if (previous !== null && previous !== value) {
+      state.start = state.end = value.length;
+      state.direction = 'none';
     }
     touchCssState(this.ownerDocument);
   }
@@ -1461,21 +1469,24 @@ export class Element extends Node {
   get valueAsDate() { const v = this.value; const d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; }
   set valueAsDate(d) { this.value = d instanceof Date ? d.toISOString().slice(0, 10) : ''; }
 
-  get selectionStart() { return supportsTextSelection(this) ? this.__selStart ?? 0 : null; }
+  get selectionStart() { return supportsTextSelection(this) ? textControlState(this)?.start ?? 0 : null; }
   set selectionStart(v) {
     requireTextSelection(this);
     const start = v >>> 0;
-    writeTextSelection(this, start, Math.max(start, this.__selEnd ?? 0), this.__selDir);
+    const state = textControlState(this);
+    writeTextSelection(this, start, Math.max(start, state?.end ?? 0), state?.direction);
   }
-  get selectionEnd() { return supportsTextSelection(this) ? this.__selEnd ?? 0 : null; }
+  get selectionEnd() { return supportsTextSelection(this) ? textControlState(this)?.end ?? 0 : null; }
   set selectionEnd(v) {
     requireTextSelection(this);
-    writeTextSelection(this, this.__selStart ?? 0, v, this.__selDir);
+    const state = textControlState(this);
+    writeTextSelection(this, state?.start ?? 0, v, state?.direction);
   }
-  get selectionDirection() { return supportsTextSelection(this) ? this.__selDir ?? 'none' : null; }
+  get selectionDirection() { return supportsTextSelection(this) ? textControlState(this)?.direction ?? 'none' : null; }
   set selectionDirection(v) {
     requireTextSelection(this);
-    writeTextSelection(this, this.__selStart ?? 0, this.__selEnd ?? 0, String(v));
+    const state = textControlState(this);
+    writeTextSelection(this, state?.start ?? 0, state?.end ?? 0, String(v));
   }
   setSelectionRange(start, end, direction = 'none') {
     if (arguments.length < 2) throw new TypeError('Two selection boundaries are required.');
@@ -2723,9 +2734,9 @@ function resetControl(el) {
   if (tag === 'input') {
     const t = (el.getAttribute('type') || 'text').toLowerCase();
     if (t === 'checkbox' || t === 'radio') writeChecked(el, el.hasAttribute('checked'));
-    else el.__value = undefined;
+    else clearTextControlValue(el);
   } else if (tag === 'textarea') {
-    el.__value = undefined;
+    clearTextControlValue(el);
   } else if (tag === 'select') {
     for (const o of el.getElementsByTagName('option')) writeSelected(o, o.hasAttribute('selected'));
     el.__autoSelected = undefined; // explicit selectedness reset; __version unchanged
@@ -3835,7 +3846,7 @@ const nonSelectableInputs = new Set([
   'color', 'checkbox', 'radio', 'file', 'submit', 'image', 'reset', 'button', 'email',
 ]);
 function textControlValue(el) {
-  return el.__value ?? (el.localName === 'textarea' ? el.textContent.replace(/\r\n?/g, '\n') : el.getAttribute('value') ?? '');
+  return textControlState(el)?.value ?? (el.localName === 'textarea' ? el.textContent.replace(/\r\n?/g, '\n') : el.getAttribute('value') ?? '');
 }
 function inputControlType(el) { return (el.getAttribute('type') || 'text').toLowerCase(); }
 function normalizeControlValue(el, value) {
@@ -3849,8 +3860,9 @@ function supportsTextSelection(el) {
 function resetNewlySelectable(el, name, oldValue) {
   if (name === 'type' && el.localName === 'input' && oldValue !== null &&
       nonSelectableInputs.has(oldValue.toLowerCase()) && supportsTextSelection(el)) {
-    el.__selStart = el.__selEnd = 0;
-    el.__selDir = 'none';
+    const state = ensureTextControlState(el);
+    state.start = state.end = 0;
+    state.direction = 'none';
   }
 }
 function requireTextSelection(el) {
@@ -3858,9 +3870,10 @@ function requireTextSelection(el) {
 }
 function writeTextSelection(el, start, end, direction) {
   // Operate on UTF-16 positions, after unsigned-long Web IDL conversion.
-  el.__selEnd = Math.min(end >>> 0, textControlValue(el).length);
-  el.__selStart = Math.min(start >>> 0, el.__selEnd);
-  el.__selDir = direction === 'forward' || direction === 'backward' ? direction : 'none';
+  const state = ensureTextControlState(el);
+  state.end = Math.min(end >>> 0, textControlValue(el).length);
+  state.start = Math.min(start >>> 0, state.end);
+  state.direction = direction === 'forward' || direction === 'backward' ? direction : 'none';
   setTimeout(() => el.dispatchEvent(new Event('select', { bubbles: true })), 0);
 }
 function setReplacementSelection(el, mode, oldStart, oldEnd, start, end, replacementEnd) {
