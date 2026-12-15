@@ -6,6 +6,37 @@ import { fileURLToPath } from 'node:url';
 const traceModule = fileURLToPath(new URL('./worker-trace.cjs', import.meta.url));
 const sampleHost = () => ({loadAverage:loadavg(), freeMemoryBytes:freemem()});
 
+
+// One signal owner waits for every active worker's bounded cleanup.
+const activeWorkers = new Set();
+let parentSignals = [], parentSignal = null;
+const parentExit = () => { for (const worker of activeWorkers) worker.kill(); };
+function ownWorker(worker) {
+  if (!activeWorkers.size) {
+    parentSignals = ['SIGINT','SIGTERM'].map(sig => {
+      const handler = () => {
+        const hadHandlers = process.listeners(sig).some(listener=>listener!==handler);
+        parentSignal ??= {sig,hadHandlers};
+        for (const active of activeWorkers) active.stop('ABORT_ERR');
+      };
+      process.prependListener(sig,handler);
+      return {sig,handler};
+    });
+    process.once('exit',parentExit);
+  }
+  activeWorkers.add(worker);
+  if (parentSignal) worker.stop('ABORT_ERR');
+  return () => {
+    activeWorkers.delete(worker);
+    if (activeWorkers.size) return;
+    for (const {sig,handler} of parentSignals) process.removeListener(sig,handler);
+    process.removeListener('exit',parentExit);
+    const interrupted = parentSignal;
+    parentSignals = []; parentSignal = null;
+    if (interrupted && !interrupted.hadHandlers) process.kill(process.pid,interrupted.sig);
+  };
+}
+
 // Bound row runtime and reap the worker's own process group.
 export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} = {}) {
   if (!Number.isFinite(timeout) || timeout <= 0) throw Error('positive worker timeout required');
@@ -17,7 +48,7 @@ export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} =
       detached:grouped, stdio:['ignore','pipe','pipe','pipe'],
     });
     const chunks = {stdout:[],stderr:[],trace:[]}, sizes = {stdout:0,stderr:0,trace:0};
-    let error, timer, forceTimer, finishTimer, finished = false, parentSignal = null, status = null, signal = null, firstOutputMs = null;
+    let error, timer, forceTimer, finishTimer, finished = false, status = null, signal = null, firstOutputMs = null;
     const cleanupErrors = [];
     const kill = (sig = 'SIGKILL') => {
       if (!child.pid) return;
@@ -30,14 +61,7 @@ export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} =
       forceTimer ??= setTimeout(()=>kill(),100);
       boundClose();
     };
-    const parentSignals = ['SIGINT','SIGTERM'].map(sig => {
-      const hadHandlers = process.listenerCount(sig) > 0;
-      const handler = () => { parentSignal ??= {sig,hadHandlers}; stop('ABORT_ERR'); };
-      process.once(sig,handler);
-      return {sig,handler};
-    });
-    const parentExit = () => kill();
-    process.once('exit',parentExit);
+    const releaseWorker = ownWorker({stop,kill});
     for (const [name,stream] of [['stdout',child.stdout],['stderr',child.stderr],['trace',child.stdio[3]]]) {
       stream.on('data', chunk => {
         if (name === 'stdout' && firstOutputMs === null) firstOutputMs = Math.round(performance.now()-start);
@@ -62,8 +86,6 @@ export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} =
       clearTimeout(timer);
       clearTimeout(forceTimer);
       clearTimeout(finishTimer);
-      for (const {sig,handler} of parentSignals) process.removeListener(sig,handler);
-      process.removeListener('exit',parentExit);
       const stdout = Buffer.concat(chunks.stdout).toString('utf8');
       const stderr = Buffer.concat(chunks.stderr).toString('utf8');
       const trace = Buffer.concat(chunks.trace).toString('utf8').trim().split('\n').filter(Boolean).map(line=>{
@@ -78,8 +100,7 @@ export function runWorker(script, args, {timeout, maxBuffer = 8 * 1024 * 1024} =
         stdoutBytes:sizes.stdout,stderrBytes:sizes.stderr,trace,traceTruncated:sizes.trace>64*1024,
         hostStart,hostEnd:sampleHost(),cleanup:{scope:grouped?'process-group':'worker-only',graceMs:100,pipeCloseLimitMs:250,detachedChildrenObserved:trace.filter(row=>row.stage==='child-start' && row.detached).length,detachedCleanup:!signal && trace.some(row=>row.stage==='exit') ? 'worker-exit-hooks' : 'unverified-worker-unresponsive',errors:cleanupErrors},
       }});
-      // Restore the default signal result after owned child cleanup.
-      if (parentSignal && !parentSignal.hadHandlers) process.kill(process.pid,parentSignal.sig);
+      releaseWorker();
     }
     function boundClose() {
       finishTimer ??= setTimeout(()=>{
