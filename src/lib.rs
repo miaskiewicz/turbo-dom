@@ -98,7 +98,7 @@ mod napi_front {
         core::parse_html_document_count(&html)
     }
 
-    use napi::bindgen_prelude::{Uint32Array, Uint8Array};
+    use napi::bindgen_prelude::{Uint16Array, Uint32Array, Uint8Array};
 
     /// `SoA` flat buffer: structure as typed arrays, crossed once. JS inflates node
     /// objects lazily from this — no eager full-tree allocation. The fast path.
@@ -230,6 +230,28 @@ mod napi_front {
         )
     }
 
+    /// Parse an HTML fragment without converting UTF-16 to Unicode scalars.
+    #[napi(js_name = "parseHtmlPiFragmentUnits")]
+    pub fn parse_html_pi_fragment_units(
+        source: Uint16Array,
+        quirks: bool,
+        form_ancestor: bool,
+        context_name: Option<String>,
+        context_namespace: Option<String>,
+        context_encoding: Option<String>,
+    ) -> napi::Result<Uint32Array> {
+        crate::xml_bridge::parse_html_pi_fragment_units(
+            &source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
+            context_encoding.as_deref(),
+        )
+        .map(Uint32Array::new)
+        .map_err(napi::Error::from_reason)
+    }
+
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
     #[napi(js_name = "parseBuffer")]
     pub fn parse_buffer(html: String) -> JsSoa {
@@ -291,6 +313,27 @@ mod wasm_front {
             context_encoding.as_deref(),
         ))
         .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
+    /// Parse an HTML fragment without converting UTF-16 to Unicode scalars.
+    #[wasm_bindgen(js_name = parseHtmlPiFragmentUnits)]
+    pub fn parse_html_pi_fragment_units(
+        source: &[u16],
+        quirks: bool,
+        form_ancestor: bool,
+        context_name: Option<String>,
+        context_namespace: Option<String>,
+        context_encoding: Option<String>,
+    ) -> Result<Vec<u32>, JsValue> {
+        crate::xml_bridge::parse_html_pi_fragment_units(
+            source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
+            context_encoding.as_deref(),
+        )
+        .map_err(JsValue::from_str)
     }
 
     /// Same contract as the native addon, marshaled via serde → JS object.

@@ -73,3 +73,6 @@ export declare function parseXml(source: string): XmlResult
 
 /** Parse an HTML fragment with Chrome PI support. */
 export declare function parseHtmlPiFragment(source: string, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string, contextEncoding?: string | null): XmlResult
+
+/** Parse an HTML fragment without losing unpaired UTF-16 units. */
+export declare function parseHtmlPiFragmentUnits(source: Uint16Array, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string, contextEncoding?: string | null): Uint32Array

@@ -2247,14 +2247,81 @@ function htmlPiFormAncestor(context) {
   }
   return node === null ? false : undefined;
 }
+const htmlPiUint16Array = Uint16Array, htmlPiFromCharCode = String.fromCharCode, htmlPiWeakSet = WeakSet;
+const htmlPiIsView = ArrayBuffer.isView, htmlPiTypedProto = Object.getPrototypeOf(Uint32Array.prototype);
+const htmlPiTypedLength = Object.getOwnPropertyDescriptor(htmlPiTypedProto, 'length').get;
+const htmlPiTypedBuffer = Object.getOwnPropertyDescriptor(htmlPiTypedProto, 'buffer').get;
+const htmlPiTypedTag = Object.getOwnPropertyDescriptor(htmlPiTypedProto, Symbol.toStringTag).get;
+const htmlPiBufferLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength').get;
+const htmlPiBufferResizable = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'resizable')?.get;
+const htmlPiNamespaces = [null, HTML_NS, 'http://www.w3.org/2000/svg', 'http://www.w3.org/1998/Math/MathML',
+  'http://www.w3.org/1999/xlink', 'http://www.w3.org/XML/1998/namespace', 'http://www.w3.org/2000/xmlns/'];
+function htmlPiToUnits(source) {
+  if (source.length > 1048576) throw new RangeError('PI source too large');
+  const units = new htmlPiUint16Array(source.length);
+  for (let i=0; i<source.length; i++) units[i] = piCall(htmlPiCharCodeAt, source, i);
+  return units;
+}
+function htmlPiMaterializeUnits(wire) {
+  if (!htmlPiIsView(wire) || cssOriginApply(htmlPiTypedTag, wire, []) !== 'Uint32Array') throw new TypeError('Invalid PI wire');
+  const buffer = cssOriginApply(htmlPiTypedBuffer, wire, []);
+  const bytes = cssOriginApply(htmlPiBufferLength, buffer, []);
+  if (bytes === 0 || (htmlPiBufferResizable && cssOriginApply(htmlPiBufferResizable, buffer, []))) throw new TypeError('Invalid PI buffer');
+  const length = cssOriginApply(htmlPiTypedLength, wire, []);
+  if (length < 2 || length > 16777216) throw new TypeError('Invalid PI wire length');
+  let at=0;
+  const read=()=>{if(at >= length) throw new TypeError('Truncated PI wire');return wire[at++];};
+  const string=length=>{
+    if (length > wireLengthRemaining()) throw new TypeError('Truncated PI string');
+    let value='', chunk=cssNativeArray();
+    for(let i=0;i<length;i++){const unit=read();if(unit>65535)throw new TypeError('Invalid PI unit');piAppend(chunk,unit);
+      if(chunk.length===512){value+=cssOriginApply(htmlPiFromCharCode,null,chunk);chunk=cssNativeArray();}}
+    return value+cssOriginApply(htmlPiFromCharCode,null,chunk);
+  };
+  const wireLengthRemaining=()=>length-at;
+  if (read() !== 0x50493136) throw new TypeError('Invalid PI wire magic');
+  const count=read();if(count === 0 || count > 1000000) throw new TypeError('Invalid PI node count');
+  const nodes=cssNativeArray(), stack=cssNativeArray(), templateSeen=new htmlPiWeakSet();
+  for(let i=0;i<count;i++){
+    const parent=read(),type=read(),ns=read(),nameLength=read(),valueLength=read(),attrCount=read();
+    if ((i===0 ? parent!==0 || type!==11 : parent===0 || parent>i) || (type!==1 && type!==3 && type!==7 && type!==8 && type!==11)
+      || ns>=htmlPiNamespaces.length || (type!==1 && attrCount!==0)) throw new TypeError('Invalid PI node');
+    if ((type===1 && (ns<1 || ns>3)) || (type!==1 && ns!==0)) throw new TypeError('Invalid PI namespace');
+    const name=string(nameLength),value=string(valueLength),attributes=cssNativeArray();
+    if (attrCount * 3 > length - at) throw new TypeError('Invalid PI attribute count');
+    if (i===0 && (name!=='' || value!=='')) throw new TypeError('Invalid PI root');
+    if (i>0) {
+      const parentIndex=parent-1;
+      while(stack.length && htmlPiOwnValue(stack, `${stack.length-1}`)!==parentIndex) stack.length--;
+      if(!stack.length) throw new TypeError('Invalid PI node order');
+      const owner=htmlPiOwnValue(nodes, `${parentIndex}`);
+      if(!owner || (owner.nodeType!==1 && owner.nodeType!==11)) throw new TypeError('Invalid PI parent');
+      const template=owner.nodeType===1 && owner.name==='template' && owner.namespace===HTML_NS;
+      if(type===11) {
+        if(!template || cssOriginApply(cssOriginHas,templateSeen,[owner])) throw new TypeError('Invalid PI fragment');
+        cssOriginApply(cssOriginAdd,templateSeen,[owner]);
+      } else if(template) throw new TypeError('Invalid template child');
+    }
+    for(let j=0;j<attrCount;j++) {const ans=read(),an=read(),av=read();if(ans>=htmlPiNamespaces.length)throw new TypeError('Invalid PI attribute namespace');
+      piAppend(attributes,{name:string(an),namespace:htmlPiNamespaces[ans],value:string(av)});}
+    piAppend(nodes,{parent:parent-1,nodeType:type,name,namespace:htmlPiNamespaces[ns],value,attributes});
+    if(type===1 || type===11) piAppend(stack,i);
+  }
+  for(let i=0;i<nodes.length;i++){const node=htmlPiOwnValue(nodes,`${i}`);if(node.nodeType===1 && node.name==='template' && node.namespace===HTML_NS && !cssOriginApply(cssOriginHas,templateSeen,[node])) throw new TypeError('Missing PI template content');}
+  if(at!==length)throw new TypeError('Trailing PI wire');
+  return {nodes};
+}
 function parseMarkup(context, html, doc) {
   const source = String(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
   if (source === '') return [];
   const name = fragmentContextName(context);
   const binding = getParser();
-  const piParser = piCall(piIndexOf, source, '<?') >= 0 && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source) && htmlPiWellFormed(source)
-    ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
+  const hasPiMarker = piCall(piIndexOf, source, '<?') >= 0;
+  const unitMode = hasPiMarker && !htmlPiWellFormed(source);
+  const piParser = unitMode ? (source.length <= 1048576 ? htmlPiOwnValue(binding, 'parseHtmlPiFragmentUnits') : undefined)
+    : hasPiMarker && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source)
+      ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
   let nodes;
   const piContext = typeof piParser === 'function' && isHtmlDocument(doc)
     && context !== null && cssNativeElementBrand(context);
@@ -2267,7 +2334,8 @@ function parseMarkup(context, html, doc) {
   if (formAncestor !== undefined) {
     const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
     fragment.__kids = cssNativeArray();
-    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace, encoding]), fragment, doc, true);
+    const result = cssOriginApply(piParser, binding, [unitMode ? htmlPiToUnits(source) : source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace, encoding]);
+    materializeParserRecords(unitMode ? htmlPiMaterializeUnits(result) : result, fragment, doc, true);
     nodes = fragment.__kids;
     for (let i = 0; i < nodes.length; i++) nodes[i].parentNode = null;
   } else {
