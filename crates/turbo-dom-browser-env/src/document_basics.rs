@@ -115,6 +115,7 @@ struct Snapshot {
     value: Vec<u16>,
     doctype: Option<(Vec<u16>, Vec<u16>)>,
     pi_attributes: Option<Vec<(Vec<u16>, Vec<u16>)>>,
+    pi_conformance: DomConformance,
     attributes: Vec<(
         Handle,
         turbo_dom_parser::rtdom::tree::AttributeDataUtf16,
@@ -180,6 +181,7 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
             namespace,
             value,
             doctype,
+            pi_conformance: tree.dom_conformance(),
             pi_attributes: (kind == 7)
                 .then(|| tree.processing_instruction_attributes(node))
                 .flatten(),
@@ -228,7 +230,10 @@ fn materialize(
             }
         };
         if let Some(attrs) = record.pi_attributes {
-            tree.set_processing_instruction_attribute_cache(target, attrs);
+            // A different owner policy must parse the original data afresh.
+            if record.pi_conformance == tree.dom_conformance() {
+                tree.set_processing_instruction_attribute_cache(target, attrs);
+            }
         }
         mapping.push((record.old, target));
         for (old, attribute, node_data, materialized) in record.attributes {

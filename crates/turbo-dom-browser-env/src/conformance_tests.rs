@@ -316,3 +316,94 @@ fn pi_current_standard_whitespace_and_serialization_are_mode_local() {
         assert_eq!(actual, serde_json::json!(if spec { 24 } else { 20 }));
     }
 }
+
+#[test]
+fn pi_cross_mode_adoption_cache_uses_target_owner() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let chrome = v8::Context::new(scope, Default::default());
+    let spec = v8::Context::new(scope, Default::default());
+    let spec_document = {
+        let scope = &mut v8::ContextScope::new(scope, spec);
+        set_dom_conformance(scope, DomConformance::Spec);
+        install_independent_html_checked(scope, "<body>");
+        let key = v8::String::new(scope, "document").unwrap();
+        let doc = spec.global(scope).get(scope, key.into()).unwrap();
+        v8::Global::new(scope, doc)
+    };
+    let chrome_document = {
+        let scope = &mut v8::ContextScope::new(scope, chrome);
+        install_independent_html_checked(scope, "<body>");
+        let key = v8::String::new(scope, "document").unwrap();
+        let doc = chrome.global(scope).get(scope, key.into()).unwrap();
+        v8::Global::new(scope, doc)
+    };
+    for (context, target, label) in [
+        (chrome, &spec_document, "chrome-to-spec"),
+        (spec, &chrome_document, "spec-to-chrome"),
+    ] {
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let key = v8::String::new(scope, "targetDocument").unwrap();
+        let value = v8::Local::new(scope, target);
+        context.global(scope).set(scope, key.into(), value).unwrap();
+        let actual = evaluate_json(
+            scope,
+            r#"(() => {
+          const acceptsReplacement = doc => {try {doc.createProcessingInstruction('\ufffd','');return true;}catch(error){if(error.name!=='InvalidCharacterError')throw error;return false;}};
+          const modes={source:acceptsReplacement(document),target:acceptsReplacement(targetDocument)};
+          const rows=[];
+          for (const op of ['adoptNode','importNode']) for(const warm of [false,true]) {
+            const pi=document.createProcessingInstruction('x','a="x\ty"');
+            const before=warm?pi.getAttribute('a'):null;
+            const result=targetDocument[op](pi);
+            rows.push({op,warm,before,data:result.data,value:result.getAttribute('a'),sourceValue:pi.getAttribute('a'),same:result===pi,owner:result.ownerDocument===targetDocument});
+          }
+          return {modes,rows};
+        })()"#,
+        );
+        eprintln!("PI-CROSS-MODE {label} {actual}");
+        assert_eq!(
+            actual["modes"],
+            serde_json::json!({"source": label == "spec-to-chrome", "target": label == "chrome-to-spec"})
+        );
+        let target_value = if label == "chrome-to-spec" {
+            "x\ty"
+        } else {
+            "x y"
+        };
+        let source_value = if label == "spec-to-chrome" {
+            "x\ty"
+        } else {
+            "x y"
+        };
+        let rows = actual["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 4);
+        for row in rows {
+            assert_eq!(row["value"], target_value);
+            assert_eq!(row["data"], "a=\"x\ty\"");
+            assert_eq!(row["owner"], true);
+            let adopted = row["op"] == "adoptNode";
+            assert_eq!(row["same"], adopted);
+            assert_eq!(
+                row["sourceValue"],
+                if adopted { target_value } else { source_value }
+            );
+        }
+        let retained = evaluate_json(
+            scope,
+            r#"(() => {
+          const target=document.implementation.createHTMLDocument('');
+          const pi=document.createProcessingInstruction('x','a="x\ty"');
+          pi.setAttribute('raw','\0');
+          target.adoptNode(pi);
+          return {raw:pi.getAttribute('raw'),a:pi.getAttribute('a'),owner:pi.ownerDocument===target};
+        })()"#,
+        );
+        assert_eq!(
+            retained,
+            serde_json::json!({"raw":"\0","a":source_value,"owner":true})
+        );
+    }
+    reset();
+}
