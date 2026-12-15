@@ -96,5 +96,71 @@
       "sha256": "9a000e834cccdc37708b25cb788ba647cc5e3dd55b87e9b9d17dccdbf745c4c6",
       "rawSha256": "ed67d6479518ac8f821151e52b8c2d7d8e2590ab59daa18520c754536529ac1e"
     }
+  ],
+  "v2TracedRuns": [
+    {
+      "path": "v2-chrome-158-cloneContents-traced.json.gz",
+      "sha256": "9124a26086be96b4c5dfaeeb75231423e2f5b616ee8e94928078fd35ec74b5b6",
+      "rawSha256": "a48ce8614f5f9eabaf522d019f416499f31f6ccb6ee2b3c76609246e6c4c09a3",
+      "mode": "chrome-158",
+      "rows": 5,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "path": "v2-chrome-158-extractContents-traced.json.gz",
+      "sha256": "6c7bf8ce323e29e39be19332388f790a865cdbbcd994dfeb28ae59bbc9cc59ef",
+      "rawSha256": "7d8763948ee93a6b1327863bfdc57991fdb869da9dc18688c6aeb2a1d82ad688",
+      "mode": "chrome-158",
+      "rows": 13,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "path": "v2-spec-cloneContents-traced.json.gz",
+      "sha256": "562ea57a92370095bd8e4d91894bef7e7f3ac8d7047ce0077d239f0c045b21a4",
+      "rawSha256": "dcc4fc5b3bad8cd178dfb731a41bf621e2a8739ef275937c0d19ae32025bb1c5",
+      "mode": "spec",
+      "rows": 5,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "path": "v2-spec-extractContents-traced.json.gz",
+      "sha256": "c323b59c850c517466f490770b9adaf9fb02baca2bba4c2499c83f02c255a17d",
+      "rawSha256": "710335f8c92f970757286af24b1a8eefc044c2d3bd7444d17ba1201132b4147e",
+      "mode": "spec",
+      "rows": 13,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ]
+    }
   ]
 }
