@@ -1,5 +1,5 @@
 import { AbortController, AbortSignal } from './abort.mjs';
-import { setEventClock } from './events.mjs';
+import { setEventClock, dispatchTrustedEvent } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { readLocationURL, initialLocationURL } from './navigation.mjs';
 import { registerDocumentURLReader } from './url-reflection.mjs';
@@ -70,47 +70,81 @@ class ClipboardEvent extends Event {
 // FormData that preserves File/Blob identity. Node's global FormData clones
 // entries into anonymous Blobs (losing the File reference + filename); tests that
 // assert `fd.get('file') === file` need the original kept.
+const formDataBrands = new WeakSet(), constructingFormEntries = new WeakSet();
+const formSetHas = WeakSet.prototype.has, formSetAdd = WeakSet.prototype.add, formSetDelete = WeakSet.prototype.delete;
+const formApply = Reflect.apply, formArrayPush = Array.prototype.push;
+class FormDataEvent extends Event {
+  #formData;
+  constructor(type, init) {
+    if (arguments.length < 2) throw new TypeError('FormDataEvent requires an event dictionary');
+    super(type, init);
+    const data = init?.formData;
+    if (!formApply(formSetHas, formDataBrands, [data])) throw new TypeError('Expected FormData');
+    this.#formData = data;
+  }
+  get formData() { return this.#formData; }
+}
+Object.defineProperty(FormDataEvent.prototype, 'formData', {enumerable:true});
+Object.defineProperty(FormDataEvent.prototype, Symbol.toStringTag, {value:'FormDataEvent', configurable:true});
+
 class TurboFormData {
-  constructor(form, submitter = null) {
-    this.__entries = [];
+  #entries = [];
+  constructor(form = undefined, submitter = null) {
+    formApply(formSetAdd, formDataBrands, [this]);
+    const html = 'http://www.w3.org/1999/xhtml';
+    if (form !== undefined && (!(form instanceof Element) || form.namespaceURI !== html || form.localName !== 'form')) throw new TypeError('Expected an HTML form');
+    if (submitter !== null && (!(submitter instanceof Element) || submitter.namespaceURI !== html)) throw new TypeError('Expected an HTMLElement');
     if (form === undefined) return;
-    if (!(form instanceof Element) || form.namespaceURI !== 'http://www.w3.org/1999/xhtml' || form.localName !== 'form') throw new TypeError('Expected an HTML form');
     if (submitter !== null) {
-      if (!(submitter instanceof Element) || !((submitter.localName === 'button' && submitter.type === 'submit') || (submitter.localName === 'input' && ['submit', 'image'].includes(submitter.type)))) throw new TypeError('Expected a submit button');
+      if (!(submitter instanceof Element) || submitter.namespaceURI !== html || !((submitter.localName === 'button' && submitter.type === 'submit') || (submitter.localName === 'input' && ['submit', 'image'].includes(submitter.type)))) throw new TypeError('Expected a submit button');
       if (submitter.form !== form) throw new DOMException('Submitter belongs to another form', 'NotFoundError');
     }
-    for (const control of form.elements) {
-      const tag = control.localName, type = control.type, name = control.getAttribute('name');
-      if (!name || control.disabled || control.closest('datalist')) continue;
-      let disabled = false;
-      for (let parent = control.parentElement; parent; parent = parent.parentElement) {
-        if (parent.localName !== 'fieldset' || !parent.disabled) continue;
-        const legend = Array.from(parent.children).find(child => child.localName === 'legend');
-        if (!legend || !legend.contains(control)) { disabled = true; break; }
-      }
-      if (disabled || !['input', 'textarea', 'select', 'button'].includes(tag)) continue;
-      if (tag === 'button' || (tag === 'input' && ['submit', 'reset', 'button', 'image'].includes(type))) {
-        if (control !== submitter) continue;
-        if (type === 'image') { this.append(`${name}.x`, '0'); this.append(`${name}.y`, '0'); continue; }
-      }
-      if (tag === 'input' && ['checkbox', 'radio'].includes(type) && !control.checked) continue;
-      if (tag === 'select') {
-        for (const option of control.options) {
-          if (option.selected && !option.disabled && !(option.parentElement?.localName === 'optgroup' && option.parentElement.disabled)) this.append(name, option.value);
+    if (formApply(formSetHas, constructingFormEntries, [form])) throw new DOMException('Form entries are already being constructed', 'InvalidStateError');
+    formApply(formSetAdd, constructingFormEntries, [form]);
+    try {
+      for (const control of form.getRootNode().querySelectorAll('input, textarea, select, button')) {
+        if (control.namespaceURI !== html || control.form !== form) continue;
+        const tag = control.localName, type = control.type, name = control.getAttribute('name');
+        if (control.disabled || control.closest('datalist')) continue;
+        let disabled = false;
+        for (let parent = control.parentElement; parent; parent = parent.parentElement) {
+          if (parent.namespaceURI !== html || parent.localName !== 'fieldset' || !parent.disabled) continue;
+          const legend = Array.from(parent.children).find(child => child.namespaceURI === html && child.localName === 'legend');
+          if (!legend || !legend.contains(control)) { disabled = true; break; }
         }
-      } else if (tag === 'input' && type === 'file') {
-        const files = control.files;
-        if (files?.length) for (const file of files) this.append(name, file);
-        else { this.append(name, new TURBO_FILE([], '', {type: 'application/octet-stream'})); }
-      } else this.append(name, tag === 'button' ? control.getAttribute('value') ?? '' : control.value);
-    }
-    const event = new Event('formdata', {bubbles:true});
-    Object.defineProperty(event, 'formData', {value:this, enumerable:true});
-    form.dispatchEvent(event);
+        if (disabled || !['input', 'textarea', 'select', 'button'].includes(tag)) continue;
+        if (name && tag === 'input' && type === 'submit') {
+          const dirname = control.getAttribute('dirname');
+          if (dirname) this.#append(dirname, control.matches(':dir(rtl)') ? 'rtl' : 'ltr');
+          if (control === submitter) this.#append(name, control.value || (control.hasAttribute('value') ? '' : 'Submit'));
+          continue;
+        }
+        if (tag === 'button' || (tag === 'input' && ['submit', 'reset', 'button', 'image'].includes(type))) {
+          if (control !== submitter) continue;
+          if (type === 'image') { const prefix = name ? `${name}.` : ''; this.#append(`${prefix}x`, '0'); this.#append(`${prefix}y`, '0'); continue; }
+        }
+        if (!name || (tag === 'input' && ['checkbox', 'radio'].includes(type) && !control.checked)) continue;
+        if (tag === 'select') {
+          for (const option of control.options) {
+            if (option.selected && !option.disabled && !(option.parentElement?.localName === 'optgroup' && option.parentElement.disabled)) this.#append(name, option.value);
+          }
+        } else if (tag === 'input' && type === 'file') {
+          const files = control.files;
+          if (files?.length) for (const file of files) this.#append(name, file);
+          else { this.#append(name, new TURBO_FILE([], '', {type: 'application/octet-stream'})); }
+        } else this.#append(name, tag === 'button' ? control.getAttribute('value') ?? '' : tag === 'input' && type === 'hidden' && name === '_charset_' ? 'UTF-8' : control.value);
+        if (tag === 'textarea' || (tag === 'input' && ['hidden', 'text', 'search', 'tel', 'url', 'email', 'password'].includes(type))) {
+          const dirname = control.getAttribute('dirname');
+          if (dirname) this.#append(dirname, control.matches(':dir(rtl)') ? 'rtl' : 'ltr');
+        }
+      }
+      dispatchTrustedEvent(form, new FormDataEvent('formdata', {bubbles:true, formData:this}));
+    } finally { formApply(formSetDelete, constructingFormEntries, [form]); }
   }
-  append(name, value, filename) { this.__entries.push([String(name), this.__wrap(value, filename)]); }
-  set(name, value, filename) { this.delete(name); this.append(name, value, filename); }
-  __wrap(value, filename) {
+  #append(name, value, filename) { formApply(formArrayPush, this.#entries, [[String(name), this.#wrap(value, filename)]]); }
+  append(name, value, filename) { this.#append(name, value, filename); }
+  set(name, value, filename) { this.delete(name); this.#append(name, value, filename); }
+  #wrap(value, filename) {
     // string values coerce; File/Blob are kept by reference (optionally re-named)
     if (value == null || typeof value !== 'object') return String(value);
     if (filename !== undefined && globalThis.Blob && value instanceof globalThis.Blob && value.name !== filename) {
@@ -118,14 +152,14 @@ class TurboFormData {
     }
     return value;
   }
-  get(name) { const e = this.__entries.find((x) => x[0] === String(name)); return e ? e[1] : null; }
-  getAll(name) { return this.__entries.filter((x) => x[0] === String(name)).map((x) => x[1]); }
-  has(name) { return this.__entries.some((x) => x[0] === String(name)); }
-  delete(name) { this.__entries = this.__entries.filter((x) => x[0] !== String(name)); }
-  forEach(cb, thisArg) { for (const [k, v] of this.__entries) cb.call(thisArg, v, k, this); }
-  *entries() { for (const e of this.__entries) yield [e[0], e[1]]; }
-  *keys() { for (const e of this.__entries) yield e[0]; }
-  *values() { for (const e of this.__entries) yield e[1]; }
+  get(name) { const e = this.#entries.find((x) => x[0] === String(name)); return e ? e[1] : null; }
+  getAll(name) { return this.#entries.filter((x) => x[0] === String(name)).map((x) => x[1]); }
+  has(name) { return this.#entries.some((x) => x[0] === String(name)); }
+  delete(name) { this.#entries = this.#entries.filter((x) => x[0] !== String(name)); }
+  forEach(cb, thisArg) { for (const [k, v] of this.#entries) cb.call(thisArg, v, k, this); }
+  *entries() { for (const e of this.#entries) yield [e[0], e[1]]; }
+  *keys() { for (const e of this.#entries) yield e[0]; }
+  *values() { for (const e of this.#entries) yield e[1]; }
   [Symbol.iterator]() { return this.entries(); }
 }
 
@@ -763,7 +797,7 @@ const STATIC_BASE = {
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
   fetch: hostFetch ? turboFetch : undefined,
   Headers: globalThis.Headers, Request: globalThis.Request, Response: globalThis.Response,
-  FormData: TurboFormData, ReadableStream: globalThis.ReadableStream,
+  FormData: TurboFormData, FormDataEvent, ReadableStream: globalThis.ReadableStream,
   crypto: globalThis.crypto, Crypto: globalThis.Crypto, SubtleCrypto: globalThis.SubtleCrypto,
   btoa: (s) => turboBtoa(String(s)),
   atob: (s) => turboAtob(String(s)),

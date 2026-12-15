@@ -1,0 +1,265 @@
+{
+  "version": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "3278b3dadf8abca52d9ebf54b1cb9b065c3680dd329e28069ef800ef955e2f69",
+  "result": {
+    "external": [
+      [
+        "in",
+        "i"
+      ],
+      [
+        "out",
+        "o"
+      ],
+      [
+        "b",
+        "yes"
+      ]
+    ],
+    "reassociated": {
+      "error": "NotFoundError"
+    },
+    "image": [
+      [
+        "x",
+        "0"
+      ],
+      [
+        "y",
+        "0"
+      ]
+    ],
+    "charset": [
+      [
+        "_charset_",
+        "UTF-8"
+      ],
+      [
+        "t",
+        "hi"
+      ],
+      [
+        "direction",
+        "ltr"
+      ]
+    ],
+    "event": {
+      "isTrusted": true,
+      "bubbles": true,
+      "cancelable": false,
+      "constructor": "FormDataEvent",
+      "formDataOwn": false
+    },
+    "reentry": {
+      "count": 1,
+      "result": "InvalidStateError"
+    },
+    "fieldset": [
+      [
+        "yes",
+        "1"
+      ]
+    ],
+    "namedImage": [
+      [
+        "map.x",
+        "0"
+      ],
+      [
+        "map.y",
+        "0"
+      ]
+    ],
+    "directional": [
+      [
+        "a",
+        "x"
+      ],
+      [
+        "ad",
+        "rtl"
+      ],
+      [
+        "t",
+        "v"
+      ],
+      [
+        "td",
+        "ltr"
+      ],
+      [
+        "h",
+        "z"
+      ],
+      [
+        "no",
+        "rtl"
+      ],
+      [
+        "c",
+        "on"
+      ]
+    ],
+    "foreignControl": [
+      [
+        "a",
+        "x"
+      ]
+    ],
+    "eventConstructor": {
+      "isTrusted": false,
+      "ownsData": false,
+      "data": true,
+      "tag": "[object FormDataEvent]",
+      "length": 2
+    },
+    "dirnameTypes": [
+      [
+        "d_hidden",
+        "rtl"
+      ],
+      [
+        "d_text",
+        "rtl"
+      ],
+      [
+        "d_search",
+        "rtl"
+      ],
+      [
+        "d_tel",
+        "ltr"
+      ],
+      [
+        "d_url",
+        "rtl"
+      ],
+      [
+        "d_email",
+        "rtl"
+      ],
+      [
+        "d_password",
+        "rtl"
+      ],
+      [
+        "d_submit",
+        "rtl"
+      ]
+    ],
+    "dirnameSubmit": {
+      "plain": [
+        [
+          "sd",
+          "rtl"
+        ],
+        [
+          "p",
+          ""
+        ],
+        [
+          "pd",
+          "rtl"
+        ]
+      ],
+      "selected": [
+        [
+          "sd",
+          "rtl"
+        ],
+        [
+          "s",
+          "Submit"
+        ],
+        [
+          "p",
+          ""
+        ],
+        [
+          "pd",
+          "rtl"
+        ]
+      ]
+    },
+    "emptySubmit": {
+      "input": [
+        [
+          "sd",
+          "ltr"
+        ],
+        [
+          "s",
+          ""
+        ]
+      ],
+      "button": [
+        [
+          "sd",
+          "ltr"
+        ],
+        [
+          "b",
+          ""
+        ]
+      ]
+    },
+    "invalidForm": [
+      [
+        "TypeError",
+        true
+      ],
+      [
+        "TypeError",
+        true
+      ]
+    ],
+    "constructorArgs": {
+      "length": 0,
+      "args": [
+        [
+          "TypeError",
+          true
+        ],
+        [
+          "TypeError",
+          true
+        ],
+        [
+          "ok",
+          []
+        ],
+        [
+          "ok",
+          []
+        ],
+        [
+          "ok",
+          []
+        ],
+        [
+          "TypeError",
+          true
+        ]
+      ]
+    },
+    "appendOverride": {
+      "base": [
+        [
+          "x",
+          "one"
+        ]
+      ],
+      "subclass": [
+        [
+          "x",
+          "one"
+        ]
+      ]
+    }
+  }
+}

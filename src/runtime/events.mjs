@@ -116,7 +116,7 @@ export class Event {
     if (arguments.length === 0 || typeof type === 'symbol') throw new TypeError('initEvent requires a type');
     const eventType = `${type}`;
     if (eventApply(eventHas, dispatchingEvents, [this])) return;
-    const state = eventState(this); state.stop = false; state.immediate = false;
+    const state = eventState(this); state.stop = false; state.immediate = false; state.trusted = false;
     this.defaultPrevented = false;
     this.type = eventType;
     this.bubbles = !!bubbles;
@@ -256,8 +256,8 @@ function retarget(a, b) {
 }
 
 const eventTargetBrands = new WeakSet();
-export function isWindowEventTarget(value) { return windowEventTargets.has(value); }
-export function isEventTarget(value) { return eventTargetBrands.has(value) || windowEventTargets.has(value); }
+export function isWindowEventTarget(value) { return eventApply(trustGet, windowEventTargets, [value]) !== undefined; }
+export function isEventTarget(value) { return eventApply(eventHas, eventTargetBrands, [value]) || isWindowEventTarget(value); }
 
 export function initializeEventTarget(target) { target.__listeners = null; eventTargetBrands.add(target); }
 const ordinaryHasInstance = Function.prototype[Symbol.hasInstance];
@@ -318,13 +318,17 @@ export class EventTarget {
     return path;
   }
 
-  dispatchEvent(event) { eventState(event).trusted = false; return dispatchEventInternal(this, event, false); }
+  dispatchEvent(event) {
+    if (!isEventTarget(this)) throw new TypeError('Expected EventTarget');
+    return dispatchEventInternal(this, event, isWindowEventTarget(this));
+  }
 }
 
-export function fireAbortEvent(target) {
-  const event = new Event('abort');
-  eventState(event).trusted = true;
-  dispatchEventInternal(target, event, false);
+export function fireAbortEvent(target) { dispatchTrustedEvent(target, new Event('abort')); }
+
+// Runtime only. Never exposed on window or the public runtime entry.
+export function dispatchTrustedEvent(target, event) {
+  return dispatchEventInternal(target, event, false, true);
 }
 
 // Window listeners live separately from document listeners.
@@ -341,13 +345,14 @@ export function removeWindowEventListener(window, args) {
   return eventApply(eventTargetRemoveListener, eventApply(trustGet, windowEventTargets, [window]), args);
 }
 export function dispatchWindowEvent(window, event) { return dispatchEventInternal(window, event, true); }
-function dispatchEventInternal(target, event, windowTarget) {
+function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
   if (eventApply(eventHas, dispatchingEvents, [event])) {
     if (typeof EventDOMException === 'function') throw new EventDOMException('The event is already being dispatched', 'InvalidStateError');
     const error = new Error('The event is already being dispatched'); error.name = 'InvalidStateError'; throw error;
   }
   const state = eventState(event);
+  state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
   let cleared = false;
