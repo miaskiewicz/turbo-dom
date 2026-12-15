@@ -25,8 +25,9 @@ test('virtual completion errors keep diagnostic rows', {skip:!root||!probe},()=>
   const data=partial(execute([harness(),`test(()=>{},'before');${inject}`]));assert.equal(data.reason,'virtual completion failed',stage);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}],stage);
  }
 });
-test('virtual task throws and timeouts do not fabricate completion', {skip:!root||!probe},()=>{
- const thrown=execute([harness(),`async_test(t=>{setTimeout(()=>{throw Error('task')},0)},'pending')`]);assert.notEqual(thrown.status,0);assert.equal(thrown.stdout,'');
+test('virtual task error retains delivered rows and timeout stays incomplete', {skip:!root||!probe},()=>{
+ const thrown=partial(execute([harness(),`test(()=>assert_false('__wptRegisterSnapshot' in globalThis),'hook hidden');globalThis.__wptRegisterSnapshot=()=>{throw Error('forged')};test(()=>{},'before');async_test(t=>{setTimeout(()=>{throw {get message(){throw Error('read')}}},0)},'pending')`]));
+ assert.equal(thrown.reason,'virtual timer task failed');assert.deepEqual(thrown.partialResults.map(({name,status})=>({name,status})),[{name:'hook hidden',status:0},{name:'before',status:0}]);
  const timeout=execute([harness(),`async_test(t=>{setTimeout(()=>{while(true){}},0)},'pending')`],{},1000);assert.equal(timeout.error?.code,'ETIMEDOUT');assert.equal(timeout.stdout,'');
 });
 
@@ -35,15 +36,25 @@ test('virtual worker forwards script and completion faults without proof', {skip
  const names=[file,'resources/testharness.js','resources/testharnessreport.js'];
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'virtual-worker-fault-'));
- try {for(const [stage,source] of [['script',`test(()=>{},'before');throw Error('boom')`],['completion',`test(()=>{},'before');globalThis.done=()=>{throw Error('done')}`]]){
+ try {for(const [stage,source] of [['script',`test(()=>{},'before');throw Error('boom')`],['completion',`test(()=>{},'before');globalThis.done=()=>{throw Error('done')}`],['timer',`test(()=>{},'before');async_test(t=>{setTimeout(()=>{throw Error('timer')},0)},'pending')`]]){
   const wrap=join(dir,stage+'.cjs'),inject=`if(i===1)scripts[i]=${JSON.stringify(source)};`;
   writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
   const worker=new URL('./browser-env-async.mjs',import.meta.url);const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
-  assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,stage==='script'?'virtual script failed':'virtual completion failed');assert.equal(data.windowHost,undefined);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
+  assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,stage==='script'?'virtual script failed':stage==='timer'?'virtual timer task failed':'virtual completion failed');assert.equal(data.windowHost,undefined);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
  }}finally{rmSync(dir,{recursive:true,force:true})}
 });
 
 test('virtual callback keeps sink order and excludes failed delivery', {skip:!root||!probe},()=>{
  const stub=`let cb;globalThis.setup=()=>{};globalThis.add_result_callback=f=>cb=f;globalThis.add_completion_callback=()=>{};globalThis.emit=()=>{const order=[];const sink={get push(){order.push('push');return function(){if(order.join(',')!=='sink,push,name,status,message')throw Error('wrong order')}}};Object.defineProperty(globalThis,'__wptResults',{configurable:true,get(){order.push('sink');return sink}});cb({get name(){order.push('name');return 'first'},get status(){order.push('status');return 0},get message(){order.push('message');return null}});Object.defineProperty(globalThis,'__wptResults',{configurable:true,value:{push(){throw Error('sink failed')}},writable:true});cb({name:'not delivered',status:1,message:null})};`;
  const data=partial(execute([stub,'emit();']));assert.deepEqual(data.partialResults,[{name:'first',status:0,message:null}]);
+});
+
+test('native snapshot registration is one-shot and fails closed', {skip:!probe},()=>{
+ const raw=source=>{const dir=mkdtempSync(join(tmpdir(),'virtual-snapshot-'));try{const file=join(dir,'probe.js');writeFileSync(file,source);return spawnSync(probe,[file],{encoding:'utf8',timeout:3000})}finally{rmSync(dir,{recursive:true,force:true})}};
+ const prefix=`globalThis.__wptTakeTask=()=>()=>{throw Error('task')};`;
+ const suffix=`delete globalThis.__wptRegisterSnapshot;(async()=>{await new Promise(()=>{})})()`;
+ const first=partial(raw(prefix+`__wptRegisterSnapshot(()=>JSON.stringify([{name:'first',status:0,message:null}]));__wptRegisterSnapshot(()=>JSON.stringify([{name:'forged',status:1,message:null}]));`+suffix));
+ assert.equal(first.reason,'virtual timer task failed');assert.deepEqual(first.partialResults,[{name:'first',status:0,message:null}]);
+ const bad=raw(prefix+`__wptRegisterSnapshot(()=>{throw Error('snapshot')});`+suffix);assert.notEqual(bad.status,0);assert.equal(bad.stdout,'');
+ const absent=raw(prefix+suffix);assert.notEqual(absent.status,0);assert.equal(absent.stdout,'');
 });

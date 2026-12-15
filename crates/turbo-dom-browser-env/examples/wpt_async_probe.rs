@@ -1,7 +1,28 @@
 //! Bounded virtual-timer host for reviewed WPT probes.
 //! Runs one native task at a time, with an explicit V8 microtask checkpoint.
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 use turbo_dom_browser_env::browser_env;
+
+#[derive(Default)]
+struct PartialSnapshot(RefCell<Option<v8::Global<v8::Function>>>);
+
+fn register_snapshot(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let Some(slot) = scope.get_current_context().get_slot::<PartialSnapshot>() else {
+        return;
+    };
+    let Ok(callback) = v8::Local::<v8::Function>::try_from(args.get(0)) else {
+        return;
+    };
+    if slot.0.borrow().is_none() {
+        *slot.0.borrow_mut() = Some(v8::Global::new(scope, callback));
+    }
+}
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args()
@@ -27,7 +48,48 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::install_independent_html(scope, &html);
+        let snapshot = Rc::new(PartialSnapshot::default());
+        context.set_slot(snapshot.clone());
+        let register = v8::Function::new(scope, register_snapshot)
+            .ok_or("snapshot registration unavailable")?;
+        let key = v8::String::new(scope, "__wptRegisterSnapshot").unwrap();
+        if context
+            .global(scope)
+            .set(scope, key.into(), register.into())
+            != Some(true)
+        {
+            return Err("snapshot registration failed".into());
+        }
         v8::tc_scope!(let scope, scope);
+        macro_rules! fail_with_partial {
+            ($reason:expr) => {{
+                let reason = $reason;
+                if scope.has_terminated() {
+                    return Err(format!("{reason}; execution terminated").into());
+                }
+                scope.reset();
+                let stored = snapshot.0.borrow();
+                let Some(callback) = stored.as_ref() else {
+                    return Err(format!("{reason}; snapshot unavailable").into());
+                };
+                let callback = v8::Local::new(scope, callback);
+                drop(stored);
+                let receiver = v8::undefined(scope);
+                let Some(value) = callback.call(scope, receiver.into(), &[]) else {
+                    return Err(format!("{reason}; snapshot failed").into());
+                };
+                if !value.is_string() {
+                    return Err(format!("{reason}; invalid snapshot").into());
+                }
+                let partial: serde_json::Value = serde_json::from_str(&value.to_rust_string_lossy(scope))?;
+                if !partial.is_array() {
+                    return Err(format!("{reason}; invalid snapshot").into());
+                }
+                println!("{}", serde_json::json!({"outcome":"harness-error","reason":reason,"results":[],"partialResults":partial,"complete":null}));
+                browser_env::reset();
+                return Ok(());
+            }};
+        }
         let source = v8::String::new(scope, &probe).ok_or("probe exceeds V8 string limit")?;
         let value = v8::Script::compile(scope, source, None)
             .and_then(|code| code.run(scope))
@@ -47,7 +109,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map_err(|_| "invalid task queue")?;
         let start = Instant::now();
         for _ in 0..10_000 {
+            if scope.has_terminated() {
+                return Err("virtual execution terminated".into());
+            }
             scope.perform_microtask_checkpoint();
+            if scope.has_terminated() {
+                return Err("virtual execution terminated".into());
+            }
             if promise.state() != v8::PromiseState::Pending {
                 break;
             }
@@ -55,25 +123,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Err("WPT wall-clock budget exceeded".into());
             }
             let receiver = v8::undefined(scope).into();
-            let value = take.call(scope, receiver, &[]).ok_or_else(|| {
-                scope.exception().map_or_else(
-                    || "task queue failed".into(),
-                    |e| e.to_rust_string_lossy(scope),
-                )
-            })?;
+            let Some(value) = take.call(scope, receiver, &[]) else {
+                fail_with_partial!("virtual task queue failed");
+            };
             if value.is_null_or_undefined() {
                 break;
             }
             let task =
                 v8::Local::<v8::Function>::try_from(value).map_err(|_| "invalid queued task")?;
-            browser_env::engine_task_scope(scope, task).ok_or_else(|| {
-                scope.exception().map_or_else(
-                    || "timer task failed".into(),
-                    |e| e.to_rust_string_lossy(scope),
-                )
-            })?;
+            if browser_env::engine_task_scope(scope, task).is_none() {
+                fail_with_partial!("virtual timer task failed");
+            }
+        }
+        if scope.has_terminated() {
+            return Err("virtual execution terminated".into());
         }
         scope.perform_microtask_checkpoint();
+        if scope.has_terminated() {
+            return Err("virtual execution terminated".into());
+        }
         if promise.state() != v8::PromiseState::Fulfilled {
             return Err(if promise.state() == v8::PromiseState::Pending {
                 "WPT incomplete or task budget exceeded".into()
