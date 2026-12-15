@@ -136,31 +136,53 @@ for (const key of env.globalKeys) {
     try { sandbox[key] = env.window[key]; } catch {}
   }
 }
-const context = vm.createContext(sandbox);
+// The npm runtime and its caller share the Node realm. The reviewed document
+// fixture checks TypeError identity, so run its scripts in that same realm.
+const sameRealmDocument = file === CREATE_DOCUMENT;
+const context = sameRealmDocument ? env.window : vm.createContext(sandbox);
+if (sameRealmDocument) {
+  const excluded = new Set(['globalThis', 'TypeError', 'Error', 'Object', 'Array', 'Function', 'Promise', 'Symbol', 'Reflect']);
+  for (const [key, value] of Object.entries(sandbox)) if (!excluded.has(key)) {
+    Object.defineProperty(globalThis, key, {value, writable:true, configurable:true, enumerable:true});
+  }
+  globalThis.window = env.window; globalThis.self = env.window;
+  globalThis.parent = env.window; globalThis.top = env.window;
+}
+function runScript(script, _context, options) {
+  if (!sameRealmDocument) return vm.runInContext(script, _context, options);
+  const result = vm.runInThisContext(script, options);
+  for (const key of Object.getOwnPropertyNames(env.window)) if (!(key in globalThis)) {
+    try { globalThis[key] = env.window[key]; } catch {}
+  }
+  return result;
+}
 const results = [];
 let complete = null;
 let finish;
 const done = new Promise(resolve => { finish = resolve; });
+if (!sameRealmDocument) {
 context.self = context;
 context.window = context;
 context.parent = context;
 context.top = context;
 context.globalThis = context;
+}
 context.setTimeout = setTimeout;
 context.clearTimeout = clearTimeout;
 context.setInterval = setInterval;
 context.clearInterval = clearInterval;
 context.console = console;
-if(file===CLASSLIST_SOURCE && vm.runInContext(CLASSLIST_CHECK,context,{timeout:5000})!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
-if(file===NPM_TAGNAME && vm.runInContext("'DOMParser' in window && typeof DOMParser === 'function'",context)!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
+if(file===CLASSLIST_SOURCE && runScript(CLASSLIST_CHECK,context,{timeout:5000})!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
+if(file===NPM_TAGNAME && runScript("'DOMParser' in window && typeof DOMParser === 'function'",context)!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 let callbacksAdded = false;
+let documentRealmProof = false;
 function reportFailure(outcome, reason, script) {
   process.stdout.write(JSON.stringify({file,outcome,reason,...(script?{script}:{}),results,complete,resources}),()=>process.exit(0));
   return new Promise(()=>{});
 }
 for (const {name, script} of scripts) {
   try {
-    vm.runInContext(script, context, { filename: name, timeout: 5000 });
+    runScript(script, context, { filename: name, timeout: 5000 });
   } catch (error) {
     let timedOut = false;
     try { timedOut = error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT'; } catch {}
@@ -172,6 +194,22 @@ for (const {name, script} of scripts) {
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
+    if (sameRealmDocument) {
+      const realmTypeError = TypeError;
+      const foreign = vm.runInNewContext('new TypeError("document-foreign-error")');
+      let local = false;
+      try { env.document.implementation.createDocument(); }
+      catch (error) { local = error instanceof realmTypeError && error.constructor === realmTypeError; }
+      if (!local || foreign instanceof realmTypeError) throw Error('document runtime realm mismatch');
+      globalThis.__documentForeignError = foreign;
+      const before = results.length;
+      runScript("test(()=>assert_throws_js(TypeError,()=>{throw __documentForeignError}),'__document_foreign_realm__')", context, {filename:'document-realm-sentinel.js',timeout:5000});
+      const row = results[before];
+      documentRealmProof = results.length === before + 1 && row.name === '__document_foreign_realm__' && row.status === 1 && row.message.includes('document-foreign-error') && row.message.includes('expected instance of function');
+      results.splice(before);
+      delete globalThis.__documentForeignError;
+      if (!documentRealmProof) throw Error('document foreign TypeError was accepted');
+    }
   }
   } catch {
     await reportFailure('harness-error','WPT callback setup failed',name);
@@ -179,40 +217,40 @@ for (const {name, script} of scripts) {
 }
 if(file===FEATURE_GENERATION_SOURCE) {
   const before=results.length;let passed=false;
-  try { vm.runInContext(FEATURE_SENTINEL,context,{filename:'feature-sentinel.js',timeout:5000});passed=consumeFeatureSentinel(results,before); } catch {}
+  try { runScript(FEATURE_SENTINEL,context,{filename:'feature-sentinel.js',timeout:5000});passed=consumeFeatureSentinel(results,before); } catch {}
   if(!passed) { results.splice(before);await reportFailure('harness-error','hasFeature assertion sentinel failed'); }
   if(results.length!==137) await reportFailure('harness-error','hasFeature generated subtest count mismatch');
 }
 if(file===CREATEDOC_GENERATION_SOURCE) {
   const before=results.length;let passed=false;
-  try { vm.runInContext(CREATEDOC_SENTINEL,context,{filename:'createdoc-sentinel.js',timeout:5000});passed=consumeCreatedocSentinel(results,before); } catch {}
+  try { runScript(CREATEDOC_SENTINEL,context,{filename:'createdoc-sentinel.js',timeout:5000});passed=consumeCreatedocSentinel(results,before); } catch {}
   if(!passed) { results.splice(before);await reportFailure('harness-error','createDocument assertion sentinel failed'); }
   if(results.length!==434) await reportFailure('harness-error','createDocument generated subtest count mismatch');
 }
 if(file===DOCTYPE_GENERATION_SOURCE) {
   const before=results.length;let passed=false;
-  try { vm.runInContext(DOCTYPE_SENTINEL,context,{filename:'doctype-sentinel.js',timeout:5000});passed=consumeDoctypeSentinel(results,before); } catch {}
+  try { runScript(DOCTYPE_SENTINEL,context,{filename:'doctype-sentinel.js',timeout:5000});passed=consumeDoctypeSentinel(results,before); } catch {}
   if(!passed) { results.splice(before);await reportFailure('harness-error','createDocumentType assertion sentinel failed'); }
   if(results.length!==82) await reportFailure('harness-error','createDocumentType generated subtest count mismatch');
 }
 if(file===COLLECTION_ITERABLE_SOURCE) {
   const before=results.length;let passed=false;
-  try { vm.runInContext(COLLECTION_SENTINEL,context,{filename:'collection-sentinel.js',timeout:5000});passed=consumeCollectionSentinel(results,before); } catch {}
+  try { runScript(COLLECTION_SENTINEL,context,{filename:'collection-sentinel.js',timeout:5000});passed=consumeCollectionSentinel(results,before); } catch {}
   if(!passed) { results.splice(before);await reportFailure('harness-error','HTMLCollection assertion sentinel failed'); }
 }
 if(file===NODELIST_ITERABLE_SOURCE) {
   const before=results.length;let passed=false;
-  try { vm.runInContext(NODELIST_SENTINEL,context,{filename:'nodelist-sentinel.js',timeout:5000});passed=consumeNodeListSentinel(results,before); } catch {}
+  try { runScript(NODELIST_SENTINEL,context,{filename:'nodelist-sentinel.js',timeout:5000});passed=consumeNodeListSentinel(results,before); } catch {}
   if(!passed) { results.splice(before);await reportFailure('harness-error','NodeList assertion sentinel failed'); }
 }
 if(file===TOKENLIST_ITERATION_SOURCE) {
   const before=results.length;let passed=false;
-  try { vm.runInContext(TOKENLIST_SENTINEL,context,{filename:'tokenlist-sentinel.js',timeout:5000});passed=consumeTokenListSentinel(results,before); } catch {}
+  try { runScript(TOKENLIST_SENTINEL,context,{filename:'tokenlist-sentinel.js',timeout:5000});passed=consumeTokenListSentinel(results,before); } catch {}
   if(!passed) { results.splice(before);await reportFailure('harness-error','DOMTokenList assertion sentinel failed'); }
 }
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 try { env.window.dispatchEvent(new env.window.Event('load')); }
 catch { await reportFailure('harness-error','authored host load dispatch failed'); }
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === CREATEDOC_GENERATION_SOURCE ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === COLLECTION_ITERABLE_SOURCE ? {windowHost:COLLECTION_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([TOKENLIST_ITERATION_SOURCE,NODELIST_ITERABLE_SOURCE,COLLECTION_ITERABLE_SOURCE,FEATURE_GENERATION_SOURCE,DOCTYPE_GENERATION_SOURCE,CREATEDOC_GENERATION_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(sameRealmDocument ? {realmHost:{model:'runtime-node-realm',foreignErrorRejected:documentRealmProof}} : {}), ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === CREATEDOC_GENERATION_SOURCE ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === COLLECTION_ITERABLE_SOURCE ? {windowHost:COLLECTION_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([TOKENLIST_ITERATION_SOURCE,NODELIST_ITERABLE_SOURCE,COLLECTION_ITERABLE_SOURCE,FEATURE_GENERATION_SOURCE,DOCTYPE_GENERATION_SOURCE,CREATEDOC_GENERATION_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});
