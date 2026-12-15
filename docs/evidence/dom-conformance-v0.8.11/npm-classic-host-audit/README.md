@@ -10,8 +10,9 @@ The other routes belong to separate host audits. Static preflight runs no WPT te
 The source commit, tracked diff hash, source module hashes and exact WPT resource
 hashes are retained; they are not independent attestation of the runtime binary.
 
-`classic-controls.log` compares each of 22 exact classic sources against the same
-execution without the new guard. Every original result array and completion record
+`classic-controls.log` compares each of 23 exact registered classic sources against the same
+execution without the new guard. This includes the 22 selected classic routes and
+`Range-mutations-replaceData.html`, which is outside the frozen common 401. Every original result array and completion record
 matches exactly. Their baseline/checked result hashes are retained. The guard
 checks nine assertion families used by these exact source/helper bytes. All nine
 intentional failures must reach callbacks with exact names/status/messages; their
