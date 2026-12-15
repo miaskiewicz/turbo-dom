@@ -1,4 +1,5 @@
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
+import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import { observableEvidence, observableExecutedSourceSha256 } from './npm-observable-same-realm.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
@@ -57,7 +58,7 @@ test('classic traversal failure needs host evidence and confirmation', () => {
   const [a,b]=pair(), file='dom/traversal/NodeIterator.html';
   a.reports[0].file=b.reports[0].file=file;
   a.reports[0].resources=b.reports[0].resources={[file]:'a'.repeat(64)};
-  a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  a.reports[0].classicHost=nativeClassicReceipt();
   assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-needs-confirmation');
   delete a.reports[0].classicHost;
   assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-evidence-missing');

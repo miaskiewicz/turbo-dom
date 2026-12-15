@@ -5,29 +5,22 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { runClassicProbe } from './ranges-classic-worker.mjs';
 
-const probe=process.env.WPT_CLASSIC_PROBE;
-// Small host fault control. This is not a WPT fixture or parity evidence.
-const harness=`
-var resultCallbacks=[],completionCallbacks=[];
-function setup(){}
-function add_result_callback(fn){resultCallbacks.push(fn)}
-function add_completion_callback(fn){completionCallbacks.push(fn)}
-function test(fn,name){fn();for(const cb of resultCallbacks)cb({name,status:0,message:null})}
-function done(){for(const cb of completionCallbacks)cb([],{status:0,message:null})}
-`;
+const probe=process.env.WPT_CLASSIC_PROBE,root=process.env.WPT_ROOT??process.env.WPT_TEST_ROOT??process.env.WPT_CHECKOUT;
+// Lifecycle faults use the same pinned assertion harness as the worker.
+const harness=root?readFileSync(new URL('file://'+root+'/resources/testharness.js'),'utf8'):'';
 function plan(source){return {
  file:'dom/ranges/Range-set.html',resources:{},deferredTail:'staged-range-origin-v4',
  html:'<div id="log"></div>\n<script src="/resources/testharness.js"></script>\n<script src="/resources/testharnessreport.js"></script>\n<script src="../common.js"></script>\n<script></script>\n',
  scripts:[harness,'',`test(()=>{},'before');${source}`],
 };}
 
-test('native completion host control keeps an intact parser proof', {skip:!probe},()=>{
+test('native completion host control keeps an intact parser proof', {skip:!probe||!root},()=>{
  const data=runClassicProbe(plan(''),probe);
  assert.equal(data.complete?.status,0);assert.equal(data.classicParserTail,'staged-range-origin-v4');
  assert.deepEqual(data.results.map(({name})=>name),['before']);
 });
 
-test('native completion host control rejects late origin, parser and body changes', {skip:!probe},()=>{
+test('native completion host control rejects late origin, parser and body changes', {skip:!probe||!root},()=>{
  const changes=[
   [`history.replaceState(null,'','?late=1')`,'fixture origin changed'],
   [`window.opener=window`,'fixture origin changed'],

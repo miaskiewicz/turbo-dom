@@ -1,3 +1,5 @@
+import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
+import {CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, chmodSync } from 'node:fs';
@@ -16,7 +18,7 @@ test('classic worker passes scripts separately and fails closed on host errors',
   const root=mkdtempSync(join(tmpdir(),'wpt-classic-test-'));
   try {
     const bin=join(root,'fake'),plan={file,html:'<html></html>',scripts:['harness','"use strict"; var globalName=7;','test(()=>globalName)'],resources:{[file]:'hash'}};
-    writeFileSync(bin,`#!/usr/bin/env node\nconst fs=require('node:fs');let a=JSON.parse(fs.readFileSync(process.argv[2]));if(a.length!==3||!a[1].includes('globalName=7'))process.exit(3);process.stdout.write(JSON.stringify({results:[{name:'a',status:0}],complete:{status:0}}));`);chmodSync(bin,0o755);
+    writeFileSync(bin,`#!/usr/bin/env node\nconst fs=require('node:fs');let a=JSON.parse(fs.readFileSync(process.argv[2]));if(a.length!==3||!a[1].includes('globalName=7'))process.exit(3);process.stdout.write(JSON.stringify({results:[{name:'a',status:0},...${JSON.stringify(CLASSIC_ASSERTION_ROWS)}],complete:{status:0}}));`);chmodSync(bin,0o755);
     let data=runClassicProbe(plan,bin);
     assert.equal(data.results[0].name,'a');assert.deepEqual(data.resources,plan.resources);
     writeFileSync(bin,'#!/usr/bin/env node\nprocess.stderr.write("script failed");process.exit(1);');
@@ -85,7 +87,7 @@ test('deleteData is shared and native outcomes need classic evidence', async () 
   for(const status of [0,1]){
     const result={file:source,resources,complete:{status:0},results:[{name:'a',status}]};
     assert.equal(prepareBatteryReport(result,'browserEnv',row,resources).outcome,'harness-error');
-    const guarded={...result,classicHost:{model:'preparsed-document-output-suppressed'}};
+    const guarded={...result,classicHost:nativeClassicReceipt()};
     assert.equal(prepareBatteryReport(guarded,'browserEnv',row,resources).outcome,'complete');
   }
 });

@@ -1,5 +1,6 @@
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { comparatorDeliveryFixtures,removedImageResources } from './test-support/chrome-delivery-fixture.mjs';
+import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
 import { observableEvidence, observableExecutedSourceSha256 } from './npm-observable-same-realm.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
@@ -223,7 +224,7 @@ test('classic traversal outcomes stay provisional with required host evidence', 
   const file='dom/traversal/NodeIterator.html',variant='/'+file;
   candidate.reports[0].file=chrome.reports[0].file=file;
   candidate.reports[0].variant=chrome.reports[0].variant=variant;
-  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  candidate.reports[0].classicHost=nativeClassicReceipt();
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');
   candidate.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');
@@ -238,7 +239,7 @@ test('all classic common.js native outcomes are provisional', async () => {
     const [candidate,chrome]=pair();candidate.engine='browserEnv';
     candidate.reports[0].file=chrome.reports[0].file=file;
     candidate.reports[0].variant=chrome.reports[0].variant='/'+file;
-    candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',...(NATIVE_DEFERRED_TAIL_CASES.includes(file)?{parserTail:NATIVE_DEFERRED_TAIL_MODEL,origin:'http://wpt.test/'+file}:{})};
+    candidate.reports[0].classicHost=nativeClassicReceipt(NATIVE_DEFERRED_TAIL_CASES.includes(file)?{parserTail:NATIVE_DEFERRED_TAIL_MODEL,origin:'http://wpt.test/'+file}:{});
     assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation',file);
   }
 });

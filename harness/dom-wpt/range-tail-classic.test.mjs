@@ -1,3 +1,4 @@
+import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -91,6 +92,8 @@ test('old Range reports lack required tail evidence in every consumer',()=>{
   host.parserTail='staged-range-scripts-v2';assert.equal(validClassicEvidence(host,file,'browserEnv'),false);
   host.parserTail='staged-range-lifecycle-v3';assert.equal(validClassicEvidence(host,file,'browserEnv'),false);
   host.parserTail='staged-range-origin-v4';assert.equal(validClassicEvidence(host,file,'browserEnv'),false);host.origin='http://wpt.test/'+file;
+  assert.equal(validClassicEvidence(host,file,'browserEnv'),false,'origin alone is not assertion delivery proof');
+  Object.assign(host,nativeClassicReceipt({parserTail:'staged-range-origin-v4',origin:'http://wpt.test/'+file}));
   assert.equal(validClassicEvidence(host,file,'browserEnv'),true);
   assert.equal(prepareBatteryReport(item,'browserEnv',row,resources).outcome,'complete');
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');

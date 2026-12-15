@@ -1,4 +1,5 @@
 import {CLASSIC_ASSERTION_MODEL,validClassicAssertionRows} from '../npm-classic-assertion-proof.mjs';
+import {validNativeClassicAssertion} from '../native-classic-assertion-proof.mjs';
 import {TOKEN_COVERAGE_SOURCE, TOKEN_COVERAGE_MODEL} from '../tokenlist-coverage-proof.mjs';
 import {NPM_TEXTCONTENT} from './npm-textcontent.mjs';
 import { isPiOutputSource } from '../pi-output-proof.mjs';
@@ -106,6 +107,7 @@ export function validClassicEvidence(host, source, engine) {
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
   if(engine==='npm' && Object.hasOwn(CLASSIC_NPM_BLOBS,source)) return host.assertion===CLASSIC_ASSERTION_MODEL && validClassicAssertionRows(host.assertionResults);
   if (engine === 'browserEnv' && NATIVE_DEFERRED_TAIL_CASES.includes(source) && (host.parserTail !== NATIVE_DEFERRED_TAIL_MODEL || host.origin !== 'http://wpt.test/'+source)) return false;
+  if(engine==='browserEnv' && RANGE_CLASSIC_CASES.includes(source))return validNativeClassicAssertion(host);
   if (engine === 'browserEnv' && source === TOKEN_COVERAGE_SOURCE) return host.assertion === TOKEN_COVERAGE_MODEL;
   if (engine === 'browserEnv' && isPiOutputSource(source)) return host.assertion === 'captured-pi-failure';
   if (engine === 'browserEnv' && source === XML_CONTAINS_SOURCE) return host.contextualFragment === 'present';
