@@ -264,6 +264,13 @@ function attributeNameFlags(name) {
   return flags;
 }
 function validAttributeName(name) { return attributeNameFlags(name) !== 0; }
+function attributeReadName(element, name) {
+  if (name === 'id' || name === 'class') return name;
+  const flags = name === attributeNameLast ? attributeNameLastFlags : name === attributeNameSecond ? attributeNameSecondFlags : name === attributeNameThird ? attributeNameThirdFlags : name === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(name);
+  let upper = flags === 2;
+  if (flags === 0) for (let i=0; i<name.length; i++) if (name[i] >= 'A' && name[i] <= 'Z') { upper = true; break; }
+  return upper && collectionElementIsHtml(element) && isHtmlDocument(collectionElementDocument(element)) ? asciiLowerAttributeName(name) : name;
+}
 function asciiLowerAttributeName(name) {
   let result = '';
   for (let i = 0; i < name.length; i++) {
@@ -1458,14 +1465,20 @@ export class Element extends Node {
   // elements are inflated for traversal but never have attrs read).
   __buildAttrs() { const doc = this.ownerDocument, buf = doc && doc.__buf; return (this.__attrIdx >= 0 && buf) ? cssNativeAttrs(buf.attrs(this.__attrIdx)) : cssNativeArray(); }
   getAttribute(name) {
-    if (!this.__ns) name = ('' + name).toLowerCase(); // HTML attr names are ASCII-lowercased (SVG/MathML keep case)
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    if (typeof name !== 'string') name = `${name}`;
+    name = attributeReadName(this, name);
     const at = this.__attrs;
     if (at !== undefined) { for (let i = 0; i < at.length; i++) if (qualifiedAttributeName(at[i]) === name) return at[i].value; return null; }
     const doc = this.ownerDocument, buf = doc && doc.__buf;        // lazy: read column, don't materialize
     return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, name) : null;
   }
   hasAttribute(name) {
-    if (!this.__ns) name = ('' + name).toLowerCase();
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('One argument required');
+    if (typeof name !== 'string') name = `${name}`;
+    name = attributeReadName(this, name);
     const at = this.__attrs;
     if (at !== undefined) { for (let i = 0; i < at.length; i++) if (qualifiedAttributeName(at[i]) === name) return true; return false; }
     const doc = this.ownerDocument, buf = doc && doc.__buf;
