@@ -572,7 +572,13 @@ fn retired_auxiliary_is_collectible_after_host_and_guest_release_it() {
             v8::Weak::new(inner, child)
         };
         host.windows.borrow_mut().clear();
+        scope.perform_microtask_checkpoint();
+        scope.low_memory_notification();
+        browser_env::flush_ownership(scope);
+        assert!(!weak.is_empty(), "the guest still owns the closed popup");
         assert_js(scope, "held=null;document.body.textContent==='root'");
+        // Explicit microtasks leave bootstrap WeakRefs alive until the task ends.
+        scope.perform_microtask_checkpoint();
         for _ in 0..3 {
             scope.low_memory_notification();
             browser_env::flush_ownership(scope);
