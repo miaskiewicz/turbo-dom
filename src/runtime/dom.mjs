@@ -122,7 +122,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment, isRuntimeShadowRoot;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -2144,6 +2144,8 @@ export class DocumentFragment extends Node {
 // — the host's __children() never includes this subtree, so querySelector /
 // getElementsBy* / matching never reach in.
 export class ShadowRoot extends DocumentFragment {
+  #shadowBrand;
+  static { isRuntimeShadowRoot = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #shadowBrand in value; }
   constructor(host, mode = 'open', delegatesFocus = false) {
     super(host.ownerDocument);
     this.host = host;
@@ -4544,6 +4546,9 @@ export class Document extends Node {
     return node.__clone(this, !!deep);
   }
   adoptNode(node) {
+    if (!isRuntimeDocument(this) || arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Document and Node');
+    if (isRuntimeDocument(node)) throw domError('NotSupportedError', 'Cannot adopt a Document');
+    if (isRuntimeShadowRoot(node)) throw domError('HierarchyRequestError', 'Cannot adopt a ShadowRoot');
     if (attrState.has(node) && node.ownerElement) node.ownerElement.removeAttributeNode(node);
     if ((documentCustomRegistry(this) !== undefined || documentCustomRegistry(node.ownerDocument) !== undefined) && reactionDepth === 0) return withReactions(METHOD.adoptNode, this, [node]);
     if (node.parentNode) node.parentNode.removeChild(node);
