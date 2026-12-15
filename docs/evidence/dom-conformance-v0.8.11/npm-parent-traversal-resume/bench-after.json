@@ -1,0 +1,113 @@
+{
+  "node": "v26.11.0",
+  "runtime": "file:///Users/grzegorz/.codex/worktrees/npm-parent-traversal-resume/turbo-dom/src/runtime/index.mjs",
+  "sourceSha256": "344854cae08a506418c1681037a37c87c3081ebe3b846890a91c3606177d7571",
+  "note": "Seven medians of5000 scalar reads after100 warmups. Existing methods allow before/after comparison. Newly added getters have no old implementation; Element sibling and Document.documentElement are local references. Size controls leading Document comments and pairs of non-element siblings.",
+  "rows": [
+    {
+      "size": 1,
+      "operation": "existingDocumentElement",
+      "ms": 0.000028800000000001093
+    },
+    {
+      "size": 1,
+      "operation": "existingElementNextSibling",
+      "ms": 0.000025216600000000256
+    },
+    {
+      "size": 1,
+      "operation": "documentChildren",
+      "ms": 0.000023008400000000506
+    },
+    {
+      "size": 1,
+      "operation": "documentFirst",
+      "ms": 0.000011074999999999592
+    },
+    {
+      "size": 1,
+      "operation": "documentLast",
+      "ms": 0.00001212500000000034
+    },
+    {
+      "size": 1,
+      "operation": "documentCount",
+      "ms": 0.000011258200000000329
+    },
+    {
+      "size": 1,
+      "operation": "textNext",
+      "ms": 0.00004991679999999974
+    },
+    {
+      "size": 64,
+      "operation": "existingDocumentElement",
+      "ms": 0.000056766600000000264
+    },
+    {
+      "size": 64,
+      "operation": "existingElementNextSibling",
+      "ms": 0.00014855000000000017
+    },
+    {
+      "size": 64,
+      "operation": "documentChildren",
+      "ms": 0.000023166599999998993
+    },
+    {
+      "size": 64,
+      "operation": "documentFirst",
+      "ms": 0.000013483200000001716
+    },
+    {
+      "size": 64,
+      "operation": "documentLast",
+      "ms": 0.000013583399999998846
+    },
+    {
+      "size": 64,
+      "operation": "documentCount",
+      "ms": 0.00001326660000000004
+    },
+    {
+      "size": 64,
+      "operation": "textNext",
+      "ms": 0.0002946166000000005
+    },
+    {
+      "size": 512,
+      "operation": "existingDocumentElement",
+      "ms": 0.00037763319999999963
+    },
+    {
+      "size": 512,
+      "operation": "existingElementNextSibling",
+      "ms": 0.0010836749999999994
+    },
+    {
+      "size": 512,
+      "operation": "documentChildren",
+      "ms": 0.000023274999999995318
+    },
+    {
+      "size": 512,
+      "operation": "documentFirst",
+      "ms": 0.000007658199999997351
+    },
+    {
+      "size": 512,
+      "operation": "documentLast",
+      "ms": 0.000007608199999998533
+    },
+    {
+      "size": 512,
+      "operation": "documentCount",
+      "ms": 0.0000074500000000000456
+    },
+    {
+      "size": 512,
+      "operation": "textNext",
+      "ms": 0.0019857915999999987
+    }
+  ]
+}

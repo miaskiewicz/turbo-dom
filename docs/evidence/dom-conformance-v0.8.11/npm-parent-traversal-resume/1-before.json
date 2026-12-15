@@ -1,0 +1,200 @@
+{
+  "sourceState": {
+    "dirty": false,
+    "status": "",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "6a146a0049feda29de95edc28354e6c486bb53b6",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 8,
+    "fail": 4,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/ParentNode-properties.html",
+      "results": [
+        {
+          "name": "Document.children",
+          "status": 1,
+          "message": "Cannot read properties of undefined (reading 'length')"
+        },
+        {
+          "name": "Element.children",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.children",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.firstElementChild",
+          "status": 1,
+          "message": "Cannot read properties of undefined (reading 'nodeName')"
+        },
+        {
+          "name": "Element.firstElementChild",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.firstElementChild",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.lastElementChild",
+          "status": 1,
+          "message": "Cannot read properties of undefined (reading 'nodeName')"
+        },
+        {
+          "name": "Element.lastElementChild",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.lastElementChild",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.childElementCount",
+          "status": 1,
+          "message": "assert_equals: expected (number) 1 but got (undefined) undefined"
+        },
+        {
+          "name": "Element.childElementCount",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.childElementCount",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-properties.html": "e93152e2f12afc7611de5d52bacc7a1a4ca976b29153d891277eae69ac0806ba",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "variant": "/dom/nodes/ParentNode-properties.html",
+      "type": "testharness",
+      "outcome": "complete",
+      "execution": {
+        "script": "/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/nodes-npm-authored-worker.mjs",
+        "pid": 80126,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T12:38:39.791Z",
+        "finishedAt": "2026-12-15T12:38:40.137Z",
+        "wallElapsedMs": 346,
+        "elapsedMs": 345,
+        "firstOutputMs": 339,
+        "stdoutBytes": 1400,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 80126
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 268,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 116293,
+              "systemCPUTime": 27040,
+              "maxRSS": 74896,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5432,
+              "majorPageFault": 93,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 2,
+              "ipcReceived": 0,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 2,
+              "involuntaryContextSwitches": 323
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            5.05078125,
+            8.22412109375,
+            8.27783203125
+          ],
+          "freeMemoryBytes": 64455098368
+        },
+        "hostEnd": {
+          "loadAverage": [
+            5.05078125,
+            8.22412109375,
+            8.27783203125
+          ],
+          "freeMemoryBytes": 64196673536
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        },
+        "status": 0,
+        "signal": null,
+        "errorCode": null
+      }
+    }
+  ]
+}

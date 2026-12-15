@@ -780,10 +780,24 @@ function viableNextSibling(node, nodes) {
 }
 
 // ----------------------------------------------------- CharacterData ----
+const characterSiblingIndex = Array.prototype.indexOf;
+function characterElementSibling(node, step) {
+  const parent = namespaceOwnData(node, 'parentNode');
+  if (!cssNativeNodeBrand(parent)) return null;
+  const children = cssOriginApply(labelChildren, parent, []);
+  const index = cssOriginApply(characterSiblingIndex, children, [node]);
+  if (index < 0) return null;
+  for (let i = index + step; i >= 0 && i < children.length; i += step) {
+    if (cssNativeElementBrand(children[i])) return children[i];
+  }
+  return null;
+}
 export class CharacterData extends Node {
   #characterDataBrand;
   static { isCharacterData = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #characterDataBrand in value; }
   constructor(ownerDocument, data) { super(ownerDocument); this._data = data ?? ''; }
+  get nextElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, 1); }
+  get previousElementSibling() { void this.#characterDataBrand; return characterElementSibling(this, -1); }
   get data() { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); return this._data; }
   set data(v) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); const text = v === null ? '' : `${v}`; this.__replace(0, this._data.length, text); }
   // DOM "replace data": the one path every CharacterData mutation takes, so live ranges follow.
@@ -4451,7 +4465,10 @@ export class MutationObserver {
 }
 
 // ----------------------------------------------------------- Document ----
+let documentParentElements;
 export class Document extends Node {
+  #parentElements;
+  #parentCollection;
   #compatMode = 'CSS1Compat';
   #htmlDocument = false;
   #contentType = 'application/xml';
@@ -4460,6 +4477,14 @@ export class Document extends Node {
   #cssTracked = 0;
   static {
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
+    documentParentElements = document => {
+      let cache = document.#parentElements;
+      if (cache && cache.version === VERSION) return cache.elements;
+      const version = VERSION, children = cssOriginApply(labelChildren, document, []), elements = cssNativeArray();
+      for (let i = 0; i < children.length; i++) if (cssNativeElementBrand(children[i])) elements[elements.length] = children[i];
+      document.#parentElements = {__proto__: null, version, elements};
+      return elements;
+    };
     isRuntimeDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document;
     isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
     isQuirksDocument = (document) => document.#compatMode === 'BackCompat';
@@ -4769,6 +4794,10 @@ export class Document extends Node {
     (this.__idCache || (this.__idCache = new Map())).set(id, { v, el: found });
     return found;
   }
+  get children() { void this.#htmlDocument; return this.#parentCollection ??= liveHTMLCollection(() => documentParentElements(this)); }
+  get firstElementChild() { void this.#htmlDocument; return documentParentElements(this)[0] ?? null; }
+  get lastElementChild() { void this.#htmlDocument; const elements = documentParentElements(this); return elements[elements.length - 1] ?? null; }
+  get childElementCount() { void this.#htmlDocument; return documentParentElements(this).length; }
   querySelector(sel) { void this.#htmlDocument; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
   querySelectorAll(sel) { void this.#htmlDocument; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
   // version-keyed cache: getElementsBy* is called repeatedly within a single
@@ -4982,6 +5011,10 @@ export class DOMImplementation {
   }
 }
 
+for (const [prototype, names] of [[CharacterData.prototype, ['nextElementSibling', 'previousElementSibling']],
+  [Document.prototype, ['children', 'firstElementChild', 'lastElementChild', 'childElementCount']]]) {
+  for (const name of names) Object.defineProperty(prototype, name, {__proto__: null, ...Object.getOwnPropertyDescriptor(prototype, name), enumerable: true});
+}
 for (const constructor of [XMLDocument, DOMImplementation, ProcessingInstruction]) {
   Object.defineProperty(constructor.prototype, Symbol.toStringTag, {value: constructor.name, configurable: true});
 }

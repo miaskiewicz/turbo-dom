@@ -1,0 +1,225 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "parent-traversal-probe.js",
+  "probeSha256": "4f98a87fd23f83d3ab502befa7f6848bf893b2bc1267ea996fddf40bf3d69df2",
+  "collector": "parent-traversal-chrome-control.mjs",
+  "collectorSha256": "67ff9550ebe19dcfb142fea4cf3a9d95a4500db46f6ff2d585efc5947a216c44",
+  "capturedAtUtc": "2026-12-15T12:46:16.066Z",
+  "result": {
+    "document": [
+      [
+        [
+          "root"
+        ],
+        "root",
+        "root",
+        1,
+        true
+      ],
+      [
+        [
+          "root"
+        ],
+        "root",
+        "root",
+        1,
+        true
+      ],
+      [
+        [],
+        null,
+        null,
+        0,
+        true
+      ],
+      [
+        [
+          "Replacement"
+        ],
+        "Replacement",
+        "Replacement",
+        1,
+        true
+      ],
+      [
+        [
+          "holder"
+        ],
+        "holder",
+        "holder",
+        1,
+        true
+      ]
+    ],
+    "collection": [
+      true,
+      true,
+      true,
+      true,
+      null,
+      true,
+      "[object HTMLCollection]"
+    ],
+    "siblings": [
+      [
+        null,
+        "a"
+      ],
+      [
+        null,
+        "a"
+      ],
+      [
+        "a",
+        "b"
+      ],
+      [
+        "a",
+        "b"
+      ],
+      [
+        "a",
+        "b"
+      ],
+      [
+        "b",
+        null
+      ]
+    ],
+    "mutations": [
+      [
+        null,
+        "b"
+      ],
+      [
+        null,
+        "c"
+      ],
+      [
+        "b",
+        "c"
+      ],
+      [
+        null,
+        null
+      ]
+    ],
+    "fragment": [
+      null,
+      "fragment"
+    ],
+    "shadow": [
+      [
+        null,
+        "inside"
+      ],
+      [
+        "inside",
+        null
+      ]
+    ],
+    "descriptors": [
+      [
+        [
+          "children",
+          "function",
+          "undefined",
+          true,
+          true
+        ],
+        [
+          "firstElementChild",
+          "function",
+          "undefined",
+          true,
+          true
+        ],
+        [
+          "lastElementChild",
+          "function",
+          "undefined",
+          true,
+          true
+        ],
+        [
+          "childElementCount",
+          "function",
+          "undefined",
+          true,
+          true
+        ]
+      ],
+      [
+        [
+          "previousElementSibling",
+          "function",
+          "undefined",
+          true,
+          true
+        ],
+        [
+          "nextElementSibling",
+          "function",
+          "undefined",
+          true,
+          true
+        ]
+      ]
+    ],
+    "brands": [
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ]
+    ],
+    "overrides": [
+      [
+        [
+          "b",
+          "c"
+        ],
+        1,
+        true
+      ],
+      0
+    ]
+  }
+}
