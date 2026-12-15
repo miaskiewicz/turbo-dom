@@ -1,3 +1,4 @@
+import { FORM_DATA_HOST_SOURCE, FORM_DATA_HOST_MODEL, FORM_DATA_HOST_MARKER, FORM_DATA_HOST_PROOF, FORM_DATA_HOST_SENTINEL, FORM_DATA_HOST_NAMES, validFormDataHostResources } from './form-data-host-proof.mjs';
 import {TOKEN_COVERAGE_SOURCE, TOKEN_COVERAGE_MODEL, TOKEN_COVERAGE_SENTINEL, consumeTokenCoverageSentinel, validTokenCoverageResources} from './tokenlist-coverage-proof.mjs';
 import {CREATEDOC_GENERATION_SOURCE, CREATEDOC_PROOF_EVIDENCE, validCreatedocResources, guardCreatedocScript, CREATEDOC_SENTINEL, consumeCreatedocSentinel} from './createdocument-generation-proof.mjs';
 import {DOCTYPE_GENERATION_SOURCE, DOCTYPE_PROOF_EVIDENCE, validDoctypeResources, guardDoctypeScript, DOCTYPE_SENTINEL, consumeDoctypeSentinel} from './doctype-generation-proof.mjs';
@@ -65,8 +66,9 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false, probeCollection = false, probeFeature = false, probeDoctype = false, probeCreatedoc = false, probeTokenCoverage = false) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false, probeCollection = false, probeFeature = false, probeDoctype = false, probeCreatedoc = false, probeTokenCoverage = false, probeFileHost = false) {
   return `(async()=>{
+    if (${probeFileHost} && !(await (${FORM_DATA_HOST_PROOF}))) return JSON.stringify({outcome:'unsupported',reason:'experimental File host proof failed',results:[],complete:null});
     if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
     if (${probeTagNameParser} && (!('DOMParser' in window) || typeof DOMParser !== 'function')) return JSON.stringify({outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null});
     const contextualFragment = ${probeContextualFragment ? "(()=>{try{return 'createContextualFragment' in document.createRange() ? 'present' : 'absent'}catch{return 'error'}})()" : 'undefined'};
@@ -89,6 +91,15 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
       }
+    }
+    if (${probeFileHost} && !topLevelError) {
+      const expected=${JSON.stringify(FORM_DATA_HOST_NAMES)};
+      if (__wptResults.length!==expected.length || expected.some(name=>__wptResults.filter(row=>row.name===name).length!==1)) return JSON.stringify({outcome:'harness-error',reason:'File host WPT subtest count mismatch',results:__wptResults,complete:null});
+      const before=__wptResults.length;
+      try { (0,eval)(${JSON.stringify(FORM_DATA_HOST_SENTINEL)}); } catch {}
+      const sentinel=__wptResults.slice(before);
+      if (sentinel.length!==1 || sentinel[0].name!=='file host sentinel' || sentinel[0].status!==1 || sentinel[0].message!=='assert_true: file host sentinel expected true got false') return JSON.stringify({outcome:'harness-error',reason:'File host assertion sentinel failed',results:__wptResults.slice(0,before),complete:null});
+      __wptResults.splice(before);
     }
     if (${probeFeature} && !topLevelError) {
       const before=__wptResults.length;let passed=false;
@@ -146,7 +157,7 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
     }
     if (__wptTasks.length) topLevelError=true;
     await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(topLevelError ? {outcome:'harness-error',reason:'authored host script or lifecycle failed'} : {}), ...(contextualFragment === undefined ? {} : {contextualFragment})});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete, ...(topLevelError ? {outcome:'harness-error',reason:'authored host script or lifecycle failed'} : {}), ...(contextualFragment === undefined ? {} : {contextualFragment}), ...(${probeFileHost} ? {fileHostProof:true} : {})});
   })()`;
 }
 
@@ -188,6 +199,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   if (!validXpathNullable(file, observed)) { unsupported(file, 'XPath fixture bytes changed'); return; }
   if (!validNameValidation(file, observed)) { unsupported(file, 'name validation fixture bytes changed'); return; }
   if (!validCreateDoctype(file, observed)) { unsupported(file, 'doctype fixture bytes changed'); return; }
+  if (!validFormDataHostResources(file, observed)) { unsupported(file, 'FormData host fixture or harness changed'); return; }
   if (!validCreateDocument(file, observed) || !validCreateHtmlDocument(file, observed)) { unsupported(file, 'document fixture or helper bytes changed'); return; }
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
@@ -224,12 +236,16 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, !isPiOutputSource(file) && file !== TOKENLIST_ITERATION_SOURCE && file !== TOKEN_COVERAGE_SOURCE && file !== NODELIST_ITERABLE_SOURCE && file !== FEATURE_GENERATION_SOURCE && file !== DOCTYPE_GENERATION_SOURCE && file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE, file === NODELIST_ITERABLE_SOURCE, file === TOKENLIST_ITERATION_SOURCE, false, isPiOutputSource(file), false, file === FEATURE_GENERATION_SOURCE, file === DOCTYPE_GENERATION_SOURCE, file === CREATEDOC_GENERATION_SOURCE, file === TOKEN_COVERAGE_SOURCE));
+    writeFileSync(probe, makeDocumentProbe(scripts, !isPiOutputSource(file) && file !== TOKENLIST_ITERATION_SOURCE && file !== TOKEN_COVERAGE_SOURCE && file !== NODELIST_ITERABLE_SOURCE && file !== FEATURE_GENERATION_SOURCE && file !== DOCTYPE_GENERATION_SOURCE && file !== CLONE_NODE_SOURCE && file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE, file === NODELIST_ITERABLE_SOURCE, file === TOKENLIST_ITERATION_SOURCE, false, isPiOutputSource(file), false, file === FEATURE_GENERATION_SOURCE, file === DOCTYPE_GENERATION_SOURCE, file === CREATEDOC_GENERATION_SOURCE, file === TOKEN_COVERAGE_SOURCE, file === FORM_DATA_HOST_SOURCE));
     writeFileSync(document, html);
-    const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    const run = spawnSync(executable, [probe, document, ...(file === FORM_DATA_HOST_SOURCE ? ['--experimental-file-host'] : [])], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
+    if (file === FORM_DATA_HOST_SOURCE && data.outcome === undefined) {
+      if (!run.stderr.split(/\r?\n/).includes(FORM_DATA_HOST_MARKER) || data.fileHostProof !== true) { unsupported(file, 'experimental File host evidence missing'); return; }
+      data.windowHost = {model:FORM_DATA_HOST_MODEL,proof:'brand-bytes-form-event',scope:'provisional'};
+    }
     process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(isPiOutputSource(file) || file === TOKEN_COVERAGE_SOURCE || file === TOKENLIST_ITERATION_SOURCE || file === NODELIST_ITERABLE_SOURCE || file === FEATURE_GENERATION_SOURCE || file === DOCTYPE_GENERATION_SOURCE || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...((isPiOutputSource(file) && data.outcome === undefined) || (file === TOKEN_COVERAGE_SOURCE && data.outcome === undefined) || file === CLONE_NODE_SOURCE || file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{...(isPiOutputSource(file) ? {assertion:"captured-pi-failure"} : file === TOKEN_COVERAGE_SOURCE ? {assertion:TOKEN_COVERAGE_MODEL} : {}),model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === CREATEDOC_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE && data.outcome === undefined ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE && data.outcome === undefined ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE && data.outcome === undefined ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

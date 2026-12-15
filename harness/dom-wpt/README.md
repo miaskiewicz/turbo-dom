@@ -583,3 +583,11 @@ The exact generated `Event-isTrusted.any.js` and
 `Event-dispatch-listener-order.window.js` Window routes supply their pinned
 page titles and check delivery of a failing WPT assertion. Old local reports
 fail closed; new reports remain provisional and preserve actual test failures.
+
+The native `getElementById-namespaced-id.html` route opts into the standalone
+byte-backed File/FormData host only for the pinned fixture and testharness. A
+pre-test check covers File brands, copied bytes, form-entry construction and the
+`formdata` event. The probe must report the native host marker and the check
+must pass. Both passes and failures remain provisional: File streams, the full
+Web IDL surface and general browser-host parity are not established. Results
+from older probes lack this proof and are not confirmed coverage.

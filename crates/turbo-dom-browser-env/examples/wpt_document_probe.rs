@@ -81,6 +81,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             browser_env::install_independent_html(scope, &document);
         }
+        if mode.as_deref() == Some("--experimental-file-host") {
+            if !browser_env::install_blob_file_form_data_host(scope) {
+                return Err("experimental File host setup failed".into());
+            }
+            eprintln!("turbo-dom-wpt-experimental-file-host-v1");
+        }
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)
