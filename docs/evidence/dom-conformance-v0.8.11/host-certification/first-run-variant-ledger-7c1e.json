@@ -4056,6 +4056,7 @@
     {
       "source": "dom/nodes/attributes-namednodemap.html",
       "variant": "/dom/nodes/attributes-namednodemap.html",
+      "auditEvidence": "namednodemap/README.md (partial source-pinned fault controls; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
