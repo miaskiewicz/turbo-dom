@@ -222,7 +222,7 @@ function extractSpanBody(doc, frag, move, firstPartial, lastPartial, contained, 
 // Range.insertNode pre-check: a Comment start, a parentless Text start, or inserting the
 // range's start node into itself is a HierarchyRequestError.
 function assertInsertableAt(sc, node) {
-  if (sc.nodeType === COMMENT_NODE || (isTextNode(sc) && !sc.parentNode) || sc === node) {
+  if (cssOriginApply(namespaceAttrHas, attrState, [sc]) || cssOriginApply(namespaceAttrHas, attrState, [node]) || sc.nodeType === COMMENT_NODE || (isTextNode(sc) && !sc.parentNode) || sc === node) {
     throw domError('HierarchyRequestError', 'The node cannot be inserted at the range start.');
   }
 }
@@ -3394,7 +3394,9 @@ export class Range {
   // DOM "insert": splits a Text start node; the end point follows the insertion
   // (the live-range steps for the split and the insert, applied to this range).
   insertNode(node) {
-    const sc = rangeState(this).startContainer, so = rangeState(this).startOffset;
+    const state = rangeState(this);
+    if (arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Node required');
+    const sc = state.startContainer, so = state.startOffset;
     assertInsertableAt(sc, node);
     const wasCollapsed = rangeCollapsed(this);
     const [parent, ref] = resolveInsertRef(sc, so, node);
@@ -3405,12 +3407,15 @@ export class Range {
     if (wasCollapsed) { rangeState(this).endContainer = parent; rangeState(this).endOffset = at + count; }
   }
   surroundContents(node) {
-    if (ceScope(rangeState(this).doc)) { withReactions(METHOD.surroundContents, this, [node]); return; }
+    const state = rangeState(this);
+    if (arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Node required');
+    if (ceScope(state.doc)) { withReactions(METHOD.surroundContents, this, [node]); return; }
     // a non-Text node partially contained: an ancestor of one boundary but not the other
     const partly = (from, other) => { for (let n = from; n; n = n.parentNode) if (!isInclusiveAncestor(n, other) && !isTextNode(n)) return true; return false; };
     if (partly(rangeState(this).startContainer, rangeState(this).endContainer) || partly(rangeState(this).endContainer, rangeState(this).startContainer)) {
       throw domError('InvalidStateError', 'The range partially selects a non-Text node.');
     }
+    if (cssOriginApply(namespaceAttrHas, attrState, [node])) throw domError('InvalidNodeTypeError', 'The node cannot surround a range.');
     const t = node.nodeType;
     if (t === DOCUMENT_NODE || t === DOCUMENT_TYPE_NODE || t === DOCUMENT_FRAGMENT_NODE) throw domError('InvalidNodeTypeError', 'The node cannot surround a range.');
     const frag = cssOriginApply(rangeMethods.extract, this, [true]);

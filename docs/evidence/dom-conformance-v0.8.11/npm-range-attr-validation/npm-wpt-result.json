@@ -1,0 +1,147 @@
+{
+  "file": "dom/ranges/Range-attribute-nodes.html",
+  "results": [
+    {
+      "name": "setStart() to an Attr node at offset 0 is allowed",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setEnd() to an Attr node at offset 0 is allowed",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setStart() to an Attr node past its length (0) throws IndexSizeError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setEnd() to an Attr node past its length (0) throws IndexSizeError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setStartBefore() with an Attr node throws InvalidNodeTypeError (null parent)",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setStartAfter() with an Attr node throws InvalidNodeTypeError (null parent)",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setEndBefore() with an Attr node throws InvalidNodeTypeError (null parent)",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "setEndAfter() with an Attr node throws InvalidNodeTypeError (null parent)",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "selectNode() with an Attr node throws InvalidNodeTypeError (null parent)",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "selectNodeContents() on an Attr node selects an empty range rooted at the Attr",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "comparePoint() with an Attr node not sharing the range's root throws WrongDocumentError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "isPointInRange() with an Attr node not sharing the range's root returns false",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "intersectsNode() with an Attr node not sharing the range's root returns false",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "comparePoint() with an Attr node sharing the range's root",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "isPointInRange() with an Attr node sharing the range's root",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "intersectsNode() with an Attr node sharing the range's root returns true",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "compareBoundaryPoints() across an Attr-rooted range and a document-rooted range throws WrongDocumentError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "compareBoundaryPoints() between two ranges rooted at the same Attr node returns 0",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "deleteContents() on an Attr-rooted range is a no-op",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "extractContents() on an Attr-rooted range returns an empty fragment",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "cloneContents() on an Attr-rooted range returns an empty fragment",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "insertNode() into an Attr-rooted range throws HierarchyRequestError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "surroundContents() on an Attr-rooted range throws HierarchyRequestError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "insertNode() with an Attr node argument throws HierarchyRequestError",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "cloneRange() preserves an Attr-rooted range",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "stringifying an Attr-rooted range returns the empty string",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  },
+  "resources": {
+    "dom/ranges/Range-attribute-nodes.html": "f7af7d02791b89ba9f9a60a6284c90d7366a549adaf92ee69774baf491ffe56c",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "variant": "/dom/ranges/Range-attribute-nodes.html",
+  "type": "testharness",
+  "outcome": "complete"
+}
