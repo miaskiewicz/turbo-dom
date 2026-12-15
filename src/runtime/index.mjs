@@ -1,4 +1,5 @@
 export { NodeFilter } from './node-filter.mjs';
+import { validateDomConformance, setDocumentConformance } from './conformance.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
 import {validateCssResultProtocol} from './css-result-protocol.mjs';
 // turbo-dom test runtime — assembles Layers 1–5 into a jsdom-like environment.
@@ -94,6 +95,7 @@ function environmentBackendOptions(options) {
 }
 
 export function createEnvironment(html = '<!doctype html><html><head></head><body></body></html>', options = {}) {
+  const mode = validateDomConformance(options.domConformance);
   const {domBackend,cssBackend}=environmentBackendOptions(options);
   if (domBackend === 'rust') throw new Error('turbo-dom: domBackend "rust" requires a Node browser-env binding, which this build does not include');
   if (domBackend !== 'js') throw new TypeError('turbo-dom: domBackend must be "js" or "rust"');
@@ -111,6 +113,7 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
 
   // Layer 2: Document over the buffer (nodes inflate lazily from the arrays).
   const document = new Document();
+  setDocumentConformance(document, mode);
   // declarative shadow roots only when the source even mentions them (cheap gate)
   const maybePromote = () => { if (currentHtml.includes('shadowroot')) promoteDeclarativeShadowRoots(document); };
   loadHtmlDocument(document, soa, exact);

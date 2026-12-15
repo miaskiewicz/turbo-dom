@@ -13,9 +13,9 @@ function stringKeyMethod(key, getArray, extra, tag) {
   return undefined;
 }
 
-let collectionAttribute, collectionIsHtml;
-export function installCollectionAccessors(attribute, isHtml) {
-  if (!collectionAttribute) { collectionAttribute = attribute; collectionIsHtml = isHtml; }
+let collectionAttribute, collectionIsHtml, collectionIsSpec;
+export function installCollectionAccessors(attribute, isHtml, isSpec) {
+  if (!collectionAttribute) { collectionAttribute = attribute; collectionIsHtml = isHtml; collectionIsSpec = isSpec; }
 }
 function attr(element, name) { return collectionAttribute(element, name); }
 function htmlElement(element) { return collectionIsHtml(element); }
@@ -40,6 +40,10 @@ function collectionNames(elements) {
 }
 function collectionNamedItem(elements, name) {
   if (!name) return null;
+  if (elements.length && collectionIsSpec(elements[0])) {
+    for (let i=0;i<elements.length;i++) if (attr(elements[i],'id')===name || (htmlElement(elements[i]) && attr(elements[i],'name')===name)) return elements[i];
+    return null;
+  }
   // DOM-DEVIATION:htmlcollection-id-priority: Chrome 158 prefers a matching ID; see npm-htmlcollection-names evidence.
   for(let i=0;i<elements.length;i++) if(attr(elements[i],'id')===name) return elements[i];
   for(let i=0;i<elements.length;i++) if(htmlElement(elements[i]) && attr(elements[i],'name')===name) return elements[i];

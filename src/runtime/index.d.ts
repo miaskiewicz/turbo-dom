@@ -30,6 +30,8 @@ export type CssRequestProtocol = 'wire-v1' | 'context-template-v1' | 'native-ass
 export type CustomElementState = 'undefined' | 'failed' | 'uncustomized' | 'precustomized' | 'custom';
 
 export interface EnvironmentOptions {
+  /** Per-environment policy for documented divergences. Defaults to chrome-158. See docs/DOM-CONFORMANCE-MODES.md for current scope. */
+  domConformance?: 'chrome-158' | 'spec';
   /** Experimental local opt-in for the independent Rust CSS capability. Defaults to js. */
   cssBackend?: 'js' | 'rust';
   /** Defaults to wire-v1. native-state-v1 requires cssBackend: rust and its native capability. */

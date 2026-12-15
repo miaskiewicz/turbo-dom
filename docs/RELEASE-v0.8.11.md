@@ -127,3 +127,5 @@ Deferred to a later agent after DOM work and release candidate preparation. The 
 - [ ] Research five core performance improvements and verify microbenchmarks.
 - [ ] Compare the release candidate with five separately built experiments.
 - [ ] Keep changes that save CPU or memory without a speed regression, or improve speed by at least 2%.
+
+- [ ] Finish `domConformance` / `DomConformance` switch for every registered deviation; validate spec and pinned Chrome 158 modes, concurrent runtime isolation, snapshot contexts, and both adapters. First milestone and remaining cases: [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).

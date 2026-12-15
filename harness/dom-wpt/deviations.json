@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 4930
+          "line": 4933
         }
       ]
     },
@@ -49,7 +49,7 @@
       "rationale": "The DOM algorithm chooses the first element matching either ID or name. The pinned direct Chrome 158 control instead chooses a later matching ID before an earlier HTML name. The npm collection intentionally follows this observed Chrome behavior for compatibility.",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 43
+        "line": 47
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-htmlcollection-names/README.md"
@@ -115,7 +115,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1090
+          "line": 1092
         }
       ]
     },
@@ -142,7 +142,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1043
+          "line": 1045
         }
       ]
     },
@@ -169,7 +169,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 980
+          "line": 982
         }
       ]
     },
@@ -196,7 +196,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1000
+          "line": 1002
         }
       ]
     },

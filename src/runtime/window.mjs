@@ -1,4 +1,5 @@
 import { AbortController, AbortSignal } from './abort.mjs';
+import { copyDocumentConformance, documentConformance } from './conformance.mjs';
 import { setEventClock, dispatchTrustedEvent } from './events.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { readLocationURL, initialLocationURL } from './navigation.mjs';
@@ -355,12 +356,13 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   // module-level STATIC_BASE, built ONCE — not rebuilt per createWindow (per test
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
+  const spec = documentConformance(document) === 'spec';
   const textRealm=createWindowTextRealm(document);
-  const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,XMLDocument:true,DOMParser:true};
+  const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
-      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
+      windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
   const base = {
@@ -371,7 +373,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
         return Reflect.construct(target, [document], newTarget);
       },
     }),
-    Text:undefined, CDATASection:undefined, Document:undefined, XMLDocument:undefined, DOMParser:undefined,
+    Text:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {
         return Reflect.construct(target, [document], newTarget);

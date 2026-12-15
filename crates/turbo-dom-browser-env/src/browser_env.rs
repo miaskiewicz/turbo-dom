@@ -11799,6 +11799,34 @@ fn computed_style_touch(
     }
 }
 
+/// Policy for documented DOM/Chrome divergences. See docs/DOM-CONFORMANCE-MODES.md.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DomConformance {
+    #[default]
+    Chrome158,
+    Spec,
+}
+
+/// Set this context's policy before guest code runs. It survives document resets.
+/// Works with prebootstrapped snapshot contexts. Other contexts keep their own policy.
+/// This is a trusted host setting; changing it also affects this context's existing DOM.
+pub fn set_dom_conformance(scope: &mut v8::PinScope, mode: DomConformance) {
+    scope.get_current_context().set_slot(std::rc::Rc::new(mode));
+}
+
+fn dom_spec_mode(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let context = v8::Local::<v8::Object>::try_from(args.get(0))
+        .ok()
+        .and_then(|object| object.get_creation_context(scope))
+        .unwrap_or_else(|| scope.get_current_context());
+    let mode = context.get_slot::<DomConformance>();
+    rv.set_bool(mode.is_some_and(|mode| *mode == DomConformance::Spec));
+}
+
 /// Install `window`/`document` + the DOM onto `globalThis` for the current context.
 pub fn install(scope: &mut v8::PinScope) {
     install_with_html(
@@ -12738,6 +12766,11 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     bind_method(scope, global, "__frameElementNative", frame_identity::frame_element);
     bind_method(scope, global, "__frameExistingNative", frame_identity::existing);
     run_js(scope, BOOTSTRAP);
+    bind_method(scope, global, "__domSpecMode", dom_spec_mode);
+    run_js(
+        scope,
+        "__tsNs.domSpecMode = globalThis.__domSpecMode; delete globalThis.__domSpecMode;",
+    );
     trusted_types::install(scope);
     script_state::install_text(scope);
     capture_node_projector(scope);
@@ -16073,3 +16106,7 @@ mod observable_tests;
 
 #[path = "observable_calls.rs"]
 mod observable_calls;
+
+#[cfg(test)]
+#[path = "conformance_tests.rs"]
+mod conformance_tests;

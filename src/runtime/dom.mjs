@@ -17,6 +17,7 @@ import {
   EventTarget, Event, CustomEvent, installEventNodeBrand,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
+import { documentConformance, copyDocumentConformance } from './conformance.mjs';
 import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
@@ -123,6 +124,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
+const realmConformanceOwners = new WeakMap();
 const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap(), creationRealmRecords = new WeakSet();
 const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set;
 const realmConstruct = Reflect.construct, realmSetPrototype = Object.setPrototypeOf;
@@ -1448,7 +1450,7 @@ export class Element extends Node {
       }
       const buffer = collectionElementDocument(element)?.__buf;
       return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
-    }, element => collectionElementIsHtml(element));
+    }, element => collectionElementIsHtml(element), element => documentConformance(collectionElementDocument(element)) === 'spec');
   }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
@@ -4768,7 +4770,7 @@ export class Document extends Node {
     const inert = this.__inert;
     if (inert === true) return this;
     if (inert !== undefined) return inert;
-    const doc = new Document();
+    const doc = copyDocumentConformance(this, new Document());
     assignDocumentTextRealm(doc, textDocumentRealm(this));
     doc.__buf = this.__buf;
     doc.#compatMode = this.#compatMode;
@@ -4786,6 +4788,7 @@ export class Document extends Node {
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
     const copy = this.#xmlInterface ? new XMLDocument(xmlDocumentToken, this.#contentType) : new Document();
+    copyDocumentConformance(this, copy);
     assignDocumentTextRealm(copy, textDocumentRealm(this));
     copy.#contentType = this.#contentType;
     copy.#compatMode = this.#compatMode;
@@ -4928,7 +4931,7 @@ export class Document extends Node {
     if (arguments.length < 2 || typeof target === 'symbol' || typeof data === 'symbol') throw new TypeError('ProcessingInstruction needs target and data');
     target = `${target}`; data = `${data}`;
     // DOM-DEVIATION:pi-replacement-character: DOM's XML Name permits U+FFFD, but Chrome 158 rejects it; see docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md.
-    if (!processingInstructionName.test(target) || /[\ud800-\udfff\ufffd]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
+    if (!processingInstructionName.test(target) || (documentConformance(this) !== 'spec' && /[\ud800-\udfff\ufffd]/u.test(target)) || /[\ud800-\udfff]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
     return new ProcessingInstruction(processingInstructionToken, this, target, data);
   }
   createComment(data) { return new Comment(this, String(data)); }
@@ -5188,7 +5191,7 @@ export class DOMImplementation {
     const hasTitle = title !== undefined, text = hasTitle ? `${title}` : '';
     const plain = hasTitle && createHtmlPlainTitle(text);
     const source = hasTitle ? `<!doctype html><html><head><title>${plain ? text : ''}</title></head><body></body></html>` : '<!doctype html><html><head></head><body></body></html>';
-    const soa = parseBufferForRuntime(source), doc = new InternalHTMLDocument();
+    const soa = parseBufferForRuntime(source), doc = copyDocumentConformance(this.#document, new InternalHTMLDocument());
     xmlSetPrototype(doc, Document.prototype);
     assignDocumentTextRealm(doc, textDocumentRealm(this.#document));
     cssOriginDefine(doc, '__version', {value:undefined,writable:true,enumerable:true,configurable:true});
@@ -5237,7 +5240,7 @@ export class DOMImplementation {
       if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid namespace');
     }
     const content = ns === HTML_NS ? 'application/xhtml+xml' : ns === SVG_NS ? 'image/svg+xml' : 'application/xml';
-    const doc = new XMLDocument(xmlDocumentToken, content);
+    const doc = copyDocumentConformance(this.#document, new XMLDocument(xmlDocumentToken, content));
     assignDocumentTextRealm(doc, textDocumentRealm(this.#document));
     if (doctype) doc.appendChild(doctype);
     if (name) doc.appendChild(doc.createElementNS(ns, name));
@@ -5323,6 +5326,7 @@ function retargetMaterializedRealm(node, realm) {
 function assignDocumentTextRealm(document, realm, keepPrototype = false) {
   realm=checkedCreationRealm(realm);
   if (!realm) return document;
+  copyDocumentConformance(cssOriginApply(realmGet, realmConformanceOwners, [realm]), document);
   cssOriginApply(realmSet, documentTextRealms, [document, realm]);
   storeNodeCreationRealm(document, realm);
   if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : realm.documentPrototype);
@@ -5362,6 +5366,7 @@ function realmConstructor(constructor, parent, prototypeParent, handler) {
 export function createWindowTextRealm(document) {
   if (!isRuntimeDocument(document)) throw new TypeError('Illegal invocation');
   const realm = {__proto__:null};
+  cssOriginApply(realmSet,realmConformanceOwners,[realm,document]);
   cssOriginApply(cssOriginAdd,creationRealmRecords,[realm]);
   const illegal = () => { throw new TypeError('Illegal constructor'); };
   let TextConstructor, CdataConstructor, DocumentConstructor, XmlConstructor, ParserConstructor;
