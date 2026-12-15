@@ -1,6 +1,10 @@
 use super::*;
 
 fn json(scope: &mut v8::PinScope, source: &str) -> serde_json::Value {
+    with_checked_bootstrap(|| json_checked(scope, source))
+}
+
+fn json_checked(scope: &mut v8::PinScope, source: &str) -> serde_json::Value {
     let source = v8::String::new(scope, &format!("JSON.stringify({source})")).unwrap();
     v8::tc_scope!(let catch, scope);
     let result = v8::Script::compile(catch, source, None)
@@ -132,6 +136,19 @@ fn actual_frames_inherit_native_owner_policy_and_isolate_realms() {
 
 #[test]
 fn actual_frames_inherit_policy_after_snapshot_rehydration() {
+    with_snapshot(actual_frames_inherit_native_owner_policy_and_isolate_realms);
+}
+
+#[test]
+#[cfg(feature = "host-internals")]
+fn managed_children_inherit_policy_after_snapshot_rehydration() {
+    with_snapshot(|| {
+        staged_children_and_navigation_inherit_before_guest_init();
+        new_popups_inherit_but_named_targets_keep_their_policy();
+    });
+}
+
+fn with_snapshot(run: impl FnOnce()) {
     tests::init_v8();
     snapshot_blob().expect("browser environment snapshot");
     struct Restore(bool);
@@ -142,7 +159,7 @@ fn actual_frames_inherit_policy_after_snapshot_rehydration() {
     }
     let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
     let _restore = Restore(previous);
-    actual_frames_inherit_native_owner_policy_and_isolate_realms();
+    run();
 }
 
 #[test]
@@ -161,7 +178,7 @@ fn staged_children_and_navigation_inherit_before_guest_init() {
     );
     let scope = &mut v8::ContextScope::new(scope, parent);
     set_dom_conformance(scope, DomConformance::Spec);
-    auxiliary_contexts::initialize_document(scope, "<body>");
+    with_checked_bootstrap(|| auxiliary_contexts::initialize_document(scope, "<body>"));
     assert!(auxiliary_contexts::install(
         scope,
         parent,
@@ -177,7 +194,7 @@ fn staged_children_and_navigation_inherit_before_guest_init() {
             if explicit_chrome {
                 set_dom_conformance(scope, DomConformance::Chrome158);
             }
-            auxiliary_contexts::initialize_document(scope, "<body>");
+            with_checked_bootstrap(|| auxiliary_contexts::initialize_document(scope, "<body>"));
         }
         assert!(auxiliary_contexts::install_nested(
             scope,
@@ -211,7 +228,7 @@ fn staged_children_and_navigation_inherit_before_guest_init() {
     );
     {
         let scope = &mut v8::ContextScope::new(scope, replacement);
-        auxiliary_contexts::initialize_document(scope, "<body>");
+        with_checked_bootstrap(|| auxiliary_contexts::initialize_document(scope, "<body>"));
     }
     assert!(auxiliary_contexts::commit_navigation(
         scope,
@@ -227,7 +244,7 @@ fn staged_children_and_navigation_inherit_before_guest_init() {
     let separated = auxiliary_window_proxy::create_context(scope, None);
     {
         let scope = &mut v8::ContextScope::new(scope, separated);
-        auxiliary_contexts::initialize_document(scope, "<body>");
+        with_checked_bootstrap(|| auxiliary_contexts::initialize_document(scope, "<body>"));
     }
     assert!(auxiliary_contexts::commit_isolated_navigation(
         scope,
@@ -261,7 +278,7 @@ fn admit_popup<'s>(
     target.set_security_token(source.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, target);
-        auxiliary_contexts::initialize_document(scope, "<body>");
+        with_checked_bootstrap(|| auxiliary_contexts::initialize_document(scope, "<body>"));
     }
     Some(target)
 }
@@ -282,7 +299,7 @@ fn new_popups_inherit_but_named_targets_keep_their_policy() {
     );
     let scope = &mut v8::ContextScope::new(scope, parent);
     set_dom_conformance(scope, DomConformance::Spec);
-    auxiliary_contexts::initialize_document(scope, "<body>");
+    with_checked_bootstrap(|| auxiliary_contexts::initialize_document(scope, "<body>"));
     assert!(auxiliary_contexts::install(
         scope,
         parent,
