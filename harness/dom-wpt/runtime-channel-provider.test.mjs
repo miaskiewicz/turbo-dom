@@ -115,3 +115,15 @@ test('provider rejects sampled-good fake constructors and relabeled MessagePort 
   assert.equal(await validRuntimeChannelProvider(a,b),true);
  }
 });
+
+test('provider rejects a genuine port constructor with a conditional fake superclass',async()=>{
+ for(const mode of ['chrome-158','spec']) {
+  const a=env(mode),b=env(mode),P=a.window.MessagePort,original=Object.getPrototypeOf(P);
+  let calls=0;
+  try {
+   Object.setPrototypeOf(P,function(){return ++calls<=4 ? Reflect.construct(original,[],new.target) : Object.create(new.target.prototype)});
+   assert.equal(await validRuntimeChannelProvider(a,b),false);assert.equal(calls,0);
+  } finally {Object.setPrototypeOf(P,original);}
+  assert.equal(await validRuntimeChannelProvider(a,b),true);
+ }
+});

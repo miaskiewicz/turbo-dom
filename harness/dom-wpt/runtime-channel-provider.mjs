@@ -15,7 +15,7 @@ function make(env,mode) {
   const w=env?.window;
   if(!isWindowEventTarget(w) || documentConformance(w.document)!==mode ||
      !env.globalKeys?.includes('MessageChannel') || !isRuntimeChannelConstructor(w.MessageChannel) ||
-     w.MessageChannel===globalThis.MessageChannel || !isRuntimePortConstructor(w.MessagePort))throw Error('invalid channel owner');
+     w.MessageChannel===globalThis.MessageChannel || !isRuntimePortConstructor(w.MessagePort) || proto(w.MessagePort)!==EventTarget)throw Error('invalid channel owner');
   const channel=new w.MessageChannel(),pair=readRuntimeChannelPorts(channel);
   if(!pair || pair[0]===pair[1])throw Error('missing private channel pair');
   for(const [index,name] of ['port1','port2'].entries()) {
