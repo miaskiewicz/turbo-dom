@@ -250,6 +250,34 @@ control collector's path and SHA-256, and different `standardExpected` and
 matching failure statuses are not evidence of a deviation. Update code comments
 and explanatory docs with the same rationale when adding a real record.
 
+For a browser-env comparison, an optional direct candidate probe can identify
+an exact registered Chrome match separately:
+
+```sh
+node harness/dom-wpt/battery-compare.mjs browser-env-battery.json chrome-battery.json \
+  --candidate-probe /path/to/wpt_document_probe > browser-env-comparison.json
+```
+
+The probe must match the candidate report's document-probe hash and its clean
+source claim. The comparator validates the registry and runs only its pinned
+candidate controls. It checks the candidate's marked source against the claimed
+commit, the exact WPT revision, source hash, variant and subtest, and requires
+the full resource set and both failure messages to match the pinned WPT
+signatures. The signature artifact records the source report and extractor
+hashes. It also requires the direct result to equal the pinned Chrome observation. It reports such a
+case as `chrome-match-spec-deviation-source-claim-unverified`, with links and observed values. This
+does not independently prove the caller's binary-to-source claim. Other Chrome
+failures remain unclassified; a variant containing them is `partially-compared`,
+and provisional hosts remain provisional. Without
+direct candidate evidence, existing comparisons remain unchanged. Direct-only
+registry entries and npm candidates are not classified by this route.
+
+If the marked file has changed since the candidate commit, the comparator
+accepts only the exact archived candidate report bytes, commit and probe hash
+pinned in the WPT signature artifact. The old commit must also contain the
+registered marker at its recorded line. This exception does not apply to other
+reports and still leaves the source-to-binary claim unverified.
+
 The normal npm test suite validates the registry and checks that every tracked
 `DOM-DEVIATION:<id>` marker under `src/` and `crates/` has a matching record.
 It cannot discover an intentional deviation whose code has no marker; reviewers

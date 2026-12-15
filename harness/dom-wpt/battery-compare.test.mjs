@@ -2,11 +2,158 @@ import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-hel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compareBattery } from './battery-compare.mjs';
+import { collectDeviationEvidence, pinnedHistoricalSourceMatches } from './deviation-evidence.mjs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 function pair() {
   const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{a:'x'},results:[{name:'a',status:0}]};
   const control=structuredClone(row); control.browserVersion='158.0.8127.88';
   return [{revision:'x',scope:'dom',engine:'npm',reports:[structuredClone(row)]},{revision:'x',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]}];
 }
+
+function deviationPair(probe) {
+  const registry=JSON.parse(readFileSync('harness/dom-wpt/deviations.json','utf8'));
+  const entry=registry.records.find(row=>row.id==='pi-replacement-character');
+  const signature=JSON.parse(readFileSync(entry.candidateProbe.wptEvidence,'utf8')).controls.find(row=>row.id===entry.id);
+  const file=entry.test.source, variant=entry.test.variant;
+  const row={file,variant,outcome:'complete',complete:{status:0},resources:structuredClone(signature.resources),results:[{name:entry.test.subtest,status:1,message:signature.candidateMessage},{name:'other failure',status:1,message:'unrelated'}]};
+  const control=structuredClone(row);control.browserVersion='158.0.8127.88';
+  control.results[0].message=signature.chromeMessage;
+  const implementation=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const empty='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+  const candidate={revision:entry.test.revision,scope:'dom',engine:'browserEnv',implementation,sourceState:{dirty:false,trackedDiffSha256:empty},buildClaim:{sourceCommit:implementation,trackedDiffSha256:empty},binaryHashes:{documentProbe:createHash('sha256').update(readFileSync(probe)).digest('hex')},reports:[row]};
+  const chrome={revision:entry.test.revision,scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
+  return {candidate,chrome,registry,entry};
+}
+
+test('only direct matched evidence classifies the exact registered deviation', () => {
+  const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
+  try {
+    const probe=join(dir,'probe');
+    writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"exception",name:"InvalidCharacterError"}))\n');chmodSync(probe,0o755);
+    const {candidate,chrome,registry,entry}=deviationPair(probe);
+    assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+    const evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    const result=compareBattery(candidate,chrome,evidence);
+    assert.equal(result.variants[0].outcome,'partially-compared');
+    assert.equal(result.subtests[0].outcome,'chrome-match-spec-deviation-source-claim-unverified');
+    assert.equal(result.subtests[0].deviation.id,entry.id);
+    assert.equal(result.subtests[0].deviation.oracleSha256,entry.oracle.sha256);
+    assert.deepEqual(result.subtests[0].deviation.candidateObserved,{result:'exception',name:'InvalidCharacterError'});
+    assert.equal(result.subtests[1].outcome,'chrome-failure-unclassified');
+    const message=chrome.reports[0].results[0].message;
+    chrome.reports[0].results[0].message='different assertion failed';
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    chrome.reports[0].results[0].message=message;
+    chrome.reports[0].results[0].status=0;
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    chrome.reports[0].results[0].status=1;
+    candidate.reports[0].results[0].status=0;
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('provisional host and source drift do not become confirmed deviations', () => {
+  const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
+  try {
+    const probe=join(dir,'probe');
+    writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"exception",name:"InvalidCharacterError"}))\n');chmodSync(probe,0o755);
+    const {candidate,chrome,registry,entry}=deviationPair(probe);
+    candidate.reports[0].clock='virtual';
+    let evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    delete candidate.reports[0].clock;
+    candidate.reports[0].resources[entry.test.source]='0'.repeat(64);
+    chrome.reports[0].resources[entry.test.source]='0'.repeat(64);
+    evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    candidate.reports[0].resources[entry.test.source]=entry.test.sourceSha256;
+    chrome.reports[0].resources[entry.test.source]=entry.test.sourceSha256;
+    candidate.reports[0].resources['dom/nodes/Document-createProcessingInstruction.js']='0'.repeat(64);
+    chrome.reports[0].resources['dom/nodes/Document-createProcessingInstruction.js']='0'.repeat(64);
+    evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    const signature=JSON.parse(readFileSync(entry.candidateProbe.wptEvidence,'utf8')).controls.find(row=>row.id===entry.id);
+    candidate.reports[0].resources=structuredClone(signature.resources);
+    chrome.reports[0].resources=structuredClone(signature.resources);
+    candidate.reports[0].results[0].message='another failure';
+    evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    candidate.buildClaim.sourceCommit='0'.repeat(40);
+    assert.throws(()=>collectDeviationEvidence(process.cwd(),registry,candidate,probe),/source claim/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('direct observation cannot cover a different marked source revision', () => {
+  const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
+  try {
+    const probe=join(dir,'probe');
+    writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"exception",name:"InvalidCharacterError"}))\n');chmodSync(probe,0o755);
+    const {candidate,chrome,registry,entry}=deviationPair(probe);
+    const current=readFileSync(entry.code.path);
+    const commits=execFileSync('git',['log','--format=%H','--',entry.code.path],{encoding:'utf8'}).trim().split('\n');
+    const previous=commits.find(commit=>{
+      try { return !execFileSync('git',['show',`${commit}:${entry.code.path}`]).equals(current); } catch { return false; }
+    });
+    assert.ok(previous,'history must contain a different source revision');
+    candidate.implementation=previous;
+    candidate.buildClaim.sourceCommit=previous;
+    const evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('historical exception requires exact report bytes, commit, probe and old marker', () => {
+  const candidate={implementation:'1'.repeat(40),value:7};
+  const bytes=Buffer.from(JSON.stringify(candidate));
+  const signature={candidateImplementation:candidate.implementation,candidateDocumentProbeSha256:'2'.repeat(64),candidateReportSha256:createHash('sha256').update(bytes).digest('hex')};
+  const location={line:2}, source='first\n// DOM-DEVIATION:sample-case\n';
+  const check=(data=bytes,report=candidate,hash=signature.candidateDocumentProbeSha256,text=source)=>pinnedHistoricalSourceMatches(data,signature,report,hash,location,'sample-case',text);
+  assert.equal(check(),true);
+  assert.equal(check(Buffer.from(JSON.stringify(candidate)+' ')),false);
+  assert.equal(check(bytes,{...candidate,value:8}),false);
+  assert.equal(check(bytes,{...candidate,implementation:'3'.repeat(40)}),false);
+  assert.equal(check(bytes,candidate,'4'.repeat(64)),false);
+  assert.equal(check(bytes,candidate,signature.candidateDocumentProbeSha256,'no marker'),false);
+});
+
+test('CLI reports partial variant and source-claim-limited deviation separately', () => {
+  const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
+  try {
+    const probe=join(dir,'probe');
+    writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"exception",name:"InvalidCharacterError"}))\n');chmodSync(probe,0o755);
+    const {candidate,chrome}=deviationPair(probe);
+    const candidatePath=join(dir,'candidate.json'),chromePath=join(dir,'chrome.json');
+    writeFileSync(candidatePath,JSON.stringify(candidate));writeFileSync(chromePath,JSON.stringify(chrome));
+    const report=JSON.parse(execFileSync(process.execPath,['harness/dom-wpt/battery-compare.mjs',candidatePath,chromePath,'--candidate-probe',probe],{encoding:'utf8'}));
+    assert.equal(report.counts.compared,0);
+    assert.equal(report.counts.partiallyCompared,1);
+    assert.equal(report.counts.chromeMatchSpecDeviationSourceClaimUnverified,1);
+    assert.equal(report.counts.chromeFailureUnclassified,1);
+    assert.match(report.deviationEvidence.note,/caller-supplied/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('direct evidence fails closed on drift, forged tickets and wrong behavior', () => {
+  const dir=mkdtempSync(join(tmpdir(),'candidate-deviation-'));
+  try {
+    const probe=join(dir,'probe');
+    writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"accepted",nodeName:"x"}))\n');chmodSync(probe,0o755);
+    const {candidate,chrome,registry}=deviationPair(probe);
+    const evidence=collectDeviationEvidence(process.cwd(),registry,candidate,probe);
+    assert.equal(compareBattery(candidate,chrome,evidence).variants[0].outcome,'uncomparable');
+    assert.equal(compareBattery(candidate,chrome,{controls:1}).variants[0].outcome,'uncomparable');
+    candidate.binaryHashes.documentProbe='0'.repeat(64);
+    assert.throws(()=>collectDeviationEvidence(process.cwd(),registry,candidate,probe),/probe hash mismatch/);
+    candidate.sourceState.dirty=true;
+    assert.throws(()=>collectDeviationEvidence(process.cwd(),registry,candidate,probe),/source claim/);
+    const broken=structuredClone(registry);broken.records[0].candidateProbe.sha256='0'.repeat(64);
+    assert.throws(()=>collectDeviationEvidence(process.cwd(),broken,candidate,probe),/candidate behavior probe/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
 test('compares matching cases and excludes unsupported rows', () => {
   const [a,b]=pair(); assert.equal(compareBattery(a,b).subtests[0].outcome,'pass');
   a.reports[0].outcome='unsupported'; const result=compareBattery(a,b);

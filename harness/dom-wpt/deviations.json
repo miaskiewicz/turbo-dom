@@ -24,6 +24,14 @@
         "sha256": "1d4231fa399a11bf2b9a915879971ecb6c572625860233b885b995fa77d3f5db",
         "controlId": "replacement-character"
       },
+      "candidateProbe": {
+        "path": "harness/dom-wpt/oracles/xml-pi-name-candidate.js",
+        "sha256": "2b2bf75fce2e68eef1982ac517e7d609403b3557146067e06db09010ab2d6969",
+        "mode": "application/xhtml+xml",
+        "route": "xml-browser-env-worker.mjs",
+        "wptEvidence": "harness/dom-wpt/oracles/deviation-wpt-signatures-d365.json",
+        "wptEvidenceSha256": "92ff9de198bea45adcdfcf05ea986efbab7eac970919f9bc538b89461e150367"
+      },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
@@ -74,6 +82,14 @@
         "path": "harness/dom-wpt/oracles/event-target-order-chrome-158.json",
         "sha256": "d1d506a507a283b9f05c41d4c9c92e7cb9c462896dcdc19ed833c66fa77d7695",
         "controlId": "standalone-eventtarget-order"
+      },
+      "candidateProbe": {
+        "path": "harness/dom-wpt/oracles/event-target-order-candidate.js",
+        "sha256": "c1b6601edf3b19bf1eed98ce9871b12b5d744e85efc7d9b4b1c88ecb031770c4",
+        "mode": "text/html",
+        "route": "events-document-worker.mjs",
+        "wptEvidence": "harness/dom-wpt/oracles/deviation-wpt-signatures-d365.json",
+        "wptEvidenceSha256": "92ff9de198bea45adcdfcf05ea986efbab7eac970919f9bc538b89461e150367"
       }
     },
     {

@@ -54,6 +54,33 @@ export function validateDeviations(rootArg, registry) {
     if (found.length !== 1 || !isDeepStrictEqual(found[0].test, row.test) ||
         !Object.hasOwn(found[0], 'standardExpected') || !Object.hasOwn(found[0], 'chromeObserved') ||
         isDeepStrictEqual(found[0].standardExpected, found[0].chromeObserved)) throw new Error(`${row.id}: direct control must prove this exact test differs from the standard`);
+    if (row.candidateProbe !== undefined) {
+      if (direct || !row.candidateProbe?.path?.startsWith('harness/dom-wpt/oracles/') ||
+          !['text/html', 'application/xhtml+xml'].includes(row.candidateProbe.mode) ||
+          !['xml-browser-env-worker.mjs', 'events-document-worker.mjs'].includes(row.candidateProbe.route) ||
+          !/^[0-9a-f]{64}$/.test(row.candidateProbe.sha256 ?? '') ||
+          digest(readWithin(root, row.candidateProbe.path)) !== row.candidateProbe.sha256) {
+        throw new Error(`${row.id}: invalid candidate behavior probe`);
+      }
+      const evidence = row.candidateProbe.wptEvidence;
+      if (!evidence?.startsWith('harness/dom-wpt/oracles/') ||
+          !/^[0-9a-f]{64}$/.test(row.candidateProbe.wptEvidenceSha256 ?? '')) throw new Error(`${row.id}: pinned WPT signatures required`);
+      const bytes = readWithin(root, evidence);
+      if (digest(bytes) !== row.candidateProbe.wptEvidenceSha256) throw new Error(`${row.id}: WPT signature hash mismatch`);
+      const signatures = JSON.parse(bytes);
+      const matches = signatures.controls?.filter(control => control.id === row.id) ?? [];
+      if (signatures.schema !== 1 || signatures.revision !== row.test.revision || signatures.candidateEngine !== 'browserEnv' ||
+          !/^[0-9a-f]{40}$/.test(signatures.candidateImplementation ?? '') ||
+          ![signatures.candidateDocumentProbeSha256, signatures.candidateReportSha256, signatures.chromeReportSha256].every(value => /^[0-9a-f]{64}$/.test(value ?? '')) ||
+          signatures.chromeVersion !== CHROME_VERSION || signatures.chromeExecutableSha256 !== CHROME_SHA256 ||
+          signatures.extractor?.path !== 'harness/dom-wpt/extract-deviation-signatures.mjs' ||
+          digest(readWithin(root, signatures.extractor.path)) !== signatures.extractor.sha256 ||
+          matches.length !== 1 || !isDeepStrictEqual(matches[0].test, row.test) ||
+          matches[0].resources?.[row.test.source] !== row.test.sourceSha256 ||
+          !Object.values(matches[0].resources ?? {}).every(value => /^[0-9a-f]{64}$/.test(value)) ||
+          typeof matches[0].candidateMessage !== 'string' || !matches[0].candidateMessage ||
+          typeof matches[0].chromeMessage !== 'string' || !matches[0].chromeMessage) throw new Error(`${row.id}: invalid WPT signature evidence`);
+    }
   }
   return registry.records.length;
 }
