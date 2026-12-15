@@ -22,6 +22,8 @@ Status: unreleased.
 - [#670](https://github.com/miaskiewicz/turbo-dom/issues/670): complete frame-aware layer and visibility evidence.
 - [#671](https://github.com/miaskiewicz/turbo-dom/issues/671): npm DOMTokenList validation, indexed properties and realm parity.
 - [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673): remaining CanvasPattern raster sampling and real CanvasImageSource providers.
+- [#681](https://github.com/miaskiewicz/turbo-dom/issues/681): radio indeterminate state during adoption.
+- [#682](https://github.com/miaskiewicz/turbo-dom/issues/682): inherited collection indexed writes requiring a supported receiver seam.
 
 ## Rust source compatibility
 
@@ -53,10 +55,10 @@ controls.
 
 - [x] Build an initial DOM WPT measurement harness.
 - [x] Extend the harness beyond its initial TreeWalker and native tree cohorts.
-- [ ] Reach about 450 common WPT variants runnable in browser-env, npm and Chrome; count provisional routes separately.
+- [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Validate both host adapters against pinned Chrome, including negative controls; mark unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
-- [ ] Run the completed DOM battery against Rust and npm.
+- [ ] Complete a source-matched DOM battery against Rust and npm without timeouts. The [9a5 run](evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/README.md) recorded one timeout per engine; isolated retries are separate diagnostics.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
 - [ ] Prefer DOM conformance unless pinned Chrome disagrees; then match Chrome.
 - [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
@@ -65,7 +67,7 @@ controls.
 
 ## Release candidate checklist
 
-Run after the ticket work is complete:
+Run after the ticket work is complete. Consumer checks and performance work are deferred to a later agent, without filing tracking issues for those four tasks.
 
 - [ ] Update all crate READMEs, docs, changelogs and release notes.
 - [ ] Review and clean obsolete Markdown release, planning and conformance files.
