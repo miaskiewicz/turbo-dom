@@ -338,6 +338,7 @@
     {
       "source": "dom/collections/HTMLCollection-delete.html",
       "variant": "/dom/collections/HTMLCollection-delete.html",
+      "auditEvidence": "htmlcollection-delete/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
