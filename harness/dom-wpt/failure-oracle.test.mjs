@@ -321,3 +321,30 @@ test('zero-row incomplete variants keep oracle CLI non-green', async()=>{
  const {spawnSync}=await import('node:child_process');const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {fileURLToPath}=await import('node:url');
  const dir=mkdtempSync(join(tmpdir(),'wpt-oracle-incomplete-'));try{for(const outcome of ['timeout','harness-error']){const [a,b]=pair();a.reports[0].outcome=outcome;a.reports[0].results=[];a.reports[0].complete=null;a.totals.fail=0;const ca=join(dir,'candidate.json'),cb=join(dir,'chrome.json');writeFileSync(ca,JSON.stringify(a));writeFileSync(cb,JSON.stringify(b));const run=spawnSync(process.execPath,[fileURLToPath(new URL('./failure-oracle.mjs',import.meta.url)),ca,cb],{encoding:'utf8'});assert.equal(run.status,2,outcome);const data=JSON.parse(run.stdout);assert.deepEqual(data.failures,[]);assert.deepEqual(data.incompleteFailures,[]);assert.equal(data.incompleteVariants[0].outcome,outcome)}const [a,b]=pair();a.reports[0].results[0].status=0;a.totals.fail=0;b.reports[0].outcome='timeout';b.reports[0].results=[];b.reports[0].complete=null;const ca=join(dir,'candidate.json'),cb=join(dir,'chrome.json');writeFileSync(ca,JSON.stringify(a));writeFileSync(cb,JSON.stringify(b));const run=spawnSync(process.execPath,[fileURLToPath(new URL('./failure-oracle.mjs',import.meta.url)),ca,cb],{encoding:'utf8'});assert.equal(run.status,2);assert.equal(JSON.parse(run.stdout).incompleteVariants[0].engine,'chrome')}finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('standalone oracle cannot go green with missing or mismatched controls', async()=>{
+ const {spawnSync}=await import('node:child_process');const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {fileURLToPath}=await import('node:url');
+ const dir=mkdtempSync(join(tmpdir(),'wpt-oracle-controls-'));try{
+  for(const kind of ['missing','source','resources','version','extra','empty','duplicate']){
+   const [a,b]=pair();a.reports[0].results[0].status=0;a.totals.fail=0;
+   if(kind==='missing')b.reports=[];
+   if(kind==='source')b.reports[0].file='dom/other.html';
+   if(kind==='resources')b.reports[0].resources['dom/a.html']='b'.repeat(64);
+   if(kind==='version')b.reports[0].browserVersion='wrong';
+   if(kind==='extra')b.reports.push({...b.reports[0],file:'dom/extra.html',variant:'/dom/extra.html'});
+   if(kind==='empty'){a.reports=[];b.reports=[];}
+   if(kind==='duplicate')a.reports.push(structuredClone(a.reports[0]));
+   const ca=join(dir,'candidate.json'),cb=join(dir,'chrome.json');writeFileSync(ca,JSON.stringify(a));writeFileSync(cb,JSON.stringify(b));
+   const run=spawnSync(process.execPath,[fileURLToPath(new URL('./failure-oracle.mjs',import.meta.url)),ca,cb],{encoding:'utf8'});
+   assert.notEqual(run.status,0,kind);
+   if(kind!=='duplicate')assert.ok(JSON.parse(run.stdout).incompleteVariants.length,kind);
+  }
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+test('selected oracle still requires matching complete control coverage', async()=>{
+ const {selectedListDigest}=await import('./common-selection.mjs');const [a,b]=pair();a.reports[0].results[0].status=0;a.totals.fail=0;
+ const selection={sha256:selectedListDigest(a.reports,true),planSha256:'a'.repeat(64),variants:1};a.selection=selection;b.selection={...selection};
+ assert.deepEqual(failureOracle(a,b).incompleteVariants,[]);
+ b.reports=[];assert.throws(()=>failureOracle(a,b),/selection mismatch/);
+});

@@ -236,7 +236,8 @@ artifact binds to both report hashes. Missing or incomplete controls remain
 explicit; its command exits 2 until each failure has a passing Chrome control.
 `incompleteFailures` preserves failure rows from incomplete candidate reports,
 and `incompleteVariants` records incomplete candidate or Chrome variants even
-when they have no rows. Neither enters counted failures; either keeps the command
+when they have no rows. It also records missing or mismatched standalone controls
+and empty reports. Neither enters counted failures; either keeps the command
 non-green. If both engines fail, their failure statuses do not prove equal behavior: record
 a direct, pinned Chrome behavior probe before deciding whether Chrome differs
 from the standard. The native Rust API probe needs its own paired Chrome oracle;

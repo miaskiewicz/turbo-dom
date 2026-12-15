@@ -31,12 +31,19 @@ export function failureOracle(candidate, chrome) {
     if (controls.has(row.variant)) throw new Error(`duplicate Chrome variant: ${row.variant}`);
     controls.set(row.variant, row);
   }
-  const failures = [], incompleteFailures = [], incompleteVariants = [], seen = new Set();
+  const failures = [], incompleteFailures = [], incompleteVariants = [], seen = new Set(), candidateVariants = new Set();
+  if (!candidate.reports.length) incompleteVariants.push({engine:candidate.engine,outcome:'empty-report'});
+  if (!chrome.reports.length) incompleteVariants.push({engine:'chrome',outcome:'empty-report'});
   for (const row of chrome.reports) {
     if (row.outcome !== 'complete' || resultOutcome(row) !== 'complete') incompleteVariants.push({engine:'chrome',source:row.file,variant:row.variant,outcome:row.outcome ?? null});
   }
   for (const row of candidate.reports) {
+    if (!row.file || !row.variant || candidateVariants.has(row.variant)) throw new Error('missing or duplicate candidate variant');
+    candidateVariants.add(row.variant);
     const countable = row.outcome === 'complete' && resultOutcome(row) === 'complete';
+    const control = controls.get(row.variant);
+    if (!control) incompleteVariants.push({engine:'chrome',source:row.file,variant:row.variant,outcome:'missing-control'});
+    else if (control.file !== row.file || (countable && control.outcome === 'complete' && resultOutcome(control) === 'complete' && (control.browserVersion !== CHROME_VERSION || !sameResources(row.resources,control.resources,row.file)))) incompleteVariants.push({engine:'chrome',source:row.file,variant:row.variant,outcome:'mismatched-control'});
     if (!countable) incompleteVariants.push({engine:candidate.engine,source:row.file,variant:row.variant,outcome:row.outcome ?? null});
     const rows = countable ? (row.results ?? []) : [...(row.results ?? []), ...(row.partialResults ?? [])];
     for (const test of rows) {
@@ -70,6 +77,7 @@ export function failureOracle(candidate, chrome) {
       (countable ? failures : incompleteFailures).push(record);
     }
   }
+  for (const row of chrome.reports) if (!candidateVariants.has(row.variant)) incompleteVariants.push({engine:candidate.engine,source:row.file,variant:row.variant,outcome:'missing-candidate'});
   if (failures.length !== candidate.totals.fail + (candidate.totals.virtualClockFail ?? 0) + (candidate.totals.windowHostFail ?? 0) + (candidate.totals.classicHostFail ?? 0) + (candidate.totals.loadHostFail ?? 0)) throw new Error('candidate failure count mismatch');
   return { schema: 1, revision: candidate.revision, scope: candidate.scope, engine: candidate.engine,
     candidateImplementation: candidate.implementation, chromeImplementation: chrome.implementation,
