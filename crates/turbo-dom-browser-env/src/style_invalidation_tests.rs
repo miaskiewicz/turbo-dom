@@ -302,3 +302,16 @@ fn reused_styles_equal_a_fresh_cascade_under_random_mutations() {
     assert_eq!(value["mismatches"], 0, "{value}");
     assert!(value["checks"].as_u64().unwrap() > 10_000, "{value}");
 }
+
+#[test]
+fn shadow_host_and_slotted_classes_invalidate_cached_color() {
+    let actual = run(
+        "<!doctype html><body><div id=h><span id=s></span></div></body>",
+        r#"JSON.stringify((()=>{const h=document.getElementById('h'),s=document.getElementById('s');const root=h.attachShadow({mode:'open'});root.innerHTML='<style>:host(.on){color:rgb(100,0,0)} ::slotted(.k){color:rgb(0,100,0)}</style><slot></slot>';const read=()=>[getComputedStyle(h).color,getComputedStyle(s).color];const rows=[read()];h.classList.add('on');rows.push(read());s.classList.add('k');rows.push(read());h.classList.remove('on');rows.push(read());return rows})())"#,
+    );
+    let expected: serde_json::Value = serde_json::from_str(
+        r#"[["rgb(0, 0, 0)","rgb(0, 0, 0)"],["rgb(100, 0, 0)","rgb(100, 0, 0)"],["rgb(100, 0, 0)","rgb(0, 100, 0)"],["rgb(0, 0, 0)","rgb(0, 100, 0)"]]"#,
+    )
+    .unwrap();
+    assert_eq!(actual, expected);
+}
