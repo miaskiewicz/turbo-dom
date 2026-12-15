@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { SIGNAL_GUARD_SOURCE, SIGNAL_GUARD } from './signal-listener-guard.mjs';
 import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
 import {test} from 'node:test';
@@ -143,7 +144,7 @@ test('saved reports need current same-realm evidence in every consumer',async()=
     const url=variant(file),row={source:file,url,type:'testharness'},closure=resources(file);
     const results=[{name:'pass',status:0},{name:'fail',status:1,message:'observed'}];
     const base={file,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources:closure,results};
-    const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:0,windowHostFail:1},reports:[report]});
+    const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:0,windowHostFail:1},reports:[engine==='chrome'?chromeDeliveryFixture(report):report]});
     const chrome=make('chrome',{...base,browserVersion:'158.0.8127.88',results:results.map(x=>({...x,status:0}))});
     const wanted=new Map(['npm','browserEnv','chrome'].map(e=>[`${e}\0${file}\0${url}`,closure]));
     const invalidHosts=[undefined,{model:'window-host',exceptionRealm:'vm-runtime-split'},{...SAME_REALM_EVENT_EVIDENCE,listenerSentinel:'altered'}];

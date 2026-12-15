@@ -1,3 +1,4 @@
+import { validChromeDelivery } from './chrome-delivery.mjs';
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { sameSelectedReports } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad, loadProvisionalOutcome } from './cohorts/interface-objects.mjs';
@@ -36,6 +37,7 @@ export function failureOracle(candidate, chrome) {
   if (!chrome.reports.length) incompleteVariants.push({engine:'chrome',outcome:'empty-report'});
   for (const row of chrome.reports) {
     if (row.outcome !== 'complete' || resultOutcome(row) !== 'complete') incompleteVariants.push({engine:'chrome',source:row.file,variant:row.variant,outcome:row.outcome ?? null});
+    else if (!validChromeDelivery(row)) incompleteVariants.push({engine:'chrome',source:row.file,variant:row.variant,outcome:'invalid-delivery-evidence'});
   }
   for (const row of candidate.reports) {
     if (!row.file || !row.variant || candidateVariants.has(row.variant)) throw new Error('missing or duplicate candidate variant');
@@ -66,11 +68,11 @@ export function failureOracle(candidate, chrome) {
         controlState: 'missing', chrome: null };
       if (!validShadowQueryEvidence(candidate.engine,row) || invalidLoad || invalidWindow || invalidClock || invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
       else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&
-          match.browserVersion === CHROME_VERSION && sameResources(row.resources, match.resources, row.file)) {
+          match.browserVersion === CHROME_VERSION && validChromeDelivery(match) && sameResources(row.resources, match.resources, row.file)) {
         const rows = (match.results ?? []).filter(control => control.name === test.name);
         if (rows.length === 1 && [0, 1].includes(rows[0].status)) {
           record.chrome = { status: rows[0].status, message: rows[0].message ?? null,
-            version: match.browserVersion, executableSha256: CHROME_SHA256, resources: match.resources };
+            version: match.browserVersion, executableSha256: CHROME_SHA256, resources: match.resources, chromeDelivery:match.chromeDelivery };
           record.controlState = rows[0].status === 0 ? 'chrome-passes' : 'both-fail-needs-direct-probe';
         } else record.controlState = 'missing-or-ambiguous-subtest';
       } else if (match) record.controlState = 'incomplete-or-mismatched-control';

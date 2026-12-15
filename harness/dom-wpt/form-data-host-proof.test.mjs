@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -64,7 +65,7 @@ test('native File host passes and failures stay provisional',async()=>{
   const base={file:FORM_DATA_HOST_SOURCE,variant:'/'+FORM_DATA_HOST_SOURCE,outcome:'complete',complete:{status:0},resources:FORM_DATA_HOST_RESOURCES,results:[{name:'case',status:0}]};
   const native={revision:'x',scope:'dom',engine:'browserEnv',reports:[structuredClone(base)]};
   const control=structuredClone(base); control.browserVersion='158.0.8127.88';
-  const chrome={revision:'x',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
+  const chrome={revision:'x',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[chromeDeliveryFixture(control)]};
   assert.equal(compareBattery(native,chrome).variants[0].outcome,'uncomparable');
   native.reports[0].fileHostProof=true;
   native.reports[0].windowHost={model:FORM_DATA_HOST_MODEL,proof:'brand-bytes-form-event',scope:'provisional'};

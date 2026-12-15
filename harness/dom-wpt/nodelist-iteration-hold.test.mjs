@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -13,7 +14,7 @@ import {loadOfficialManifest,WPT_REVISION} from './official-manifest.mjs';
 const variant='/'+file,row={source:file,url:variant,type:'testharness'},resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
 const results=[{name:'pass',status:0},{name:'fail',status:1,message:'observed failure'}];
 const item={file,variant,type:'testharness',outcome:'complete',complete:{status:0},resources,results};
-const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:1},reports:[report]});
+const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:1},reports:[engine==='chrome'?chromeDeliveryFixture(report):report]});
 const chrome=make('chrome',{...item,browserVersion:'158.0.8127.88',results:results.map(x=>({...x,status:0}))});
 test('old local NodeList results fail closed without losing failures',()=>{
  for(const engine of ['npm','browserEnv']){const saved={...item},battery=make(engine,saved),batteries={npm:make('npm',item),browserEnv:make('browserEnv',item),chrome},wanted=new Map(['npm','browserEnv','chrome'].map(e=>[`${e}\0${file}\0${variant}`,resources]));assert.equal(validWindowHost(engine,saved),false);const report=prepareBatteryReport(saved,engine,row,resources);assert.equal(report.outcome,'harness-error');assert.deepEqual(report.results,results);assert.equal(compareBattery(battery,chrome).variants[0].outcome,'uncomparable');assert.match(failureOracle(battery,chrome).failures[0].attribution,/evidence-missing/);assert.equal(applyRuntimeReports({records:[]},[row],batteries,wanted).records.find(x=>x.engine===engine).category,'runtime-unverified')}

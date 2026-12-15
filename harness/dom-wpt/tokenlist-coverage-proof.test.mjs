@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
@@ -41,7 +42,7 @@ test('saved token coverage results need the new proof and remain provisional',as
   const {WPT_REVISION}=await import('./official-manifest.mjs');
   const url='/'+TOKEN_COVERAGE_SOURCE;
   const row={file:TOKEN_COVERAGE_SOURCE,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'sample',status:0}]};
-  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'x',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'x',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
   const control={...structuredClone(row),browserVersion:'158.0.8127.88'},chrome=make('chrome',[control]),candidate=make('browserEnv',[row]);
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing classic host evidence');
   row.classicHost={model:'preparsed-document-output-suppressed',assertion:TOKEN_COVERAGE_MODEL};

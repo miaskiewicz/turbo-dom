@@ -1,3 +1,4 @@
+import { createChromeDelivery, instrumentChromeResource } from './chrome-delivery.mjs';
 // Exact WPT source plus exact helper. The helper has one 5ms AbortSignal
 // timeout test; no fetch, frame, parser-time, cross-realm or worker behavior.
 import { createHash } from 'node:crypto';
@@ -44,24 +45,25 @@ export function runBrowserEnv(plan,executable) {
 }
 export async function runChrome(plan,executable,playwrightPath) {
   const require=createRequire(resolve(playwrightPath,'package.json')),{chromium}=require('playwright-core');
+  const delivery=createChromeDelivery(plan.resources,new Map([[plan.variant,plan.entry.html]]),'abort-any-window.mjs');
   const server=createServer((request,response)=>{
     try {
       const url=new URL(request.url,'http://wpt.invalid');
       if(url.search||url.hash)throw new Error('unexpected query');
       if(url.pathname===plan.variant){response.setHeader('content-type','text/html; charset=utf-8');response.end(plan.entry.html);return;}
       let body=plan.resources.get(decodeURIComponent(url.pathname));if(!body)throw new Error('undeclared resource');
-      if(url.pathname==='/resources/testharness.js')body=Buffer.concat([body,Buffer.from('\nadd_result_callback(t=>window.__wptResults.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((_,s)=>window.__wptComplete={status:s.status,message:s.message});\n')]);
+      body=instrumentChromeResource(decodeURIComponent(url.pathname),body);
       response.setHeader('content-type','text/javascript; charset=utf-8');response.end(body);
     } catch {response.statusCode=404;response.end('missing WPT resource');}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
   try {
     browser=await chromium.launch({executablePath:executable,headless:true});const page=await browser.newPage();
-    await page.addInitScript(()=>{window.__wptResults=[];window.__wptComplete=null;});
+    await delivery.observe(page,`http://127.0.0.1:${server.address().port}`);
     await page.goto(`http://127.0.0.1:${server.address().port}${plan.variant}`,{waitUntil:'load'});
     await page.waitForFunction(()=>window.__wptComplete!==null,null,{timeout:10000});
     const data=await page.evaluate(()=>({results:window.__wptResults,complete:window.__wptComplete}));
-    return {file:plan.file,variant:plan.variant,resources:plan.hashes,browserVersion:browser.version(),...data};
+    return {file:plan.file,variant:plan.variant,resources:plan.hashes,browserVersion:browser.version(),chromeDelivery:await delivery.finish(),...data};
   } finally {if(browser)await browser.close();server.close();}
 }
 async function main(){

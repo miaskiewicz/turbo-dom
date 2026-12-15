@@ -1,3 +1,4 @@
+import { validChromeDelivery } from './chrome-delivery.mjs';
 import {createJournal} from './run-journal.mjs';
 import {runWorker} from './worker-process.mjs';
 import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
@@ -76,6 +77,7 @@ export function batteryOutcome(result) {
 }
 export function checkedBatteryOutcome(result, engine, source) {
   const outcome = batteryOutcome(result);
+  if (outcome === 'complete' && engine === 'chrome' && !validChromeDelivery({...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && !validPrecreatedLoad(engine, { ...result, file:source })) return 'harness-error';
   if (outcome === 'complete' && !validWindowHost(engine, { ...result, file:source })) return 'harness-error';
   if (outcome === 'complete' && !validVirtualClock(engine, { ...result, file:source })) return 'harness-error';
@@ -103,6 +105,7 @@ export function workerRequiresResources(script, row) {
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
   let outcome = checkedBatteryOutcome(result, engine, row.source);
+  const missingChromeDelivery = engine === 'chrome' && !validChromeDelivery({...result,file:row.source,variant:row.url});
   const missingLoad = !validPrecreatedLoad(engine, { ...result, file:row.source });
   const missingWindow = expectsWindowHost(engine,row.source) && !validWindowHost(engine,{...result,file:row.source});
   const missingClock = !validVirtualClock(engine, { ...result, file:row.source });
@@ -118,6 +121,7 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
   if ((missingClassic || missingQuery || missingWindow) && !['unsupported','timeout','harness-error'].includes(outcome)) outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
+    ...(missingChromeDelivery && outcome === 'harness-error' && !result.reason ? {reason:'missing or invalid Chrome delivery evidence'} : {}),
     ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : classic ? 'classic worker resource mismatch' : 'worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingWindow && outcome === 'harness-error' && !resourceMismatch && !result.reason ? {reason:'missing split-Window host evidence'} : {}),
     ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
@@ -129,7 +133,7 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
 export function summarizeBatteryReports(variants, reports, engine) {
   const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, windowHostPass: 0, windowHostFail: 0, loadHostPass: 0, loadHostFail: 0, classicHostPass: 0, classicHostFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
   for (const report of reports) {
-    const countable = report.outcome === 'complete' && resultOutcome(report) === 'complete';
+    const countable = report.outcome === 'complete' && resultOutcome(report) === 'complete' && (engine !== 'chrome' || validChromeDelivery(report));
     if (countable) totals.complete++;
     else if (report.outcome === 'unsupported') totals.unsupported++;
     else if (report.outcome === 'timeout') totals.timeout++;

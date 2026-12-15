@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -32,9 +33,9 @@ test('native generated probe rejects swallowed WPT assertion',{skip:!root||!prob
 
 test('old reports fail comparator and oracle; evidence remains provisional',()=>{
  for(const file of Object.keys(TITLE_SOURCES))for(const engine of ['npm','browserEnv']){
-  const variant='/'+file.replace(/\.js$/,'.html'), resources={[file]:'a'.repeat(64)}, row={source:file,url:variant,type:'testharness'};
+  const variant='/'+file.replace(/\.js$/,'.html'), resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)}, row={source:file,url:variant,type:'testharness'};
   const result={file,variant,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:titleFor(file),status:1,message:'real failure'}]};
-  const make=(engine,r)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},totals:{fail:1},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:[r]});
+  const make=(engine,r)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},totals:{fail:1},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:[engine==='chrome'?chromeDeliveryFixture(r):r]});
   const chrome=make('chrome',{...result,browserVersion:'158.0.8127.88',results:[{name:titleFor(file),status:0}]});
   const old=prepareBatteryReport(result,engine,row,resources);assert.equal(old.outcome,'harness-error');assert.equal(old.results[0].message,'real failure');assert.equal(compareBattery(make(engine,result),chrome).variants[0].outcome,'uncomparable');assert.match(failureOracle(make(engine,result),chrome).failures[0].attribution,/evidence-missing/);
   const proof={...result,windowHost:titleEvidence(file),outputSuppressed:true};const compared=compareBattery(make(engine,proof),chrome);assert.equal(compared.variants[0].outcome,'compared');assert.equal(compared.subtests[0].outcome,'window-host-needs-confirmation');assert.equal(failureOracle(make(engine,proof),chrome).failures[0].attribution,'window-host-needs-confirmation');

@@ -1,0 +1,680 @@
+{
+  "schema": 1,
+  "kind": "five real Chrome delivery route controls; not a full WPT battery",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceHashes": {
+    "chrome-delivery.mjs": "e724c0cc929db7454cc133dd221ca26ebf81641cac910e9aba80f88aeba7fa3b",
+    "chrome-delivery-proof.mjs": "6754c5f058290b550aca19f43abc7712a4bdee6fd81d6316cf67bf04baace280",
+    "chrome-worker.mjs": "f284285bdc56c118e5fc365b4849085d28daa11003dd4fff1fe5877cd4820e39",
+    "generated-chrome-worker.mjs": "26f346982fdb7c4f0f6776c7a2c1ede97c5346f1448e1de6dbeca03fc16e4f91",
+    "xml-chrome-worker.mjs": "9faf75fc9d5664f2445ed005b935a8a17efd98b79ab2e1ff230dce15b4a2358b",
+    "abort-any-window.mjs": "e70e8fb6f9da3bfef22c1835579470b39a8ef3ad29780f57808b0e0a98526a19",
+    "dedicated-worker.mjs": "03cf369250746704db7081e60fc29e3856629cb5043c120a0209c39f98dd2661"
+  },
+  "reports": [
+    {
+      "worker": "chrome-worker.mjs",
+      "report": {
+        "file": "dom/nodes/Document-createTreeWalker.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Document-createTreeWalker.html": "12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:60918",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:60918/dom/nodes/Document-createTreeWalker.html",
+              "path": "/dom/nodes/Document-createTreeWalker.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html",
+              "sha256": "12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d",
+              "bytes": 1682,
+              "resource": "dom/nodes/Document-createTreeWalker.html",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60918/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            },
+            {
+              "url": "http://127.0.0.1:60918/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "Required arguments to createTreeWalker should be required.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Optional arguments to createTreeWalker should be optional (1 passed).",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Optional arguments to createTreeWalker should be optional (2 passed).",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Optional arguments to createTreeWalker should be optional (3 passed, null).",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Optional arguments to createTreeWalker should be optional (3 passed, function).",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Document-createTreeWalker.html"
+      }
+    },
+    {
+      "worker": "generated-chrome-worker.mjs",
+      "report": {
+        "file": "dom/events/EventTarget-constructible.any.js",
+        "variant": "/dom/events/EventTarget-constructible.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/events/EventTarget-constructible.any.js": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "generated-chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:60922",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {
+            "/dom/events/EventTarget-constructible.any.html": {
+              "sha256": "15e6d9a828bda4f4fecd5e1f156a0b1db2de4b8b1c443a0e4291ec886094f28c",
+              "bytes": 366
+            }
+          },
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:60922/dom/events/EventTarget-constructible.any.html",
+              "path": "/dom/events/EventTarget-constructible.any.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html; charset=utf-8",
+              "sha256": "15e6d9a828bda4f4fecd5e1f156a0b1db2de4b8b1c443a0e4291ec886094f28c",
+              "bytes": 366,
+              "kind": "generated"
+            },
+            {
+              "url": "http://127.0.0.1:60922/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60922/dom/events/EventTarget-constructible.any.js",
+              "path": "/dom/events/EventTarget-constructible.any.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
+              "bytes": 1971,
+              "resource": "dom/events/EventTarget-constructible.any.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60922/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "A constructed EventTarget can be used as expected",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A constructed EventTarget implements dispatch correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "EventTarget can be subclassed",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "xml-chrome-worker.mjs",
+      "report": {
+        "file": "dom/nodes/Attr-prefix-xhtml.xhtml",
+        "variant": "/dom/nodes/Attr-prefix-xhtml.xhtml",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Attr-prefix-xhtml.xhtml": "de1fc398908403fee26343b30577a7d5ae996f982a0f469860ba505aa9ca17f0",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/nodes/attributes.js": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "xml-chrome-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:60928",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {},
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:60928/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "path": "/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "application/xhtml+xml",
+              "sha256": "de1fc398908403fee26343b30577a7d5ae996f982a0f469860ba505aa9ca17f0",
+              "bytes": 1059,
+              "resource": "dom/nodes/Attr-prefix-xhtml.xhtml",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60928/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            },
+            {
+              "url": "http://127.0.0.1:60928/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60928/dom/nodes/attributes.js",
+              "path": "/dom/nodes/attributes.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf",
+              "bytes": 930,
+              "resource": "dom/nodes/attributes.js",
+              "kind": "upstream"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "Attr.prefix present",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Attr.prefix absent",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "abort-any-window.mjs",
+      "report": {
+        "file": "dom/abort/abort-signal-any.any.js",
+        "variant": "/dom/abort/abort-signal-any.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/abort/resources/abort-signal-any-tests.js": "2459485339b8f8096e9c39f280cfa9ea6fdf2e62291ad28681fa2b9da00866f2",
+          "dom/abort/abort-signal-any.any.js": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665"
+        },
+        "browserVersion": "158.0.8127.88",
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "abort-any-window.mjs",
+          "fixtureOrigin": "http://127.0.0.1:60931",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {
+            "/dom/abort/abort-signal-any.any.html": {
+              "sha256": "58528fee43ce26bea92d088edc3c2a26ea690bfa77b7828976029e16aa68be5d",
+              "bytes": 426
+            }
+          },
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:60931/dom/abort/abort-signal-any.any.html",
+              "path": "/dom/abort/abort-signal-any.any.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html; charset=utf-8",
+              "sha256": "58528fee43ce26bea92d088edc3c2a26ea690bfa77b7828976029e16aa68be5d",
+              "bytes": 426,
+              "kind": "generated"
+            },
+            {
+              "url": "http://127.0.0.1:60931/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60931/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            },
+            {
+              "url": "http://127.0.0.1:60931/dom/abort/abort-signal-any.any.js",
+              "path": "/dom/abort/abort-signal-any.any.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665",
+              "bytes": 150,
+              "resource": "dom/abort/abort-signal-any.any.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60931/dom/abort/resources/abort-signal-any-tests.js",
+              "path": "/dom/abort/resources/abort-signal-any-tests.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "2459485339b8f8096e9c39f280cfa9ea6fdf2e62291ad28681fa2b9da00866f2",
+              "bytes": 8807,
+              "resource": "dom/abort/resources/abort-signal-any-tests.js",
+              "kind": "upstream"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "results": [
+          {
+            "name": "AbortSignal.any() works with an empty array of signals",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() follows a single signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() follows multiple signals (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() returns an aborted signal if passed an aborted signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() can be passed the same signal more than once (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() uses the first instance of a duplicate signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() signals are composable (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() works with intermediate signals (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Abort events for AbortSignal.any() signals fire in the right order (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() are marked aborted before abort events fire (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() are aborted correctly for reentrant aborts (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() should use the same DOMException instance from the already aborted source signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() should use the same DOMException instance from the source signal being aborted later (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() works with signals returned by AbortSignal.timeout() (using AbortController)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "worker": "dedicated-worker.mjs",
+      "report": {
+        "file": "dom/abort/AbortSignal.any.js",
+        "variant": "/dom/abort/AbortSignal.any.worker.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/abort/AbortSignal.any.js": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81"
+        },
+        "chromeDelivery": {
+          "schema": 1,
+          "model": "playwright-response-bodies-v1",
+          "route": "dedicated-worker.mjs",
+          "fixtureOrigin": "http://127.0.0.1:60936",
+          "resourceRole": "upstream-wpt-sha256",
+          "initScript": {
+            "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+            "bytes": 49
+          },
+          "instrumentation": {
+            "kind": "append-result-observers-v1",
+            "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+            "bytes": 227
+          },
+          "generated": {
+            "/dom/abort/AbortSignal.any.worker.html": {
+              "sha256": "8ea88b01d04b263d1de2bb8d762a65847dc11204bf2e9bec8012849475316720",
+              "bytes": 250
+            },
+            "/dom/abort/AbortSignal.any.worker.js": {
+              "sha256": "dc6e7d35c4245bd12a0b7792c9522fad731cd1cb56a0d88e7d6ce6e0a91151c1",
+              "bytes": 222
+            }
+          },
+          "instrumented": {
+            "resources/testharness.js": {
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "prefixBytes": 198420
+            }
+          },
+          "responses": [
+            {
+              "url": "http://127.0.0.1:60936/dom/abort/AbortSignal.any.worker.html",
+              "path": "/dom/abort/AbortSignal.any.worker.html",
+              "status": 200,
+              "mainDocument": true,
+              "contentType": "text/html; charset=utf-8",
+              "sha256": "8ea88b01d04b263d1de2bb8d762a65847dc11204bf2e9bec8012849475316720",
+              "bytes": 250,
+              "kind": "generated"
+            },
+            {
+              "url": "http://127.0.0.1:60936/resources/testharnessreport.js",
+              "path": "/resources/testharnessreport.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+              "bytes": 1231,
+              "resource": "resources/testharnessreport.js",
+              "kind": "upstream"
+            },
+            {
+              "url": "http://127.0.0.1:60936/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            },
+            {
+              "url": "http://127.0.0.1:60936/resources/testharness.js",
+              "path": "/resources/testharness.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+              "bytes": 198647,
+              "resource": "resources/testharness.js",
+              "kind": "instrumented-upstream",
+              "prefixBytes": 198420,
+              "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "appendBytes": 227,
+              "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+            },
+            {
+              "url": "http://127.0.0.1:60936/dom/abort/AbortSignal.any.worker.js",
+              "path": "/dom/abort/AbortSignal.any.worker.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "dc6e7d35c4245bd12a0b7792c9522fad731cd1cb56a0d88e7d6ce6e0a91151c1",
+              "bytes": 222,
+              "kind": "generated"
+            },
+            {
+              "url": "http://127.0.0.1:60936/dom/abort/AbortSignal.any.js",
+              "path": "/dom/abort/AbortSignal.any.js",
+              "status": 200,
+              "mainDocument": false,
+              "contentType": "text/javascript; charset=utf-8",
+              "sha256": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81",
+              "bytes": 627,
+              "resource": "dom/abort/AbortSignal.any.js",
+              "kind": "upstream"
+            }
+          ],
+          "notRequested": [],
+          "ignored": [],
+          "errors": [],
+          "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "the AbortSignal.abort() static returns an already aborted signal",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "signal returned by AbortSignal.abort() should not fire abort event",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}

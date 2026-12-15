@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
@@ -211,7 +212,9 @@ test('virtual result ingestion requires clock evidence', async () => {
   assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'missing virtual clock evidence');
   assert.deepEqual(report.results,[{name:'failure',status:1}]);
   assert.equal(checkedBatteryOutcome({...result,clock:'virtual'},'browserEnv',source),'complete');
-  assert.equal(checkedBatteryOutcome(result,'chrome',source),'complete');
+  assert.equal(checkedBatteryOutcome(result,'chrome',source),'harness-error');
+  const chrome=chromeDeliveryFixture({...result,file:source,variant:'/'+source.replace(/\.js$/,'.html'),resources:{[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)}});
+  assert.equal(checkedBatteryOutcome(chrome,'chrome',source),'complete');
   assert.equal(checkedBatteryOutcome({outcome:'unsupported',results:[]},'browserEnv',source),'unsupported');
 });
 
@@ -496,12 +499,12 @@ test('native touch branch proof required',async()=>{const {checkedBatteryOutcome
 
 test('native window error proof required with probe headroom',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html';for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'}},'browserEnv',file),'complete');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'}},'npm',file),'harness-error');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
 
-test('classList observer proof is required for either host',async()=>{const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'classlist-observer-records-v1'}},engine,file),'complete');}});
+test('classList observer proof is required for either host',async()=>{const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,outputSuppressed:true,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'classlist-observer-records-v1'}},engine,file),'complete');}});
 test('detached activation host proof is required',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const {DETACHED_SOURCE:file,DETACHED_MODEL:model}=await import('./detached-activation-guard.mjs');for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model}},engine,file),'complete');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
 
 test('native cloneNode requires classic evidence before counting results',async()=>{
   const {prepareBatteryReport}=await import('./battery-run.mjs');const source='dom/nodes/Node-cloneNode.html',row={source,url:'/'+source,type:'testharness'},resources={[source]:'a'};
-  for(const status of [0,1]){const result={file:source,resources,complete:{status:0},results:[{name:'a',status}]};assert.equal(prepareBatteryReport(result,'browserEnv',row,resources).outcome,'harness-error');assert.equal(prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'browserEnv',row,resources).outcome,'complete');}
+  for(const status of [0,1]){const result={file:source,outputSuppressed:true,resources,complete:{status:0},results:[{name:'a',status}]};assert.equal(prepareBatteryReport(result,'browserEnv',row,resources).outcome,'harness-error');assert.equal(prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'browserEnv',row,resources).outcome,'complete');}
 });
 
 test('range synthetic load totals remain provisional and reject old evidence', async () => {

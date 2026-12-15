@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -55,7 +56,7 @@ test('XML passes and failures stay provisional in comparisons and uncovered repo
  const {WPT_REVISION}=await import('./official-manifest.mjs');
  const file=NPM_XML_CASES[0],url='/'+file,resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml'};
  const base={file,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
- const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+ const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?rows.map(row=>chromeDeliveryFixture(row)):rows});
  const chrome=make('chrome',[{...base,browserVersion:'158.0.8127.88'}]), expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${file}\0${url}`,resources]));
  for(const status of [0,1]){
   const item={...base,windowHost:host,results:[{name:'case',status}]},npm=make('npm',[item]);
@@ -69,7 +70,7 @@ test('XML failure oracle requires parser evidence',async()=>{
  const {failureOracle}=await import('./failure-oracle.mjs');const file=NPM_XML_CASES[0],variant='/'+file,resources={[file]:'a'.repeat(64)};
  const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml'};
  const item={file,variant,outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:1,message:'failure'}]},control={...item,browserVersion:'158.0.8127.88',results:[{name:'case',status:0}]};
- const npm={engine:'npm',revision:'r',scope:'dom',totals:{fail:0,windowHostFail:1},reports:[item]},chrome={engine:'chrome',revision:'r',scope:'dom',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
+ const npm={engine:'npm',revision:'r',scope:'dom',totals:{fail:0,windowHostFail:1},reports:[item]},chrome={engine:'chrome',revision:'r',scope:'dom',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[chromeDeliveryFixture(control)]};
  assert.equal(failureOracle(npm,chrome).failures[0].attribution,'window-host-evidence-missing');
  item.windowHost=host;assert.equal(failureOracle(npm,chrome).failures[0].attribution,'window-host-needs-confirmation');
 });

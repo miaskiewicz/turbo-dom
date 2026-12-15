@@ -53,7 +53,10 @@ test('document probe timeout preserves resource evidence', () => {
 test('single-test top-level assertion errors never become passes', async () => {
   const vm=await import('node:vm');const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');
   const harness='globalThis.setup=()=>{};globalThis.add_result_callback=()=>{};globalThis.add_completion_callback=()=>{};';
-  await assert.rejects(vm.runInNewContext(makeGeneratedProbe([harness,`throw new Error('assertion failed')`]),{}),/assertion failed/);
+  const failed=JSON.parse(await vm.runInNewContext(makeGeneratedProbe([harness,`throw new Error('assertion failed')`]),{}));
+  assert.equal(failed.outcome,'harness-error');
+  assert.equal(failed.complete,null);
+  assert.deepEqual(failed.results,[]);
   assert.throws(()=>documentProbeResult({status:1,stderr:'assertion failed'},'file',{}),/assertion failed/);
 });
 

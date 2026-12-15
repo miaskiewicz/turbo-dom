@@ -1,3 +1,4 @@
+import { validChromeDelivery } from './chrome-delivery.mjs';
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { sameSelectedReports } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad, loadProvisionalOutcome } from './cohorts/interface-objects.mjs';
@@ -45,6 +46,7 @@ export function compareBattery(candidate, chrome, evidence) {
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
     if (frame && !validFrameEvidence(row.frameHost, frame)) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'missing or invalid staged-frame evidence' }); continue; }
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
+    if (!validChromeDelivery(other)) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or invalid Chrome delivery evidence'}); continue; }
     const controls = new Map();
     let invalid = null;
     for (const test of other.results) {

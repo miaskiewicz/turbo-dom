@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -27,7 +28,7 @@ test('guard rejects changed shape and only consumes exact WPT failure',()=>{
 test('old reports fail closed; guarded proof remains provisional',()=>{
  const variant='/'+file,row={source:file,url:variant,type:'testharness'},resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
  const results=[{name:'pass',status:0},{name:'fail',status:1,message:'existing failure'}], item={file,variant,type:'testharness',classicHost:{model:'preparsed-document-output-suppressed'},outcome:'complete',complete:{status:0},resources,results};
- const make=(engine,r)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:1},reports:[r]});
+ const make=(engine,r)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:1},reports:[engine==='chrome'?chromeDeliveryFixture(r):r]});
  const chrome=make('chrome',{...item,browserVersion:'158.0.8127.88',results:results.map(x=>({...x,status:0}))});
  for(const engine of ['npm','browserEnv']){
   const battery=make(engine,item);assert.equal(validWindowHost(engine,item),false);const prepared=prepareBatteryReport(item,engine,row,resources);assert.equal(prepared.outcome,'harness-error');assert.deepEqual(prepared.results,results);assert.equal(compareBattery(battery,chrome).variants[0].outcome,'uncomparable');assert.match(failureOracle(battery,chrome).failures[0].attribution,/evidence-missing/);

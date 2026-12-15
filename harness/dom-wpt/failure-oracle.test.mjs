@@ -1,14 +1,18 @@
+import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { failureOracle } from './failure-oracle.mjs';
+import { failureOracle as rawfailureOracle } from './failure-oracle.mjs';
+function failureOracle(candidate,chrome,...rest) { comparatorDeliveryFixtures(candidate,chrome); return rawfailureOracle(candidate,chrome,...rest); }
+
 const hash='61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
 function pair() {
   const row={file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{'dom/a.html':'a'.repeat(64)},results:[{name:'test',status:1,message:'failure'}]};
   const base=structuredClone(row);base.results[0].status=0;base.browserVersion='158.0.8127.88';
-  return [{engine:'browserEnv',revision:'r',scope:'dom',totals:{fail:1},reports:[row]},{engine:'chrome',revision:'r',scope:'dom',binaryHashes:{chrome:hash},reports:[base]}];
+  const pair=[{engine:'browserEnv',revision:'r',scope:'dom',totals:{fail:1},reports:[row]},{engine:'chrome',revision:'r',scope:'dom',binaryHashes:{chrome:hash},reports:[base]}];
+  comparatorDeliveryFixtures(...pair); return pair;
 }
 test('maps each exact candidate failure to pinned Chrome evidence', () => {
   const [a,b]=pair();const result=failureOracle(a,b);assert.equal(result.failures[0].controlState,'chrome-passes');assert.equal(result.failures[0].chrome.executableSha256,hash);

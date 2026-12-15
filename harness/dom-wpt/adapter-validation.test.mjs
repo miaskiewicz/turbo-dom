@@ -1,13 +1,15 @@
+import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditPair } from './adapter-validation.mjs';
+import { auditPair as rawAuditPair } from './adapter-validation.mjs';
 import { provisionalHost } from './battery-plan.mjs';
 import { ABORT_PROOF_SOURCES } from './abort-listener-proof.mjs';
 import { validClassicEvidence, NATIVE_DEFERRED_TAIL_CASES, NATIVE_DEFERRED_TAIL_MODEL } from './cohorts/range-classic.mjs';
 
+function auditPair(candidate,chrome,plan) { comparatorDeliveryFixtures(candidate,chrome); return rawAuditPair(candidate,chrome,plan); }
 function fixture() {
   const row = {file:'dom/unknown.html', variant:'/dom/unknown.html', type:'testharness',
-    outcome:'complete', complete:{status:0}, resources:{a:'x'},results:[{name:'a',status:0}]};
+    outcome:'complete', complete:{status:0}, resources:{'dom/unknown.html':'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},results:[{name:'a',status:0}]};
   const candidate={engine:'npm',revision:'x',scope:'dom',reports:[row]};
   const chrome={engine:'chrome',revision:'x',scope:'dom',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},
     reports:[{...structuredClone(row),browserVersion:'158.0.8127.88'}]};
@@ -91,6 +93,7 @@ test('suppressed name-validation output remains provisional for real pass and fa
     const file='dom/nodes/name-validation.html',variant='/'+file;
     Object.assign(candidate.reports[0],{file,variant,outputSuppressed:true});
     Object.assign(chrome.reports[0],{file,variant});
+    candidate.reports[0].resources[file]=chrome.reports[0].resources[file]='a'.repeat(64);
     plan.commonVariants=[{source:file,url:variant,provisional:{[engine]:null}}];
     assert.equal(provisionalHost(engine,{args:[file]}),'suppressed-harness-output');
     for(const status of [0,1]) {

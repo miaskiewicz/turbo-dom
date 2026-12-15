@@ -1,17 +1,20 @@
+import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
 import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareBattery } from './battery-compare.mjs';
+import { compareBattery as rawcompareBattery } from './battery-compare.mjs';
 import { collectDeviationEvidence, pinnedHistoricalSourceMatches } from './deviation-evidence.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+function compareBattery(candidate,chrome,...rest) { comparatorDeliveryFixtures(candidate,chrome); return rawcompareBattery(candidate,chrome,...rest); }
+
 function pair() {
-  const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{a:'x'},results:[{name:'a',status:0}]};
+  const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{'dom/a.html':'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},results:[{name:'a',status:0}]};
   const control=structuredClone(row); control.browserVersion='158.0.8127.88';
   return [{revision:'x',scope:'dom',engine:'npm',reports:[structuredClone(row)]},{revision:'x',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]}];
 }
@@ -147,6 +150,7 @@ test('CLI reports partial variant and source-claim-limited deviation separately'
     const probe=join(dir,'probe');
     writeFileSync(probe,'#!/usr/bin/env node\nconsole.log(JSON.stringify({result:"exception",name:"InvalidCharacterError"}))\n');chmodSync(probe,0o755);
     const {candidate,chrome}=deviationPair(probe);
+    comparatorDeliveryFixtures(candidate,chrome);
     const candidatePath=join(dir,'candidate.json'),chromePath=join(dir,'chrome.json');
     writeFileSync(candidatePath,JSON.stringify(candidate));writeFileSync(chromePath,JSON.stringify(chrome));
     const report=JSON.parse(execFileSync(process.execPath,['harness/dom-wpt/battery-compare.mjs',candidatePath,chromePath,'--candidate-probe',probe],{encoding:'utf8'}));
@@ -197,7 +201,7 @@ test('virtual-clock passes and failures remain separately attributed', () => {
 });
 
 test('staged-frame failures need separate confirmation', () => {
-  const row = {file:'dom/nodes/node-creation-realm.html',variant:'/dom/nodes/node-creation-realm.html',outcome:'complete',resources:{a:'x'},complete:{status:0},results:[{name:'case',status:1}],frameHost:{model:'native-same-origin-blank-frame',frames:[{id:null,replaced:true}],namedGlobals:[]}};
+  const row = {file:'dom/nodes/node-creation-realm.html',variant:'/dom/nodes/node-creation-realm.html',outcome:'complete',resources:{'dom/nodes/node-creation-realm.html':'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},complete:{status:0},results:[{name:'case',status:1}],frameHost:{model:'native-same-origin-blank-frame',frames:[{id:null,replaced:true}],namedGlobals:[]}};
   const control = {...row, frameHost:undefined, browserVersion:'158.0.8127.88', results:[{name:'case',status:0}]};
   const candidate = {revision:'r',scope:'dom',engine:'browserEnv',reports:[row]};
   const chrome = {revision:'r',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};

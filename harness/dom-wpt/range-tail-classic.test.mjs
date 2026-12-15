@@ -1,3 +1,4 @@
+import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -76,7 +77,7 @@ test('old Range reports lack required tail evidence in every consumer',()=>{
   const row={source:file,url,type:'testharness',metadata:[],support:{browserEnv:'reviewed'}};
   const item={file,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:1}],classicHost:host};
   const chromeItem={...structuredClone(item),results:[{name:'a',status:0}],browserVersion:'158.0.8127.88'};
-  const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:[report]});
+  const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:[engine==='chrome'?chromeDeliveryFixture(report):report]});
   const a=make('browserEnv',item),b=make('chrome',chromeItem);a.totals={fail:1};
   assert.equal(validClassicEvidence(host,file,'browserEnv'),false);
   assert.equal(prepareBatteryReport(item,'browserEnv',row,resources).outcome,'harness-error');

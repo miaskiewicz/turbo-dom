@@ -1,3 +1,4 @@
+import { createChromeDelivery, instrumentChromeResource } from './chrome-delivery.mjs';
 import { SOURCE as SHADOW_QUERY_SOURCE, BLOB as SHADOW_QUERY_BLOB, isShadowQuery, allowedShadowRequest } from './range-shadow-query.mjs';
 import { gitBlobHash } from './generated-window.mjs';
 import { SOURCE as OPAQUE_HELPER_SOURCE, HELPER as OPAQUE_HELPER, isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
@@ -20,6 +21,7 @@ if (file === SHADOW_QUERY_SOURCE && gitBlobHash(frozen.get('/'+file).toString('u
 if (file === OPAQUE_HELPER_SOURCE && !isReviewedHelper(file, frozen.get('/'+file).toString('utf8'), OPAQUE_HELPER, frozen.get('/'+OPAQUE_HELPER).toString('utf8'))) throw new Error('unreviewed fixture or helper bytes');
 const require = createRequire(resolve(playwrightPath, 'package.json'));
 const { chromium } = require('playwright-core');
+const delivery = createChromeDelivery(frozen,new Map(),'chrome-worker.mjs');
 const server = createServer((request, response) => {
   try {
     const url=new URL(request.url,'http://wpt.invalid');
@@ -27,7 +29,7 @@ const server = createServer((request, response) => {
     const path=decodeURIComponent(url.pathname);
     let body=frozen.get(path);
     if(!body) throw Error('resource was not declared');
-    if(path==='/resources/testharness.js') body=Buffer.concat([body, Buffer.from(`\nadd_result_callback(t => window.__wptResults.push({name:t.name,status:t.status,message:t.message}));\nadd_completion_callback((_,s) => window.__wptComplete={status:s.status,message:s.message});\n`)]);
+    body=instrumentChromeResource(path,body);
     response.setHeader('content-type', extname(path)==='.js' ? 'text/javascript' : 'text/html');
     response.end(body);
   } catch { response.statusCode=404; response.end('missing WPT resource'); }
@@ -37,10 +39,10 @@ let browser;
 try {
   browser=await chromium.launch({executablePath:executable,headless:true});
   const page=await browser.newPage();
-  await page.addInitScript(()=>{window.__wptResults=[];window.__wptComplete=null});
+  await delivery.observe(page,`http://127.0.0.1:${server.address().port}`);
   await page.goto(`http://127.0.0.1:${server.address().port}${variant ?? '/'+file}`,{waitUntil:'load'});
   if (variant) { const url=new URL(page.url()); if (url.pathname+url.search !== variant) throw new Error('shadow query URL mismatch'); }
   await page.waitForFunction(()=>window.__wptComplete!==null,null,{timeout:10000});
   const data=await page.evaluate(()=>({results:window.__wptResults,complete:window.__wptComplete}));
-  process.stdout.write(JSON.stringify({file,browserVersion:browser.version(),resources:observed,...data}));
+  process.stdout.write(JSON.stringify({file,browserVersion:browser.version(),resources:observed,chromeDelivery:await delivery.finish(),...data}));
 } finally { if(browser) await browser.close(); server.close(); }

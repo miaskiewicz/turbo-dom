@@ -1,3 +1,4 @@
+import { createChromeDelivery, instrumentChromeResource } from './chrome-delivery.mjs';
 // A narrowly reviewed, actual dedicated-worker WPT host. No emulated realms.
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -101,6 +102,7 @@ async function main() {
   const hashes = Object.fromEntries([...resources].map(([path, body]) => [path.slice(1), createHash('sha256').update(body).digest('hex')]));
   const require = createRequire(resolve(playwrightPath, 'package.json'));
   const { chromium } = require('playwright-core');
+  const delivery=createChromeDelivery(resources,new Map([[variant,entry.html],[entry.workerPath,entry.worker]]),'dedicated-worker.mjs');
   const server = createServer((request, response) => {
     try {
       const url = new URL(request.url, 'http://wpt.invalid');
@@ -109,7 +111,7 @@ async function main() {
       if (url.pathname === entry.workerPath) { response.setHeader('content-type', 'text/javascript; charset=utf-8'); response.end(entry.worker); return; }
       let body = resources.get(decodeURIComponent(url.pathname));
       if (!body) throw new Error('resource was not declared');
-      if (url.pathname === '/resources/testharness.js') body = Buffer.concat([body, Buffer.from('\nif(typeof window!=="undefined"){add_result_callback(t=>window.__wptResults.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((_,s)=>window.__wptComplete={status:s.status,message:s.message});}\n')]);
+      body=instrumentChromeResource(decodeURIComponent(url.pathname),body);
       response.setHeader('content-type', 'text/javascript; charset=utf-8'); response.end(body);
     } catch { response.statusCode = 404; response.end('missing WPT resource'); }
   });
@@ -124,11 +126,11 @@ async function main() {
       return left;
     };
     const page = await browser.newPage();
-    await page.addInitScript(() => { window.__wptResults = []; window.__wptComplete = null; });
+    await delivery.observe(page,`http://127.0.0.1:${server.address().port}`);
     await page.goto(`http://127.0.0.1:${server.address().port}${variant}`, { waitUntil: 'load', timeout: remaining() });
     await page.waitForFunction(() => window.__wptComplete !== null, null, { timeout: remaining() });
     const data = await page.evaluate(() => ({ results: window.__wptResults, complete: window.__wptComplete }));
-    process.stdout.write(JSON.stringify({ file, variant, resources: hashes, browserVersion: browser.version(), ...data }));
+    process.stdout.write(JSON.stringify({ file, variant, resources: hashes, chromeDelivery:await delivery.finish(), browserVersion: browser.version(), ...data }));
   } catch (error) {
     if (error.name !== 'TimeoutError') throw error;
     process.stdout.write(JSON.stringify({ file, variant, outcome: 'timeout', reason: 'Chrome timed out', results: [] }));
