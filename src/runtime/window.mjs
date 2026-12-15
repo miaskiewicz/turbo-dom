@@ -1,3 +1,4 @@
+import { ValidityState } from './form-validity.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
 import { documentConformance } from './conformance.mjs';
@@ -793,7 +794,7 @@ function cssSupports(a, b) {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList,
+  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList, ValidityState,
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,

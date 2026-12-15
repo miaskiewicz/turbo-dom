@@ -1,0 +1,103 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "f67363ef6cb7173d24b21892481c15842ad68441f2f267864a5dfcb0e9e26b7a",
+  "result": [
+    {
+      "mode": "owned",
+      "case": "parent value",
+      "answer": [
+        false,
+        true
+      ]
+    },
+    {
+      "mode": "owned",
+      "case": "parent getter",
+      "answer": [
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "mode": "owned",
+      "case": "__attrs array",
+      "answer": true
+    },
+    {
+      "mode": "owned",
+      "case": "__attrs getter",
+      "answer": true,
+      "calls": 0
+    },
+    {
+      "mode": "owned",
+      "case": "__kids array",
+      "answer": true
+    },
+    {
+      "mode": "owned",
+      "case": "__kids getter",
+      "answer": true,
+      "calls": 0
+    },
+    {
+      "mode": "owned",
+      "case": "live Attr with own value getter",
+      "answer": false
+    },
+    {
+      "mode": "parsed",
+      "case": "parent value",
+      "answer": [
+        false,
+        true
+      ]
+    },
+    {
+      "mode": "parsed",
+      "case": "parent getter",
+      "answer": [
+        false,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "mode": "parsed",
+      "case": "__attrs array",
+      "answer": true
+    },
+    {
+      "mode": "parsed",
+      "case": "__attrs getter",
+      "answer": true,
+      "calls": 0
+    },
+    {
+      "mode": "parsed",
+      "case": "__kids array",
+      "answer": true
+    },
+    {
+      "mode": "parsed",
+      "case": "__kids getter",
+      "answer": true,
+      "calls": 0
+    },
+    {
+      "mode": "parsed",
+      "case": "live Attr with own value getter",
+      "answer": false
+    },
+    {
+      "case": "form child shadow",
+      "answer": false
+    },
+    {
+      "case": "select child shadow",
+      "answer": false
+    }
+  ]
+}

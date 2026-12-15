@@ -1,3 +1,4 @@
+import { constraintState } from './form-validity.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
 import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
@@ -1271,6 +1272,8 @@ const STATE_PSEUDO = {
   'empty': (el) => isEmpty(el),
   'root': (el) => isRootElement(el),
   'checked': (el) => isChecked(el),
+  'valid': (el) => matchesValidity(el, true),
+  'invalid': (el) => matchesValidity(el, false),
   'disabled': (el) => disabledState(el) === true,
   'enabled': (el) => disabledState(el) === false,
   'required': (el) => matchesRequired(el),
@@ -1281,6 +1284,13 @@ const STATE_PSEUDO = {
 function matchStatePseudo(el, p) {
   const fn = STATE_PSEUDO[p.name];
   return fn ? fn(el) : false;
+}
+function matchesValidity(el, wanted) {
+  if (activeFacts) {
+    if (!isHtml(el)) return false;
+    throw new CssFactsUnavailable('constraint validity', el);
+  }
+  return constraintState(el)===wanted;
 }
 function isChecked(el) {
   if (selectorName(el) === 'option') return !!selectorState(el, 'selected');

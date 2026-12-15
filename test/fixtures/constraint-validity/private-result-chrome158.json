@@ -1,0 +1,63 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "validity-private-result-probe.js",
+  "probeSha256": "c40e0f92ec423584b127de59080933893eb96ea991d01fe6e140d558d146058c",
+  "collector": "validity-private-result-chrome-control.mjs",
+  "collectorSha256": "4970583aba3a8f8c619cb36ff08016c126633d6ddb766ffef69855bbf7e2d636",
+  "capturedAtUtc": "2026-12-15T17:12:33.408Z",
+  "result": [
+    {
+      "key": "valid",
+      "answer": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "valueMissing",
+      "answer": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "own valid",
+      "answer": [
+        false,
+        false
+      ]
+    },
+    {
+      "key": "Number",
+      "before": [
+        true,
+        false
+      ],
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    }
+  ]
+}

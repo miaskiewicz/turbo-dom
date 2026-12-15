@@ -1,0 +1,2194 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "77777e9438b5c61f4ba5c17ef129a2523e4e70f43828e4f98f6a3270b9e4210f",
+  "result": [
+    {
+      "label": "required empty",
+      "message": "Please fill out this field.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "required filled",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "live": true,
+      "valid": true
+    },
+    {
+      "label": "custom error",
+      "message": "fail",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": false
+    },
+    {
+      "message": "fail"
+    },
+    {
+      "label": "disabled required",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "readonly required",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "hidden",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "button",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "reset",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "submit",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "image",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "color",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "checkbox empty",
+      "message": "Please check this box if you want to proceed.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "checkbox checked",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "email bad",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "email good",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "email multiple",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "email multiple pattern",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "email multiple pattern mismatch",
+      "message": "Please match the requested format.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "url bad",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "url good",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "pattern mismatch",
+      "message": "Please match the requested format.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "pattern empty",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "pattern invalid",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "length script value",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "number step",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "number min",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "number max",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "number step any",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "number base",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "select placeholder",
+      "message": "Please select an item in the list.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "select chosen",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "textarea empty",
+      "message": "Please fill out this field.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "legend exemption",
+      "message": "Please fill out this field.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "fieldset disabled",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "date 2024-02-29",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "2024-02-29"
+    },
+    {
+      "label": "date 2023-02-29",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "date 0000-01-01",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "date 10000-01-01",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "10000-01-01"
+    },
+    {
+      "label": "date 999999-01-01",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "date 275760-09-13",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "275760-09-13"
+    },
+    {
+      "label": "date 275760-09-14",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "month 2026-01",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "2026-01"
+    },
+    {
+      "label": "month 2026-13",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "month 999999-01",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "month 275760-09",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "275760-09"
+    },
+    {
+      "label": "month 275760-10",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "week 2020-W53",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "2020-W53"
+    },
+    {
+      "label": "week 2021-W53",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "week 0001-W01",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "0001-W01"
+    },
+    {
+      "label": "week 275760-W37",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "275760-W37"
+    },
+    {
+      "label": "week 275760-W38",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "time 12:30",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "12:30"
+    },
+    {
+      "label": "time 23:59:59.999",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "23:59:59.999"
+    },
+    {
+      "label": "time 12:00:00.1234",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "time 24:00",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "time 12:00:00.000",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "12:00:00.000"
+    },
+    {
+      "label": "datetime-local 2026-01-01 12:30",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "2026-01-01T12:30"
+    },
+    {
+      "label": "datetime-local 2026-01-01T12:30:00.000",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "2026-01-01T12:30"
+    },
+    {
+      "label": "datetime-local 2023-02-29T12:30",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "datetime-local 2026-01-01T12:30:01.100",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "2026-01-01T12:30:01.1"
+    },
+    {
+      "label": "range ",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "50"
+    },
+    {
+      "label": "range 0",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "0"
+    },
+    {
+      "label": "range 0.5",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "1"
+    },
+    {
+      "label": "range 101",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "100"
+    },
+    {
+      "label": "range garbage",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "50"
+    },
+    {
+      "label": "number 1.",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "number +1",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "number 1e2",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "1e2"
+    },
+    {
+      "label": "number 1e999",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "number  1 ",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": ""
+    },
+    {
+      "label": "date 2026-01-02 2026-01-10 2026-01-01 2",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "2026-01-01"
+    },
+    {
+      "label": "date   2026-01-02 2",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "2026-01-02"
+    },
+    {
+      "label": "month 2026-02 2026-05 2026-01 2",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "2026-01"
+    },
+    {
+      "label": "week 2026-W02 2026-W10 2026-W03 2",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "2026-W03"
+    },
+    {
+      "label": "time 23:00 01:00 12:00 any",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "12:00"
+    },
+    {
+      "label": "time 23:00 01:00 23:30 any",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "23:30"
+    },
+    {
+      "label": "time 23:00 01:00 00:30 any",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "00:30"
+    },
+    {
+      "label": "time   12:30:00.001 0.001",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "12:30:00.001"
+    },
+    {
+      "label": "datetime-local 2026-01-01T12:00  2026-01-01T12:00:01 2",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "value": "2026-01-01T12:00:01"
+    },
+    {
+      "label": "range 10 1 50 1",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "10"
+    },
+    {
+      "label": "range 0 10 4 3",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "3"
+    },
+    {
+      "label": "range 0 1 1 2",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "0"
+    },
+    {
+      "label": "range 0 10 4.5 any",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "4.5"
+    },
+    {
+      "label": "number 0.1  0.3 0.1",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "value": "0.3"
+    },
+    {
+      "label": "radio missing required peer",
+      "message": "Please select one of these options.",
+      "validSelector": false,
+      "invalidSelector": true,
+      "willValidate": true,
+      "flags": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check": false
+    },
+    {
+      "label": "radio group checked",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": true,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled email",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled text",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled number",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled select",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled textarea",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled fieldset",
+      "message": "",
+      "validSelector": true,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "label": "custom disabled output",
+      "message": "",
+      "validSelector": false,
+      "invalidSelector": false,
+      "willValidate": false,
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "check": true
+    },
+    {
+      "form": false,
+      "events": [
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "textarea",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ],
+        [
+          "input",
+          false,
+          true
+        ]
+      ],
+      "validSelector": false,
+      "invalidSelector": true
+    }
+  ]
+}

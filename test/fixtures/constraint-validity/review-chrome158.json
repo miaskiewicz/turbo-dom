@@ -1,0 +1,559 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "40207697d4bdf37a892959b31983806ed3380a94a51c3a0a89692c35374090c3",
+  "result": {
+    "rangeClamp": "20",
+    "rangeUnclamp": "20",
+    "rangeWithoutRead": "10",
+    "namespacedMax": "10",
+    "numberType": "",
+    "backToText": "",
+    "cleanNumber": "",
+    "cleanText": "",
+    "cleanRange": "20",
+    "newRangeDefault": "70",
+    "attributeNodeRange": "10",
+    "removedMax": "20",
+    "removedNSMax": "20",
+    "replacedDirty": "xy",
+    "fakeForm": "TypeError",
+    "fakeSet": "TypeError",
+    "fakeGetter": "TypeError",
+    "shadowChecked": true,
+    "shadowSelected": true,
+    "shadowFormElements": false,
+    "shadows": [
+      {
+        "key": "value",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "type",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "required",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "disabled",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "readOnly",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "localName",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "namespaceURI",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "getAttribute",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "hasAttribute",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "willValidate",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "form",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      },
+      {
+        "key": "__radioGroup",
+        "missing": false,
+        "valid": true,
+        "calls": 0
+      }
+    ],
+    "patterns": [
+      {
+        "pattern": "[a|b]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[(a)]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[{a}]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[/a]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[-a]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[a-]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[a!!b]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[a^^b]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[a-z]",
+        "mismatch": false
+      },
+      {
+        "pattern": "[a\\|b]",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\u{61}]",
+        "mismatch": true
+      },
+      {
+        "pattern": "[^a-z]",
+        "mismatch": true
+      },
+      {
+        "pattern": "a|b",
+        "mismatch": true
+      },
+      {
+        "pattern": "[",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\u{61]",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\u{61}",
+        "mismatch": true
+      }
+    ],
+    "externalOwner": false,
+    "emptyOwner": true,
+    "absentOwner": true,
+    "detachedRadio": true,
+    "whitespacePlaceholder": true,
+    "emptyMultiple": true,
+    "emptyListbox": true,
+    "groupedEmpty": false,
+    "disabledOptions": true,
+    "shadowFiles": true,
+    "datalist": [
+      false,
+      true
+    ],
+    "selectSizes": [
+      {
+        "size": "-1",
+        "missing": true
+      },
+      {
+        "size": "-0",
+        "missing": true
+      },
+      {
+        "size": "1.5",
+        "missing": true
+      },
+      {
+        "size": "+1",
+        "missing": true
+      },
+      {
+        "size": "01",
+        "missing": true
+      },
+      {
+        "size": "0x2",
+        "missing": true
+      },
+      {
+        "size": "1e2",
+        "missing": true
+      },
+      {
+        "size": "2",
+        "missing": false
+      },
+      {
+        "size": "2147483648",
+        "missing": false
+      },
+      {
+        "size": "4294967295",
+        "missing": false
+      },
+      {
+        "size": "4294967296",
+        "missing": true
+      },
+      {
+        "size": "Infinity",
+        "missing": true
+      }
+    ],
+    "datetimeBoundary": [
+      {
+        "input": "275760-09-12T23:59:59.999",
+        "value": "275760-09-12T23:59:59.999",
+        "valid": false
+      },
+      {
+        "input": "275760-09-13T00:00",
+        "value": "275760-09-13T00:00",
+        "valid": true
+      },
+      {
+        "input": "275760-09-13T00:00:00.001",
+        "value": "",
+        "valid": true
+      },
+      {
+        "input": "275760-09-13T23:59",
+        "value": "",
+        "valid": true
+      }
+    ],
+    "legacyEscapes": [
+      {
+        "pattern": "[\\!]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\!]",
+        "value": "!",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\#]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\#]",
+        "value": "#",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\&]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\&]",
+        "value": "&",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\-]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\-]",
+        "value": "-",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\%]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\%]",
+        "value": "%",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\,]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\,]",
+        "value": ",",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\:]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\:]",
+        "value": ":",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\;]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\;]",
+        "value": ";",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\<]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\<]",
+        "value": "<",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\=]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\=]",
+        "value": "=",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\>]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\>]",
+        "value": ">",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\@]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\@]",
+        "value": "@",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\`]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\`]",
+        "value": "`",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\~]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\~]",
+        "value": "~",
+        "mismatch": false
+      }
+    ],
+    "leadingCaret": [
+      {
+        "pattern": "[^^]",
+        "value": "^",
+        "mismatch": true
+      },
+      {
+        "pattern": "[^^]",
+        "value": "x",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^^^]",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^^^]",
+        "value": "x",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^-a]",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^-a]",
+        "value": "x",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^]",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^]",
+        "value": "x",
+        "mismatch": false
+      }
+    ],
+    "combinedEscapes": [
+      {
+        "pattern": "[\\!\\#]",
+        "value": "^",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\!\\#]",
+        "value": "!",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\!\\#]",
+        "value": "#",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\!\\#]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "[^\\!\\#]",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "[^\\!\\#]",
+        "value": "!",
+        "mismatch": true
+      },
+      {
+        "pattern": "[^\\!\\#]",
+        "value": "#",
+        "mismatch": true
+      },
+      {
+        "pattern": "[^\\!\\#]",
+        "value": "x",
+        "mismatch": false
+      },
+      {
+        "pattern": "[!-\\~]",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "[!-\\~]",
+        "value": "!",
+        "mismatch": false
+      },
+      {
+        "pattern": "[!-\\~]",
+        "value": "#",
+        "mismatch": false
+      },
+      {
+        "pattern": "[!-\\~]",
+        "value": "x",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\^^]",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "[\\^^]",
+        "value": "!",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\^^]",
+        "value": "#",
+        "mismatch": true
+      },
+      {
+        "pattern": "[\\^^]",
+        "value": "x",
+        "mismatch": true
+      },
+      {
+        "pattern": "\\!",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\!",
+        "value": "!",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\!",
+        "value": "#",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\!",
+        "value": "x",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\#",
+        "value": "^",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\#",
+        "value": "!",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\#",
+        "value": "#",
+        "mismatch": false
+      },
+      {
+        "pattern": "\\#",
+        "value": "x",
+        "mismatch": false
+      }
+    ]
+  }
+}

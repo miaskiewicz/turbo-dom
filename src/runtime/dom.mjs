@@ -10,6 +10,9 @@ import {matchAttributeValue} from './attribute-match-value.mjs';
 
 import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, prepareDocumentBaseMutation, prepareDocumentBaseAttribute, unresolvedDocumentBaseURL, anyPendingDocumentBaseURL, installDocumentBaseIntrinsics } from './url-reflection.mjs';
 import { registerOpaqueValueRange, opaqueValueRangeControl, opaqueValueRangeStart, opaqueValueRangeEnd, disconnectOpaqueValueRange, disconnectOpaqueValueRanges, hasActiveOpaqueRanges, forEachOpaqueControl, replaceOpaqueValueRanges, opaqueValueOffsets, opaqueInputType, opaqueInputTypeSupported } from './opaque-range.mjs';
+import { formValueString, formTextareaValue } from './form-intrinsics.mjs';
+import { sanitizeControlValue } from './form-control-value.mjs';
+import { validity, willValidate, setCustomValidity, validationMessage, checkValidity, installFormValidationInternals } from './form-validity.mjs';
 import { orderPiAttributes } from './pi-order.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
@@ -417,7 +420,7 @@ const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInsta
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const controlStateGet = WeakMap.prototype.get, controlStateSet = WeakMap.prototype.set;
 const checkedState = new WeakMap(), selectedState = new WeakMap();
-let textControlState, ensureTextControlState, clearTextControlValue, privateAttributeIndex, setPrivateAttributeIndex, privateAttributeRows, setPrivateAttributeRows, privateAttributeSnapshot, clearPrivateAttributeSnapshot;
+let textControlState, ensureTextControlState, clearTextControlValue, formControlName, privateAttributeIndex, setPrivateAttributeIndex, privateAttributeRows, setPrivateAttributeRows, privateAttributeSnapshot, clearPrivateAttributeSnapshot;
 
 const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
 const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
@@ -1694,6 +1697,7 @@ const templateElements = new WeakSet();
 let rehomeCollectionElement;
 export class Element extends Node {
   #textState;
+  #formName;
   #attributeIndex = -1;
   #attributeRows;
   #attributeSnapshot;
@@ -1714,9 +1718,10 @@ export class Element extends Node {
       const field = cssOriginDescriptor(element, '__attrIdx');
       if (field && namespaceHasOwn(field, 'value') && field.writable) cssOriginDefine(element, '__attrIdx', {__proto__:null, value:index});
     };
+    formControlName = element => element.#formName;
     textControlState = element => element.#textState;
     ensureTextControlState = element => element.#textState ??= {__proto__: null, value: undefined, start: undefined, end: undefined, direction: undefined};
-    clearTextControlValue = element => { if (element.#textState) element.#textState.value = undefined; };
+    clearTextControlValue = element => { if (element.#textState) { element.#textState.value = undefined; element.#textState.dirty = false; } };
     rehomeCollectionElement = (node, document) => {
       setCollectionElementDocument(node, document);
     };
@@ -1740,6 +1745,7 @@ export class Element extends Node {
     super(ownerDocument, cssNativeElementKind, namespace);
     if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
     registerLabelKind(this, localName, namespace);
+    this.#formName = localName;
     if(namespace===''&&localName==='template')cssOriginApply(cssOriginAdd,templateElements,[this]);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
@@ -1937,6 +1943,7 @@ export class Element extends Node {
     if (previous !== null) updateOpaqueValue(this, 0, previous.length, previous, value);
     const state = ensureTextControlState(this);
     state.value = value;
+    state.dirty = true;
     if (previous !== null && previous !== value) {
       state.start = state.end = value.length;
       state.direction = 'none';
@@ -1982,7 +1989,7 @@ export class Element extends Node {
     if (arguments.length === 0 || arguments.length === 2) throw new TypeError('Provide a replacement or a replacement and both boundaries.');
     if (!['select', 'start', 'end', 'preserve'].includes(mode)) throw new TypeError('Unknown selection mode.');
     // Chrome initializes a clean input's editing buffer before replacement.
-    const value = isInputControl(this) && textControlState(this)?.value === undefined ? '' : textControlValue(this);
+    const value = isInputControl(this) && !textControlState(this)?.dirty ? '' : textControlValue(this);
     const oldStart = this.selectionStart, oldEnd = this.selectionEnd;
     start >>>= 0; end >>>= 0;
     if (start > end) throw domError('IndexSizeError', 'The start exceeds the end.');
@@ -1992,6 +1999,7 @@ export class Element extends Node {
     updateOpaqueValue(this, start, end, value, next);
     const state = ensureTextControlState(this);
     state.value = next;
+    state.dirty = true;
     if (next !== value) { state.start = state.end = next.length; state.direction = 'none'; }
     touchCssState(this.ownerDocument);
     setReplacementSelection(this, mode, oldStart, oldEnd, start, end, replacementEnd);
@@ -2470,6 +2478,16 @@ export class Element extends Node {
   }
   assignedElements(options) { return this.assignedNodes(options).filter((n) => n.nodeType === ELEMENT_NODE); }
 
+  get validity() { return validity(this); }
+  get willValidate() { return willValidate(this); }
+  get validationMessage() { return validationMessage(this); }
+  setCustomValidity(message) {
+    if (arguments.length === 0) throw new TypeError('A message is required.');
+    setCustomValidity(this, message); touchCssState(collectionElementDocument(this));
+  }
+  checkValidity() { return checkValidity(this); }
+  reportValidity() { return checkValidity(this); }
+
   // forms
   get form() {
     if (this.localName === 'label') return associatedLabelControl(this)?.form ?? null;
@@ -2541,6 +2559,20 @@ for (const Type of [HTMLInputElement, HTMLTextAreaElement]) {
   for (const name of ['value', 'defaultValue', 'type', 'checked', 'defaultChecked', 'selected', 'disabled', 'required', 'readOnly', 'selectionStart', 'selectionEnd', 'selectionDirection', 'setSelectionRange', 'setRangeText', 'select']) Object.defineProperty(Type.prototype, name, Object.getOwnPropertyDescriptor(Element.prototype, name));
   Object.defineProperty(Type.prototype, 'createValueRange', {...Object.getOwnPropertyDescriptor(Type.prototype, 'createValueRange'), enumerable:true});
 }
+// Each real text-control interface checks its own private receiver brand.
+for (const [Type, brand] of [[HTMLInputElement,isInputControl],[HTMLTextAreaElement,isTextareaControl]]) {
+  for (const key of ['validity','willValidate','validationMessage','checkValidity','reportValidity','setCustomValidity']) {
+    const descriptor=Object.getOwnPropertyDescriptor(Element.prototype,key);
+    if (descriptor.get) {
+      const get=descriptor.get;
+      descriptor.get=function() { if(!brand(this)) throw new TypeError('Illegal invocation');return cssOriginApply(get,this,[]); };
+    } else {
+      const method=descriptor.value;
+      descriptor.value=function(...args) { if(!brand(this)) throw new TypeError('Illegal invocation');return cssOriginApply(method,this,args); };
+    }
+    Object.defineProperty(Type.prototype,key,{...descriptor,enumerable:true});
+  }
+}
 function updateOpaqueValue(control, start, end, oldValue, newValue) {
   if (!hasActiveOpaqueRanges() || !cssOriginApply(rangeWeakGet, opaqueControlSnapshots, [control])) return;
   replaceOpaqueValueRanges(control, start, end, oldValue, newValue);
@@ -2554,7 +2586,7 @@ function syncOpaqueControls(type, removed) {
     const currentType = isInputControl(control) ? inputControlType(control) : null;
     if (snapshot.type !== currentType) { disconnectOpaqueValueRanges(control); return; }
     const value = textControlValue(control);
-    if (type !== 'reset' && isInputControl(control) && textControlState(control)?.value === undefined) snapshot.value = value;
+    if (type !== 'reset' && isInputControl(control) && !textControlState(control)?.dirty) snapshot.value = value;
     else updateOpaqueValue(control, 0, snapshot.value.length, snapshot.value, value);
   });
 }
@@ -4758,27 +4790,6 @@ function declarationEntries(prop, text) {
   return [{ name, value: v, pending: null }];
 }
 
-// WHATWG value-sanitization per input type. Returns the accepted value, or null
-// if invalid (caller leaves the current value unchanged — like a real browser,
-// which rejects partial/garbage input rather than storing it).
-// The value syntax of the types whose invalid values sanitize to null.
-const INPUT_VALUE_SYNTAX = new Map([
-  ['date', /^\d{4}-\d{2}-\d{2}$/],
-  ['month', /^\d{4}-\d{2}$/],
-  ['week', /^\d{4}-W\d{2}$/],
-  ['time', /^\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/],
-  ['datetime-local', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/],
-  ['number', /^-?\d*\.?\d+(e[-+]?\d+)?$/i],
-]);
-function sanitizeInputValue(type, v) {
-  if (v === '') return '';
-  if (type === 'range') return /^-?\d*\.?\d+$/.test(v) ? v : '50';
-  if (type === 'color') return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
-  const syntax = INPUT_VALUE_SYNTAX.get(type);
-  if (syntax === undefined) return v; // text, email, password, search, url, tel, hidden, etc.
-  return syntax.test(v) ? v : null;
-}
-
 // Unknown input types fall back to text, for which selection applies.
 const selectionSetHas=Set.prototype.has;
 const nonSelectableInputs = new Set([
@@ -4786,26 +4797,28 @@ const nonSelectableInputs = new Set([
   'color', 'checkbox', 'radio', 'file', 'submit', 'image', 'reset', 'button', 'email',
 ]);
 function textControlValue(el) {
-  return textControlState(el)?.value ?? (isTextareaControl(el) ? collectTextContent(cssOriginApply(labelChildren, el, [])).replace(/\r\n?/g, '\n') : normalizeControlValue(el, textControlAttribute(el, 'value') ?? ''));
+  return textControlState(el)?.value ?? (isTextareaControl(el) ? formTextareaValue(formControlText(el)) : normalizeControlValue(el, textControlAttribute(el, 'value') ?? ''));
 }
 function inputControlType(el) { return opaqueInputType(readPrivateElementPlainAttribute(el,'type')); }
 function normalizeControlValue(el, value) {
-  if (isInputControl(el)) {
-    const type = opaqueInputType(textControlAttribute(el, 'type'));
-    let text = value === null ? '' : String(value);
-    if (opaqueInputTypeSupported(type)) text = text.replace(/[\r\n]/g, '');
-    if (type === 'url') text = text.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
-    return sanitizeInputValue(type, text) ?? '';
-  }
-  if (isTextareaControl(el)) return String(value === null ? '' : value).replace(/\r\n?/g, '\n');
-  return String(value);
+  if (isInputControl(el)) return sanitizeControlValue(el, value === null ? '' : formValueString(value), textControlAttribute);
+  if (isTextareaControl(el)) return formTextareaValue(formValueString(value === null ? '' : value));
+  return formValueString(value);
 }
 function supportsTextSelection(el) {
   return isTextareaControl(el) || (isInputControl(el) && !cssOriginApply(selectionSetHas,nonSelectableInputs,[inputControlType(el)]));
 }
 function resetNewlySelectable(el, name, oldValue, namespace=null) {
-  if (namespace===null && name === 'type' && isInputControl(el) && oldValue !== null &&
-      cssOriginApply(selectionSetHas,nonSelectableInputs,[asciiLowerAttributeName(oldValue)]) && supportsTextSelection(el)) {
+  if (namespace !== null || !isInputControl(el)) return;
+  if (name === 'type' || (name === 'min' || name === 'max' || name === 'step') && inputControlType(el) === 'range') {
+    const state=ensureTextControlState(el);
+    const previous=state.value ?? textControlAttribute(el,'value') ?? '';
+    state.value=sanitizeControlValue(el,previous,textControlAttribute);
+  } else if (name === 'value') {
+    const state=textControlState(el);
+    if (state && !state.dirty) state.value=normalizeControlValue(el,textControlAttribute(el,'value')??'');
+  }
+  if (name === 'type' && oldValue !== null && cssOriginApply(selectionSetHas,nonSelectableInputs,[asciiLowerAttributeName(oldValue)]) && supportsTextSelection(el)) {
     const state = ensureTextControlState(el);
     state.start = state.end = 0;
     state.direction = 'none';
@@ -5835,6 +5848,33 @@ snapshotRemoveAttributeNS = Element.prototype.removeAttributeNS;
 snapshotRemoveAttributeNode = Element.prototype.removeAttributeNode;
 namedAttributeIntrinsics={__proto__:null,get:Element.prototype.getAttributeNode,getNS:Element.prototype.getAttributeNodeNS,set:Element.prototype.setAttributeNode,setNS:Element.prototype.setAttributeNodeNS,remove:Element.prototype.removeAttributeNode};
 installHyperlinkComponents(Element.prototype);
+const formDispatch=EventTarget.prototype.dispatchEvent;
+const formTextData=Object.getOwnPropertyDescriptor(CharacterData.prototype,'data').get;
+function formControlText(element) {
+  const stack=[],initial=privateBaseChildren(element);let text='';
+  for(let i=initial.length-1;i>=0;i--)cssOriginDefine(stack,stack.length,{value:initial[i],writable:true,enumerable:true,configurable:true});
+  while(stack.length) {
+    const node=stack[stack.length-1];stack.length--;
+    if(isRuntimeText(node)) text+=cssOriginApply(formTextData,node,[]);
+    else if(cssNativeElementBrand(node)) {
+      const kids=privateBaseChildren(node);
+      for(let i=kids.length-1;i>=0;i--)cssOriginDefine(stack,stack.length,{value:kids[i],writable:true,enumerable:true,configurable:true});
+    }
+  }
+  return text;
+}
+installFormValidationInternals({
+  isElement:cssNativeElementBrand,
+  name:element=>cssNativeElementBrand(element)&&collectionElementIsHtml(element)?formControlName(element):null,
+  attribute:readPrivateElementPlainAttribute,
+  value:textControlValue,
+  checked:element=>readChecked(element)??textControlAttribute(element,'checked')!==null,
+  selected:readSelected,
+  parent:readPrivateTreeParent,
+  children:privateBaseChildren,
+  text:formControlText,
+  dispatch:(element,event)=>cssOriginApply(formDispatch,element,[event]),
+});
 
 // HTML tag queries fold ASCII only; non-ASCII code points stay unchanged.
 const tagNameLowerCase = String.prototype.toLowerCase;

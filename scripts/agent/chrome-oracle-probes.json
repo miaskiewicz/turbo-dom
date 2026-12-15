@@ -89,5 +89,7 @@
   "scripts/private-attrs-reentry-chrome-control.mjs": "81f565c94aae974f384a6af77e6a345744032e75fd56ad0a7c92cc218a0eb4e4",
   "scripts/private-xml-namespace-chrome-control.mjs": "146abeaacb2b9faee33636d067531b1b3afcb0b6de34f2f18894e10737e5ded5",
   "scripts/private-xml-namespace-v3-chrome-control.mjs": "0c27689a9fc9ab9cf1ab1a390c25620741b6a99c915b94edeeb1d7ea27a18e72",
-  "scripts/private-move-state-chrome-control.mjs": "8ff9af1c006799be6d84e6022d5ad9fe9a5af01bb9a9aea2b35e147393b3383c"
+  "scripts/private-move-state-chrome-control.mjs": "8ff9af1c006799be6d84e6022d5ad9fe9a5af01bb9a9aea2b35e147393b3383c",
+  "scripts/validity-intrinsic-chrome-control.mjs": "4fea21f794b5a0f94f78b72087cb211a5c2e1de87caccbc28861f21f4f4819de",
+  "scripts/validity-private-result-chrome-control.mjs": "4970583aba3a8f8c619cb36ff08016c126633d6ddb766ffef69855bbf7e2d636"
 }

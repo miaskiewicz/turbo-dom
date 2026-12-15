@@ -1,0 +1,807 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "927e84fe6ee256e16b6eeaa20b8be8c88b7f39d740a28a61ffd9fd55249d8ea7",
+  "result": [
+    {
+      "tag": "input",
+      "key": "validity",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    },
+    {
+      "tag": "input",
+      "key": "willValidate",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    },
+    {
+      "tag": "input",
+      "key": "validationMessage",
+      "good": {
+        "ok": true,
+        "value": ""
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    },
+    {
+      "tag": "input",
+      "key": "checkValidity",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "conversions": 0
+    },
+    {
+      "tag": "input",
+      "key": "reportValidity",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "conversions": 0
+    },
+    {
+      "tag": "input",
+      "key": "setCustomValidity",
+      "good": {
+        "ok": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "conversions": 0
+    },
+    {
+      "tag": "input",
+      "invalid": [
+        false,
+        false,
+        "custom",
+        true
+      ]
+    },
+    {
+      "tag": "textarea",
+      "key": "validity",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    },
+    {
+      "tag": "textarea",
+      "key": "willValidate",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    },
+    {
+      "tag": "textarea",
+      "key": "validationMessage",
+      "good": {
+        "ok": true,
+        "value": ""
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    },
+    {
+      "tag": "textarea",
+      "key": "checkValidity",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "conversions": 0
+    },
+    {
+      "tag": "textarea",
+      "key": "reportValidity",
+      "good": {
+        "ok": true,
+        "value": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "conversions": 0
+    },
+    {
+      "tag": "textarea",
+      "key": "setCustomValidity",
+      "good": {
+        "ok": true
+      },
+      "wrong": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "conversions": 0
+    },
+    {
+      "tag": "textarea",
+      "invalid": [
+        false,
+        false,
+        "custom",
+        true
+      ]
+    },
+    {
+      "type": "number",
+      "step": "any",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "number",
+      "step": "ANY",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "number",
+      "step": "Any",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "number",
+      "step": "AnY",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "number",
+      "step": "  any",
+      "value": "0.5",
+      "mismatch": true
+    },
+    {
+      "type": "number",
+      "step": "any ",
+      "value": "0.5",
+      "mismatch": true
+    },
+    {
+      "type": "range",
+      "step": "any",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "range",
+      "step": "ANY",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "range",
+      "step": "Any",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "range",
+      "step": "AnY",
+      "value": "0.5",
+      "mismatch": false
+    },
+    {
+      "type": "range",
+      "step": "  any",
+      "value": "1",
+      "mismatch": false
+    },
+    {
+      "type": "range",
+      "step": "any ",
+      "value": "1",
+      "mismatch": false
+    },
+    {
+      "type": "time",
+      "step": "any",
+      "value": "12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "time",
+      "step": "ANY",
+      "value": "12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "time",
+      "step": "Any",
+      "value": "12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "time",
+      "step": "AnY",
+      "value": "12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "time",
+      "step": "  any",
+      "value": "12:00:00.001",
+      "mismatch": true
+    },
+    {
+      "type": "time",
+      "step": "any ",
+      "value": "12:00:00.001",
+      "mismatch": true
+    },
+    {
+      "type": "datetime-local",
+      "step": "any",
+      "value": "2026-01-01T12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "datetime-local",
+      "step": "ANY",
+      "value": "2026-01-01T12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "datetime-local",
+      "step": "Any",
+      "value": "2026-01-01T12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "datetime-local",
+      "step": "AnY",
+      "value": "2026-01-01T12:00:00.001",
+      "mismatch": false
+    },
+    {
+      "type": "datetime-local",
+      "step": "  any",
+      "value": "2026-01-01T12:00:00.001",
+      "mismatch": true
+    },
+    {
+      "type": "datetime-local",
+      "step": "any ",
+      "value": "2026-01-01T12:00:00.001",
+      "mismatch": true
+    },
+    {
+      "range": {
+        "min": "-1e308",
+        "max": "1e308",
+        "step": "any"
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1e308",
+        "max": "1e308",
+        "step": ""
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1e308",
+        "max": "1e308",
+        "step": "1e308"
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1e308",
+        "max": "1e308",
+        "step": "1e-320"
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "1.5e308",
+        "step": "any"
+      },
+      "value": "1.25e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "1.5e308",
+        "step": ""
+      },
+      "value": "1.25e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "1.5e308",
+        "step": "1e308"
+      },
+      "value": "1e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "1.5e308",
+        "step": "1e-320"
+      },
+      "value": "1.25e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1.5e308",
+        "max": "-1e308",
+        "step": "any"
+      },
+      "value": "-1.25e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1.5e308",
+        "max": "-1e308",
+        "step": ""
+      },
+      "value": "-1.25e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1.5e308",
+        "max": "-1e308",
+        "step": "1e308"
+      },
+      "value": "-1.5e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "-1.5e308",
+        "max": "-1e308",
+        "step": "1e-320"
+      },
+      "value": "-1.25e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1.7e308",
+        "max": "1.79e308",
+        "step": "any"
+      },
+      "value": "1.745e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1.7e308",
+        "max": "1.79e308",
+        "step": ""
+      },
+      "value": "1.745e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1.7e308",
+        "max": "1.79e308",
+        "step": "1e308"
+      },
+      "value": "1.7e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1.7e308",
+        "max": "1.79e308",
+        "step": "1e-320"
+      },
+      "value": "1.745e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "5e-324",
+        "max": "1e-323",
+        "step": "any"
+      },
+      "value": "7.5e-324",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "5e-324",
+        "max": "1e-323",
+        "step": ""
+      },
+      "value": "5e-324",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "5e-324",
+        "max": "1e-323",
+        "step": "1e308"
+      },
+      "value": "5e-324",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "5e-324",
+        "max": "1e-323",
+        "step": "1e-320"
+      },
+      "value": "5e-324",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "0",
+        "max": "1e308",
+        "step": "any"
+      },
+      "value": "5e+307",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "0",
+        "max": "1e308",
+        "step": ""
+      },
+      "value": "5e+307",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "0",
+        "max": "1e308",
+        "step": "1e308"
+      },
+      "value": "1e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "0",
+        "max": "1e308",
+        "step": "1e-320"
+      },
+      "value": "5e+307",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "-1e308",
+        "step": "any"
+      },
+      "value": "1e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "-1e308",
+        "step": ""
+      },
+      "value": "1e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "-1e308",
+        "step": "1e308"
+      },
+      "value": "1e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e308",
+        "max": "-1e308",
+        "step": "1e-320"
+      },
+      "value": "1e+308",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e-10000",
+        "max": "1e-323",
+        "step": "any"
+      },
+      "value": "5e-324",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e-10000",
+        "max": "1e-323",
+        "step": ""
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e-10000",
+        "max": "1e-323",
+        "step": "1e308"
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "range": {
+        "min": "1e-10000",
+        "max": "1e-323",
+        "step": "1e-320"
+      },
+      "value": "0",
+      "valid": true,
+      "finite": true
+    },
+    {
+      "largeValue": "0.5",
+      "value": "0.5",
+      "valid": true
+    },
+    {
+      "largeValue": "12.5",
+      "value": "12.5",
+      "valid": true
+    },
+    {
+      "largeValue": "-12.5",
+      "value": "-12.5",
+      "valid": true
+    },
+    {
+      "largeValue": "100",
+      "value": "100",
+      "valid": true
+    },
+    {
+      "largeValue": "7.5e307",
+      "value": "1e+308",
+      "valid": true
+    },
+    {
+      "largeInitial": "0.5",
+      "valid": true
+    },
+    {
+      "mode": "fill",
+      "check": false,
+      "events": [
+        "first"
+      ]
+    },
+    {
+      "mode": "detach",
+      "check": false,
+      "events": [
+        "first"
+      ]
+    },
+    {
+      "mode": "disable",
+      "check": false,
+      "events": [
+        "first"
+      ]
+    }
+  ]
+}
