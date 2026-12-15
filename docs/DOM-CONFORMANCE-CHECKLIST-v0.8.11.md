@@ -1,0 +1,304 @@
+# DOM conformance work checklist for v0.8.11
+
+Baseline: full 401-variant run at source `bc12ae6ec`, with Chrome 158.0.8127.88. These unchecked items record baseline observations, not the current state of work. Check an item only after a rerun proves it is fixed. An item may overlap another item. See the [run evidence](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md).
+
+## npm Chrome mode: 14 unsupported variants
+
+The baseline npm run did not support these variants; none is a pass.
+- [ ] `/dom/observable/tentative/observable-catch.any.html`
+- [ ] `/dom/observable/tentative/observable-drop.any.html`
+- [ ] `/dom/observable/tentative/observable-event-target.any.html`
+- [ ] `/dom/observable/tentative/observable-event-target.window.html`
+- [ ] `/dom/observable/tentative/observable-every.any.html`
+- [ ] `/dom/observable/tentative/observable-filter.any.html`
+- [ ] `/dom/observable/tentative/observable-find.any.html`
+- [ ] `/dom/observable/tentative/observable-first.any.html`
+- [ ] `/dom/observable/tentative/observable-flatMap.any.html`
+- [ ] `/dom/observable/tentative/observable-last.any.html`
+- [ ] `/dom/observable/tentative/observable-map.any.html`
+- [ ] `/dom/observable/tentative/observable-reduce.any.html`
+- [ ] `/dom/observable/tentative/observable-switchMap.any.html`
+- [ ] `/dom/observable/tentative/observable-take.any.html`
+
+## npm Chrome mode: 34 differing variants
+
+These variants have at least one paired subtest status different from Chrome. This is a raw comparison; it does not certify the host adapter.
+- [ ] `/dom/collections/HTMLCollection-as-prototype.html` (2 differing subtests)
+- [ ] `/dom/collections/HTMLCollection-delete.html` (1 differing subtest)
+- [ ] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests)
+- [ ] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests)
+- [ ] `/dom/collections/HTMLCollection-supported-property-names.html` (1 differing subtest)
+- [ ] `/dom/collections/namednodemap-supported-property-names.html` (3 differing subtests)
+- [ ] `/dom/events/Event-dispatch-click.tentative.html` (2 differing subtests)
+- [ ] `/dom/events/Event-dispatch-throwing.html` (2 differing subtests)
+- [ ] `/dom/events/event-global-set-before-handleEvent-lookup.window.html` (1 differing subtest)
+- [ ] `/dom/historical.html` (3 differing subtests)
+- [ ] `/dom/nodes/Attr-prefix.html` (1 differing subtest)
+- [ ] `/dom/nodes/Document-getElementsByTagName.html` (1 differing subtest)
+- [ ] `/dom/nodes/Element-classlist.html` (5 differing subtests)
+- [ ] `/dom/nodes/Element-getElementsByTagName.html` (1 differing subtest)
+- [ ] `/dom/nodes/Node-childNodes.html` (1 differing subtest)
+- [ ] `/dom/nodes/Node-cloneNode-svg.html` (1 differing subtest)
+- [ ] `/dom/nodes/Node-cloneNode.html` (7 differing subtests)
+- [ ] `/dom/nodes/Node-contains-xml.xml` (1 differing subtest)
+- [ ] `/dom/nodes/Node-insertBefore.html` (6 differing subtests)
+- [ ] `/dom/nodes/Node-properties.html` (3 differing subtests)
+- [ ] `/dom/nodes/Node-replaceChild.html` (1 differing subtest)
+- [ ] `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html` (1 differing subtest)
+- [ ] `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html` (1 differing subtest)
+- [ ] `/dom/nodes/ParentNode-querySelectorAll-scope-change.html` (1 differing subtest)
+- [ ] `/dom/nodes/attributes-namednodemap.html` (5 differing subtests)
+- [ ] `/dom/nodes/getElementsByClassName-14.htm` (1 differing subtest)
+- [ ] `/dom/nodes/getElementsByClassName-20.htm` (1 differing subtest)
+- [ ] `/dom/nodes/getElementsByClassName-21.htm` (1 differing subtest)
+- [ ] `/dom/nodes/getElementsByClassName-22.htm` (1 differing subtest)
+- [ ] `/dom/nodes/getElementsByClassName-25.htm` (1 differing subtest)
+- [ ] `/dom/ranges/Range-cloneContents-around-shadow.tentative.html` (1 differing subtest)
+- [ ] `/dom/ranges/Range-extractContents-around-shadow.tentative.html` (1 differing subtest)
+- [ ] `/dom/window-extends-event-target.html` (2 differing subtests)
+- [ ] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest)
+
+## Rust strict mode: 19 non-PI failures
+
+Each box is one failed WPT subtest in the baseline. Verify its standard and host before changing runtime behavior.
+
+### `/dom/collections/HTMLCollection-as-prototype.html`
+
+- [ ] HTMLCollection as a prototype and setting own properties
+
+### `/dom/events/Event-dispatch-click.tentative.html`
+
+- [ ] checkbox morphed into another type should not mutate checked state
+- [ ] radio morphed into another type should not steal the existing checked state
+
+### `/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html`
+
+- [ ] reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value
+- [ ] reports a TypeError when a previous listener caught an exception
+
+### `/dom/historical.html`
+
+- [ ] Historical DOM features must be removed: xmlEncoding
+- [ ] Historical DOM features must be removed: xmlStandalone
+- [ ] Historical DOM features must be removed: xmlVersion
+
+### `/dom/lists/DOMTokenList-coverage-for-attributes.html`
+
+- [ ] a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.
+
+### `/dom/nodes/DOMImplementation-createDocument.html`
+
+- [ ] createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR"
+- [ ] createDocument test: "http://example.com/","f:o:o",null,null
+- [ ] createDocument test: "http://example.com/","f::oo",null,null
+- [ ] createDocument test: metadata for "http://example.com/","f::oo",null
+- [ ] createDocument test: characterSet aliases for "http://example.com/","f::oo",null
+- [ ] createDocument test: "http://example.com/","prefix::local",null,null
+- [ ] createDocument test: metadata for "http://example.com/","prefix::local",null
+- [ ] createDocument test: characterSet aliases for "http://example.com/","prefix::local",null
+
+### `/dom/nodes/Document-cloneNode-base-url-xml.window.html`
+
+- [ ] Clone of an XHTML document with a <base>
+
+### `/dom/nodes/querySelector-mixed-case.html`
+
+- [ ] Mixed HTML/SVG/MathML tree with various mixed-case attributes
+
+## npm strict mode: 72 non-PI failures
+
+Each box is one failed WPT subtest in the baseline. Verify its standard and host before changing runtime behavior.
+
+### `/dom/collections/HTMLCollection-as-prototype.html`
+
+- [ ] HTMLCollection as a prototype should not allow getting .length on the base object
+
+### `/dom/collections/HTMLCollection-delete.html`
+
+- [ ] Strict name
+
+### `/dom/collections/HTMLCollection-own-props.html`
+
+- [ ] Setting array index while indexed property exists (strict)
+- [ ] Setting array index while indexed property doesn't exist (strict)
+
+### `/dom/collections/HTMLCollection-supported-property-indices.html`
+
+- [ ] Trying to set an expando that would shadow an already-existing indexed property
+- [ ] Trying to set an expando with an indexed property name past the end of the list
+
+### `/dom/collections/HTMLCollection-supported-property-names.html`
+
+- [ ] Trying to set an expando that would shadow an already-existing named property
+
+### `/dom/collections/namednodemap-supported-property-names.html`
+
+- [ ] Object.getOwnPropertyNames on NamedNodeMap
+- [ ] Object.getOwnPropertyNames on NamedNodeMap of input
+- [ ] Object.getOwnPropertyNames on NamedNodeMap after attribute removal
+
+### `/dom/events/Event-dispatch-throwing.html`
+
+- [ ] Throwing in event listener with a single listeners
+- [ ] Throwing in event listener with multiple listeners
+
+### `/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html`
+
+- [ ] reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value
+- [ ] reports a TypeError when a previous listener caught an exception
+
+### `/dom/events/event-global-set-before-handleEvent-lookup.window.html`
+
+- [ ] window.event is set before 'handleEvent' lookup
+
+### `/dom/lists/DOMTokenList-coverage-for-attributes.html`
+
+- [ ] a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.
+
+### `/dom/nodes/Attr-prefix.html`
+
+- [ ] Attr.prefix present (MathML)
+
+### `/dom/nodes/DOMImplementation-createDocument.html`
+
+- [ ] createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR"
+- [ ] createDocument test: "http://example.com/","f:o:o",null,null
+- [ ] createDocument test: "http://example.com/","f::oo",null,null
+- [ ] createDocument test: metadata for "http://example.com/","f::oo",null
+- [ ] createDocument test: characterSet aliases for "http://example.com/","f::oo",null
+- [ ] createDocument test: "http://example.com/","prefix::local",null,null
+- [ ] createDocument test: metadata for "http://example.com/","prefix::local",null
+- [ ] createDocument test: characterSet aliases for "http://example.com/","prefix::local",null
+
+### `/dom/nodes/Document-cloneNode-base-url-xml.window.html`
+
+- [ ] Clone of an XHTML document with a <base>
+
+### `/dom/nodes/Document-getElementsByTagName.html`
+
+- [ ] Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)
+
+### `/dom/nodes/Element-classlist.html`
+
+- [ ] .supports() must throw TypeError (HTML node)
+- [ ] .supports() must throw TypeError (XHTML node)
+- [ ] .supports() must throw TypeError (MathML node)
+- [ ] .supports() must throw TypeError (XML node with null namespace)
+- [ ] .supports() must throw TypeError (foo node)
+
+### `/dom/nodes/Element-getElementsByTagName.html`
+
+- [ ] Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)
+
+### `/dom/nodes/Node-childNodes.html`
+
+- [ ] Iterator behavior of Node.childNodes
+
+### `/dom/nodes/Node-cloneNode-svg.html`
+
+- [ ] cloned <svg>'s xmlns:xlink attribute should have the right properties
+
+### `/dom/nodes/Node-cloneNode.html`
+
+- [ ] createElement(dir)
+- [ ] createElement(font)
+- [ ] createElement(frame)
+- [ ] createElement(frameset)
+- [ ] createElement(param)
+- [ ] createElement(unknown)
+- [ ] Node with custom prototype
+
+### `/dom/nodes/Node-contains-xml.xml`
+
+- [ ] Should throw TypeError if the arguments are wrong.
+
+### `/dom/nodes/Node-insertBefore.html`
+
+- [ ] Calling insertBefore with a non-Node first argument must throw TypeError.
+- [ ] Calling insertBefore with second argument missing, or other than Node, null, or undefined, must throw TypeError.
+- [ ] Calling insertBefore with a non-Node first argument on a leaf node DocumentType must throw TypeError.
+- [ ] Calling insertBefore with a non-Node first argument on a leaf node Text must throw TypeError.
+- [ ] Calling insertBefore with a non-Node first argument on a leaf node Comment must throw TypeError.
+- [ ] Calling insertBefore with a non-Node first argument on a leaf node ProcessingInstruction must throw TypeError.
+
+### `/dom/nodes/Node-properties.html`
+
+- [ ] document.ownerDocument
+- [ ] foreignDoc.ownerDocument
+- [ ] xmlDoc.ownerDocument
+
+### `/dom/nodes/Node-replaceChild.html`
+
+- [ ] Passing null to replaceChild should throw a TypeError.
+
+### `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html`
+
+- [ ] Using :host pseudo-class selector in shadow DOM
+
+### `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html`
+
+- [ ] Child combinator
+
+### `/dom/nodes/ParentNode-querySelectorAll-scope-change.html`
+
+- [ ] Change the scope of querySelectorAll
+
+### `/dom/nodes/attributes-namednodemap.html`
+
+- [ ] an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element
+- [ ] setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`
+- [ ] setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names
+- [ ] an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element
+- [ ] an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element
+
+### `/dom/nodes/getElementsByClassName-14.htm`
+
+- [ ] document.getElementsByClassName(): case-insensitive (quirks mode)
+
+### `/dom/nodes/getElementsByClassName-20.htm`
+
+- [ ] get elements in document then add element to collection
+
+### `/dom/nodes/getElementsByClassName-21.htm`
+
+- [ ] delete element from collection
+
+### `/dom/nodes/getElementsByClassName-22.htm`
+
+- [ ] move item in collection order
+
+### `/dom/nodes/getElementsByClassName-25.htm`
+
+- [ ] verify spacing is handled correctly
+
+### `/dom/nodes/querySelector-mixed-case.html`
+
+- [ ] Mixed HTML/SVG/MathML tree with various mixed-case attributes
+
+### `/dom/ranges/Range-cloneContents-around-shadow.tentative.html`
+
+- [ ] Range.cloneContents() when "<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>" (the shadow is clonable): range.cloneContents() should clone the host with the shadow
+
+### `/dom/ranges/Range-extractContents-around-shadow.tentative.html`
+
+- [ ] Range.extractContents() when "<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>" (the shadow is clonable): range.extractContents() should clone the host with the shadow
+
+### `/dom/window-extends-event-target.html`
+
+- [ ] EventTarget methods on Window instances are inherited from the EventTarget prototype
+- [ ] window.addEventListener respects custom `this`
+
+### `/dom/xpath-result-single-node-value-nullable.html`
+
+- [ ] singleNodeValue should be nullable
+
+## Reporting and validation
+
+- [ ] Track the 189 PI expectations separately, with exact evidence and current-standard justification. Keep raw WPT results intact.
+- [ ] Report expected failures, unexpected failures, unexpected passes, and stale or missing expectations. Do not silently hide assertions.
+- [ ] Validate all 401 host adapters for Rust, npm, and Chrome; investigate assertion-mutation escapes and unexecuted controls.
+- [ ] Rerun Rust and npm in strict and Chrome modes. Record raw and classified results and compare with pinned Chrome 158.
+- [ ] Document any intentional Chrome-versus-standard behavior in code and in the repository deviation records.
+- [ ] Merge verified fixes locally into the release branch and update this checklist with evidence. Do not open a PR or run remote CI.
+
+The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
