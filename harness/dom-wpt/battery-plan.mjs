@@ -1,3 +1,4 @@
+import {SAME_REALM_TOKENLIST_SOURCES} from './npm-tokenlist-same-realm.mjs';
 import {expectsAuthoredVm} from './npm-authored-host.mjs';
 import { SAME_REALM_OBSERVABLE_SOURCES } from './npm-observable-same-realm.mjs';
 import { ABORT_PROOF_SOURCES } from './abort-listener-proof.mjs';
@@ -51,6 +52,7 @@ export function provisionalHost(engine, route) {
   if(engine==='npm' && Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,route?.args?.[0])) return 'node-main-realm-observable';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === 'dom/nodes/name-validation.html') return 'suppressed-harness-output';
   if (engine === 'browserEnv' && route?.script === 'browser-env-generated.mjs' && ABORT_PROOF_SOURCES.includes(route.args?.[0])) return 'abort-listener-assertion-proof';
+  if (engine==='npm' && Object.hasOwn(SAME_REALM_TOKENLIST_SOURCES,route?.args?.[0])) return 'node-main-realm-guarded-tokenlist';
   if (engine === 'npm' && Object.hasOwn(SAME_REALM_EVENT_SOURCES,route?.args?.[0])) return 'node-main-realm-distinct-window';
   if (engine === 'browserEnv' && route?.args?.[0] === FORM_DATA_HOST_SOURCE) return 'experimental-file-formdata-host';
   if (['npm','browserEnv'].includes(engine) && titleFor(route?.args?.[0])) return 'pinned-generated-title';

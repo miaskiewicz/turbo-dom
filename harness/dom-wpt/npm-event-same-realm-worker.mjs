@@ -1,3 +1,5 @@
+import {SAME_REALM_TOKENLIST_SOURCES,TOKENLIST_NODE_EVIDENCE,TOKENLIST_NODE_SCRIPT_SHA256} from './npm-tokenlist-same-realm.mjs';
+import {guardTokenListScript,TOKENLIST_SENTINEL,consumeTokenListSentinel,validTokenListResources} from './tokenlist-iteration-proof.mjs';
 import { SAME_REALM_OBSERVABLE_SOURCES, observableEvidence, observableExecutedSourceSha256, validObservableResources } from './npm-observable-same-realm.mjs';
 import { guardObservableMap, OBSERVABLE_MAP_SOURCE } from './observable-map-guard.mjs';
 import { guardObservablePassive, OBSERVABLE_PASSIVE_SOURCE } from './observable-passive-guard.mjs';
@@ -15,7 +17,8 @@ import {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel} from './cohorts/npm-wi
 import {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_EVENT_SOURCES,SAME_REALM_CUSTOM_PROOF,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const [root,file,expectedArg]=process.argv.slice(2);
-const reviewedSources={...SAME_REALM_EVENT_SOURCES,...SAME_REALM_OBSERVABLE_SOURCES};
+const reviewedSources={...SAME_REALM_EVENT_SOURCES,...SAME_REALM_OBSERVABLE_SOURCES,...SAME_REALM_TOKENLIST_SOURCES};
+const tokenlist=Object.hasOwn(SAME_REALM_TOKENLIST_SOURCES,file);
 const observable=Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,file);
 const write=value=>process.stdout.write(JSON.stringify(value),()=>process.exit(0));
 if (!Object.hasOwn(reviewedSources,file)) {write({file,outcome:'unsupported',reason:'unreviewed same-realm fixture',results:[],complete:null});await new Promise(()=>{});}
@@ -23,7 +26,7 @@ let snapshot;
 try {snapshot=snapshotResources(root,file,JSON.parse(expectedArg));}
 catch(error) {write({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,resources:error.observedResources??{},results:[],complete:null});await new Promise(()=>{});}
 const resources=snapshot.observed;
-if (!(observable ? validObservableResources(file,resources) : validSameRealmResources(file,resources))) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
+if (!(observable ? validObservableResources(file,resources) : tokenlist ? validTokenListResources(resources) : validSameRealmResources(file,resources))) {write({file,outcome:'unsupported',reason:'same-realm fixture or resource closure changed',resources,results:[],complete:null});await new Promise(()=>{});}
 const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.frozen.get('/resources/testharness.js').toString('utf8');
 const generatedTitle=reviewedSources[file].generatedTitle;
 const generatedScript=reviewedSources[file].generatedScript === true;
@@ -32,6 +35,14 @@ const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constr
 if(generatedTitle && env.document.title!==generatedTitle) {write({file,outcome:'unsupported',reason:'generated title unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
 if (file===SIGNAL_GUARD_SOURCE && !validRuntimeAbortProvider(env.window)) {write({file,outcome:'unsupported',reason:'runtime abort provider proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 const realmRangeError=RangeError;
+const arrayPrototype=Object.getPrototypeOf([]),arrayConstructor=Object.getOwnPropertyDescriptor(arrayPrototype,'constructor')?.value;
+const arrayMethods=Object.fromEntries(['keys','values','entries','forEach'].map(name=>[name,arrayPrototype[name]]));
+function nativeArrayUnchanged() {
+  return typeof arrayConstructor==='function' && Array===arrayConstructor && arrayConstructor.prototype===arrayPrototype &&
+    Function.prototype.toString.call(arrayConstructor)==='function Array() { [native code] }' &&
+    Object.entries(arrayMethods).every(([name,method])=>arrayPrototype[name]===method && Function.prototype.toString.call(method)===`function ${name}() { [native code] }`);
+}
+if(tokenlist && !nativeArrayUnchanged()) {write({file,outcome:'unsupported',reason:'DOMTokenList Node Array intrinsics changed',resources,results:[],complete:null});await new Promise(()=>{});}
 if(observable) {
   let engineTypeError,engineRangeError;
   try {Reflect.ownKeys(null);}catch(error){engineTypeError=Object.getPrototypeOf(error).constructor;}
@@ -134,7 +145,13 @@ if(reviewedSources[file].customSentinel) {
 }
 const blocks=(generatedTitle || generatedScript) ? [[null,'',file===SIGNAL_GUARD_SOURCE ? guardSignal(source,resources) : observable && file===OBSERVABLE_MAP_SOURCE ? guardObservableMap(source,resources) : observable && file===OBSERVABLE_PASSIVE_SOURCE ? guardObservablePassive(source,resources) : source]] : [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
 if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
+if(tokenlist) {
+  blocks[0][2]=guardTokenListScript(blocks[0][2]);
+  vm.runInThisContext(TOKENLIST_SENTINEL,{filename:'same-realm-tokenlist-sentinel.js',timeout:5000});
+  if(!consumeTokenListSentinel(results,0)) {write({file,outcome:'unsupported',reason:'DOMTokenList assertion sentinel failed',resources,results:[],complete:null});await new Promise(()=>{});}
+}
 const executedSourceSha256=createHash('sha256').update(blocks[0][2]).digest('hex');
+if(tokenlist && executedSourceSha256!==TOKENLIST_NODE_SCRIPT_SHA256) {write({file,outcome:'unsupported',reason:'DOMTokenList executed guard source changed',resources,results:[],complete:null});await new Promise(()=>{});}
 if(observable && executedSourceSha256!==observableExecutedSourceSha256(file)) {write({file,outcome:'unsupported',reason:'Observable executed source differs from reviewed guard',resources,results:[],complete:null});await new Promise(()=>{});}
 const asyncErrors=[];
 const unhandledRejection=reason=>{
@@ -154,9 +171,10 @@ if(observable) {
   process.removeListener('unhandledRejection',unhandledRejection);
   if(asyncErrors.length) {write({file,outcome:'harness-error',reason:'Unhandled Node rejection after WPT execution',resources,results,complete,asyncErrors});await new Promise(()=>{});}
 }
+if(tokenlist && !nativeArrayUnchanged()) {write({file,outcome:'unsupported',reason:'DOMTokenList Node Array intrinsics changed during fixture',resources,results,complete});await new Promise(()=>{});}
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
 const expected=reviewedSources[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
-const windowHost=observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
-write({file,resources,results,complete,windowHost,...(observable ? {clock:'node-real',outputSuppressed:true,executedSourceSha256} : {})});
+const windowHost=tokenlist ? TOKENLIST_NODE_EVIDENCE : observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
+write({file,resources,results,complete,windowHost,...(tokenlist ? {outputSuppressed:true,executedSourceSha256} : {}),...(observable ? {clock:'node-real',outputSuppressed:true,executedSourceSha256} : {})});
 await new Promise(()=>{});
