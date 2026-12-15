@@ -5011,7 +5011,8 @@
           },
           "certification": "unproven"
         }
-      }
+      },
+      "auditEvidence": "createdoc-contenttype/README.md (partial three-host fault controls; not certification)"
     },
     {
       "source": "dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
