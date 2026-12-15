@@ -1,6 +1,6 @@
 import { constraintState } from './form-validity.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
-import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive} from './dom.mjs';
+import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -495,7 +495,7 @@ function scanTypeAfterPipe(src, i, ns, tokens) {
   if (src[i] === '*') i++;
   else if (startsIdent(src, i)) { const t = scanIdent(src, i); name = t.value; i = t.end; }
   else throw syntax(src, 'type selector after a namespace prefix');
-  tokens.push({ k: 'type', ns, name: name === null ? null : name.toLowerCase() });
+  tokens.push({ k: 'type', ns, name: name === null ? null : name.toLowerCase(), rawName:name });
   return i;
 }
 function scanTypeToken(src, i, tokens) {
@@ -508,7 +508,7 @@ function scanTypeToken(src, i, tokens) {
     return scanTypeAfterPipe(src, i + 1, c === '*' ? 'any' : 'none', tokens);
   }
   if (c === '|') throw syntax(src, `unexpected '|'`);
-  tokens.push({ k: 'type', ns: null, name: name === null ? null : name.toLowerCase() });
+  tokens.push({ k: 'type', ns: null, name: name === null ? null : name.toLowerCase(), rawName:name });
   return i;
 }
 // The pseudo-class / pseudo-element at `i` (src[i] is `:`): pushes its token, returns the
@@ -596,7 +596,7 @@ function parsePseudo(tok, src, opts) {
   const { inHas, inCompound = false } = opts;
   const { name, arg } = tok;
   const p = { name, arg };
-  const parsed = arg === null ? (opts.shadow && name === 'host' ? { host: true } : parsePlainPseudo(name, src)) : parseFunctionalPseudo(name, arg, src, inHas, inCompound, opts);
+  const parsed = arg === null ? (name === 'host' ? { host: true } : parsePlainPseudo(name, src)) : parseFunctionalPseudo(name, arg, src, inHas, inCompound, opts);
   if (parsed) Object.defineProperty(p, 'parsed', { value: parsed });
   return p;
 }
@@ -759,6 +759,7 @@ function addSimple(compound, p, parts, src, opts) {
   if (p.k === 'type') {
     if (parts) throw syntax(src, 'type selector after another simple selector');
     compound.tag = p.name === null ? '*' : p.name;
+    Object.defineProperty(compound,'rawTag',{value:p.rawName === null ? '*' : p.rawName});
     compound.ns = p.ns;
   } else if (p.k === 'id') compound.id = p.v;
   else if (p.k === 'class') compound.classes.push(p.v);
@@ -1333,9 +1334,10 @@ function hasClass(cn, cls) {
 }
 
 // The type selector `tag` (null = none, '*' = universal) against `el`.
-function tagMatches(el, tag) {
+function tagMatches(el, tag, raw=tag) {
   if (tag === null || tag === '*') return true;
   const ln = selectorName(el);
+  if(!activeFacts && currentCssContext===null && !selectorDocumentIsHtml(el))return ln===raw;
   // type selectors compare ASCII case-insensitively (as the Rust engine); HTML local
   // names are already lowercase, so only foreign elements pay for the fold
   return ln === tag || (!isHtml(el) && ln.toLowerCase() === tag);
@@ -1355,7 +1357,7 @@ function matchAttrsAndPseudos(el, compound) {
 }
 function matchCompoundSimple(el, compound) {
   if (compound.ns === 'none' && selectorNamespace(el) !== null) return false;
-  if (!tagMatches(el, compound.tag)) return false;
+  if (!tagMatches(el, compound.tag, compound.rawTag)) return false;
   if (compound.id !== null && plainAttr(el, 'id') !== compound.id) return false;
   return !(compound.classes.length && !classesMatch(el, compound.classes));
 }
@@ -1646,7 +1648,7 @@ function simpleMatcher(selector) {
   if (s[0] === '#') { const id = s.slice(1); return (el) => (el.__ns ? plainAttr(el, 'id') : el.getAttribute('id')) === id; }
   if (s[0] === '.') { const cls = s.slice(1); return (el) => { const cn = el.__ns ? plainAttr(el, 'class') : el.getAttribute('class'); return cn ? hasClass(cn, cls) : false; }; }
   const tag = s.toLowerCase();
-  return (el) => el.localName === tag || (!!el.__ns && el.localName.toLowerCase() === tag);
+  return (el) => selectorDocumentIsHtml(el) ? el.localName === tag || (!!el.__ns && el.localName.toLowerCase() === tag) : el.localName===s;
 }
 
 // The `:scope` element of a query rooted at `root` (the document element for a document).
@@ -1679,7 +1681,7 @@ function queryWalk(root, selector, first) {
   const savedCss = currentCssContext;
   currentScope = scopeOf(root);
   const savedShadow = currentCssShadow;
-  currentCssShadow = null;
+  currentCssShadow = selectorQueryShadowRoot(root);
   const savedFacts = activeFacts;
   activeFacts = null;
   currentCssContext = null;
@@ -1723,7 +1725,7 @@ function featurelessHostCompound(compound) {
 }
 function cssHostMatches(el, pseudo) {
   if (currentCssShadow === null || el !== selectorHost(currentCssShadow)) return false;
-  if (selectorPresent(currentScope) && selectorType(currentScope) === 1) return false;
+  if (currentCssContext!==null && selectorPresent(currentScope) && selectorType(currentScope) === 1) return false;
   if (!pseudo.parsed.list) return true;
   const saved = currentCssShadow;
   currentCssShadow = null;
@@ -1761,7 +1763,7 @@ function matchCssComplex(el, cx, context) {
 }
 
 function parseCssHost(name, arg, options) {
-  if (!options?.shadow || name !== 'host') return { never: true };
+  if (name !== 'host') return { never: true };
   return { host: true, list: parseList(arg, { ...cssParseOptions(options), nested: true, forgiving: false, compound: true, inCompound: true }) };
 }
 function validCssSlot(slot, pseudo, context) {
@@ -1773,7 +1775,7 @@ function matchCssStatePseudo(el, pseudo) {
 }
 
 function featurelessHostPseudo(pseudo) {
-  if (pseudo.parsed?.host === true) return !selectorPresent(currentScope) || selectorType(currentScope) !== 1;
+  if (pseudo.parsed?.host === true) return currentCssContext===null || !selectorPresent(currentScope) || selectorType(currentScope) !== 1;
   if (pseudo.name === 'scope') return currentScope === selectorHost(currentCssShadow);
   if (!HOST_LOGICAL.has(pseudo.name)) return false;
   return pseudo.parsed.list.some(featurelessHostComplex);

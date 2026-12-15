@@ -37,6 +37,7 @@ function collectionNamedItem(elements, name) {
   for(let i=0;i<elements.length;i++) if(htmlElement(elements[i]) && attr(elements[i],'name')===name) return elements[i];
   return null;
 }
+export function staticNodeList(items) {return platformCollection(()=>items,'NodeList');}
 export function liveNodeList(getArray) {
   return platformCollection(getArray, 'NodeList');
 }

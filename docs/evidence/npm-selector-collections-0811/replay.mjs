@@ -1,0 +1,7 @@
+import {readFileSync,writeFileSync} from 'node:fs';import{spawnSync}from'node:child_process';
+const base='/Users/grzegorz/.codex/worktrees/npm-selector-collections/turbo-dom';
+const old=JSON.parse(readFileSync('/private/tmp/full-mode-bc12ae6ec/npm-chrome-158-report.json')).reports;
+const files=['getElementsByClassName-14.htm','ParentNode-querySelector-host-pseudo-class.html','ParentNode-querySelector-xml-capitalization.window.js','ParentNode-querySelectorAll-scope-change.html'];const results=[];
+for(const mode of ['chrome-158','spec'])for(const name of files){const row=old.find(r=>r.file==='dom/nodes/'+name),generated=name.endsWith('.js');const args=generated?[row.variant,JSON.stringify(row.resources)]:[JSON.stringify(row.resources)];const p=spawnSync(process.execPath,[base+'/harness/dom-wpt/'+(generated?'nodes-generated-worker.mjs':'worker.mjs'),'/private/tmp/wpt-e4262470',row.file,...args],{env:{...process.env,TURBO_DOM_WPT_CONFORMANCE:mode},encoding:'utf8',timeout:30000,maxBuffer:16000000});let actual;try{actual=JSON.parse(p.stdout)}catch{actual={outcome:'invalid',stdout:p.stdout,stderr:p.stderr}};results.push({mode,file:row.file,exit:p.status,actual});console.log(mode,name,p.status,actual.outcome,actual.results?.map(r=>r.status));}
+writeFileSync('/private/tmp/selector-wpt-replay.json',JSON.stringify(results,null,2));
+if(results.some(r=>r.exit!==0||r.actual.outcome!=='complete'||r.actual.results.some(t=>t.status!==0)))process.exitCode=1;

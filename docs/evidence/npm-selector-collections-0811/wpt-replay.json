@@ -1,0 +1,320 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/getElementsByClassName-14.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-14.htm",
+      "results": [
+        {
+          "name": "document.getElementsByClassName(): case-insensitive (quirks mode)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Unicode-case should be sensitive even in quirks mode.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-14.htm": "31d75a0ab2ea548509b2af41285f71d895f6cbcdb79a1e7216933482fd174b5d",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "31d75a0ab2ea548509b2af41285f71d895f6cbcdb79a1e7216933482fd174b5d",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+      "results": [
+        {
+          "name": "Using :host pseudo-class selector in shadow DOM",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-querySelector-host-pseudo-class.html": "103529c8facd95b52f314efe451ccb3f4e6ba84ac47b3e68c5f1a8b07302ea1d",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "103529c8facd95b52f314efe451ccb3f4e6ba84ac47b3e68c5f1a8b07302ea1d",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+      "results": [
+        {
+          "name": "Descendant combinator",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Descendant combinator with *",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Child combinator",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js": "7e79d4f9660647b69b0ec966eb0249d41d9a0fa8fbd48266d6b3e0fdbaf38f12",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "generatedHost": {
+        "model": "npm-generated-vm-window-v4",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "defaultViewIsGlobal": false,
+        "documentIsRuntime": true,
+        "defaultViewIsRuntime": true,
+        "windowIsRuntime": false,
+        "runtimeErrorRealm": "foreign-to-vm",
+        "failedAssertion": "captured-failure",
+        "foreignErrorAssertion": "captured-failure"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+      "results": [
+        {
+          "name": "Change the scope of querySelectorAll",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-querySelectorAll-scope-change.html": "367c6641003a3942eb529da2c8295e893339dc276ae2564804779f2872ddcfaa",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "367c6641003a3942eb529da2c8295e893339dc276ae2564804779f2872ddcfaa",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/getElementsByClassName-14.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-14.htm",
+      "results": [
+        {
+          "name": "document.getElementsByClassName(): case-insensitive (quirks mode)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Unicode-case should be sensitive even in quirks mode.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-14.htm": "31d75a0ab2ea548509b2af41285f71d895f6cbcdb79a1e7216933482fd174b5d",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "31d75a0ab2ea548509b2af41285f71d895f6cbcdb79a1e7216933482fd174b5d",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+      "results": [
+        {
+          "name": "Using :host pseudo-class selector in shadow DOM",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-querySelector-host-pseudo-class.html": "103529c8facd95b52f314efe451ccb3f4e6ba84ac47b3e68c5f1a8b07302ea1d",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "103529c8facd95b52f314efe451ccb3f4e6ba84ac47b3e68c5f1a8b07302ea1d",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+      "results": [
+        {
+          "name": "Descendant combinator",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Descendant combinator with *",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Child combinator",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js": "7e79d4f9660647b69b0ec966eb0249d41d9a0fa8fbd48266d6b3e0fdbaf38f12",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "generatedHost": {
+        "model": "npm-generated-vm-window-v4",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "defaultViewIsGlobal": false,
+        "documentIsRuntime": true,
+        "defaultViewIsRuntime": true,
+        "windowIsRuntime": false,
+        "runtimeErrorRealm": "foreign-to-vm",
+        "failedAssertion": "captured-failure",
+        "foreignErrorAssertion": "captured-failure"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+      "results": [
+        {
+          "name": "Change the scope of querySelectorAll",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/ParentNode-querySelectorAll-scope-change.html": "367c6641003a3942eb529da2c8295e893339dc276ae2564804779f2872ddcfaa",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "367c6641003a3942eb529da2c8295e893339dc276ae2564804779f2872ddcfaa",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  }
+]

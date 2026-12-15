@@ -48,9 +48,10 @@ test('#3 option:checked reflects live selected= setter', () => {
   assert.equal(checked[0], o2);
 });
 
-test('#3 non-state selector queries still cache (same static list identity)', () => {
+test('#3 non-state selector queries return fresh static lists', () => {
   const { document } = createEnvironment('<div class=x></div><div class=x></div>');
   const a = document.querySelectorAll('.x');
   const b = document.querySelectorAll('.x');
-  assert.equal(a, b); // cached, reused until a mutation bumps __version
+  assert.notEqual(a, b);
+  assert.deepEqual([...a], [...b]); // Cached contents, fresh platform lists.
 });

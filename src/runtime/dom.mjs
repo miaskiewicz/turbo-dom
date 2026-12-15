@@ -22,7 +22,7 @@ import {
   EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
-import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
+import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
 import { CSSStyleSheet, createObservedCssSheet, styleSheetList } from './cssom.mjs';
@@ -68,12 +68,12 @@ function cachedQSA(node, sel) {
   const v = doc.__version || 0;
   const st = cssStateKey(doc, sel);
   let cache = node.__qaCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v && c.s === st) return c.r; }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v && c.s === st) return staticNodeList(c.r); }
   else cache = node.__qaCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qselAll(node, sel);
   cache.set(sel, { v, r, s: st });
-  return r;
+  return staticNodeList(r);
 }
 // memoize the className → class-list split (pure; the regex split showed up per
 // getElementsByClassName call in profiles)
@@ -4023,6 +4023,8 @@ function tagMatchesForeign(c, raw, colon) {
   if (c.localName === raw) return c.__prefix === undefined;
   return colon && c.__prefix !== undefined && `${c.__prefix}:${c.localName}` === raw;
 }
+export function selectorDocumentIsHtml(element){return isHtmlDocument(collectionElementDocument(element));}
+export function selectorQueryShadowRoot(node){let root=node;while(privateParent(root))root=privateParent(root);return isRuntimeShadowRoot(root)?root:null;}
 function collectByTag(root, raw, tag = raw) {
   const out = [];
   const all = raw === '*';
@@ -4062,8 +4064,9 @@ function makeNamespaceTagCollection(root, namespace, localName) {
   });
 }
 // allocation-free whole-word class membership (no ClassList, no split)
-function elHasClass(el, cls) {
-  const cn = el.getAttributeNS(null, 'class');
+function elHasClass(el, cls, insensitive) {
+  let cn = el.getAttributeNS(null, 'class');
+  if(insensitive){cn=cn===null?null:asciiLowerTagName(cn);cls=asciiLowerTagName(cls);}
   if (!cn) return false;
   if (cn === cls) return true;
   const L = cls.length;
@@ -4076,6 +4079,8 @@ function elHasClass(el, cls) {
 }
 function collectByClass(root, classes) {
   const out = [];
+  const document=collectionElementDocument(root) || root;
+  const insensitive=isRuntimeDocument(document) && isQuirksDocument(document);
   if (classes.length === 0) return out;
   const visit = (node) => {
     const kids = internalChildren(node);
@@ -4083,7 +4088,7 @@ function collectByClass(root, classes) {
       const c = kids[i];
       if (c.nodeType !== ELEMENT_NODE) continue;
       let ok = true;
-      for (let j = 0; j < classes.length; j++) if (!elHasClass(c, classes[j])) { ok = false; break; }
+      for (let j = 0; j < classes.length; j++) if (!elHasClass(c, classes[j], insensitive)) { ok = false; break; }
       if (ok) out.push(c);
       visit(c);
     }
