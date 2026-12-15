@@ -277,6 +277,9 @@ mod html_text;
 mod hyperlink_utils;
 #[path = "input_members.rs"]
 mod input_members;
+#[cfg(test)]
+#[path = "queue_microtask_tests.rs"]
+mod queue_microtask_tests;
 #[path = "interest_invokers.rs"]
 mod interest_invokers;
 #[path = "key_order.rs"]
@@ -7019,6 +7022,61 @@ fn is_window_native(
     rv.set(v8::Boolean::new(scope, valid).into());
 }
 
+fn queue_microtask_run(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let Ok(callback) = v8::Local::<v8::Function>::try_from(args.data()) else {
+        return;
+    };
+    let Some(context) = callback.get_creation_context(scope) else {
+        return;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let receiver = v8::undefined(scope);
+    v8::tc_scope!(let scope, scope);
+    if callback.call(scope, receiver.into(), &[]).is_none() {
+        if scope.has_terminated() {
+            scope.rethrow();
+            return;
+        }
+        if let Some(error) = scope.exception() {
+            scope.reset();
+            custom_elements::report_value(scope, error);
+        }
+    }
+}
+
+fn queue_microtask(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let receiver = args.this();
+    let valid = receiver.get_creation_context(scope).is_some_and(|context| {
+        let owner = context.get_slot::<DomContextId>().map_or(0, |id| id.0);
+        let registered = DOM_CONTEXTS.with(|contexts| {
+            contexts.borrow().get(&owner).and_then(|entry| entry.to_local(scope)) == Some(context)
+        });
+        registered && receiver == context.global(scope)
+    });
+    let callback = v8::Local::<v8::Function>::try_from(args.get(0));
+    if !valid || callback.is_err() {
+        let message = v8::String::new(scope, "Invalid queueMicrotask invocation").unwrap();
+        let error = v8::Exception::type_error(scope, message);
+        scope.throw_exception(error);
+        return;
+    }
+    let callback = callback.unwrap();
+    if let Some(task) = v8::Function::builder(ext!(FunctionCallback, queue_microtask_run))
+        .data(callback.into())
+        .build(scope)
+    {
+        scope.enqueue_microtask(task);
+    }
+}
+
 /// Mark an engine-created event before callbacks inspect it. Script dispatch
 /// always clears trust; host dispatch uses a separate private entry point.
 pub fn mark_event_trusted(
@@ -12485,6 +12543,16 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // members); document extras that are pure JS go here too.
     register_css_parser(scope);
     let global = scope.get_current_context().global(scope);
+    let microtask = v8::FunctionTemplate::builder(ext!(FunctionCallback, queue_microtask))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(1)
+        .build(scope);
+    microtask.remove_prototype();
+    if let Some(function) = microtask.get_function(scope) {
+        let name = v8::String::new(scope, "queueMicrotask").unwrap();
+        function.set_name(name);
+        global.set(scope, name.into(), function.into());
+    }
     bind_method(scope, global, "__domAccessor", make_dom_accessor);
     bind_method(
         scope,

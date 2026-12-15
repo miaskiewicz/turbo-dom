@@ -281,7 +281,11 @@ pub(super) fn report_message(
         .unwrap_or_else(|| v8::undefined(scope).into());
     let line =
         v8::Integer::new_from_unsigned(scope, message.get_line_number(scope).unwrap_or(0) as u32);
-    let column = v8::Integer::new_from_unsigned(scope, message.get_start_column() as u32 + 1);
+    let column = u32::try_from(message.get_start_column())
+        .ok()
+        .and_then(|column| column.checked_add(1))
+        .unwrap_or(0);
+    let column = v8::Integer::new_from_unsigned(scope, column);
     let receiver = v8::undefined(scope);
     let Some(event) = builder
         .call(
