@@ -1,3 +1,4 @@
+import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,7 +70,7 @@ test('all native abort assertion hosts have a planner boundary',()=>{
 
 test('Range origin and tail aliases have guarded canonical copies',()=>{
   for(const file of NATIVE_DEFERRED_TAIL_CASES) {
-    const host={model:'preparsed-document-output-suppressed',origin:'http://wpt.test/'+file,parserTail:NATIVE_DEFERRED_TAIL_MODEL};
+    const host=nativeClassicReceipt({origin:'http://wpt.test/'+file,parserTail:NATIVE_DEFERRED_TAIL_MODEL});
     assert.equal(validClassicEvidence(host,file,'browserEnv'),true);
     for(const field of ['origin','parserTail']) {
       const missing={...host};delete missing[field];

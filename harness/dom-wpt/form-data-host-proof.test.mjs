@@ -19,7 +19,8 @@ test('native File host route requires pinned source and provisional evidence',()
   assert.equal(validFormDataHostResources(FORM_DATA_HOST_SOURCE,{...FORM_DATA_HOST_RESOURCES,'extra.js':'bad'}),false);
   assert.equal(validWindowHost('browserEnv',{...row,windowHost:{...row.windowHost,scope:'certified'}}),false);
   assert.equal(provisionalHost('browserEnv',{args:[FORM_DATA_HOST_SOURCE]}),'experimental-file-formdata-host');
-  assert.equal(expectsWindowHost('npm',FORM_DATA_HOST_SOURCE),false);
+  assert.equal(expectsWindowHost('npm',FORM_DATA_HOST_SOURCE),true);
+  assert.equal(validWindowHost('npm',{file:FORM_DATA_HOST_SOURCE}),false);
 });
 
 test('File host proof rejects absent and fake providers before fixture runs',async()=>{

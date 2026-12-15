@@ -1,3 +1,4 @@
+import {isWindowEventTarget} from '../../src/runtime/events.mjs';
 import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
 import {GENERATED_VM_MODEL,GENERATED_VM_HARNESS,GENERATED_VM_SENTINEL,consumeGeneratedVmProof} from './npm-generated-host.mjs';
 import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
@@ -177,7 +178,14 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
         const before=results.length;
         vm.runInContext(GENERATED_VM_SENTINEL,context,{filename:'generated-vm-host-sentinel.js',timeout:5000});
         if(!consumeGeneratedVmProof(results,before)) throw new UnsupportedGenerated('generated VM assertion proof failed');
-        generatedHost={model:GENERATED_VM_MODEL,windowIsGlobal:vm.runInContext('window===globalThis',context),defaultViewIsGlobal:vm.runInContext('document.defaultView===globalThis',context),runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
+        const topology=vm.runInContext('({windowIsGlobal:window===this,globalThisIsGlobal:globalThis===this,defaultViewIsGlobal:document.defaultView===this,observedDocument:document,observedDefaultView:document.defaultView,observedWindow:window})',context,{filename:'generated-vm-topology-proof.js',timeout:5000});
+        const documentIsRuntime=topology.observedDocument===env.document;
+        const defaultViewIsRuntime=topology.observedDefaultView===env.window;
+        const windowIsRuntime=topology.observedWindow===env.window;
+        delete topology.observedDocument;delete topology.observedDefaultView;delete topology.observedWindow;
+        if(!isWindowEventTarget(env.window) || !documentIsRuntime || !defaultViewIsRuntime || context.document!==env.document || env.document.defaultView!==env.window || windowIsRuntime!==(plan.file===HANDLE_LOOKUP_SOURCE) || plan.file===HANDLE_LOOKUP_SOURCE && context.window!==env.window)throw new UnsupportedGenerated('generated VM runtime binding unverified');
+        if(topology.globalThisIsGlobal!==true || topology.windowIsGlobal!==(plan.file!==HANDLE_LOOKUP_SOURCE) || topology.defaultViewIsGlobal!==false)throw new UnsupportedGenerated('generated VM top-level identity unverified');
+        generatedHost={model:GENERATED_VM_MODEL,...topology,documentIsRuntime,defaultViewIsRuntime,windowIsRuntime,runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
       } finally { delete context.__generatedVmForeignError; }
     }
     // If a script calls an async WPT API, do not misreport a caught exception as

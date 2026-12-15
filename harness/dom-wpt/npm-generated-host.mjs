@@ -2,7 +2,7 @@ import {SAME_REALM_EVENT_SOURCES} from './npm-event-same-realm.mjs';
 import {SAME_REALM_OBSERVABLE_SOURCES} from './npm-observable-same-realm.mjs';
 import {OBSERVABLE_ASYNC_CASES} from './cohorts/observable-async-window.mjs';
 
-export const GENERATED_VM_MODEL='npm-generated-vm-window-v3';
+export const GENERATED_VM_MODEL='npm-generated-vm-window-v4';
 export const GENERATED_VM_HARNESS='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 export function expectsGeneratedVm(engine,file) {
   return engine==='npm' && /\.(?:any|window)\.js$/.test(file) &&
@@ -13,7 +13,8 @@ export function expectsGeneratedVm(engine,file) {
 }
 export function validGeneratedVm(row) {
   const proof=row.generatedHost;
-  return proof?.model===GENERATED_VM_MODEL && proof.windowIsGlobal===(row.file!=='dom/events/event-global-set-before-handleEvent-lookup.window.js') &&
+  return proof?.model===GENERATED_VM_MODEL && proof.globalThisIsGlobal===true && proof.documentIsRuntime===true && proof.defaultViewIsRuntime===true &&
+    proof.windowIsRuntime===(row.file==='dom/events/event-global-set-before-handleEvent-lookup.window.js') && proof.windowIsGlobal===(row.file!=='dom/events/event-global-set-before-handleEvent-lookup.window.js') &&
     proof.defaultViewIsGlobal===false && proof.runtimeErrorRealm==='foreign-to-vm' &&
     proof.failedAssertion==='captured-failure' && proof.foreignErrorAssertion==='captured-failure';
 }

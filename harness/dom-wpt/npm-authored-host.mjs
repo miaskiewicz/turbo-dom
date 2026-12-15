@@ -1,4 +1,4 @@
-import {Node as RuntimeNode} from '../../src/runtime/dom.mjs';
+import {Node as RuntimeNode} from './npm-conformance-runtime.mjs';
 import {isWindowEventTarget} from '../../src/runtime/events.mjs';
 import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
 // Exact frozen authored routes with no earlier host receipt. This is a topology

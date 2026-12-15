@@ -28,10 +28,11 @@ function copyFixture(base){for(const name of names){mkdirSync(dirname(join(base,
 test('ordinary npm generated rows need explicit split VM proof',()=>{
   assert.equal(expectsWindowHost('npm',file),true);
   assert.equal(validWindowHost('npm',{file}),false);
-  const generatedHost={model:GENERATED_VM_MODEL,windowIsGlobal:true,defaultViewIsGlobal:false,runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
+  const generatedHost={model:GENERATED_VM_MODEL,windowIsGlobal:true,globalThisIsGlobal:true,documentIsRuntime:true,defaultViewIsRuntime:true,windowIsRuntime:false,defaultViewIsGlobal:false,runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
   assert.equal(validWindowHost('npm',{file,generatedHost}),true);
   assert.equal(validWindowHost('npm',{file,generatedHost:{...generatedHost,model:'npm-generated-vm-window-v1'}}),false);
   assert.equal(validWindowHost('npm',{file,generatedHost:{...generatedHost,model:'npm-generated-vm-window-v2'}}),false);
+  assert.equal(validWindowHost('npm',{file,generatedHost:{...generatedHost,model:'npm-generated-vm-window-v3'}}),false);
   for(const key of Object.keys(generatedHost)){
     const changed={...generatedHost};delete changed[key];assert.equal(validGeneratedVm({file,generatedHost:changed}),false,key);
   }
@@ -131,6 +132,32 @@ test('VM constructor aliases cannot hide behind Symbol.hasInstance',{skip:!root}
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
+test('replaceable global aliases and wrong provider bindings cannot forge topology',{skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'generated-vm-topology-'));
+  try{
+    const preload=join(dir,'preload.mjs');
+    const handle='dom/events/event-global-set-before-handleEvent-lookup.window.js';
+    const cases=[
+      [file,"context.window=context.globalThis={}"],
+      [file,"context.globalThis={}"],
+      [file,"context.document={defaultView:{}}"],
+      [file,"code=\"let document={defaultView:{}};\"+code"],
+      [handle,"context.window=context.globalThis={}"],
+      [handle,"context.globalThis={}"],
+      [handle,"context.window={}"],
+      [handle,"code=\"let window={};\"+code"],
+    ];
+    for(const [fixture,mutation]of cases){
+      writeFileSync(preload,`import vm from 'node:vm';const original=vm.runInContext;vm.runInContext=function(code,context,options){if(options?.filename==='generated-vm-topology-proof.js'){${mutation}}return Reflect.apply(original,this,[code,context,options])};`);
+      const expected=Object.fromEntries([fixture,...names.slice(1)].map(name=>[name,sha(readFileSync(join(root,name)))]));
+      const child=spawnSync(process.execPath,[worker,root,fixture,'/'+fixture.replace(/\.js$/,'.html'),JSON.stringify(expected)],{encoding:'utf8',timeout:12000,env:{...process.env,NODE_OPTIONS:'--import='+pathToFileURL(preload).href}});
+      assert.equal(child.status,0,child.stderr);const report=JSON.parse(child.stdout);
+      assert.equal(report.outcome,'unsupported');assert.match(report.reason,/runtime binding|top-level identity/);assert.deepEqual(report.results,[]);
+      captured.push({kind:'topology-alias-or-provider-fault',fixture,mutation,report});
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
 test('preloaded getter corruption cannot become the captured runtime proof',{skip:!root},()=>{
   const dir=mkdtempSync(join(tmpdir(),'generated-getter-preload-'));
   try{
@@ -138,6 +165,7 @@ test('preloaded getter corruption cannot become the captured runtime proof',{ski
     const eventModule=new URL('../../src/runtime/events.mjs',import.meta.url).href;
     const runtimeModule=new URL('../../src/runtime/index.mjs',import.meta.url).href;
     const cohort=new URL('./cohorts/npm-window-events.mjs',import.meta.url).href;
+    const channelProvider=new URL('./runtime-channel-provider.mjs',import.meta.url).href;
     const faults=[
       [`delete Event.prototype.target;`,/getter unverified/],
       [`Object.defineProperty(Event.prototype,'target',{configurable:true,enumerable:true,get(){throw new TypeError('forged')}});`,/getter unverified/],
@@ -149,7 +177,7 @@ test('preloaded getter corruption cannot become the captured runtime proof',{ski
       [`delete TypeError.prototype.constructor;globalThis.TypeError=undefined;`,/TypeError intrinsic unverified/],
     ];
     for(const [fault,reason]of faults){
-      writeFileSync(preload,`import vm from 'node:vm';import {Event} from ${JSON.stringify(eventModule)};await import(${JSON.stringify(runtimeModule)});await import(${JSON.stringify(cohort)});${fault}`);
+      writeFileSync(preload,`import vm from 'node:vm';import {Event} from ${JSON.stringify(eventModule)};await import(${JSON.stringify(runtimeModule)});await import(${JSON.stringify(channelProvider)});${fault};await import(${JSON.stringify(cohort)});`);
       const report=run(root,resources(root),preload);assert.equal(report.outcome,'unsupported');assert.match(report.reason,reason);assert.deepEqual(report.results,[]);
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
