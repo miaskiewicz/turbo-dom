@@ -379,6 +379,24 @@ fn cloned_document_stream_attaches_shadow_during_split_writes() {
 }
 
 #[test]
+fn cloned_nodes_ignore_source_instance_prototype() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{let calls=0;customElements.define('x-clone-probe',class extends HTMLElement{constructor(){super();calls++}});
+      const frame=document.createElement('iframe');document.body.append(frame);
+      const nodes=[document.createElement('hi'),document.createElement('input'),document.createTextNode('hi'),
+        document.createElementNS('http://www.w3.org/2000/svg','rect'),document.createAttribute('a'),
+        document.createElement('x-clone-probe'),frame.contentDocument.createElement('input')];
+      const values=nodes.map(node=>{const proto=Object.getPrototypeOf(node),fake=Object.create(proto);Object.setPrototypeOf(node,fake);
+        const copy=Node.prototype.cloneNode.call(node,true);return [Object.getPrototypeOf(copy)===proto,!fake.isPrototypeOf(copy),copy.ownerDocument===node.ownerDocument];});
+      const input=nodes[1], clone=Node.prototype.cloneNode.call(input);clone.type='date';clone.value='bad';
+      return [values,calls,clone.value];})())"#,
+        ),
+        r#"[[[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true]],2,""]"#
+    );
+}
+
+#[test]
 fn cloned_document_ignores_changed_instance_prototype() {
     assert_eq!(
         evaluate(

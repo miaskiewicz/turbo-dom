@@ -5980,14 +5980,7 @@ fn el_clone_node<'s>(
         // turbo-dom#131: copied open attributes run the details attribute changed steps.
         user_activation_gates::created_details(scope, &[new_h]);
         let node = wrap(scope, new_h);
-        // Carry over the source's JS prototype so a cloned control element keeps its interface
-        // accessors (type/value/checked/selected). createElement applies these protos, but cloneNode
-        // bypasses it; without this a cloned <input type=date> loses date-value validation, which
-        // userEvent's isValidDateOrTimeValue (clone, assign, check it stuck) relies on.
-        let src_proto = args.this().get_prototype(scope);
-        if let Some(p) = src_proto {
-            node.set_prototype(scope, p);
-        }
+        // wrap projects the clone's native interface, independent of source mutations.
         copy_control_state(scope, args.this(), node, deep);
         custom_elements::cloned(scope, source, node, deep);
         shadow_html::clone_roots(scope, source, node, deep);
