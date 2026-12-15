@@ -29,3 +29,9 @@ The npm coverage command returned success with 1,763 passes, one skip and no
 failures. Its output reported 97.02% branch coverage against the configured
 97.3% threshold. The native parser and combined addon used for this gate were
 built at `a43ca62d3`; the tracked Rust build inputs match the `b2cb81e0b` base.
+
+After rebase, the same WPT output was reproduced at clean commit `ae0941571`;
+its result SHA-256 is unchanged. The full npm gate at that commit returned
+success with 1,763 passes, one skip and no failures, while displaying 97.02%
+branch coverage against the configured 97.3% threshold. The addon build
+inputs still match those of `a43ca62d3`.
