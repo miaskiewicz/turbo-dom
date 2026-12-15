@@ -3,6 +3,7 @@ import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs'
 import { DOMError } from './dom-error.mjs';
 import { documentConformance } from './conformance.mjs';
 import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance } from './events.mjs';
+import { installObservable } from './observable.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
 import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
 import { NodeFilter } from './node-filter.mjs';
@@ -49,7 +50,7 @@ const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortControll
   for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
   return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
 }));
-const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
+const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
 function materializeStatic(target, key, deleted) {
@@ -466,6 +467,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     Audio: function Audio(src) { const a = document.createElement('audio'); if (src) a.setAttribute('src', src); return a; },
     getSelection: () => document.getSelection(),
     dispatchEvent: (e) => dispatchWindowEvent(windowProxy, e),
+    when: (...args) => Reflect.apply(EventTarget.prototype.when, windowProxy, args),
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
@@ -553,6 +555,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   registerEventTargetConformance(windowProxy,document);
   document.defaultView = windowProxy;
   textRealm.setWindow(windowProxy);
+  installObservable(windowProxy);
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {
     if (!visibilityStyleReader) visibilityStyleReader = lazy.getComputedStyle();
@@ -565,7 +568,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: ['Observable', 'Subscriber', ...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);
