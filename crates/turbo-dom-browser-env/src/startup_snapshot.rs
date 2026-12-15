@@ -9,6 +9,7 @@ use std::borrow::Cow;
 thread_local! {
     /// Test hook: how many of them were still reachable when the last build serialized.
     pub(crate) static RETAINED_FOR_TEST: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    pub(crate) static OBSERVER_ORDER_FIXTURE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Test hook: make the next build on this thread fail at one step before `create_blob`.
     pub(crate) static FAIL_BUILD_FOR_TEST: std::cell::Cell<Option<BuildFailure>> = const { std::cell::Cell::new(None) };
 }
@@ -213,6 +214,10 @@ fn prepare(
         prelude(scope);
     }
     bootstrap_engine(scope);
+    #[cfg(test)]
+    if OBSERVER_ORDER_FIXTURE.with(|flag| flag.replace(false)) {
+        run_js_checked(scope, "globalThis.snapshotOrder=[];globalThis.snapshotObserver=new MutationObserver(()=>snapshotOrder.push('snapshot'));snapshotObserver.observe(document,{attributes:true,subtree:true});");
+    }
     #[cfg(test)]
     forced_failure(scope, BuildFailure::Panic);
     #[cfg(test)]

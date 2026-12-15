@@ -8,6 +8,8 @@ struct Registry {
     observers: RefCell<Vec<v8::Weak<v8::Object>>>,
     child_lists: RefCell<Vec<Rc<RefCell<child_lists::Accumulator>>>>,
     notification: RefCell<Option<v8::Weak<v8::Function>>>,
+    order_key: RefCell<Option<v8::Global<v8::Private>>>,
+    next_order: std::cell::Cell<u64>,
 }
 
 #[path = "mutation_child_lists.rs"]
@@ -18,6 +20,10 @@ thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     // Unknown or possibly pending Tree events; false only after a complete claim.
     static MAY_HAVE_EVENTS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    #[cfg(test)]
+    static FAIL_ORDER_SET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    #[cfg(test)]
+    static TERMINATE_ORDER_READ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static SUPPRESSED: RefCell<HashMap<u64, usize>> = RefCell::new(HashMap::new());
 }
 
@@ -532,6 +538,41 @@ fn consume(
     consumer.call(scope, receiver.into(), &[event.into()]);
 }
 
+#[cfg(test)]
+pub(super) fn fail_next_order_set() { FAIL_ORDER_SET.with(|flag| flag.set(true)); }
+#[cfg(test)]
+pub(super) fn terminate_next_order_read() { TERMINATE_ORDER_READ.with(|flag| flag.set(true)); }
+
+#[cfg(test)]
+pub(super) fn simulate_order_key_loss(scope: &mut v8::PinScope) {
+    registry(scope).order_key.borrow_mut().take();
+}
+
+// The key belongs only to this live isolate registry. Restored observers have no
+// value under a fresh key, so ambiguous snapshot batches retain their old order.
+// Registration receives the ordinary `this` from the engine constructor, and the
+// pending array holds only those engine-registered objects. V8 private access does
+// not consult their prototypes or guest accessors.
+fn assign_order(scope: &mut v8::PinScope, observer: v8::Local<v8::Object>) {
+    if scope.is_execution_terminating() { return; }
+    let registry = registry(scope);
+    let order = registry.next_order.get();
+    let Some(next) = order.checked_add(1) else { return; };
+    registry.next_order.set(next);
+    let existing = registry.order_key.borrow().as_ref().map(|key| v8::Local::new(scope, key));
+    let private = if let Some(key) = existing {
+        key
+    } else {
+        let key = v8::Private::new(scope, None);
+        *registry.order_key.borrow_mut() = Some(v8::Global::new(scope, key));
+        key
+    };
+    let value = v8::BigInt::new_from_u64(scope, order);
+    #[cfg(test)]
+    if FAIL_ORDER_SET.with(|flag| flag.replace(false)) { return; }
+    let _ = observer.set_private(scope, private, value.into());
+}
+
 fn deliver(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
     registry(scope).notification.borrow_mut().take();
     let Some(pending) = template_data::of_call(scope, &args)
@@ -545,13 +586,33 @@ fn deliver(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v
         .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok());
     let count = pending.length();
     let slot_count = slots.map_or(0, |slots| slots.length());
+    if scope.is_execution_terminating() { return; }
+    let registry = registry(scope);
+    let key = registry.order_key.borrow().as_ref().map(|key| v8::Local::new(scope, key));
+    let mut ordered = Vec::with_capacity(count as usize);
+    let mut proven = key.is_some();
     for index in 0..count {
+        if scope.is_execution_terminating() { return; }
         let Some(observer) = pending
             .get_index(scope, index)
             .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
         else {
+            if scope.is_execution_terminating() { return; }
             continue;
         };
+        #[cfg(test)]
+        if TERMINATE_ORDER_READ.with(|flag| flag.replace(false)) { scope.terminate_execution(); }
+        if scope.is_execution_terminating() { return; }
+        let order = key.and_then(|key| observer.get_private(scope, key))
+            .and_then(|value| v8::Local::<v8::BigInt>::try_from(value).ok())
+            .and_then(|value| { let (order, lossless) = value.u64_value(); lossless.then_some(order) });
+        if scope.is_execution_terminating() { return; }
+        if order.is_none() { proven = false; }
+        ordered.push((order.unwrap_or(0), observer));
+    }
+    if proven { ordered.sort_by_key(|(order, _)| *order); }
+    for (_, observer) in ordered {
+        if scope.is_execution_terminating() { return; }
         let Some(notify) = function(scope, observer, "notify") else {
             continue;
         };
@@ -692,6 +753,8 @@ fn native<'s>(
     let object = v8::Local::<v8::Object>::try_from(args.get(1)).expect("an object");
     match operation.as_str() {
         "register" => {
+            assign_order(scope, object);
+            if scope.is_execution_terminating() { return; }
             for (name, index) in [
                 ("queue", 2),
                 ("notify", 3),

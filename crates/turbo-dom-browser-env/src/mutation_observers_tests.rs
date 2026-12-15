@@ -269,3 +269,136 @@ fn cross_document_observer_records_follow_mutation_order() {
     );
     reset();
 }
+
+#[test]
+fn observer_delivery_uses_proven_creation_order_across_realms() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(scope, r#"(()=>{
+      const x=document.createElement('i'),y=document.createElement('i');globalThis.order=[];
+      globalThis.first=new MutationObserver(()=>{order.push('first');y.setAttribute('later','1')});
+      globalThis.second=new MutationObserver(()=>order.push('second'));
+      first.observe(x,{attributes:true});second.observe(y,{attributes:true});
+      y.setAttribute('before','1');x.setAttribute('after','1');
+    })()"#);
+    scope.perform_microtask_checkpoint();
+    run_js_checked(scope, r#"if(JSON.stringify(order)!=='["first","second"]')throw Error('wrong order '+JSON.stringify(order));first.disconnect();second.disconnect();"#);
+    run_js_checked(scope, r#"(()=>{
+      const f=document.createElement('iframe');document.body.append(f);globalThis.frame=f;
+      const x=document.createElement('i'),y=f.contentDocument.createElement('i');order=[];
+      globalThis.childObserver=new f.contentWindow.MutationObserver(()=>order.push('child'));
+      globalThis.parentObserver=new MutationObserver(()=>order.push('parent'));
+      childObserver.observe(y,{attributes:true});parentObserver.observe(x,{attributes:true});
+      x.setAttribute('x','');y.setAttribute('y','');
+    })()"#);
+    scope.perform_microtask_checkpoint();
+    run_js_checked(scope, r#"if(JSON.stringify(order)!=='["child","parent"]')throw Error('wrong cross-realm order '+JSON.stringify(order));"#);
+    reset();
+}
+
+#[test]
+fn observer_delivery_preserves_arrival_order_when_epoch_is_unknown() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(scope, r#"(()=>{globalThis.order=[];globalThis.x=document.createElement('i');globalThis.y=document.createElement('i');globalThis.z=document.createElement('i');globalThis.a=new MutationObserver(()=>order.push('a'));globalThis.b=new MutationObserver(()=>order.push('b'));a.observe(x,{attributes:true});b.observe(y,{attributes:true});})()"#);
+    mutation_observers::simulate_order_key_loss(scope);
+    run_js_checked(scope, r#"(()=>{globalThis.c=new MutationObserver(()=>order.push('c'));c.observe(z,{attributes:true});y.setAttribute('x','');x.setAttribute('x','');z.setAttribute('x','')})()"#);
+    scope.perform_microtask_checkpoint();
+    run_js_checked(scope, r#"if(JSON.stringify(order)!=='["b","a","c"]')throw Error('ambiguous batch did not fall back '+JSON.stringify(order));"#);
+    reset();
+}
+
+#[test]
+fn snapshot_restored_and_new_observers_are_both_delivered() {
+    tests::init_v8();
+    startup_snapshot::OBSERVER_ORDER_FIXTURE.with(|flag| flag.set(true));
+    let blob = startup_snapshot::build().expect("snapshot with observer");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(std::borrow::Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(scope, Tree::parse_with_processing_instructions("<!doctype html><body></body>"));
+    run_js_checked(scope, "globalThis.newObserver=new MutationObserver(()=>snapshotOrder.push('new'));newObserver.observe(document.body,{attributes:true});document.body.setAttribute('x','1')");
+    scope.perform_microtask_checkpoint();
+    run_js_checked(scope, r#"if(JSON.stringify(snapshotOrder.slice().sort())!=='["new","snapshot"]')throw Error('snapshot observers lost: '+JSON.stringify(snapshotOrder))"#);
+    reset();
+}
+
+#[test]
+fn observer_order_write_failure_preserves_pending_callbacks() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    mutation_observers::fail_next_order_set();
+    run_js_checked(scope, r#"(()=>{globalThis.order=[];const a=document.createElement('i'),b=document.createElement('i');globalThis.first=new MutationObserver(()=>order.push('a'));globalThis.second=new MutationObserver(()=>order.push('b'));first.observe(a,{attributes:true});second.observe(b,{attributes:true});b.setAttribute('x','');a.setAttribute('x','')})()"#);
+    scope.perform_microtask_checkpoint();
+    run_js_checked(scope, r#"if(JSON.stringify(order)!=='["b","a"]')throw Error('write failure did not fall back '+JSON.stringify(order))"#);
+    reset();
+}
+
+#[test]
+fn observer_order_interruption_stops_v8_work_and_records_survive_retry() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(scope, r#"(()=>{globalThis.order=[];globalThis.target=document.createElement('i');globalThis.a=new MutationObserver(rows=>order.push('a:'+rows.length));globalThis.b=new MutationObserver(rows=>order.push('b:'+rows.length));a.observe(target,{attributes:true});b.observe(target,{attributes:true});})()"#);
+    mutation_observers::terminate_next_order_read();
+    {
+        v8::tc_scope!(let catch, scope);
+        let source = v8::String::new(catch, "target.setAttribute('x','')").unwrap();
+        let _ = v8::Script::compile(catch, source, None).unwrap().run(catch);
+        catch.perform_microtask_checkpoint();
+        assert!(catch.is_execution_terminating() || catch.has_terminated());
+        catch.cancel_terminate_execution();
+    }
+    run_js_checked(scope, "target.setAttribute('y','')");
+    scope.perform_microtask_checkpoint();
+    run_js_checked(scope, r#"if(JSON.stringify(order)!=='["a:2","b:2"]')throw Error('records lost: '+JSON.stringify(order))"#);
+    reset();
+}
+
+#[test]
+#[ignore = "manual work measurement"]
+fn measure_observer_pending_delivery_work() {
+    fn sample(count: usize, ambiguous: bool) -> u128 {
+        tests::init_v8();
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html_checked(scope, "<!doctype html><body></body>");
+        run_js_checked(scope, &format!(r#"(()=>{{globalThis.target=document.createElement('i');globalThis.watchers=[];globalThis.calls=0;for(let i=0;i<{count};i++){{const observer=new MutationObserver(()=>calls++);observer.observe(target,{{attributes:true}});watchers.push(observer)}}}})()"#));
+        if ambiguous { mutation_observers::simulate_order_key_loss(scope); }
+        let start = std::time::Instant::now();
+        run_js_checked(scope, "target.setAttribute('x','1')");
+        scope.perform_microtask_checkpoint();
+        let elapsed = start.elapsed().as_micros();
+        run_js_checked(scope, &format!("if(calls!=={count})throw Error('missing callbacks '+calls)"));
+        reset();
+        elapsed
+    }
+    for count in [500, 1000, 2000] {
+        let mut proven = Vec::new(); let mut fallback = Vec::new();
+        for _ in 0..3 { proven.push(sample(count, false)); fallback.push(sample(count, true)); }
+        proven.sort(); fallback.sort();
+        eprintln!("pending={count} proven_us={} fallback_us={}", proven[1], fallback[1]);
+    }
+}
