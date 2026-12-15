@@ -31,11 +31,52 @@ Status: unreleased.
 
 ## Validation
 
-Individual feature branches have local tests and pinned Chrome 158 controls. The
-full DOM WPT battery, final release gates and consumer validation are still
-pending. See [the WPT harness](../harness/dom-wpt/README.md) for admission and
-provisional-result limits; do not infer whole-browser conformance from targeted
-controls.
+This checklist reflects local release source `0fca92545`. Reviewed targeted fixes
+are merged, as listed below. Host validation, remaining npm matching, the explicit
+spec-versus-Chrome switch, and a fresh full battery on the final candidate remain
+pending. Final release gates and consumer validation are also pending. See
+[the WPT harness](../harness/dom-wpt/README.md) for admission and provisional-result
+limits. Targeted controls do not certify a whole browser host.
+
+### Latest exact 401-variant baseline
+
+The latest retained full run is the [frozen `6a146a0049` archive](evidence/dom-conformance-v0.8.11/rerun-wpt-6a146a0049/README.md),
+not a run of `0fca92545`. It uses WPT `e4262470e942d456c363f674c6b5eec749845aca`
+and the exact 401-variant selection SHA-256
+`2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3`.
+Every valid engine completed all 401 variants and reported 47,048 subtests, with
+zero timeouts, harness errors, unsupported or incomplete variants.
+
+| Engine | Raw pass | Raw fail |
+| --- | ---: | ---: |
+| npm | 46,401 | 647 |
+| Rust browser-env | 46,729 | 319 |
+| Chrome 158.0.8127.88 | 46,729 | 319 |
+
+These raw totals include adapted hosts. Browser-env's named statuses align on 401
+variants; npm aligns on 306 and differs on 95. npm has 364 failures against
+passing Chrome rows and 36 passes against failing Chrome rows. Equal failure
+statuses do not establish equal behavior. Host fidelity and independent
+source-to-binary provenance remain unproven. The later [PI signature update](evidence/dom-conformance-v0.8.11/xml-pi/README.md#current-wpt-signature-at-6a146a0049)
+changes comparison coverage, not product behavior or WPT pass status. The
+merged targeted checks below have separate scopes; the frozen totals stay
+unchanged until a fresh full run.
+
+### Reviewed local merges
+
+| Group | Merged scope | Retained checks and limits |
+| --- | --- | --- |
+| Signals | Abort algorithms before events; private/native reasons and dependent state; timeout coercion; Request reason bridge; idle-composite GC | [Conversion checks](../test/abort-any-conversion.test.mjs), [host interop](../test/abort-host-interop.test.mjs) and [GC controls](../test/abort-gc.test.mjs). These do not close host validation. |
+| Moves and form owners | State-preserving `moveBefore`, disconnected moves, and option/label/form owner fixes | [Move regressions](../test/move-before.test.mjs). Historical failing move reports stay historical; final battery matching is pending. |
+| OpaqueRange | npm control interfaces, private brands, value offsets, edit/lifecycle tracking and disconnected geometry | [Exact bounded controls](../harness/dom-wpt/oracles/opaque-npm-chrome158.md). Active connected geometry, highlights, hit-testing and user interaction remain unsupported. |
+| Text realms | Genuine local constructor/prototype identity and private creation origin across factories, adoption, clone/import and shadow/template paths | [Reviewed source, controls and costs](evidence/dom-conformance-v0.8.11/npm-text-realm/README.md). Node, CharacterData, other interface families, method functions and host builtins still share broader realm state. |
+| Document and FormData | Real anchor interface, bounded form-entry order/ownership, private trusted `formdata` events and construction reentry guard | [FormData proof and limits](evidence/dom-conformance-v0.8.11/npm-document-formdata/README.md). Full form serialization and remaining QName cases are not complete; the createDocument host marker stays provisional. |
+
+The [paired Text realm measurement](evidence/dom-conformance-v0.8.11/npm-text-realm/bench-paired-rebased.json)
+records warm environment create/reset at 7.875 → 28.579 µs: **+20.704 µs** (3.63×).
+Text creation and scalar clone reads also cost more. Native CSS capture was
+unchanged at this measurement resolution. This cost is retained explicitly;
+it is not a release-wide performance pass or completion of the later experiments.
 
 ## Work checklist
 
@@ -50,24 +91,25 @@ controls.
 - [x] Deliver bounded #656 and #640 work; remaining scope is tracked by #669, #670, #672 and #673. #648, #658 and #659 are fixed; remaining #650 work is tracked by #667.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
 - [x] Use the pinned oracle for behavior controls.
-- [ ] Run relevant local tests and release checks.
-- [ ] Merge feature branches into the local release branch.
+- [ ] Run final local tests and release checks on the candidate; targeted gates above do not complete this step.
+- [x] Merge the reviewed signal, move, OpaqueRange, Text realm and Document/FormData groups listed above.
+- [ ] Merge remaining reviewed feature branches; keep held WIP isolated.
 
 - [x] Build an initial DOM WPT measurement harness.
 - [x] Extend the harness beyond its initial TreeWalker and native tree cohorts.
 - [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
-- [ ] Validate both host adapters against pinned Chrome, including negative controls; mark unproven cases provisional or unsupported.
+- [ ] Complete host validation for both adapters against pinned Chrome, including negative controls; keep unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
-- [ ] Complete a source-matched DOM battery against Rust and npm without timeouts. The [9a5 run](evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/README.md) recorded one timeout per engine; isolated retries are separate diagnostics.
+- [ ] Rerun the full frozen/common selection on the final source for Rust browser-env, npm and pinned Chrome; retain resource hashes, build claims, errors and timeout data. The latest 401 baseline completed without timeouts but predates the merged groups above.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
-- [ ] Prefer DOM conformance unless pinned Chrome disagrees; then match Chrome.
+- [ ] Implement and validate the explicit spec-versus-Chrome behavior switch; the existing deviation registry is not a completed switch.
 - [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
 - [ ] Fix all Rust DOM gaps found by the battery.
-- [ ] Fix practical npm DOM gaps after Rust; file deferred npm gaps under v0.9.0.
+- [ ] Close remaining practical npm mismatches and verify npm matching in the fresh full run; keep deferred DOM scope explicit.
 
 ## Release candidate checklist
 
-Run after the ticket work is complete. Consumer checks and performance work are deferred to a later agent, without filing tracking issues for those four tasks.
+Run after the DOM work and final measurement are complete. Surf, Test, HTML2PDF and performance work remain deferred to later agents. Preserve existing consumer work; do not create tracking tickets for these four tasks.
 
 - [ ] Update all crate READMEs, docs, changelogs and release notes.
 - [ ] Review and clean obsolete Markdown release, planning and conformance files.
@@ -79,7 +121,7 @@ Run after the ticket work is complete. Consumer checks and performance work are 
 
 ## Performance experiments
 
-After ticket work and release candidate preparation:
+Deferred to a later agent after DOM work and release candidate preparation. The Text realm microbenchmark above does not complete this phase. Do not create a tracking ticket for this deferred work:
 
 - [ ] Start the requested tightly scoped Astra 6.3 high-effort session if available.
 - [ ] Research five core performance improvements and verify microbenchmarks.
