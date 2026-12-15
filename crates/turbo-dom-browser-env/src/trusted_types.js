@@ -255,7 +255,7 @@
     if (type === 'TrustedScriptURL') value = wellFormed(value);
     return make(type, { value });
   }
-  function convert(input, type, sink, prefix, nullToEmpty) {
+  function convert(input, type, sink, prefix, nullToEmpty, errorFactory) {
     const record = nativeRecord(true, input);
     if (record && record.kind === type) return input;
     const text = nullToEmpty && input === null ? '' : string(input, sink, type);
@@ -265,7 +265,10 @@
       const output = runDefaultPolicy(state, type, text, sink);
       if (output !== null) return output;
     }
-    if (!state.authorize('sink', type, sink, text)) throw new TypeErrorClass(prefix + "This document requires '" + type + "' assignment" + (state.defaultPolicy ? " and the 'default' policy failed to execute" : '') + '.');
+    if (!state.authorize('sink', type, sink, text)) {
+      const message = prefix + "This document requires '" + type + "' assignment" + (state.defaultPolicy ? " and the 'default' policy failed to execute" : '') + '.';
+      throw errorFactory === undefined ? new TypeErrorClass(message) : errorFactory(message);
+    }
     return make(type, { value: text });
   }
   const setAttribute = Element.prototype.setAttribute;

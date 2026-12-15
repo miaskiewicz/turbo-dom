@@ -180,6 +180,20 @@ pub(super) fn convert<'s>(
     prefix: &str,
     null_to_empty: bool,
 ) -> Option<v8::Local<'s, v8::Value>> {
+    convert_with_error_factory(scope, node, input, kind, sink, prefix, null_to_empty, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn convert_with_error_factory<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    input: v8::Local<'s, v8::Value>,
+    kind: &str,
+    sink: &str,
+    prefix: &str,
+    null_to_empty: bool,
+    error_factory: Option<v8::Local<'s, v8::Value>>,
+) -> Option<v8::Local<'s, v8::Value>> {
     let _owner = DomScope::for_object(scope, node);
     let document = wrap(scope, with_tree(Tree::root)?);
     let context = document.get_creation_context(scope)?;
@@ -201,6 +215,7 @@ pub(super) fn convert<'s>(
             sink.into(),
             prefix.into(),
             nullable.into(),
+            error_factory.unwrap_or_else(|| v8::undefined(scope).into()),
         ],
     )
 }
@@ -213,7 +228,21 @@ pub(super) fn units<'s>(
     prefix: &str,
     null_to_empty: bool,
 ) -> Option<Vec<u16>> {
-    let value = convert(scope, node, input, kind, sink, prefix, null_to_empty)?;
+    units_with_error_factory(scope, node, input, kind, sink, prefix, null_to_empty, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn units_with_error_factory<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    input: v8::Local<'s, v8::Value>,
+    kind: &str,
+    sink: &str,
+    prefix: &str,
+    null_to_empty: bool,
+    error_factory: Option<v8::Local<'s, v8::Value>>,
+) -> Option<Vec<u16>> {
+    let value = convert_with_error_factory(scope, node, input, kind, sink, prefix, null_to_empty, error_factory)?;
     if let Ok(object) = v8::Local::<v8::Object>::try_from(value) {
         if let Some(record) = private_record(scope, object) {
             if let Some(value) = field(scope, record, "value")
@@ -400,6 +429,83 @@ mod tests {
             .and_then(|script| script.run(scope))
             .unwrap_or_else(|| panic!("{}", scope.exception().unwrap().to_rust_string_lossy(scope)))
     }
+    #[test]
+    fn cross_realm_dom_parser_uses_receiver_trusted_types_policy() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let (parser, method, error_class) = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            let deny = v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'")).unwrap();
+            assert!(install_trusted_types_policy(scope, deny));
+            (eval(scope, "new DOMParser()"), eval(scope, "DOMParser.prototype.parseFromString"), eval(scope, "TypeError"))
+        };
+        let global = parent.global(scope);
+        set_prop(scope, global, "childParser", parser);
+        set_prop(scope, global, "childMethod", method);
+        set_prop(scope, global, "childTypeError", error_class);
+        let result = eval(scope, r#"JSON.stringify((()=>{const parentParser=new DOMParser();let blocked;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){blocked=[e.name,e instanceof TypeError,e instanceof childTypeError]}const doc=childMethod.call(parentParser,'<p>ok</p>','text/html');return [blocked,doc.body.textContent,document.body.ownerDocument===document]})())"#);
+        assert_eq!(result.to_rust_string_lossy(scope), r#"[["TypeError",true,false],"ok",true]"#);
+        let deny_parent = v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'")).unwrap();
+        assert!(install_trusted_types_policy(scope, deny_parent));
+        let result = eval(scope, r#"JSON.stringify((()=>{try{childMethod.call(new DOMParser(),'<p>x</p>','text/html')}catch(e){return [e.name,e instanceof TypeError,e instanceof childTypeError]}})())"#);
+        assert_eq!(result.to_rust_string_lossy(scope), r#"["TypeError",false,true]"#);
+        let thrown = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            eval(scope, "globalThis.guestError=new Error('policy');trustedTypes.createPolicy('default',{createHTML(){throw guestError}});guestError")
+        };
+        set_prop(scope, global, "childGuestError", thrown);
+        let result = eval(scope, r#"(()=>{let same=false;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){same=e===childGuestError}return [same,document.body.ownerDocument===document].join()})()"#);
+        assert_eq!(result.to_rust_string_lossy(scope), "true,true");
+        reset();
+    }
+
+    #[test]
+    fn cross_realm_dom_parser_restores_scope_after_termination() {
+        fn terminate(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            scope.terminate_execution();
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let parser = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            let deny = v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'")).unwrap();
+            assert!(install_trusted_types_policy(scope, deny));
+            let callback = v8::Function::new(scope, ext!(FunctionCallback, terminate)).unwrap();
+            let global = child.global(scope);
+            set_prop(scope, global, "terminateNow", callback.into());
+            eval(scope, "trustedTypes.createPolicy('default',{createHTML(){terminateNow();return 'x'}});new DOMParser()")
+        };
+        let global = parent.global(scope);
+        set_prop(scope, global, "childParser", parser);
+        let before = DOM_ID.with(std::cell::Cell::get);
+        let code = v8::String::new(scope, "DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')").unwrap();
+        let script = v8::Script::compile(scope, code, None).unwrap();
+        {
+            v8::tc_scope!(let scope, scope);
+            assert!(script.run(scope).is_none());
+            assert!(scope.has_terminated());
+        }
+        scope.cancel_terminate_execution();
+        assert_eq!(scope.get_current_context(), parent);
+        assert_eq!(DOM_ID.with(std::cell::Cell::get), before);
+        assert_eq!(eval(scope, "document.body.ownerDocument===document").to_rust_string_lossy(scope), "true");
+        reset();
+    }
+
     #[test]
     fn engine_source_reads_only_real_private_script_values_without_guest_coercion() {
         super::super::tests::init_v8();

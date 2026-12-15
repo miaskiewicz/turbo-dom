@@ -1,26 +1,75 @@
 //! DOMParser uses the same inert native documents as the embedder parser APIs.
 use super::*;
 
+fn denial_error<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut result: v8::ReturnValue<'s>,
+) {
+    if let Ok(message) = v8::Local::<v8::String>::try_from(args.get(0)) {
+        result.set(v8::Exception::type_error(scope, message));
+    }
+}
+
 fn parse<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
     mut result: v8::ReturnValue<'s>,
 ) {
+    let operation = args.get(0).to_rust_string_lossy(scope);
+    let receiver = args.get(1);
+    if receiver.is_proxy() {
+        return;
+    }
+    let Ok(parser) = v8::Local::<v8::Object>::try_from(receiver) else {
+        return;
+    };
+    let Some(name) = v8::String::new(scope, "turbo.dom-parser.brand") else {
+        return;
+    };
+    let brand = v8::Private::for_api(scope, Some(name));
+    if operation == "brand" {
+        let yes = v8::Boolean::new(scope, true);
+        let ok = parser.set_private(scope, brand, yes.into()) == Some(true);
+        result.set(v8::Boolean::new(scope, ok).into());
+        return;
+    }
+    let branded = parser.get_private(scope, brand).is_some_and(|value| value.is_true());
+    if operation == "check" {
+        result.set(v8::Boolean::new(scope, branded).into());
+        return;
+    }
+    if operation != "parse" || !branded {
+        return;
+    }
+    let Some(context) = parser.get_creation_context(scope) else {
+        return;
+    };
+    let error_factory = if context == scope.get_current_context() {
+        None
+    } else {
+        let Some(factory) = v8::Function::new(scope, ext!(FunctionCallback, denial_error)) else {
+            return;
+        };
+        Some(factory.into())
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
     let Some(document) = sanitizer::realm_document(scope) else {
         return;
     };
-    let Some(source) = trusted_types::units(
+    let Some(source) = trusted_types::units_with_error_factory(
         scope,
         document,
-        args.get(0),
+        args.get(2),
         "TrustedHTML",
         "DOMParser parseFromString",
         "Failed to execute 'parseFromString' on 'DOMParser': ",
         false,
+        error_factory,
     ) else {
         return;
     };
-    let content_type = args.get(1).to_rust_string_lossy(scope);
+    let content_type = args.get(3).to_rust_string_lossy(scope);
     let Some((_, url)) = dom_implementation::clone_metadata(scope, document) else {
         return;
     };

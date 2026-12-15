@@ -200,6 +200,7 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
             );
             assert_eq!(eval(scope, "(()=>{const c=new MessageChannel(),p=new MessageChannel();c.port2.postMessage(p.port1,[p.port1]);try{c.port2.postMessage(0,[p.port1])}catch(e){return e.name}})()"), "DataCloneError");
             assert_eq!(eval(scope, "(()=>{const f=document.createElement('iframe');document.body.append(f);const src=document.createElement('canvas'),a=src.getContext('2d'),b=f.contentDocument.createElement('canvas').getContext('2d'),p=b.createPattern(src,'repeat');a.fillStyle=p;CanvasPattern.prototype.setTransform.call(p,{a:2});return a.fillStyle===p})()"), "true");
+            assert_eq!(eval(scope, r#"(()=>{const f=document.createElement('iframe');document.body.append(f);const w=f.contentWindow,p=new w.DOMParser(),d=DOMParser.prototype.parseFromString.call(p,'<root/>','application/xml');let rejected=false;try{DOMParser.prototype.parseFromString.call(new Proxy(p,{}),'<root/>','application/xml')}catch(e){rejected=e.name==='TypeError'}return [Object.getPrototypeOf(d)===w.XMLDocument.prototype,rejected].join()})()"#), "true,true");
             let host_image = v8::Object::new(scope);
             set_canvas_image_source_state(scope, host_image, CanvasImageSourceState::VideoFrame);
             let global = scope.get_current_context().global(scope);

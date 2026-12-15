@@ -189,6 +189,21 @@ fn create_document_name_errors_match_chrome() {
 }
 
 #[test]
+fn dom_parser_cross_realm_brand_and_document() {
+    // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+      const f=document.createElement('iframe');f.src='http://localhost/child';document.body.append(f);
+      const w=f.contentWindow, pa=new DOMParser(), pb=new w.DOMParser(), mp=DOMParser.prototype.parseFromString, mc=w.DOMParser.prototype.parseFromString;
+      const out=[[mp,pa],[mp,pb],[mc,pa],[mc,pb]].map(([m,p])=>{const d=m.call(p,'<root/>','application/xml');return [d.URL,Object.getPrototypeOf(d)===XMLDocument.prototype,Object.getPrototypeOf(d)===w.XMLDocument.prototype]});
+      let traps=0;const invalid=[{},Object.create(pa),new Proxy(pa,{get(){traps++;throw Error('trap')},getPrototypeOf(){traps++;throw Error('trap')}})].map(x=>{try{mp.call(x,'<root/>','application/xml');return 'ok'}catch(e){return e.name}});
+      const errors=[[mp,pb],[mc,pa]].map(([m,p])=>{try{m.call(p,Symbol(),'text/html')}catch(e){return [e instanceof TypeError,e instanceof w.TypeError]}});
+      f.remove();const d=mp.call(pb,'<root/>','application/xml');
+      const g=document.createElement('iframe');g.src='http://localhost/late';document.body.append(g);const z=g.contentWindow,q=new z.DOMParser(),zproto=z.XMLDocument.prototype;const late=mp.call(q,{toString(){g.remove();return '<root/>'}},'application/xml');
+      return {out,invalid,traps,errors,retired:[d.URL,Object.getPrototypeOf(d)===w.XMLDocument.prototype],late:[late.URL,Object.getPrototypeOf(late)===zproto,document.URL]};
+    })())"#), r#"{"out":[["http://localhost/",true,false],["http://localhost/child",false,true],["http://localhost/",true,false],["http://localhost/child",false,true]],"invalid":["TypeError","TypeError","TypeError"],"traps":0,"errors":[[true,false],[false,true]],"retired":["http://localhost/child",true],"late":["http://localhost/late",true,"http://localhost/"]}"#);
+}
+
+#[test]
 fn dom_parser_preserves_utf16_and_independent_document_ownership() {
     assert_eq!(
         evaluate(
