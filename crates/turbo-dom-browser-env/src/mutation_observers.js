@@ -132,7 +132,7 @@
       if(rows.length)apply(value.callback,observer,[rows,observer]);
     },event=>captureChildList(observer,value,event),event=>{if(!value.smilImmediate)addTransients(observer,value,event,[value.registrations,value.transients]);});
   },'MutationObserver',1,true,true);
-  ns.setSmilMutationObserver=(observer,callback)=>{state(observer).smilImmediate=callback;};
+  ns.setSmilMutationObserver=(observer,callback)=>{state(observer).smilImmediate=callback;native('smil',observer);};
   ns.observeSmilShadow=(observer,target)=>{
     const value=state(observer),rows=value.registrations;
     if(rows.length>=1024){const keep=[];for(let i=0;i<rows.length;i++)if(read(rows[i].target))append(keep,rows[i]);value.registrations=keep;}

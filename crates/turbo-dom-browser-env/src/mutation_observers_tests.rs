@@ -186,3 +186,56 @@ fn native_mutation_observers_match_authored_chrome_control() {
     }
     clear_interface_records(isolate);
 }
+
+#[test]
+fn private_smil_fast_path_keeps_guest_observers_and_brands() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    let before = mutation_observers::payloads_built();
+    run_js_checked(
+        scope,
+        r#"(() => {
+      if('__mutationObserverNative' in globalThis || '__tsNs' in globalThis) throw Error('private observer seam exposed');
+      const leaf=document.createElement('div');leaf.setAttribute('class','first');document.body.appendChild(leaf);leaf.setAttribute('class','second');
+    })()"#,
+    );
+    assert_eq!(mutation_observers::payloads_built() - before, 0);
+    run_js_checked(
+        scope,
+        r#"(() => {
+      const observer=new MutationObserver(()=>{});observer.smilImmediate=true;observer['smil-observer']=true;
+      observer.observe(document.body,{subtree:true,childList:true,attributes:true});
+      const leaf=document.createElement('div');document.body.appendChild(leaf);leaf.setAttribute('data-x','1');
+      const rows=observer.takeRecords();
+      if(rows.length!==2||rows[0].type!=='childList'||rows[1].type!=='attributes'||rows[1].attributeName!=='data-x')throw Error('guest observer records lost');
+    })()"#,
+    );
+    assert_eq!(mutation_observers::payloads_built() - before, 2);
+    reset();
+}
+
+#[test]
+fn skipped_leaf_still_detects_later_smil_insertion() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body></body>");
+    run_js_checked(
+        scope,
+        r#"(() => {
+      const leaf=document.createElement('div');document.body.appendChild(leaf);
+      const n='http://www.w3.org/2000/svg';
+      const root=document.createElementNS(n,'svg'),rect=document.createElementNS(n,'rect'),anim=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');
+      rect.appendChild(anim);root.appendChild(rect);leaf.appendChild(root);root.pauseAnimations();root.setCurrentTime(1);
+      if(rect.x.animVal.value!==60)throw Error('later animation was missed');
+    })()"#,
+    );
+    reset();
+}

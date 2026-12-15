@@ -12,7 +12,7 @@ struct Registry {
 
 #[path = "mutation_child_lists.rs"]
 mod child_lists;
-pub(super) use child_lists::{begin as begin_child_list, ChildListScope};
+pub(super) use child_lists::{ChildListScope, begin as begin_child_list};
 
 thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -323,10 +323,13 @@ fn child_list_mode<'s>(
     shadow_slots::mutation(scope, &native_event);
     html_media::mutation(&native_event);
     let consumer = consumer(scope);
-    let projected = if !observers.is_empty()
-        || custom_elements::reactions_active(scope)
-        || consumer.is_some()
-    {
+    let reactions = custom_elements::reactions_active(scope);
+    let skip = consumer.is_none()
+        && !reactions
+        && no_child_list_accumulator(scope)
+        && only_smil_observers(scope, &observers)
+        && smil_event_is_inert(&native_event);
+    let projected = if !skip && (!observers.is_empty() || reactions || consumer.is_some()) {
         #[cfg(test)]
         PAYLOADS_BUILT.with(|built| built.set(built.get() + 1));
         let event = payload(scope, &native_event);
@@ -685,6 +688,11 @@ fn native<'s>(
                 .borrow_mut()
                 .push(v8::Weak::new(scope, object));
         }
+        "smil" => {
+            let private = key(scope, "smil-observer");
+            let yes = v8::Boolean::new(scope, true);
+            object.set_private(scope, private, yes.into());
+        }
         "record" => {
             collection_records::set(scope, object, args.get(2));
         }
@@ -889,15 +897,85 @@ pub(super) fn flush(scope: &mut v8::PinScope) {
             shadow_slots::mutation(scope, &native_event.event);
             html_media::mutation(&native_event.event);
             let consumer = consumer(scope);
-            if !observers.is_empty()
-                || custom_elements::reactions_active(scope)
-                || consumer.is_some()
-            {
+            let reactions = custom_elements::reactions_active(scope);
+            let skip = consumer.is_none()
+                && !reactions
+                && no_child_list_accumulator(scope)
+                && only_smil_observers(scope, &observers)
+                && smil_event_is_inert(&native_event.event);
+            if !skip && (!observers.is_empty() || reactions || consumer.is_some()) {
                 deliver_event(scope, &native_event, &observers, consumer);
             }
             script_state::inactive_mutation(&native_event.event);
         }
     }
+}
+
+// Only the internal SMIL observer can take this fast path. Unknown/stale state,
+// removals, shadow trees and non-leaf insertions retain ordinary delivery.
+fn no_child_list_accumulator(scope: &v8::PinScope) -> bool {
+    scope
+        .get_slot::<Rc<Registry>>()
+        .is_none_or(|registry| registry.child_lists.borrow().is_empty())
+}
+
+fn only_smil_observers(scope: &mut v8::PinScope, observers: &[v8::Local<v8::Object>]) -> bool {
+    if observers.is_empty() {
+        return false;
+    }
+    let private = key(scope, "smil-observer");
+    observers.iter().all(|observer| {
+        observer
+            .get_private(scope, private)
+            .is_some_and(|value| value.is_true())
+    })
+}
+
+fn smil_event_is_inert(event: &MutationEvent) -> bool {
+    with_tree(|tree| match &event.record {
+        MutationRecord::Attributes { target, .. } => {
+            tree.is_live(*target)
+                && !(tree.namespace_id(*target) == 1 && tree.local_name(*target) == Some("animate"))
+        }
+        MutationRecord::CharacterData { .. } => true,
+        MutationRecord::ChildList {
+            target,
+            added,
+            removed,
+        } => {
+            if !removed.is_empty() || added.len() != 1 || !tree.is_live(*target) {
+                return false;
+            }
+            let child = added[0];
+            if !tree.is_live(child)
+                || tree.node_type_id(child) != 1
+                || tree.parent(child) != Some(*target)
+                || tree.namespace_id(child) == 1
+                || tree.first_child(child).is_some()
+                || tree.shadow_root(child).is_some()
+                || event.inclusive_ancestors.len() > 512
+            {
+                return false;
+            }
+            let mut cursor = Some(*target);
+            for &ancestor in &event.inclusive_ancestors {
+                if cursor != Some(ancestor)
+                    || !tree.is_live(ancestor)
+                    || tree.is_shadow_root(ancestor)
+                    || (tree.node_type_id(ancestor) == 1 && tree.namespace_id(ancestor) == 1)
+                {
+                    return false;
+                }
+                cursor = tree.parent(ancestor);
+            }
+            cursor.is_none()
+                && event
+                    .inclusive_ancestors
+                    .last()
+                    .is_some_and(|last| tree.node_type_id(*last) == 9)
+        }
+    })
+    .unwrap_or(false)
 }
 
 /// Build one event's record object and hand it to the JS consumers.
