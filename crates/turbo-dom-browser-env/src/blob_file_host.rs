@@ -1,6 +1,9 @@
 //! Opt-in standalone, byte-backed Blob/File and native FormData host.
 use super::*;
 
+// Only successfully installed standalone hosts propagate to child contexts.
+pub(super) struct StandaloneFileHost;
+
 fn host_function<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     host: v8::Local<'s, v8::Object>,
@@ -92,6 +95,7 @@ pub fn install_blob_file_form_data_host(scope: &mut v8::PinScope) -> bool {
         scope.terminate_execution();
     }
     if committed && install_form_data_host(scope, is_blob, to_file, snapshot) {
+        scope.get_current_context().set_slot(std::rc::Rc::new(StandaloneFileHost));
         return true;
     }
     let terminating = scope.is_execution_terminating();

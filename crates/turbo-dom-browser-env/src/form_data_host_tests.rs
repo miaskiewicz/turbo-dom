@@ -610,3 +610,152 @@ fn standalone_file_host_missing_hook_and_late_failure_preserve_previous_host() {
     assert_eq!(current, previous);
     reset();
 }
+
+#[test]
+fn standalone_file_host_is_inherited_by_native_frames() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(scope, include_str!("file_host_frame_probe.js")).unwrap();
+    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    let promise = v8::Local::<v8::Promise>::try_from(result).unwrap();
+    for _ in 0..100 {
+        if promise.state() != v8::PromiseState::Pending { break; }
+        scope.perform_microtask_checkpoint();
+    }
+    assert_eq!(promise.state(), v8::PromiseState::Fulfilled);
+    let actual = promise.result(scope).to_rust_string_lossy(scope);
+    let expected: serde_json::Value = serde_json::from_str(include_str!("file_host_frame_chrome158.json")).unwrap();
+    use sha2::{Digest, Sha256};
+    assert_eq!(format!("{:x}", Sha256::digest(include_bytes!("file_host_frame_probe.js"))), expected["probeSha256"].as_str().unwrap());
+    assert_eq!(expected["chromeSha256"], "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97");
+    let actual: serde_json::Value = serde_json::from_str(&actual).unwrap();
+    assert_eq!(actual, expected["result"]);
+    reset();
+}
+
+#[test]
+fn standalone_file_host_is_not_inherited_without_opt_in() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let source = v8::String::new(scope, r#"(()=>{globalThis.File=function Fake(){};const f=document.createElement('iframe');document.body.appendChild(f);return typeof f.contentWindow.File+'|'+typeof f.contentWindow.FormData})()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), "undefined|undefined");
+    reset();
+}
+
+#[test]
+fn standalone_file_host_precedes_child_init_scripts() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    add_init_script("globalThis.__fileInitTypes = [typeof File, typeof FormData]");
+    let source = v8::String::new(scope, r#"(()=>{const f=document.createElement('iframe');document.body.appendChild(f);return JSON.stringify(f.contentWindow.__fileInitTypes)})()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), r#"["function","function"]"#);
+    clear_init_scripts();
+    reset();
+}
+
+#[test]
+fn standalone_file_host_child_termination_releases_unpublished_document() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let before = OTHER_DOMS.with(|rows| rows.borrow().len());
+    let contexts_before = DOM_CONTEXTS.with(|rows| rows.borrow().len());
+    v8::tc_scope!(let scope, scope);
+    blob_file_host::TERMINATE_AFTER_FILE_COMMIT.with(|flag| flag.set(true));
+    let source = v8::String::new(scope, "const f=document.createElement('iframe');document.body.appendChild(f);f.contentWindow").unwrap();
+    assert!(v8::Script::compile(scope, source, None).unwrap().run(scope).is_none());
+    scope.cancel_terminate_execution();
+    assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before);
+    assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before);
+    scope.reset();
+    let retry = v8::String::new(scope, "(()=>{const f=document.createElement('iframe');document.body.appendChild(f);return typeof f.contentWindow.File})()").unwrap();
+    let result = v8::Script::compile(scope, retry, None).unwrap().run(scope).unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), "function");
+    reset();
+}
+
+#[test]
+fn standalone_file_host_child_failure_releases_unpublished_document() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let before = OTHER_DOMS.with(|rows| rows.borrow().len());
+    let contexts_before = DOM_CONTEXTS.with(|rows| rows.borrow().len());
+    v8::tc_scope!(let scope, scope);
+    FORCE_READER_FAILURE.with(|force| force.set(true));
+    let source = v8::String::new(scope, "const f=document.createElement('iframe');document.body.appendChild(f);f.contentWindow").unwrap();
+    assert!(v8::Script::compile(scope, source, None).unwrap().run(scope).is_none());
+    assert_eq!(OTHER_DOMS.with(|rows| rows.borrow().len()), before);
+    assert_eq!(DOM_CONTEXTS.with(|rows| rows.borrow().len()), contexts_before);
+    reset();
+}
+
+#[test]
+fn standalone_file_host_frame_works_after_snapshot_restore() {
+    crate::browser_env::tests::init_v8();
+    let mut window = install_from_snapshot("<!doctype html><body></body>").expect("snapshot");
+    let (isolate, context) = window.parts();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Local::new(scope, context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert!(install_blob_file_form_data_host(scope));
+        let source = v8::String::new(scope, r#"(()=>{const f=document.createElement('iframe');document.body.appendChild(f);const w=f.contentWindow, file=new w.File(['x'],'x');const d=new FormData();d.append('x',file);return d.get('x')===file && w.File!==File})()"#).unwrap();
+        let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        assert!(result.is_true());
+    }
+    reset();
+}
+
+#[test]
+fn standalone_file_host_frame_adoption_respects_new_owner_opt_in() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let first = v8::Context::new(scope, Default::default());
+    let second = v8::Context::new(scope, Default::default());
+    second.set_security_token(first.get_security_token(scope));
+    let frame = {
+        let scope = &mut v8::ContextScope::new(scope, first);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        assert!(install_blob_file_form_data_host(scope));
+        let source = v8::String::new(scope, "(()=>{const f=document.createElement('iframe');document.body.appendChild(f);if(typeof f.contentWindow.File!=='function')throw Error('missing');return f})()").unwrap();
+        let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        v8::Global::new(scope, result)
+    };
+    {
+        let scope = &mut v8::ContextScope::new(scope, second);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let key = v8::String::new(scope, "foreignFrame").unwrap();
+        let frame = v8::Local::new(scope, &frame);
+        assert_eq!(second.global(scope).set(scope, key.into(), frame), Some(true));
+        let source = v8::String::new(scope, "(()=>{document.adoptNode(foreignFrame);document.body.appendChild(foreignFrame);return typeof foreignFrame.contentWindow.File+'|'+typeof foreignFrame.contentWindow.FormData})()").unwrap();
+        let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        assert_eq!(result.to_rust_string_lossy(scope), "undefined|undefined");
+    }
+    reset();
+}

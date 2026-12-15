@@ -228,6 +228,22 @@ pub(super) fn focus_child_document<'s>(scope: &mut v8::PinScope<'s, '_>, frame: 
     frame_identity::child_document(scope, frame)
 }
 
+// A child with a failed inherited host has never been published to a frame.
+// Drop its owner state after the child DomScope restores the parent.
+struct UnpublishedFileHostFrame(Option<u64>);
+impl Drop for UnpublishedFileHostFrame {
+    fn drop(&mut self) {
+        if let Some(id) = self.0 {
+            OTHER_DOMS.with(|rows| {
+                rows.borrow_mut().remove(&id);
+            });
+            DOM_CONTEXTS.with(|rows| {
+                rows.borrow_mut().remove(&id);
+            });
+        }
+    }
+}
+
 fn frame<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     value: v8::Local<'s, v8::Value>,
@@ -244,23 +260,44 @@ fn frame<'s>(
     }
     let owner_id = DOM_ID.with(std::cell::Cell::get);
     let parent = DOM_CONTEXTS.with(|contexts| contexts.borrow().get(&owner_id).and_then(|context| context.to_local(scope)))?;
+    let inherit_file_host = parent
+        .get_slot::<blob_file_host::StandaloneFileHost>()
+        .is_some();
     let context = v8::Context::new(scope, Default::default());
     context.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<html><head></head><body></body></html>");
-        let _child_owner = DomScope::enter(
-            context
-                .get_slot::<DomContextId>()
-                .expect("installed frame context")
-                .0,
-        );
+        if inherit_file_host {
+            install_independent_tree_mode(
+                scope,
+                Tree::parse_with_processing_instructions("<html><head></head><body></body></html>"),
+                false,
+            );
+        } else {
+            install_independent_html(scope, "<html><head></head><body></body></html>");
+        }
+        let child_id = context.get_slot::<DomContextId>()?.0;
+        let mut unpublished = UnpublishedFileHostFrame(inherit_file_host.then_some(child_id));
+        if scope.is_execution_terminating() || SETUP_TERMINATED.with(std::cell::Cell::get) {
+            return None;
+        }
+        let _child_owner = DomScope::enter(child_id);
+        if inherit_file_host {
+            if !install_blob_file_form_data_host(scope) {
+                return None;
+            }
+            run_init_scripts(scope);
+            if scope.is_execution_terminating() || SETUP_TERMINATED.with(std::cell::Cell::get) {
+                return None;
+            }
+        }
         let document = wrap(
             scope,
             with_tree(|tree| tree.root()).expect("installed frame"),
         );
         let child_window = context.global(scope);
         frame_identity::bind_child(scope, frame, document, child_window)?;
+        unpublished.0 = None;
     }
     if scope.is_execution_terminating() {
         return None;
