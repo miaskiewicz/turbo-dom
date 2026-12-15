@@ -136,14 +136,20 @@
     let groupRequired = required, checked = checkedValue(element);
     if (name) {
       const root = apply(getRoot, element, []), radios = queryAll(root,'input');
+      // Element queries exclude the root, which can itself be a radio.
+      if (root !== element && apply(nodeTypeGetter, root, []) === 1 && bridge('html-element',root) && apply(localNameGetter,root,[]) === 'input' &&
+          type(root) === 'radio' && attr(root,'name') === name && owner(root) === owner(element)) {
+        if (present(root,'required')) groupRequired = true;
+        if (checkedValue(root)) checked = true;
+      }
       for (let index = 0; index < radios.length; index++) {
         const radio = radios[index];
-        if (type(radio) !== 'radio' || attr(radio,'name') !== name || owner(radio) !== owner(element)) continue;
+        if (!bridge('html-element',radio) || apply(localNameGetter,radio,[]) !== 'input' || type(radio) !== 'radio' || attr(radio,'name') !== name || owner(radio) !== owner(element)) continue;
         if (present(radio,'required')) groupRequired = true;
         if (checkedValue(radio)) checked = true;
       }
     }
-    return mutable && groupRequired && !checked;
+    return (name ? true : mutable) && groupRequired && !checked;
   }
   function valueMissingFlag(element, kind, inputType, value, required, mutable) {
     if (kind === 'input' && inputType === 'radio') return radioGroupMissing(element, required, mutable);

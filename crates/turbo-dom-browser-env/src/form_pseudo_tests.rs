@@ -237,3 +237,61 @@ fn matches_classifies_only_the_subjects_ancestors() {
     );
     reset();
 }
+
+#[test]
+fn radio_validity_and_selectors_match_chrome158() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><style>form:has(input:invalid) .target{width:80px}.target{width:20px}</style></body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const a=document.createElement('input'),b=document.createElement('input');
+      a.type=b.type='radio';a.name=b.name='g';a.required=true;a.append(b);
+      let out=[a.validity.valueMissing,b.validity.valueMissing,b.matches(':invalid')];
+      b.disabled=true;out.push(b.validity.valueMissing,b.matches(':invalid'));
+      const lone=document.createElement('input');lone.type='radio';lone.required=lone.disabled=true;
+      out.push(lone.validity.valueMissing);lone.name='x';out.push(lone.validity.valueMissing);
+      const f=document.createElement('form'),x=document.createElement('input'),y=document.createElement('input'),t=document.createElement('div');
+      x.type=y.type='radio';x.name=y.name='z';x.required=true;t.className='target';f.append(x,y,t);document.body.append(f);
+      out.push(x.matches(':invalid'),y.matches(':invalid'),getComputedStyle(t).width);
+      y.checked=true;out.push(x.matches(':valid'),y.matches(':valid'),getComputedStyle(t).width);
+      const independent=document.createElement('input'); independent.type='radio'; independent.name='foreign';
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),fake=document.createElementNS('http://www.w3.org/2000/svg','input');
+      fake.setAttribute('type','radio');fake.setAttribute('name','foreign');fake.setAttribute('required','');svg.append(fake);document.body.append(independent,svg);
+      out.push(independent.validity.valueMissing,independent.matches(':valid'));
+      return JSON.stringify(out);
+    })()"#).unwrap();
+    let result=v8::Script::compile(scope,source,None).unwrap().run(scope).unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), r#"[true,true,true,true,false,false,true,true,true,"80px",true,true,"20px",false,true]"#);
+    reset();
+}
+
+#[test]
+fn radio_form_owner_id_change_invalidates_selectors_chrome158() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><style>.target{width:20px}input:invalid + .target{width:80px}</style><form id=f></form><div><input id=a type=radio name=g form=f required><span class=target></span></div><input type=radio name=g checked></body>");
+    let source = v8::String::new(scope, "(()=>{const f=document.querySelector('form'),a=document.querySelector('#a'),t=document.querySelector('.target');let out=[a.matches(':invalid'),getComputedStyle(t).width];f.id='changed';out.push(a.matches(':valid'),getComputedStyle(t).width);return JSON.stringify(out)})()").unwrap();
+    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), r#"[true,"80px",true,"20px"]"#);
+    reset();
+}
+
+#[test]
+fn id_shadowing_form_owner_invalidates_validity_style_chrome158() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><style>.target{width:20px}input:invalid + .target{width:80px}</style><form id=f></form><div><input id=a type=radio name=g form=f required><span class=target></span></div><input type=radio name=g checked></body>");
+    let source = v8::String::new(scope, "(()=>{const f=document.querySelector('form'),a=document.querySelector('#a'),t=document.querySelector('.target');const imp=document.createElement('div');imp.id='f';let out=[a.matches(':invalid'),getComputedStyle(t).width];f.before(imp);out.push(a.matches(':valid'),getComputedStyle(t).width);imp.remove();out.push(a.matches(':invalid'),getComputedStyle(t).width);return JSON.stringify(out)})()").unwrap();
+    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), r#"[true,"80px",true,"20px",true,"80px"]"#);
+    reset();
+}

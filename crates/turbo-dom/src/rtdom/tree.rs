@@ -1804,13 +1804,15 @@ impl Tree {
         false
     }
 
-    /// Whether the subtree of `h` holds a form-associated (or possibly form-associated custom)
-    /// element, or one naming its form owner.
+    /// Whether this subtree can change form ownership or validity when moved.
     fn has_form_content(&self, h: Handle) -> bool {
         // Pre-order walk over the sibling links: no per-node child list.
         let mut node = h;
         loop {
-            if self.is_form_element(node) || self.get_attribute(node, "form").is_some() {
+            if self.is_form_element(node)
+                || self.get_attribute(node, "form").is_some()
+                || self.get_attribute(node, "id").is_some_and(|id| !id.is_empty())
+            {
                 return true;
             }
             if let Some(child) = self.first_child_handle(node) {
@@ -1935,10 +1937,14 @@ impl Tree {
         self.bump_form_change(h, name);
     }
 
-    /// A change of `h` that can move form validity (an attribute other than `class`, `style`,
-    /// `aria-*`, `data-*`; text; form state) inside or of a form-associated element.
+    /// A change that can move form validity or form-owner resolution.
     fn bump_form_change(&mut self, h: Handle, name: &str) {
-        let inert = matches!(name, "class" | "style" | "id" | "title" | "role" | "hidden")
+        // Any ID can change the first element found by a control's form attribute.
+        if name == "id" {
+            self.form_gen = self.selector_version;
+            return;
+        }
+        let inert = matches!(name, "class" | "style" | "title" | "role" | "hidden")
             || name.starts_with("aria-")
             || name.starts_with("data-");
         if !inert && (self.touches_forms(h) || name == "form") {
@@ -3489,6 +3495,25 @@ mod tests {
         let slotted = tree.create_element("b");
         tree.append_child(shadow, slotted);
         assert_eq!(tree.style_generation(slotted, OWN), tree.selector_version);
+    }
+
+    #[test]
+    fn form_style_generation_tracks_external_owner_id_changes_and_moves() {
+        let mut tree = t("<form id=f></form><div><input form=f><span id=target></span></div>");
+        let form = tree.query_selector("form").unwrap();
+        let target = tree.query_selector("#target").unwrap();
+        let body = tree.query_selector("body").unwrap();
+        let marker = tree.create_element("div");
+        tree.set_attribute(marker, "id", "f");
+        let before = tree.style_generation(target, FORMS);
+        tree.insert_before(body, marker, Some(form));
+        let inserted = tree.style_generation(target, FORMS);
+        assert!(inserted > before);
+        tree.remove_child(body, marker);
+        let removed = tree.style_generation(target, FORMS);
+        assert!(removed > inserted);
+        tree.set_attribute(form, "id", "other");
+        assert!(tree.style_generation(target, FORMS) > removed);
     }
 
     /// Form validity moves with changes inside or of form-associated elements, and with
