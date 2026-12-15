@@ -1,4 +1,4 @@
-import {CONFORMANCE_ENV,conformanceMode} from './conformance-mode.mjs';
+import {CONFORMANCE_ENV,CHROME_VERSION_ENV,conformanceMode,canonicalConformanceMode,expectedPiAcceptance} from './conformance-mode.mjs';
 // Audited WPT fixtures with one or two inert blank same-origin iframes.
 // This does not model navigation, srcdoc, iframe lifecycle or cross-origin frames.
 import { createHash } from 'node:crypto';
@@ -43,16 +43,16 @@ export function validFrameEvidence(host, plan) {
     JSON.stringify(host.namedGlobals) === JSON.stringify(plan.named));
 }
 export function validFrameModeEvidence(host, plan, mode) {
-  return ['chrome-158','spec'].includes(mode) && validFrameEvidence(host,plan) &&
+  return canonicalConformanceMode(mode) && validFrameEvidence(host,plan) &&
     host.conformance?.mode === mode && host.conformance.control === 'pi-replacement-character' &&
-    host.conformance.rootAccepted === (mode === 'spec') &&
-    host.frames.every(frame => frame.conformanceAccepted === (mode === 'spec'));
+    host.conformance.rootAccepted === expectedPiAcceptance(mode) &&
+    host.frames.every(frame => frame.conformanceAccepted === expectedPiAcceptance(mode));
 }
-export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null, mode=conformanceMode(process.env[CONFORMANCE_ENV])) {
+export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null, mode=conformanceMode(process.env[CONFORMANCE_ENV],process.env[CHROME_VERSION_ENV])) {
   mode=conformanceMode(mode);
   if(!scripts.length)throw new Error('testharness missing');
   const stage=`(() => {
-    const mode=${JSON.stringify(mode)},expectedAccepted=mode==='spec';
+    const mode=${JSON.stringify(mode)},expectedAccepted=${JSON.stringify(expectedPiAcceptance(mode))};
     const check=doc=>{try{return doc.createProcessingInstruction('�','').target==='�'}catch(e){if(e.name!=='InvalidCharacterError')throw e;return false}};
     const rootAccepted=check(document);
     if(rootAccepted!==expectedAccepted)throw Error('root DOM conformance mismatch');

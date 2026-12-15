@@ -29,12 +29,27 @@ export type CssRequestProtocol = 'wire-v1' | 'context-template-v1' | 'native-ass
 
 export type CustomElementState = 'undefined' | 'failed' | 'uncustomized' | 'precustomized' | 'custom';
 
+export type DomConformance = 'chrome' | 'chrome-158' | 'spec';
+export type ChromeVersion = 158 | 'latest';
+export interface DomConformanceProfile {
+  readonly id: 'chrome-158' | 'spec';
+  readonly mode: 'chrome' | 'spec';
+  readonly chromeVersion: 158 | null;
+  readonly recordedChromeVersion: '158.0.8127.88' | null;
+  readonly baselineVersion: 158 | null;
+}
+export declare const LATEST_SUPPORTED_CHROME_VERSION: 158;
+export declare const SUPPORTED_CHROME_VERSIONS: readonly [158];
+export declare function resolveDomConformance(mode?: DomConformance, chromeVersion?: ChromeVersion): Readonly<DomConformanceProfile>;
+
 export interface EnvironmentOptions {
   /** Optional Observable host. Defaults to false; throws NotSupportedError if unavailable.
    * EventTarget/AbortSignal.when requires domConformance: spec. Node.when is not supported. */
   observable?: boolean;
-  /** Per-environment policy for documented divergences. Defaults to chrome-158. See docs/DOM-CONFORMANCE-MODES.md for current scope. */
-  domConformance?: 'chrome-158' | 'spec';
+  /** Per-environment policy. Omission/chrome selects the latest recorded supported profile. */
+  domConformance?: DomConformance;
+  /** With chrome or omitted mode: pinned major version or latest (currently158). */
+  chromeVersion?: ChromeVersion;
   /** Experimental local opt-in for the independent Rust CSS capability. Defaults to js. */
   cssBackend?: 'js' | 'rust';
   /** Defaults to wire-v1. native-state-v1 requires cssBackend: rust and its native capability. */
@@ -50,6 +65,8 @@ export interface EnvironmentOptions {
 }
 
 export interface Environment {
+  /** Frozen resolved profile, independent of later option changes. */
+  readonly conformance: Readonly<DomConformanceProfile>;
   /** The lazy window (globals are created on first access). */
   window: any;
   document: Document;

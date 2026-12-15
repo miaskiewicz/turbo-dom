@@ -57,7 +57,7 @@
   // Chrome's legacy XML name validation admits these ordinal letters in ASCII names.
   const ordinalName = /^[:A-Z_a-z\u00aa\u00ba][:A-Z_a-z\u00aa\u00ba0-9.\-]*$/u;
   // Pinned Chrome rejects these seven exact names although XML Name admits them.
-  const legacyPiNames = /^(?:A‿|ʳA|֑A\.B|िA|⃣A|AⅦ|豈)$/u;
+  const piProfileCases=[['😀','pi-emoji-target'],['\u{effff}','pi-upper-plane-target'],['A‿','pi-legacy-connector'],['ʳA','pi-legacy-modifier'],['֑A.B','pi-legacy-hebrew-mark'],['िA','pi-legacy-devanagari-mark'],['⃣A','pi-legacy-enclosing-mark'],['AⅦ','pi-legacy-letter-number'],['豈','pi-legacy-compatibility']];
   method(g.Document.prototype, 'createProcessingInstruction', function (target, data) {
     check(this, [9]);
     if (arguments.length < 2) throw new TypeError('createProcessingInstruction requires 2 arguments');
@@ -78,8 +78,18 @@
     // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
-    const spec = specMode(this);
-    if (spec ? (!test(xmlName, target) || test(/[\ud800-\udfff]/u, target)) : (test(legacyPiNames, target) || (!test(xmlName, target) && !test(ordinalName, target)) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || test(/^\u{effff}$/u, target))) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('" + target + "') is not a valid name.", 'InvalidCharacterError');
+    let valid=test(xmlName,target);
+    if(!valid&&test(ordinalName,target)) {
+      valid=true;
+      for(let i=0;i<target.length;i++) {
+        const key=target[i]==='ª'?(i===0?'pi-feminine-target':'pi-feminine-continuation'):target[i]==='º'?(i===0?'pi-masculine-start':'pi-masculine-continuation'):null;
+        if(key&&specMode(this,key))valid=false;
+      }
+    }
+
+    for(let i=0;i<piProfileCases.length;i++)if(target===piProfileCases[i][0]&&!specMode(this,piProfileCases[i][1]))valid=false;
+    if(test(/\ufffd/u,target)&&!specMode(this,'pi-replacement-character'))valid=false;
+    if (!valid||test(/[\ud800-\udfff]/u,target)) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('" + target + "') is not a valid name.", 'InvalidCharacterError');
     if (call(textIncludes, data, '?>')) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('" + data + "') contains '?>'.", 'InvalidCharacterError');
     return native('createPI', this, target, data);
   }, 2);
@@ -210,7 +220,7 @@
   const collection = collectionInterface('HTMLCollection');
   const nodeList = collectionInterface('NodeList');
   // DOM-DEVIATION:htmlcollection-id-priority: Chrome prefers a matching ID.
-  const named = (list,name)=>{if(name==='')return null;if(list.length&&specMode(list[0])){for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute,node,'id')===name||(call(namespace,node)===html&&call(getAttribute,node,'name')===name))return node;}return null;}for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
+  const named = (list,name)=>{if(name==='')return null;if(list.length&&specMode(list[0],'htmlcollection-id-priority')){for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute,node,'id')===name||(call(namespace,node)===html&&call(getAttribute,node,'name')===name))return node;}return null;}for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
   method(collection.proto, 'namedItem', function (name) { if (!arguments.length) throw new TypeError('namedItem requires 1 argument'); return named(collection.record(this)(), string(name)); }, 1);
   // Web IDL iterable methods are the realm's Array methods, including identity.
   for (const [name,implementation] of [['entries',collectionEntries],['keys',collectionKeys],['values',collectionValues],['forEach',collectionForEach]])

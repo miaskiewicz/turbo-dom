@@ -71,7 +71,23 @@ fn decode_value(value: &str, spec: bool) -> Option<Vec<u16>> {
 pub(super) fn parse(units: &[u16]) -> Attributes {
     parse_with_mode(units, false)
 }
+#[cfg(test)]
 pub(super) fn parse_with_mode(units: &[u16], spec: bool) -> Attributes {
+    parse_with_profile(units, spec, spec, spec)
+}
+fn finish(attrs: Attributes, standard_order: bool) -> Attributes {
+    if standard_order {
+        attrs
+    } else {
+        blink_order::order(attrs)
+    }
+}
+pub(super) fn parse_with_profile(
+    units: &[u16],
+    spec: bool,
+    strict_terminator: bool,
+    standard_order: bool,
+) -> Attributes {
     let Ok(text) = String::from_utf16(units) else {
         return Vec::new();
     };
@@ -85,10 +101,10 @@ pub(super) fn parse_with_mode(units: &[u16], spec: bool) -> Attributes {
     while at < bytes.len() {
         // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome stops at a tag terminator.
         if bytes[at] == b'>' || bytes.get(at..at + 2) == Some(b"/>") {
-            return if spec {
+            return if strict_terminator {
                 Vec::new()
             } else {
-                blink_order::order(attrs)
+                finish(attrs, standard_order)
             };
         }
         let start = at;
@@ -147,11 +163,7 @@ pub(super) fn parse_with_mode(units: &[u16], spec: bool) -> Attributes {
             at += 1;
         }
     }
-    if spec {
-        attrs
-    } else {
-        blink_order::order(attrs)
-    }
+    finish(attrs, standard_order)
 }
 pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool, spec: bool) -> Vec<u16> {
     let mut out = Vec::new();

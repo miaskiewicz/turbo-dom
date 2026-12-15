@@ -1,8 +1,10 @@
 # DOM conformance policy
 
-Choose the DOM Standard or pinned Chrome 158 behavior for the registered proven
+Choose the DOM Standard or a recorded Chrome profile for the registered proven
 differences in [`deviations.json`](../harness/dom-wpt/deviations.json).
-`chrome-158` is the default. These modes cover the registered differences;
+The default is `chrome` with `chromeVersion: 'latest'`: the latest supported
+profile recorded in this build, currently major 158 pinned to 158.0.8127.88.
+Selection does not inspect installed browsers or consult the network. These modes cover the registered differences;
 neither name promises full DOM conformance or complete Chrome emulation.
 
 ## npm runtime
@@ -13,8 +15,24 @@ const env = createEnvironment('<body>', { domConformance: 'spec' });
 const compatible = createEnvironment('<body>', { domConformance: 'chrome-158' });
 ```
 
-Only `spec` and `chrome-158` are accepted. Omission selects `chrome-158`.
-Validation happens before parsing or parser selection. A private WeakMap holds
+Use `domConformance: 'chrome'` (or omit it) with `chromeVersion: 158` to pin the
+supported major, or `'latest'` to select this build's latest recorded profile.
+The existing `domConformance: 'chrome-158'` shorthand stays pinned to 158, and
+`'spec'` remains unchanged. `chromeVersion` is rejected alongside either shorthand
+or spec. Unsupported versions, including 159, fail before parsing or parser selection.
+There is no fallback to 158 for a request for 159.
+
+```js
+const latest = createEnvironment('<body>');
+const pinned = createEnvironment('<body>', { domConformance: 'chrome', chromeVersion: 158 });
+console.log(latest.conformance); // frozen resolved metadata; id: 'chrome-158'
+```
+
+`resolveDomConformance(mode?, chromeVersion?)`, `LATEST_SUPPORTED_CHROME_VERSION`,
+and frozen `SUPPORTED_CHROME_VERSIONS` are exported from the runtime entry point.
+Metadata includes the canonical ID, selected major, recorded full version, and
+baseline major. `installGlobals`, Jest, and Vitest pass both selection options
+through to the runtime. Later changes to the options object cannot change an environment. A private WeakMap holds
 policy per document. Concurrent environments do not change one another.
 `reset()` retains policy. Document clones, template owner documents,
 `implementation.createDocument()`/`createHTMLDocument()`,
@@ -51,7 +69,21 @@ browser_env::set_dom_conformance(scope, DomConformance::Spec);
 browser_env::install_with_html(scope, "<body>");
 ```
 
-`DomConformance::Chrome158` is the default. This trusted host setting lives in a
+Omitted policy selects the latest recorded supported Chrome profile. The public
+`DomConformance` enum keeps exactly its existing `Chrome158` and `Spec` variants,
+so exhaustive matches keep compiling. Both old calls stay valid.
+
+```rust
+use turbo_dom_browser_env::browser_env::{self, ChromeProfile, DomConformance};
+let profile = ChromeProfile::for_version(158)?; // 159 returns an error
+browser_env::set_dom_conformance(scope, DomConformance::chrome(profile));
+assert_eq!(browser_env::dom_conformance(scope).chrome_profile(), Some(profile));
+```
+
+`ChromeProfile::latest()` and `DomConformance::chrome_latest()` select the build's
+recorded default. `ChromeProfile` exposes its major, canonical ID, recorded full
+version and baseline major. No unsupported profile can be constructed through
+this API. This trusted host setting lives in a
 typed V8 context slot, with no global/thread-local mode and no page-visible knob.
 Set it before installing/running guest code. Use the existing
 `install_independent_html` API for simultaneous documents in different contexts
@@ -125,3 +157,26 @@ This is outside the registered prefix/priority decisions selected by the mode.
 WPT deviation suppression is unchanged. Harness runs must explicitly select and
 report their policy; compatibility evidence must not be presented as a spec run.
 Release adapter validation and the release checklist remain separate gates.
+
+## Profile extension and WPT tooling
+
+Each recorded profile resolves an immutable baseline plus only its proven
+per-decision overrides. Current Chrome 158 and spec callers pass the same pinned
+controls. PI target exceptions, PI parsing/order/range/toggle behavior, collection
+lookup, event dispatch, DOMError, Attr rules and foreign selectors read those
+resolved decisions. No 159 profile or hypothetical override is registered.
+Adding support requires pinned controls, reviewed overrides, type/API updates and
+cross-runtime tests in a compatible release. The v0.8.11 Rust enum intentionally
+represents only its existing158/spec choices; future major profiles also require
+a compatible mode representation and mapping. Adding a registry row or changing
+a version label alone cannot activate an unimplemented profile.
+
+WPT battery flags accept `--dom-conformance chrome --chrome-version 158` (or
+`latest`). Direct native probes and trusted worker helpers also accept
+`TURBO_DOM_WPT_CONFORMANCE=chrome` with `TURBO_DOM_WPT_CHROME_VERSION=158` or
+`latest`. Existing `chrome-158` and `spec` transport still works. Selection resolves
+before guest setup, and receipts always contain the canonical `chrome-158` or
+`spec` ID. The battery passes its captured canonical selection to workers and
+clears the redundant version environment option. Unknown versions fail before
+execution. Chrome comparison still requires the matching pinned Chrome 158 oracle;
+no 159 score can be produced from 158 evidence.

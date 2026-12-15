@@ -3,7 +3,7 @@
 // pull from the lazy window Proxy, so laziness + the touch-tracer are preserved.
 
 import { bindNativeCssInstalledWindow, unbindNativeCssInstalledWindow, createNativeCssCodecGetter } from '../runtime/window.mjs';
-import { createEnvironment } from '../runtime/index.mjs';
+import { createEnvironment, resolveDomConformance } from '../runtime/index.mjs';
 import { bindInstalledWindowReporter } from '../runtime/error-reporting.mjs';
 import { createParserRequire } from '../runtime/parser.mjs';
 
@@ -38,9 +38,10 @@ function installedGetter(document,window,name){
 function recordCssGetter(records,name,get){
  if(name==='innerWidth'||name==='innerHeight'||name==='devicePixelRatio'||name==='TextEncoder'||name==='TextDecoder')records[name]=get;
 }
-export function installGlobals(target, { html = DEFAULT_HTML, url, domBackend, cssBackend, cssResultProtocol, cssRequestProtocol } = {}) {
+export function installGlobals(target, { html = DEFAULT_HTML, url, domBackend, cssBackend, cssResultProtocol, cssRequestProtocol, domConformance, chromeVersion } = {}) {
+  resolveDomConformance(domConformance,chromeVersion);
   const contextGlobal = installedContextGlobal(target);
-  const env = createEnvironment(html, { url: url || undefined, domBackend, cssBackend, cssResultProtocol, cssRequestProtocol });
+  const env = createEnvironment(html, { url: url || undefined, domBackend, cssBackend, cssResultProtocol, cssRequestProtocol, domConformance, chromeVersion });
   const { window } = env;
 
   const cssViewportGetters = {};

@@ -37,7 +37,9 @@ pub(super) fn dispatch(
         return;
     };
     let index = attrs.iter().position(|(key, _)| *key == name);
-    let spec = with_tree(Tree::is_spec_mode).unwrap_or(false);
+    let range =
+        with_tree(|tree| tree.uses_standard(DomDecision::PiAttributeRange)).unwrap_or(false);
+    let toggle = with_tree(|tree| tree.uses_standard(DomDecision::PiToggleReturn)).unwrap_or(false);
     let toggle_result = if args.get(3).is_undefined() {
         index.is_none()
     } else {
@@ -107,7 +109,7 @@ pub(super) fn dispatch(
                 })
                 .unwrap();
                 // DOM-DEVIATION:pi-attribute-range: Chrome leaves existing Range boundaries unchanged.
-                if spec {
+                if range {
                     let old_length = character_units(node).len();
                     replace_character_data(scope, node, 0, old_length, &serialized);
                 } else {
@@ -115,7 +117,7 @@ pub(super) fn dispatch(
                 }
                 with_tree(|tree| tree.set_processing_instruction_attribute_cache(node, attrs));
             }
-            if op == 6 && spec {
+            if op == 6 && toggle {
                 rv.set_bool(toggle_result);
             }
         }

@@ -12,8 +12,9 @@ const wrapper = new URL('./npm-conformance-runtime.mjs',import.meta.url).href;
 const runtime = new URL('../../src/runtime/index.mjs',import.meta.url).href;
 test('mode transport defaults to Chrome and rejects unknown policy',()=>{
   assert.equal(conformanceMode(),'chrome-158');
+  assert.equal(conformanceMode('chrome'),'chrome-158');
   for (const mode of ['chrome-158','spec']) assert.equal(conformanceMode(mode),mode);
-  for (const mode of [null,'','chrome','SPEC',1,{}]) assert.throws(()=>conformanceMode(mode),/conformance/);
+  for (const mode of [null,'','chrome-159','SPEC',1,{}]) assert.throws(()=>conformanceMode(mode),/conformance/);
 });
 test('parallel workers select actual policy with no environment or runtime default leak',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'wpt-mode-'));
@@ -54,10 +55,11 @@ const probe=process.env.WPT_MODE_PARITY_PROBE;
 test('native probe selects and proves actual binding policy',{skip:!probe},()=>{
   const dir=mkdtempSync(join(tmpdir(),'wpt-native-mode-'));
   try {
-    const path=join(dir,'probe.js');
+    const path=join(dir,'probe.js'),fixture=join(dir,'fixture.html');
+    writeFileSync(fixture,'<!doctype html><body>');
     writeFileSync(path,`(async()=>JSON.stringify({collection:(()=>{const d=document.implementation.createHTMLDocument();d.body.innerHTML='<i name=x></i><b id=x></b>';return d.body.children.namedItem('x').tagName})()}))()`);
     for(const mode of ['spec','chrome-158']) {
-      const run=spawnSync(probe,[path],{encoding:'utf8',env:{...process.env,[CONFORMANCE_ENV]:mode},timeout:10000});
+      const run=spawnSync(probe,[path,fixture],{encoding:'utf8',env:{...process.env,[CONFORMANCE_ENV]:mode},timeout:10000});
       assert.equal(run.status,0,run.stderr);
       assert.equal(JSON.parse(run.stdout).collection,mode==='spec'?'I':'B');
       const evidence=run.stderr.split('\n').find(row=>row.startsWith('turbo-dom-wpt-conformance:'));
@@ -65,14 +67,21 @@ test('native probe selects and proves actual binding policy',{skip:!probe},()=>{
       const control=JSON.parse(evidence.slice('turbo-dom-wpt-conformance:'.length));
       assert.equal(validModeEvidence({traceTruncated:false,trace:[{stage:'dom-conformance',...control}]},'browserEnv',mode),true);
     }
-    const invalid=spawnSync(probe,[path],{encoding:'utf8',env:{...process.env,[CONFORMANCE_ENV]:'invalid'},timeout:10000});
+    for(const version of ['158','latest']) {
+      const run=spawnSync(probe,[path,fixture],{encoding:'utf8',env:{...process.env,[CONFORMANCE_ENV]:'chrome',TURBO_DOM_WPT_CHROME_VERSION:version},timeout:10000});
+      assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).collection,'B');
+      assert.match(run.stderr,/"mode":"chrome-158"/);
+    }
+    const unsupported=spawnSync(probe,[path,fixture],{encoding:'utf8',env:{...process.env,[CONFORMANCE_ENV]:'chrome',TURBO_DOM_WPT_CHROME_VERSION:'159'},timeout:10000});
+    assert.notEqual(unsupported.status,0);assert.equal(unsupported.stdout,'');assert.match(unsupported.stderr,/unsupported.*159/);
+    const invalid=spawnSync(probe,[path,fixture],{encoding:'utf8',env:{...process.env,[CONFORMANCE_ENV]:'invalid'},timeout:10000});
     assert.notEqual(invalid.status,0);assert.equal(invalid.stdout,'');
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
 test('battery rejects invalid or inapplicable explicit mode before WPT access',()=>{
   const runner=new URL('./battery-run.mjs',import.meta.url).pathname;
-  for(const [engine,mode,message] of [['npm','invalid','dom conformance must'],['chrome','spec','applies to npm and browserEnv only']]) {
+  for(const [engine,mode,message] of [['npm','invalid','dom conformance:'],['chrome','spec','applies to npm and browserEnv only']]) {
     const run=spawnSync(process.execPath,[runner,'--execute','--wpt','/missing-wpt-root','--engine',engine,'--dom-conformance',mode],{encoding:'utf8',timeout:10000});
     assert.notEqual(run.status,0);assert.ok(run.stderr.includes(message),run.stderr);assert.equal(run.stdout,'');
   }
@@ -133,4 +142,39 @@ test('native receipt parser rejects malformed, mixed, and stage-forged subproces
     assert.equal(validModeEvidence(mixed,'browserEnv','spec'),false);
     assert.equal(validModeEvidence(mixed,'browserEnv','chrome-158'),false);
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('latest and explicit supported Chrome versions keep canonical attestation IDs',async()=>{
+ const {conformanceProfile,CHROME_VERSION_ENV,canonicalConformanceMode,expectedPiAcceptance}=await import('./conformance-mode.mjs');
+ for(const version of [undefined,'latest','158',158]){
+  assert.equal(conformanceMode('chrome',version),'chrome-158');
+  assert.equal(conformanceProfile('chrome',version).recordedChromeVersion,'158.0.8127.88');
+ }
+ assert.equal(canonicalConformanceMode('chrome'),false);assert.equal(canonicalConformanceMode('chrome-159'),false);
+ assert.equal(canonicalConformanceMode('chrome-158'),true);assert.equal(expectedPiAcceptance('chrome-158'),false);assert.equal(expectedPiAcceptance('spec'),true);
+ for(const version of ['159','0158','158.0','0','-1','',null,{},158.5])assert.throws(()=>conformanceMode('chrome',version),/conformance/);
+ assert.throws(()=>conformanceMode('spec','158'),/cannot be used with spec/);
+ assert.throws(()=>conformanceMode('chrome-158','latest'),/requires/);
+ assert.equal(CHROME_VERSION_ENV,'TURBO_DOM_WPT_CHROME_VERSION');
+ const runner=new URL('./battery-run.mjs',import.meta.url).pathname;
+ for(const args of [ ['--chrome-version','159'],['--dom-conformance','spec','--chrome-version','158'],['--chrome-version'],['--chrome-version','158','--chrome-version','158'] ]){
+  const run=spawnSync(process.execPath,[runner,'--execute','--engine','npm','--wpt','/missing-wpt-root',...args],{encoding:'utf8',timeout:10000});
+  assert.notEqual(run.status,0);assert.equal(run.stdout,'');assert.ok(/Chrome|chromeVersion|Chrome version/.test(run.stderr),run.stderr);
+  assert.ok(!run.stderr.includes('ENOENT'),run.stderr);
+ }
+});
+
+test('version environment selection attests actual npm behavior and rejects159',async()=>{
+ const {CHROME_VERSION_ENV}=await import('./conformance-mode.mjs');
+ const dir=mkdtempSync(join(tmpdir(),'wpt-profile-version-'));
+ try {
+  const script=join(dir,'profile.mjs');
+  writeFileSync(script,`import assert from 'node:assert/strict';import {createEnvironment} from ${JSON.stringify(wrapper)};const env=createEnvironment('<body>',{domConformance:'chrome',chromeVersion:158});assert.equal(env.conformance.chromeVersion,158);assert.throws(()=>env.document.createProcessingInstruction('\\ufffd',''),{name:'InvalidCharacterError'});console.log(JSON.stringify(env.conformance));`);
+  for(const version of ['158','latest']){
+   const result=await runWorker(script,[],{timeout:10000,env:{[CONFORMANCE_ENV]:'chrome',[CHROME_VERSION_ENV]:version}});
+   assert.equal(result.status,0,result.stderr);assert.equal(JSON.parse(result.stdout).id,'chrome-158');assert.equal(validModeEvidence(result.execution,'npm','chrome-158'),true);
+  }
+  const bad=await runWorker(script,[],{timeout:10000,env:{[CONFORMANCE_ENV]:'chrome',[CHROME_VERSION_ENV]:'159'}});
+  assert.notEqual(bad.status,0);assert.match(bad.stderr,/unsupported.*159/);assert.equal(validModeEvidence(bad.execution,'npm','chrome-158'),false);
+ } finally {rmSync(dir,{recursive:true,force:true});}
 });

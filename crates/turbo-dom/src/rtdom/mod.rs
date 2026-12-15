@@ -52,3 +52,9 @@ pub use tree::{
 
 #[cfg(test)]
 mod conformance_modes;
+
+mod conformance_profile;
+pub use conformance_profile::{
+    ChromeProfile, ChromeProfileError, DomDecision, LATEST_SUPPORTED_CHROME_VERSION,
+    SUPPORTED_CHROME_VERSIONS,
+};

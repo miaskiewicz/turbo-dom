@@ -1,6 +1,6 @@
 import { reviewMissingImageResource } from './removed-image-resource.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
-import {CONFORMANCE_ENV, conformanceMode, validModeEvidence} from './conformance-mode.mjs';
+import {CONFORMANCE_ENV, CHROME_VERSION_ENV, conformanceMode, conformanceProfile, validModeEvidence} from './conformance-mode.mjs';
 import {createJournal} from './run-journal.mjs';
 import {runWorker} from './worker-process.mjs';
 import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
@@ -266,8 +266,11 @@ async function cli(args) {
   if (!args.includes('--execute')) throw new Error('Pass --execute to run the battery. Use battery-plan.mjs to list variants without running.');
   const rootArg = get('--wpt'), engine = get('--engine');
   if (args.includes('--dom-conformance') && (!get('--dom-conformance') || get('--dom-conformance').startsWith('--'))) throw Error('dom conformance requires a value');
-  const domConformance = conformanceMode(get('--dom-conformance') ?? undefined);
-  if (!['npm','browserEnv'].includes(engine) && args.includes('--dom-conformance')) throw Error('dom conformance applies to npm and browserEnv only');
+  if (args.filter(value=>value==='--chrome-version').length>1) throw Error('Chrome version may be selected only once');
+  if (args.includes('--chrome-version') && (!get('--chrome-version') || get('--chrome-version').startsWith('--'))) throw Error('Chrome version requires a value');
+  const domProfile = conformanceProfile(get('--dom-conformance') ?? undefined,get('--chrome-version') ?? undefined);
+  const domConformance = domProfile.id;
+  if (!['npm','browserEnv'].includes(engine) && (args.includes('--dom-conformance') || args.includes('--chrome-version'))) throw Error('dom conformance applies to npm and browserEnv only');
   if (!rootArg || !['npm', 'chrome', 'browserEnv', 'native'].includes(engine)) throw new Error('Usage: battery-run.mjs --execute --wpt PATH --engine npm|chrome|browserEnv|native [--chrome PATH --playwright PATH --probe PATH --document-probe PATH --classic-probe PATH --native-probe PATH]');
   const root = realpathSync(rootArg);
   const local = fileURLToPath(new URL('.', import.meta.url));
@@ -351,7 +354,7 @@ async function cli(args) {
     catch (error) { save(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const enforceResources = workerRequiresResources(worker.script, row);
     const expectedArg = enforceResources ? [JSON.stringify(resources)] : [];
-    const run = await runWorker(join(local, worker.script), [root, ...worker.args, ...expectedArg], {timeout:workerBudget(worker,row),env:{[CONFORMANCE_ENV]:engine === 'chrome' ? undefined : domConformance}});
+    const run = await runWorker(join(local, worker.script), [root, ...worker.args, ...expectedArg], {timeout:workerBudget(worker,row),env:{[CONFORMANCE_ENV]:engine === 'chrome' ? undefined : domConformance,[CHROME_VERSION_ENV]:undefined}});
     let report;
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);

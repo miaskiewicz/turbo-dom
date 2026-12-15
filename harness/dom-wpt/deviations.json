@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5620
+          "line": 5621
         }
       ]
     },
@@ -62,7 +62,7 @@
       "additionalCode": [
         {
           "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-          "line": 212
+          "line": 222
         }
       ]
     },
@@ -114,7 +114,7 @@
       "rationale": "The DOM algorithm returns a boolean. Pinned Chrome 158 returns undefined for add, retain and remove; browser-env and npm intentionally follow Chrome for this direct control.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
-        "line": 64
+        "line": 66
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1284
+          "line": 1285
         }
       ]
     },
@@ -141,7 +141,7 @@
       "rationale": "The DOM character-data replacement algorithm moves boundaries inside removed data to offset zero. Pinned Chrome 158 instead retains both offsets after PI attribute writes, even beyond the new data length; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
-        "line": 109
+        "line": 111
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1235
+          "line": 1236
         }
       ]
     },
@@ -168,7 +168,7 @@
       "rationale": "The XML pseudo-attribute grammar rejects trailing raw markup. Pinned Chrome 158 instead keeps attributes before an unquoted tag terminator and ignores the trailing text; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs",
-        "line": 86
+        "line": 102
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1165
+          "line": 1166
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1185
+          "line": 1186
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5621
+          "line": 5622
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5622
+          "line": 5623
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5623
+          "line": 5624
         }
       ]
     },
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 486
+          "line": 488
         }
       ]
     },
@@ -345,7 +345,7 @@
       "rationale": "The DOM attribute replacement algorithm puts the replacement attribute in the list, so its new qualified name is used for lookup. Pinned Chrome 158 instead retains the prior element slot name while exposing the new Attr name. Turbo DOM follows this observed behavior.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/tree.rs",
-        "line": 1572
+        "line": 1583
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1657
+          "line": 1658
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1671
+          "line": 1672
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5624
+          "line": 5625
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5625
+          "line": 5626
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5626
+          "line": 5627
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5627
+          "line": 5628
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5628
+          "line": 5629
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5629
+          "line": 5630
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5630
+          "line": 5631
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5631
+          "line": 5632
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5632
+          "line": 5633
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5633
+          "line": 5634
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1688
+          "line": 1689
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1405
+        "line": 1406
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"

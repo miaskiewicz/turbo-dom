@@ -1166,7 +1166,7 @@ fn parse_html_tree_with<'s>(
     let mode = scope
         .get_current_context()
         .get_slot::<DomConformance>()
-        .map_or(DomConformance::Chrome158, |mode| *mode);
+        .map_or(DomConformance::default(), |mode| *mode);
     tree.set_dom_conformance(mode);
     let id = NEXT_DOM_ID.with(|next| {
         let id = next.get();
@@ -11828,12 +11828,16 @@ fn computed_style_touch(
 }
 
 /// Policy for documented DOM/Chrome divergences, shared with the native Tree.
-pub use turbo_dom_parser::rtdom::DomConformance;
+pub use turbo_dom_parser::rtdom::{
+    ChromeProfile, ChromeProfileError, DomConformance, DomDecision,
+    LATEST_SUPPORTED_CHROME_VERSION, SUPPORTED_CHROME_VERSIONS,
+};
 
 /// Set this context's policy before guest code runs. It survives document resets.
 /// Works with prebootstrapped snapshot contexts. Other contexts keep their own policy.
 /// This is a trusted host setting; changing it also affects this context's existing DOM.
 pub fn set_dom_conformance(scope: &mut v8::PinScope, mode: DomConformance) {
+    let mode = mode.canonical();
     dom_isolation::install(scope);
     let context = scope.get_current_context();
     context.set_slot(std::rc::Rc::new(mode));
@@ -11851,6 +11855,14 @@ pub fn set_dom_conformance(scope: &mut v8::PinScope, mode: DomConformance) {
     sync_dom_conformance_globals(scope);
 }
 
+/// The resolved policy of this context, including its recorded Chrome version.
+pub fn dom_conformance(scope: &mut v8::PinScope) -> DomConformance {
+    scope
+        .get_current_context()
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::default(), |mode| *mode)
+}
+
 /// Copy a creator policy only when the host has not configured the target.
 /// New contexts consume it during bootstrap; staged admission applies it to its Tree.
 pub(super) fn inherit_dom_conformance(
@@ -11860,7 +11872,7 @@ pub(super) fn inherit_dom_conformance(
     if target.get_slot::<DomConformance>().is_none() {
         let mode = source
             .get_slot::<DomConformance>()
-            .map_or(DomConformance::Chrome158, |mode| *mode);
+            .map_or(DomConformance::default(), |mode| *mode);
         target.set_slot(std::rc::Rc::new(mode));
     }
 }
@@ -11896,7 +11908,8 @@ fn sync_dom_conformance_globals(scope: &mut v8::PinScope) {
     let name = v8::String::new(scope, "DOMError").unwrap();
     if context
         .get_slot::<DomConformance>()
-        .is_some_and(|mode| *mode == DomConformance::Spec)
+        .map_or(DomConformance::default(), |mode| *mode)
+        .uses_standard(DomDecision::LegacyDomError)
     {
         global.delete(scope, name.into());
     } else {
@@ -11915,19 +11928,43 @@ fn dom_spec_mode(
     mut rv: v8::ReturnValue,
 ) {
     dom_isolation::install(scope);
+    let decision = if args.get(1).is_undefined() {
+        None
+    } else {
+        let key = args.get(1);
+        let decision = key
+            .is_string()
+            .then(|| key.to_rust_string_lossy(scope))
+            .and_then(|key| DomDecision::from_key(&key));
+        let Some(decision) = decision else {
+            let message = v8::String::new(scope, "Unknown DOM profile decision").unwrap();
+            let error = v8::Exception::type_error(scope, message);
+            scope.throw_exception(error);
+            return;
+        };
+        Some(decision)
+    };
+    let result = |mode: DomConformance| {
+        decision.map_or(mode == DomConformance::Spec, |decision| {
+            mode.uses_standard(decision)
+        })
+    };
     let object = v8::Local::<v8::Object>::try_from(args.get(0)).ok();
     if let Some(object) = object {
         let _owner = DomScope::for_object(scope, object);
         if handle_of(scope, object).is_some() {
-            rv.set_bool(with_tree(Tree::is_spec_mode).unwrap_or(false));
+            rv.set_bool(result(with_tree(Tree::dom_conformance).unwrap_or_default()));
             return;
         }
     }
     let context = object
         .and_then(|object| object.get_creation_context(scope))
         .unwrap_or_else(|| scope.get_current_context());
-    let mode = context.get_slot::<DomConformance>();
-    rv.set_bool(mode.is_some_and(|mode| *mode == DomConformance::Spec));
+    rv.set_bool(result(
+        context
+            .get_slot::<DomConformance>()
+            .map_or(DomConformance::default(), |mode| *mode),
+    ));
 }
 
 /// Install `window`/`document` + the DOM onto `globalThis` for the current context.
@@ -12208,7 +12245,7 @@ fn install_document_body(scope: &mut v8::PinScope, mut tree: Tree) {
     let mode = scope
         .get_current_context()
         .get_slot::<DomConformance>()
-        .map_or(DomConformance::Chrome158, |mode| *mode);
+        .map_or(DomConformance::default(), |mode| *mode);
     tree.set_dom_conformance(mode);
     if snapshot_path() {
         #[cfg(test)]

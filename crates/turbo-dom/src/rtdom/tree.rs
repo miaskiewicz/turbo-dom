@@ -8,6 +8,7 @@
 //!
 //! Reads come straight off the buffer (zero alloc) unless an overlay exists.
 
+use super::conformance_profile::DomDecision;
 use crate::core::{self, Soa};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smallvec::SmallVec;
@@ -605,9 +606,8 @@ pub use storage::{
 pub use tree_access::{LocalAttributes, ParseOptions};
 
 /// Policy for the documented DOM Standard/Chrome 158 differences.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DomConformance {
-    #[default]
     Chrome158,
     Spec,
 }
@@ -769,6 +769,7 @@ pub(crate) struct QueryCache {
 impl Tree {
     /// Per-tree policy; changing it invalidates selectors and style generations.
     pub fn set_dom_conformance(&mut self, mode: DomConformance) {
+        let mode = mode.canonical();
         if self.dom_conformance != mode {
             self.dom_conformance = mode;
             self.bump();
@@ -777,6 +778,11 @@ impl Tree {
     #[must_use]
     pub fn dom_conformance(&self) -> DomConformance {
         self.dom_conformance
+    }
+    #[must_use]
+    #[doc(hidden)]
+    pub fn uses_standard(&self, decision: DomDecision) -> bool {
+        self.dom_conformance.uses_standard(decision)
     }
     #[must_use]
     pub fn is_spec_mode(&self) -> bool {
@@ -834,7 +840,7 @@ impl Tree {
             source_attribute_positions: FxHashMap::default(),
             compat_mode,
             html_document: true,
-            dom_conformance: DomConformance::Chrome158,
+            dom_conformance: DomConformance::default(),
             processing_instructions: false,
             null_fragment_scripts: false,
             buf_len,
@@ -1160,7 +1166,10 @@ impl Tree {
     }
     pub fn get_attribute(&self, h: Handle, name: &str) -> Option<&str> {
         if let Some(ov) = self.attrs_ov.get(h) {
-            return ov.get(name, self.is_spec_mode());
+            return ov.get(
+                name,
+                self.uses_standard(DomDecision::AttributeNullNamespacePriority),
+            );
         }
         if self.is_new(h) {
             return None;
@@ -1187,7 +1196,9 @@ impl Tree {
                 } else {
                     parsed_attribute_namespace(prefix, local)
                 };
-                if self.is_spec_mode() || namespace.is_none() {
+                if self.uses_standard(DomDecision::AttributeNullNamespacePriority)
+                    || namespace.is_none()
+                {
                     return Some(value);
                 }
                 if first.is_none() {
@@ -1570,7 +1581,7 @@ impl Tree {
         if let Some(old) = replaced {
             let old_data = self.native_attribute_data(old).unwrap().clone();
             // DOM-DEVIATION:attribute-node-prefix: Chrome preserves the element slot name.
-            if !previously_materialized && !self.is_spec_mode() {
+            if !previously_materialized && !self.uses_standard(DomDecision::AttributeNodePrefix) {
                 let mut detached = data.clone();
                 detached.legacy.value.clone_from(&old_data.legacy.value);
                 if let NewNode::Attribute { data: current, .. } =
@@ -1582,7 +1593,11 @@ impl Tree {
             self.detach_attribute_node(owner, &old_data);
         }
         let units = self.node_value_utf16(node).unwrap_or_default();
-        self.set_native_attribute_ns_record(owner, &data, !self.is_spec_mode());
+        self.set_native_attribute_ns_record(
+            owner,
+            &data,
+            !self.uses_standard(DomDecision::AttributeNodePrefix),
+        );
         self.retain_native_attribute_value(owner, &data, &units);
         self.attribute_units
             .remove(&(node, data.ns.clone(), data.local.clone()));
@@ -2286,7 +2301,7 @@ impl Tree {
         };
         let old_units = self.recorded_attribute_units(h, name);
         let styled = self.attribute_change_is_styled(h, name, Some(value));
-        let spec = self.is_spec_mode();
+        let spec = self.uses_standard(DomDecision::AttributeNullNamespacePriority);
         let ov = self.ensure_attrs(h);
         let changed = ov.set(name, value, spec);
         self.attribute_units
@@ -2307,7 +2322,7 @@ impl Tree {
         };
         let old_units = self.recorded_attribute_units(h, name);
         let styled = self.attribute_change_is_styled(h, name, None);
-        let spec = self.is_spec_mode();
+        let spec = self.uses_standard(DomDecision::AttributeNullNamespacePriority);
         let ov = self.ensure_attrs(h);
         let removed = ov.remove(name, spec);
         if let Some(removed) = &removed {
@@ -2745,7 +2760,12 @@ impl Tree {
             let value = self.node_value_utf16(node)?;
             *data.attributes.borrow_mut() = Some((
                 self.dom_conformance,
-                pi_pseudoattrs::parse_with_mode(&value, self.is_spec_mode()),
+                pi_pseudoattrs::parse_with_profile(
+                    &value,
+                    self.uses_standard(DomDecision::PiAttributeValues),
+                    self.uses_standard(DomDecision::PiAttributeTrailingMarkup),
+                    self.uses_standard(DomDecision::PiAttributeReparseOrder),
+                ),
             ));
         }
         data.attributes
@@ -2786,7 +2806,11 @@ impl Tree {
         attrs: &[(Vec<u16>, Vec<u16>)],
         xml: bool,
     ) -> Vec<u16> {
-        pi_pseudoattrs::serialize(attrs, xml, self.is_spec_mode())
+        pi_pseudoattrs::serialize(
+            attrs,
+            xml,
+            self.uses_standard(DomDecision::PiAttributeValues),
+        )
     }
 
     /// Extract the parser's template-content fragment from its representation.

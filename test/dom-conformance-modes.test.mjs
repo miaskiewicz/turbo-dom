@@ -36,7 +36,7 @@ test('DOM policies coexist and survive reset and derived documents', () => {
 });
 
 test('unknown DOM policy fails before parsing', () => {
-  for (const mode of ['chrome', '', null, {}, 1]) assert.throws(() => createEnvironment('', {domConformance:mode}), /domConformance/);
+  for (const mode of ['firefox', '', null, {}, 1]) assert.throws(() => createEnvironment('', {domConformance:mode}), /domConformance/);
 });
 
 test('adoption reads new owner policy without guest ownerDocument traps', () => {

@@ -407,3 +407,78 @@ fn pi_cross_mode_adoption_cache_uses_target_owner() {
     }
     reset();
 }
+
+#[test]
+fn recorded_chrome_profiles_are_context_local_and_reach_real_frames() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let contexts = [
+        v8::Context::new(scope, Default::default()),
+        v8::Context::new(scope, Default::default()),
+    ];
+    for (context, mode) in [
+        (contexts[0], DomConformance::Spec),
+        (
+            contexts[1],
+            DomConformance::chrome(ChromeProfile::for_version(158).unwrap()),
+        ),
+    ] {
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        assert_eq!(dom_conformance(scope), mode);
+        assert_eq!(
+            dom_conformance(scope).id(),
+            if mode == DomConformance::Spec {
+                "spec"
+            } else {
+                "chrome-158"
+            }
+        );
+        let expected = probe(scope);
+        let source=v8::String::new(scope,"(()=>{const frame=document.createElement('iframe');document.body.append(frame);return frame.contentWindow})()").unwrap();
+        let child = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let child = child.get_creation_context(scope).unwrap();
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            assert_eq!(dom_conformance(scope), mode);
+            assert_eq!(probe(scope), expected);
+        }
+        assert!(ChromeProfile::for_version(159)
+            .map(|profile| set_dom_conformance(scope, DomConformance::chrome(profile)))
+            .is_err());
+        assert_eq!(dom_conformance(scope), mode);
+        install_independent_html_checked(scope, "<body>reset");
+        assert_eq!(probe(scope), expected);
+        let unrelated = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, unrelated);
+        assert_eq!(dom_conformance(scope), DomConformance::chrome_latest());
+        install_independent_html_checked(scope, "<body>");
+        assert_eq!(
+            dom_conformance(scope).chrome_profile().unwrap().version(),
+            LATEST_SUPPORTED_CHROME_VERSION
+        );
+    }
+    reset();
+}
+
+#[test]
+fn recorded_chrome_profiles_survive_startup_snapshots() {
+    tests::init_v8();
+    snapshot_blob().unwrap();
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    recorded_chrome_profiles_are_context_local_and_reach_real_frames();
+}

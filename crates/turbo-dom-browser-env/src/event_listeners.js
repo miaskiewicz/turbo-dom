@@ -351,7 +351,7 @@
   // DOM-DEVIATION:standalone-eventtarget-order: pinned Chrome runs target listeners in registration order.
   // Single-target fast path (no parent hook). Preserved from the pre-#381 implementation: at
   // AT_TARGET both capture and non-capture listeners fire in registration order.
-  function dispatchSingle(event,record,target){if(specMode(target)){invokeAt(event,record,target,true,2);if(!record.stop)invokeAt(event,record,target,false,2);}else invokeAt(event,record,target,null,2);}
+  function dispatchSingle(event,record,target){if(specMode(target,'standalone-eventtarget-order')){invokeAt(event,record,target,true,2);if(!record.stop)invokeAt(event,record,target,false,2);}else invokeAt(event,record,target,null,2);}
   // Multi-level dispatch across the parent chain: capture -> AT_TARGET -> bubble, with the
   // listener-less fast-skip. `host` keeps the listener-less fast-skip from applying to
   // host-initiated dispatch (bubbling reaches side-effects on empty paths; preserved).
@@ -396,7 +396,7 @@
     const state=readEvent(event);if(state.dispatching||state.initialized===false)throw new Exception('The event is already being dispatched or uninitialized','InvalidStateError');
     state.dispatching=true;state.trusted=host;state.target=g;state.currentTarget=g;state.eventPhase=2;state.path=objectFreeze([g]);
     const legacy=host&&(state.type==='load'||state.type==='pageshow'||state.type==='unload');if(legacy)state.target=document;
-    try{if(specMode(g)){invoke(event,true,2);if(!state.stop)invoke(event,false,2);}else invoke(event,null,2);}finally{if(!legacy){state.currentTarget=null;state.eventPhase=0;state.path=objectFreeze([]);state.dispatching=false;state.stop=false;state.stopImmediate=false;}state.passive=false;}
+    try{if(specMode(g,'standalone-eventtarget-order')){invoke(event,true,2);if(!state.stop)invoke(event,false,2);}else invoke(event,null,2);}finally{if(!legacy){state.currentTarget=null;state.eventPhase=0;state.path=objectFreeze([]);state.dispatching=false;state.stop=false;state.stopImmediate=false;}state.passive=false;}
     return !state.defaultPrevented;
   }
   for(const type of 'abort blur cancel change click close contextmenu dblclick error focus hashchange input invalid keydown keypress keyup languagechange load message messageerror offline online pagehide pageshow popstate rejectionhandled reset resize scroll storage submit toggle unhandledrejection unload wheel beforeunload'.split(' ')){

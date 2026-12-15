@@ -2,7 +2,7 @@ import { ValidityState } from './form-validity.mjs';
 import { ErrorEvent, installErrorReporting } from './error-reporting.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
-import { documentConformance } from './conformance.mjs';
+import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
 import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
 import { installObservable } from './observable.mjs';
 import {NodeList, HTMLCollection} from './collections.mjs';
@@ -438,8 +438,10 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   // module-level STATIC_BASE, built ONCE — not rebuilt per createWindow (per test
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
-  const spec = documentConformance(document) === 'spec';
-  const abortConstructors = spec ? conformanceAbortConstructors(document) : null;
+  const profile = documentConformanceProfile(document);
+  const scopedProfile = profile.id !== resolveDomConformance().id || profile.chromeVersion !== profile.baselineVersion;
+  const legacyDomError = !documentUsesStandard(document,'legacy-domerror');
+  const abortConstructors = scopedProfile ? conformanceAbortConstructors(document) : null;
   const textRealm=createWindowTextRealm(document);
   const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true};
   const materializeTextRealm=(target,key) => {
@@ -448,13 +450,13 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
       windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
-  const WindowEventTarget = spec ? conformanceEventTargetConstructor(document) : EventTarget;
+  const WindowEventTarget = scopedProfile ? conformanceEventTargetConstructor(document) : EventTarget;
   const base = {
     document,
     EventTarget: WindowEventTarget,
-    AbortController: spec ? abortConstructors.Controller : AbortController, AbortSignal: spec ? abortConstructors.Signal : AbortSignal,
-    MessagePort: spec ? conformanceMessagePortConstructor(document) : MessagePort,
-    MessageChannel: spec ? conformanceMessageChannelConstructor(document) : MessageChannel,
+    AbortController: scopedProfile ? abortConstructors.Controller : AbortController, AbortSignal: scopedProfile ? abortConstructors.Signal : AbortSignal,
+    MessagePort: scopedProfile ? conformanceMessagePortConstructor(document) : MessagePort,
+    MessageChannel: scopedProfile ? conformanceMessageChannelConstructor(document) : MessageChannel,
     // Each constructor keeps the document of its own window.
     Range: new Proxy(Range, {
       construct(target, _args, newTarget) {
@@ -484,7 +486,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   for (const name of ['Document','EventTarget','AbortController','AbortSignal']) windowDefine(base, name, {__proto__:null,enumerable:false});
 
   // DOM-DEVIATION:legacy-domerror: Chrome retains this removed interface.
-  if (!spec) windowDefine(base, 'DOMError', {__proto__:null,value:DOMError,writable:true,configurable:true});
+  if (legacyDomError) windowDefine(base, 'DOMError', {__proto__:null,value:DOMError,writable:true,configurable:true});
 
   // Per-env lazy globals: ONLY those that capture document/url/windowProxy.
   // Everything env-independent lives in the module-level SHARED_LAZY (built once,
@@ -578,7 +580,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...observableGlobals, ...(!spec ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: [...observableGlobals, ...(legacyDomError ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);

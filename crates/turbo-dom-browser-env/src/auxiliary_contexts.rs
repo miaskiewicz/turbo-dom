@@ -548,7 +548,7 @@ fn install_surface(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) ->
     let scope = &mut v8::ContextScope::new(scope, context);
     let mode = context
         .get_slot::<super::DomConformance>()
-        .map_or(super::DomConformance::Chrome158, |mode| *mode);
+        .map_or(super::DomConformance::default(), |mode| *mode);
     super::set_dom_conformance(scope, mode);
     if !super::auxiliary_window_proxy::install_document(scope, context) {
         return false;

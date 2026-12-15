@@ -1,4 +1,4 @@
-import {documentConformance,copyDocumentConformance} from './conformance.mjs';
+import {documentConformance,documentUsesStandard,copyDocumentConformance} from './conformance.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
 // Layer 2 — lazy node inflation + copy-on-write tree + live collections + identity.
 //
@@ -1120,7 +1120,7 @@ const processingInstructionToken = Symbol('ProcessingInstruction');
 // deliberately shared with Chrome 158.0.8127.88 (see the deviation registry).
 const processingInstructionName = /^[:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}][:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}\-\.0-9\u00b7\u0300-\u036f\u203f-\u2040]*$/u;
 const processingInstructionOrdinalName = /^[:A-Z_a-z\u00aa\u00ba][:A-Z_a-z\u00aa\u00ba0-9.\-]*$/u;
-const processingInstructionLegacyNames = /^(?:A‿|ʳA|֑A\.B|िA|⃣A|AⅦ|豈)$/u;
+const processingInstructionProfileCases=[['😀','pi-emoji-target'],['\u{effff}','pi-upper-plane-target'],['A‿','pi-legacy-connector'],['ʳA','pi-legacy-modifier'],['֑A.B','pi-legacy-hebrew-mark'],['िA','pi-legacy-devanagari-mark'],['⃣A','pi-legacy-enclosing-mark'],['AⅦ','pi-legacy-letter-number'],['豈','pi-legacy-compatibility']];
 // Captured intrinsics keep page prototype edits out of pseudo-attribute parsing.
 const piApply = Reflect.apply, piExec = RegExp.prototype.exec;
 const piCodePointAt = String.prototype.codePointAt, piIndexOf = String.prototype.indexOf, piSlice = String.prototype.slice;
@@ -1156,14 +1156,15 @@ function pseudoValue(raw, spec) {
   }
   return value;
 }
-function parsePseudoAttributes(data, spec) {
+function finishPseudoAttributes(attrs,standardOrder) { return standardOrder ? attrs : orderPiAttributes(attrs); }
+function parsePseudoAttributes(data, spec, standardOrder, strictTerminator) {
   if (piCall(piExec, /[\ud800-\udfff]/u, data) !== null) return [];
   const attrs = [], names = new piSet();
   let i = 0;
   while (pseudoSpace(data[i])) i++;
   while (i < data.length) {
     // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome accepts a terminating > or />.
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return spec ? [] : orderPiAttributes(attrs);
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return strictTerminator ? [] : finishPseudoAttributes(attrs,standardOrder);
     pseudoName.lastIndex = i;
     const match = piCall(piExec, pseudoName, data);
     if (!match || piCall(piSetHas, names, match[0])) return [];
@@ -1178,12 +1179,12 @@ function parsePseudoAttributes(data, spec) {
     const value = pseudoValue(piCall(piSlice, data, i, end), spec);
     if (value === null) return [];
     piAppend(attrs, [name, value]); i = end + 1;
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return spec ? [] : orderPiAttributes(attrs);
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return strictTerminator ? [] : finishPseudoAttributes(attrs,standardOrder);
     if (i < data.length && !pseudoSpace(data[i])) return [];
     while (pseudoSpace(data[i])) i++;
   }
   // DOM-DEVIATION:pi-attribute-reparse-order: Chrome enumerates hash buckets.
-  return spec ? attrs : orderPiAttributes(attrs);
+  return finishPseudoAttributes(attrs,standardOrder);
 }
 function serializePseudoAttributes(attrs, xml, spec) {
   let out = '';
@@ -1228,15 +1229,15 @@ export class ProcessingInstruction extends CharacterData {
   #attributes() {
     const mode = documentConformance(this.#owner);
     if (this.#attrs === null || this.#attrsMode !== mode) {
-      this.#attrs = parsePseudoAttributes(this._data, mode === 'spec'); this.#attrsMode = mode;
+      this.#attrs = parsePseudoAttributes(this._data, documentUsesStandard(this.#owner,'pi-attribute-values'), documentUsesStandard(this.#owner,'pi-attribute-reparse-order'), documentUsesStandard(this.#owner,'pi-attribute-trailing-markup')); this.#attrsMode = mode;
     }
     return this.#attrs;
   }
   // DOM-DEVIATION:pi-attribute-range: Chrome leaves Range boundaries unchanged.
   #write(attrs) {
     const old = this._data;
-    const serialized = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner), documentConformance(this.#owner) === 'spec');
-    if (documentConformance(this.#owner) === 'spec') liveData(this, 0, old.length, serialized.length);
+    const serialized = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner), documentUsesStandard(this.#owner,'pi-attribute-values'));
+    if (documentUsesStandard(this.#owner,'pi-attribute-range')) liveData(this, 0, old.length, serialized.length);
     this._data = serialized;
     this.#attrs = attrs; this.#attrsMode = documentConformance(this.#owner);
     notifyMutation(this, 'characterData', null, null, null, null, old, null, null, this.#owner);
@@ -1291,7 +1292,7 @@ export class ProcessingInstruction extends CharacterData {
     if (i === attrs.length) i = -1;
     if (i < 0 && (force === undefined || !!force)) { piAppend(attrs, [name, '']); this.#write(attrs); }
     else if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); this.#write(attrs); }
-    if (documentConformance(this.#owner) === 'spec') return force === undefined ? i < 0 : !!force;
+    if (documentUsesStandard(this.#owner,'pi-toggle-return')) return force === undefined ? i < 0 : !!force;
   }
   __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
 }
@@ -1403,7 +1404,7 @@ function classListRead(list) {
 function classListWrite(list, tokens) {
   const state=tokenListState(list);
   // DOM-DEVIATION:tokenlist-empty-update: Chrome writes an absent empty attribute.
-  if(!tokens.length && documentConformance(privateOwner(state.owner))==='spec' && cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute])===null)return;
+  if(!tokens.length && documentUsesStandard(privateOwner(state.owner),'tokenlist-empty-update') && cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute])===null)return;
   cssOriginApply(classListSetAttribute,state.owner,[null,state.attribute,cssOriginApply(classListJoin,tokens,[' '])]);
 }
 function classListConvert(values) {
@@ -1649,7 +1650,7 @@ function setAttributeNodeInternal(owner, attr) {
   if(previousOwner && previousOwner!==owner) throw domError('InUseAttributeError','Attribute is already in use');
   const attrs = privateAttributeRows(owner) ?? (setPrivateAttributeRows(owner, buildElementAttributes(owner)));
   const index = attributeRowIndex(attrs, row => attributeNamespace(row) === state.namespace && row.name === state.localName);
-  const spec=index>=0 && documentConformance(privateOwner(owner))==='spec';
+  const spec=index>=0 && documentUsesStandard(privateOwner(owner),'attribute-node-prefix');
   const previous = index < 0 ? null : attributeSnapshot(owner,attrs[index],spec ? undefined : state.prefix);
   if (previous === attr) return attr;
   const old = previous ? attributeState(previous).source.value : null;
@@ -1668,7 +1669,7 @@ function attributeRowRemove(rows, index) { const attr=cssOriginApply(controlStat
 function qualifiedAttributeIndex(element,rows,name) {
   let first=-1;
   for(let i=0;i<rows.length;i++) if(qualifiedAttributeName(rows[i])===name) {
-    if(attributeNamespace(rows[i])===null) return first<0 || documentConformance(privateOwner(element))!=='spec' ? i : first; // DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers the plain row.
+    if(attributeNamespace(rows[i])===null) return first<0 || !documentUsesStandard(privateOwner(element),'attribute-null-namespace-priority') ? i : first; // DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers the plain row.
     if(first<0) first=i;
   }
   return first;
@@ -1685,7 +1686,7 @@ function asciiAttributeNameEqual(a,b) {
   for(let i=0;i<a.length;i++) { let x=cssOriginApply(attributeNameCodeAt,a,[i]), y=cssOriginApply(attributeNameCodeAt,b,[i]); if(x>=65 && x<=90) x+=32; if(y>=65 && y<=90) y+=32; if(x!==y) return false; }
   return true;
 }
-export function selectorForeignAttributeNameInsensitive(element) { const owner=privateOwner(element); return !collectionElementIsHtml(element) && isHtmlDocument(owner) && documentConformance(owner)!=='spec'; } // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign attribute names in HTML.
+export function selectorForeignAttributeNameInsensitive(element) { const owner=privateOwner(element); return !collectionElementIsHtml(element) && isHtmlDocument(owner) && !documentUsesStandard(owner,'foreign-attribute-selector-case'); } // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign attribute names in HTML.
 function readPrivateFoldedAttribute(element,name) {
   const rows=ensureElementAttributes(element);
   for(let i=0;i<rows.length;i++){const row=rows[i];if(asciiAttributeNameEqual(row.name,name)&&row.prefix===''&&row.namespace==null)return row.value;}
@@ -1773,7 +1774,7 @@ export class Element extends Node {
         return null;
       }
       return lazyElementAttribute(element, name, treeBufferAttrGet);
-    }, element => collectionElementIsHtml(element),element=>documentConformance(privateOwner(element))==='spec');
+    }, element => collectionElementIsHtml(element),element=>documentUsesStandard(privateOwner(element),'htmlcollection-id-priority'));
   }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
@@ -5631,11 +5632,17 @@ export class Document extends Node {
     // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
-    const spec = documentConformance(this) === 'spec';
-    const valid = spec ? processingInstructionName.test(target) :
-      (processingInstructionName.test(target) || processingInstructionOrdinalName.test(target)) &&
-      !processingInstructionLegacyNames.test(target) && !/[\ud800-\udfff\ufffd]/u.test(target) &&
-      !/^(?:\u{1f600}|\u{effff})$/u.test(target);
+    let valid = processingInstructionName.test(target);
+    if (!valid && processingInstructionOrdinalName.test(target)) {
+      valid=true;
+      for(let i=0;i<target.length;i++) {
+        const key=target[i]==='ª' ? (i===0?'pi-feminine-target':'pi-feminine-continuation') : target[i]==='º' ? (i===0?'pi-masculine-start':'pi-masculine-continuation') : null;
+        if(key&&documentUsesStandard(this,key)) valid=false;
+      }
+    }
+
+    for(let i=0;i<processingInstructionProfileCases.length;i++) if(target===processingInstructionProfileCases[i][0]&&!documentUsesStandard(this,processingInstructionProfileCases[i][1])) valid=false;
+    if(piCall(piExec,/\ufffd/u,target)!==null&&!documentUsesStandard(this,'pi-replacement-character')) valid=false;
     if (!valid || /[\ud800-\udfff]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
     return new ProcessingInstruction(processingInstructionToken, this, target, data);
   }

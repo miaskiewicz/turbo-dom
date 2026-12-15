@@ -1,6 +1,6 @@
 import { signalAborted, signalSubscription, signalListenerChanged, signalStates } from './abort-signal-state.mjs';
 
-import { documentConformance } from './conformance.mjs';
+import { documentUsesStandard } from './conformance.mjs';
 // Event system — implemented fully (it's small and load-bearing; laziness saves
 // nothing here). Capture + target + bubble phases, composedPath, stop/prevent.
 
@@ -380,7 +380,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
-  const clearStops=!!domTarget || documentConformance(eventApply(trustGet,targetConformanceOwners,[target]))==='spec';
+  const clearStops=!!domTarget || documentUsesStandard(eventApply(trustGet,targetConformanceOwners,[target]),'eventtarget-dispatch-lifecycle');
   let cleared = false;
   try {
     setEventTarget(event, target);
@@ -496,7 +496,7 @@ function shadowPath(start, event, path) {
 function propagate(event, path, shadowTarget, relatedTarget, domTarget) {
   // Standalone EventTarget and Window dispatches do not have a DOM path.
   if (!domTarget) {
-    const spec = documentConformance(eventApply(trustGet, targetConformanceOwners, [path[0]])) === 'spec';
+    const spec = documentUsesStandard(eventApply(trustGet, targetConformanceOwners, [path[0]]),'standalone-eventtarget-order');
     // DOM-DEVIATION:standalone-eventtarget-order: Chrome uses registration order.
     if (spec) {
       if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);

@@ -1,10 +1,26 @@
-use turbo_dom_browser_env::browser_env::DomConformance;
+use turbo_dom_browser_env::browser_env::{ChromeProfile, DomConformance, DomDecision};
 
 pub fn selected() -> Result<DomConformance, Box<dyn std::error::Error>> {
-    match std::env::var("TURBO_DOM_WPT_CONFORMANCE").as_deref() {
-        Err(std::env::VarError::NotPresent) | Ok("chrome-158") => Ok(DomConformance::Chrome158),
-        Ok("spec") => Ok(DomConformance::Spec),
-        _ => Err("dom conformance must be chrome-158 or spec".into()),
+    let mode = match std::env::var("TURBO_DOM_WPT_CONFORMANCE") {
+        Ok(value) => value,
+        Err(std::env::VarError::NotPresent) => "chrome".into(),
+        Err(error) => return Err(error.into()),
+    };
+    match std::env::var("TURBO_DOM_WPT_CHROME_VERSION") {
+        Ok(version) => {
+            if mode != "chrome" {
+                return Err("Chrome version requires dom conformance chrome or omission".into());
+            }
+            Ok(DomConformance::chrome(
+                version
+                    .parse::<ChromeProfile>()
+                    .map_err(|error| error.to_string())?,
+            ))
+        }
+        Err(std::env::VarError::NotPresent) => Ok(mode
+            .parse::<DomConformance>()
+            .map_err(|error| error.to_string())?),
+        Err(error) => Err(error.into()),
     }
 }
 
@@ -17,10 +33,10 @@ pub fn attest(
         .and_then(|code| code.run(scope))
         .ok_or("conformance control failed")?
         .boolean_value(scope);
-    let spec = mode == DomConformance::Spec;
-    if accepted != spec {
+    let expected = mode.uses_standard(DomDecision::PiReplacementCharacter);
+    if accepted != expected {
         return Err("runtime conformance control failed".into());
     }
-    eprintln!("turbo-dom-wpt-conformance:{{\"engine\":\"browserEnv\",\"mode\":\"{}\",\"control\":\"pi-replacement-character\",\"accepted\":{}}}", if spec { "spec" } else { "chrome-158" }, accepted);
+    eprintln!("turbo-dom-wpt-conformance:{{\"engine\":\"browserEnv\",\"mode\":\"{}\",\"control\":\"pi-replacement-character\",\"accepted\":{}}}", mode.id(), accepted);
     Ok(())
 }
