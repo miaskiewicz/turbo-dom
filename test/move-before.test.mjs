@@ -144,3 +144,16 @@ test('form owners include a detached root and elements omit image buttons', () =
   document.body.append(form);
   assert.deepEqual([...elements], [text]);
 });
+
+
+test('option and label form owners match pinned Chrome across moves', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {createHash} = await import('node:crypto');
+  const {runInNewContext} = await import('node:vm');
+  const source = readFileSync(new URL('./fixtures/move-form-owners-probe.js', import.meta.url), 'utf8');
+  const chrome = JSON.parse(readFileSync(new URL('./fixtures/move-form-owners-chrome158.json', import.meta.url), 'utf8'));
+  assert.equal(createHash('sha256').update(source).digest('hex'), chrome.probeSha256);
+  const env = createEnvironment();
+  try { assert.deepEqual(JSON.parse(JSON.stringify(runInNewContext(source, {document:env.document}))), chrome.result); }
+  finally { env.reset(); }
+});

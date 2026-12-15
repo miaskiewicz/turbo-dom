@@ -2124,6 +2124,8 @@ export class Element extends Node {
 
   // forms
   get form() {
+    if (this.localName === 'label') return associatedLabelControl(this)?.form ?? null;
+    if (this.localName === 'option') return this.closest('select')?.form ?? null;
     if (!/^(input|select|textarea|button|fieldset|output|object)$/.test(this.localName)) return null;
     if (this.hasAttribute('form')) {
       const root = this.getRootNode(), id = this.getAttribute('form');
