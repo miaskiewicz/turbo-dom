@@ -35,7 +35,15 @@ import {isCssHostProxy} from './css-host-identity.mjs';
 const cssPrototypeSet=new WeakSet(),cssPrototypeAdd=WeakSet.prototype.add,cssPrototypeHas=WeakSet.prototype.has;
 const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Object.defineProperty;
 const ceWeakGet=WeakMap.prototype.get,ceWeakSet=WeakMap.prototype.set,ceWeakDelete=WeakMap.prototype.delete;
-const ceReactionQueues=new WeakMap(),ceDefinitions=new WeakMap();
+const ceReactionQueues=new WeakMap(),ceDefinitions=new WeakMap(),ceRegistries=new WeakMap();
+const ceOwnDescriptor=Object.getOwnPropertyDescriptor, ceHasOwn=Object.hasOwn;
+export function documentCustomRegistry(doc) { return doc == null ? undefined : cssApply(ceWeakGet, ceRegistries, [doc]); }
+export function setDocumentCustomRegistry(doc, registry) {
+  cssApply(ceWeakSet, ceRegistries, [doc, registry]);
+  // Preserve the old armed marker without exposing the private registry.
+  const descriptor = ceOwnDescriptor(doc, "__ceRegistry");
+  if (descriptor && ceHasOwn(descriptor, "value") && descriptor.writable) cssDefine(doc, "__ceRegistry", {__proto__:null, value: registry === undefined ? undefined : null});
+}
 const ceGet=(map,key)=>cssApply(ceWeakGet,map,[key]);
 const ceSet=(map,key,value)=>cssApply(ceWeakSet,map,[key,value]);
 const ceList=()=>({__proto__:null,length:0});
@@ -184,7 +192,7 @@ function report(doc, error) {
 
 // The live registry state of a document, when it has at least one definition.
 function active(doc) {
-  const reg = doc && doc.__ceRegistry;
+  const reg = doc && documentCustomRegistry(doc);
   return reg !== undefined && reg !== null && reg.defs.size !== 0 ? reg : null;
 }
 
@@ -326,7 +334,7 @@ function eachElement(root, visit) {
 // upgraded. Returns null for a constructor that is not defined (the caller's fallback).
 export function constructCustomElement(newTarget) {
   const def = definitions.get(newTarget);
-  if (def === undefined || def.registry.document.__ceRegistry !== def.registry) return null;
+  if (def === undefined || documentCustomRegistry(def.registry.document) !== def.registry) return null;
   const proto = newTarget.prototype;
   const stack = def.stack;
   if (stack.length === 0) {
@@ -456,7 +464,7 @@ function buildDefinition(reg, name, localName, ctor) {
 }
 
 function upgradeExistingCandidates(document, reg, localName, def) {
-  if (document && document.__ceRegistry === reg) withReactions(eachElement, null, [document, (el) => {
+  if (document && documentCustomRegistry(document) === reg) withReactions(eachElement, null, [document, (el) => {
     if (el.localName === localName && customElementState(el) === UNDEFINED && lookup(reg, localName, isValue(el)) === def) enqueueUpgrade(el, def);
   }]);
 }
@@ -465,7 +473,7 @@ function upgradeExistingCandidates(document, reg, localName, def) {
 export function makeCustomElements(document) {
   const reg = { document, defs: new Map() };
   const waiters = new Map();
-  if (document) document.__ceRegistry = reg;
+  if (document) setDocumentCustomRegistry(document, reg);
   return {
     define(name, ctor, options) {
       name = String(name);
@@ -489,7 +497,7 @@ export function makeCustomElements(document) {
     upgrade(root) {
       if (!root || typeof root.__children !== 'function') return;
       withReactions(eachElement, null, [root, (el) => {
-        const def = el.ownerDocument && el.ownerDocument.__ceRegistry === reg && customElementState(el) === UNDEFINED
+        const def = el.ownerDocument && documentCustomRegistry(el.ownerDocument) === reg && customElementState(el) === UNDEFINED
           ? lookup(reg, el.localName, isValue(el)) : null;
         if (def) enqueueUpgrade(el, def);
       }]);

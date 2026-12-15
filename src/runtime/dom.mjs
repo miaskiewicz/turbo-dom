@@ -108,13 +108,14 @@ import { makeCanvasStub } from './stubs.mjs';
 import {
   constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode,
   attributeChanged, adoptedNode, freezeParsedIs, parsedIsAttribute, reactionDepth, withReactions,
+  documentCustomRegistry, setDocumentCustomRegistry,
 } from './custom-elements.mjs';
 
 // Custom element reactions ([CEReactions], custom-elements.mjs): a DOM call that can queue
 // reactions re-enters itself inside one reaction scope when `doc` has the hooks armed and no
 // scope is open yet, so its reactions run when it returns. One predicted-false read
 // otherwise. `METHOD` holds the original implementations (spy-proof re-entry).
-const ceScope = (doc) => doc.__ceRegistry !== undefined && reactionDepth === 0;
+const ceScope = (doc) => documentCustomRegistry(doc) !== undefined && reactionDepth === 0;
 const METHOD = {};
 
 // DOM versions come from ONE process-wide counter, so a version value is never reused by
@@ -173,14 +174,14 @@ function assertDoctypeParent(parent, node) {
 // Does inserting `node` into `parent` run inside a [CEReactions] scope (a custom element
 // registry on either document, and not already in one)?
 function insertNeedsReactions(parent, node) {
-  return (parent.ownerDocument.__ceRegistry !== undefined || node.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0;
+  return (documentCustomRegistry(parent.ownerDocument) !== undefined || documentCustomRegistry(node.ownerDocument) !== undefined) && reactionDepth === 0;
 }
 function hasCeRegistry(doc) {
-  return doc !== null && doc.__ceRegistry !== undefined;
+  return doc !== null && documentCustomRegistry(doc) !== undefined;
 }
 function hasCeConnected(parent) {
   const doc = parent.ownerDocument;
-  return doc !== null && doc.__ceRegistry !== undefined && parent.isConnected;
+  return doc !== null && documentCustomRegistry(doc) !== undefined && parent.isConnected;
 }
 // The previous sibling of a node just inserted into `kids` (at `i` before `ref`, or last).
 function insertedPrevious(kids, ref, i) {
@@ -518,7 +519,7 @@ export class Node extends EventTarget {
   }
 
   removeChild(node) {
-    if (this.ownerDocument.__ceRegistry !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);
+    if (documentCustomRegistry(this.ownerDocument) !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);
     const kids = this.__children();
     const i = kids.indexOf(node);
     if (i === -1) throw new Error('NotFoundError: node is not a child');
@@ -541,7 +542,7 @@ export class Node extends EventTarget {
   replaceChild(newNode, oldNode) {
     if (this.#cssNative === undefined && isRuntimeDocument(this)
         && (arguments.length < 2 || !cssNativeNodeBrand(newNode) || !cssNativeNodeBrand(oldNode))) throw new TypeError('Expected Node');
-    if ((this.ownerDocument.__ceRegistry !== undefined || newNode.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
+    if ((documentCustomRegistry(this.ownerDocument) !== undefined || documentCustomRegistry(newNode.ownerDocument) !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
     assertNotAncestor(this, newNode);
     if (oldNode.parentNode !== this) throw domError('NotFoundError', 'The node is not a child.');
     assertDoctypeParent(this, newNode);
@@ -716,7 +717,7 @@ export class Node extends EventTarget {
     if (!kids) return removedBases;
     if (liveRanges.length !== 0) liveReplaceAll(this);
     if (liveIterators.length !== 0) iteratorRemoveAll(this, kids);
-    const doc = this.ownerDocument, ce = doc !== null && doc.__ceRegistry !== undefined && kids.length !== 0 && this.isConnected;
+    const doc = this.ownerDocument, ce = doc !== null && documentCustomRegistry(doc) !== undefined && kids.length !== 0 && this.isConnected;
     for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;
     clearDisconnectedFocus(doc);
     if (ce) for (let i = 0; i < kids.length; i++) removedNode(kids[i]);
@@ -2488,7 +2489,7 @@ function parseMarkup(context, html, doc) {
       : nestedFragmentNodes(doc, binding.parseFragment(source, name));
   }
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
-  if (nodes.length !== 0 && doc.__ceRegistry !== undefined) parsedFragment(nodes);
+  if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes);
   return nodes;
 }
 
@@ -4064,8 +4065,8 @@ function adopt(node, doc) {
   old.__version = ++VERSION;
   touchCssState(old);
   touchCssState(doc);
-  if (old.__ceRegistry !== undefined || doc.__ceRegistry !== undefined) {
-    if (doc.__ceRegistry === undefined) doc.__ceRegistry = null;
+  if (documentCustomRegistry(old) !== undefined || documentCustomRegistry(doc) !== undefined) {
+    if (documentCustomRegistry(doc) === undefined) setDocumentCustomRegistry(doc, null);
     adoptedNode(node, old, doc);
   }
 }
@@ -4092,7 +4093,7 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
     queueRecords(doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace);
   }
   // attributeChangedCallback: queued after the mutation record, like Chrome
-  if (type === 'attributes' && doc.__ceRegistry !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
+  if (type === 'attributes' && documentCustomRegistry(doc) !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
 }
 function updateDocumentBase(target, type, attributeName, added, removed) {
   if (type === 'childList') documentBaseTreeChanged(target, added, removed);
@@ -4323,7 +4324,7 @@ export class Document extends Node {
     this.defaultView = null;      // set by environment (window)
     this.__mo = null;             // registered MutationObservers (lazy — most files never observe())
     this.__moPending = null;      // observers with queued records awaiting microtask
-    this.__ceRegistry = undefined; // the window's custom element registry, once touched (custom-elements.mjs)
+    cssOriginDefine(this, "__ceRegistry", {__proto__:null, value:undefined, writable:true, enumerable:true, configurable:true});
     this.__inert = undefined;     // the template contents owner document (lazy), or true on that document
   }
   // HTML "appropriate template contents owner document": one inert document per document
@@ -4419,7 +4420,7 @@ export class Document extends Node {
     this.__version = ++VERSION; // invalidate getElementsBy* caches
     this.__tagCache = null;
     this.__classCache = null;
-    this.__ceRegistry = undefined; // the window's globals (customElements) reset with the document
+    setDocumentCustomRegistry(this, undefined); // the window globals reset with the document
     this.__inert = piDocument ? piDocument.inert : undefined;      // a new buffer gets a new template contents owner document
     touchCssState(this);
     if (piDocument) refreshDocumentBase(this); else initializeDocumentBase(this);
@@ -4454,7 +4455,7 @@ export class Document extends Node {
     if (!validLocalName(raw)) throw invalidName(raw);
     if (!this.#htmlDocument) return newElement(this, raw, nsShort(this.#contentType === 'application/xhtml+xml' ? HTML_NS : null));
     const name = raw.toLowerCase();
-    if (this.__ceRegistry === undefined && options === undefined) return new Element(this, name, '');
+    if (documentCustomRegistry(this) === undefined && options === undefined) return new Element(this, name, '');
     return createCustomElement(this, name, isOption(options), true);
   }
   // DOM "create an element NS": validate and extract the qualified name (Chrome 156 keeps
@@ -4468,7 +4469,7 @@ export class Document extends Node {
     if (namespaceMismatch(ns, qualified, prefix)) {
       throw domError('NamespaceError', `The namespace and qualified name ('${qualified}') do not match.`);
     }
-    const el = ns === HTML_NS && (this.__ceRegistry !== undefined || options !== undefined)
+    const el = ns === HTML_NS && (documentCustomRegistry(this) !== undefined || options !== undefined)
       ? createCustomElement(this, local, isOption(options), true)
       : newElement(this, local, nsShort(ns));
     if (prefix !== null) el.__prefix = prefix;
@@ -4521,7 +4522,7 @@ export class Document extends Node {
   }
   adoptNode(node) {
     if (attrState.has(node) && node.ownerElement) node.ownerElement.removeAttributeNode(node);
-    if ((this.__ceRegistry !== undefined || node.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.adoptNode, this, [node]);
+    if ((documentCustomRegistry(this) !== undefined || documentCustomRegistry(node.ownerDocument) !== undefined) && reactionDepth === 0) return withReactions(METHOD.adoptNode, this, [node]);
     if (node.parentNode) node.parentNode.removeChild(node);
     if (node.ownerDocument !== this) adopt(node, this);
     return node;
