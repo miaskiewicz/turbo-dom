@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
-import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES } from './cohorts/range-classic.mjs';
+import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES, NATIVE_DEFERRED_TAIL_CASES, NATIVE_DEFERRED_TAIL_MODEL } from './cohorts/range-classic.mjs';
 import { NATIVE_CLASSIC_BLOBS } from './native-classic-pins.mjs';
 import { isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 
@@ -38,7 +38,12 @@ export function nativeClassicPlan(rootArg, file) {
     }
     scripts.push(script);
   }
-  return {file, html, scripts, resources};
+  const deferredTail = NATIVE_DEFERRED_TAIL_CASES.includes(file);
+  if (deferredTail && (!html.endsWith('</script>\n') ||
+      JSON.stringify(Object.keys(resources).sort()) !== JSON.stringify([file, 'dom/common.js', 'resources/testharness.js', 'resources/testharnessreport.js'].sort()))) {
+    throw new UnsupportedGeneratedTest('unreviewed deferred-tail fixture shape');
+  }
+  return {file, html, scripts, resources, ...(deferredTail ? {deferredTail:NATIVE_DEFERRED_TAIL_MODEL} : {})};
 }
 // Exact pinned fixtures with bounded extra time under load.
 export function nativeClassicBudget(file) {
@@ -50,11 +55,14 @@ export function runClassicProbe(plan, executable) {
   try {
     const probe = join(dir, 'scripts.json'), document = join(dir, 'fixture.html');
     writeFileSync(probe, JSON.stringify(plan.scripts)); writeFileSync(document, plan.html);
-    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
+    const run = spawnSync(executable, [probe, document, ...(plan.deferredTail ? ['--defer-final-lf'] : [])], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
     if (run.error?.code === 'ETIMEDOUT') return {file:plan.file,resources:plan.resources,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
     if (run.error || run.status !== 0) return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:run.error?.message || run.stderr || `exit ${run.status}`,results:[],complete:null};
     const data = JSON.parse(run.stdout);
-    return {...data,file:plan.file,resources:plan.resources,host:run.stderr.trim(),...(CLASSIC_ADAPTED_CASES.includes(plan.file) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {})};
+    if (plan.deferredTail && data.outcome !== 'harness-error' && data.classicParserTail !== NATIVE_DEFERRED_TAIL_MODEL) {
+      return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:'missing deferred-tail proof',results:[],complete:null};
+    }
+    return {...data,file:plan.file,resources:plan.resources,host:run.stderr.trim(),...(CLASSIC_ADAPTED_CASES.includes(plan.file) ? {classicHost:{model:'preparsed-document-output-suppressed',...(data.classicParserTail === NATIVE_DEFERRED_TAIL_MODEL ? {parserTail:NATIVE_DEFERRED_TAIL_MODEL} : {})}} : {})};
   } finally { rmSync(dir, {recursive:true, force:true}); }
 }
 function cli([root, file, executable]) {

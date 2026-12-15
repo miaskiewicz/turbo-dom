@@ -10,6 +10,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scripts: Vec<String> = serde_json::from_str(&std::fs::read_to_string(path)?)?;
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
     let html = std::fs::read_to_string(html_path)?;
+    let defer_tail = std::env::args().nth(3).as_deref() == Some("--defer-final-lf");
+    let html = if defer_tail {
+        let prefix = html
+            .strip_suffix("</script>\n")
+            .ok_or("unexpected deferred-tail fixture")?;
+        format!("{prefix}</script>")
+    } else {
+        html
+    };
     let platform = v8::new_default_platform(0, false).make_shared();
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
@@ -49,6 +58,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v8::Script::compile(scope, source, None)
             .and_then(|code| code.run(scope))
             .ok_or("prelude failed")?;
+        // The pinned fixtures have a final LF after the closing script. Capture the
+        // parser's body and native methods before fixture code can replace them.
+        let restore_tail = if defer_tail {
+            let code = v8::String::new(scope, r#"(()=>{const body=document.body,doc=document,create=document.createTextNode,append=Node.prototype.appendChild,contains=Node.prototype.contains,parent=Object.getOwnPropertyDescriptor(Node.prototype,'parentNode').get,apply=Reflect.apply,originalParent=apply(parent,body,[]);return ()=>{if(!apply(contains,doc,[body])||apply(parent,body,[])!==originalParent)throw Error('parser body unavailable');return apply(append,body,[apply(create,doc,['\n'])])}})()"#).unwrap();
+            let value = v8::Script::compile(scope, code, None)
+                .and_then(|code| code.run(scope))
+                .ok_or("deferred-tail capture failed")?;
+            Some(v8::Local::<v8::Function>::try_from(value)?)
+        } else {
+            None
+        };
         let mut partial_snapshot: Option<v8::Local<v8::Function>> = None;
         macro_rules! fail_with_partial {
             ($reason:expr) => {{
@@ -100,6 +120,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 partial_snapshot = Some(v8::Local::<v8::Function>::try_from(value)?);
             }
         }
+        if let Some(restore) = restore_tail {
+            // Parser resumes after the script checkpoint, then delivers tail
+            // mutations before the synthetic load event.
+            scope.perform_microtask_checkpoint();
+            if scope.has_terminated() {
+                fail_with_partial!("deferred-tail restoration failed".to_string());
+            }
+            let receiver = v8::undefined(scope);
+            if restore.call(scope, receiver.into(), &[]).is_none() {
+                fail_with_partial!("deferred-tail restoration failed".to_string());
+            }
+            scope.perform_microtask_checkpoint();
+            if scope.has_terminated() {
+                fail_with_partial!("deferred-tail restoration failed".to_string());
+            }
+        }
         let finish = r#"(async()=>{dispatchEvent(new Event('load'));done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#;
         let source = v8::String::new(scope, finish).unwrap();
         let Some(value) = v8::Script::compile(scope, source, None).and_then(|code| code.run(scope))
@@ -121,7 +157,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             fail_with_partial!("classic completion failed".to_string());
         }
         let result = promise.result(scope).to_rust_string_lossy(scope);
-        println!("{result}");
+        if defer_tail {
+            let mut report: serde_json::Value = serde_json::from_str(&result)?;
+            report
+                .as_object_mut()
+                .ok_or("invalid classic report")?
+                .insert(
+                    "classicParserTail".into(),
+                    "one-lf-after-final-script-v1".into(),
+                );
+            println!("{report}");
+        } else {
+            println!("{result}");
+        }
         browser_env::reset();
     }
     Ok(())

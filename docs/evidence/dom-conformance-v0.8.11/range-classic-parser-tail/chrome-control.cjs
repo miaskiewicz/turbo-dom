@@ -1,0 +1,10 @@
+const { chromium } = require('/private/tmp/surf-parity-tools/node_modules/playwright-core');
+const { readFileSync } = require('node:fs');
+const { createHash } = require('node:crypto');
+const root='/private/tmp/turbo-dom-wpt-checkout';
+const binary='/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const fixture='/dom/ranges/Range-set.html';
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const sources=[fixture,'/dom/common.js','/resources/testharness.js','/resources/testharnessreport.js'];
+const control=`globalThis.__proof={before:[document.body.childNodes.length,document.body.lastChild.nodeName],events:[]};new MutationObserver(()=>__proof.events.push('mutation')).observe(document.body,{childList:true});Promise.resolve().then(()=>__proof.events.push('promise'));addEventListener('load',()=>{__proof.events.push('load');__proof.after=[document.body.childNodes.length,document.body.lastChild.nodeName,document.body.lastChild.data]});throw Error('control stops fixture');`;
+(async()=>{const browser=await chromium.launch({executablePath:binary,headless:true});try{const page=await browser.newPage();await page.route('**/*',route=>{const path=new URL(route.request().url()).pathname;try{let bytes=readFileSync(root+path);if(path===fixture){let html=bytes.toString('utf8');html=html.replace(/<script>\s*"use strict";/,`<script>${control}\n"use strict";`);bytes=Buffer.from(html);}return route.fulfill({status:200,contentType:path===fixture?'text/html; charset=utf-8':'text/javascript; charset=utf-8',body:bytes})}catch{return route.fulfill({status:404,body:''})}});await page.goto('http://wpt.test'+fixture);const result=await page.evaluate(()=>window.__proof);console.log(JSON.stringify({version:browser.version(),chromeSha256:sha(readFileSync(binary)),sourceSha256:sha(readFileSync(__filename)),resources:Object.fromEntries(sources.map(p=>[p,sha(readFileSync(root+p))])),result},null,2));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
