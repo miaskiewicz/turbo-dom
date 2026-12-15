@@ -174,6 +174,21 @@ fn selector_svg_case_mutations_namespaces_and_adoption() {
 }
 
 #[test]
+fn create_document_name_errors_match_chrome() {
+    // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+      const calls=[];
+      for(const [ns,name] of [[null,'f::oo'],['urn:x','prefix::local'],[null,':foo'],[null,':foo bar'],['urn:x','foo:'],[null,'a:b:c'],['urn:x','xml:a:b']]) {
+        try{document.implementation.createDocument(ns,name)}catch(e){calls.push([e.name,e.message])}
+      }
+      const order=[];try{document.implementation.createDocument({toString(){order.push('ns');return 'urn:x'}},{toString(){order.push('name');return 'foo:'}})}catch(e){order.push(e.name)}
+      try{document.implementation.createDocument({toString(){order.push('ns2');return 'urn:x'}},{toString(){order.push('name2');return 'foo:'}},document.body)}catch(e){order.push(e.name)}
+      try{document.implementation.createDocument('urn:x','a b:')}catch(e){order.push(e.name)}
+      return {calls,order};
+    })())"#), r#"{"calls":[["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('f::oo') has an empty local name."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('prefix::local') has an empty local name."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided (':foo') has an empty namespace prefix."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided (':foo bar') has an empty namespace prefix."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('foo:') has an empty local name."],["NamespaceError","Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('') is not valid for the qualified name provided ('a:b:c')."],["NamespaceError","Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xml:a:b')."]],"order":["ns","name","InvalidCharacterError","ns2","name2","TypeError","InvalidCharacterError"]}"#);
+}
+
+#[test]
 fn dom_parser_preserves_utf16_and_independent_document_ownership() {
     assert_eq!(
         evaluate(

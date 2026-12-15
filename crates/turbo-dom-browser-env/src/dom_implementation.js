@@ -24,9 +24,13 @@
   function qualified(namespace,name) {
     const parts=apply(stringSplit,name,[':']);
     const prefix=parts.length>1?parts[0]:null,local=parts.length>1?parts[1]:name;
-    if(invalidCharacters(prefix,local))throw new Exception('Invalid qualified name','InvalidCharacterError');
+    if(invalidCharacters(prefix,local)){
+      const reason=prefix===''?'an empty namespace prefix':local===''&&prefix!==null&&!apply(regexTest,forbidden,[prefix])?'an empty local name':null;
+      if(reason!==null)throw new Exception("Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('"+name+"') has "+reason+'.','InvalidCharacterError');
+      throw new Exception('Invalid qualified name','InvalidCharacterError');
+    }
     const effective=parts.length>2?prefix+':'+local:name;
-    if(invalidNamespace(namespace,prefix,effective))throw new Exception('Invalid namespace for qualified name','NamespaceError');
+    if(invalidNamespace(namespace,prefix,effective))throw new Exception("Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('"+(namespace===null?'':namespace)+"') is not valid for the qualified name provided ('"+name+"').",'NamespaceError');
     return effective;
   }
 
