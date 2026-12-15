@@ -128,6 +128,9 @@
   flag('HTMLUListElement', 'ul', ['compact']);
   flag('HTMLDListElement', 'dl', ['compact']);
   flag('HTMLMenuElement', 'menu', ['compact']);
+  flag('HTMLDirectoryElement', 'dir', ['compact']);
+  text('HTMLFontElement', 'font', ['color'], true);
+  text('HTMLFontElement', 'font', ['face', 'size'], false);
   const signed = (owner, tags, name, fallback) => member(owner, name, tags, (element) => {
     const raw = attr(element, name);
     if (raw === null) return fallback;

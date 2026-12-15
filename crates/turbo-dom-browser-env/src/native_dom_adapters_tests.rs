@@ -379,6 +379,29 @@ fn cloned_document_stream_attaches_shadow_during_split_writes() {
 }
 
 #[test]
+fn legacy_directory_and_font_interfaces_match_chrome158() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const dir=document.createElement('dir'),font=document.createElement('font');
+      const surfaces=[dir.constructor.name,font.constructor.name,dir instanceof HTMLDirectoryElement,font instanceof HTMLFontElement];
+      const names=[Object.getOwnPropertyNames(HTMLDirectoryElement.prototype),Object.getOwnPropertyNames(HTMLFontElement.prototype)];
+      dir.compact=true;const yes=dir.getAttribute('compact')===''&&dir.compact;dir.compact=false;
+      font.color=null;font.face=null;font.size=null;
+      const reflected=[font.getAttribute('color'),font.getAttribute('face'),font.getAttribute('size')];
+      let errors=0;for(const [proto,name] of [[HTMLDirectoryElement.prototype,'compact'],[HTMLFontElement.prototype,'color'],[HTMLFontElement.prototype,'face'],[HTMLFontElement.prototype,'size']]){
+        const desc=Object.getOwnPropertyDescriptor(proto,name);if(desc.enumerable&&desc.configurable&&desc.get.length===0&&desc.set.length===1)errors++;
+        try{desc.get.call(document.createElement('span'))}catch(e){if(e.name==='TypeError')errors++}
+        try{desc.set.call(name==='compact'?dir:font)}catch(e){if(e.name==='TypeError')errors++}
+      }
+      let constructors=0;for(const C of [HTMLDirectoryElement,HTMLFontElement])try{new C()}catch(e){if(e.name==='TypeError')constructors++}
+      const frame=document.createElement('iframe');document.body.append(frame);const foreign=frame.contentDocument.createElement('font');
+      const adopted=document.adoptNode(foreign);return [surfaces,names,yes,!dir.compact,reflected,errors,constructors,adopted instanceof frame.contentWindow.HTMLFontElement,adopted instanceof HTMLFontElement];})())"#,
+        ),
+        r#"[["HTMLDirectoryElement","HTMLFontElement",true,true],[["compact","constructor"],["color","face","size","constructor"]],true,true,["","null","null"],12,2,true,false]"#
+    );
+}
+
+#[test]
 fn cloned_nodes_ignore_source_instance_prototype() {
     assert_eq!(
         evaluate(

@@ -3678,6 +3678,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     HR:'HTMLHRElement', OPTGROUP:'HTMLOptGroupElement', MAP:'HTMLMapElement', AREA:'HTMLAreaElement',
     OBJECT:'HTMLObjectElement', EMBED:'HTMLEmbedElement', OUTPUT:'HTMLOutputElement',
     MENU:'HTMLMenuElement', DATA:'HTMLDataElement', TIME:'HTMLTimeElement', PARAM:'HTMLParamElement',
+    DIR:'HTMLDirectoryElement', FONT:'HTMLFontElement',
     // The <frame> / <frameset> elements (legacy frames). Chrome 158: a <frame> is an
     // HTMLFrameElement (NOT an HTMLIFrameElement) and a <frameset> an HTMLFrameSetElement; their
     // reflections live in html_reflections.js. Single-tag interfaces, so a tag-keyed instanceof.
