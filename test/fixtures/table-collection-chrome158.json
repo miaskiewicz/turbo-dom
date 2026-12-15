@@ -1,0 +1,154 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "7ffa96dde7d551dd524d07c25cd35cbb9e4f2e0bc0730b0ca1b7108c83d46bd7",
+  "result": {
+    "order": [
+      "h",
+      "b",
+      "direct",
+      "f"
+    ],
+    "bodies": [
+      "tbody"
+    ],
+    "same": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "types": [
+      [
+        "table",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ],
+      [
+        "thead",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ],
+      [
+        "tbody",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ],
+      [
+        "tfoot",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ],
+      [
+        "tr",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ],
+      [
+        "td",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ],
+      [
+        "th",
+        true,
+        true,
+        "TypeError",
+        true,
+        true
+      ]
+    ],
+    "nested": [
+      "h",
+      "b",
+      "direct",
+      "f"
+    ],
+    "foreign": [
+      [
+        "h",
+        "b",
+        "direct",
+        "f"
+      ],
+      [
+        "td",
+        "th"
+      ]
+    ],
+    "moved": [
+      "h",
+      "direct",
+      "b",
+      "f"
+    ],
+    "live": [
+      [
+        "h",
+        "direct",
+        "b",
+        "b2",
+        "f"
+      ],
+      [
+        "b",
+        "b2"
+      ],
+      [
+        "tbody"
+      ]
+    ],
+    "named": true,
+    "deletedLast": [
+      "h",
+      "direct",
+      "b",
+      "b2"
+    ],
+    "deletedFirst": [
+      "direct",
+      "b",
+      "b2"
+    ],
+    "indices": [
+      "IndexSizeError",
+      "IndexSizeError",
+      "ok",
+      "ok",
+      "ok"
+    ],
+    "empty": [],
+    "brand": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "coercion": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "ok",
+      0,
+      "ok"
+    ]
+  }
+}

@@ -953,7 +953,7 @@ function knownTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
+      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -2737,7 +2737,7 @@ const linkRelTokens=['alternate','apple-touch-icon','apple-touch-icon-precompose
 const sandboxTokens=['allow-downloads','allow-forms','allow-modals','allow-orientation-lock','allow-pointer-lock','allow-popups','allow-popups-to-escape-sandbox','allow-presentation','allow-same-origin','allow-scripts','allow-storage-access-by-user-activation','allow-top-navigation','allow-top-navigation-by-user-activation','allow-same-site-none-cookies'];
 function tokenElementClass(name,tag) {
   const Type=class extends Element {
-    constructor(...args){const token=args[0],document=args[1];if(token!==tokenElementToken){const custom=new.target?constructCustomElement(new.target):null;if(custom!==null)return custom;throw new TypeError('Illegal constructor');}super(document,tag,'');}
+    constructor(...args){const token=args[0],document=args[1];if(token!==tokenElementToken){const custom=new.target?constructCustomElement(new.target):null;if(custom!==null)return custom;throw new TypeError('Illegal constructor');}super(document,args[2]??tag,'');}
   };
   cssOriginDefine(Type,'name',{value:name,configurable:true});cssOriginApply(cssOriginAdd,tokenElementConstructors,[Type]);
   cssOriginDefine(Type.prototype,Symbol.toStringTag,{value:name,configurable:true});return Type;
@@ -2750,6 +2750,61 @@ export const HTMLLabelElement=tokenElementClass('HTMLLabelElement','label');
 export const HTMLScriptElement=tokenElementClass('HTMLScriptElement','script');
 export const HTMLTemplateElement=tokenElementClass('HTMLTemplateElement','template');
 export const HTMLFormElement=tokenElementClass('HTMLFormElement','form');
+export const HTMLTableElement=tokenElementClass('HTMLTableElement','table');
+export const HTMLTableSectionElement=tokenElementClass('HTMLTableSectionElement','tbody');
+export const HTMLTableRowElement=tokenElementClass('HTMLTableRowElement','tr');
+export const HTMLTableCellElement=tokenElementClass('HTMLTableCellElement','td');
+const tableCollections=new WeakMap(), tableMapGet=WeakMap.prototype.get, tableMapSet=WeakMap.prototype.set;
+const tableRemoveChild=Node.prototype.removeChild, tableIncludes=Array.prototype.includes;
+function tableTag(node) {return cssNativeElementBrand(node)&&collectionElementNamespace(node)===''?formControlName(node):null;}
+function tableInterface(node,tags) {
+  const tag=tableTag(node);
+  if(tag===null || !cssOriginApply(tableIncludes,tags,[tag]))throw new TypeError('Illegal invocation');
+}
+function tableDirectChildren(root,tags) {
+  const children=internalChildren(root),result=[];
+  for(let i=0;i<children.length;i++)if(cssOriginApply(tableIncludes,tags,[tableTag(children[i])]))piAppend(result,children[i]);
+  return result;
+}
+function tableRows(root) {
+  const children=internalChildren(root),head=[],body=[],foot=[];
+  for(let i=0;i<children.length;i++) {
+    const child=children[i],tag=tableTag(child);
+    if(tag==='tr')piAppend(body,child);
+    else if(tag==='thead'||tag==='tbody'||tag==='tfoot') {
+      const rows=tableDirectChildren(child,['tr']),target=tag==='thead'?head:tag==='tfoot'?foot:body;
+      for(let j=0;j<rows.length;j++)piAppend(target,rows[j]);
+    }
+  }
+  for(let i=0;i<body.length;i++)piAppend(head,body[i]);
+  for(let i=0;i<foot.length;i++)piAppend(head,foot[i]);
+  return head;
+}
+function tableCollection(root,name,read) {
+  let state=cssOriginApply(tableMapGet,tableCollections,[root]);
+  if(!state){state={__proto__:null};cssOriginApply(tableMapSet,tableCollections,[root,state]);}
+  return state[name]??=(liveHTMLCollection(()=>read(root)));
+}
+for(const [Type,tags,name,read] of [
+  [HTMLTableElement,['table'],'tBodies',root=>tableDirectChildren(root,['tbody'])],
+  [HTMLTableElement,['table'],'rows',tableRows],
+  [HTMLTableSectionElement,['thead','tbody','tfoot'],'rows',root=>tableDirectChildren(root,['tr'])],
+  [HTMLTableRowElement,['tr'],'cells',root=>tableDirectChildren(root,['td','th'])]
+]){
+  const get=function(){tableInterface(this,tags);return tableCollection(this,name,read);};
+  cssOriginDefine(get,'name',{value:'get '+name,configurable:true});
+  cssOriginDefine(Type.prototype,name,{enumerable:true,configurable:true,get});
+}
+cssOriginDefine(HTMLTableElement.prototype,'deleteRow',{enumerable:true,configurable:true,writable:true,value:function deleteRow(index){
+  tableInterface(this,['table']);
+  if(!arguments.length)throw new TypeError('Index required');
+  index=(+index)>>0;
+  const rows=tableRows(this);
+  if(index < -1 || index>=rows.length)throw domError('IndexSizeError','Row index out of range');
+  const row=rows[index===-1?rows.length-1:index];
+  if(row)cssOriginApply(tableRemoveChild,privateParent(row),[row]);
+}});
+
 export class SVGAElement extends SVGElement {
   constructor(...args){const token=args[0],document=args[1];if(token!==svgAnchorToken)throw new TypeError('Illegal constructor');super(document,'a','svg');}
 }
@@ -2775,7 +2830,7 @@ for(const [Type,tag] of [[HTMLLabelElement,'label'],[HTMLScriptElement,'script']
 function tokenElementType(tag,ns) {
  if(ns==='svg'&&tag==='a')return SVGAElement;
  if(ns!=='')return null;
- switch(tag){case'area':return HTMLAreaElement;case'link':return HTMLLinkElement;case'iframe':return HTMLIFrameElement;case'output':return HTMLOutputElement;case'label':return HTMLLabelElement;case'script':return HTMLScriptElement;case'template':return HTMLTemplateElement;case'form':return HTMLFormElement;default:return null;}
+ switch(tag){case'table':return HTMLTableElement;case'thead':case'tbody':case'tfoot':return HTMLTableSectionElement;case'tr':return HTMLTableRowElement;case'td':case'th':return HTMLTableCellElement;case'area':return HTMLAreaElement;case'link':return HTMLLinkElement;case'iframe':return HTMLIFrameElement;case'output':return HTMLOutputElement;case'label':return HTMLLabelElement;case'script':return HTMLScriptElement;case'template':return HTMLTemplateElement;case'form':return HTMLFormElement;default:return null;}
 }
 
 // createElement's ElementCreationOptions `is` (a string options argument is ignored, as Chrome).
@@ -2784,7 +2839,7 @@ const isOption = (options) => (options !== null && typeof options === 'object' &
 // Element factory: SVG namespace → SVGElement, MathML → MathMLElement, everything else → Element. One place so
 // every construction site (buffer inflation, innerHTML, cloneNode, createElementNS) agrees.
 function newElement(doc, tag, ns) {
-  const Type=tokenElementType(tag,ns);if(Type)return new Type(Type===SVGAElement?svgAnchorToken:tokenElementToken,doc);
+  const Type=tokenElementType(tag,ns);if(Type)return new Type(Type===SVGAElement?svgAnchorToken:tokenElementToken,doc,tag);
   return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : new Element(doc, tag, ns);
 }
 

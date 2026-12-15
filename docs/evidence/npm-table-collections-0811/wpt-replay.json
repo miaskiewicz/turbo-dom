@@ -1,0 +1,290 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/getElementsByClassName-20.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-20.htm",
+      "results": [
+        {
+          "name": "get elements in document then add element to collection",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-20.htm": "dc3a6d82b56ae8321696eec58a378140f2a13aa31be33ecc1842cfafd73a53c1",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "dc3a6d82b56ae8321696eec58a378140f2a13aa31be33ecc1842cfafd73a53c1",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/getElementsByClassName-21.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-21.htm",
+      "results": [
+        {
+          "name": "delete element from collection",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-21.htm": "f610c82ec08259a94f3a99ee0bdc76348e40c4a2c43b83163752693c0f53d270",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "f610c82ec08259a94f3a99ee0bdc76348e40c4a2c43b83163752693c0f53d270",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/getElementsByClassName-22.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-22.htm",
+      "results": [
+        {
+          "name": "move item in collection order",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-22.htm": "530266ce8fcce14661aca85a09f4dc343e58fe85801ae7304d2d80ace28d2b90",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "530266ce8fcce14661aca85a09f4dc343e58fe85801ae7304d2d80ace28d2b90",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/getElementsByClassName-25.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-25.htm",
+      "results": [
+        {
+          "name": "verify spacing is handled correctly",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-25.htm": "7c14324cd24648715175366e41a613df042e567629bd81d7e683324ee4379ea7",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "7c14324cd24648715175366e41a613df042e567629bd81d7e683324ee4379ea7",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/getElementsByClassName-20.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-20.htm",
+      "results": [
+        {
+          "name": "get elements in document then add element to collection",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-20.htm": "dc3a6d82b56ae8321696eec58a378140f2a13aa31be33ecc1842cfafd73a53c1",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "dc3a6d82b56ae8321696eec58a378140f2a13aa31be33ecc1842cfafd73a53c1",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/getElementsByClassName-21.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-21.htm",
+      "results": [
+        {
+          "name": "delete element from collection",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-21.htm": "f610c82ec08259a94f3a99ee0bdc76348e40c4a2c43b83163752693c0f53d270",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "f610c82ec08259a94f3a99ee0bdc76348e40c4a2c43b83163752693c0f53d270",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/getElementsByClassName-22.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-22.htm",
+      "results": [
+        {
+          "name": "move item in collection order",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-22.htm": "530266ce8fcce14661aca85a09f4dc343e58fe85801ae7304d2d80ace28d2b90",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "530266ce8fcce14661aca85a09f4dc343e58fe85801ae7304d2d80ace28d2b90",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/getElementsByClassName-25.htm",
+    "exit": 0,
+    "actual": {
+      "file": "dom/nodes/getElementsByClassName-25.htm",
+      "results": [
+        {
+          "name": "verify spacing is handled correctly",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementsByClassName-25.htm": "7c14324cd24648715175366e41a613df042e567629bd81d7e683324ee4379ea7",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "authoredHost": {
+        "model": "npm-authored-split-vm-topology-v3",
+        "measurementBoundary": "before-first-script",
+        "sourceSha256": "7c14324cd24648715175366e41a613df042e567629bd81d7e683324ee4379ea7",
+        "windowIsGlobal": true,
+        "globalThisIsGlobal": true,
+        "documentDefaultViewIsGlobal": false,
+        "runtimeDocumentMatches": true,
+        "nodeConstructorMatches": true,
+        "vmTypeErrorIntrinsic": "engine-prototype-checked",
+        "runtimeErrorRealm": "foreign-to-vm"
+      }
+    }
+  }
+]

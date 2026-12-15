@@ -155,6 +155,11 @@ export declare class HTMLFormElement extends Element { private constructor(); re
 export declare class HTMLLabelElement extends Element { private constructor(); htmlFor: string; }
 export declare class HTMLScriptElement extends Element { private constructor(); htmlFor: string; }
 export declare class HTMLTemplateElement extends Element { private constructor(); htmlFor: string; }
+export interface HTMLCollectionOf<T extends Element> extends Iterable<T> { readonly length: number; readonly [index: number]: T; item(index: number): T | null; namedItem(name: string): T | null; }
+export declare class HTMLTableElement extends Element { private constructor(); readonly tBodies: HTMLCollectionOf<HTMLTableSectionElement>; readonly rows: HTMLCollectionOf<HTMLTableRowElement>; deleteRow(index: number): void; }
+export declare class HTMLTableSectionElement extends Element { private constructor(); readonly rows: HTMLCollectionOf<HTMLTableRowElement>; }
+export declare class HTMLTableRowElement extends Element { private constructor(); readonly cells: HTMLCollectionOf<HTMLTableCellElement>; }
+export declare class HTMLTableCellElement extends Element { private constructor(); }
 export declare class SVGElement extends Element {}
 export declare class SVGAElement extends SVGElement { private constructor(); readonly relList: DOMTokenList; }
 export declare class MathMLElement extends Element {}
