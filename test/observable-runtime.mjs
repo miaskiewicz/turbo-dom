@@ -300,3 +300,20 @@ test('async iterator records can be synchronous and pending delivery stops after
   w.Observable.from(input).subscribe(value=>seen.push(value),{signal:controller.signal});
   controller.abort();resolve({value:4,done:false});await new Promise(done=>setImmediate(done));assert.deepEqual(seen,[]);
 });
+
+test('Observable install preserves existing interfaces and declines missing host capability', async () => {
+  const {installObservable}=await import('../src/runtime/observable.mjs');
+  const {window:w}=createEnvironment(),original=w.Observable;
+  installObservable(w);assert.equal(w.Observable,original);
+  const Subscriber=function ExistingSubscriber(){},provided={Subscriber};
+  installObservable(provided);assert.equal(provided.Subscriber,Subscriber);assert.equal(provided.Observable,undefined);
+  const bare={};installObservable(bare);assert.equal(bare.Observable,undefined);
+});
+
+test('empty switchMap completes and invalid iterator return does not replace first value', async () => {
+  const {window:w}=createEnvironment();
+  assert.deepEqual(await w.Observable.from([]).switchMap(value=>[value]).toArray(),[]);
+  let closed=0;
+  const input={[Symbol.iterator](){return {next(){return {value:4,done:false}},return(){closed++;return 1}}}};
+  assert.equal(await w.Observable.from(input).first(),4);assert.equal(closed,1);
+});
