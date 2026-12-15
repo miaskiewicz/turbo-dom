@@ -10,9 +10,10 @@ import {dispatch} from './dispatch.mjs';
 import {provisionalHost} from './battery-plan.mjs';
 import {workerRequiresResources,checkedBatteryOutcome} from './battery-run.mjs';
 import {validWindowHost} from './cohorts/npm-window-events.mjs';
-import {SAME_REALM_EVENT_SOURCES,SAME_REALM_EVENT_EVIDENCE,SAME_REALM_HARNESS,SAME_REALM_REPORTER,validSameRealmEvidence,validSameRealmResources} from './npm-event-same-realm.mjs';
+import {SAME_REALM_EVENT_SOURCES,SAME_REALM_EVENT_EVIDENCE,SAME_REALM_CUSTOM_PROOF,SAME_REALM_HARNESS,SAME_REALM_REPORTER,validSameRealmEvidence,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const files=Object.keys(SAME_REALM_EVENT_SOURCES);
+const hostFor=file=>SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
 const variant=file=>'/'+file.replace(/\.js$/,'.html');
 const resources=file=>({[file]:SAME_REALM_EVENT_SOURCES[file].sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER,...SAME_REALM_EVENT_SOURCES[file].helpers});
 const worker=fileURLToPath(new URL('./npm-event-same-realm-worker.mjs',import.meta.url));
@@ -35,7 +36,7 @@ test('same-realm route requires exact evidence and resource closure',()=>{
     assert.equal(validSameRealmResources(file,{...resources(file),extra:'x'}),false);
     assert.equal(validSameRealmResources(file,{...resources(file),'resources/testharness.js':'changed'}),false);
     assert.equal(validSameRealmResources('unknown',resources(file)),false);
-    assert.equal(validWindowHost('npm',{file,windowHost:SAME_REALM_EVENT_EVIDENCE}),true);
+    assert.equal(validWindowHost('npm',{file,windowHost:hostFor(file)}),true);
     assert.equal(validWindowHost('npm',{file}),false);
     assert.equal(validWindowHost('npm',{file,windowHost:{model:'window-host',exceptionRealm:'vm-runtime-split'}}),false);
     for(const key of Object.keys(SAME_REALM_EVENT_EVIDENCE)) {
@@ -53,7 +54,7 @@ test('real pinned worker runs both inventories and rejects drift', {skip:!root},
     assert.equal(report.complete.status,0);
     assert.equal(report.results.length,SAME_REALM_EVENT_SOURCES[file].count);
     if(!['dom/ranges/Range-intersectsNode-binding.html','dom/traversal/TreeWalker-acceptNode-filter.html'].includes(file)) assert.ok(report.results.every(row=>row.status===0));
-    assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
+    assert.deepEqual(report.windowHost,hostFor(file));
     if(file==='dom/traversal/TreeWalker-acceptNode-filter.html') assert.equal(report.results.find(row=>row.name==='Testing with raw function filter').status,0);
   }
   const dir=mkdtempSync(join(tmpdir(),'event-realm-drift-'));
@@ -113,6 +114,16 @@ test('real worker exposes product faults and refuses lost listener assertions', 
     writeFileSync(preload,`import vm from 'node:vm'; const old=vm.runInThisContext; vm.runInThisContext=function(code,options){if(options?.filename==='dom/events/Event-constructors.any.js')code=code.replace('test(', 'void(');return Reflect.apply(old,this,[code,options])};`);
     report=run(root,generated,resources(generated),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.outcome,'harness-error');assert.match(report.reason,/inventory mismatch/);
+    const custom='dom/events/CustomEvent.html';
+    writeFileSync(preload,`import {CustomEvent} from ${JSON.stringify(eventModule)}; const old=CustomEvent.prototype.initCustomEvent; CustomEvent.prototype.initCustomEvent=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`);
+    report=run(root,custom,resources(custom),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.complete.status,0);assert.equal(report.results.find(row=>row.name==='First parameter to initCustomEvent should be mandatory.').status,1);assert.deepEqual(report.windowHost,hostFor(custom));
+    writeFileSync(preload,`import vm from 'node:vm'; const old=vm.runInThisContext; vm.runInThisContext=function(code,options){if(options?.filename==='same-realm-custom-sentinel.js')return;return Reflect.apply(old,this,[code,options])};`);
+    report=run(root,custom,resources(custom),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.outcome,'unsupported');assert.match(report.reason,/custom event proof failed/);
+    writeFileSync(preload,`import vm from 'node:vm'; const old=vm.runInThisContext; vm.runInThisContext=function(code,options){if(options?.filename==='dom/events/CustomEvent.html')code=code.replace('test(', 'void(');return Reflect.apply(old,this,[code,options])};`);
+    report=run(root,custom,resources(custom),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
+    assert.equal(report.outcome,'harness-error');assert.match(report.reason,/inventory mismatch/);
     writeFileSync(preload,`import {EventTarget} from ${JSON.stringify(eventModule)}; EventTarget.prototype.dispatchEvent=function(){return true};`);
     report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.outcome,'unsupported');
@@ -133,14 +144,16 @@ test('saved reports need current same-realm evidence in every consumer',async()=
     const make=(engine,report)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},totals:{fail:0,windowHostFail:1},reports:[report]});
     const chrome=make('chrome',{...base,browserVersion:'158.0.8127.88',results:results.map(x=>({...x,status:0}))});
     const wanted=new Map(['npm','browserEnv','chrome'].map(e=>[`${e}\0${file}\0${url}`,closure]));
-    for(const windowHost of [undefined,{model:'window-host',exceptionRealm:'vm-runtime-split'},{...SAME_REALM_EVENT_EVIDENCE,listenerSentinel:'altered'}]) {
+    const invalidHosts=[undefined,{model:'window-host',exceptionRealm:'vm-runtime-split'},{...SAME_REALM_EVENT_EVIDENCE,listenerSentinel:'altered'}];
+    if(SAME_REALM_EVENT_SOURCES[file].customSentinel) invalidHosts.push(SAME_REALM_EVENT_EVIDENCE);
+    for(const windowHost of invalidHosts) {
       const report={...base,windowHost},candidate=make('npm',report);
       assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
       assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'window-host-evidence-missing');
       const all={npm:candidate,browserEnv:make('browserEnv',base),chrome};
       assert.equal(applyRuntimeReports({records:[]},[row],all,wanted).records.find(x=>x.engine==='npm').category,'runtime-unverified');
     }
-    const candidate=make('npm',{...base,windowHost:SAME_REALM_EVENT_EVIDENCE});
+    const candidate=make('npm',{...base,windowHost:hostFor(file)});
     assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
     assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'window-host-needs-confirmation');
     const all={npm:candidate,browserEnv:make('browserEnv',base),chrome};

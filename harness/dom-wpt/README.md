@@ -598,7 +598,8 @@ from older probes lack this proof and are not confirmed coverage.
 The npm `Event-initEvent.html`, `Event-subclasses-constructors.html`,
 `CharacterData-appendData.html`, `CharacterData-substringData.html`,
 `Range-comparePoint-2.html`, `Range-intersectsNode-binding.html` and
-`StaticRange-constructor.html`, `TreeWalker-acceptNode-filter.html` and
+`StaticRange-constructor.html`, `TreeWalker-acceptNode-filter.html`,
+`CustomEvent.html` and
 `Event-constructors.any.js` routes
 run their pinned original scripts in a child process in the npm runtime's Node
 realm. The runtime's thrown TypeErrors and the test script's TypeError are the
@@ -610,7 +611,8 @@ parser; general XML parser parity is not established. The generated Event case
 uses its pinned metadata title in a pre-created document. The pinned route checks the exact three-resource
 closure (including the TreeWalker helper), subtest names and count, an
 intentionally failing test, a foreign-realm
-TypeError assertion, and listener assertion delivery. Old split-VM reports lack
+TypeError assertion, and listener assertion delivery. CustomEvent also requires
+its own failed-listener assertion sentinel. Old split-VM reports lack
 this evidence and remain unverified.
 
 `host-route-control.mjs` checks a reported assertion sentinel against one

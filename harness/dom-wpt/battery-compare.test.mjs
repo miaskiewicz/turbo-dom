@@ -1,4 +1,4 @@
-import { SAME_REALM_EVENT_EVIDENCE } from './npm-event-same-realm.mjs';
+import { SAME_REALM_EVENT_EVIDENCE, SAME_REALM_CUSTOM_PROOF } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -418,7 +418,7 @@ test('wheel sentinel outcomes are provisional', () => {
 
 
 test('CustomEvent synthetic assertion evidence gates provisional outcomes', () => {
-  const file='dom/events/CustomEvent.html';for(const [engine,host] of [['npm',{model:'split-vm-global-real-window',customSentinel:'captured-wpt-failure'}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost=host;for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
+  const file='dom/events/CustomEvent.html';for(const [engine,host] of [['npm',{...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost=host;for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
 });
 
 

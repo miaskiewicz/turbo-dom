@@ -411,8 +411,9 @@ test('wheel handler fixture requires sentinel evidence', async () => {
 
 
 test('CustomEvent fixture requires synthetic assertion evidence on both hosts', async () => {
+  const {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_CUSTOM_PROOF}=await import('./npm-event-same-realm.mjs');
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/CustomEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
-  for(const [engine,host] of [['npm',{model:'split-vm-global-real-window',customSentinel:'captured-wpt-failure'}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');}
+  for(const [engine,host] of [['npm',{...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');}
 });
 
 

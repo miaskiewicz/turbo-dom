@@ -1,5 +1,6 @@
 // Reviewed fixtures run in the runtime's actual Node realm. The Window proxy
 // remains distinct from the host global, so this is not browser-global parity.
+export const SAME_REALM_CUSTOM_PROOF='same-realm-custom-assertion-v1';
 export const SAME_REALM_EVENT_MODEL='npm-event-node-realm-v1';
 export const SAME_REALM_EVENT_EVIDENCE=Object.freeze({model:SAME_REALM_EVENT_MODEL,runtimeErrorRealm:'node-main',windowIsGlobal:false,foreignErrorAssertion:'captured-failure',assertionSentinel:'captured-failure',listenerSentinel:'captured-failure',scope:'provisional'});
 export const SAME_REALM_EVENT_SOURCES=Object.freeze({
@@ -10,6 +11,7 @@ export const SAME_REALM_EVENT_SOURCES=Object.freeze({
   'dom/ranges/StaticRange-constructor.html':Object.freeze({sha256:'3d2414e33a541ab0c8f899cf8f664983e84d3a6d211486b3f4cb0157e4e46bc0',count:17,namesSha256:'58b98d0a4b5bf56d6b265bdbe9d8a9b4a0c4f926c12ef0d7eceaf1647eccc2c7'}),
   'dom/traversal/TreeWalker-acceptNode-filter.html':Object.freeze({sha256:'e30b0c4908136a4a6367e36fa80ea8fa1b7662df00b734816aa7c4f03eb0633c',count:14,namesSha256:'e9179dc1cb9f052275f02724a451c61a42e32a2418d70378876266c8f88545d6',helpers:Object.freeze({'dom/traversal/support/assert-node.js':'f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096'})}),
   'dom/events/Event-constructors.any.js':Object.freeze({sha256:'860c64f2813cc3e31547aeb49f0a56ec9dde1e1bdfe0a4be7d94155bfbc1028b',count:14,namesSha256:'c1cb93cd000a7971dc276872fbac99880fd6fb28c7b29553217cb4b15c4f562a',generatedTitle:'Event constructors'}),
+  'dom/events/CustomEvent.html':Object.freeze({sha256:'4aaf8d6fdedafb2522239727d463734e0053546f858dd346c643ef83936d7bf5',count:3,namesSha256:'e42eb2c9d182e9079ff95097a48270028ae069aa63a0a184876ebd557b6109be',customSentinel:true}),
   'dom/events/Event-initEvent.html':Object.freeze({sha256:'053c70ec17a994c038eb91f11952258a9198aa823fd9af0b439aad3b457287c2',count:12,namesSha256:'a0591590255b34f3a1d7186a352074bec9662488b26745cdc4f4d862d5e08cd2'}),
   'dom/events/Event-subclasses-constructors.html':Object.freeze({sha256:'a8f6483d991ba5e6cefef9e7a3e599d04c4855a8ba93633992e83c4ac2ae7e98',count:49,namesSha256:'a312881c71570c9f57f031731cafe199cbf3bf11b78f8a46ca540216787091f6'}),
 });

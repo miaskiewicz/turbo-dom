@@ -5,7 +5,8 @@ import vm from 'node:vm';
 import {createEnvironment} from '../../src/runtime/index.mjs';
 import {snapshotResources} from './resource-snapshot.mjs';
 import {initSentinel,validInitSentinel,INIT_EVENT_SOURCE} from './cohorts/init-event-sentinel.mjs';
-import {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_EVENT_SOURCES,validSameRealmResources} from './npm-event-same-realm.mjs';
+import {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel} from './cohorts/npm-window-events.mjs';
+import {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_EVENT_SOURCES,SAME_REALM_CUSTOM_PROOF,validSameRealmResources} from './npm-event-same-realm.mjs';
 
 const [root,file,expectedArg]=process.argv.slice(2);
 const write=value=>process.stdout.write(JSON.stringify(value),()=>process.exit(0));
@@ -32,6 +33,7 @@ function runtimeErrorIsSameRealm() {
   const staticGetter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(env.window.StaticRange.prototype),'startContainer').get;
   const walkerGetter=Object.getOwnPropertyDescriptor(env.window.TreeWalker.prototype,'root').get;
   const checks=[()=>walkerGetter.call({}),()=>staticGetter.call({}),()=>rangeGetter.call({}),()=>env.document.createNodeIterator(null),()=>targetGetter.call({}),()=>env.window.Event.prototype.stopPropagation.call({}),()=>dataGetter.call({})];
+  if(SAME_REALM_EVENT_SOURCES[file].customSentinel) { const getter=Object.getOwnPropertyDescriptor(env.window.CustomEvent.prototype,'detail').get; checks.push(()=>getter.call({})); }
   return checks.every(check=>{try {check();return false;} catch(error) {return error instanceof realmTypeError && error.constructor===realmTypeError;}});
 }
 const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');
@@ -73,6 +75,11 @@ const listenerRows=results.splice(0);
 if (!validInitSentinel(INIT_EVENT_SOURCE,{results:listenerRows,complete:null},false)) {
   write({file,outcome:'unsupported',reason:'same-realm listener proof failed',resources,results:[],complete:null});await new Promise(()=>{});
 }
+if(SAME_REALM_EVENT_SOURCES[file].customSentinel) {
+  vm.runInThisContext(CUSTOM_EVENT_SENTINEL,{filename:'same-realm-custom-sentinel.js',timeout:5000});
+  const customRows=results.splice(0);
+  if(!consumeCustomEventSentinel(customRows,0)) {write({file,outcome:'unsupported',reason:'same-realm custom event proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
+}
 const blocks=generatedTitle ? [[null,'',source]] : [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([,attrs])=>!/\bsrc\s*=/i.test(attrs));
 if(blocks.length!==1) {write({file,outcome:'unsupported',reason:'unexpected inline script count',resources,results:[],complete:null});await new Promise(()=>{});}
 if(!earlyFixture) {try {vm.runInThisContext(blocks[0][2],{filename:file,timeout:5000});}
@@ -83,6 +90,6 @@ await Promise.race([completion,new Promise(resolve=>nativeSetTimeout(resolve,100
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
 const expected=SAME_REALM_EVENT_SOURCES[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
-const windowHost=SAME_REALM_EVENT_EVIDENCE;
+const windowHost=SAME_REALM_EVENT_SOURCES[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
 write({file,resources,results,complete,windowHost});
 await new Promise(()=>{});
