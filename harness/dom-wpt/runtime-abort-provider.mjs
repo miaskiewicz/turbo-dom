@@ -35,6 +35,7 @@ export function validRuntimeAbortProvider(window) {
     const controller=new C(),signal=controller.signal;
     if(readControllerSignal(controller)!==signal || !runtimeSignal(signal,S) || apply(signalGet,signal,[]) || apply(reasonGet,signal,[])!==undefined || !policy(signal,window.Event,spec))return false;
     const dependent=S.any([signal]),staticReason={proof:'static'},already=S.abort(staticReason),timer=S.timeout(0);
+    for(const result of [dependent,timer])if(apply(signalGet,result,[]) || apply(hostAborted,result,[]) || apply(reasonGet,result,[])!==undefined || apply(hostReason,result,[])!==undefined)return false;
     for(const result of [dependent,already,timer])if(!runtimeSignal(result,S) || !policy(result,window.Event,spec))return false;
     if(!apply(signalGet,already,[]) || apply(reasonGet,already,[])!==staticReason || apply(hostReason,already,[])!==staticReason)return false;
     let exactThrow=false;try{already.throwIfAborted()}catch(error){exactThrow=error===staticReason}if(!exactThrow)return false;

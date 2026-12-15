@@ -47,3 +47,33 @@ test('provider proof rejects broken abort removal ordering and native cancellati
  assert.equal(validRuntimeAbortProvider(w),true);
  assert.equal(validRuntimeAbortProvider({...provider,AbortController:w.AbortController,AbortSignal:w.AbortSignal}),false,'scoped constructors need a genuine Window owner');
 });
+
+test('provider proof rejects an immediately aborted timeout substitute',()=>{
+ const env=createEnvironment('<body>',{domConformance:'spec'}),S=env.window.AbortSignal,timeout=S.timeout;
+ try {S.timeout=()=>S.abort('wrong immediate timeout');assert.equal(validRuntimeAbortProvider(env.window),false);}
+ finally {S.timeout=timeout;}
+ assert.equal(validRuntimeAbortProvider(env.window),true);
+});
+test('real scoped timers start pending then abort native Request with the exact TimeoutError',async()=>{
+ const nativeAborted=Object.getOwnPropertyDescriptor(globalThis.AbortSignal.prototype,'aborted').get;
+ const nativeReason=Object.getOwnPropertyDescriptor(globalThis.AbortSignal.prototype,'reason').get;
+ const runtimeAborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted').get;
+ const runtimeReason=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'reason').get;
+ for(const mode of ['chrome-158','spec']) {
+  const env=createEnvironment('<body>',{domConformance:mode}),signal=env.window.AbortSignal.timeout(0),request=new Request('http://wpt.test/provider-timeout',{signal});
+  assert.equal(runtimeAborted.call(signal),false);assert.equal(nativeAborted.call(signal),false);
+  assert.equal(runtimeReason.call(signal),undefined);assert.equal(nativeReason.call(signal),undefined);
+  await new Promise((resolve,reject)=>{
+   const deadline=setTimeout(()=>reject(Error('real timeout did not fire')),2000);
+   signal.addEventListener('abort',()=>{
+    clearTimeout(deadline);
+    try {
+     const reason=runtimeReason.call(signal);
+     assert.equal(runtimeAborted.call(signal),true);assert.equal(nativeAborted.call(signal),true);
+     assert.ok(reason instanceof DOMException);assert.equal(reason.name,'TimeoutError');
+     assert.equal(nativeReason.call(signal),reason);assert.equal(request.signal.aborted,true);assert.equal(request.signal.reason,reason);resolve();
+    } catch(error){reject(error);}
+   },{once:true});
+  });
+ }
+});
