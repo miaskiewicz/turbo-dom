@@ -2190,8 +2190,23 @@ export class ShadowRoot extends DocumentFragment {
 
 // ------------------------------------------------------------ helpers ----
 // Web IDL converts every Node-or-DOMString before entering the DOM algorithm.
-function convertNodeArguments(nodes) { return nodes.map(n => cssNativeNodeBrand(n) ? n : `${n}`); }
-function toNode(doc, n) { return typeof n === 'string' ? doc.createTextNode(n) : n; }
+const variadicSetPrototype = Object.setPrototypeOf, variadicArrayPrototype = Array.prototype;
+function variadicArray() { const array = []; variadicSetPrototype(array, null); return array; }
+function convertNodeArguments(nodes) {
+  let convertedAlready = true;
+  for (let i=0; i<nodes.length; i++) if (typeof nodes[i] !== 'string' && !cssNativeNodeBrand(nodes[i])) { convertedAlready = false; break; }
+  if (convertedAlready) return nodes;
+  const converted = variadicArray();
+  for (let i=0; i<nodes.length; i++) converted[i] = cssNativeNodeBrand(nodes[i]) ? nodes[i] : `${nodes[i]}`;
+  variadicSetPrototype(converted, variadicArrayPrototype);
+  return converted;
+}
+function toNode(doc, n) { return typeof n === 'string' ? new Text(doc, n) : n; }
+function nodesToTreeNodes(doc, nodes) {
+  // The rest or conversion array is private and has an own slot for each item.
+  for (let i=0; i<nodes.length; i++) if (typeof nodes[i] === 'string') nodes[i] = toNode(doc, nodes[i]);
+  return nodes;
+}
 
 // Fragment-parse `html` with `context` (an element; null = <body>) into owned nodes of
 // `doc`. Elements in other namespaces parse like <body> too.
@@ -2532,9 +2547,9 @@ function replaceChildrenCore(...nodes) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     nodes = convertNodeArguments(nodes);
     if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
-    for (const n of nodes) { assertNotAncestor(this, n); assertDoctypeParent(this, n); }
+    for (let i=0; i<nodes.length; i++) { assertNotAncestor(this, nodes[i]); assertDoctypeParent(this, nodes[i]); }
     const doc = this.ownerDocument;
-    let added = nodes.map((n) => toNode(doc, n));
+    let added = nodesToTreeNodes(doc, nodes);
     if (isRuntimeDocument(this)) {
       added = prepareDocumentVariadic(added);
       assertDocumentInsertion(this, added, null, EMPTY_NODES);
@@ -2549,7 +2564,7 @@ function parentAppend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentAppend, null, [parent, nodes]); return; }
-  let added = nodes.map((n) => toNode(parent.ownerDocument, n));
+  let added = nodesToTreeNodes(parent.ownerDocument, nodes);
   const documentParent = isRuntimeDocument(parent);
   if (documentParent) added = prepareDocumentVariadic(added);
   insertBatch(parent, added, null, EMPTY_NODES, false, documentParent);
@@ -2558,7 +2573,7 @@ function parentPrepend(parent, nodes) {
   if (!cssNativeNodeBrand(parent)) throw new TypeError('Illegal invocation');
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentPrepend, null, [parent, nodes]); return; }
-  let added = nodes.map(n => toNode(parent.ownerDocument, n));
+  let added = nodesToTreeNodes(parent.ownerDocument, nodes);
   const documentParent = isRuntimeDocument(parent);
   if (documentParent) added = prepareDocumentVariadic(added);
   insertBatch(parent, added, viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true, documentParent);
@@ -2569,7 +2584,7 @@ function childBefore(child, nodes) {
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childBefore, null, [child, nodes]); return; }
-  insertBatch(p, nodes.map((n) => toNode(child.ownerDocument, n)), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes)), viablePreviousSibling(p, child, nodes), EMPTY_NODES, true);
 }
 function childAfter(child, nodes) {
   if (!cssNativeNodeBrand(child)) throw new TypeError('Illegal invocation');
@@ -2577,7 +2592,7 @@ function childAfter(child, nodes) {
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childAfter, null, [child, nodes]); return; }
-  insertBatch(p, nodes.map((n) => toNode(child.ownerDocument, n)), viableNextSibling(child, nodes), EMPTY_NODES);
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes)), viableNextSibling(child, nodes), EMPTY_NODES);
 }
 // DOM "replaceWith": the node is removed before the replacements go in (a node passed among
 // its own replacements just moves; turbo-dom#40)
@@ -2587,7 +2602,7 @@ function childReplaceWith(child, nodes) {
   const p = child.parentNode;
   if (!p) return;
   if (ceScope(child.ownerDocument)) { withReactions(childReplaceWith, null, [child, nodes]); return; }
-  insertBatch(p, nodes.map((n) => toNode(child.ownerDocument, n)), viableNextSibling(child, nodes), nodes.includes(child) ? EMPTY_NODES : [child]);
+  insertBatch(p, (nodes.length === 0 ? nodes : nodesToTreeNodes(child.ownerDocument, nodes)), viableNextSibling(child, nodes), nodes.includes(child) ? EMPTY_NODES : [child]);
 }
 
 // outerHTML setter: the parsed markup replaces the element (no-op when detached).
