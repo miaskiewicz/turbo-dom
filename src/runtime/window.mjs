@@ -29,7 +29,7 @@ import {
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator,
 } from './dom.mjs';
 import {
-  EventTarget,
+  EventTarget, dispatchWindowEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
@@ -290,7 +290,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     Image: function Image(w, h) { const img = document.createElement('img'); if (w != null) img.setAttribute('width', w); if (h != null) img.setAttribute('height', h); return img; },
     Audio: function Audio(src) { const a = document.createElement('audio'); if (src) a.setAttribute('src', src); return a; },
     getSelection: () => document.getSelection(),
-    dispatchEvent: (e) => document.dispatchEvent(e),
+    dispatchEvent: (e) => dispatchWindowEvent(document, e),
     addEventListener: (...a) => document.addEventListener(...a),
     removeEventListener: (...a) => document.removeEventListener(...a),
   };

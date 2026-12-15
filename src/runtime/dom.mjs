@@ -13,7 +13,7 @@ import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
-  EventTarget, Event, CustomEvent,
+  EventTarget, Event, CustomEvent, installEventNodeBrand,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
 import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
@@ -409,6 +409,7 @@ export class Node extends EventTarget {
   #cssNative;
   static {
     cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
+    installEventNodeBrand(cssNativeNodeBrand);
     cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative !== undefined;
     collectionElementDocument = value => {
       const stored = value.#cssNative;

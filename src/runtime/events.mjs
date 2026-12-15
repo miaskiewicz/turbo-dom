@@ -6,13 +6,36 @@ const PHASE_CAPTURING = 1;
 const PHASE_AT_TARGET = 2;
 const PHASE_BUBBLING = 3;
 
+const eventApply = Reflect.apply, eventDefine = Object.defineProperty;
+const eventOwnKeys = Reflect.ownKeys, eventDescriptor = Object.getOwnPropertyDescriptor, eventObject = Object;
+const eventBrand = new WeakSet(), eventAdd = WeakSet.prototype.add, eventHas = WeakSet.prototype.has;
+const trustTokens = new WeakMap(), trustGet = WeakMap.prototype.get, trustSet = WeakMap.prototype.set;
+function makeTrustToken() {
+  const token = {};
+  const descriptor = Object.getOwnPropertyDescriptor({get isTrusted() {
+    if (!eventApply(eventHas, eventBrand, [this])) throw new TypeError('Illegal invocation');
+    return false;
+  }}, 'isTrusted');
+  eventApply(trustSet, trustTokens, [token, descriptor.get]);
+  return token;
+}
+const eventTrust = makeTrustToken(), customTrust = makeTrustToken(), popTrust = makeTrustToken();
+let nodeBrand = null;
+export function installEventNodeBrand(brand) {
+  if (nodeBrand !== null || typeof brand !== 'function') throw new TypeError('Event node brand already installed or invalid');
+  nodeBrand = brand;
+}
+
 export class Event {
   static NONE = PHASE_NONE;
   static CAPTURING_PHASE = PHASE_CAPTURING;
   static AT_TARGET = PHASE_AT_TARGET;
   static BUBBLING_PHASE = PHASE_BUBBLING;
 
-  constructor(type, init = {}) {
+  constructor(type, init = {}, token = eventTrust) {
+    eventApply(eventAdd, eventBrand, [this]);
+    const getter = eventApply(trustGet, trustTokens, [token]) || eventApply(trustGet, trustTokens, [eventTrust]);
+    eventDefine(this, 'isTrusted', {__proto__: null, get: getter, enumerable: true, configurable: false});
     this.type = type;
     this.bubbles = !!init.bubbles;
     this.cancelable = !!init.cancelable;
@@ -21,7 +44,6 @@ export class Event {
     this.currentTarget = null;
     this.eventPhase = PHASE_NONE;
     this.defaultPrevented = false;
-    this.isTrusted = false;
     this.timeStamp = 0;
     this._stopPropagation = false;
     this._stopImmediate = false;
@@ -52,7 +74,7 @@ export class Event {
 
 export class CustomEvent extends Event {
   constructor(type, init = {}) {
-    super(type, init);
+    super(type, init, customTrust);
     this.detail = init.detail ?? null;
   }
   initCustomEvent(type, bubbles = false, cancelable = false, detail = null) {
@@ -78,11 +100,18 @@ const TYPED_DEFAULTS = {
 };
 
 function makeTyped(name) {
-  const defaults = TYPED_DEFAULTS[name];
+  const defaults = TYPED_DEFAULTS[name], token = makeTrustToken();
   const cls = class extends Event {
     constructor(type, init = {}) {
-      super(type, init);
-      Object.assign(this, defaults, init);
+      super(type, init, token);
+      Object.assign(this, defaults);
+      if (init != null) {
+        const source = eventObject(init), keys = eventOwnKeys(source);
+        for (let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          if (key !== 'isTrusted' && eventDescriptor(source, key)?.enumerable) this[key] = source[key];
+        }
+      }
     }
   };
   // legacy initMouseEvent/initKeyboardEvent/initUIEvent(type, bubbles, cancelable, ...rest)
@@ -101,7 +130,7 @@ export const KeyboardEvent = makeTyped('KeyboardEvent');
 export const InputEvent = makeTyped('InputEvent');
 export class PopStateEvent extends Event {
   constructor(type, init = {}) {
-    super(type, init);
+    super(type, init, popTrust);
     this.state = init.state ?? null;
   }
 }
@@ -188,24 +217,26 @@ export class EventTarget {
     return path;
   }
 
-  dispatchEvent(event) {
-    if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
-    const target = this;
-    event.target = target;
+  dispatchEvent(event) { return dispatchEventInternal(this, event, false); }
+}
 
-    const path = [];
-    const doc = this.ownerDocument || this;
-    const useShadow = !!(doc && doc.__hasShadow);
-    const hasListener = useShadow ? shadowPath(this, event, path) : flatPath(this, event.type, path);
-    event._path = path;
-
-    const activationTarget = clickActivationTarget(event, path);
-    const activation = preClickActivation(activationTarget);
-    dispatchCore(event, path, hasListener, useShadow, target);
-    if (activation) finishActivation(activationTarget, event, activation);
-    if (activationTarget) runDefaultAction(activationTarget, event);
-    return !event.defaultPrevented;
-  }
+// The current window adapter stores its listeners on the document, but a
+// direct window dispatch retains EventTarget's registration order at target.
+export function dispatchWindowEvent(document, event) { return dispatchEventInternal(document, event, true); }
+function dispatchEventInternal(target, event, windowTarget) {
+  if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
+  event.target = target;
+  const path = [];
+  const doc = target.ownerDocument || target;
+  const useShadow = !!(doc && doc.__hasShadow);
+  const hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
+  event._path = path;
+  const activationTarget = clickActivationTarget(event, path);
+  const activation = preClickActivation(activationTarget);
+  dispatchCore(event, path, hasListener, useShadow, target, windowTarget);
+  if (activation) finishActivation(activationTarget, event, activation);
+  if (activationTarget) runDefaultAction(activationTarget, event);
+  return !event.defaultPrevented;
 }
 
 // dispatchEvent helpers (plain functions: no per-dispatch closure).
@@ -236,9 +267,9 @@ function preClickActivation(target) {
   }
   return null;
 }
-function dispatchCore(event, path, hasListener, useShadow, target) {
+function dispatchCore(event, path, hasListener, useShadow, target, windowTarget) {
   const relatedTarget = useShadow ? event.relatedTarget : null;
-  if (hasListener) propagate(event, path, useShadow ? target : null, relatedTarget);
+  if (hasListener) propagate(event, path, useShadow ? target : null, relatedTarget, windowTarget);
   event.eventPhase = PHASE_NONE;
   event.currentTarget = null;
   if (useShadow) restoreShadowTargets(event, target, relatedTarget);
@@ -285,14 +316,19 @@ function shadowPath(start, event, path) {
 }
 // The capture, target and bubble phases over `path`. `shadowTarget`: the original target
 // when listeners see a retargeted `target` / `relatedTarget` (shadow), else null.
-function propagate(event, path, shadowTarget, relatedTarget) {
+function propagate(event, path, shadowTarget, relatedTarget, windowTarget) {
   // capturing: root -> just before target
   for (let i = path.length - 1; i >= 1; i--) {
     if (event._stopPropagation) break;
     invoke(event, path[i], PHASE_CAPTURING, shadowTarget, relatedTarget);
   }
   // at target
-  if (!event._stopPropagation) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget);
+  if (!event._stopPropagation) {
+    if (!windowTarget && nodeBrand && nodeBrand(path[0])) {
+      invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);
+      if (!event._stopPropagation) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, false);
+    } else invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget);
+  }
   // bubbling: target's parent -> root
   if (!event.bubbles) return;
   for (let i = 1; i < path.length; i++) {
@@ -326,7 +362,7 @@ function listenerSnapshot(list) {
   return list.length === 1 ? list : list.slice();
 }
 // Run `node`'s listeners for `event` in `phase`.
-function invoke(event, node, phase, shadowTarget, relatedTarget) {
+function invoke(event, node, phase, shadowTarget, relatedTarget, captureFilter = null) {
   const list = node.__listeners && node.__listeners.get(event.type);
   if (!list || list.length === 0) return;
   event.currentTarget = node;
@@ -334,13 +370,13 @@ function invoke(event, node, phase, shadowTarget, relatedTarget) {
   if (shadowTarget !== null) retargetForListener(event, shadowTarget, relatedTarget, node);
   const snap = listenerSnapshot(list);
   for (let k = 0, len = snap.length; k < len; k++) {
-    if (invokeListener(event, node, phase, snap[k])) return; // stopImmediatePropagation
+    if (invokeListener(event, node, phase, snap[k], captureFilter)) return; // stopImmediatePropagation
   }
 }
 // One snapshot listener. Returns true when it called stopImmediatePropagation (invoke must stop).
 // A listener removed earlier in this same dispatch, or not in this phase, is skipped (WHATWG).
-function invokeListener(event, node, phase, l) {
-  if (l.removed || skipsPhase(l, phase)) return false;
+function invokeListener(event, node, phase, l, captureFilter) {
+  if (l.removed || (captureFilter !== null && l.capture !== captureFilter) || skipsPhase(l, phase)) return false;
   if (l.once) removeListener(node, event.type, l);
   callListener(node, event, l);
   return event._stopImmediate;
