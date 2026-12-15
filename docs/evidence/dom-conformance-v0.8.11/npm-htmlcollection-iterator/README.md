@@ -34,3 +34,8 @@ this gate were built at `a43ca62d3`; the tracked Rust build inputs match the
 `e1e6e8525` base. Existing tests that assumed snapshot attribute iteration or
 HTMLCollection iterable helper methods were corrected to match the pinned
 Chrome control; the remove-all test still snapshots explicitly.
+
+At clean rebased commit `dccd157d5`, the same WPT output was reproduced with
+unchanged SHA-256. The full npm gate returned success with 1,775 passes, one
+skip and no failures; it reported 97.02% branches against the configured 97.3%
+threshold. The addon build inputs still match `a43ca62d3`.
