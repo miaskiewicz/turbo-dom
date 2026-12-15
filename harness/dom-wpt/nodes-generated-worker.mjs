@@ -12,7 +12,7 @@ import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from '.
 import { LEGACY_ACTIVATION_SOURCE, LEGACY_ACTIVATION_BLOB, validLegacyResources, LEGACY_SENTINEL, consumeLegacySentinel } from './legacy-activation-sentinel.mjs';
 import { heldListener } from './listener-held.mjs';
 import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbortProof, validAbortProofResources } from './abort-listener-proof.mjs';
-import { NPM_OBSERVER_ASYNC, OBSERVER_MICROTASK_MODEL, OBSERVER_ASSERTION_MODEL, verifyObserverHost } from './observer-npm-evidence.mjs';
+import { NPM_OBSERVER_ASYNC, OBSERVER_MICROTASK_MODEL, OBSERVER_ASSERTION_MODEL, verifyObserverExecution } from './observer-npm-evidence.mjs';
 import { HANDLE_LOOKUP_SOURCE, HANDLE_LOOKUP_BLOB, SIGNAL_SOURCE, SIGNAL_BLOB, listenerThrowReachesHost, EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 import { SOURCE as ABORT_ANY, HELPER as ABORT_HELPER, BLOBS as ABORT_BLOBS } from './abort-any-window.mjs';
@@ -107,7 +107,6 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
   let ownedTimers;
   try {
     if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && !validRuntimeAbortProvider(env.window)) throw new UnsupportedGenerated('host abort provider unavailable');
-    if (NPM_OBSERVER_ASYNC.includes(plan.file) && !await verifyObserverHost(create,plan.harness)) throw new UnsupportedGenerated('observer host microtask or assertion sentinel failed');
     const touchFeature = plan.file === TOUCH_SOURCE ? ('ontouchstart' in env.document) : undefined;
     const sandbox = {};
     for (const key of env.globalKeys) if (typeof key === 'string') {
@@ -188,6 +187,12 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
         generatedHost={model:GENERATED_VM_MODEL,...topology,documentIsRuntime,defaultViewIsRuntime,windowIsRuntime,runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
       } finally { delete context.__generatedVmForeignError; }
     }
+    let observerExecution;
+    if(NPM_OBSERVER_ASYNC.includes(plan.file)) {
+      if(!admission || !generatedHost)throw new UnsupportedGenerated('observer execution plan or topology unverified');
+      try {observerExecution=await verifyObserverExecution(context,env,results);}
+      catch(error) {throw new UnsupportedGenerated('actual observer execution proof failed: '+error.message);}
+    }
     // If a script calls an async WPT API, do not misreport a caught exception as
     // a DOM failure. The harness must report this source unsupported instead.
     let asyncRequested = false;
@@ -209,7 +214,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file) || NPM_OBSERVER_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(generatedHost ? {generatedHost} : {}), ...(titleFor(plan.file) ? {outputSuppressed:true} : {}), ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(titleFor(plan.file) ? {windowHost:titleEvidence(plan.file)} : plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(generatedHost ? {generatedHost} : {}), ...(titleFor(plan.file) ? {outputSuppressed:true} : {}), ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(titleFor(plan.file) ? {windowHost:titleEvidence(plan.file)} : plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL,observerExecution}} : {}) };
 
   } catch (error) {
     ownedTimers?.complete();

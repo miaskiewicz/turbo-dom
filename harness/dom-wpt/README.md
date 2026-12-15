@@ -736,3 +736,14 @@ ordinary parity totals. This one-time topology measurement does not prove comple
 Window behavior, later script mutations, parser timing, browser error-realm parity
 or assertion callback delivery for all authored sources. The separate classic and
 source-specific assertion guards retain their own scopes.
+
+The three npm generated MutationObserver fixtures now require an execution-VM
+receipt, rather than a marker from a fresh second window. Before original source,
+one detached-node control checks Promise/observer/queueMicrotask/nested-job/timer
+order, actual observer/record/receiver identities, intrinsic VM Promise and Array
+constructors, and a real captured WPT assertion failure inside the callback. Its
+record array remains explicitly foreign to the VM. Exact internal rows leave the
+fixture result list only after validation; original WPT arrays stay intact. The
+existing generated topology/resource guards remain required. These observations
+stay provisional and do not certify every MutationObserver or scheduler behavior.
+The separate takeRecords host keeps its existing scope and is not changed here.

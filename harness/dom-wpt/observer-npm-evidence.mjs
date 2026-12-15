@@ -1,3 +1,5 @@
+import {validObserverExecution} from './observer-execution-proof.mjs';
+export {verifyObserverExecution} from './observer-execution-proof.mjs';
 // A provisional host must share Node's Promise/queueMicrotask queue and let
 // WPT observe assertions made in MutationObserver callbacks.
 import vm from 'node:vm';
@@ -7,9 +9,9 @@ export const NPM_OBSERVER_ASYNC=Object.freeze([
   'dom/nodes/MutationObserver-transient-registered-observers.window.js',
   'dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js',
 ]);
-export const OBSERVER_MICROTASK_MODEL='node-shared-promise-queue';
-export const OBSERVER_ASSERTION_MODEL='callback-assertion-v2';
-export const validObserverEvidence=host=>host?.microtasks===OBSERVER_MICROTASK_MODEL && host?.observerAssertion===OBSERVER_ASSERTION_MODEL;
+export const OBSERVER_MICROTASK_MODEL='actual-vm-shared-promise-queue-v3';
+export const OBSERVER_ASSERTION_MODEL='actual-vm-callback-assertion-v3';
+export const validObserverEvidence=host=>host?.microtasks===OBSERVER_MICROTASK_MODEL && host?.observerAssertion===OBSERVER_ASSERTION_MODEL && validObserverExecution(host.observerExecution);
 
 export async function verifyObserverHost(create,harness) {
   const env=create('<!doctype html><html><head></head><body></body></html>');
