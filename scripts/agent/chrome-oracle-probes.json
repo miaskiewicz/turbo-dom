@@ -98,5 +98,6 @@
   "scripts/treewalker-traversal-chrome-control.mjs": "6850d3db94cfce8976b49131af9100cf5f11fbf12718cb1c0242fd55021be088",
   "scripts/token-attributes-chrome-control.mjs": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
   "scripts/node-equality-chrome-control.mjs": "819310d31cb04bdfee94fe242688d214285f01b4eb1025783118d773a7109b73",
-  "scripts/shadow-clone-chrome-control.mjs": "5ee76579edeafaf7a772ed333e8b34d40b13a9488b19ece85870f78dc93b947c"
+  "scripts/shadow-clone-chrome-control.mjs": "5ee76579edeafaf7a772ed333e8b34d40b13a9488b19ece85870f78dc93b947c",
+  "scripts/rust-document-strict-chrome-control.mjs": "812131d3d633d586a9ee8fcb7c1b00afae994f86d1e78caba47ec70d17d775d8"
 }

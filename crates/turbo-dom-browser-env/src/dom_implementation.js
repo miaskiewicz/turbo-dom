@@ -6,11 +6,10 @@
   const string=value=>{if(typeof value==='symbol')throw new TypeErrorValue('Cannot convert a Symbol value to a string');return StringValue(value);};
   const type=Object.getOwnPropertyDescriptor(Node.prototype,'nodeType').get;
   const namespaceXML='http://www.w3.org/XML/1998/namespace',namespaceXMLNS='http://www.w3.org/2000/xmlns/';
-  // https://dom.spec.whatwg.org/#validate-and-extract, as createElementNS runs it (turbo-dom#57):
-  // strict ':' split (prefix = first part, local name = second), element-name character
-  // rules (InvalidCharacterError), then the namespace rules (NamespaceError). Returns the
-  // effective qualified name (`a:b:c` -> `a:b`).
-  const stringSplit=String.prototype.split,forbidden=/[\0\t\n\f\r />]/,asciiAlpha=/^[A-Za-z]$/,looseStart=/^(?:[_:]|[^\0-\x7f])$/,strictRest=/[\0-\x2c\x2f\x3b-\x40\x5b-\x5e\x60\x7b-\x7f]/;
+  // Current DOM keeps the full remainder after the first colon.
+  // The recorded Chrome path keeps its strict split (turbo-dom#57).
+  // Both paths validate characters before namespace bindings.
+  const stringIndexOf=String.prototype.indexOf,stringSplit=String.prototype.split,forbidden=/[\0\t\n\f\r />]/,asciiAlpha=/^[A-Za-z]$/,looseStart=/^(?:[_:]|[^\0-\x7f])$/,strictRest=/[\0-\x2c\x2f\x3b-\x40\x5b-\x5e\x60\x7b-\x7f]/;
   for(const pattern of [forbidden,asciiAlpha,looseStart,strictRest])define(pattern,'exec',{__proto__:null,value:regexExec});
   // The element-name character rules over the split prefix / local name.
   function invalidCharacters(prefix,local) {
@@ -21,15 +20,15 @@
   function invalidNamespace(namespace,prefix,effective) {
     return prefix!==null&&!namespace||prefix==='xml'&&namespace!==namespaceXML||(effective==='xmlns'||prefix==='xmlns')&&namespace!==namespaceXMLNS||namespace===namespaceXMLNS&&effective!=='xmlns'&&prefix!=='xmlns';
   }
-  function qualified(namespace,name) {
+  function qualified(namespace,name,standard) {
     const parts=apply(stringSplit,name,[':']);
-    const prefix=parts.length>1?parts[0]:null,local=parts.length>1?parts[1]:name;
+    const prefix=parts.length>1?parts[0]:null,local=parts.length>1?(standard?apply(stringSlice,name,[apply(stringIndexOf,name,[':'])+1]):parts[1]):name;
     if(invalidCharacters(prefix,local)){
       const reason=prefix===''?'an empty namespace prefix':local===''&&prefix!==null&&!apply(regexTest,forbidden,[prefix])?'an empty local name':null;
       if(reason!==null)throw new Exception("Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('"+name+"') has "+reason+'.','InvalidCharacterError');
       throw new Exception('Invalid qualified name','InvalidCharacterError');
     }
-    const effective=parts.length>2?prefix+':'+local:name;
+    const effective=!standard&&parts.length>2?prefix+':'+local:name;
     if(invalidNamespace(namespace,prefix,effective))throw new Exception("Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('"+(namespace===null?'':namespace)+"') is not valid for the qualified name provided ('"+name+"').",'NamespaceError');
     return effective;
   }
@@ -52,7 +51,8 @@
     namespace=namespace==null?null:string(namespace);if(namespace==='')namespace=null;
     name=name===null?'':string(name);
     if(doctype!=null&&apply(type,doctype,[])!==10)throw new TypeErrorValue('The value is not a DocumentType');
-    if(name)name=qualified(namespace,name);
+    // DOM-DEVIATION:create-document-qualified-name: Chrome truncates after the second name part.
+    if(name)name=qualified(namespace,name,native('standardQualifiedName',this));
     const document=native('xml',this,namespace,name,doctype==null?null:doctype);
     return document;
   });

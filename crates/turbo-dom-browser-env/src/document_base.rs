@@ -21,6 +21,7 @@ pub(super) struct State {
     member_indices: rustc_hash::FxHashMap<Handle, (usize, u64)>,
     checkpoint: Option<DocumentCheckpoint>,
     fallback: Option<String>,
+    clone_override: Option<String>,
     candidates: Vec<Handle>,
     connected: rustc_hash::FxHashSet<Handle>,
     allocated: u32,
@@ -325,6 +326,19 @@ pub(super) fn frozen() -> Option<String> {
     })
 }
 
+pub(super) fn set_clone_override(value: String) {
+    DOM.with(|dom| {
+        if let Some(state) = dom.borrow_mut().as_mut() {
+            state.document_base.clone_override = Some(value);
+        }
+    });
+}
+
 pub(super) fn url() -> String {
-    frozen().unwrap_or_else(fallback_url)
+    let clone_override = DOM.with(|dom| {
+        dom.borrow()
+            .as_ref()
+            .and_then(|state| state.document_base.clone_override.clone())
+    });
+    frozen().or(clone_override).unwrap_or_else(fallback_url)
 }

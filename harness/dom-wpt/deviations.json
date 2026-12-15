@@ -736,6 +736,48 @@
         "controlId": "empty-update"
       },
       "rationale": "Chrome158 writes an empty null-namespace attribute and emits an attribute mutation when add() is called without tokens on an absent attribute. Current DOM update steps leave an absent attribute absent when the token set is empty. The private owner mode selects this behavior; the original strict WPT expectations are unchanged."
+    },
+    {
+      "id": "create-document-qualified-name",
+      "specUrl": "https://dom.spec.whatwg.org/#validate-and-extract",
+      "test": {
+        "kind": "direct",
+        "id": "create-document-first-colon-remainder"
+      },
+      "rationale": "Current DOM validation extracts the full remainder after the first colon. Pinned Chrome158 instead truncates at the second colon and rejects an empty second part. The private implementation-owner policy preserves that observed default and selects current name extraction only in spec mode.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/dom_implementation.js",
+        "line": 54
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/rust-document-strict/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/rust-document-strict-chrome158.json",
+        "sha256": "97132e1ccb4f73a3464da86925c6030990763d0bf3474f63c07c5a3f7420cdc9",
+        "controlId": "create-document-qualified-name"
+      }
+    },
+    {
+      "id": "xml-document-clone-base",
+      "specUrl": "https://dom.spec.whatwg.org/#concept-node-clone",
+      "test": {
+        "kind": "direct",
+        "id": "xml-document-shallow-clone-base"
+      },
+      "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
+        "line": 5948
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/rust-document-strict/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/rust-document-strict-chrome158.json",
+        "sha256": "97132e1ccb4f73a3464da86925c6030990763d0bf3474f63c07c5a3f7420cdc9",
+        "controlId": "xml-document-clone-base"
+      }
     }
   ]
 }

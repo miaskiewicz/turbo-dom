@@ -36,6 +36,8 @@ pub enum DomDecision {
     AttributeNodePrefix,
     AttributeNullNamespacePriority,
     ForeignAttributeSelectorCase,
+    CreateDocumentQualifiedName,
+    XmlDocumentCloneBase,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -65,6 +67,8 @@ impl DomDecision {
         Self::AttributeNodePrefix,
         Self::AttributeNullNamespacePriority,
         Self::ForeignAttributeSelectorCase,
+        Self::CreateDocumentQualifiedName,
+        Self::XmlDocumentCloneBase,
     ];
     pub fn key(self) -> &'static str {
         match self {
@@ -94,6 +98,8 @@ impl DomDecision {
             Self::AttributeNodePrefix => "attribute-node-prefix",
             Self::AttributeNullNamespacePriority => "attribute-null-namespace-priority",
             Self::ForeignAttributeSelectorCase => "foreign-attribute-selector-case",
+            Self::CreateDocumentQualifiedName => "create-document-qualified-name",
+            Self::XmlDocumentCloneBase => "xml-document-clone-base",
         }
     }
     pub fn from_key(key: &str) -> Option<Self> {
@@ -124,6 +130,8 @@ impl DomDecision {
             "attribute-node-prefix" => Some(Self::AttributeNodePrefix),
             "attribute-null-namespace-priority" => Some(Self::AttributeNullNamespacePriority),
             "foreign-attribute-selector-case" => Some(Self::ForeignAttributeSelectorCase),
+            "create-document-qualified-name" => Some(Self::CreateDocumentQualifiedName),
+            "xml-document-clone-base" => Some(Self::XmlDocumentCloneBase),
             _ => None,
         }
     }

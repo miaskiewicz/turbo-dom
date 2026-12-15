@@ -145,6 +145,8 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `attribute-node-prefix` | Replacement Attr name becomes element slot name | Preserve element slot name independently of Attr name |
 | `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |
 | `foreign-attribute-selector-case` | Foreign attribute names exact | ASCII-insensitive in HTML documents; XML exact |
+| `create-document-qualified-name` (native only) | Keep full remainder after first colon | Truncate after second name part |
+| `xml-document-clone-base` (native only) | Retain effective XML clone base override | Drop shallow XHTML clone override |
 
 ## Limits and release validation
 

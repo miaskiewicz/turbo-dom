@@ -5926,7 +5926,7 @@ fn clone_document<'s>(
     let scope = &mut v8::ContextScope::new(scope, context);
     let (content_type, url) = dom_implementation::clone_metadata(scope, source)?;
     let prototype = dom_implementation::clone_prototype(scope, source);
-    let (standards, children) = {
+    let (standards, children, base_override) = {
         let _owner = DomScope::for_object(scope, source);
         let root = handle_of(scope, source)?;
         let (standards, children) = with_tree(|tree| {
@@ -5945,6 +5945,12 @@ fn clone_document<'s>(
                 .into_iter()
                 .map(|node| wrap(scope, node))
                 .collect::<Vec<_>>(),
+            // DOM-DEVIATION:xml-document-clone-base: Chrome drops the shallow XML base override.
+            (content_type != "text/html"
+                && with_tree(|tree| {
+                    tree.dom_conformance().uses_standard(DomDecision::XmlDocumentCloneBase)
+                }).unwrap_or(false))
+                .then(document_base::url),
         )
     };
     let clone = parse_html_document(scope, if standards { "<!doctype html>" } else { "" }, false);
@@ -5964,6 +5970,9 @@ fn clone_document<'s>(
     {
         let _owner = DomScope::for_object(scope, clone);
         event_handlers::set_document_url(&url);
+        if let Some(base_override) = base_override {
+            document_base::set_clone_override(base_override);
+        }
     }
     if let Some(proto) = prototype {
         if clone.set_prototype(scope, proto) != Some(true) {

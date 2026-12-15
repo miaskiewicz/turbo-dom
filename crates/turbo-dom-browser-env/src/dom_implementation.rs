@@ -228,6 +228,12 @@ fn invoke<'s>(
     if with_tree(|tree| tree.node_type_id(handle)) != Some(9) {
         return None;
     }
+    if operation == "standardQualifiedName" {
+        let standard = with_tree(|tree| {
+            tree.dom_conformance().uses_standard(DomDecision::CreateDocumentQualifiedName)
+        })?;
+        return Some(v8::Boolean::new(scope, standard).into());
+    }
     if operation == "check" {
         return Some(v8::undefined(scope).into());
     }

@@ -1,0 +1,128 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "rust-document-strict-probe.js",
+  "probeSha256": "7e4a6902332d3c0a877065c2b97c882f058379bfc1faf06f2f820ab3b519fcf8",
+  "collector": "rust-document-strict-chrome-control.mjs",
+  "collectorSha256": "812131d3d633d586a9ee8fcb7c1b00afae994f86d1e78caba47ec70d17d775d8",
+  "capturedAtUtc": "2026-12-15T23:07:37.331Z",
+  "result": [
+    [
+      null,
+      "f::oo",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      "urn:x",
+      "f::oo",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      "urn:x",
+      "f:o:o",
+      "urn:x",
+      "f",
+      "o",
+      "f:o"
+    ],
+    [
+      "urn:x",
+      "prefix::local",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      null,
+      ":foo",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      "urn:x",
+      "foo:",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      null,
+      "a:b:c",
+      "NamespaceError",
+      14
+    ],
+    [
+      "urn:x",
+      "xml:a:b",
+      "NamespaceError",
+      14
+    ],
+    [
+      "http://www.w3.org/XML/1998/namespace",
+      "xml:a:b",
+      "http://www.w3.org/XML/1998/namespace",
+      "xml",
+      "a",
+      "xml:a"
+    ],
+    [
+      "urn:x",
+      "a:b c",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      "urn:x",
+      "a:b/c",
+      "InvalidCharacterError",
+      5
+    ],
+    [
+      "application/xml",
+      "clone",
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      "application/xml",
+      "override",
+      "https://example.test/second/"
+    ],
+    [
+      "application/xml",
+      "restored",
+      true
+    ],
+    [
+      "application/xhtml+xml",
+      "clone",
+      false,
+      true,
+      true,
+      true
+    ],
+    [
+      "application/xhtml+xml",
+      "override",
+      "https://example.test/second/"
+    ],
+    [
+      "application/xhtml+xml",
+      "restored",
+      false
+    ]
+  ]
+}

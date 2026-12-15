@@ -482,3 +482,42 @@ fn recorded_chrome_profiles_survive_startup_snapshots() {
     let _restore = Restore(previous);
     recorded_chrome_profiles_are_context_local_and_reach_real_frames();
 }
+
+#[test]
+fn create_document_name_modes_and_xml_clone_base() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        let source = format!(
+            "JSON.stringify({})",
+            include_str!("../../../scripts/rust-document-strict-probe.js")
+                .trim()
+                .trim_end_matches(';')
+        );
+        let source = v8::String::new(scope, &source).unwrap();
+        let result = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
+        let result: serde_json::Value = serde_json::from_str(&result).unwrap();
+        let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../test/fixtures/rust-document-strict-chrome158.json")).unwrap();
+        let mut expected = oracle["result"].clone();
+        if mode == DomConformance::Spec {
+            expected[0] = serde_json::json!([null,"f::oo","NamespaceError",14]);
+            expected[1] = serde_json::json!(["urn:x","f::oo","urn:x","f",":oo","f::oo"]);
+            expected[2] = serde_json::json!(["urn:x","f:o:o","urn:x","f","o:o","f:o:o"]);
+            expected[3] = serde_json::json!(["urn:x","prefix::local","urn:x","prefix",":local","prefix::local"]);
+            expected[8] = serde_json::json!(["http://www.w3.org/XML/1998/namespace","xml:a:b","http://www.w3.org/XML/1998/namespace","xml","a:b","xml:a:b"]);
+            expected[14][2] = serde_json::json!(true);
+            expected[16][2] = serde_json::json!(true);
+        }
+        assert_eq!(result, expected);
+    }
+    reset();
+}
