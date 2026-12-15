@@ -840,11 +840,8 @@ test('HTMLCollection namedItem and iterator', () => {
   assert.equal(ps.namedItem('first').getAttribute('id'), 'first');
   assert.equal(ps.namedItem('second').getAttribute('name'), 'second');
   assert.equal(ps.namedItem('nope'), null);
-  assert.equal(ps.keys, undefined);
-  assert.equal(ps.values, undefined);
-  assert.equal(ps.entries, undefined);
-  assert.equal(ps.forEach, undefined);
-  assert.equal([...ps].length, 2);
+  assert.deepEqual([...ps].map(node => node.getAttribute('id') || node.getAttribute('name')), ['first', 'second']);
+  for (const method of ['keys', 'values', 'entries', 'forEach']) assert.equal(ps[method], undefined);
   assert.equal(ps.toString(), '[object HTMLCollection]');
 });
 

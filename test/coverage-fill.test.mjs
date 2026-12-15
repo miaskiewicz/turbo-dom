@@ -200,7 +200,7 @@ test('live collection traps handle symbol + non-index keys', () => {
   const c = document.getElementsByTagName('i');
   assert.equal(c[Symbol('x')], undefined);                          // get: symbol fallthrough
   assert.equal(c.noSuchProp, undefined);                             // get: unknown string key
-  assert.equal(Symbol.iterator in c, true);                          // has: iterator
+  assert.equal(Symbol.iterator in c, true);                          // inherited iterator
   assert.equal(Object.getOwnPropertyDescriptor(c, 'item'), undefined); // descriptor: non-index string
 });
 
@@ -1667,7 +1667,7 @@ test('SVG className/viewBox/length wrappers read missing vs present attrs', () =
 // ==== batch 22: collections has trap ================================
 // ====================================================================
 
-test('live collection has trap covers item/forEach/named keys', () => {
+test('live collection has trap covers item and named keys', () => {
   const { document } = fresh();
   document.body.innerHTML = '<form><input name="fld"></form>';
   const coll = document.querySelector('form').elements;
