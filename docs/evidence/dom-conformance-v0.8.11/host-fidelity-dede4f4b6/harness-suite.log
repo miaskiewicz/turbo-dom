@@ -1,0 +1,826 @@
+﹣ admits only the pinned Window source and helper (0.343459ms) # SKIP
+﹣ rejects a changed helper before execution (0.068875ms) # SKIP
+﹣ exact abort subtests can pass when callbacks are dropped (0.315917ms) # SKIP
+✔ abort proof requires four captured assertion failures and preserves earlier results (0.723084ms)
+✔ native generated and virtual hosts reject dropped callbacks and swallowed failures (45.816292ms)
+﹣ npm host proof rejects dropped fresh and static signal callbacks (0.085375ms) # SKIP
+﹣ all abort proof workers reject changed pinned bytes even if preflight hashes change (0.036ms) # SKIP
+✔ exact abort Window routes use provisional host evidence (0.978791ms)
+﹣ pinned abort sources pass npm resource preflight only at reviewed bytes (0.06125ms) # SKIP
+✔ abort proof gates saved reports: dom/abort/event.any.js (2.697792ms)
+✔ abort proof gates saved reports: dom/abort/AbortSignal.any.js (0.448792ms)
+﹣ abort variants share reviewed routes and pinned resources (0.047584ms) # SKIP
+✔ real comparator rejects independent integrity mutations (2.616583ms)
+✔ audit exposes lost generic frame evidence without certifying host (0.579333ms)
+✔ unused claimed host evidence stays visible as unguarded (0.311416ms)
+✔ Chrome failures cannot count as independently assessed controls (0.289708ms)
+✔ full report selection guard runs before local mutation (0.245417ms)
+✔ all native abort assertion hosts have a planner boundary (0.074041ms)
+✔ Range origin and tail aliases have guarded canonical copies (0.110833ms)
+✔ XML contextual fragment alias has a guarded canonical copy (0.056625ms)
+✔ suppressed name-validation output remains provisional for real pass and fail (0.679833ms)
+✔ native classic suppression markers reject missing and false claims (0.178708ms)
+﹣ native output suppression changes rendered report while preserving real results (0.037334ms) # SKIP
+﹣ authored collection worker retains error rows outside totals (0.361458ms) # SKIP
+﹣ authored collection worker excludes proof rows after completion error (0.066167ms) # SKIP
+﹣ authored collection worker retains rows after load and task errors (0.109458ms) # SKIP
+﹣ authored collection timeout is not a result (0.14875ms) # SKIP
+﹣ authored collection proof failure preserves only fixture rows outside totals (0.0515ms) # SKIP
+﹣ experimental File worker forwards errors without success proof (0.041083ms) # SKIP
+﹣ authored worker preserves reported failures through top-level throw and timeout (0.341291ms) # SKIP
+✔ explicit worker failure cannot become complete after harness completion (0.119583ms)
+﹣ native authored host keeps failures when error delivery is broken (0.056125ms) # SKIP
+✔ only direct matched evidence classifies the exact registered deviation (316.187459ms)
+✔ current PI signature rejects the old error text and unrelated failures (740.95975ms)
+✔ provisional host and source drift do not become confirmed deviations (862.55175ms)
+✔ direct observation cannot cover a different marked source revision (97.401667ms)
+✔ historical exception requires exact report bytes, commit, probe and old marker (0.17025ms)
+✔ CLI reports partial variant and source-claim-limited deviation separately (329.39725ms)
+✔ direct evidence fails closed on drift, forged tickets and wrong behavior (281.313625ms)
+✔ compares matching cases and excludes unsupported rows (0.265208ms)
+✔ refuses nonpassing Chrome and different resources (0.133708ms)
+✔ empty or incomplete completed reports never compare (0.099417ms)
+✔ virtual-clock passes and failures remain separately attributed (0.094625ms)
+✔ staged-frame failures need separate confirmation (0.206625ms)
+✔ classic traversal outcomes stay provisional with required host evidence (0.1345ms)
+✔ all classic common.js native outcomes are provisional (0.723375ms)
+✔ expected virtual-clock routes reject missing evidence (0.0995ms)
+✔ split Window host needs evidence and keeps all outcomes provisional (0.095167ms)
+✔ npm classic passes and failures need host evidence (0.113375ms)
+✔ precreated load event requires evidence and stays provisional (0.098167ms)
+✔ Node host AbortSignal results require provider evidence and stay provisional (0.104125ms)
+✔ synthetic DOMContentLoaded outcomes need exact evidence and remain provisional (0.076333ms)
+✔ createDocument host evidence gates both engines and outcomes (0.181292ms)
+✔ createHTMLDocument host evidence gates both engines and outcomes (0.155416ms)
+✔ native event subclass host requires evidence and is provisional (0.088875ms)
+✔ runtime MessageChannel needs provider evidence and stays provisional (0.105208ms)
+✔ single-test error forwarding needs evidence and remains provisional (0.085417ms)
+✔ touch feature branch needs evidence and remains provisional (0.142875ms)
+✔ selected batteries must share the same plan hash (0.116833ms)
+✔ generated title and realm evidence gate both engines (0.198375ms)
+✔ signal listener evidence gates provisional npm results (0.093792ms)
+✔ handleEvent lookup results need host evidence (0.10075ms)
+✔ inert image host is provisional in both engines (0.631375ms)
+✔ native MessageChannel requires provider limits and remains provisional (0.15475ms)
+✔ old npm takeRecords reports cannot be compared (0.057541ms)
+✔ checkpointed npm takeRecords outcomes stay provisional (0.08975ms)
+✔ wheel sentinel outcomes are provisional (0.094917ms)
+✔ CustomEvent synthetic assertion evidence gates provisional outcomes (0.155083ms)
+✔ old srcElement listener reports are uncomparable for both local engines (0.067792ms)
+✔ listener assertion guard keeps native results provisional (0.097041ms)
+✔ old window error listener reports are uncomparable for both local engines (0.057625ms)
+✔ old window composed-path listener reports are uncomparable for both local engines (0.062291ms)
+✔ old initEvent listener reports are uncomparable for both local engines (0.070083ms)
+✔ guarded srcElement outcomes stay provisional (0.142666ms)
+✔ held batch listener reports are uncomparable for both local engines (0.023375ms)
+✔ held npm-only listener reports are uncomparable for both local engines (0.021958ms)
+✔ constructible guard evidence is required and results stay provisional (0.221875ms)
+✔ guarded init event results remain provisional (0.272ms)
+✔ legacy activation evidence gates both local reports (0.20175ms)
+✔ cancelBubble guard evidence is required and results stay provisional (0.165375ms)
+✔ capture listener guard evidence is required and results stay provisional (0.171041ms)
+✔ pre-stopped event proof gates both local reports (0.282375ms)
+✔ guarded signal native results remain provisional (0.128916ms)
+✔ guarded window path remains provisional (0.143708ms)
+✔ npm listener this guard evidence is required and results stay provisional (0.123ms)
+✔ tagName parser results remain provisional (0.138625ms)
+✔ native touch feature stays provisional (0.151542ms)
+✔ guarded native window error remains provisional (0.080291ms)
+✔ classList observer outcomes stay provisional (0.145583ms)
+✔ detached activation remains provisional (0.127042ms)
+✔ native cloneNode outcomes require classic host evidence (0.084291ms)
+✔ npm XML clone outcomes require runtime DOMParser evidence (0.137ms)
+✔ range synthetic load requires source-specific evidence for both hosts (1.304542ms)
+✔ held observable passive old results cannot be compared (0.108958ms)
+✔ guarded observable passive comparison needs exact marker and remains provisional (0.301167ms)
+✔ held observable map old results cannot be compared (0.106958ms)
+✔ guarded observable map comparison needs exact marker and remains provisional (0.291167ms)
+✔ npm textContent pass and fail remain provisional (0.127084ms)
+✔ npm interface old load reports are unverified and new outcomes stay provisional (0.088875ms)
+✔ plan preserves variants and refuses workers, queries and non-testharness files (0.936458ms)
+✔ invalid cohort support fails closed (0.136583ms)
+✔ conflicting cohort reviews are denied; exact variants need explicit review (0.110166ms)
+✔ loads cross-spec reviews without mixing their paths into DOM (1.076208ms)
+✔ unreviewed duplicate is no opinion but explicit unsafe still vetoes (0.121583ms)
+✔ an unreviewed exact variant leaves the source review intact (0.066458ms)
+✔ dedicated worker needs exact Chrome variant approval (0.579708ms)
+✔ known adapted native hosts are counted separately (0.274375ms)
+✔ all checked-in cohort modules load as cohorts (7.165458ms)
+✔ source-scoped adapted hosts stay provisional in planner counts (0.136625ms)
+✔ common selection uses identical variants and all-host preflight (0.200417ms)
+✔ all existing range load routes identify the synthetic lifecycle host (0.10425ms)
+✔ dispatch keeps engines, formats and unsupported rows separate (0.684167ms)
+✔ preflight rejects dynamic and async resource dependencies (0.525167ms)
+✔ timeouts, not-run tests and failed preconditions remain incomplete (0.088625ms)
+✔ async exception is limited to the exact reviewed Chrome blob and URL (0.130416ms)
+✔ server-dependent fixtures stay unsupported (0.054625ms)
+✔ tracked source, variant and inherited response headers are detected (0.079084ms)
+✔ reviewed XPath uses authored document probe (0.04275ms)
+✔ expanded XPath authored fixtures select the document worker (0.034ms)
+✔ reviewed authored event fixtures select the event document worker (0.045875ms)
+✔ load-driven Range cases select load-aware worker (0.054917ms)
+✔ reviewed native async fixtures require their separate task probe (0.038458ms)
+✔ adapter timeout is retained as a timeout (0.025625ms)
+✔ reviewed dedicated worker routes only to Chrome (0.034458ms)
+✔ only exact reviewed synchronous event sources permit async_test (0.143334ms)
+✔ preflight reports missing tracked sources without executing a fixture (0.200791ms)
+✔ special async routes remain exact and engine scoped (0.166125ms)
+✔ staged frame evidence must match the reviewed fixture (0.073625ms)
+﹣ only exact reviewed inert frames pass frame preflight (1.461084ms) # SKIP
+﹣ only exact reviewed src-less image fixture passes preflight (0.032667ms) # SKIP
+✔ preflight rejects modified tracked fixture or helper bytes (151.433708ms)
+✔ virtual result ingestion requires clock evidence (1.319584ms)
+✔ virtual and missing-clock results do not inflate ordinary totals (0.146041ms)
+✔ virtual worker resource mismatch preserves observed failures (0.091625ms)
+✔ split Window results are kept out of ordinary totals (0.06575ms)
+✔ npm classic evidence and resource mismatches retain failed subtests (0.108583ms)
+✔ frame worker resource mismatch preserves results (0.058375ms)
+✔ named document host outcomes require matching evidence (0.0745ms)
+✔ native classic resource mismatch retains failed subtests (0.050625ms)
+✔ generic worker resource mismatch keeps observed evidence (0.045375ms)
+✔ npm authored wrapper requires expected resources (0.045125ms)
+✔ OpaqueRange offset preflight exception is exact and scan-only (0.0435ms)
+﹣ pinned OpaqueRange offset source alone passes its preflight exception (0.041542ms) # set WPT_TEST_ROOT to the pinned checkout
+✔ precreated load totals stay provisional even without evidence (0.055666ms)
+﹣ inert XML base scanner exception is exact and engine scoped (0.012625ms) # SKIP
+﹣ pinned XML base fixture preflights only for reviewed engines (0.009417ms) # SKIP
+✔ generated title requires host evidence on both engines (0.079291ms)
+✔ signal listener results require host evidence (0.034458ms)
+✔ handleEvent lookup results need host evidence (0.042ms)
+✔ inert image host evidence is required (0.042417ms)
+﹣ only the exact removed-elements image fixture gets a preflight exception (0.0095ms) # SKIP
+✔ wheel handler fixture requires sentinel evidence (0.05725ms)
+✔ CustomEvent fixture requires synthetic assertion evidence on both hosts (0.062042ms)
+✔ old srcElement listener results are rejected on both local engines (0.040042ms)
+✔ listener assertion fixture needs native guard evidence (0.0365ms)
+✔ listener assertion guard gets bounded headroom for two probes (0.053125ms)
+✔ old window error listener results are rejected on both local engines (0.037083ms)
+✔ old window composed-path listener results are rejected on both local engines (0.031833ms)
+✔ old initEvent listener results are rejected on both local engines (0.03225ms)
+✔ srcElement probe evidence is engine-specific and required (0.059583ms)
+✔ held listener results are rejected (0.038166ms)
+✔ init event results require assertion evidence on both hosts (0.165666ms)
+✔ phase sentinel cases get bounded two-probe budgets (0.034458ms)
+✔ window path proof is required and has probe headroom (0.053042ms)
+✔ tagName parser proof is required for either host (0.044584ms)
+✔ native touch branch proof required (0.055791ms)
+✔ native window error proof required with probe headroom (0.054583ms)
+✔ classList observer proof is required for either host (0.13825ms)
+✔ detached activation host proof is required (0.276875ms)
+✔ native cloneNode requires classic evidence before counting results (0.166875ms)
+✔ range synthetic load totals remain provisional and reject old evidence (0.488333ms)
+✔ range load timeouts and errors retain any reported subtests (0.142042ms)
+✔ held observable passive old results cannot be accepted (0.085209ms)
+✔ guarded observable passive totals remain provisional (0.178083ms)
+✔ held observable map old results cannot be accepted (0.058167ms)
+✔ guarded observable map totals remain provisional (0.139209ms)
+✔ npm textContent suppression requires host evidence and provisional totals (0.122875ms)
+✔ non-complete reports keep rows without counting pass or fail (0.090708ms)
+✔ npm interface load evidence is mandatory and provisional (0.1165ms)
+✔ spec score uses every original complete assertion without a Chrome oracle (1.052334ms)
+✔ spec score rejects compatibility, missing-mode, and duplicate rows (0.347583ms)
+✔ spec score retains but does not count incomplete or unattested observations (0.197917ms)
+✔ spec report rejects missing or changed frozen selection entries (0.136292ms)
+✔ spec score counts all WPT statuses from attested incomplete variants (0.070459ms)
+✔ raw failures remain counted as observations when adapter evidence is invalid (0.049291ms)
+✔ Chrome comparator rejects removing the spec header while row mode proof remains (0.056959ms)
+﹣ native scheduler preserves timer order, cancellation and nested microtasks (0.34725ms) # SKIP
+﹣ native scheduler refuses incomplete virtual timers (0.062709ms) # SKIP
+﹣ synthetic AbortSignal timer completes in the real WPT harness (0.039208ms) # SKIP
+✔ virtual-clock worker rejects changed source and helpers before probe (329.79925ms)
+✔ document adapter admits reviewed synchronous scripts only (0.721958ms)
+✔ document adapter passes fixture and scripts to the probe (392.138334ms)
+✔ document probe timeout preserves resource evidence (0.430458ms)
+✔ single-test top-level assertion errors never become passes (0.875333ms)
+✔ removed-elements image exception is source pinned (0.129541ms)
+✔ generated adapter accepts only bounded synchronous Window metadata (0.941ms)
+✔ generated adapter passes harness and ordered META scripts to probe (1048.526542ms)
+﹣ guard pins source, inline code and resource closure; old reports fail (0.265958ms) # SKIP
+﹣ phase sentinel detects missing dispatch or swallowed assertion (0.038625ms) # SKIP
+﹣ skipping target dispatch fails guarded subtests in both hosts (0.031791ms) # SKIP
+﹣ phase sentinel rejects either missing capture or bubble listener (0.026292ms) # SKIP
+﹣ disabled cancellation fails guarded propagation cases in native host (0.026583ms) # SKIP
+﹣ guard pins source, inline and closure; old reports fail (0.272167ms) # SKIP
+﹣ document phase sentinel rejects missing capture or bubble (0.044209ms) # SKIP
+﹣ duplicate calls fail guarded tests on both hosts (0.03625ms) # SKIP
+✔ async admission is exact and rejects changed sources (0.964375ms)
+﹣ real delivered-byte mutations fail evidence even when WPT rows still match (0.253875ms) # SKIP
+✔ retained real Chrome controls bind five routes and both worker helper loads (1.292708ms)
+✔ missing, foreign, truncated and altered delivery evidence fails closed (0.749167ms)
+✔ all report consumers reject old reports without delivery proof (1.3095ms)
+✔ valid delivery does not excuse dropped or duplicate Chrome subtests (0.2435ms)
+✔ queried authored routes preserve identity through ingestion even without a worker variant label (0.296042ms)
+﹣ raw browser bytes preserve UTF-8 and legacy decoding, including worker responses (0.395458ms) # SKIP
+﹣ classic script failure keeps earlier rows outside battery totals (0.322916ms) # SKIP
+﹣ classic error snapshot ignores patched public result globals (0.052625ms) # SKIP
+﹣ classic result capture reads each callback field once (0.0435ms) # SKIP
+﹣ classic result capture keeps public sink access order (0.036042ms) # SKIP
+﹣ classic error snapshot excludes a callback whose sink throws (0.034458ms) # SKIP
+﹣ classic completion errors retain only delivered diagnostic rows (0.030458ms) # SKIP
+﹣ classic completion timeout is not a result (0.079042ms) # SKIP
+✔ npm observer proof rejects absent and fake observers (8.075583ms)
+﹣ native observer proof fails closed before fixture for fake observers (0.07875ms) # SKIP
+✔ classList proof requires exact host evidence and fixture resources (0.589542ms)
+✔ guard rejects changed shape and only consumes exact WPT failure (0.868917ms)
+✔ old reports fail closed; guarded proof remains provisional (2.790792ms)
+﹣ npm route catches empty collection and swallowed assertions (0.088167ms) # SKIP
+﹣ native real harness catches empty collection and swallowed assertions (0.038708ms) # SKIP
+﹣ both workers reject changed fixture or harness (0.034875ms) # SKIP
+﹣ actual browser document worker emits proof only on exact successful route (0.027417ms) # SKIP
+﹣ planner routes exact fixture for both local engines and Chrome (0.026417ms) # SKIP
+﹣ actual browser worker reports the guarded empty-loop failure (0.031083ms) # SKIP
+✔ common plan selects same ready exact variants and rejects stale or incomplete plans (0.860042ms)
+✔ selected reports require the same exact list hash (0.127458ms)
+✔ selected reports must include the complete same set (0.510042ms)
+✔ frozen selection binds exact variants across refreshed plans (0.207375ms)
+﹣ native position fixture detects three broken provider paths (0.226291ms) # SKIP
+✔ matches exact cases and isolates cross-realm adapter failures (0.776541ms)
+✔ rejects mismatched, incomplete and failing Chrome controls (0.788375ms)
+✔ mode transport defaults to Chrome and rejects unknown policy (0.439125ms)
+✔ parallel workers select actual policy with no environment or runtime default leak (128.005833ms)
+✔ mode attestation rejects missing, wrong, or forged-control evidence (0.125084ms)
+﹣ native probe selects and proves actual binding policy (0.042292ms) # SKIP
+✔ battery rejects invalid or inapplicable explicit mode before WPT access (278.630417ms)
+✔ mode attestation rejects missing/truncated traces and all conflicting controls (0.121459ms)
+✔ nested harness hosts cannot bypass the trusted npm document factories (5.422416ms)
+﹣ npm guard environments attest the selected mode in both policies (0.036333ms) # SKIP
+✔ native receipt parser rejects malformed, mixed, and stage-forged subprocess output (1660.601041ms)
+﹣ guard pins source, resource closure and old evidence (0.41075ms) # SKIP
+﹣ guard fails if the callback is skipped or its assertion fails in both local hosts (0.077084ms) # SKIP
+✔ guard rejects changed shape and only consumes exact WPT failure (0.851042ms)
+✔ old reports fail closed; guarded proof remains provisional (4.102208ms)
+﹣ npm route catches skipped generation and swallowed assertions (0.109792ms) # SKIP
+﹣ native real harness catches skipped generation and swallowed assertions (0.04925ms) # SKIP
+﹣ both workers reject changed fixture or harness (0.049ms) # SKIP
+﹣ actual native document worker emits proof only on exact successful route (0.038667ms) # SKIP
+﹣ planner routes exact fixture for both local engines and Chrome (0.03575ms) # SKIP
+﹣ actual native worker refuses skipped generation and preserves failed outer row (0.045833ms) # SKIP
+✔ rejects unknown and changed sources and incorrect variant (0.451334ms)
+﹣ builds the official dedicated-worker host for the reviewed blob (0.044834ms) # SKIP
+﹣ reviewed synchronous Observable worker sources stay exact (0.032041ms) # SKIP
+﹣ reviewed async Observable worker sources stay exact (0.036792ms) # SKIP
+﹣ worker-only async sources do not widen Window or other engines (0.028709ms) # SKIP
+﹣ abort and passive-event worker approvals remain exact (0.023416ms) # SKIP
+﹣ abort worker accepts only its exact frozen resource closure (0.034041ms) # SKIP
+﹣ abort helper async exception is Chrome worker only (0.023292ms) # SKIP
+﹣ global-error Observable cases run only as exact Chrome workers (0.047792ms) # SKIP
+﹣ interval approval remains restricted to the exact worker source (0.063375ms) # SKIP
+﹣ npm rejects lost input/change delivery and setup errors (0.23575ms) # SKIP
+﹣ native rejects lost input/change delivery (0.036833ms) # SKIP
+✔ guard rejects absent or wrong evidence and altered bytes (0.633959ms)
+✔ requires exact code marker, pinned direct control and different observations (6.008834ms)
+✔ empty registry makes no deviation claims (0.110959ms)
+✔ tracked code deviation markers must have matching registry entries (36.604333ms)
+✔ direct-only identity requires a pinned, distinct control and exact docs (3.459542ms)
+✔ guard rejects changed shape and only consumes exact WPT failure (0.656208ms)
+✔ old reports fail closed; guarded proof remains provisional (2.704ms)
+﹣ npm route catches skipped generation and swallowed assertions (0.104333ms) # SKIP
+﹣ native real harness catches skipped generation and swallowed assertions (0.045875ms) # SKIP
+﹣ both workers reject changed fixture or harness (0.045833ms) # SKIP
+﹣ actual native document worker emits proof only on exact successful route (0.036375ms) # SKIP
+﹣ planner routes exact fixture for both local engines and Chrome (0.033708ms) # SKIP
+﹣ actual native worker refuses skipped generation and preserves failed outer row (0.041375ms) # SKIP
+✔ event document adapter supplies authored tree and scripts (380.341834ms)
+✔ event adapter rejects unreviewed and asynchronous fixtures (276.559416ms)
+✔ event fixture list keeps host-dependent cases excluded (0.127333ms)
+﹣ synthetic event dispatch runs in native authored document (0.044084ms) # SKIP
+﹣ interface fixture retains its native load event after Event is deleted (0.050083ms) # SKIP
+✔ throwing listener fixture requires exact reviewed bytes (0.153875ms)
+✔ non-callable listener fixture requires exact reviewed bytes (0.084875ms)
+✔ error restoration fixture requires exact reviewed bytes (0.077083ms)
+✔ platform listener fixture requires exact reviewed bytes (0.085167ms)
+✔ native event subclass host requires reviewed bytes (0.120875ms)
+✔ wheel fixture source must match the reviewed bytes (0.218416ms)
+✔ wheel sentinel fails closed if either inline handler is inert (1.281666ms)
+﹣ native CustomEvent sentinel fails when listener or assertion is swallowed (0.035ms) # SKIP
+﹣ listener assertion guard rejects missing or altered event errors (0.018458ms) # SKIP
+✔ listener assertion source and evidence are exact (0.101917ms)
+✔ either listener probe timeout is reported as timeout with resource evidence (0.386125ms)
+﹣ admits only the pinned passive Window source (0.308583ms) # SKIP
+✔ pending synchronous-dispatch test cannot count as complete (127.37775ms)
+✔ only the exact pinned event sources are admitted (0.629875ms)
+✔ DOMContentLoaded fixture is source-pinned and provisional (10.007542ms)
+✔ native direct worker accepts exact pinned initEvent source (0.10375ms)
+✔ lifecycle event runs before completion only for the pinned fixture (1.681667ms)
+✔ extracts exact complete WPT failures and rejects drift (2.187167ms)
+✔ maps each exact candidate failure to pinned Chrome evidence (1.999208ms)
+✔ both engines failing needs a direct probe; missing evidence stays explicit (0.455083ms)
+✔ rejects wrong Chrome binary and duplicate failure identities (0.359458ms)
+✔ missing source hashes and incomplete candidate cases are not attributed (0.209125ms)
+✔ rejects a report whose declared failure count omits results (0.168333ms)
+✔ virtual-clock failures require confirmation even when Chrome passes (0.157958ms)
+✔ staged-frame failures keep host evidence and need confirmation (0.287583ms)
+✔ classic traversal failure needs host evidence and confirmation (0.302541ms)
+✔ expected virtual-clock route without evidence is not attributed (0.178458ms)
+✔ failure oracle accepts separate provisional virtual failure totals (0.13275ms)
+✔ split Window failures stay provisional and require evidence (0.186ms)
+✔ npm classic failures retain provisional totals and evidence (0.174042ms)
+✔ precreated load failures require evidence and stay provisional (0.151583ms)
+✔ synthetic DOMContentLoaded failures stay provisional (0.1225ms)
+✔ generated title failures require evidence for both hosts (0.292833ms)
+✔ signal listener failures require host evidence (0.108667ms)
+✔ handleEvent lookup failure needs host evidence (0.131208ms)
+✔ inert image failure requires host evidence (0.226833ms)
+✔ old npm takeRecords failures retain raw results but cannot be attributed (0.099666ms)
+✔ checkpointed npm takeRecords failures need host confirmation (0.083292ms)
+✔ wheel sentinel failure needs host evidence (0.123125ms)
+✔ CustomEvent failure requires synthetic assertion evidence (0.242166ms)
+✔ old srcElement failures are not attributed (0.163375ms)
+✔ listener assertion failure requires native guard (0.123667ms)
+✔ old window error failures are not attributed (0.143083ms)
+✔ old window composed-path failures are not attributed (0.134ms)
+✔ old initEvent failures are not attributed (0.130792ms)
+✔ guarded srcElement failure needs browser confirmation (0.255167ms)
+✔ held batch failures are not attributed (0.04275ms)
+✔ held npm-only failures are not attributed (0.030958ms)
+✔ constructible failures require guard evidence (0.353833ms)
+✔ guarded init event results remain provisional (0.628375ms)
+✔ legacy activation failure stays provisional with proof (0.397083ms)
+✔ cancelBubble failures require guard evidence (0.336417ms)
+✔ capture listener failures require guard evidence (0.349458ms)
+✔ pre-stopped event failure needs proof and stays provisional (0.557333ms)
+✔ guarded signal native failure needs evidence (0.232167ms)
+✔ guarded window path remains provisional (0.230458ms)
+✔ npm listener this failures need guard evidence (0.222292ms)
+✔ tagName parser results remain provisional (0.206334ms)
+✔ native touch feature stays provisional (0.202417ms)
+✔ guarded native window error remains provisional (0.117875ms)
+✔ classList observer outcomes stay provisional (0.237625ms)
+✔ classList failure needs classic evidence as well as observer proof (0.192167ms)
+✔ detached activation remains provisional (0.323292ms)
+✔ native cloneNode failures require classic host evidence (0.168292ms)
+✔ npm XML clone failures need runtime DOMParser evidence (0.296459ms)
+✔ range load failures need source-specific evidence on both hosts (0.388916ms)
+✔ held observable passive failure remains unverified on both hosts (0.217709ms)
+✔ guarded observable passive failure needs exact marker and stays provisional (0.483125ms)
+✔ held observable map failure remains unverified on both hosts (0.176458ms)
+✔ guarded observable map failure needs exact marker and stays provisional (2.032375ms)
+✔ npm textContent failure requires output-suppression evidence (0.240667ms)
+✔ partial failures stay diagnostic and outside counted failures (0.402541ms)
+✔ zero-row incomplete variants keep oracle CLI non-green (403.306541ms)
+✔ standalone oracle cannot go green with missing or mismatched controls (887.256667ms)
+✔ selected oracle still requires matching complete control coverage (0.517875ms)
+✔ npm interface failures need new precreated load evidence (0.17975ms)
+✔ guard rejects changed shape and only consumes exact WPT failure (0.777542ms)
+✔ old reports fail closed; guarded proof remains provisional (2.6135ms)
+﹣ npm route catches skipped generation and swallowed assertions (0.106ms) # SKIP
+﹣ native real harness catches skipped generation and swallowed assertions (0.04375ms) # SKIP
+﹣ both workers reject changed fixture or harness (0.050542ms) # SKIP
+﹣ actual native document worker emits proof only on exact successful route (0.081208ms) # SKIP
+﹣ planner routes exact fixture for both local engines and Chrome (0.04175ms) # SKIP
+﹣ actual native worker refuses skipped generation and preserves failed outer row (0.037209ms) # SKIP
+✔ native File host route requires pinned source and provisional evidence (0.617708ms)
+✔ File host proof rejects absent and fake providers before fixture runs (1.248125ms)
+﹣ native File host guard catches omitted tests and swallowed assertions (0.037041ms) # SKIP
+✔ native File host passes and failures stay provisional (3.2935ms)
+✔ experimental File host evidence is source-pinned (1.091125ms)
+﹣ experimental File and FormData host matches selected Chrome controls (0.045042ms) # SKIP
+﹣ admits only the pinned blank-frame document (0.382542ms) # SKIP
+﹣ stages a separate frame realm before authored scripts (0.0665ms) # SKIP
+﹣ refuses frame navigation and extra frames (0.0425ms) # SKIP
+﹣ stages two independently branded frames with their ids (0.038292ms) # SKIP
+✔ classifies a native probe timeout as timeout (1.16325ms)
+﹣ reports the static frame named-global shim (0.042334ms) # SKIP
+✔ named document host needs exact evidence (0.12675ms)
+﹣ moveBefore style fixtures require real moves and exact named bindings (0.032167ms) # SKIP
+﹣ repeated computed style reads observe moveBefore invalidation (0.043083ms) # SKIP
+✔ explicit frame mode proof rejects missing or mixed child policy (0.1575ms)
+﹣ native frame mode receipt rejects a child mismatch before fixture code (0.032333ms) # SKIP
+﹣ runner rejects changed frozen lists before executing workers (0.212416ms) # SKIP
+﹣ generated host retains prior rows outside totals after script error (0.420458ms) # SKIP
+﹣ generated host excludes its title sentinel from partial rows (0.056917ms) # SKIP
+﹣ generated host does not fabricate completion on termination (0.040958ms) # SKIP
+﹣ title worker forwards partial rows after script error (0.034958ms) # SKIP
+﹣ document worker forwards partial rows after script error (0.035875ms) # SKIP
+﹣ generated snapshot preserves sink access order and excludes failed delivery (0.033125ms) # SKIP
+﹣ guarded generated worker does not claim proof after script error (0.033166ms) # SKIP
+﹣ generated host keeps partial rows when completion stages throw (0.035125ms) # SKIP
+﹣ document worker forwards completion errors without counting rows (0.0535ms) # SKIP
+﹣ real synchronous native Window retains genuine failed WPT assertions (0.349208ms) # SKIP
+﹣ real native virtual scheduler catches lost cancellation and wrong delay order (0.05725ms) # SKIP
+﹣ real virtual timer preserves failed callback assertions (0.045792ms) # SKIP
+﹣ virtual task budget refuses incomplete work without inventing passes (0.038958ms) # SKIP
+✔ old results fail closed and only exact sentinel is accepted (0.951875ms)
+﹣ pinned real npm and native routes deliver titles and keep actual outcomes (0.086875ms) # SKIP
+﹣ real npm route refuses swallowed WPT assertions (0.051959ms) # SKIP
+﹣ native generated probe rejects swallowed WPT assertion (0.039458ms) # SKIP
+✔ old reports fail comparator and oracle; evidence remains provisional (2.048667ms)
+﹣ workers reject changed pinned source and harness resources (0.050125ms) # SKIP
+✔ generated window resolves META scripts before the test source (0.877708ms)
+✔ generated window rejects unsupported capabilities explicitly (0.297209ms)
+✔ only exact reviewed blobs can use async WPT APIs (0.459583ms)
+﹣ generated adapter executes a synthetic synchronous file in Chrome (0.032ms) # SKIP
+✔ generated Chrome rejects changed resources before launch (376.49425ms)
+✔ completion cancels captured timer and preserves same-delay fixture callback (18.286292ms)
+✔ pending captured deadline stays referenced and fires before completion (12.560375ms)
+✔ nested capture and thrown initialization do not claim later fixture timers (17.654459ms)
+✔ explicit clear retains native cancellation behavior (20.101042ms)
+✔ guest Set methods cannot receive private timer ownership state (16.301125ms)
+✔ historical mutation saved local outcomes are held without hiding failures (1.781875ms)
+﹣ combined plan restores proven local historical mutation routes (0.048042ms) # SKIP
+✔ measured proof is required for local historical outcomes (0.095208ms)
+✔ proof-backed outcomes stay provisional and resource mismatches keep failures (0.225291ms)
+✔ historical proof requires every exact-type captured failure (0.687ms)
+﹣ real npm and native harnesses reject lost delivery and swallowed assertions (0.099875ms) # SKIP
+﹣ historical workers reject changed source and harness bytes (0.422542ms) # SKIP
+✔ linked partial host audit evidence exists (2.946708ms)
+﹣ real 401 CLI generates, verifies and rejects recorded identity drift (0.280709ms) # SKIP
+✔ inventory retains exact identities but never certifies hosts (0.867375ms)
+✔ inventory rejects missing, stale and duplicate source evidence (0.693666ms)
+✔ verification refuses any changed manifest bytes (0.184625ms)
+✔ verification precheck rejects worker, resource, artifact and evidence drift (0.431667ms)
+✔ route evidence preserves failures and remains unproven (0.998083ms)
+✔ route evidence rejects missing, swallowed, duplicated and altered reports (0.587791ms)
+✔ route evidence rejects malformed manifest even when its digest matches (0.172375ms)
+﹣ authored workers deliver a failing assertion and reject a dropped report (0.363709ms) # SKIP
+✔ old precreated-load reports fail closed (0.310583ms)
+﹣ real route guards subtest delivery and preserves failures (0.072958ms) # SKIP
+﹣ source and harness drift fail closed (0.041167ms) # SKIP
+✔ inventory counts unrun, unsupported and completed files separately (1.397709ms)
+✔ inventory rejects stale, duplicate and untracked reports (0.251458ms)
+✔ incomplete WPT files cannot count as passing (0.112208ms)
+✔ selected unsupported files remain explicit (0.07375ms)
+✔ native core marks all WPT candidates unsupported (0.078834ms)
+✔ legacy sentinel rejects missing or wrong assertion (0.756958ms)
+✔ old results fail and both engines stay provisional (0.527042ms)
+﹣ npm runs real sentinel and rejects missed listener (0.05225ms) # SKIP
+﹣ native sentinel rejects a missed listener and swallowed assertion (0.0395ms) # SKIP
+✔ direct workers reject each held source before executing it (0.252292ms)
+✔ npm-only listener hold preserves native evidence (0.044041ms)
+✔ named selector reports require current staged-ID and assertion evidence (0.985917ms)
+﹣ real WPT worker executes exact inventories and preserves product faults (0.057542ms) # SKIP
+✔ all report consumers hold saved rows without named-selector proof (9.088292ms)
+✔ native and Chrome cases compare by name (0.741667ms)
+✔ nodes-document-worker.mjs rejects changed inputs before native probe (509.549667ms)
+✔ events-document-worker.mjs rejects changed inputs before native probe (498.412792ms)
+✔ browser-env-document.mjs rejects changed inputs before native probe (396.589041ms)
+✔ ranges-load-worker.mjs rejects changed inputs before native probe (374.930458ms)
+✔ xml-browser-env-worker.mjs rejects changed inputs before native probe (372.251458ms)
+✔ events-synchronous-async-worker.mjs rejects changed inputs before native probe (351.392ms)
+✔ native touch feature needs exact boolean evidence (0.4675ms)
+﹣ touch proof pins fixture and harness bytes (0.038333ms) # SKIP
+﹣ native probe records actual touch branch (0.031875ms) # SKIP
+✔ seed and clone proof fails closed (0.735459ms)
+✔ exact source and proof required for provisional host (0.415916ms)
+✔ only the exact fixture requests HTTP seed (0.074709ms)
+﹣ real generated worker rejects an unseeded probe (0.042667ms) # SKIP
+✔ old local NodeList results fail closed without losing failures (2.367875ms)
+✔ proof-backed rows remain provisional (0.25475ms)
+﹣ combined plan restores all three exact routes (0.046334ms) # SKIP
+✔ planner labels the exact adapted local route provisional (0.171125ms)
+✔ valid proof stays provisional through comparison, oracle and uncovered reports (0.484792ms)
+✔ NodeList guard requires exact loop shape and captured sentinel failure (0.780417ms)
+﹣ real npm worker catches a broken later iterator and swallowed assertions (0.109709ms) # SKIP
+﹣ native real harness catches a broken later iterator and swallowed assertions (0.051792ms) # SKIP
+﹣ both workers reject changed fixture or harness even with adjusted expected hashes (0.0455ms) # SKIP
+✔ node document adapter supplies authored DOM and scripts (383.956667ms)
+✔ unreviewed or async fixture is reported unsupported (247.779667ms)
+✔ node and attribute fixture selection covers authored and constructed DOM (0.769292ms)
+✔ document probe forwards uncaught errors to the WPT harness (1.486125ms)
+✔ native document probe timeout is distinguished from other errors (0.10425ms)
+✔ native document probe can suppress report drawing for reviewed tests (0.078959ms)
+✔ name validation suppression requires reviewed fixture bytes (0.065458ms)
+✔ reviewed pre-harness script runs before callback setup (0.8205ms)
+✔ doctype suppression requires reviewed fixture bytes (0.080291ms)
+✔ document creation suppression requires fixture and helper bytes (0.140625ms)
+✔ nullable XPath fixture requires reviewed bytes (0.079459ms)
+﹣ tagName native probe fails closed before fixture if DOMParser is absent or not callable (0.02375ms) # SKIP
+✔ native cloneNode fixture requires its exact source (0.095625ms)
+﹣ native cloneNode rejects changed inputs even with refreshed preflight (0.016833ms) # SKIP
+✔ cloneNode is routed on all three hosts (8.481833ms)
+﹣ pinned generated XML CLI exits after completed report without watchdog tail (0.314625ms) # SKIP
+﹣ pinned async AbortSignal fixture still completes its real timers (0.051667ms) # SKIP
+﹣ pinned pending harness retains its real timeout until completion (0.044292ms) # SKIP
+﹣ fixture callback error after WPT completion remains visible to CLI (0.033042ms) # SKIP
+﹣ fixture initialization error cancels only pinned harness watchdog (0.039166ms) # SKIP
+✔ generated adapter runs helpers before the synchronous test (3.969875ms)
+✔ generated adapter rejects unsupported variants, URLs and globals (2.608458ms)
+✔ async tests are unsupported, never DOM failures (2.185625ms)
+✔ host abort route rejects a mismatched constructor provider (0.388625ms)
+✔ host abort route rejects altered source even with matching preflight hashes (1.89475ms)
+✔ touch fixture rejects altered source even with matching preflight hashes (1.6595ms)
+✔ touch fixture records the observed feature branch (1.094ms)
+✔ async abort routes reject unreviewed bytes and providers (5.223042ms)
+✔ async abort route waits for its real timer and records host evidence (13.551375ms)
+✔ async abort timeout keeps completed results and does not invent completion (28.189083ms)
+﹣ async abort resource snapshots reject changed harness and helper (0.103458ms) # SKIP
+✔ event constructor title evidence is mandatory and source-scoped (0.537375ms)
+✔ signal listener route needs provider, realm and listener evidence (2.090125ms)
+✔ signal route refuses forged plans (0.125458ms)
+✔ handleEvent lookup route pins source and requires Window and listener evidence (1.251458ms)
+✔ handleEvent lookup rejects swallowed listener throws (4.358875ms)
+✔ unrecognized harness setup callbacks remain scheduled after completion (17.305875ms)
+✔ npm authored sources route only the reviewed standard variant (1.385916ms)
+✔ npm authored source and harness checks fail closed (0.883458ms)
+﹣ pinned source and harness admit, and either mutation is rejected (0.063458ms) # SKIP
+﹣ reviewed helper bytes are required and checked (0.03975ms) # SKIP
+﹣ each pinned helper is required for multi-helper fixtures (0.049333ms) # SKIP
+✔ npm name validation fixture is pinned for report suppression (0.049083ms)
+✔ only all nine captured failure rows are removed (0.969583ms)
+﹣ all classic pinned sources keep their original result inventory (0.116042ms) # SKIP
+﹣ real npm API failures remain visible in authored node and traversal rows (0.060625ms) # SKIP
+﹣ swallowed assertion families fail the actual classic host (0.043958ms) # SKIP
+✔ classic scripts share global declarations and preserve result IDs (11.758917ms)
+✔ top-level errors retain earlier failures as harness errors (1.472084ms)
+✔ classic plan rejects unreviewed sources and variants (0.306584ms)
+✔ changed classic and mutation helper bytes are rejected (0.332792ms)
+✔ script timeout preserves already observed failures (14.486709ms)
+✔ mutation routes retain their reviewed host status (0.270167ms)
+✔ classic reset clears timers after success and top-level failure (80.142792ms)
+✔ same-realm route requires exact evidence and resource closure (1.314ms)
+﹣ real pinned worker runs both inventories and rejects drift (0.06475ms) # SKIP
+﹣ real worker exposes product faults and refuses lost listener assertions (0.040708ms) # SKIP
+✔ saved reports need current same-realm evidence in every consumer (15.174125ms)
+✔ ordinary npm generated rows need explicit split VM proof (0.727541ms)
+﹣ real pinned generated fixture retains all WPT rows and host failures (0.058917ms) # SKIP
+﹣ real generated host refuses missing, weakened and foreign-error assertions (0.046209ms) # SKIP
+﹣ generated worker rejects unexecuted resources, refreshed harness bytes and root escapes (0.032292ms) # SKIP
+﹣ generated execution uses frozen bytes after on-disk fixture mutation (0.039209ms) # SKIP
+﹣ admitted plans reject late field mutations and copied plans cannot claim host proof (0.037042ms) # SKIP
+✔ interface fixture retains its load event after Event deletion or replacement (0.771625ms)
+✔ missing initial Event remains a host error (0.194291ms)
+✔ other fixtures retain their late load constructor and errors (0.067208ms)
+﹣ real WPT harness records missing Event after load is precreated (0.095333ms) # SKIP
+﹣ exact resources and versioned npm evidence required (0.320458ms) # SKIP
+﹣ sentinel requires every node and listener form to report exact failure (0.065625ms) # SKIP
+﹣ wrong function listener receiver fails the original fixture (0.045542ms) # SKIP
+﹣ wrong object listener receiver fails the original fixture (0.035ms) # SKIP
+✔ 14 exact Observable Window routes require real-task same-realm evidence (1.788667ms)
+﹣ all 14 pinned WPT sources execute with reviewed callback guards (0.1425ms) # SKIP
+﹣ original fixture and both harness resources reject changed pinned bytes (0.084708ms) # SKIP
+﹣ foreign-error and listener assertions cannot be dropped or turned into passes (0.04775ms) # SKIP
+﹣ subtest loss and extra rows fail exact inventory; real product failures remain visible (0.043833ms) # SKIP
+✔ old split-VM reports fail closed in comparator, oracle and coverage (9.410542ms)
+﹣ lost Observable delivery and synchronous fake timers fail host proofs (0.0645ms) # SKIP
+﹣ real subscriber callback assertion faults survive map and passive hosts (0.040917ms) # SKIP
+﹣ no-op reporter is rejected and corrupt ErrorEvents remain visible (0.047541ms) # SKIP
+﹣ genuine unhandled source errors reach WPT harness status (0.05775ms) # SKIP
+﹣ aliased Error constructors cannot satisfy Node-main realm proof (0.036292ms) # SKIP
+﹣ post-completion unhandled Promise rejection cannot disappear on process exit (0.024125ms) # SKIP
+﹣ npm textContent requires exact fixture and harness closure (0.2575ms) # SKIP
+﹣ exact XML clone resources and runtime DOMParser are required (0.287709ms) # SKIP
+﹣ changed XML clone resources reject even refreshed preflight (0.04725ms) # SKIP
+✔ old XML clone reports lack required split-window evidence (0.39525ms)
+✔ XML clone uses the same exact variant on all hosts (2.753875ms)
+✔ XML host creates namespaced npm nodes and a matching Window (5.900625ms)
+✔ XML host preserves a bare doctype (0.621125ms)
+✔ XML host rejects complex DTD, malformed data and excessive input (0.54125ms)
+✔ all XML parser dependency bytes are pinned (1.881708ms)
+✔ XML host evidence gates and quarantines passes and failures (2.229584ms)
+✔ XML route is exact and provisional (0.879ms)
+✔ pending completion is bounded (12.36475ms)
+﹣ XML worker rejects modified resources even with changed expected hashes (0.13775ms) # SKIP
+✔ XML passes and failures stay provisional in comparisons and uncovered reports (4.537375ms)
+✔ XML failure oracle requires parser evidence (1.221417ms)
+﹣ all XML candidates share reviewed routes and tracked resources (0.052375ms) # SKIP
+﹣ XML helper bytes remain pinned after snapshot (0.048875ms) # SKIP
+﹣ virtual npm host preserves timer order, cancellation and nested microtasks (0.313375ms) # SKIP
+﹣ pending promises stay incomplete and thrown setup retains observed failures (0.065458ms) # SKIP
+﹣ async npm route rejects changed source and wrong variant (0.088459ms) # SKIP
+﹣ npm route is scoped to reviewed Window blobs (0.065042ms) # SKIP
+﹣ virtual timer budget and uncaught task errors remain incomplete (0.044625ms) # SKIP
+﹣ map guard pins source, closure and admitted plan (0.329958ms) # SKIP
+﹣ pinned harness catches lost and swallowed map assertions on both hosts (0.063042ms) # SKIP
+﹣ map generated plan rejects refreshed-hash source and harness tampering (0.039666ms) # SKIP
+﹣ guard proves callback delivery and catches swallowed subscriber assertions (0.278458ms) # SKIP
+﹣ guarded npm plan rejects edits after admission (0.03875ms) # SKIP
+﹣ pinned harness catches lost and swallowed passive assertions on both hosts (0.028125ms) # SKIP
+✔ observer variants require exact provisional host evidence (1.076083ms)
+﹣ observer sentinel records assertion and rejects an inert observer (0.065709ms) # SKIP
+﹣ observer source and harness changes fail even with refreshed hashes (0.041542ms) # SKIP
+﹣ observer timeout retains earlier subtests and provisional evidence (0.03425ms) # SKIP
+✔ full cohort plan reviews observer variants (3.072834ms)
+✔ observer evidence rejects pre-hardening marker (0.063125ms)
+✔ official manifest preserves generated variants and support files (5.129667ms)
+✔ invalid official manifest records fail closed (0.134583ms)
+﹣ native opaque fixture detects a broken provider for each unsupported type (0.274292ms) # SKIP
+✔ PI output guard pins source and requires new classic evidence (0.416667ms)
+﹣ PI sentinel catches swallowed assertions and preserves fixture failures (0.061833ms) # SKIP
+✔ pre-stopped outcomes require exact host proof (1.33275ms)
+﹣ npm WPT sentinel rejects missing target or missed dispatch (0.143792ms) # SKIP
+﹣ native WPT sentinel rejects missed dispatch (0.052291ms) # SKIP
+✔ native timeout retains input evidence and other errors are not timeouts (0.666292ms)
+﹣ native Range comparison fixture detects broken comparison paths (0.271417ms) # SKIP
+﹣ native completion host control keeps an intact parser proof (0.302625ms) # SKIP
+﹣ native completion host control rejects late origin, parser and body changes (0.054542ms) # SKIP
+✔ archived completion runs bind their source revision and frozen Chrome rows (44.248875ms)
+✔ Range lifecycle Chrome evidence is pinned (1.141959ms)
+﹣ five real Range workers match readiness, trusted event targets and checkpoints (0.07325ms) # SKIP
+﹣ Range lifecycle rejects reentry, changed body, readiness overrides and handler errors (0.045625ms) # SKIP
+✔ v1 and v2 Range evidence cannot claim v3 lifecycle (0.096292ms)
+﹣ v2 classic probe cannot supply v3 lifecycle proof (0.03725ms) # SKIP
+﹣ direct lifecycle handler termination emits no proof (0.032375ms) # SKIP
+﹣ missing event records and invalid targets cannot emit lifecycle proof (0.03425ms) # SKIP
+✔ saved lifecycle Range runs match frozen Chrome rows and resources (38.332041ms)
+✔ Range URL and opener Chrome evidence is pinned (1.109958ms)
+﹣ five real Range workers match Chrome URL, history, base, clone and opener controls (0.059833ms) # SKIP
+﹣ Range origin drift and descriptor changes fail closed (0.038375ms) # SKIP
+﹣ Range completion callbacks and queued tasks cannot change origin proof (0.037583ms) # SKIP
+﹣ Range completion cannot retire parser lifecycle proof (0.037458ms) # SKIP
+﹣ Range completion cannot remove the parser body (0.03075ms) # SKIP
+✔ old, missing and wrong Range origin evidence is rejected (0.168958ms)
+﹣ v3 probe and missing or forged origin proofs fail closed (0.04325ms) # SKIP
+﹣ failed native URL and Window setup cannot emit proof (0.057416ms) # SKIP
+✔ saved Range origin runs match frozen Chrome rows and resources (42.445375ms)
+﹣ native Range-set fixture detects broken boundary methods (0.221042ms) # SKIP
+✔ only the two exact query variants reach the hosts (9.167125ms)
+✔ document, window and served URL retain the exact query (10.893667ms)
+✔ native evidence must bind the exact query (0.081333ms)
+✔ native prelude exposes only the selected exact query (1.610209ms)
+✔ native query outcomes require evidence and stay provisional (0.662125ms)
+✔ native query host suppresses output and preserves timeout evidence (0.50375ms)
+✔ Range stage Chrome evidence is pinned (1.107708ms)
+﹣ five real Range workers match each staged boundary and checkpoint (0.055916ms) # SKIP
+﹣ staged Range insertion fails closed on drift at every boundary (0.039708ms) # SKIP
+✔ v1 and v2 proof is rejected for all five selected fixtures (0.117042ms)
+﹣ a v1 classic probe cannot supply v2 stage proof (0.043334ms) # SKIP
+﹣ direct termination at a staged checkpoint never emits proof (0.031792ms) # SKIP
+✔ saved staged Range runs match frozen Chrome rows and resources (45.791541ms)
+✔ range parser-tail Chrome control is pinned (3.173ms)
+﹣ all five pinned Range workers defer exactly one final LF (0.071708ms) # SKIP
+﹣ Range tail checks detect early, missing, and duplicate insertion (0.044584ms) # SKIP
+﹣ an old classic probe without tail proof is rejected (0.03625ms) # SKIP
+﹣ removing, replacing, or moving the parser body fails closed (0.037625ms) # SKIP
+✔ old Range reports lack required tail evidence in every consumer (13.197916ms)
+✔ saved five-fixture runs match the frozen Chrome rows (40.577792ms)
+✔ classic route requires its own probe (0.929625ms)
+✔ classic worker passes scripts separately and fails closed on host errors (327.445958ms)
+✔ changed native fixture, helper and harness blobs are rejected (0.384875ms)
+﹣ real V8 scripts share strict var and global lexical bindings (0.091458ms) # set WPT_TEST_ROOT and WPT_CLASSIC_PROBE
+✔ reviewed traversal fixtures use the same classic host (0.217625ms)
+✔ only pinned mutation fixtures get bounded larger budgets (3.86025ms)
+✔ reviewed character-data variants use the native classic probe (0.137041ms)
+✔ deleteData is shared and native outcomes need classic evidence (6.6935ms)
+✔ load callbacks register before testharness completes (1.529334ms)
+✔ uncaught script errors are harness errors, not passes (0.488417ms)
+✔ only the reviewed Range fixtures are admitted (0.085625ms)
+✔ range worker rejects unpinned fixture and scripts (248.783042ms)
+✔ range load evidence is exact to source, engine and preparsed host (0.404417ms)
+﹣ real load fixture cannot complete without load callbacks (0.040708ms) # SKIP
+﹣ range workers reject refreshed-hash resource tampering (0.028583ms) # SKIP
+﹣ all range load pins match the pinned checkout and exact closure (0.037ms) # SKIP
+﹣ range worker forwards pinned fixture and harness to the probe (0.040666ms) # SKIP
+✔ real removed-image control records an exact failing image GET (0.989667ms)
+✔ missing-image exception rejects foreign requests and altered receipts (1.555792ms)
+﹣ admission checks pinned tree absence and actual working tree absence (0.050083ms) # SKIP
+﹣ real extra missing-resource fetches remain closure errors (0.097167ms) # SKIP
+✔ snapshot freezes reviewed bytes and rejects modified or escaping paths (3.19925ms)
+✔ Chrome worker refuses a changed closure before launch (94.345542ms)
+✔ journal retains durable partial variants without making a battery report (17.993542ms)
+✔ journal rejects wrong order and incomplete footer (0.139542ms)
+✔ addon hashing includes CSS addon and claim is source-specific (1.887708ms)
+✔ journal write failure propagates without recording a fake worker error (55.222584ms)
+✔ worker reports individual results and completion (120.517042ms)
+✔ runner rejects the wrong WPT revision (106.991ms)
+✔ runner rejects timed-out and unrun WPT subtests even when harness completes (0.128291ms)
+✔ provider proof accepts real runtime algorithms (1.875ms)
+✔ provider proof rejects host, fake and broken delivery (0.087334ms)
+✔ provider proof accepts isolated genuine Windows in both modes (4.82175ms)
+✔ scoped proof rejects raw, host, fake and broken algorithm substitutions (1.24575ms)
+✔ provider proof rejects broken abort removal ordering and native cancellation (0.731625ms)
+✔ provider proof rejects an immediately aborted timeout substitute (0.48175ms)
+✔ real scoped timers start pending then abort native Request with the exact TimeoutError (3.6675ms)
+✔ isolated channel providers prove private ports, policy and queued delivery (17.956709ms)
+✔ provider rejects fake, host, foreign-policy and swapped public pairs (5.275125ms)
+✔ provider rejects absent, synchronous and wrong-data message delivery (4.192042ms)
+✔ public port setters cannot stamp relabeled EventTargets as private ports (10.493625ms)
+✔ manual callbacks cannot fake a genuine in-flight message dispatch (45.603708ms)
+✔ provider pins trusted port and EventTarget methods before behavioral proof (12.295834ms)
+✔ provider rejects sampled-good fake constructors and relabeled MessagePort globals (11.630167ms)
+✔ provider rejects a genuine port constructor with a conditional fake superclass (12.727334ms)
+﹣ guard pins source and resources; old reports fail (0.294292ms) # SKIP
+﹣ suppressed dispatch fails every listener-driven case on both hosts (0.078ms) # SKIP
+﹣ guarded plan still checks real npm host provider (0.048292ms) # SKIP
+﹣ no-op controller abort fails guarded callback cases in native host (0.034708ms) # SKIP
+✔ Surf frame host rejects unknown fixture and unreviewed bytes (2.84625ms)
+✔ Surf RPC attributes replies and rejects bad protocol (0.922125ms)
+✔ Surf cleanup escalates and bounds server close (2003.099333ms)
+✔ late requests and cleanup failure remain harness errors (0.342042ms)
+✔ checkpoint drains nested microtasks before the next script and holds timers (7.225166ms)
+﹣ only the pinned fixture and resources can use the checkpoint host (0.142291ms) # SKIP
+﹣ broken observer fails before done and real result records both sentinels (0.049167ms) # SKIP
+✔ checkpoint probe rejects a dropped nested microtask (2.1915ms)
+﹣ later script and timer errors retain earlier WPT results (0.14275ms) # SKIP
+✔ pinned Chrome parser checkpoint matches the host ordering control (0.592416ms)
+﹣ execute keeps a later host error and earlier WPT results (0.048125ms) # SKIP
+✔ token coverage route pins the closure and invalidates old evidence (0.357041ms)
+﹣ token coverage sentinel catches swallowed failures and preserves fixture results (0.04325ms) # SKIP
+✔ saved token coverage results need the new proof and remain provisional (11.4115ms)
+✔ old local DOMTokenList results fail closed without losing failures (2.0365ms)
+✔ proof-backed rows remain provisional (0.205042ms)
+﹣ combined plan restores all three exact routes (0.034ms) # SKIP
+✔ planner labels the exact adapted local route provisional (0.122292ms)
+✔ valid proof stays provisional through comparison, oracle and uncovered reports (0.357667ms)
+﹣ native real harness catches empty entries, skipped callback and swallowed assertion (0.421708ms) # SKIP
+﹣ npm real harness rejects skipped or swallowed callback assertions (0.068958ms) # SKIP
+﹣ both workers reject changed fixture or harness even with adjusted expected hashes (0.0635ms) # SKIP
+✔ blank native worker rejects changed source and helpers (302.733583ms)
+✔ generated npm worker rejects changed source and helpers (455.369666ms)
+✔ reports exact per-engine variants without claiming execution (1.17075ms)
+✔ preflight rejections stay in the uncovered report (0.091416ms)
+✔ runtime inventory counts failures as covered and missing cases as unrun (2.402375ms)
+✔ staged frames remain uncovered and evidence is required (0.4365ms)
+✔ classic Range fixtures are recognized as routed in uncovered reports (0.209209ms)
+✔ classic traversal result remains uncovered pending host confirmation (1.584167ms)
+✔ virtual-clock passes and failures remain uncovered pending confirmation (0.329209ms)
+✔ expected virtual-clock route without evidence stays uncovered (0.258792ms)
+✔ split Window results stay uncovered and require evidence (0.358709ms)
+✔ npm classic results stay uncovered with or without host evidence (0.281625ms)
+✔ precreated load event remains uncovered and needs evidence (0.348166ms)
+✔ synthetic DOMContentLoaded outcomes remain uncovered (0.281625ms)
+✔ createDocument stays uncovered for both adapted hosts (0.645792ms)
+✔ createHTMLDocument stays uncovered for both adapted hosts (0.51425ms)
+✔ native event subclass stays uncovered (0.3205ms)
+✔ runtime MessageChannel evidence is required and stays uncovered (0.458791ms)
+✔ single-test error forwarding requires evidence and stays uncovered (0.376167ms)
+✔ touch feature branch stays uncovered and needs evidence (0.548541ms)
+✔ generated title cases stay uncovered for both hosts (0.401167ms)
+✔ signal listener results stay uncovered with evidence (0.334208ms)
+✔ handleEvent lookup stays uncovered with evidence (0.358375ms)
+✔ inert image result stays uncovered on both engines (1.291ms)
+✔ old npm takeRecords report remains unverified (0.216958ms)
+✔ checkpointed npm takeRecords stays uncovered pending host confirmation (0.162ms)
+✔ wheel sentinel result remains uncovered (0.352875ms)
+✔ CustomEvent sentinel results stay uncovered (0.422208ms)
+✔ old srcElement results stay uncovered (0.1845ms)
+✔ listener assertion guard results stay uncovered (0.266667ms)
+✔ old window error results stay uncovered (0.156375ms)
+✔ old window composed-path results stay uncovered (0.133334ms)
+✔ old initEvent results stay uncovered (0.124042ms)
+✔ guarded srcElement results remain uncovered (0.246917ms)
+✔ held batch results stay uncovered (0.077708ms)
+✔ held npm-only results stay uncovered (0.085917ms)
+✔ constructible results require guard and stay uncovered (0.370584ms)
+✔ guarded init event outcomes remain uncovered (0.6ms)
+✔ legacy activation guarded results remain uncovered (0.417875ms)
+✔ cancelBubble results require guard and stay uncovered (0.397333ms)
+✔ capture listener results require guard and stay uncovered (0.242292ms)
+✔ pre-stopped event proof remains uncovered (0.293542ms)
+✔ native signal results need the new guard and remain uncovered (0.211041ms)
+✔ guarded window path stays uncovered (0.273458ms)
+✔ npm listener this results require guard and stay uncovered (0.220084ms)
+✔ tagName parser outcomes stay uncovered (0.265416ms)
+✔ native touch feature stays uncovered (0.386417ms)
+✔ guarded native window error remains uncovered (0.224209ms)
+✔ classList observer outcomes stay uncovered (0.249458ms)
+✔ detached activation remains uncovered (0.256583ms)
+✔ native cloneNode outcomes remain uncovered (0.2575ms)
+✔ npm XML clone results remain uncovered (0.317125ms)
+✔ range load results need exact host evidence and remain uncovered (0.388209ms)
+✔ held observable passive saved pass and failure remain unverified (0.20175ms)
+✔ guarded observable passive pass and failure remain uncovered (0.510667ms)
+✔ held observable map saved pass and failure remain unverified (0.22ms)
+✔ guarded observable map pass and failure remain uncovered (0.926875ms)
+✔ npm textContent pass and failure remain uncovered (0.522334ms)
+✔ npm interface precreated load evidence remains uncovered (0.341416ms)
+﹣ virtual host retains delivered rows outside totals after script error (0.304125ms) # SKIP
+﹣ virtual host excludes abort sentinel rows on error (0.039416ms) # SKIP
+﹣ virtual completion errors keep diagnostic rows (0.029416ms) # SKIP
+﹣ virtual task error retains delivered rows and timeout stays incomplete (0.799667ms) # SKIP
+﹣ virtual worker forwards script and completion faults without proof (0.03125ms) # SKIP
+﹣ virtual callback keeps sink order and excludes failed delivery (0.022708ms) # SKIP
+﹣ native snapshot registration is one-shot and fails closed (0.023541ms) # SKIP
+﹣ direct V8 termination never emits a snapshot or completed report (0.036917ms) # SKIP
+﹣ virtual worker does not report completion on direct V8 termination (0.036583ms) # SKIP
+﹣ virtual unfinished runs retain only diagnostic rows (0.050791ms) # SKIP
+﹣ virtual wall-clock budget keeps rows diagnostic (0.073ms) # SKIP
+﹣ virtual timer reports same-realm errors and runs later tasks, but stays diagnostic (0.023708ms) # SKIP
+﹣ virtual timer fails closed on foreign callback and task budget exhaustion (0.022667ms) # SKIP
+﹣ virtual worker keeps continued timer rows diagnostic (0.021416ms) # SKIP
+✔ timer error Chrome evidence stays pinned (0.490125ms)
+✔ virtual event-loop Chrome evidence is pinned (1.135834ms)
+﹣ virtual worker matches trace and detects broken delivery (0.083958ms) # SKIP
+﹣ native nested error guard checks full path and assertion delivery (0.221583ms) # SKIP
+✔ native proof and exact resources required, npm stays held (0.3945ms)
+﹣ npm window guard rejects listener loss, swallowed assertion and setup throw (0.229084ms) # SKIP
+﹣ native window guard rejects listener loss, swallowed assertion and setup throw (0.03825ms) # SKIP
+✔ host proof is engine specific (0.345208ms)
+✔ npm worker flushes large result reports before exit (127.74075ms)
+✔ worker report keeps timing, nested probe stages and exit usage (145.737291ms)
+✔ outer timeout preserves output and kills a blocked worker and its probe (1205.5525ms)
+✔ successful worker cannot leave an inherited pipe held open by its child (57.829667ms)
+✔ output cap remains a harness error and retains only bounded bytes (58.42175ms)
+✔ timeout runs worker exit hooks for owned detached children (1210.665125ms)
+✔ escaped inherited pipes cannot defeat the deadline (335.93975ms)
+✔ blocked worker reports that detached cleanup could not be verified (1309.282875ms)
+✔ non-object or malformed trace cannot crash the battery (84.913042ms)
+✔ parent SIGTERM keeps its signal result and cleans owned worker/probe (1167.336875ms)
+✔ explicit parent exit synchronously kills its owned worker group (1374.289542ms)
+✔ concurrent parent cancellation lets every worker finish owned exit cleanup (4604.061458ms)
+✔ concurrent cleanup preserves a caller signal handler without redelivery (138.201125ms)
+✔ npm worker rejects changed fixture, helper, harness and reporter before execution (604.889834ms)
+✔ XML scripts preserve CDATA and decode text entities once (0.495666ms)
+✔ self-closing XML scripts remain tracked resources (0.661167ms)
+✔ XML worker keeps XML and XHTML media types (0.330166ms)
+✔ XML worker rejects foreign paths and variants (0.20375ms)
+✔ XML Chrome worker rejects changed inputs before browser launch (310.603292ms)
+✔ conditional fragment evidence invalidates old or skipped outcomes without losing failures (2.052584ms)
+✔ both workers measure conditional capability before fixture scripts (1.35075ms)
+ℹ tests 818
+ℹ suites 0
+ℹ pass 562
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 256
+ℹ todo 0
+ℹ duration_ms 13276.36525

@@ -91,6 +91,7 @@ export function provisionalHost(engine, route) {
   if (route && expectsClassicHost(engine, route.args?.[0])) return 'preparsed-classic-document';
   if (engine === 'npm' && route?.script === 'npm-classic-worker.mjs') return 'preparsed-classic-document';
   if (engine === 'npm' && route?.script === 'observable-async-npm.mjs') return 'virtual-clock';
+  if (engine==='npm' && route?.script==='nodes-generated-worker.mjs') return 'node-vm-generated-window';
   if (engine !== 'browserEnv' || !route) return null;
   if (route.script === 'events-synchronous-async-worker.mjs' && route.args?.[0] === DOMCONTENT_SOURCE) return 'synthetic-dom-content-loaded';
   if (route.script === 'events-document-worker.mjs' && route.args?.[0] === INTERFACE_OBJECTS) return 'precreated-load-event';

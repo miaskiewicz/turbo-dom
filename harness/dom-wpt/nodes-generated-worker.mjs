@@ -1,3 +1,4 @@
+import {GENERATED_VM_MODEL,GENERATED_VM_HARNESS,GENERATED_VM_SENTINEL,consumeGeneratedVmProof} from './npm-generated-host.mjs';
 import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
 import { createHarnessTimeoutOwner } from './harness-timeout-owner.mjs';
 import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
@@ -27,6 +28,8 @@ const approvals = collectApprovals(await readCohorts(fileURLToPath(new URL('./co
 const generated = /\.(?:window|any)\.js$/;
 export class UnsupportedGenerated extends Error {}
 const constructiblePlans=new WeakMap();
+const generatedPlans=new WeakMap();
+const generatedPlanIdentity=plan=>JSON.stringify([plan.file,plan.source,plan.scripts,plan.harness,plan.resources]);
 
 // Only the window global and an empty variant are modeled. Metadata is
 // evaluated before any test code, and unsupported cases fail closed.
@@ -88,12 +91,16 @@ export function generatedPlan(rootArg, file, variant, expected) {
   const plan={ file, source:guardedSource, scripts, harness: read('resources/testharness.js'), resources:observed };
   if (titleFor(file)) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
   if([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE,OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_MAP_SOURCE].includes(file)) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
+  generatedPlans.set(plan,{identity:generatedPlanIdentity(plan),snapshot:Object.freeze({...plan,scripts:Object.freeze(plan.scripts.map(script=>Object.freeze({...script}))),resources:Object.freeze({...plan.resources})})});
   return plan;
 }
 
 export async function executeGenerated(plan, create = createEnvironment, { timeoutMs = 8000 } = {}) {
+  const admission=generatedPlans.get(plan);
+  if(admission && admission.identity!==generatedPlanIdentity(plan)) throw new UnsupportedGenerated('unverified guarded plan: generated admission changed');
   if(([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE,OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_MAP_SOURCE].includes(plan.file) || titleFor(plan.file)) && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified guarded plan');
   if (plan.file === LEGACY_ACTIVATION_SOURCE && (!validLegacyResources(plan.resources) || gitBlobHash(plan.source) !== LEGACY_ACTIVATION_BLOB || plan.scripts.length || createHash('sha256').update(plan.harness).digest('hex') !== plan.resources['resources/testharness.js'])) throw new UnsupportedGenerated('unverified legacy activation plan');
+  if(admission)plan=admission.snapshot;
   const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : titleFor(plan.file) ? '<!doctype html><html><head><title>'+titleFor(plan.file)+'</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   let ownedTimers;
   try {
@@ -151,6 +158,21 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
       const before=results.length;vm.runInContext(ABORT_PROOF_SCRIPT,context,{filename:'abort-listener-proof.js',timeout:5000});
       if(!consumeAbortProof(results,before)) throw new UnsupportedGenerated('abort listener assertion proof failed');
     }
+    let generatedHost;
+    if(admission && createHash('sha256').update(plan.harness).digest('hex')===GENERATED_VM_HARNESS) {
+      let foreignError;
+      try { Object.getOwnPropertyDescriptor(env.window.Event.prototype,'target').get.call({}); }
+      catch(error) { foreignError=error; }
+      if(!(foreignError instanceof TypeError)) throw new UnsupportedGenerated('runtime error brand proof failed');
+      context.__generatedVmForeignError=foreignError;
+      try {
+        if(vm.runInContext('__generatedVmForeignError instanceof TypeError',context)) throw new UnsupportedGenerated('runtime and VM error realms are not distinct');
+        const before=results.length;
+        vm.runInContext(GENERATED_VM_SENTINEL,context,{filename:'generated-vm-host-sentinel.js',timeout:5000});
+        if(!consumeGeneratedVmProof(results,before)) throw new UnsupportedGenerated('generated VM assertion proof failed');
+        generatedHost={model:GENERATED_VM_MODEL,windowIsGlobal:vm.runInContext('window===globalThis',context),defaultViewIsGlobal:vm.runInContext('document.defaultView===globalThis',context),runtimeErrorRealm:'foreign-to-vm',failedAssertion:'captured-failure',foreignErrorAssertion:'captured-failure'};
+      } finally { delete context.__generatedVmForeignError; }
+    }
     // If a script calls an async WPT API, do not misreport a caught exception as
     // a DOM failure. The harness must report this source unsupported instead.
     let asyncRequested = false;
@@ -172,7 +194,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file) || NPM_OBSERVER_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(titleFor(plan.file) ? {outputSuppressed:true} : {}), ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(titleFor(plan.file) ? {windowHost:titleEvidence(plan.file)} : plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(generatedHost ? {generatedHost} : {}), ...(titleFor(plan.file) ? {outputSuppressed:true} : {}), ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(titleFor(plan.file) ? {windowHost:titleEvidence(plan.file)} : plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
 
   } catch (error) {
     ownedTimers?.complete();
@@ -190,6 +212,9 @@ async function main() {
     process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
     return;
   }
+  if(plan.resources['resources/testharness.js']!==GENERATED_VM_HARNESS || plan.resources['resources/testharnessreport.js']!=='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae') throw new UnsupportedGenerated('generated fixture requires pinned harness resources');
+  const closure=[file,'resources/testharness.js','resources/testharnessreport.js',...plan.scripts.map(script=>script.name.startsWith('/')?script.name.slice(1):join(dirname(file),script.name))];
+  if(JSON.stringify([...new Set(closure)].sort())!==JSON.stringify(Object.keys(plan.resources).sort())) throw new UnsupportedGenerated('generated resource closure differs from executed scripts');
   const result = await executeGenerated(plan);
   if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,...NPM_OBSERVER_ASYNC, XML_CLONE_SOURCE, TOUCH_SOURCE, EVENT_CTOR_SOURCE, SIGNAL_SOURCE, HANDLE_LOOKUP_SOURCE, LEGACY_ACTIVATION_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
     // The abort fixtures may schedule real timers. After completion or timeout,

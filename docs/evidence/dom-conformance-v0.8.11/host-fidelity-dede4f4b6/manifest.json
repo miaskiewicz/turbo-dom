@@ -1,0 +1,46 @@
+{
+  "kind": "Bounded shared-host controls and frozen401 resource/route inventory; no full battery",
+  "releaseBase": "dede4f4b6",
+  "classicDependency": "e6b18895b",
+  "sourceFiles": {
+    "harness/dom-wpt/npm-generated-host.mjs": "58ec97b420d952b4b4ac9161b41d0d173e1dfdc2461987f1a42119cef8e5b2e0",
+    "harness/dom-wpt/npm-generated-host.test.mjs": "f647f0899e290c82658817d5a6b55a595ea3ce315692d23b495127ca63f7d459",
+    "harness/dom-wpt/generated-native-controls.test.mjs": "c85c920cc1189625fea9daa9704740d00d100f9aa4db092cc09d75544308b28d",
+    "harness/dom-wpt/host-inventory-audit.mjs": "0fcd819cd1ba068b56a950fd770b09da866bc16f5df697087bf6f4e5878556ea",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "0129ba20aea5096626c5d6d575d07a1229d0b629aa66ac4ec1dc402abe1a49e1",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "a2e7e2b9f3e770073f245019f821877dc9d568fa1dff8cd17398d752624d9a02",
+    "harness/dom-wpt/battery-plan.mjs": "e48e9ad614244abe51c822cc8acbfb3031f017c0ae9d8ee234e56c9774a07250",
+    "harness/dom-wpt/adapter-validation.mjs": "e37f858c25e3783b70413b82c7dfff57f9df7751ca6a23281cddcea4d687e156"
+  },
+  "nativeArtifacts": {
+    "parity_probe": {
+      "sha256": "a39532e549535bfcd5ba17515fb9c17d8b1b5ab20c4bea6d3fa50a6a80d59f1e",
+      "sourceCommit": "f5f396777",
+      "exampleSourcesUnchangedThroughReleaseBase": true,
+      "limits": "Current adapter scripts exercised against retained frozen artifact; no fresh native build or current whole-runtime attestation."
+    },
+    "wpt_async_probe": {
+      "sha256": "9464f2e4511688324f511b561bbb8d5cc1ada7a8952fa09cd649c44cda6ab119",
+      "sourceCommit": "f5f396777",
+      "exampleSourcesUnchangedThroughReleaseBase": true,
+      "limits": "Current adapter scripts exercised against retained frozen artifact; no fresh native build or current whole-runtime attestation."
+    }
+  },
+  "fixtureAndHarness": {
+    "dom/collections/HTMLCollection-live-mutations.window.js": "51220cab1c293ad0f4ddbd3d22b506e43754698bf08cb3a00191836caf105ffc",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "artifacts": {
+    "chrome-158-npm-generated.json.gz": "5c4c7399c32faefb880b886d35eda71becfb222e0a065c91d3826ca225ffdaf8",
+    "chrome-158-focused.log": "a7a15bc6e11c9ab03e01047dcc78038965dcc85f47d4806f46a654a1e2169aaa",
+    "spec-npm-generated.json.gz": "d34cbbf71c8055831aa72936ab751f5b54a97757dcba294937a1bb970aa62aa9",
+    "chrome-158-native-controls.json.gz": "8e55894c8118b612b3a5499972eaf4c170fd9f37c01508265a48a5550e2a7efd",
+    "inventory.json.gz": "25be472d2d4c86e0bb912c79aed61fd2a297160d33f34bc232624ce0f54aa202",
+    "spec-focused.log": "9231f96814a90f4daeda8b2b25d2bfab13e8461c47c410bed429f5f20e238c3e",
+    "harness-suite.log": "90b9035b9143af9d192ed2420443d4aee34bdc71483d25984d6492b6a1c9a140",
+    "spec-native-controls.json.gz": "6f2d30878ca76b0a8107347b8694d8e18202a6fb81d6496082788d98eacb1f96",
+    "README.md": "9cc0abf79cfbde1a029377ec42499cf022417bddd612dc185498c6b6122a37b4"
+  },
+  "normalHook": "Retained in follow-up gate proof after normal commit, not established by this capture."
+}
