@@ -1,0 +1,250 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/collections/namednodemap-supported-property-names.html",
+    "variant": "/dom/collections/namednodemap-supported-property-names.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 3,
+    "pass": 3,
+    "changes": [
+      {
+        "name": "Object.getOwnPropertyNames on NamedNodeMap",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Object.getOwnPropertyNames on NamedNodeMap of input",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Object.getOwnPropertyNames on NamedNodeMap after attribute removal",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Attr-prefix-xhtml.xhtml",
+    "variant": "/dom/nodes/Attr-prefix-xhtml.xhtml",
+    "worker": "npm-xml-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 2,
+    "pass": 2,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Attr-prefix.html",
+    "variant": "/dom/nodes/Attr-prefix.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 5,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Attr.prefix present (MathML)",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "Cannot read properties of null (reading 'value')"
+      }
+    ]
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/attributes-namednodemap-cross-document.window.js",
+    "variant": "/dom/nodes/attributes-namednodemap-cross-document.window.html",
+    "worker": "nodes-generated-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 2,
+    "pass": 2,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/attributes-namednodemap.html",
+    "variant": "/dom/nodes/attributes-namednodemap.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 8,
+    "pass": 8,
+    "changes": [
+      {
+        "name": "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/collections/namednodemap-supported-property-names.html",
+    "variant": "/dom/collections/namednodemap-supported-property-names.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 3,
+    "pass": 3,
+    "changes": [
+      {
+        "name": "Object.getOwnPropertyNames on NamedNodeMap",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Object.getOwnPropertyNames on NamedNodeMap of input",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "Object.getOwnPropertyNames on NamedNodeMap after attribute removal",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Attr-prefix-xhtml.xhtml",
+    "variant": "/dom/nodes/Attr-prefix-xhtml.xhtml",
+    "worker": "npm-xml-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 2,
+    "pass": 2,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Attr-prefix.html",
+    "variant": "/dom/nodes/Attr-prefix.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 6,
+    "pass": 5,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Attr.prefix present (MathML)",
+        "candidate": 1,
+        "chrome": 0,
+        "message": "Cannot read properties of null (reading 'value')"
+      }
+    ]
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/attributes-namednodemap-cross-document.window.js",
+    "variant": "/dom/nodes/attributes-namednodemap-cross-document.window.html",
+    "worker": "nodes-generated-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 2,
+    "pass": 2,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/attributes-namednodemap.html",
+    "variant": "/dom/nodes/attributes-namednodemap.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 8,
+    "pass": 8,
+    "changes": [
+      {
+        "name": "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  }
+]
