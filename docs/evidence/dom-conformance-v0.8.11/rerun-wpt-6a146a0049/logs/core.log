@@ -1,0 +1,21 @@
+   Compiling serde_core v1.0.228
+   Compiling smallvec v1.15.1
+   Compiling serde v1.0.228
+   Compiling log v0.4.32
+   Compiling serde_json v1.0.154
+   Compiling unicode-bidi v0.3.18
+   Compiling syn v2.0.117
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling phf_macros v0.13.1
+   Compiling cssparser-macros v0.7.1
+   Compiling phf v0.13.1
+   Compiling string_cache v0.9.0
+   Compiling web_atoms v0.2.4
+   Compiling cssparser v0.37.0
+   Compiling markup5ever v0.39.0
+   Compiling xml5ever v0.39.0
+   Compiling html5ever v0.39.0
+   Compiling markup5ever_rcdom v0.39.0+unofficial
+   Compiling turbo-dom v0.8.11 (/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.91s

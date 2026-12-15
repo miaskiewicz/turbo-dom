@@ -1,0 +1,345 @@
+{
+  "note": "Two source commits and host revisions differ; this delta is descriptive, not isolated causal attribution. Old incomplete rows remain old incomplete rows.",
+  "engines": {
+    "npm": {
+      "beforeSource": "9a5b1cb478e40b7f1f846b4d016c2667bd861d15",
+      "afterSource": "6a146a0049feda29de95edc28354e6c486bb53b6",
+      "beforeTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 400,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 1,
+        "incompleteVariants": 0,
+        "pass": 2161,
+        "fail": 563,
+        "virtualClockPass": 0,
+        "virtualClockFail": 49,
+        "windowHostPass": 2449,
+        "windowHostFail": 84,
+        "loadHostPass": 131,
+        "loadHostFail": 2,
+        "classicHostPass": 41456,
+        "classicHostFail": 104,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "afterTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 2206,
+        "fail": 518,
+        "virtualClockPass": 0,
+        "virtualClockFail": 49,
+        "windowHostPass": 2507,
+        "windowHostFail": 52,
+        "loadHostPass": 153,
+        "loadHostFail": 3,
+        "classicHostPass": 41535,
+        "classicHostFail": 25,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "variantChanges": [
+        {
+          "file": "dom/collections/HTMLCollection-empty-name.html",
+          "variant": "/dom/collections/HTMLCollection-empty-name.html",
+          "statusTransitions": {
+            "1->0": 2
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-bubbles-false.html",
+          "variant": "/dom/events/Event-dispatch-bubbles-false.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-bubbles-true.html",
+          "variant": "/dom/events/Event-dispatch-bubbles-true.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-handlers-changed.html",
+          "variant": "/dom/events/Event-dispatch-handlers-changed.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-multiple-cancelBubble.html",
+          "variant": "/dom/events/Event-dispatch-multiple-cancelBubble.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-multiple-stopPropagation.html",
+          "variant": "/dom/events/Event-dispatch-multiple-stopPropagation.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-omitted-capture.html",
+          "variant": "/dom/events/Event-dispatch-omitted-capture.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-reenter.html",
+          "variant": "/dom/events/Event-dispatch-reenter.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-target-moved.html",
+          "variant": "/dom/events/Event-dispatch-target-moved.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/Event-dispatch-target-removed.html",
+          "variant": "/dom/events/Event-dispatch-target-removed.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/events/window-composed-path.html",
+          "variant": "/dom/events/window-composed-path.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        },
+        {
+          "file": "dom/interface-objects.html",
+          "variant": "/dom/interface-objects.html",
+          "statusTransitions": {
+            "1->0": 21
+          }
+        },
+        {
+          "file": "dom/nodes/case.html",
+          "variant": "/dom/nodes/case.html",
+          "statusTransitions": {
+            "1->0": 20
+          }
+        },
+        {
+          "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+          "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+          "outcome": [
+            "timeout",
+            "complete"
+          ]
+        },
+        {
+          "file": "dom/nodes/Document-getElementsByTagNameNS.html",
+          "variant": "/dom/nodes/Document-getElementsByTagNameNS.html",
+          "statusTransitions": {
+            "1->0": 14
+          }
+        },
+        {
+          "file": "dom/nodes/DocumentFragment-getElementById.html",
+          "variant": "/dom/nodes/DocumentFragment-getElementById.html",
+          "statusTransitions": {
+            "1->0": 6
+          }
+        },
+        {
+          "file": "dom/nodes/DOMImplementation-createHTMLDocument.html",
+          "variant": "/dom/nodes/DOMImplementation-createHTMLDocument.html",
+          "statusTransitions": {
+            "1->0": 5
+          }
+        },
+        {
+          "file": "dom/nodes/Element-getElementsByTagNameNS.html",
+          "variant": "/dom/nodes/Element-getElementsByTagNameNS.html",
+          "statusTransitions": {
+            "1->0": 16
+          }
+        },
+        {
+          "file": "dom/nodes/ParentNode-querySelector-hyphen-prefix.html",
+          "variant": "/dom/nodes/ParentNode-querySelector-hyphen-prefix.html",
+          "statusTransitions": {
+            "1->0": 2
+          }
+        },
+        {
+          "file": "dom/nodes/ParentNode-querySelector-invalid-comment-like.html",
+          "variant": "/dom/nodes/ParentNode-querySelector-invalid-comment-like.html",
+          "statusTransitions": {
+            "1->0": 3
+          }
+        },
+        {
+          "file": "dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html",
+          "variant": "/dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html",
+          "statusTransitions": {
+            "1->0": 2
+          }
+        },
+        {
+          "file": "dom/traversal/TreeWalker.html",
+          "variant": "/dom/traversal/TreeWalker.html",
+          "statusTransitions": {
+            "1->0": 54
+          }
+        },
+        {
+          "file": "dom/window-extends-event-target.html",
+          "variant": "/dom/window-extends-event-target.html",
+          "statusTransitions": {
+            "1->0": 1
+          }
+        }
+      ]
+    },
+    "browserEnv": {
+      "beforeSource": "9a5b1cb478e40b7f1f846b4d016c2667bd861d15",
+      "afterSource": "6a146a0049feda29de95edc28354e6c486bb53b6",
+      "beforeTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 400,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 1,
+        "incompleteVariants": 0,
+        "pass": 1849,
+        "fail": 58,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2220,
+        "windowHostFail": 8,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42406,
+        "classicHostFail": 253,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "afterTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1849,
+        "fail": 57,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2222,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42406,
+        "classicHostFail": 253,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "variantChanges": [
+        {
+          "file": "dom/nodes/Element-removeAttribute.html",
+          "variant": "/dom/nodes/Element-removeAttribute.html",
+          "outcome": [
+            "timeout",
+            "complete"
+          ]
+        }
+      ]
+    },
+    "chrome": {
+      "beforeSource": "9a5b1cb478e40b7f1f846b4d016c2667bd861d15",
+      "afterSource": "6a146a0049feda29de95edc28354e6c486bb53b6",
+      "beforeTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 400,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 1,
+        "incompleteVariants": 0,
+        "pass": 46724,
+        "fail": 319,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 0,
+        "windowHostFail": 0,
+        "loadHostPass": 0,
+        "loadHostFail": 0,
+        "classicHostPass": 0,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "afterTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 46729,
+        "fail": 319,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 0,
+        "windowHostFail": 0,
+        "loadHostPass": 0,
+        "loadHostFail": 0,
+        "classicHostPass": 0,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "variantChanges": [
+        {
+          "file": "dom/nodes/name-validation.html",
+          "variant": "/dom/nodes/name-validation.html",
+          "outcome": [
+            "timeout",
+            "complete"
+          ]
+        }
+      ]
+    }
+  }
+}

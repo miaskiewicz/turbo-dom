@@ -1,0 +1,16 @@
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {plan,readCohorts} from '/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/battery-plan.mjs';
+import {loadOfficialManifest,WPT_REVISION} from '/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/official-manifest.mjs';
+import {dispatch} from '/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/dispatch.mjs';
+import {selectCommonPlan,validateFrozenSelection,selectedListDigest} from '/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/common-selection.mjs';
+import * as nodeDocs from '/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/nodes-document-worker.mjs';
+const out='/private/tmp/dom-full-6a146a0049',base='/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt';
+const bytes=readFileSync(out+'/preflight.json'),selection=JSON.parse(bytes),frozen=JSON.parse(readFileSync(out+'/frozen-selection.json'));
+const files=loadOfficialManifest(base+'/official-dom-manifest.json','/private/tmp/wpt-e4262470');
+const rows=plan(files,await readCohorts(base+'/cohorts')).filter(r=>r.source.startsWith('dom/'));
+const tools={chrome:'configured',playwright:'configured',probe:'configured',documentProbe:'configured',asyncProbe:'configured',classicProbe:'configured'};
+const chosen=selectCommonPlan(selection,rows,(row,engine)=>{const route=dispatch(row,engine,tools,nodeDocs.DOCUMENT_CASES??nodeDocs.NODE_DOCUMENT_CASES??[]);return route&&existsSync(base+'/'+route.script)?route:null;},{revision:WPT_REVISION,implementation:selection.implementation,trackedDiffSha256:selection.trackedDiffSha256});
+validateFrozenSelection(frozen,chosen,WPT_REVISION);
+const result={source:selection.implementation,revision:WPT_REVISION,trackedDiffSha256:selection.trackedDiffSha256,planSha256:createHash('sha256').update(bytes).digest('hex'),selectionSha256:selectedListDigest(chosen),selected:chosen.length,common:selection.counts.dom.common,note:'Preflight only. No workers launched. Route/resource readiness does not certify host fidelity.'};
+writeFileSync(out+'/preflight-validation.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result,null,2));

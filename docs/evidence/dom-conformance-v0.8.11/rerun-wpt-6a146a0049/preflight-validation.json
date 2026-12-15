@@ -1,0 +1,19 @@
+{
+  "source": "6a146a0049feda29de95edc28354e6c486bb53b6",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "planSha256": "24ad3891dc6f063163fa82450e2fa6cee2aac5fd8b5af877655fe52b7e276bda",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "selected": 401,
+  "common": {
+    "reviewedRouted": 401,
+    "provisional": 153,
+    "noKnownAdaptation": 248,
+    "preflight": {
+      "ready": 401,
+      "provisional": 153,
+      "noKnownAdaptation": 248
+    }
+  },
+  "note": "Preflight only. No workers launched. Route/resource readiness does not certify host fidelity."
+}

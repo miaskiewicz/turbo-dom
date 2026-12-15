@@ -1,0 +1,1312 @@
+{
+  "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; .git, target and node_modules excluded; symlinks listed separately",
+  "externalCargoInputs": {
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/adler2-2.0.1": {
+      "sha256": "21ab8cca12e22a051fdde476a6613174c2f636a4e3daec998e010bb8616906e9",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12": {
+      "sha256": "1a1f0d2317fc583383a104079296f36ef87d0668327e16d487374fc9584cf596",
+      "files": 26,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/aho-corasick-1.1.4": {
+      "sha256": "27688c6266660c51ea22e871cafc241d5df2cecec6a293b899a6129fcfa99189",
+      "files": 48,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arrayref-0.3.9": {
+      "sha256": "603f8dd9ce3ecaf181a4221bc23346314510035fce95c7ba004496e6cb1b1035",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.6": {
+      "sha256": "74a70da023ee57cc1f28d4d9c557c38c959142f8d606ee7e17c9c0247bc8a7ca",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.5.1": {
+      "sha256": "f0fe990a5b84d64824debaffff76623c9aac5aee848bf5239624a1004a198d14",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64-0.22.1": {
+      "sha256": "1b4e1f1b8db51b9528f8dce3536d37bb7b83d62e4452d4a3f10012c67652d4c9",
+      "files": 39,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bincode-1.3.3": {
+      "sha256": "3876148e85b3e09138e657cca8bf9f8c5ea7c9860d10ccb3cf99973eb73b6030",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bindgen-0.72.1": {
+      "sha256": "3ccf029da4a1e98facfcb30f4e763a50945f8cc99f6a47122ba5ed17eb92f663",
+      "files": 65,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-1.3.2": {
+      "sha256": "3e082a4e726384a8f5d5b536dff67190dfb23d4e8c78da1da506a4b478388bd3",
+      "files": 39,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitflags-2.12.1": {
+      "sha256": "bcfaa41e192db446c4194a2ce591a13370bdb854076ac31c66b7d3430f6e9a6f",
+      "files": 64,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4": {
+      "sha256": "8887a09681637819bb5f755bbcebff25ab2c62840c5b5e5104b6e1c663e44adf",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/borsh-1.7.0": {
+      "sha256": "3c7b5e38b6c6ce433d4c0aeec3d0c53c903bdfd92ec33e38e83413e93f7fe20e",
+      "files": 95,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytemuck-1.25.0": {
+      "sha256": "5ec653a4fdd5fc0ea589fbd37f1f0419d1a89e3896eeeee7497a109c5324c0a9",
+      "files": 39,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/byteorder-lite-0.1.0": {
+      "sha256": "d5e81ae4cfb1904f5c83a21fd544e984fd396206e6c8536e54ea8fcd6a7d7a8c",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.0": {
+      "sha256": "ec93bed2c954ac411faf32875f2b70c22dd87a3a2ab25cf0dc70ae7dafdeaca3",
+      "files": 41,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/calendrical_calculations-0.2.4": {
+      "sha256": "622dee19332cb3de18925d31b9c74bfd0bfbcfddc618c121980a5c34268c423f",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cexpr-0.6.0": {
+      "sha256": "9e9ba678b3ef0e47ca7fd5bde686784b31c7b1f7c2444df950b246a338ebc81a",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.4": {
+      "sha256": "94493ac087124b156483a6eb651dc4df35c80fe12520b172d3b6b3502c798502",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg_aliases-0.2.1": {
+      "sha256": "670bc6d20ac53a50e957f65f342cda3881863bf2eee3f1533418aa151c15e227",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1": {
+      "sha256": "0b91d3f78eae581546312416e237069f5a52e837316b72bdc03109b8ae767ab8",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/color_quant-1.1.0": {
+      "sha256": "6c57be273fc30c99483ad6d12710c2b8de95ce85dd2b040e407810f576c70953",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/const-str-1.1.0": {
+      "sha256": "d6a720073b15909d04e1cbfc055f9515ec659bdef5f650263b16494a61adcf0c",
+      "files": 45,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/convert_case-0.6.0": {
+      "sha256": "5f78022345019074c018854f5974a1aded9f3b41f3adc22f9b2a04c72ebceaf2",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-foundation-0.9.4": {
+      "sha256": "6892727e5750e235e91da448fe5f42e36b9b80d6182bd392bfdece3ea7572900",
+      "files": 28,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-foundation-sys-0.8.7": {
+      "sha256": "c566c3235405580c2ed50921b519d98d3bb9150f234ca17aad5ee9ab24b8a5d3",
+      "files": 46,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-0.23.2": {
+      "sha256": "37fcd1141f9a9093fc14739a8f122575651f8c3c9c222eb586caab4dfe8eed2a",
+      "files": 28,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3": {
+      "sha256": "45a1a9ed9bb434fd7dc832abd53834d386d1edf0214688f227dced394c1e19e7",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-text-20.1.0": {
+      "sha256": "7d0cad62d18ad4e9dc411e8d97c8ab5f3cad10ebc8a6f88122a97cbef1e947fe",
+      "files": 20,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core_maths-0.1.1": {
+      "sha256": "8cd2974e34fc83395612371dcf4a3009485cd0a61c78a3253514eca94905a14f",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17": {
+      "sha256": "d37d06f4cd6d7e68a41e099d880c5f1bddb132b063657c1b338ad810bff221a7",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.0": {
+      "sha256": "963ee3302a94145f4d014317089d02aab733cef3c383c92be991703c682a8396",
+      "files": 20,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7": {
+      "sha256": "04772c5b6e28e54f5a6889dfe4eb59b1e09c505713f43d6f45b1dfcbdbd3502d",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cssparser-0.37.0": {
+      "sha256": "75a3e33ce250febe185035b7f92cfa5e945221132c575858984b8632a124f429",
+      "files": 28,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cssparser-color-0.5.0": {
+      "sha256": "428543fe928e068cf6cf4d0ca7e580316a4cbaa4a706f7179b41e24d9bc0021d",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cssparser-macros-0.7.1": {
+      "sha256": "198f45f544f2e4b0a660c7150c491c71353c87220e9e89d375942e0a4557b765",
+      "files": 7,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-0.2.9": {
+      "sha256": "12d01e016723447fd5dce614d77688e2e3c4632f261a117858371679ce4214c8",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/data-encoding-2.11.1": {
+      "sha256": "7fedc070c5adabf57d5f47d6b57630a6ea09f74d5b0f51730db66ff6d2f6d37d",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/data-url-0.3.2": {
+      "sha256": "ce9f92629aeb29b4101dcc6723d78a401fa56e77e119e99e8b8d36c0ddf7c156",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7": {
+      "sha256": "ea2f3894072648ed747b833c8ff41407fdbf565e6e8711a74009f468d2544dd1",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/diplomat-0.15.0": {
+      "sha256": "6c9c44e1fa4e59b7f0f792df6a2558df8d7604e399adf9bda973dfa247b43aff",
+      "files": 30,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/diplomat-runtime-0.15.1": {
+      "sha256": "75b51583f700372f246cea65983b52e00997e30fa551b7df2fb0b09aa0df4ac0",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/diplomat_core-0.15.0": {
+      "sha256": "bbaa0517245e165d42143aea21ac8a479e62af036295caccc80a0a52b69b5ef5",
+      "files": 129,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/displaydoc-0.2.6": {
+      "sha256": "b77695c47cfd0f24ddd4524de2021d06b26688c511e501ebc1df45a8f4d7721a",
+      "files": 26,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dtoa-1.0.11": {
+      "sha256": "e977ee33347aaf4bb1dde13529ccaec8673f98dabc4668e38b698be1090bb5e1",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dtoa-short-0.3.5": {
+      "sha256": "cb0544941a97947a9917fe0c53fc6f224885e1676cae9964831313271205c45b",
+      "files": 7,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/either-1.16.0": {
+      "sha256": "5c5f653d47c74ab056f39fe1b54c1e3295197a4caaf19679a73db6b6e89f1214",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/encoding_rs-0.8.35": {
+      "sha256": "e7b94a60a4354325c7f998c43871f90b369ce163ef2cfd34bc10b16c741092f3",
+      "files": 103,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/equivalent-1.0.2": {
+      "sha256": "6698f57f9c3247a7effd0bd001b92c0d26c05bfd780555f6e8ef545188bbf345",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/errno-0.3.14": {
+      "sha256": "40f9e9606c56f4af85300cf8c0bf07ccad1cc91307c91ae66cf7d941b7d91f52",
+      "files": 19,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/euclid-0.22.14": {
+      "sha256": "762bb01409745d15b8bb7dc5b799c3b72c108bf3a589ce635e96fcec1b303a4a",
+      "files": 32,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fastrand-2.4.1": {
+      "sha256": "d45e548ac5dd8b5a52e4ed2f48640cc8c54bc642d6755e82008600944e27e4f1",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fdeflate-0.3.7": {
+      "sha256": "5d22525d5ef0b291cf6437ec1d4f3a0369f9c3d937b15a74bc6a850e0be14451",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flate2-1.1.9": {
+      "sha256": "3fa1bcdf16659c83c3fe2f3f1dc3d25829b5f9528b28117d3aaf57841cfe1a39",
+      "files": 65,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/float-cmp-0.9.0": {
+      "sha256": "1381a3b20eb6c4708b449a7b3cbe040cbb346ba443f6c670ce895a4d20d190bc",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foldhash-0.2.0": {
+      "sha256": "61c66262534a64279f2ced9d041331bceafcc9729a0e39ccb3eec32d5ecb86ee",
+      "files": 13,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foreign-types-0.5.0": {
+      "sha256": "b51bfba14e9ac0f75354c81f4e87a3b25d2b9ae5e2246028b4c7348f95a0d7fa",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foreign-types-macros-0.2.3": {
+      "sha256": "f2b3285e8fc00d764944fbd90a19a2989fa5950bebf45ccfc303ec58ea989446",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/foreign-types-shared-0.3.1": {
+      "sha256": "0d6ba46e078e61140364cc2c939aa8875e29407e10b8fe3f1cf969ab4809a08b",
+      "files": 7,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/form_urlencoded-1.2.2": {
+      "sha256": "fe203fafd124ca36a072c9b247c5225d436a00f29dd795966ee3413e73f91869",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fslock-0.2.1": {
+      "sha256": "8b9a9317192b68105f789379f5333298263bceca07881a0d7e401ac267436307",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fst-0.4.7": {
+      "sha256": "f10b46b2c996dbee64dc26238beac16becf151c4b437231a5bb5cd5e38b748b2",
+      "files": 38,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7": {
+      "sha256": "e85882aa6f179de8f099810ae66ad7b0cd4af55b52cb5da92237378beff5a3c2",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4": {
+      "sha256": "197f838b781e94f411df4c47fe7f79b1759131d057c051540f9e9ec31e08bde4",
+      "files": 45,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gif-0.13.3": {
+      "sha256": "ff7d314fd8db51b6e3ba20c430a2020c4cfbecc362183ab645a7ea308dc7cea8",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gif-0.14.2": {
+      "sha256": "a7b5e9dec640cc84f5ab2cc74209ba3c438f366188aacd46a1052d538e5b8b1c",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/glob-0.3.3": {
+      "sha256": "276279b3769fb386706b677be667830309bd05f08b7978e842164606cb6b9511",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/grid-0.17.0": {
+      "sha256": "b9b9fc4a3848e7c621b6ee9d31a5a10aa632e389bb6d35c8e39739559fe1cd99",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gzip-header-1.1.0": {
+      "sha256": "ac699245a46f2a296e6ada07d33f7f4aec869263b8a614de1efa0eebd056c6b2",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.1": {
+      "sha256": "40641baeed53b5d2803d85e6cc26b7d9a52e3e81b6a9f9ff9796e8217bf81f77",
+      "files": 51,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/home-0.5.12": {
+      "sha256": "94a1f408b1a72b049c6b4a9e7b6f1144e31bdc99bdc42e68a4509598e1e3a3de",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/html5ever-0.39.0": {
+      "sha256": "12748b9b92893713332fce9c9fd81b0b108d58fd00782876470e72d9bf264226",
+      "files": 38,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyphenation-0.8.4": {
+      "sha256": "6b77748adfde6986a05d3a8d1d705b8189d0f2d2e0b4b0c7f6540ed327bd22a4",
+      "files": 205,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyphenation_commons-0.8.4": {
+      "sha256": "bce8cfb56ce5d32e29ccb1bdb3dc1fc9e363ac10b0fc51791506674bb68dd91d",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_calendar-2.2.1": {
+      "sha256": "0f3ae8411102f880b189b37fe105915deefe0aa11f2aac44061d983d38723985",
+      "files": 116,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_calendar_data-2.2.0": {
+      "sha256": "a2fbdb1ed8afabaf261417a5f1e8239ef03ddfdded64ddc7e99283b12ccab4db",
+      "files": 13,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_collections-2.2.0": {
+      "sha256": "5aa7eabc6198af51e639d61b81df7686f1e6e93dcfa0fa70f987b082177f7d0d",
+      "files": 80,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_locale-2.2.0": {
+      "sha256": "03c5d0873b119538cde34321efdbedc38fbe3d932c62a8a7ab27516f82ed2274",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_locale_core-2.2.0": {
+      "sha256": "3730e90f6523cbd0b338b40e401406391f74bdff188f9a30383d33e8a6359af0",
+      "files": 92,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_locale_data-2.2.0": {
+      "sha256": "36e84e085499e39cd703a7f5b014266357abcc353550a631a14e6b7058ed240f",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.2.0": {
+      "sha256": "8731aa2f60f127bd7c924b41be80dbbd59ab40ff1f3679dac2cdb2d39255f1a2",
+      "files": 45,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer_data-2.2.0": {
+      "sha256": "85f063d15dcd042bff6c40120259ddcc8c254988ec66218e38803fe964cc1593",
+      "files": 18,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_properties-2.2.0": {
+      "sha256": "aa8d0d4369aa992621ad5c40899e9acb59546125f775e9de9c40dfc409ad080a",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_properties_data-2.2.0": {
+      "sha256": "fbacf99f2bf77760249f186a7d332fcadaf3c146125d42d9b95d721fd543b6e6",
+      "files": 148,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_provider-2.2.0": {
+      "sha256": "6b8da8dbbe304b3dedcc5760ffb1bb4e4899079883cb22ccfbf11126ec223b18",
+      "files": 30,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/idna-1.1.0": {
+      "sha256": "cddb8123073ceaaa47b2a709081d0a6bee2cedf7f929974c009dc448cfc7136d",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/idna_adapter-1.2.2": {
+      "sha256": "992c413255f9b20bb2bdd04b57bb351bc29366862465536ab988f9d57a8ce675",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/image-0.25.10": {
+      "sha256": "953db5aacd59794e8991c743d5da05fc8db97f41ab44527088c42c2dd342f214",
+      "files": 87,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/image-webp-0.2.4": {
+      "sha256": "8b065ec68d81a6571480e9707f6588471074e00b5c37a222ed1531e975e4aee8",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/imagesize-0.13.0": {
+      "sha256": "914202634a69e7a060a06f453a7d703dbb1a609a2450a2e5fdfc161dbcf08ad3",
+      "files": 35,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/indexmap-2.14.0": {
+      "sha256": "3a52fd51583b971e0b2d206c3422e73e541da74112745aa2baf0149482a32204",
+      "files": 43,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itertools-0.10.5": {
+      "sha256": "b4db46faa7a85436a1cdb0445e9676e2879d2618c23813ef7679ddb0d6336a25",
+      "files": 82,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itertools-0.13.0": {
+      "sha256": "2b71fba6c2bc913afd17e2aac789f4aa1c7be93e0a9cbcf4f0bb1595ea1e2718",
+      "files": 87,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.18": {
+      "sha256": "e024944a1648a6bf00814bfa6f6680925161ec5e7b5cc3839e83d5ce7c485dde",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ixdtf-0.6.5": {
+      "sha256": "e65d533789e29b4f7b4b16fb05fd7b97879631fee3e59be56da07c3ef1e7f1f0",
+      "files": 20,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/jpeg-decoder-0.3.2": {
+      "sha256": "854282f7f586276e5b8c1532c4617d0b0b4c879a35e14d229f127b4311fbaf26",
+      "files": 42,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kurbo-0.11.3": {
+      "sha256": "f452596728a170b1ab30cf10d6a3fcf4a90c261b8dd7686f29d96c654962ee5f",
+      "files": 46,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lazy_static-1.5.1": {
+      "sha256": "fd4f806ad82ef4a74c93de1a339600fb58f95c314afa77f43e0a8108862b0ff1",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.186": {
+      "sha256": "949c21773c1fbc64c366e481fe19c3140c2a4d7ba030192be1703ad146826995",
+      "files": 363,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libloading-0.8.9": {
+      "sha256": "fe0e0e37bf60b86584552e8ab9be43f707bcf561dae54311eccdc63258a16b91",
+      "files": 26,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libm-0.2.16": {
+      "sha256": "036cd48599a939c5c5ebca765d79ff6a4061d2fa7ce60fade53bb9dbf9d74e69",
+      "files": 157,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lightningcss-1.0.0-alpha.72": {
+      "sha256": "5e0ab76454a2ae3c26df6c5f46c9e31ed32afaafcdc5b250031c7bd74060aa6f",
+      "files": 183,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lightningcss-derive-1.0.0-alpha.43": {
+      "sha256": "c327b16c636f7e765d4eb5eb472ddb18e08a83ba89b81ed9cdc2d961d383c59b",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/linux-raw-sys-0.4.15": {
+      "sha256": "d886ed088a6ae319666111dbdf453530ceadc0c65cbde659d6b9abe3ff3730c5",
+      "files": 355,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/litemap-0.8.2": {
+      "sha256": "390a9c4370e3dcc8745c3e5661d2f8e6b3e5162d2636e735edce341401d26036",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.14": {
+      "sha256": "d381d1c6fa072f8323ad9a8afb62f8479950f32f484b0b8b77bf8d811b2813eb",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.32": {
+      "sha256": "130bc5de761d08261d4d5f630926f656bb4dd2a6cef4f5bd51247442d6782f25",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/markup5ever-0.39.0": {
+      "sha256": "86b357ee2e81d48be7213359a7ff5fbfae8d5b05b3d51722e6f4222e483140ee",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/markup5ever_rcdom-0.39.0+unofficial": {
+      "sha256": "5a54c0a20071942aaec1ae9b33e7267485668087c2a2d69d4c8b8d271248a63a",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.1": {
+      "sha256": "d6e7d50784f0fcd1aaf42b4d67fe1bf1dfecde2c613ea5c0deec89d760c46a62",
+      "files": 60,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/minimal-lexical-0.2.1": {
+      "sha256": "64702f02bcd29e5487240ab2a6330c62196f8de151abd72e3287d3ea78ab2e3d",
+      "files": 58,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/miniz_oxide-0.8.9": {
+      "sha256": "d0d9a3ba8e6ea66ce535a7107e21d1a62719230119cfd538b33e80e5970b3243",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/moxcms-0.8.1": {
+      "sha256": "740b036bef4ecbcb45c8b6bea0ff2ba355019aae77233c612e9dc94451aa07e1",
+      "files": 128,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-2.16.17": {
+      "sha256": "6795efa8a753f5733dcd57097970a94b55b61a986b2a99e2341019a1cdf16c51",
+      "files": 70,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-build-2.3.2": {
+      "sha256": "6fda1e33cb7cee2603820eafccbe6fb701d354167631a6f157fd3de8b0ad8376",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-derive-2.16.13": {
+      "sha256": "a4b8c631915d48d3804d3be49e82995a9329b9ff73747e9170c5499ad870ccaa",
+      "files": 12,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-derive-backend-1.0.75": {
+      "sha256": "5dd7bf5b653c3203153e84d6a9b10bc5beb9d1bb9ea973ec96a0069e671893cf",
+      "files": 18,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/napi-sys-2.4.0": {
+      "sha256": "a430d317a7dbd8ccbda9659e24f0bfa5f231df8e768655e9c2e8fdf13b5f5bcc",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/new_debug_unreachable-1.0.6": {
+      "sha256": "e4cb18f9ed9a61abe84dc40bc4f89ec41a8736b6ef696d35f14a24e46258ebe8",
+      "files": 12,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/nom-7.1.3": {
+      "sha256": "6b0be1ff7e51cbb99c0cb437006735281496c1742532232d563ab8adb09b2fe1",
+      "files": 53,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19": {
+      "sha256": "77aa5df41aaec1e832af67cab888383ed0e3c5dd7e408c007943b3971dceb59d",
+      "files": 31,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.4": {
+      "sha256": "135b6e7c1d4fcafc11bf14e86d4028bcd0f2b07acf277ec3ac5c20f9de567383",
+      "files": 30,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parcel_selectors-0.28.3": {
+      "sha256": "2a31ea6cd2e70fc4f3aa9640cfbdb6ba3750fedbc3188cd060f493aa17fe9ba5",
+      "files": 24,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.12.5": {
+      "sha256": "e2a649de4ffd225b5839535eaee00759bffd235520fa1ddeadf6349438180daa",
+      "files": 30,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.12": {
+      "sha256": "6648b97cf38a4435228f16ba896e9c76059142e5db0d0bffc44235d623955da3",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/paste-1.0.15": {
+      "sha256": "ed7b54e58b5eb549bc29f49d175162c1d6619d3fc6fa48bd53dc0a1c75a24a9f",
+      "files": 49,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pastey-0.1.1": {
+      "sha256": "732a5987d44ad9c05ff9a4a2dea342efd75fcc24f88bd57189b16de19f1e990b",
+      "files": 22,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pathdiff-0.2.3": {
+      "sha256": "a94566b8e742f1161c91fd0f62dcf1dc36dfdc6e7ae8275c7f44215ed64070f5",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2": {
+      "sha256": "b557f19968d5c8aa58cd71fcb801abb21d7edafa8deb2b0d917be68fc7a78fe3",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf-0.11.3": {
+      "sha256": "576bc9509abf17e28c44758b6067b2657cad6498031e8b68faf7d8a38d991c82",
+      "files": 13,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf-0.13.1": {
+      "sha256": "576d6857bbb41fba5c2685f2ff82258f2eb7b38a47e2723c3c49f1b5be3f96ce",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_codegen-0.11.3": {
+      "sha256": "0093db19343a41d7ab9829dae85d44b830f734c18f8279cc485f925dbcfae1b8",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_codegen-0.13.1": {
+      "sha256": "45ed0825ec32b8ed18e8226b6a34ccd5e703bb8366658474deb3ef504e26c969",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_generator-0.11.3": {
+      "sha256": "5c63afa651357143731656b3f65b8c2249918044473eaf8e0b1992ffc89c8641",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_generator-0.13.1": {
+      "sha256": "16a96202bc4bb33c6e6f0d0819a78c5a6bdef7151ea59adaa206dddbb2cce0ad",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_macros-0.13.1": {
+      "sha256": "61890545a2f634e0b36fe01901a89ad8837a5d9c2da66c01f937eab9f3e5d7a0",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_shared-0.11.3": {
+      "sha256": "68b8a49d61a0b29edd909c073832e5c24130eff9da62a3a77950db36b62a1b29",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/phf_shared-0.13.1": {
+      "sha256": "1de94a71f024ce68f7632295bab08fbe929c881fc21df5ca54e7c5ca96d857ac",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pico-args-0.5.0": {
+      "sha256": "b1e211d4cfe01b3ac7976209e8b8bc05f96d6c78aa6bba4ad17f0ce0695aaae1",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/png-0.17.16": {
+      "sha256": "1fdc14ddd004e4c3f9bb752e0d61c4354299651a3a10f73e3d7707bd5728179a",
+      "files": 37,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/png-0.18.1": {
+      "sha256": "9bf81a7cbb3a0762dd481b7bf8fd059c358aabea62c2f1bb26a456bbfa8ad6c9",
+      "files": 40,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pocket-resources-0.3.2": {
+      "sha256": "039c7af636b9379986a4357c212d8009b8621469c0d19b478c87dc648c24a63b",
+      "files": 6,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/potential_utf-0.1.5": {
+      "sha256": "d0e1434d7dd9d0bfbb428f81259f936db3983d971ef4e68ab3120b687da2c6e0",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/precomputed-hash-0.1.1": {
+      "sha256": "d9b854b9ca6882a63adb8ccf33d665a08e70c467e4a16a7d6cee5814f4aba64e",
+      "files": 6,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/prettyplease-0.2.37": {
+      "sha256": "813a6610b7fe49b845e582e4007aab70e544de646f1e2bb480c05995075915a1",
+      "files": 43,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.106": {
+      "sha256": "d153d95397c19df6b27d3a7465c8f23b1a6f5794e3a1810b31d18fded67bbb96",
+      "files": 35,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/psl-2.1.245": {
+      "sha256": "49ffd90564a0ea9e0f259085207d7ce90644d6850dd360a75b187f5092aa2aa9",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/psl-types-2.0.11": {
+      "sha256": "e3f12ccd7ef0fc09d46cba2dccf97df7180e02a88c1c91c43b84f9be02d5bb29",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pxfm-0.1.29": {
+      "sha256": "8141b9f5fdd6dfa18784e77987838f5cfed26335bd6564ba15992379fe769cc8",
+      "files": 267,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quick-error-2.0.1": {
+      "sha256": "0c004010c77fc4e85c5d11d8d213ec15a3ef0891ea402f4b7b7e9e6a3340dfa4",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.45": {
+      "sha256": "70e5064f708f5a0655987917456328f5a1c67b57e0b3a3e4163c4ac23590c088",
+      "files": 37,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/r-efi-5.3.0": {
+      "sha256": "6ff13aa709c54e21217eb89c2aac6c0548c14a0fb57054d7dd945b725c15d5bd",
+      "files": 70,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.8.8": {
+      "sha256": "d707ca7827d07a2d05241bdb8db386edce21645598835156654662c4d41bac3e",
+      "files": 36,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.6.4": {
+      "sha256": "37b99c5f80fb63c76d6c6f78dbd4eee84d60ce31d35167e3d85ba817432f5800",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/redox_syscall-0.5.18": {
+      "sha256": "b406a91f27cf878c1b7dfaa6ab6791d0eb528e10cbf8e8291dad1787fc829523",
+      "files": 33,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.12.3": {
+      "sha256": "b6202f2bfe4515e4a3f2ea3e9348d2225d7875ab4c6045a080578c1c67c64f9b",
+      "files": 56,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.14": {
+      "sha256": "17967824c096e7b1f790c5362390c46d93a8e7a3ac978dfe8bbadfcc83596fa8",
+      "files": 106,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.10": {
+      "sha256": "524e49653b48e409169d6316ac6dad138138678afd054de15d9a2f58b7990c3a",
+      "files": 43,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/resb-0.1.2": {
+      "sha256": "20af46cd99a23f80d8c42c7f1e8a8dacb348a03b8c0303d30021c0ce997c9fab",
+      "files": 23,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/resvg-0.45.1": {
+      "sha256": "b9c8bea945b6299b8860259b96f2fc1464cd87507ae977712597584d71a3caf4",
+      "files": 33,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rgb-0.8.53": {
+      "sha256": "d5cb6ed009d9b4bff18eed368b654d0df3f8282d21504f142ee3bdf363c20f6e",
+      "files": 31,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/roxmltree-0.20.0": {
+      "sha256": "62872142c92582232c02f2d531ec578b8c985dec0837d30ca850359d6cdf0f8e",
+      "files": 203,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustc-hash-2.1.2": {
+      "sha256": "d4de1b9360479d22938e8d02f477e1f5b6d9a04f2cff333d56df8112d97a269e",
+      "files": 15,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustix-0.38.44": {
+      "sha256": "8e430fae8c3cc20067298691bee1a198d81fee4e40395800356481d0db0a67bc",
+      "files": 325,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustybuzz-0.20.1": {
+      "sha256": "d0126797b9a584392111cf9a9f40ebba58e119cf72bf323abc41cb07dac27b60",
+      "files": 104,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0": {
+      "sha256": "60556339770c058d0ff80e3110deee3ed1e3c377b19a6d1dc37233af58ecb070",
+      "files": 12,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/self_cell-1.2.2": {
+      "sha256": "0960e89d8629ebe03e7cdf47dcef6f899deed8aac58317fb926bc6dbc5996c78",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/semver-1.0.28": {
+      "sha256": "69777e699f0088b23c99a02be40f21fa9c96315c9a1d292ad0cd47e26020e32a",
+      "files": 26,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228": {
+      "sha256": "e863f5bc90090a032d6ffa3cded68e3274d7ec6f0a120cf5db5968adadd2d2fa",
+      "files": 38,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.228": {
+      "sha256": "52c7d655ccf3a95bba18c9def475b3cc0b6422bade2ecf236fe99b841b8da018",
+      "files": 30,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.228": {
+      "sha256": "cc0279cb4aa3d7b441b9a07eecf8a37bafdb74c4e5562c1f0ee8afed3e326604",
+      "files": 37,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154": {
+      "sha256": "60ccd345367c71d5478796a2a5a7a81c5ed5ca257d8d34afa32aa564ba54b3ee",
+      "files": 91,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sha2-0.10.9": {
+      "sha256": "26b9115664537e77188c5912ac81b48cc6a25909ea9d0dbb021ac7c49ec46347",
+      "files": 32,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shlex-1.3.0": {
+      "sha256": "ad02f288794a8a0b3572e0ba51458ebccc3486b0409562f98e75e1b789fb1317",
+      "files": 13,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/simd-adler32-0.3.9": {
+      "sha256": "9e1982fa070bd010e4a2bbd30cef26811e072f536a3b7570d04f3eca9ace3064",
+      "files": 23,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/simplecss-0.2.2": {
+      "sha256": "4296a63adc4a44101bc9f84d1bdcd57c209b524ecc1fee21a8fc8695b6685a07",
+      "files": 21,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.3": {
+      "sha256": "e122c7976bfd5021ed1f7f7d845643ae580436a255610f3e2d517072eecf2d2d",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slotmap-1.1.1": {
+      "sha256": "055f3aa5d1e8cc190af3081d753e75574a562f2e90a2010ad1ac5c01a0fffe83",
+      "files": 20,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.15.1": {
+      "sha256": "4d91e89a48f9561ed2c4ce9fcac7397f391e46e382f1c5d038e5c90cd368a673",
+      "files": 21,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smol_str-0.3.6": {
+      "sha256": "29b6d31aa3173d9b8c6c27014cdfcfaa033c801a85d37c99a80c8b8a46da26fc",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/stable_deref_trait-1.2.1": {
+      "sha256": "1077d846e8edece4bdb4c373ba22bf027c9689c3c86f35adf351be198b3e1abf",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/strck-1.0.0": {
+      "sha256": "01701eb444f83b44ba73f8c41d8629244dfa3a5657e50b6f02e0d0358a47e98b",
+      "files": 12,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/strict-num-0.1.1": {
+      "sha256": "bd8985bb1f6b6dc41e37060ecd83253cfdf61c18ad58cf2787e71c8ea612f09e",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/string_cache-0.9.0": {
+      "sha256": "08fffa98dbf679e30d0480e9128395fe5337936a6d26d98f6c53e91c97b97d00",
+      "files": 18,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/string_cache_codegen-0.6.1": {
+      "sha256": "263b2ae1e9c6c66a234acabb83302ab1e3b2a1c1f7e6a6e401abc219283be530",
+      "files": 7,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/svgtypes-0.15.3": {
+      "sha256": "a78defeaf9fcf79dc81bc5d49e0f337fcebeceba2e176e34feab5e215b7e2755",
+      "files": 31,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-1.0.109": {
+      "sha256": "7021bf921d306a4c2ad8c5532848c537872c66ddda6bfe5d23f8118bb41f752f",
+      "files": 100,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-2.0.117": {
+      "sha256": "a76af227dbbc0a243a6964e016fd9b9acd3eb50d95f3ce9a27993aa681edcf3f",
+      "files": 106,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/synstructure-0.13.2": {
+      "sha256": "266f90c9c4637e79f93e97e6c69150997cdb5ce8973997d2843183e38f3925a0",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/taffy-0.8.3": {
+      "sha256": "c07e55835825cf4051c82c2027b25df1e98a87dfdff4d5b5608114e060cfcb2b",
+      "files": 62,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/temporal_capi-0.2.3": {
+      "sha256": "0f1afa7ffe92bc8f92184b231e42e93b0d4824c93da18bbf69d4b4a87268ce24",
+      "files": 198,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/temporal_rs-0.2.3": {
+      "sha256": "847c291e299ee59c5ec87bd334f651b8d593ed10a45d68895d6dd53f61fd0c43",
+      "files": 61,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tendril-0.5.0": {
+      "sha256": "03496af674bb2bf1975c45872258a46416ee8eef82bbfdd9859f76f388abf791",
+      "files": 19,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.18": {
+      "sha256": "21c903be21e5fcb9768549f8c4346774b2706cab4f0cb15bb1dd5654c243cc5e",
+      "files": 108,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.18": {
+      "sha256": "2bd8c7bedc63881af41513e51f2ffe35144a20f9993143ed614acd8f1c28a2e6",
+      "files": 18,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/timezone_provider-0.2.3": {
+      "sha256": "09fcb63956fde1606e90812c8702096dadcbc3ad9435833d6d6e96bd0dc0eb6e",
+      "files": 33,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4": {
+      "sha256": "be08ea7a39f4c6151e5ee7adf03b8bc58b70d1d8978782f7b3d2921a1fdc5eb6",
+      "files": 191,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-path-0.11.4": {
+      "sha256": "625a5b94bea1bce4a0d76023962d4c3731a24f676806ced6ab5b3a4413b02ade",
+      "files": 19,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tinystr-0.8.3": {
+      "sha256": "e502d7e789cda37b26a558c5ddbd05c4bee482c2e1df54852f341b52930d4545",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ttf-parser-0.25.1": {
+      "sha256": "4b13282707a8509832f03a055152d9d75233db0d8ddb33a820f0c27e154ae097",
+      "files": 119,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1": {
+      "sha256": "0088dc8f04bd0df4d1b5bac55459fc4a0c618d6bde949bbdfc88574daa8142ec",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-bidi-0.3.18": {
+      "sha256": "601c7065e09e64740762758d160f98e52263efaeaeb8df8a0e7ff4afd9223213",
+      "files": 25,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-bidi-mirroring-0.4.0": {
+      "sha256": "510aee641ff0ce70baebb6c3f35ef427f57b948d4e9cbcc3a838edd05d0aa250",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ccc-0.4.0": {
+      "sha256": "33e7d2a0a75f14e7e08a7a0a1027bbefeb0e71d32715c82cf728f514d13a4d93",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.24": {
+      "sha256": "9c44bec11d513528cdc20257f73e8cf26e14fb3663698b6a1b1418420d350cb9",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-linebreak-0.1.5": {
+      "sha256": "754d99c74c296e2d464422a8c5c8626cb6b045408e1c517186c9155c38899ca6",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-properties-0.1.4": {
+      "sha256": "29efe65f4a3c5947ed23882c736df5863fbf6b4ec2b5b3763bdef46db3780c30",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-script-0.5.8": {
+      "sha256": "6a786625b9beea091b4a2bb3bbd76bee72b95af18bc54f5cba5e51f50e08c85a",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-segmentation-1.13.3": {
+      "sha256": "f3ae6fcfbfa12989d23c66cc9d7fd80ca782c0c9f1c397f12e5a5dd0c3c18640",
+      "files": 20,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.8": {
+      "sha256": "3144cc42fc9989885d76a9db68ec5d51d9995bbe4ab5a3e6b972cad01b6d723a",
+      "files": 25,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/usvg-0.45.1": {
+      "sha256": "794ab963a40f874cff08bda7f52e2c87f1815c20bc7dc72e1a4ee1d67aac36b6",
+      "files": 40,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utf-8-0.7.6": {
+      "sha256": "b460e392f6fdb878b91b683c9822c756a61e2ea104e49ff22b0a22a6726b6bc1",
+      "files": 13,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utf8_iter-1.0.4": {
+      "sha256": "1f20e30fb33fcfd17edb4e26193c323f89a5b3035e654b73f905755b03df1b10",
+      "files": 12,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5": {
+      "sha256": "b9a9552ab33a89056c6eddd7af7b7c7b5874724eac45479288b34a1c14f56fd7",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wasip2-1.0.4+wasi-0.2.12": {
+      "sha256": "d82a27ded2d3e862d689ad7f6591bf203ee92e4896f6b40ef974c97d4cd3576a",
+      "files": 29,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.2.4": {
+      "sha256": "d7c0834491426df7bff8fd261a8a4560baa22a274f35c5bc409425d3cb48646b",
+      "files": 14,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/weezl-0.1.12": {
+      "sha256": "631fa9d72efd21544198107c9013ca2ef0b73c4e5363d0e924b407d61b39181b",
+      "files": 26,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/which-6.0.3": {
+      "sha256": "da874e6994a24cee3fce936edb955d8ddd363d501679ae164327aefb1b6017b5",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winapi-0.3.9": {
+      "sha256": "8f50b45dfcd8f62ce6770895fd05e28739b7bc709386332fb1fb4ab0d0b0108e",
+      "files": 412,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winapi-i686-pc-windows-gnu-0.4.0": {
+      "sha256": "eee1ededf4394eedf4531ef6e22c5fc1089b162aaf2d9307fbd27eeb37361302",
+      "files": 1392,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winapi-x86_64-pc-windows-gnu-0.4.0": {
+      "sha256": "e44f8db1dc704a63d0864084ce6178926e7236b0916598abc0d37ecb62e4361e",
+      "files": 1421,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-link-0.2.1": {
+      "sha256": "e639e189984ef99a92a810c8ac8a50f184e87d9a4cd64597536a6182ea995f50",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.59.0": {
+      "sha256": "19de769df74a8d4427acd9dd3d5d0456e408f27fe94da76152ed21c552628ff6",
+      "files": 253,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2": {
+      "sha256": "ec9a02ecdb616fdf2f9e1c009b94b0c4e7b7b5d829a5ea78812a8c21ae963f8b",
+      "files": 258,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-targets-0.52.6": {
+      "sha256": "cba0932bd600b755b2fd54143a19daf31909080ff771e80b26993aac086d9fde",
+      "files": 8,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_aarch64_gnullvm-0.52.6": {
+      "sha256": "2b14972f9fb6cd4b61d8f9a03153029abaa1cb6312c9a2fd82642ceb590fe4f0",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_aarch64_msvc-0.52.6": {
+      "sha256": "cbaa3bdda8066ecd0d644b38a510b90821eb4914fb07e414ffa5ab581d18bad1",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_i686_gnu-0.52.6": {
+      "sha256": "615e46cea4e2ffe9ead2991d938e66841a4d8ef9def8208915a86fe2ad522939",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_i686_gnullvm-0.52.6": {
+      "sha256": "2072d850b3e3cc179a3f6497b2b40023002148118f800e0aabeb4cc6c7048986",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_i686_msvc-0.52.6": {
+      "sha256": "cfbd8075025371129c515b54724ef83add054b0c4655cfb0489aa6843b8ed308",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_gnu-0.52.6": {
+      "sha256": "6dc896d6ee13fb10dbecceb5396eceadb828e002c0a3278a16601e883e6dd156",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_gnullvm-0.52.6": {
+      "sha256": "b69e456e04edd2f30bb2a53456e7834021af2e36156745d29d786b0d295c6b34",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.52.6": {
+      "sha256": "a86989dc4917487b762124b99faadf859c115c856042d7e503538b4e3b7818c2",
+      "files": 9,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winsafe-0.0.19": {
+      "sha256": "d882053cc3841dbf317822f5dffdde6a8563aa3feec51e16a04d2bc262574754",
+      "files": 410,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wit-bindgen-0.57.1": {
+      "sha256": "aa3c539ba3341851bbe90fb162daa2d8cd82411e90ccbb93e8a38b5bd615c19e",
+      "files": 43,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/writeable-0.6.3": {
+      "sha256": "72ea4667024e37b324caf8434009edf0c87224a9c071471b433ff3a05511af01",
+      "files": 21,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/xml-1.4.0": {
+      "sha256": "0601f80d3732597abf2dbf26ffe7eb4a22e9426fd59d4dfd75fcdfac12b21ace",
+      "files": 34,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/xml5ever-0.39.0": {
+      "sha256": "28df26b25f9fba60dcfc3e3274a117991b7e4cbe9bc378844546e6338d278230",
+      "files": 27,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/xmlwriter-0.1.0": {
+      "sha256": "83cf318137da12314e5b1a97bfc246c69918560923999adb4c74ef6a25b03ac7",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/yoke-0.8.3": {
+      "sha256": "702ff56371c5ce00e32526f083ed2635a59c475850b49d2c82657c9304e45d7f",
+      "files": 21,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/yoke-derive-0.8.2": {
+      "sha256": "edbfdf9626cc57f0913a72bda19d513194ba7ae2fc958b7a68703f68f13531fc",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.62": {
+      "sha256": "68924056a9c2c6cbc767c65576ad6e78b387bd690fa9af16284dfea74d2dc2e4",
+      "files": 410,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-derive-0.8.62": {
+      "sha256": "6d0535900e3a65020fa4cc3c74cfe5a1fc7eb211ac307e7db22244e1400a81cb",
+      "files": 176,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerofrom-0.1.8": {
+      "sha256": "5083224072d65ef603e9dae98bf7c524d5ec80ac2b029fe7fb2eb0db42a95f78",
+      "files": 11,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerofrom-derive-0.1.7": {
+      "sha256": "b167bc1aa8331adc77c56b6f9bca014b60b5d55d4106c2e8ede6b750bef6f25d",
+      "files": 10,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerotrie-0.2.4": {
+      "sha256": "43832b9c2efb8a22e19401b7256425a8b6451ad74f348f25a4517479b22221ac",
+      "files": 43,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerovec-0.11.6": {
+      "sha256": "2ef34614dae932667171772c9af41ef2190fa3d0823a4e5468f351864b1aacce",
+      "files": 71,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerovec-derive-0.11.3": {
+      "sha256": "3c4fe3d94e6524df0a04c777bbd23d6ea844c2c1fed639702dfee3ada7416aff",
+      "files": 16,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.23": {
+      "sha256": "7d797891a9d7048d0b5506c9aee8b81eab35ec19155340d017db594d3c89aa56",
+      "files": 18,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zoneinfo64-0.3.0": {
+      "sha256": "1f0c4a1bb2f8b7e929417e8b54b5c50ad3823650eff96bcbc9b9b8e52216fd83",
+      "files": 17,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-core-0.4.12": {
+      "sha256": "94d10bf9d6e6b79bf511835d100dd2f7854777cc81b81dac3bd491f86c36fb22",
+      "files": 19,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-core-0.5.1": {
+      "sha256": "8e83b7aede28d2f819171d0757d36420ad612670390428164ecef35e314dd712",
+      "files": 28,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-jpeg-0.4.21": {
+      "sha256": "8b0032ebf75300a113fbdbb7fc911dbdc43b92fd5799e8c19cd682c1a2e1d1aa",
+      "files": 34,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zune-jpeg-0.5.15": {
+      "sha256": "bf9031114382acde36e299124a74516e6f4ec11d6b08c744da22baaca0123e17",
+      "files": 40,
+      "symlinks": []
+    },
+    "/private/tmp/turbo-popup-v8": {
+      "sha256": "e2f104c13c839b401d858580e617440c1edde840049ed35524bd1df485094062",
+      "files": 170,
+      "symlinks": []
+    }
+  },
+  "fileHashes": {
+    "crates/turbo-dom-v8/scripts/generate_158.py": "067f2580cc0f2f5c21bafc8055617327b34d93d8887c14ebaf25ed2e47ce6ae7",
+    "scripts/prepare-generated.py": "b5c1d5d4985b83bafcaebc4443359b258af31f46b8b966eb1e742479560b0363",
+    "crates/turbo-dom-v8/sdk-release-158.json": "7064c894328186cb4c1228209a2a863b72c655d9192cdf1c52812cba0eefe6df",
+    "/Users/grzegorz/.codex/worktrees/termination-recovery/turbo-dom/crates/turbo-dom-v8/.download/rusty_v8-548adfd54db42c670e0f3fd42211c3af109c0a73.tar.gz": "cfb0ebbc4192c1a49b2130896c17522ac4444353607d653f80b4d6faf50b7d63",
+    "/opt/homebrew/Cellar/rustup/1.29.1_1/bin/rustc": "0438f43199e88428f44e5d38eac24a234dbabe9007016f11f25848816af29c34",
+    "/opt/homebrew/Cellar/rustup/1.29.1_1/bin/cargo": "a3d6786dcb7bc6b9cbca0e7bb21e7c1070210dd558e80eb6c5abc7de9fbd821b",
+    "/opt/homebrew/Cellar/node/26.11.0/bin/node": "02dc8fa00d7f857c2412a5d55a85a1b7a341e94c3df430bd8733c732e31dca46"
+  },
+  "npmRuntime": "Root parser/CSS addons rebuilt. WPT Node deps and platform inputs are existing local dependencies; only lockfile and relevant dependency trees recorded. Not fully hermetic.",
+  "npmInputs": {
+    "node_modules/@napi-rs/cli": {
+      "sha256": "796e4c220a09d10fdaeb11f48e29049d0a0d1696b8f51780239df7aa0f3fbbb2",
+      "files": 4,
+      "symlinks": []
+    },
+    "node_modules/saxes": {
+      "sha256": "34ba9db741cf30e3c0d44e3b9eac9fb58e76269723c0482dc86b4d86f7569c04",
+      "files": 5,
+      "symlinks": []
+    },
+    "node_modules/xmlchars": {
+      "sha256": "587e952b1b88191687331caff97bacf05db175c41e99c61c67baf3bb8984cba3",
+      "files": 18,
+      "symlinks": []
+    },
+    "/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core": {
+      "sha256": "1a61100490e4cd75ed86c613befe24d5a47093c27c3d90c86255bd41c0079406",
+      "files": 111,
+      "symlinks": []
+    }
+  }
+}

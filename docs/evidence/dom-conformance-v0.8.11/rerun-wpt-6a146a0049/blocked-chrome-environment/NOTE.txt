@@ -1,0 +1,1 @@
+Original sandboxed Chrome battery could not bind local HTTP servers (EPERM on 127.0.0.1). All 401 rows are harness errors before browser execution. Retained unchanged; excluded from Chrome comparison results. Follow-up real run uses escalated sandbox permissions, identical source, selection and binaries.

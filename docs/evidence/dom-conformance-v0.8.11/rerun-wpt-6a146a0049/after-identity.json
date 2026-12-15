@@ -1,0 +1,59 @@
+{
+  "atUTC": "2026-12-15T12:39:02.729703+00:00",
+  "sourceCommit": "6a146a0049feda29de95edc28354e6c486bb53b6",
+  "sourceTree": "add171235e2c1fdb6103097104567b3cb1a2fea4",
+  "status": "",
+  "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tools": {
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "node": "v26.11.0"
+  },
+  "generatedInputs": {
+    "/private/tmp/turbo-popup-v8": {
+      "sha256": "e2f104c13c839b401d858580e617440c1edde840049ed35524bd1df485094062",
+      "files": 170,
+      "symlinks": []
+    },
+    "crates/turbo-dom-v8/crate": {
+      "sha256": "e2f104c13c839b401d858580e617440c1edde840049ed35524bd1df485094062",
+      "files": 170,
+      "symlinks": []
+    },
+    "crates/turbo-dom-tiny-skia/crate": {
+      "sha256": "1548eb6d5fb236479be7a03f68fbf1c9dc2923fa0d33cd909d41cb7f8f501040",
+      "files": 189,
+      "symlinks": []
+    }
+  },
+  "files": {
+    "Cargo.lock": "f04c0a8cf0be4b20d46f53dde2f10ef401d0b6159154505fc6947ce131f72e22",
+    "package-lock.json": "46b127be1c9fb72b00d0366b8cdd559b94736f83021e33ae4974de35528000c7",
+    "/private/tmp/dom-full-6a146a0049/build.sh": "80a0126641f6cc91676f9608761b45b2c7d030d5726345a98ff673c31f06aa5d",
+    "/private/tmp/dom-full-6a146a0049/identity.py": "2613477c5ac70b489f90155943eaafa197342c76e62367006ed1754c8cb3d9fe",
+    "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "environment": {
+    "CARGO_TARGET_DIR": "/private/tmp/turbo-dom-wpt-target",
+    "CARGO_NET_OFFLINE": "true",
+    "RUSTY_V8_ARCHIVE": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a",
+    "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs",
+    "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "artifacts": {
+    "/private/tmp/dom-full-6a146a0049/artifacts/dom_native_conformance": "362d551def52750d64d646601f6ecf180b7b7a40da89a9f506796fdd00cea4d7",
+    "/private/tmp/dom-full-6a146a0049/artifacts/index.d.ts.before": "7629330d7f5ca81af36f73ade5e9075b3f6e7881287a235e762d1f8a56c318c3",
+    "/private/tmp/dom-full-6a146a0049/artifacts/index.d.ts.generated": "57fc396d72b49773b151ec8f8a8b18ba28439c772e724b6d7358437a625c0be8",
+    "/private/tmp/dom-full-6a146a0049/artifacts/index.js.before": "9c0b2d8a0f16722b87b545a22b54c4030d581a8d5718e7ebba58ca879c8c072f",
+    "/private/tmp/dom-full-6a146a0049/artifacts/index.js.generated": "655061ce3ce5ba2e8dd966ccc424f4d66179eb2d943d670347b18691097c34a9",
+    "/private/tmp/dom-full-6a146a0049/artifacts/parity_probe": "577504e8f4968b6ce123583efa94036e832f93487f59cec51925e4820a8d6bd1",
+    "/private/tmp/dom-full-6a146a0049/artifacts/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+    "/private/tmp/dom-full-6a146a0049/artifacts/turbo-dom-parser.darwin-arm64.node": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4",
+    "/private/tmp/dom-full-6a146a0049/artifacts/wpt_async_probe": "deafaef2d7b40e0a701bd230e6bf6f448f9bef624f8b9d867aa5dd0b29ab4453",
+    "/private/tmp/dom-full-6a146a0049/artifacts/wpt_classic_probe": "20b920dc97742b196def45394ca034c4902acb3f3ea90a8108e6c90dd7cae4f6",
+    "/private/tmp/dom-full-6a146a0049/artifacts/wpt_document_probe": "eadc3d467cc7b62d44f5c03175013f3012d1327f44bcaa87a7167ae1366b78c1"
+  },
+  "limitation": "Local incremental target reused; generated inputs hashed, upstream identity not independently proven. Toolchain support libraries, platform SDK, build environment, all npm transitive inputs and incremental intermediates are not fully hashed. Caller-observed local build, not reproducible-build certification."
+}

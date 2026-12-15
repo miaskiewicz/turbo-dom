@@ -1,0 +1,11 @@
+START npm 2026-12-15T12:41:00Z
+/private/tmp/dom-full-6a146a0049/run-engines.sh: line 14: EXTRA[@]: unbound variable
+START npm 2026-12-15T12:41:11Z
+END npm status=0 2026-12-15T12:42:14Z
+{"engine":"npm","totals":{"variants":401,"testharnessVariants":401,"otherVariants":0,"complete":401,"unsupported":0,"harnessError":0,"timeout":0,"incompleteVariants":0,"pass":2206,"fail":518,"virtualClockPass":0,"virtualClockFail":49,"windowHostPass":2507,"windowHostFail":52,"loadHostPass":153,"loadHostFail":3,"classicHostPass":41535,"classicHostFail":25,"timeoutSubtests":0,"notRunSubtests":0,"preconditionSkipped":0,"unknownSubtests":0}}
+START browserEnv 2026-12-15T12:42:14Z
+END browserEnv status=0 2026-12-15T12:47:04Z
+{"engine":"browserEnv","totals":{"variants":401,"testharnessVariants":401,"otherVariants":0,"complete":401,"unsupported":0,"harnessError":0,"timeout":0,"incompleteVariants":0,"pass":1849,"fail":57,"virtualClockPass":95,"virtualClockFail":0,"windowHostPass":2222,"windowHostFail":9,"loadHostPass":157,"loadHostFail":0,"classicHostPass":42406,"classicHostFail":253,"timeoutSubtests":0,"notRunSubtests":0,"preconditionSkipped":0,"unknownSubtests":0}}
+START chrome 2026-12-15T12:47:04Z
+END chrome status=2 2026-12-15T12:48:27Z
+{"engine":"chrome","totals":{"variants":401,"testharnessVariants":401,"otherVariants":0,"complete":0,"unsupported":0,"harnessError":401,"timeout":0,"incompleteVariants":0,"pass":0,"fail":0,"virtualClockPass":0,"virtualClockFail":0,"windowHostPass":0,"windowHostFail":0,"loadHostPass":0,"loadHostFail":0,"classicHostPass":0,"classicHostFail":0,"timeoutSubtests":0,"notRunSubtests":0,"preconditionSkipped":0,"unknownSubtests":0}}

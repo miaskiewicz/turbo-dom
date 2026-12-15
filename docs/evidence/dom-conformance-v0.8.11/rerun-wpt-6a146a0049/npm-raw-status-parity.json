@@ -1,0 +1,3802 @@
+{
+  "note": "Raw named status alignment only. Adapted hosts and Chrome-failing rows do not establish fidelity or conformance.",
+  "matchingVariants": [
+    {
+      "source": "dom/abort/abort-signal-any.any.js",
+      "url": "/dom/abort/abort-signal-any.any.html"
+    },
+    {
+      "source": "dom/abort/AbortSignal.any.js",
+      "url": "/dom/abort/AbortSignal.any.html"
+    },
+    {
+      "source": "dom/abort/event.any.js",
+      "url": "/dom/abort/event.any.html"
+    },
+    {
+      "source": "dom/abort/timeout.any.js",
+      "url": "/dom/abort/timeout.any.html"
+    },
+    {
+      "source": "dom/collections/domstringmap-supported-property-names.html",
+      "url": "/dom/collections/domstringmap-supported-property-names.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-empty-name.html",
+      "url": "/dom/collections/HTMLCollection-empty-name.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-iterator.html",
+      "url": "/dom/collections/HTMLCollection-iterator.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-live-item-removal.html",
+      "url": "/dom/collections/HTMLCollection-live-item-removal.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-live-mutations.window.js",
+      "url": "/dom/collections/HTMLCollection-live-mutations.window.html"
+    },
+    {
+      "source": "dom/eventPathRemoved.html",
+      "url": "/dom/eventPathRemoved.html"
+    },
+    {
+      "source": "dom/events/AddEventListenerOptions-once.any.js",
+      "url": "/dom/events/AddEventListenerOptions-once.any.html"
+    },
+    {
+      "source": "dom/events/AddEventListenerOptions-passive.any.js",
+      "url": "/dom/events/AddEventListenerOptions-passive.any.html"
+    },
+    {
+      "source": "dom/events/CustomEvent.html",
+      "url": "/dom/events/CustomEvent.html"
+    },
+    {
+      "source": "dom/events/Event-cancelBubble.html",
+      "url": "/dom/events/Event-cancelBubble.html"
+    },
+    {
+      "source": "dom/events/Event-constants.html",
+      "url": "/dom/events/Event-constants.html"
+    },
+    {
+      "source": "dom/events/Event-constructors.any.js",
+      "url": "/dom/events/Event-constructors.any.html"
+    },
+    {
+      "source": "dom/events/Event-defaultPrevented-after-dispatch.html",
+      "url": "/dom/events/Event-defaultPrevented-after-dispatch.html"
+    },
+    {
+      "source": "dom/events/Event-defaultPrevented.html",
+      "url": "/dom/events/Event-defaultPrevented.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-bubble-canceled.html",
+      "url": "/dom/events/Event-dispatch-bubble-canceled.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-bubbles-false.html",
+      "url": "/dom/events/Event-dispatch-bubbles-false.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-bubbles-true.html",
+      "url": "/dom/events/Event-dispatch-bubbles-true.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-detached-click.html",
+      "url": "/dom/events/Event-dispatch-detached-click.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-handlers-changed.html",
+      "url": "/dom/events/Event-dispatch-handlers-changed.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-listener-order.window.js",
+      "url": "/dom/events/Event-dispatch-listener-order.window.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-multiple-cancelBubble.html",
+      "url": "/dom/events/Event-dispatch-multiple-cancelBubble.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-multiple-stopPropagation.html",
+      "url": "/dom/events/Event-dispatch-multiple-stopPropagation.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-omitted-capture.html",
+      "url": "/dom/events/Event-dispatch-omitted-capture.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-order-at-target.html",
+      "url": "/dom/events/Event-dispatch-order-at-target.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-order.html",
+      "url": "/dom/events/Event-dispatch-order.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-other-document.html",
+      "url": "/dom/events/Event-dispatch-other-document.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-propagation-stopped.html",
+      "url": "/dom/events/Event-dispatch-propagation-stopped.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-reenter.html",
+      "url": "/dom/events/Event-dispatch-reenter.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-target-moved.html",
+      "url": "/dom/events/Event-dispatch-target-moved.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-target-removed.html",
+      "url": "/dom/events/Event-dispatch-target-removed.html"
+    },
+    {
+      "source": "dom/events/event-global-replaceable.html",
+      "url": "/dom/events/event-global-replaceable.html"
+    },
+    {
+      "source": "dom/events/Event-init-while-dispatching.html",
+      "url": "/dom/events/Event-init-while-dispatching.html"
+    },
+    {
+      "source": "dom/events/Event-initEvent.html",
+      "url": "/dom/events/Event-initEvent.html"
+    },
+    {
+      "source": "dom/events/Event-isTrusted.any.js",
+      "url": "/dom/events/Event-isTrusted.any.html"
+    },
+    {
+      "source": "dom/events/Event-propagation.html",
+      "url": "/dom/events/Event-propagation.html"
+    },
+    {
+      "source": "dom/events/Event-returnValue.html",
+      "url": "/dom/events/Event-returnValue.html"
+    },
+    {
+      "source": "dom/events/event-src-element-nullable.html",
+      "url": "/dom/events/event-src-element-nullable.html"
+    },
+    {
+      "source": "dom/events/Event-stopImmediatePropagation.html",
+      "url": "/dom/events/Event-stopImmediatePropagation.html"
+    },
+    {
+      "source": "dom/events/Event-subclasses-constructors.html",
+      "url": "/dom/events/Event-subclasses-constructors.html"
+    },
+    {
+      "source": "dom/events/Event-type-empty.html",
+      "url": "/dom/events/Event-type-empty.html"
+    },
+    {
+      "source": "dom/events/Event-type.html",
+      "url": "/dom/events/Event-type.html"
+    },
+    {
+      "source": "dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+      "url": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html"
+    },
+    {
+      "source": "dom/events/EventListenerOptions-capture.html",
+      "url": "/dom/events/EventListenerOptions-capture.html"
+    },
+    {
+      "source": "dom/events/EventTarget-add-listener-platform-object.html",
+      "url": "/dom/events/EventTarget-add-listener-platform-object.html"
+    },
+    {
+      "source": "dom/events/EventTarget-add-remove-listener.any.js",
+      "url": "/dom/events/EventTarget-add-remove-listener.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-addEventListener.any.js",
+      "url": "/dom/events/EventTarget-addEventListener.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-constructible.any.js",
+      "url": "/dom/events/EventTarget-constructible.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-dispatchEvent-returnvalue.html",
+      "url": "/dom/events/EventTarget-dispatchEvent-returnvalue.html"
+    },
+    {
+      "source": "dom/events/EventTarget-removeEventListener.any.js",
+      "url": "/dom/events/EventTarget-removeEventListener.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-this-of-listener.html",
+      "url": "/dom/events/EventTarget-this-of-listener.html"
+    },
+    {
+      "source": "dom/events/EventTarget-window-constructor.html",
+      "url": "/dom/events/EventTarget-window-constructor.html"
+    },
+    {
+      "source": "dom/events/KeyEvent-initKeyEvent.html",
+      "url": "/dom/events/KeyEvent-initKeyEvent.html"
+    },
+    {
+      "source": "dom/events/label-default-action.html",
+      "url": "/dom/events/label-default-action.html"
+    },
+    {
+      "source": "dom/events/legacy-pre-activation-behavior.window.js",
+      "url": "/dom/events/legacy-pre-activation-behavior.window.html"
+    },
+    {
+      "source": "dom/events/non-cancelable-when-passive/generic-events-stay-cancelable.html",
+      "url": "/dom/events/non-cancelable-when-passive/generic-events-stay-cancelable.html"
+    },
+    {
+      "source": "dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html",
+      "url": "/dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html"
+    },
+    {
+      "source": "dom/events/remove-all-listeners.html",
+      "url": "/dom/events/remove-all-listeners.html"
+    },
+    {
+      "source": "dom/events/window-composed-path.html",
+      "url": "/dom/events/window-composed-path.html"
+    },
+    {
+      "source": "dom/historical-mutation-events.html",
+      "url": "/dom/historical-mutation-events.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-Iterable.html",
+      "url": "/dom/lists/DOMTokenList-Iterable.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-stringifier.html",
+      "url": "/dom/lists/DOMTokenList-stringifier.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-value.html",
+      "url": "/dom/lists/DOMTokenList-value.html"
+    },
+    {
+      "source": "dom/nodes/append-on-Document.html",
+      "url": "/dom/nodes/append-on-Document.html"
+    },
+    {
+      "source": "dom/nodes/Attr-prefix-xhtml.xhtml",
+      "url": "/dom/nodes/Attr-prefix-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/attributes-namednodemap-cross-document.window.js",
+      "url": "/dom/nodes/attributes-namednodemap-cross-document.window.html"
+    },
+    {
+      "source": "dom/nodes/case.html",
+      "url": "/dom/nodes/case.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-appendChild.html",
+      "url": "/dom/nodes/CharacterData-appendChild.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-appendData.html",
+      "url": "/dom/nodes/CharacterData-appendData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-data.html",
+      "url": "/dom/nodes/CharacterData-data.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-deleteData.html",
+      "url": "/dom/nodes/CharacterData-deleteData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-insertData.html",
+      "url": "/dom/nodes/CharacterData-insertData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-remove.html",
+      "url": "/dom/nodes/CharacterData-remove.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-replaceData.html",
+      "url": "/dom/nodes/CharacterData-replaceData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-substringData.html",
+      "url": "/dom/nodes/CharacterData-substringData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-surrogates.html",
+      "url": "/dom/nodes/CharacterData-surrogates.html"
+    },
+    {
+      "source": "dom/nodes/ChildNode-after.html",
+      "url": "/dom/nodes/ChildNode-after.html"
+    },
+    {
+      "source": "dom/nodes/ChildNode-before.html",
+      "url": "/dom/nodes/ChildNode-before.html"
+    },
+    {
+      "source": "dom/nodes/ChildNode-replaceWith.html",
+      "url": "/dom/nodes/ChildNode-replaceWith.html"
+    },
+    {
+      "source": "dom/nodes/Document-adoptNode.html",
+      "url": "/dom/nodes/Document-adoptNode.html"
+    },
+    {
+      "source": "dom/nodes/Document-cloneNode-base-url-xml.window.js",
+      "url": "/dom/nodes/Document-cloneNode-base-url-xml.window.html"
+    },
+    {
+      "source": "dom/nodes/Document-constructor-xml.xml",
+      "url": "/dom/nodes/Document-constructor-xml.xml"
+    },
+    {
+      "source": "dom/nodes/Document-contentType/contentType/createDocument.html",
+      "url": "/dom/nodes/Document-contentType/contentType/createDocument.html"
+    },
+    {
+      "source": "dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
+      "url": "/dom/nodes/Document-contentType/contentType/createHTMLDocument.html"
+    },
+    {
+      "source": "dom/nodes/Document-createAttribute.html",
+      "url": "/dom/nodes/Document-createAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Document-createCDATASection-xhtml.xhtml",
+      "url": "/dom/nodes/Document-createCDATASection-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Document-createCDATASection.html",
+      "url": "/dom/nodes/Document-createCDATASection.html"
+    },
+    {
+      "source": "dom/nodes/Document-createComment.html",
+      "url": "/dom/nodes/Document-createComment.html"
+    },
+    {
+      "source": "dom/nodes/Document-createEvent-touchevent.window.js",
+      "url": "/dom/nodes/Document-createEvent-touchevent.window.html"
+    },
+    {
+      "source": "dom/nodes/Document-createTextNode.html",
+      "url": "/dom/nodes/Document-createTextNode.html"
+    },
+    {
+      "source": "dom/nodes/Document-doctype.html",
+      "url": "/dom/nodes/Document-doctype.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementById.html",
+      "url": "/dom/nodes/Document-getElementById.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByClassName.html",
+      "url": "/dom/nodes/Document-getElementsByClassName.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByTagName-xhtml.xhtml",
+      "url": "/dom/nodes/Document-getElementsByTagName-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByTagNameNS.html",
+      "url": "/dom/nodes/Document-getElementsByTagNameNS.html"
+    },
+    {
+      "source": "dom/nodes/Document-implementation.html",
+      "url": "/dom/nodes/Document-implementation.html"
+    },
+    {
+      "source": "dom/nodes/Document-importNode.html",
+      "url": "/dom/nodes/Document-importNode.html"
+    },
+    {
+      "source": "dom/nodes/DocumentFragment-constructor.html",
+      "url": "/dom/nodes/DocumentFragment-constructor.html"
+    },
+    {
+      "source": "dom/nodes/DocumentFragment-getElementById.html",
+      "url": "/dom/nodes/DocumentFragment-getElementById.html"
+    },
+    {
+      "source": "dom/nodes/DocumentFragment-querySelectorAll-after-modification.html",
+      "url": "/dom/nodes/DocumentFragment-querySelectorAll-after-modification.html"
+    },
+    {
+      "source": "dom/nodes/DocumentType-literal.html",
+      "url": "/dom/nodes/DocumentType-literal.html"
+    },
+    {
+      "source": "dom/nodes/DocumentType-remove.html",
+      "url": "/dom/nodes/DocumentType-remove.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocumentType.html",
+      "url": "/dom/nodes/DOMImplementation-createDocumentType.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-hasFeature.html",
+      "url": "/dom/nodes/DOMImplementation-hasFeature.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElement-null-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElement-null-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElement-null.html",
+      "url": "/dom/nodes/Element-childElement-null.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-add.html",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove.html",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-nochild-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-nochild-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-nochild.html",
+      "url": "/dom/nodes/Element-childElementCount-nochild.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount.html",
+      "url": "/dom/nodes/Element-childElementCount.html"
+    },
+    {
+      "source": "dom/nodes/Element-children.html",
+      "url": "/dom/nodes/Element-children.html"
+    },
+    {
+      "source": "dom/nodes/Element-classlist.html",
+      "url": "/dom/nodes/Element-classlist.html"
+    },
+    {
+      "source": "dom/nodes/Element-closest-null-selectors.html",
+      "url": "/dom/nodes/Element-closest-null-selectors.html"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace-xhtml.xhtml",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace.html",
+      "url": "/dom/nodes/Element-firstElementChild-namespace.html"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-xhtml.xhtml",
+      "url": "/dom/nodes/Element-firstElementChild-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild.html",
+      "url": "/dom/nodes/Element-firstElementChild.html"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByClassName.html",
+      "url": "/dom/nodes/Element-getElementsByClassName.html"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByTagNameNS.html",
+      "url": "/dom/nodes/Element-getElementsByTagNameNS.html"
+    },
+    {
+      "source": "dom/nodes/Element-hasAttribute.html",
+      "url": "/dom/nodes/Element-hasAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Element-insertAdjacentElement.html",
+      "url": "/dom/nodes/Element-insertAdjacentElement.html"
+    },
+    {
+      "source": "dom/nodes/Element-insertAdjacentText.html",
+      "url": "/dom/nodes/Element-insertAdjacentText.html"
+    },
+    {
+      "source": "dom/nodes/Element-lastElementChild-xhtml.xhtml",
+      "url": "/dom/nodes/Element-lastElementChild-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-lastElementChild.html",
+      "url": "/dom/nodes/Element-lastElementChild.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-active-pseudo-class.html",
+      "url": "/dom/nodes/Element-matches-active-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-complex-nth-last-of-type.html",
+      "url": "/dom/nodes/Element-matches-complex-nth-last-of-type.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-disabled-pseudo-class.html",
+      "url": "/dom/nodes/Element-matches-disabled-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-namespaced-elements.html",
+      "url": "/dom/nodes/Element-matches-namespaced-elements.html"
+    },
+    {
+      "source": "dom/nodes/Element-nextElementSibling-xhtml.xhtml",
+      "url": "/dom/nodes/Element-nextElementSibling-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-nextElementSibling.html",
+      "url": "/dom/nodes/Element-nextElementSibling.html"
+    },
+    {
+      "source": "dom/nodes/Element-previousElementSibling-xhtml.xhtml",
+      "url": "/dom/nodes/Element-previousElementSibling-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-previousElementSibling.html",
+      "url": "/dom/nodes/Element-previousElementSibling.html"
+    },
+    {
+      "source": "dom/nodes/Element-querySelectorAll-context-element.html",
+      "url": "/dom/nodes/Element-querySelectorAll-context-element.html"
+    },
+    {
+      "source": "dom/nodes/Element-remove.html",
+      "url": "/dom/nodes/Element-remove.html"
+    },
+    {
+      "source": "dom/nodes/Element-removeAttributeNS.html",
+      "url": "/dom/nodes/Element-removeAttributeNS.html"
+    },
+    {
+      "source": "dom/nodes/Element-setAttribute-crbug-1138487.html",
+      "url": "/dom/nodes/Element-setAttribute-crbug-1138487.html"
+    },
+    {
+      "source": "dom/nodes/Element-setAttribute.html",
+      "url": "/dom/nodes/Element-setAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Element-siblingElement-null-xhtml.xhtml",
+      "url": "/dom/nodes/Element-siblingElement-null-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-siblingElement-null.html",
+      "url": "/dom/nodes/Element-siblingElement-null.html"
+    },
+    {
+      "source": "dom/nodes/Element-tagName-adopt.html",
+      "url": "/dom/nodes/Element-tagName-adopt.html"
+    },
+    {
+      "source": "dom/nodes/Element-tagName.html",
+      "url": "/dom/nodes/Element-tagName.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-01.htm",
+      "url": "/dom/nodes/getElementsByClassName-01.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-02.htm",
+      "url": "/dom/nodes/getElementsByClassName-02.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-03.htm",
+      "url": "/dom/nodes/getElementsByClassName-03.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-04.htm",
+      "url": "/dom/nodes/getElementsByClassName-04.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-05.htm",
+      "url": "/dom/nodes/getElementsByClassName-05.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-06.htm",
+      "url": "/dom/nodes/getElementsByClassName-06.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-07.htm",
+      "url": "/dom/nodes/getElementsByClassName-07.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-08.htm",
+      "url": "/dom/nodes/getElementsByClassName-08.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-09.htm",
+      "url": "/dom/nodes/getElementsByClassName-09.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-10.xml",
+      "url": "/dom/nodes/getElementsByClassName-10.xml"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-11.xml",
+      "url": "/dom/nodes/getElementsByClassName-11.xml"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-12.htm",
+      "url": "/dom/nodes/getElementsByClassName-12.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-13.htm",
+      "url": "/dom/nodes/getElementsByClassName-13.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-15.htm",
+      "url": "/dom/nodes/getElementsByClassName-15.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-16.htm",
+      "url": "/dom/nodes/getElementsByClassName-16.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-17.htm",
+      "url": "/dom/nodes/getElementsByClassName-17.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-18.htm",
+      "url": "/dom/nodes/getElementsByClassName-18.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-19.htm",
+      "url": "/dom/nodes/getElementsByClassName-19.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-23.htm",
+      "url": "/dom/nodes/getElementsByClassName-23.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-24.htm",
+      "url": "/dom/nodes/getElementsByClassName-24.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-26.htm",
+      "url": "/dom/nodes/getElementsByClassName-26.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-27.htm",
+      "url": "/dom/nodes/getElementsByClassName-27.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-28.htm",
+      "url": "/dom/nodes/getElementsByClassName-28.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-29.htm",
+      "url": "/dom/nodes/getElementsByClassName-29.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-32.html",
+      "url": "/dom/nodes/getElementsByClassName-32.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-empty-set.html",
+      "url": "/dom/nodes/getElementsByClassName-empty-set.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-whitespace-class-names.html",
+      "url": "/dom/nodes/getElementsByClassName-whitespace-class-names.html"
+    },
+    {
+      "source": "dom/nodes/live-collections-batched-mutations.window.js",
+      "url": "/dom/nodes/live-collections-batched-mutations.window.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-order.window.js",
+      "url": "/dom/nodes/MutationObserver-callback-order.window.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-overlapping-registrations.html",
+      "url": "/dom/nodes/MutationObserver-overlapping-registrations.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-takeRecords.html",
+      "url": "/dom/nodes/MutationObserver-takeRecords.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-transient-registered-observers.window.js",
+      "url": "/dom/nodes/MutationObserver-transient-registered-observers.window.html"
+    },
+    {
+      "source": "dom/nodes/name-validation.html",
+      "url": "/dom/nodes/name-validation.html"
+    },
+    {
+      "source": "dom/nodes/Node-baseURI.html",
+      "url": "/dom/nodes/Node-baseURI.html"
+    },
+    {
+      "source": "dom/nodes/Node-childNodes-cache-2.html",
+      "url": "/dom/nodes/Node-childNodes-cache-2.html"
+    },
+    {
+      "source": "dom/nodes/Node-childNodes-cache.html",
+      "url": "/dom/nodes/Node-childNodes-cache.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-document-with-doctype.html",
+      "url": "/dom/nodes/Node-cloneNode-document-with-doctype.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-parser-created-names.html",
+      "url": "/dom/nodes/Node-cloneNode-parser-created-names.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-XMLDocument.html",
+      "url": "/dom/nodes/Node-cloneNode-XMLDocument.html"
+    },
+    {
+      "source": "dom/nodes/Node-compareDocumentPosition.html",
+      "url": "/dom/nodes/Node-compareDocumentPosition.html"
+    },
+    {
+      "source": "dom/nodes/Node-constants.html",
+      "url": "/dom/nodes/Node-constants.html"
+    },
+    {
+      "source": "dom/nodes/Node-contains.html",
+      "url": "/dom/nodes/Node-contains.html"
+    },
+    {
+      "source": "dom/nodes/Node-isConnected-shadow-dom.html",
+      "url": "/dom/nodes/Node-isConnected-shadow-dom.html"
+    },
+    {
+      "source": "dom/nodes/Node-isSameNode.html",
+      "url": "/dom/nodes/Node-isSameNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-lookupNamespaceURI.html",
+      "url": "/dom/nodes/Node-lookupNamespaceURI.html"
+    },
+    {
+      "source": "dom/nodes/Node-lookupPrefix.xhtml",
+      "url": "/dom/nodes/Node-lookupPrefix.xhtml"
+    },
+    {
+      "source": "dom/nodes/Node-mutation-adoptNode.html",
+      "url": "/dom/nodes/Node-mutation-adoptNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-nodeName-xhtml.xhtml",
+      "url": "/dom/nodes/Node-nodeName-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Node-nodeName.html",
+      "url": "/dom/nodes/Node-nodeName.html"
+    },
+    {
+      "source": "dom/nodes/Node-nodeValue.html",
+      "url": "/dom/nodes/Node-nodeValue.html"
+    },
+    {
+      "source": "dom/nodes/Node-normalize-2.html",
+      "url": "/dom/nodes/Node-normalize-2.html"
+    },
+    {
+      "source": "dom/nodes/Node-parentElement.html",
+      "url": "/dom/nodes/Node-parentElement.html"
+    },
+    {
+      "source": "dom/nodes/Node-textContent.html",
+      "url": "/dom/nodes/Node-textContent.html"
+    },
+    {
+      "source": "dom/nodes/NodeList-Iterable.html",
+      "url": "/dom/nodes/NodeList-Iterable.html"
+    },
+    {
+      "source": "dom/nodes/NodeList-live-mutations.window.js",
+      "url": "/dom/nodes/NodeList-live-mutations.window.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-append.html",
+      "url": "/dom/nodes/ParentNode-append.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-children.html",
+      "url": "/dom/nodes/ParentNode-children.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-prepend.html",
+      "url": "/dom/nodes/ParentNode-prepend.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All-comma-selector.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All-comma-selector.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All-multiple-not.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All-multiple-not.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All-scope.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All-scope.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-argument-stringification.html",
+      "url": "/dom/nodes/ParentNode-querySelector-argument-stringification.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-attribute-change.html",
+      "url": "/dom/nodes/ParentNode-querySelector-attribute-change.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-basic-has.html",
+      "url": "/dom/nodes/ParentNode-querySelector-basic-has.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-case-insensitive.html",
+      "url": "/dom/nodes/ParentNode-querySelector-case-insensitive.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-class-change.html",
+      "url": "/dom/nodes/ParentNode-querySelector-class-change.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-dupe-id.html",
+      "url": "/dom/nodes/ParentNode-querySelector-dupe-id.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-empty-attribute-value.html",
+      "url": "/dom/nodes/ParentNode-querySelector-empty-attribute-value.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-escapes.html",
+      "url": "/dom/nodes/ParentNode-querySelector-escapes.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-external-siblings.html",
+      "url": "/dom/nodes/ParentNode-querySelector-external-siblings.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-hyphen-prefix.html",
+      "url": "/dom/nodes/ParentNode-querySelector-hyphen-prefix.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-innerHTML.html",
+      "url": "/dom/nodes/ParentNode-querySelector-innerHTML.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-invalid-comment-like.html",
+      "url": "/dom/nodes/ParentNode-querySelector-invalid-comment-like.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html",
+      "url": "/dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-is-not.html",
+      "url": "/dom/nodes/ParentNode-querySelector-is-not.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-last-child-combinator.html",
+      "url": "/dom/nodes/ParentNode-querySelector-last-child-combinator.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-matches.html",
+      "url": "/dom/nodes/ParentNode-querySelector-matches.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml",
+      "url": "/dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html",
+      "url": "/dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-nested-nth-child.html",
+      "url": "/dom/nodes/ParentNode-querySelector-nested-nth-child.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-nested.html",
+      "url": "/dom/nodes/ParentNode-querySelector-nested.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-nth-of-type-complex.html",
+      "url": "/dom/nodes/ParentNode-querySelector-nth-of-type-complex.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-orphan-scope.html",
+      "url": "/dom/nodes/ParentNode-querySelector-orphan-scope.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-parent-context.html",
+      "url": "/dom/nodes/ParentNode-querySelector-parent-context.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-scope-in-not.html",
+      "url": "/dom/nodes/ParentNode-querySelector-scope-in-not.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml",
+      "url": "/dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-scope.html",
+      "url": "/dom/nodes/ParentNode-querySelector-scope.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html",
+      "url": "/dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-svg-not-root.html",
+      "url": "/dom/nodes/ParentNode-querySelector-svg-not-root.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-tag-case.html",
+      "url": "/dom/nodes/ParentNode-querySelector-tag-case.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml",
+      "url": "/dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-namespace.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-namespace.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-nested-not-has.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-nested-not-has.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-not-descendant.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-not-descendant.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-removed-elements.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-svg-append.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-svg-append.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-svg-class.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-svg-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectors-exclusive.html",
+      "url": "/dom/nodes/ParentNode-querySelectors-exclusive.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectors-namespaces.html",
+      "url": "/dom/nodes/ParentNode-querySelectors-namespaces.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html",
+      "url": "/dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html"
+    },
+    {
+      "source": "dom/nodes/prepend-on-Document.html",
+      "url": "/dom/nodes/prepend-on-Document.html"
+    },
+    {
+      "source": "dom/nodes/processing-instruction-attributes-clone-and-range.html",
+      "url": "/dom/nodes/processing-instruction-attributes-clone-and-range.html"
+    },
+    {
+      "source": "dom/nodes/processing-instruction-attributes-greater-than.html",
+      "url": "/dom/nodes/processing-instruction-attributes-greater-than.html"
+    },
+    {
+      "source": "dom/nodes/processing-instruction-attributes.html",
+      "url": "/dom/nodes/processing-instruction-attributes.html"
+    },
+    {
+      "source": "dom/nodes/ProcessingInstruction-literal-1.xhtml",
+      "url": "/dom/nodes/ProcessingInstruction-literal-1.xhtml"
+    },
+    {
+      "source": "dom/nodes/querySelector-empty-id.html",
+      "url": "/dom/nodes/querySelector-empty-id.html"
+    },
+    {
+      "source": "dom/nodes/querySelector-id-nth-child.html",
+      "url": "/dom/nodes/querySelector-id-nth-child.html"
+    },
+    {
+      "source": "dom/nodes/querySelector-mixed-case.html",
+      "url": "/dom/nodes/querySelector-mixed-case.html"
+    },
+    {
+      "source": "dom/nodes/rootNode.html",
+      "url": "/dom/nodes/rootNode.html"
+    },
+    {
+      "source": "dom/nodes/SameObject-collections.window.js",
+      "url": "/dom/nodes/SameObject-collections.window.html"
+    },
+    {
+      "source": "dom/nodes/svg-template-querySelector.html",
+      "url": "/dom/nodes/svg-template-querySelector.html"
+    },
+    {
+      "source": "dom/nodes/Text-splitText.html",
+      "url": "/dom/nodes/Text-splitText.html"
+    },
+    {
+      "source": "dom/nodes/Text-wholeText.html",
+      "url": "/dom/nodes/Text-wholeText.html"
+    },
+    {
+      "source": "dom/ranges/Range-adopt-test.html",
+      "url": "/dom/ranges/Range-adopt-test.html"
+    },
+    {
+      "source": "dom/ranges/Range-attribute-nodes.html",
+      "url": "/dom/ranges/Range-attribute-nodes.html"
+    },
+    {
+      "source": "dom/ranges/Range-attributes.html",
+      "url": "/dom/ranges/Range-attributes.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneContents-around-shadow.html",
+      "url": "/dom/ranges/Range-cloneContents-around-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneContents-in-ShadowRoot.html",
+      "url": "/dom/ranges/Range-cloneContents-in-ShadowRoot.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneRange.html",
+      "url": "/dom/ranges/Range-cloneRange.html"
+    },
+    {
+      "source": "dom/ranges/Range-collapse.html",
+      "url": "/dom/ranges/Range-collapse.html"
+    },
+    {
+      "source": "dom/ranges/Range-commonAncestorContainer-2.html",
+      "url": "/dom/ranges/Range-commonAncestorContainer-2.html"
+    },
+    {
+      "source": "dom/ranges/Range-commonAncestorContainer.html",
+      "url": "/dom/ranges/Range-commonAncestorContainer.html"
+    },
+    {
+      "source": "dom/ranges/Range-compareBoundaryPoints.html",
+      "url": "/dom/ranges/Range-compareBoundaryPoints.html"
+    },
+    {
+      "source": "dom/ranges/Range-comparePoint-2.html",
+      "url": "/dom/ranges/Range-comparePoint-2.html"
+    },
+    {
+      "source": "dom/ranges/Range-comparePoint.html",
+      "url": "/dom/ranges/Range-comparePoint.html"
+    },
+    {
+      "source": "dom/ranges/Range-constructor.html",
+      "url": "/dom/ranges/Range-constructor.html"
+    },
+    {
+      "source": "dom/ranges/Range-deleteContents-around-shadow.html",
+      "url": "/dom/ranges/Range-deleteContents-around-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-deleteContents-around-shadow.tentative.html",
+      "url": "/dom/ranges/Range-deleteContents-around-shadow.tentative.html"
+    },
+    {
+      "source": "dom/ranges/Range-deleteContents-in-ShadowRoot.html",
+      "url": "/dom/ranges/Range-deleteContents-in-ShadowRoot.html"
+    },
+    {
+      "source": "dom/ranges/Range-detach.html",
+      "url": "/dom/ranges/Range-detach.html"
+    },
+    {
+      "source": "dom/ranges/Range-extractContents-around-shadow.html",
+      "url": "/dom/ranges/Range-extractContents-around-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-extractContents-in-ShadowRoot.html",
+      "url": "/dom/ranges/Range-extractContents-in-ShadowRoot.html"
+    },
+    {
+      "source": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+      "url": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed"
+    },
+    {
+      "source": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+      "url": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode-2.html",
+      "url": "/dom/ranges/Range-intersectsNode-2.html"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode-binding.html",
+      "url": "/dom/ranges/Range-intersectsNode-binding.html"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode-shadow.html",
+      "url": "/dom/ranges/Range-intersectsNode-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode.html",
+      "url": "/dom/ranges/Range-intersectsNode.html"
+    },
+    {
+      "source": "dom/ranges/Range-isPointInRange.html",
+      "url": "/dom/ranges/Range-isPointInRange.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-appendChild.html",
+      "url": "/dom/ranges/Range-mutations-appendChild.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-appendData.html",
+      "url": "/dom/ranges/Range-mutations-appendData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-deleteData.html",
+      "url": "/dom/ranges/Range-mutations-deleteData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-insertBefore.html",
+      "url": "/dom/ranges/Range-mutations-insertBefore.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-insertData.html",
+      "url": "/dom/ranges/Range-mutations-insertData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-normalize.html",
+      "url": "/dom/ranges/Range-mutations-normalize.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-removeChild.html",
+      "url": "/dom/ranges/Range-mutations-removeChild.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-replaceChild.html",
+      "url": "/dom/ranges/Range-mutations-replaceChild.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-splitText.html",
+      "url": "/dom/ranges/Range-mutations-splitText.html"
+    },
+    {
+      "source": "dom/ranges/Range-set.html",
+      "url": "/dom/ranges/Range-set.html"
+    },
+    {
+      "source": "dom/ranges/Range-stringifier.html",
+      "url": "/dom/ranges/Range-stringifier.html"
+    },
+    {
+      "source": "dom/ranges/StaticRange-constructor.html",
+      "url": "/dom/ranges/StaticRange-constructor.html"
+    },
+    {
+      "source": "dom/traversal/NodeFilter-constants.html",
+      "url": "/dom/traversal/NodeFilter-constants.html"
+    },
+    {
+      "source": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "url": "/dom/traversal/NodeIterator-removal-during-filtering.html"
+    },
+    {
+      "source": "dom/traversal/NodeIterator-removal.html",
+      "url": "/dom/traversal/NodeIterator-removal.html"
+    },
+    {
+      "source": "dom/traversal/NodeIterator.html",
+      "url": "/dom/traversal/NodeIterator.html"
+    }
+  ],
+  "differentVariants": [
+    {
+      "file": "dom/attributes-are-nodes.html",
+      "variant": "/dom/attributes-are-nodes.html",
+      "statusDifferences": [
+        {
+          "name": "appendChild with an attribute as the child should fail",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "replaceChild with an attribute as the child should fail",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "insertBefore with an attribute as the child should fail",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/collections/HTMLCollection-as-prototype.html",
+      "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+      "statusDifferences": [
+        {
+          "name": "HTMLCollection as a prototype should not allow getting .length on the base object",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "HTMLCollection as a prototype and setting own properties",
+          "candidate": 0,
+          "chrome": 1
+        }
+      ]
+    },
+    {
+      "file": "dom/collections/HTMLCollection-delete.html",
+      "variant": "/dom/collections/HTMLCollection-delete.html",
+      "statusDifferences": [
+        {
+          "name": "Strict name",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/collections/HTMLCollection-own-props.html",
+      "variant": "/dom/collections/HTMLCollection-own-props.html",
+      "statusDifferences": [
+        {
+          "name": "Setting array index while indexed property exists (strict)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Setting array index while indexed property doesn't exist (strict)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/collections/HTMLCollection-supported-property-indices.html",
+      "variant": "/dom/collections/HTMLCollection-supported-property-indices.html",
+      "statusDifferences": [
+        {
+          "name": "Trying to set an expando that would shadow an already-existing indexed property",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Trying to set an expando with an indexed property name past the end of the list",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/collections/HTMLCollection-supported-property-names.html",
+      "variant": "/dom/collections/HTMLCollection-supported-property-names.html",
+      "statusDifferences": [
+        {
+          "name": "Trying to set an expando that would shadow an already-existing named property",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/collections/namednodemap-supported-property-names.html",
+      "variant": "/dom/collections/namednodemap-supported-property-names.html",
+      "statusDifferences": [
+        {
+          "name": "Object.getOwnPropertyNames on NamedNodeMap",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Object.getOwnPropertyNames on NamedNodeMap of input",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Object.getOwnPropertyNames on NamedNodeMap after attribute removal",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/events/AddEventListenerOptions-signal.any.js",
+      "variant": "/dom/events/AddEventListenerOptions-signal.any.html",
+      "statusDifferences": [
+        {
+          "name": "Passing an AbortSignal to addEventListener options should allow removing a listener",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Passing an AbortSignal to addEventListener works with the once flag",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Passing an AbortSignal to multiple listeners",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Passing an AbortSignal to addEventListener works with the capture flag",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Aborting from a listener does not call future listeners",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Aborting from a nested listener should remove it",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Passing null as the signal should throw",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Passing null as the signal should throw (listener is also null)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/events/Event-dispatch-click.tentative.html",
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "statusDifferences": [
+        {
+          "name": "checkbox morphed into another type should not mutate checked state",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "radio morphed into another type should not steal the existing checked state",
+          "candidate": 0,
+          "chrome": 1
+        }
+      ]
+    },
+    {
+      "file": "dom/events/Event-dispatch-detached-input-and-change.html",
+      "variant": "/dom/events/Event-dispatch-detached-input-and-change.html",
+      "statusDifferences": [
+        {
+          "name": "detached checkbox should not emit input or change events on click().",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "detached radio should not emit input or change events on click().",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "detached checkbox should not emit input or change events on dispatchEvent(new MouseEvent('click')).",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "detached radio should not emit input or change events on dispatchEvent(new MouseEvent('click')).",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/events/Event-dispatch-throwing.html",
+      "variant": "/dom/events/Event-dispatch-throwing.html",
+      "statusDifferences": [
+        {
+          "name": "Throwing in event listener with a single listeners",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Throwing in event listener with multiple listeners",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/events/event-global-set-before-handleEvent-lookup.window.js",
+      "variant": "/dom/events/event-global-set-before-handleEvent-lookup.window.html",
+      "statusDifferences": [
+        {
+          "name": "window.event is set before 'handleEvent' lookup",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/historical.html",
+      "variant": "/dom/historical.html",
+      "statusDifferences": [
+        {
+          "name": "Historical DOM features must be removed: DOMError",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Historical DOM features must be removed: xmlEncoding",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Historical DOM features must be removed: xmlStandalone",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Historical DOM features must be removed: xmlVersion",
+          "candidate": 0,
+          "chrome": 1
+        }
+      ]
+    },
+    {
+      "file": "dom/interface-objects.html",
+      "variant": "/dom/interface-objects.html",
+      "statusDifferences": [
+        {
+          "name": "Should be able to delete DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "statusDifferences": [
+        {
+          "name": "a.relList in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "area.relList in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.relList in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "a.relList in http://www.w3.org/2000/svg namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "a.htmlFor in http://www.w3.org/1999/xhtml namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "area.htmlFor in http://www.w3.org/1999/xhtml namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.htmlFor in http://www.w3.org/1999/xhtml namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "iframe.htmlFor in http://www.w3.org/1999/xhtml namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "output.htmlFor in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "td.htmlFor in http://www.w3.org/1999/xhtml namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "th.htmlFor in http://www.w3.org/1999/xhtml namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "a.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "area.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "iframe.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "output.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "td.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "th.htmlFor in http://www.w3.org/2000/svg namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "a.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "area.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "iframe.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "output.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "td.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "th.htmlFor in http://www.w3.org/1998/Math/MathML namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "a.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "area.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "iframe.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "output.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "td.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "th.htmlFor in http://example.com/ namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "a.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "area.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "iframe.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "output.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "td.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "th.htmlFor in null namespace should be undefined.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "iframe.sandbox in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "link.sizes in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/lists/DOMTokenList-iteration.html",
+      "variant": "/dom/lists/DOMTokenList-iteration.html",
+      "statusDifferences": [
+        {
+          "name": "classList inheritance from Array.prototype",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/adoption.window.js",
+      "variant": "/dom/nodes/adoption.window.html",
+      "statusDifferences": [
+        {
+          "name": "appendChild() and DocumentFragment with host",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "adoptNode() and DocumentFragment with host",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "appendChild() and DocumentFragment",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "adoptNode() and DocumentFragment",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "appendChild() and ShadowRoot",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "adoptNode() and ShadowRoot",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Attr-prefix.html",
+      "variant": "/dom/nodes/Attr-prefix.html",
+      "statusDifferences": [
+        {
+          "name": "Attr.prefix present (MathML)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/attributes-namednodemap.html",
+      "variant": "/dom/nodes/attributes-namednodemap.html",
+      "statusDifferences": [
+        {
+          "name": "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js",
+      "variant": "/dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.html",
+      "statusDifferences": [
+        {
+          "name": "adoptNode() <template> element: content follows via template adopting steps",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Document-constructor.html",
+      "variant": "/dom/nodes/Document-constructor.html",
+      "statusDifferences": [
+        {
+          "name": "new Document(): URL parsing",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "statusDifferences": [
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\u00aa\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\u00aa\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\u00ba\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\u00ba\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A\u203f\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u02b3A\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u0591A.B\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u093fA\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u20e3A\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A\u2166\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\uf900\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\udb7f\udfff\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Document-createProcessingInstruction.html",
+      "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+      "statusDifferences": [
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\u00aa\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\u00aa\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"\u00ba\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\u00ba\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A\u203f\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u02b3A\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u0591A.B\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u093fA\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\u20e3A\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"A\u2166\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\uf900\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Should get a ProcessingInstruction for target \"\udb7f\udfff\" and data \"x\".",
+          "candidate": 0,
+          "chrome": 1
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Document-createTreeWalker.html",
+      "variant": "/dom/nodes/Document-createTreeWalker.html",
+      "statusDifferences": [
+        {
+          "name": "Required arguments to createTreeWalker should be required.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Document-getElementsByTagName.html",
+      "variant": "/dom/nodes/Document-getElementsByTagName.html",
+      "statusDifferences": [
+        {
+          "name": "Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/DOMImplementation-createDocument.html",
+      "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+      "statusDifferences": [
+        {
+          "name": "createDocument test: null,undefined,null,null",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createDocument test: undefined,undefined,null,null",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createDocument test: null,null,false,function \"function TypeError() { [native code] }\"",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createDocument test: undefined,undefined,undefined,null",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createDocument with missing arguments",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Element-closest.html",
+      "variant": "/dom/nodes/Element-closest.html",
+      "statusDifferences": [
+        {
+          "name": "Element.closest with context node 'test11' and selector ':invalid'",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Element-getElementsByTagName.html",
+      "variant": "/dom/nodes/Element-getElementsByTagName.html",
+      "statusDifferences": [
+        {
+          "name": "Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Element-hasAttributes.html",
+      "variant": "/dom/nodes/Element-hasAttributes.html",
+      "statusDifferences": [
+        {
+          "name": "element.hasAttributes() must return false when the element does not have attribute.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "element.hasAttributes() must return true when the element has attribute.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Element-removeAttribute.html",
+      "variant": "/dom/nodes/Element-removeAttribute.html",
+      "statusDifferences": [
+        {
+          "name": "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Element-setAttributeNodeNS.html",
+      "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+      "statusDifferences": [
+        {
+          "name": "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+          "candidate": 0,
+          "chrome": 1
+        },
+        {
+          "name": "Replacing an attribute prefix preserves other attributes with the old qualified name",
+          "candidate": 0,
+          "chrome": 1
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/getElementById-namespaced-id.html",
+      "variant": "/dom/nodes/getElementById-namespaced-id.html",
+      "statusDifferences": [
+        {
+          "name": "append a namespaced ID preserves ID lookup and form association",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "change a namespaced ID preserves ID lookup and form association",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "remove a namespaced ID preserves ID lookup and form association",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "replace a namespaced ID preserves ID lookup and form association",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/getElementsByClassName-14.htm",
+      "variant": "/dom/nodes/getElementsByClassName-14.htm",
+      "statusDifferences": [
+        {
+          "name": "document.getElementsByClassName(): case-insensitive (quirks mode)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/getElementsByClassName-20.htm",
+      "variant": "/dom/nodes/getElementsByClassName-20.htm",
+      "statusDifferences": [
+        {
+          "name": "get elements in document then add element to collection",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/getElementsByClassName-21.htm",
+      "variant": "/dom/nodes/getElementsByClassName-21.htm",
+      "statusDifferences": [
+        {
+          "name": "delete element from collection",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/getElementsByClassName-22.htm",
+      "variant": "/dom/nodes/getElementsByClassName-22.htm",
+      "statusDifferences": [
+        {
+          "name": "move item in collection order",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/getElementsByClassName-25.htm",
+      "variant": "/dom/nodes/getElementsByClassName-25.htm",
+      "statusDifferences": [
+        {
+          "name": "verify spacing is handled correctly",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/listed-form-element-reset.html",
+      "variant": "/dom/nodes/moveBefore/listed-form-element-reset.html",
+      "statusDifferences": [
+        {
+          "name": "Listed form element form owner is reset when a new form is moved closer before the listed element",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Moving a non-form ID match updates form owners in a document",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Moving a non-form ID match updates form owners in a shadow tree",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates form owners in both trees",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Moving an input without an ID across a shadow boundary resets its form owner",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Moving an ancestor without an ID across a shadow boundary resets a descendant input's form owner",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-dir.html",
+      "variant": "/dom/nodes/moveBefore/moveBefore-dir.html",
+      "statusDifferences": [
+        {
+          "name": "moveBefore() correctly updates the computed dir for moved nodes",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-lang.html",
+      "variant": "/dom/nodes/moveBefore/moveBefore-lang.html",
+      "statusDifferences": [
+        {
+          "name": "moveBefore() correctly updates the computed lang for moved nodes",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+      "variant": "/dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+      "statusDifferences": [
+        {
+          "name": "moveBefore() runs NodeIterator pre-remove steps",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+      "variant": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+      "statusDifferences": [
+        {
+          "name": "A radio moved into a shadow root leaves the document's radio button group",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "A radio moved out of a shadow root joins the document's radio button group",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Required radio group validity is updated when the checked radio moves to another tree",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "A required radio moved into a group with a checked radio matches :valid",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "A required radio moved into a group without a checked radio matches :invalid",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "A radio moved within the same tree stays in its radio button group",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js",
+      "variant": "/dom/nodes/moveBefore/mutation-observer-moved-subtree.window.html",
+      "statusDifferences": [
+        {
+          "name": "A subtree moved out of an observed subtree by moveBefore() is observed until mutation observers are notified",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/moveBefore/select-option-optgroup.html",
+      "variant": "/dom/nodes/moveBefore/select-option-optgroup.html",
+      "statusDifferences": [
+        {
+          "name": "Option selectedness is updated on option and optgroup DOM moves",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Selected index is updated when an option moves within the same select",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-childNodes.html",
+      "variant": "/dom/nodes/Node-childNodes.html",
+      "statusDifferences": [
+        {
+          "name": "Iterator behavior of Node.childNodes",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-cloneNode-svg.html",
+      "variant": "/dom/nodes/Node-cloneNode-svg.html",
+      "statusDifferences": [
+        {
+          "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-cloneNode.html",
+      "variant": "/dom/nodes/Node-cloneNode.html",
+      "statusDifferences": [
+        {
+          "name": "createElement(dir)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createElement(font)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createElement(frame)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createElement(frameset)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createElement(param)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createElement(unknown)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Node with custom prototype",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-contains-xml.xml",
+      "variant": "/dom/nodes/Node-contains-xml.xml",
+      "statusDifferences": [
+        {
+          "name": "Should throw TypeError if the arguments are wrong.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-insertBefore.html",
+      "variant": "/dom/nodes/Node-insertBefore.html",
+      "statusDifferences": [
+        {
+          "name": "Calling insertBefore with a non-Node first argument must throw TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Calling insertBefore with second argument missing, or other than Node, null, or undefined, must throw TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Calling insertBefore with a non-Node first argument on a leaf node DocumentType must throw TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Calling insertBefore with a non-Node first argument on a leaf node Text must throw TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Calling insertBefore with a non-Node first argument on a leaf node Comment must throw TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Calling insertBefore with a non-Node first argument on a leaf node ProcessingInstruction must throw TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "If the context node is a DocumentFragment, inserting a document or a doctype should throw a HierarchyRequestError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "If the context node is an element, inserting a document or a doctype should throw a HierarchyRequestError.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-isEqualNode.html",
+      "variant": "/dom/nodes/Node-isEqualNode.html",
+      "statusDifferences": [
+        {
+          "name": "doctypes should be compared on name, public ID, and system ID",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "elements should be compared on attribute namespace, local name, and value",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "processing instructions should be compared on target and data",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "text nodes should be compared on data",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "comments should be compared on data",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "document fragments should not be compared based on properties",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "documents should not be compared based on properties",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "node equality testing should test descendant equality too",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-properties.html",
+      "variant": "/dom/nodes/Node-properties.html",
+      "statusDifferences": [
+        {
+          "name": "document.ownerDocument",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "foreignDoc.ownerDocument",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "xmlDoc.ownerDocument",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/Node-replaceChild.html",
+      "variant": "/dom/nodes/Node-replaceChild.html",
+      "statusDifferences": [
+        {
+          "name": "Should check the 'parent' type before checking whether 'child' is a child of 'parent'",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Passing null to replaceChild should throw a TypeError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "If the context node is not a node that can contain children, a HierarchyRequestError exception should be thrown",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "If the context node is a DocumentFragment, inserting a document or a doctype should throw a HierarchyRequestError.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "If the context node is an element, inserting a document or a doctype should throw a HierarchyRequestError.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+      "variant": "/dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+      "statusDifferences": [
+        {
+          "name": "Text node's nextElementSibling skips non-element siblings",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Text node's previousElementSibling skips non-element siblings",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Comment node's nextElementSibling skips non-element siblings",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Comment node's previousElementSibling skips non-element siblings",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/ParentNode-properties.html",
+      "variant": "/dom/nodes/ParentNode-properties.html",
+      "statusDifferences": [
+        {
+          "name": "Document.children",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Document.firstElementChild",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Document.lastElementChild",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Document.childElementCount",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+      "variant": "/dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+      "statusDifferences": [
+        {
+          "name": "Using :host pseudo-class selector in shadow DOM",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+      "variant": "/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html",
+      "statusDifferences": [
+        {
+          "name": "Child combinator",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+      "variant": "/dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+      "statusDifferences": [
+        {
+          "name": "Change the scope of querySelectorAll",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-catch.any.js",
+      "variant": "/dom/observable/tentative/observable-catch.any.html",
+      "statusDifferences": [
+        {
+          "name": "catch(): Returns an Observable that is a pass-through for next()/complete()",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): Handle errors from source and flatten to a new Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): Errors thrown in the catch() callback are sent to the consumer's error handler",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): CatchHandler can return an empty iterable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): CatchHandler emits an error if the value returned is not convertible to an Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): CatchHandler returns an Observable that throws immediately on subscription",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): Abort order between outer AbortSignal and inner CatchHandler subscriber's AbortSignal",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): CatchHandler can return a Promise",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "catch(): should handle returning an async iterable",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-drop.any.js",
+      "variant": "/dom/observable/tentative/observable-drop.any.html",
+      "statusDifferences": [
+        {
+          "name": "drop(): Observable should skip the first n values from the source observable, then pass through the rest of the values and completion",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "drop(): Observable passes through errors from source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "drop(): Observable passes through errors from source observable even before drop count is met",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "drop(): Observable passes through completions from source observable even before drop count is met",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "drop(): Unsubscribing from the Observable returned by drop() also unsubscribes from the source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "drop(): A drop amount of 0 simply mirrors the source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "drop(): Passing negative value wraps to maximum value ",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-event-target.any.js",
+      "variant": "/dom/observable/tentative/observable-event-target.any.html",
+      "statusDifferences": [
+        {
+          "name": "EventTarget.when() returns an Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Aborting the subscription should stop the emission of events",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "EventTarget Observables can multicast subscriptions for event handling",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-event-target.window.js",
+      "variant": "/dom/observable/tentative/observable-event-target.window.html",
+      "statusDifferences": [
+        {
+          "name": "EventTarget Observables can listen for events in the capturing or bubbling phase",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "EventTarget Observables can be 'passive'",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-every.any.js",
+      "variant": "/dom/observable/tentative/observable-every.any.html",
+      "statusDifferences": [
+        {
+          "name": "every(): Promise resolves to true if all values pass the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Promise resolves to false if any value fails the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Abort the subscription to the source if the predicate does not pass",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Lifecycle checks when all values pass the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Lifecycle checks when any value fails the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Resolves with true if the observable completes without emitting a value",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Rejects with any error emitted from the source observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Rejects with any error thrown from the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Index is passed into the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "every(): Rejects with a DOMException if the source Observable is aborted",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-filter.any.js",
+      "variant": "/dom/observable/tentative/observable-filter.any.html",
+      "statusDifferences": [
+        {
+          "name": "filter(): Returned Observable filters out results based on predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "filter(): Passes complete() through from source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "filter(): Passes error() through from source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "filter(): Index is passed correctly to predicate",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-find.any.js",
+      "variant": "/dom/observable/tentative/observable-find.any.html",
+      "statusDifferences": [
+        {
+          "name": "find(): Promise resolves with the first value that passes the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "find(): Promise resolves with undefined if no value passes the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "find(): Promise rejects with the error emitted from the source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "find(): Promise rejects with any error thrown from the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "find(): Passes the index of the value to the predicate",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "find(): Rejects with AbortError when the signal is aborted",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-first.any.js",
+      "variant": "/dom/observable/tentative/observable-first.any.html",
+      "statusDifferences": [
+        {
+          "name": "first(): Promise resolves with the first value from the source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "first(): Promise rejects with the error emitted from the source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "first(): Promise rejects with RangeError when source Observable completes without emitting any values",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "first(): Aborting a signal rejects the Promise with an AbortError DOMException",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "first(): Lifecycle",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-flatMap.any.js",
+      "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+      "statusDifferences": [
+        {
+          "name": "flatMap(): Flattens simple source Observable properly",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "flatMap(): Returned Observable passes through source Observable errors",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable emits an error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable throws an error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "flatMap(): result Observable does not complete until source and inner Observables all complete",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "flatMap(): result Observable does not complete after source Observable completes while there are still queued inner Observables to process Observables all complete",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "flatMap(): source and inner active Observables are both unsubscribed from once the outer subscription signal is aborted",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-last.any.js",
+      "variant": "/dom/observable/tentative/observable-last.any.html",
+      "statusDifferences": [
+        {
+          "name": "last(): Promise resolves to last value",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "last(): Promise rejects with emitted error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "last(): Promise rejects with RangeError when source Observable completes without emitting any values",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "last(): Aborting a signal rejects the Promise with an AbortError DOMException",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "last(): Lifecycle",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-map.any.js",
+      "variant": "/dom/observable/tentative/observable-map.any.html",
+      "statusDifferences": [
+        {
+          "name": "map(): Maps values correctly",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "map(): Mapper errors are emitted to Observer error() handler",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "map(): Passes complete() through from source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "map(): Passes error() through from source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "map(): Upon source completion, source Observable teardown sequence happens before downstream mapper complete() is called",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "map(): Map observable unsubscription causes source Observable unsubscription. Mapper Observer's complete()/error() are not called",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-reduce.any.js",
+      "variant": "/dom/observable/tentative/observable-reduce.any.html",
+      "statusDifferences": [
+        {
+          "name": "reduce(): Reduces the values of the Observable, starting with the initial seed value",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): Rejects if the source observable emits an error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): Seeds with the first value of the source, if no initial value is provided",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): Errors thrown in reducer reject the promise and abort the source",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): When source is empty, promise resolves with initial value",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): When source is empty, AND no seed value is provided, the promise rejects with a TypeError",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): Reject with an AbortError if the subscription is aborted before the source completes",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "reduce(): Reduces the values for different objects",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-switchMap.any.js",
+      "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+      "statusDifferences": [
+        {
+          "name": "switchMap(): result subscribes to one inner observable at a time, unsubscribing from the previous active one when a new one replaces it",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "switchMap(): result does not complete when the source observable completes, if the inner observable is still active",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "switchMap(): result emits an error if Mapper callback throws an error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "switchMap(): result emits an error if the source observable emits an error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "switchMap(): result emits an error if the inner observable emits an error",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "switchMap(): should unsubscribe in the correct order when user aborts the subscription",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/observable/tentative/observable-take.any.js",
+      "variant": "/dom/observable/tentative/observable-take.any.html",
+      "statusDifferences": [
+        {
+          "name": "take(): Takes the first N values from the source observable, then completes",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "take(): Forwards complete()s that happen before the take count is met, and unsubscribes from source Observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "take(): Should forward errors from the source observable",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "take(): take(0) should not subscribe to the source observable, and should return an observable that immediately completes",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "take(): Negative count is treated as maximum value",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "take(): No crash when take(1) unsubscribes from its source when next() is called, and the Subscriber iterates over the rest of the Observables",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+      "variant": "/dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+      "statusDifferences": [
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>\" (the shadow is clonable): range.cloneContents() should clone the host with the shadow",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/Range-extractContents-around-shadow.tentative.html",
+      "variant": "/dom/ranges/Range-extractContents-around-shadow.tentative.html",
+      "statusDifferences": [
+        {
+          "name": "Range.extractContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>\" (the shadow is clonable): range.extractContents() should clone the host with the shadow",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+      "statusDifferences": [
+        {
+          "name": "OpaqueRange disconnected on element removal (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "All OpaqueRanges disconnected on element removal (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Element accepts new OpaqueRanges after re-insertion (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on ancestor removal (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on implicit removal via innerHTML (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "No error when element removed after manual disconnect (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected when element adopted into another document (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on element removal (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "All OpaqueRanges disconnected on element removal (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Element accepts new OpaqueRanges after re-insertion (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on ancestor removal (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on implicit removal via innerHTML (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "No error when element removed after manual disconnect (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected when element adopted into another document (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on input type change to \"color\".",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange disconnected on input type change to \"search\".",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Input accepts new OpaqueRanges after type changes back to text.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-basic.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-basic.html",
+      "statusDifferences": [
+        {
+          "name": "Tests createValueRange returns OpaqueRange that extends AbstractRange.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange handles createValueRange correctly.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange handles empty value correctly.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-disconnect.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-disconnect.html",
+      "statusDifferences": [
+        {
+          "name": "disconnect() resets range state and geometry.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "disconnect() is idempotent.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "disconnect() stops live offset updates.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "disconnect() only affects the target range.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Element accepts new ranges after a prior range is disconnected.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-offset.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-offset.html",
+      "statusDifferences": [
+        {
+          "name": "createValueRange with single character in textarea.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange with empty control in textarea.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange boundary positions in textarea.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange with Unicode characters in textarea.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange with single character in input.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange with empty control in input.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange boundary positions in input.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange with Unicode characters in input.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange on textarea with whitespace in light DOM.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange works correctly with weirdly formed light DOM structure.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange ignores malformed input child nodes.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+      "statusDifferences": [
+        {
+          "name": "Full replace collapses to start (shorter & longer) (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Full replace from whole-old range collapses to 0 (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Full replace (equal length) collapses to 0 (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Partial replacement adjusts end (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "No-op leaves range unchanged (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Insertion before range shifts both endpoints (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Interior deletion shrinks end (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Before-range shrink shifts left (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "After-range grow leaves range unchanged (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Superset replacement collapses to change start (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Insert at range.start extends end (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Insert at range.end leaves range unchanged (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Surrogate pair expansion grows end (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Chained interior edits cumulatively adjust range (input)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Full replace collapses to start (shorter & longer) (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Full replace from whole-old range collapses to 0 (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Full replace (equal length) collapses to 0 (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Partial replacement adjusts end (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "No-op leaves range unchanged (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Insertion before range shifts both endpoints (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Interior deletion shrinks end (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Before-range shrink shifts left (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "After-range grow leaves range unchanged (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Superset replacement collapses to change start (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Insert at range.start extends end (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Insert at range.end leaves range unchanged (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Surrogate pair expansion grows end (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Chained interior edits cumulatively adjust range (textarea)",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-range-updates.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-range-updates.html",
+      "statusDifferences": [
+        {
+          "name": "createValueRange creates independent ranges on same element.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange works on different form controls.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange works with disconnected form controls.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "OpaqueRange collapses on full .value= replacement.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-supported-elements.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-supported-elements.html",
+      "statusDifferences": [
+        {
+          "name": "createValueRange should work on textarea.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange should work on input[type=text].",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange should work on input[type=search].",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange should work on input[type=password].",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange should work on input[type=url].",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange should work on input[type=tel].",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+      "statusDifferences": [
+        {
+          "name": "createValueRange throws NotSupportedError for unsupported input types.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-validation.html",
+      "variant": "/dom/ranges/tentative/OpaqueRange-validation.html",
+      "statusDifferences": [
+        {
+          "name": "createValueRange throws IndexSizeError for out-of-bounds offsets.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "createValueRange handles all range types correctly: forward, backwards, and out-of-bounds.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "variant": "/dom/traversal/TreeWalker-acceptNode-filter.html",
+      "statusDifferences": [
+        {
+          "name": "performs `Get` on every traverse",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Testing with filter object: this value and `node` argument",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "variant": "/dom/traversal/TreeWalker-basic.html",
+      "statusDifferences": [
+        {
+          "name": "Give an invalid root node to document.createTreeWalker().",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-currentNode.html",
+      "variant": "/dom/traversal/TreeWalker-currentNode.html",
+      "statusDifferences": [
+        {
+          "name": "Test that setting currentNode to non-Node values throws.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Test that we handle setting the currentNode to arbitrary nodes not under the root element.",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Test how we handle the case when the traversed to node is within the root, but the currentElement is not.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js",
+      "variant": "/dom/traversal/TreeWalker-nextNode-detached-currentNode.window.html",
+      "statusDifferences": [
+        {
+          "name": "nextNode() returns null after exhausting a detached subtree",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "nextNode() terminates when iterating over template.content not under the walker's root",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+      "variant": "/dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+      "statusDifferences": [
+        {
+          "name": "Test that previousNode properly respects the filter.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+      "variant": "/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+      "statusDifferences": [
+        {
+          "name": "Test that previousSibling properly respects the filter.",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "variant": "/dom/traversal/TreeWalker-traversal-reject.html",
+      "statusDifferences": [
+        {
+          "name": "Testing nextNode",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Testing parentNode",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Testing previousNode",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "variant": "/dom/traversal/TreeWalker-traversal-skip-most.html",
+      "statusDifferences": [
+        {
+          "name": "Testing nextSibling",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "variant": "/dom/traversal/TreeWalker-traversal-skip.html",
+      "statusDifferences": [
+        {
+          "name": "Testing firstChild",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "Testing parentNode",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+      "variant": "/dom/traversal/TreeWalker-walking-outside-a-tree.html",
+      "statusDifferences": [
+        {
+          "name": "walking outside a tree",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/traversal/TreeWalker.html",
+      "variant": "/dom/traversal/TreeWalker.html",
+      "statusDifferences": [
+        {
+          "name": "Recursive filters need to throw",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "document.createTreeWalker(document, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "document.createTreeWalker(detachedDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "document.createTreeWalker(foreignDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "document.createTreeWalker(xmlDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "document.createTreeWalker(testDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/window-extends-event-target.html",
+      "variant": "/dom/window-extends-event-target.html",
+      "statusDifferences": [
+        {
+          "name": "EventTarget methods on Window instances are inherited from the EventTarget prototype",
+          "candidate": 1,
+          "chrome": 0
+        },
+        {
+          "name": "window.addEventListener respects custom `this`",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    },
+    {
+      "file": "dom/xpath-result-single-node-value-nullable.html",
+      "variant": "/dom/xpath-result-single-node-value-nullable.html",
+      "statusDifferences": [
+        {
+          "name": "singleNodeValue should be nullable",
+          "candidate": 1,
+          "chrome": 0
+        }
+      ]
+    }
+  ],
+  "statusDifferenceCount": 400
+}
