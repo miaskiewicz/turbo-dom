@@ -519,10 +519,12 @@ export class Node extends EventTarget {
   }
 
   removeChild(node) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Node');
     if (documentCustomRegistry(this.ownerDocument) !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);
     const kids = this.__children();
     const i = kids.indexOf(node);
-    if (i === -1) throw new Error('NotFoundError: node is not a child');
+    if (i === -1) throw domError('NotFoundError', 'The node is not a child.');
     const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;
     if (liveRanges.length !== 0) liveRemove(this, node, i);
     if (liveIterators.length !== 0) iteratorRemove(node);
