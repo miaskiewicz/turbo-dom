@@ -358,12 +358,16 @@ pub(super) fn normalize(scope: &mut v8::PinScope, root: Handle) {
                 if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
                     break;
                 }
+                let next_text = with_tree(|tree| tree.node_value_utf16(next))
+                    .flatten()
+                    .unwrap_or_default();
+                if next_text.is_empty() {
+                    removing(scope, next);
+                    with_tree_mut(|tree| tree.remove_child(parent, next));
+                    continue;
+                }
                 let length = text.len();
-                text.extend(
-                    with_tree(|tree| tree.node_value_utf16(next))
-                        .flatten()
-                        .unwrap_or_default(),
-                );
+                text.extend(next_text);
                 merging_text(scope, current, next, length);
                 with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
                 removing(scope, next);
@@ -377,6 +381,39 @@ pub(super) fn normalize(scope: &mut v8::PinScope, root: Handle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalize_removes_empty_text_before_merging_ranges() {
+        // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(()=>{
+          const cases=[
+            [['a',''],[[true,'parent',1,'parent',1]],['a'],[['childList',null,1]]],
+            [['a','','b'],[[true,'text',1,'text',1]],['ab'],[['childList',null,1],['characterData','a',0],['childList',null,1]]],
+            [['a','','','b'],[[true,'text',1,'text',1],[true,'text',1,'text',1]],['ab'],[['childList',null,1],['childList',null,1],['characterData','a',0],['childList',null,1]]],
+            [['𝄞',''],[[true,'parent',1,'parent',1]],['𝄞'],[['childList',null,1]]],
+            [['','a',''],[[true,'parent',0,'parent',0],[true,'parent',1,'parent',1]],['a'],[['childList',null,1],['childList',null,1]]]
+          ];
+          for(const [parts,expectedRanges,expectedChildren,expectedRecords] of cases){
+            const div=document.createElement('div');for(const part of parts)div.append(document.createTextNode(part));
+            const ranges=[...div.childNodes].filter(n=>!n.data).map(n=>{const r=document.createRange();r.setStartBefore(n);r.setEnd(n,0);return r});
+            const observer=new MutationObserver(()=>{});observer.observe(div,{childList:true,characterData:true,subtree:true,characterDataOldValue:true});
+            div.normalize();
+            const actual=[ranges.map(r=>[r.collapsed,r.startContainer===div?'parent':'text',r.startOffset,r.endContainer===div?'parent':'text',r.endOffset]),[...div.childNodes].map(n=>n.data),observer.takeRecords().map(r=>[r.type,r.oldValue,r.removedNodes.length])];
+            const expected=[expectedRanges,expectedChildren,expectedRecords];
+            if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify({parts,actual,expected}));
+          }
+        })()"#,
+        );
+        reset();
+    }
 
     #[test]
     fn detached_split_clamps_ranges_and_attached_split_moves_them() {
