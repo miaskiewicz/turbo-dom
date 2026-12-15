@@ -1,0 +1,612 @@
+use super::*;
+
+// Unit-test dependency only. Production installation requires genuine host
+// Blob/File authority; this adapter handles no blobs.
+fn string_only_test_adapter<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+) -> [v8::Local<'s, v8::Function>; 3] {
+    let source = v8::String::new(
+        scope,
+        "[()=>false,()=>{throw new TypeError('no Blob host')},()=>null]",
+    )
+    .unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let values = v8::Local::<v8::Array>::try_from(result).unwrap();
+    [0, 1, 2].map(|index| {
+        v8::Local::<v8::Function>::try_from(values.get_index(scope, index).unwrap()).unwrap()
+    })
+}
+
+#[test]
+fn host_formdata_transactions_and_live_entries_match_chrome158() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(
+        scope,
+        "<!doctype html><body><form><input name=a value=one><input name=a value=two></form></body>",
+    );
+    let [is_blob, to_file, snapshot] = string_only_test_adapter(scope);
+    assert!(install_form_data_host(scope, is_blob, to_file, snapshot));
+    assert!(!install_form_data_host(scope, is_blob, to_file, snapshot));
+    let shape = v8::String::new(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'FormData');return JSON.stringify([d.writable,d.enumerable,d.configurable,FormData.length,Object.getOwnPropertyNames(FormData.prototype)])})()").unwrap();
+    let actual = v8::Script::compile(scope, shape, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"[true,false,true,0,["append","delete","get","getAll","has","set","entries","forEach","keys","values","constructor"]]"#
+    );
+    let source = v8::String::new(scope, r#"(() => {
+      const f=document.querySelector('form');let eventData,seen=[];
+      f.addEventListener('formdata',e=>{eventData=e.formData;seen.push([e.bubbles,e.cancelable,e.isTrusted]);e.formData.append('z','three')});
+      const data=new FormData(f),before=[...data],shared=eventData!==data&&eventData.get('a')==='one';
+      data.set('a','new');data.append('a','last');const iterator=data.entries(),first=iterator.next().value;
+      data.append('q','end');let tail=[...iterator];let fail;try{FormData.prototype.has.call({},'a')}catch(e){fail=e.name}
+      return JSON.stringify([seen,before,shared,[...data],first,tail,fail,Object.prototype.toString.call(data)]);
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[[[true,false,true]],[["a","one"],["a","two"],["z","three"]],true,[["a","new"],["z","three"],["a","last"],["q","end"]],["a","new"],[["z","three"],["a","last"],["q","end"]],"TypeError","[object FormData]"]"#
+    );
+    reset();
+}
+
+#[test]
+fn host_formdata_usv_and_private_entries_ignore_array_setters() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let [is_blob, to_file, snapshot] = string_only_test_adapter(scope);
+    assert!(install_form_data_host(scope, is_blob, to_file, snapshot));
+    let source = v8::String::new(scope, r#"(() => {
+      let hits=0; Object.defineProperty(Array.prototype,'0',{set(){hits++},configurable:true});
+      try {
+        const data=new FormData();data.append('\ud800','\ud800');
+        const got=data.get('\ufffd'); let error; try {data.append('x','text','name')} catch(e) {error=e.name}
+        return JSON.stringify([got,hits,error]);
+      } finally {delete Array.prototype[0]}
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), r#"["�",0,"TypeError"]"#);
+    reset();
+}
+
+#[test]
+fn host_install_refuses_existing_descriptor_and_rolls_back_late_failure() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    fn prior_reader(
+        _: &mut v8::PinScope,
+        _: v8::FunctionCallbackArguments,
+        mut rv: v8::ReturnValue,
+    ) {
+        rv.set_null();
+    }
+    let previous = v8::Function::new(scope, prior_reader).unwrap();
+    assert!(install_form_value_reader(scope, previous));
+    let [is_blob, to_file, snapshot] = string_only_test_adapter(scope);
+    let setup = v8::String::new(scope, "globalThis.hits=0;Object.defineProperty(globalThis,'FormData',{get(){hits++;return undefined},configurable:true})").unwrap();
+    v8::Script::compile(scope, setup, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(!install_form_data_host(scope, is_blob, to_file, snapshot));
+    let check = v8::String::new(scope, "hits===0 && delete globalThis.FormData").unwrap();
+    assert!(v8::Script::compile(scope, check, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    FORCE_READER_FAILURE.with(|force| force.set(true));
+    assert!(!install_form_data_host(scope, is_blob, to_file, snapshot));
+    let key = v8::String::new(scope, "FormData").unwrap();
+    assert_eq!(
+        context.global(scope).has_own_property(scope, key.into()),
+        Some(false)
+    );
+    let current = context
+        .get_slot::<FormValueReader>()
+        .unwrap()
+        .0
+        .to_local(scope)
+        .unwrap();
+    assert_eq!(current, previous);
+    let locked = v8::String::new(scope, "Object.defineProperty(globalThis,'FormData',{value:undefined,writable:false,configurable:false})").unwrap();
+    v8::Script::compile(scope, locked, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(!install_form_data_host(scope, is_blob, to_file, snapshot));
+    let current = context
+        .get_slot::<FormValueReader>()
+        .unwrap()
+        .0
+        .to_local(scope)
+        .unwrap();
+    assert_eq!(current, previous);
+    reset();
+}
+
+#[test]
+fn host_install_ignores_inherited_setters() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let [is_blob, to_file, snapshot] = string_only_test_adapter(scope);
+    let setup = v8::String::new(scope, "globalThis.hits=0;Object.defineProperty(Object.prototype,'FormData',{set(){hits++},configurable:true})").unwrap();
+    v8::Script::compile(scope, setup, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(install_form_data_host(scope, is_blob, to_file, snapshot));
+    let check = v8::String::new(
+        scope,
+        "hits===0 && Object.hasOwn(globalThis,'FormData') && typeof FormData==='function'",
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, check, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    reset();
+}
+
+#[test]
+fn host_install_rolls_back_after_termination() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let [is_blob, to_file, snapshot] = string_only_test_adapter(scope);
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, "1").unwrap();
+    let probe = v8::Script::compile(scope, source, None).unwrap();
+    dom_ownership::TERMINATE_AT_HELPER.with(|at| at.set(Some(0)));
+    assert!(!install_form_data_host(scope, is_blob, to_file, snapshot));
+    assert!(
+        probe.run(scope).is_none(),
+        "termination must remain pending"
+    );
+    scope.cancel_terminate_execution();
+    dom_ownership::TERMINATE_AT_HELPER.with(|at| at.set(None));
+    let key = v8::String::new(scope, "FormData").unwrap();
+    assert_eq!(
+        context.global(scope).has_own_property(scope, key.into()),
+        Some(false)
+    );
+    reset();
+}
+
+#[test]
+fn host_formdata_borrowed_methods_read_foreign_realm_private_entries() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let [a, b, c] = string_only_test_adapter(scope);
+    assert!(install_form_data_host(scope, a, b, c));
+    let source = v8::String::new(
+        scope,
+        "globalThis.foreignData=new FormData();foreignData.append('key','parent');foreignData",
+    )
+    .unwrap();
+    let object = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let [a, b, c] = string_only_test_adapter(scope);
+        assert!(install_form_data_host(scope, a, b, c));
+        let key = v8::String::new(scope, "foreignData").unwrap();
+        child.global(scope).set(scope, key.into(), object);
+        let source=v8::String::new(scope,"(()=>{const get=FormData.prototype.get,append=FormData.prototype.append;append.call(foreignData,'second','child');return JSON.stringify([get.call(foreignData,'key'),get.call(foreignData,'second')])})()").unwrap();
+        let result = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        assert_eq!(result.to_rust_string_lossy(scope), r#"["parent","child"]"#);
+    }
+    reset();
+}
+
+#[test]
+fn host_string_form_entries_keep_namespaced_id_owner() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let [is_blob, to_file, snapshot] = string_only_test_adapter(scope);
+    assert!(install_form_data_host(scope, is_blob, to_file, snapshot));
+    // Exercises string-only form data. This does not test a real File host.
+    let source = v8::String::new(scope, r#"(() => {
+      const ns = 'https://example.com/attributes', results = [];
+      for (const op of ['append', 'change', 'remove', 'replace']) {
+        const form = document.createElement('form'); form.id = 'owner';
+        if (op !== 'append') form.setAttributeNS(ns, 'id', 'owner');
+        const input = document.createElement('input'); input.name = 'field';
+        input.required = true; input.setAttribute('form', 'owner');
+        document.body.append(form, input);
+        if (op === 'append' || op === 'change') form.setAttributeNS(ns, 'id', 'unrelated');
+        else if (op === 'remove') form.removeAttributeNS(ns, 'id');
+        else { const attr = document.createAttributeNS(ns, 'id'); attr.value = 'unrelated'; form.setAttributeNodeNS(attr); }
+        results.push(document.getElementById('owner') === form &&
+          document.getElementById('unrelated') === null && input.form === form &&
+          form.elements.length === 1 && form.elements[0] === input &&
+          !form.checkValidity() && new FormData(form).has('field'));
+        form.remove(); input.remove();
+      }
+      return JSON.stringify(results);
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(result.to_rust_string_lossy(scope), "[true,true,true,true]");
+    reset();
+}
+
+#[test]
+fn standalone_file_host_preserves_binary_data_and_form_entries() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(scope, r#"(() => {
+      const input = new Uint8Array([0,255,42]);
+      const original = new File([input,'é'], 'a.txt', {type:'TEXT/PLAIN',lastModified:123});
+      input[0] = 77;
+      const data = new FormData(); data.append('file',original); data.append('renamed',original,'b.txt');
+      const kept = data.get('file'), renamed = data.get('renamed');
+      Promise.all([kept.bytes(),renamed.arrayBuffer(),kept.slice(1,3).bytes(),kept.text()]).then(values => {
+        globalThis.fileHostResult=JSON.stringify([kept===original,renamed!==original,
+          kept instanceof File,kept instanceof Blob,kept.name,renamed.name,kept.type,
+          kept.lastModified,kept.size,Array.from(values[0]),Array.from(new Uint8Array(values[1])),
+          Array.from(values[2]),values[3]]);
+      });
+    })()"#).unwrap();
+    v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "fileHostResult").unwrap();
+    let result = context.global(scope).get(scope, key.into()).unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[true,true,true,true,"a.txt","b.txt","text/plain",123,5,[0,255,42,195,169],[0,255,42,195,169],[255,42],"\u0000�*é"]"#
+    );
+    reset();
+}
+
+#[test]
+fn standalone_file_host_accepts_foreign_realm_file_and_input_selection() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(scope, "new File([new Uint8Array([0,255,42])], 'foreign.bin', {type:'application/octet-stream',lastModified:12})").unwrap();
+    let foreign = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html_checked(
+            scope,
+            "<!doctype html><body><form><input type=file name=upload></form></body>",
+        );
+        assert!(install_blob_file_form_data_host(scope));
+        let key = v8::String::new(scope, "foreignFile").unwrap();
+        assert_eq!(
+            child.global(scope).set(scope, key.into(), foreign),
+            Some(true)
+        );
+        let source = v8::String::new(scope, r#"(() => {
+          const direct=new FormData(); direct.append('file',foreignFile);
+          const transfer=new DataTransfer(); transfer.items.add(foreignFile);
+          const input=document.querySelector('input'); input.files=transfer.files;
+          const selected=new FormData(document.querySelector('form')).get('upload');
+          Promise.all([direct.get('file').bytes(),selected.bytes()]).then(values=>{
+            globalThis.foreignHostResult=JSON.stringify([direct.get('file')===foreignFile,
+              selected.name,selected.type,selected.lastModified,Array.from(values[0]),Array.from(values[1])]);
+          });
+        })()"#).unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        scope.perform_microtask_checkpoint();
+        let key = v8::String::new(scope, "foreignHostResult").unwrap();
+        let result = child.global(scope).get(scope, key.into()).unwrap();
+        assert_eq!(
+            result.to_rust_string_lossy(scope),
+            r#"[true,"foreign.bin","application/octet-stream",12,[0,255,42],[0,255,42]]"#
+        );
+    }
+    reset();
+}
+
+#[test]
+fn standalone_file_host_input_conversion_matches_chrome158() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(
+        scope,
+        r#"(()=>{
+      const test=f=>{try{return f()}catch(e){return e.name}};
+      return JSON.stringify([test(()=>new Blob([],{endings:'bogus'}).size),
+        test(()=>new Blob([],{type:Symbol()}).type),test(()=>new Blob(null).size),
+        test(()=>new File([],'x',{lastModified:1n}).lastModified),
+        test(()=>Blob.prototype.slice.call(new Blob(['x']),1n).size),
+        test(()=>new Blob([],{type:null}).type)]);
+    })()"#,
+    )
+    .unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"["TypeError","TypeError","TypeError","TypeError","TypeError","null"]"#
+    );
+    reset();
+}
+
+#[test]
+fn standalone_file_host_constructor_conversion_order_matches_chrome158() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(scope, r#"(()=>{
+      let log=[];
+      let parts={[Symbol.iterator](){log.push('iterator');return [{toString(){log.push('part');return 'x'}}][Symbol.iterator]()}};
+      let name={toString(){log.push('name');return 'n'}};
+      let options={get endings(){log.push('endings');return 'transparent'},get type(){log.push('type');return 'text/plain'},get lastModified(){log.push('lastModified');return 1}};
+      new File(parts,name,options);return JSON.stringify(log);
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"["iterator","part","name","endings","type","lastModified"]"#
+    );
+    reset();
+}
+
+#[test]
+fn standalone_file_host_byte_reads_ignore_guest_species_hooks() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(scope, r#"(()=>{
+      const blob=new Blob([new Uint8Array([0,255,42])]); let hits=0;
+      Object.defineProperty(Uint8Array,Symbol.species,{configurable:true,get(){hits++;throw Error('species')}});
+      Promise.all([blob.bytes(),blob.arrayBuffer(),blob.slice(1).bytes()]).then(values=>{
+        globalThis.speciesResult=JSON.stringify([hits,Array.from(values[0]),Array.from(new Uint8Array(values[1])),Array.from(values[2])]);
+      });
+    })()"#).unwrap();
+    v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "speciesResult").unwrap();
+    let result = context.global(scope).get(scope, key.into()).unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[0,[0,255,42],[0,255,42],[255,42]]"#
+    );
+    reset();
+}
+
+#[test]
+fn standalone_file_host_native_endings_normalize_line_breaks() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let source = v8::String::new(scope, r#"(()=>{
+      Promise.all([new Blob(['a\r\nb\rc\nd'],{endings:'native'}).text(),new Blob(['a\r\nb\rc\nd']).text()]).then(values=>globalThis.endingsResult=JSON.stringify(values));
+    })()"#).unwrap();
+    v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "endingsResult").unwrap();
+    let result = context.global(scope).get(scope, key.into()).unwrap();
+    let expected = if cfg!(windows) {
+        r#"["a\r\nb\r\nc\r\nd","a\r\nb\rc\nd"]"#
+    } else {
+        r#"["a\nb\nc\nd","a\r\nb\rc\nd"]"#
+    };
+    assert_eq!(result.to_rust_string_lossy(scope), expected);
+    reset();
+}
+
+#[test]
+fn standalone_file_host_copies_foreign_multibyte_view_offsets() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    let source = v8::String::new(
+        scope,
+        "new Uint16Array(new Uint8Array([9,8,1,2,3,4,7,6]).buffer,2,2)",
+    )
+    .unwrap();
+    let foreign = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        assert!(install_blob_file_form_data_host(scope));
+        let key = v8::String::new(scope, "foreignView").unwrap();
+        assert_eq!(
+            child.global(scope).set(scope, key.into(), foreign),
+            Some(true)
+        );
+        let source=v8::String::new(scope,r#"(()=>{
+          new Blob([foreignView]).bytes().then(bytes=>globalThis.foreignBytes=JSON.stringify(Array.from(bytes)));
+        })()"#).unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        scope.perform_microtask_checkpoint();
+        let key = v8::String::new(scope, "foreignBytes").unwrap();
+        let result = child.global(scope).get(scope, key.into()).unwrap();
+        assert_eq!(result.to_rust_string_lossy(scope), "[1,2,3,4]");
+    }
+    reset();
+}
+
+#[test]
+fn standalone_file_host_missing_hook_and_late_failure_preserve_previous_host() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    fn prior_reader(
+        _: &mut v8::PinScope,
+        _: v8::FunctionCallbackArguments,
+        mut rv: v8::ReturnValue,
+    ) {
+        rv.set_null();
+    }
+    let previous = v8::Function::new(scope, prior_reader).unwrap();
+    assert!(install_form_value_reader(scope, previous));
+    let setup = v8::String::new(
+        scope,
+        r#"(()=>{
+      class OldBlob {get size(){return 0} get type(){return ''}}
+      class OldFile extends OldBlob {get name(){return 'old'} get lastModified(){return 0}}
+      globalThis.File=OldFile; globalThis.oldFile=new OldFile();
+    })()"#,
+    )
+    .unwrap();
+    v8::Script::compile(scope, setup, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    capture_file_host(scope);
+    let file = v8::String::new(scope, "File").unwrap();
+    assert_eq!(context.global(scope).delete(scope, file.into()), Some(true));
+    FORCE_READER_FAILURE.with(|force| force.set(true));
+    assert!(!install_blob_file_form_data_host(scope));
+    let check=v8::String::new(scope,r#"(()=>{
+      const transfer=new DataTransfer(); transfer.items.add(oldFile);
+      return transfer.files.length===1 && transfer.files[0]===oldFile &&
+        !Object.hasOwn(globalThis,'Blob') && !Object.hasOwn(globalThis,'File') && !Object.hasOwn(globalThis,'FormData');
+    })()"#).unwrap();
+    assert!(v8::Script::compile(scope, check, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    let current = context
+        .get_slot::<FormValueReader>()
+        .unwrap()
+        .0
+        .to_local(scope)
+        .unwrap();
+    assert_eq!(current, previous);
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, "1").unwrap();
+    let probe = v8::Script::compile(scope, source, None).unwrap();
+    blob_file_host::TERMINATE_AFTER_FILE_COMMIT.with(|flag| flag.set(true));
+    assert!(!install_blob_file_form_data_host(scope));
+    assert!(probe.run(scope).is_none(), "termination must stay pending");
+    scope.cancel_terminate_execution();
+    assert!(v8::Script::compile(scope, check, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    let current = context
+        .get_slot::<FormValueReader>()
+        .unwrap()
+        .0
+        .to_local(scope)
+        .unwrap();
+    assert_eq!(current, previous);
+    file_inputs::remove_host_for_test(context);
+    assert!(!install_blob_file_form_data_host(scope));
+    let current = context
+        .get_slot::<FormValueReader>()
+        .unwrap()
+        .0
+        .to_local(scope)
+        .unwrap();
+    assert_eq!(current, previous);
+    reset();
+}

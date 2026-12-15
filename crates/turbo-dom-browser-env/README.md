@@ -591,3 +591,31 @@ success through the actual typed `ReturnValue` selected by V8. Generic callbacks
 can satisfy the default void return slot and the native SDK Boolean slot without
 casting their callback frames or guessing the ABI from an engine version. Native
 SDK compilation, linking and runtime validation remain separate requirements.
+
+### Opt-in FormData host
+
+`browser_env::install_form_data_host` installs an entry-owning `FormData`
+constructor over the native form-entry transaction and `formdata` event. It
+requires three trusted callbacks from a real Blob/File host in the same realm:
+`is_blob(value)`, `to_file(blob, filename, provided)`, and
+`snapshot_file(value)`. The last returns the host's private
+`{kind: "file", value, name}` record for a genuine File or null otherwise.
+`to_file` must preserve a File when no filename is supplied and create a real
+File with the requested name for other Blob cases. The embedder must install its
+File constructor and call `capture_file_host` before page script. The FormData
+host does not supply or emulate Blob, File, bytes, or streams; do not install it
+without a genuine provider. It does not replace an existing FormData constructor.
+The constructor is a JavaScript implementation; complete browser interface and
+File interoperability parity have not yet been established.
+
+This is opt-in. The standalone WPT probes do not yet install a real Blob/File
+provider, so this API alone does not turn their FormData results into passes.
+
+`install_blob_file_form_data_host` is an experimental, opt-in byte-backed
+provider for standalone hosts. It owns Blob and File bytes and metadata, binds
+those files to native input selections and FormData, and shares private brands
+across realms in one isolate. Its File API is incomplete: Blob streaming and
+full Web IDL behavior are not established. Install it only before page code and
+only where that limited API is acceptable. The classic WPT probe enables this
+provider only when `TURBO_DOM_WPT_EXPERIMENTAL_FILE_HOST` is set; results under
+that switch are experimental and do not establish full File API conformance.

@@ -24,6 +24,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::install_independent_html(scope, &html);
+        // Experimental host is opt-in until full File API review is complete.
+        if std::env::var_os("TURBO_DOM_WPT_EXPERIMENTAL_FILE_HOST").is_some()
+            && !browser_env::install_blob_file_form_data_host(scope)
+        {
+            return Err("experimental File host setup failed".into());
+        }
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)

@@ -170,6 +170,13 @@ pub fn set_interface_record<'s>(
     collection_records::set(scope, object, record)
 }
 
+#[path = "form_data_host.rs"]
+mod form_data_host;
+pub use form_data_host::install_form_data_host;
+#[path = "blob_file_host.rs"]
+mod blob_file_host;
+pub use blob_file_host::install_blob_file_form_data_host;
+
 #[path = "document_basics.rs"]
 mod document_basics;
 #[path = "document_legacy.rs"]
