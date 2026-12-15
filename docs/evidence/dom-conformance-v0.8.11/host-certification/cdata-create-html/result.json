@@ -1,0 +1,61 @@
+{
+  "hashes": {
+    "dom/nodes/Document-createCDATASection.html": "41adebac1679cfddbe6564e5c76519e82e0f6c747e8354e82871e0c741c7ab6f",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "document.createCDATASection must throw in HTML documents",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "document.createCDATASection must throw in HTML documents",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": "harness-error",
+        "reason": "top-level fixture script failed",
+        "complete": null,
+        "rows": []
+      },
+      "native": {
+        "outcome": "harness-error",
+        "reason": "authored host script or lifecycle failed",
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "document.createCDATASection must throw in HTML documents",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

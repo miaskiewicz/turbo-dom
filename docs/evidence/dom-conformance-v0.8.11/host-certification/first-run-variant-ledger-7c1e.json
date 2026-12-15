@@ -5155,6 +5155,7 @@
     {
       "source": "dom/nodes/Document-createCDATASection.html",
       "variant": "/dom/nodes/Document-createCDATASection.html",
+      "auditEvidence": "cdata-create-html/README.md (partial source-pinned fault control; not certification)",
       "hosts": {
         "npm": {
           "route": "nodes-npm-authored-worker.mjs",
