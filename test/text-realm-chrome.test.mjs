@@ -161,3 +161,19 @@ test('public runtime calls cannot inject a creation-window record', async () => 
     assert.equal(calls,0);
   } finally {env.reset();}
 });
+
+
+test('already materialized shadow and template fragments keep creation origin on later writes', async () => {
+  const {readNodeCreationWindow}=await import('../src/runtime/dom.mjs');
+  for(const source of ['<div id="host"><template shadowrootmode="open">inside</template></div>', '<template>before<?pi data?>after</template>']) {
+    const env=createEnvironment(source);
+    try {
+      const host=env.document.querySelector('#host');
+      const fragment=host ? host.shadowRoot : env.document.querySelector('template').content;
+      assert.equal(readNodeCreationWindow(fragment),env.window);
+      fragment.append('later');
+      assert.equal(fragment.lastChild.constructor,env.window.Text);
+      assert.equal(readNodeCreationWindow(fragment.lastChild),env.window);
+    } finally {env.reset();}
+  }
+});

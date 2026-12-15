@@ -5419,6 +5419,9 @@ export function createWindowTextRealm(document) {
     if (nodeCreationRealm(node) === null) applyNodeCreationRealm(node, realm);
     const children = namespaceOwnData(node, '__kids');
     if (children) for (let i=0;i<children.length;i++) pending[pending.length] = children[i];
+    const content=namespaceOwnData(node,'__content'), shadow=namespaceOwnData(node,'__shadow');
+    if(isRuntimeFragment(content))pending[pending.length]=content;
+    if(isRuntimeShadowRoot(shadow))pending[pending.length]=shadow;
     if (isRuntimeDocument(node)) {
       assignDocumentTextRealm(node, realm);
       const cache = namespaceOwnData(node, '__cache');
