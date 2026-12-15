@@ -7,6 +7,7 @@ pub(super) struct State {
     generation: u64,
     phase: u8,
     active: bool,
+    host_phase: Option<u8>,
 }
 impl State {
     pub(super) fn roots(&self) -> Vec<Handle> {
@@ -48,8 +49,95 @@ pub(super) fn retire() {
         state.generation += 1;
         state.active = false;
         state.phase = 0;
+        state.host_phase = None;
     }
 }
+/// A host parser owns this document generation until completion or retirement.
+#[derive(Clone, Copy)]
+pub struct HostParserToken {
+    owner: u64,
+    serial: u64,
+    generation: u64,
+    root: Handle,
+    _thread: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+
+/// Start a host parser lifecycle on a genuine, inactive document.
+pub fn begin_host_parser(
+    scope: &mut v8::PinScope,
+    doc: v8::Local<v8::Object>,
+) -> Option<HostParserToken> {
+    let _owner = DomScope::for_object(scope, doc);
+    let root = handle_of(scope, doc)?;
+    if with_tree(|tree| tree.root() == root && tree.node_type_id(root) == 9) != Some(true) {
+        return None;
+    }
+    let owner = DOM_ID.with(std::cell::Cell::get);
+    if !frame_identity::document_live(owner) {
+        return None;
+    }
+    let serial = with_dom_state(owner, |state| state.serial)?;
+    let state = owner_state()?;
+    let mut state = state.borrow_mut();
+    if state.active || state.host_phase.is_some() {
+        return None;
+    }
+    state.generation = state.generation.checked_add(1)?;
+    state.host_phase = Some(1);
+    Some(HostParserToken {
+        owner,
+        serial,
+        generation: state.generation,
+        root,
+        _thread: std::marker::PhantomData,
+    })
+}
+
+/// Check a host parser token without consulting guest properties.
+pub fn host_parser_is_current(
+    scope: &mut v8::PinScope,
+    doc: v8::Local<v8::Object>,
+    token: HostParserToken,
+) -> bool {
+    let _owner = DomScope::for_object(scope, doc);
+    if DOM_ID.with(std::cell::Cell::get) != token.owner
+        || handle_of(scope, doc) != Some(token.root)
+        || with_dom_state(token.owner, |state| state.serial) != Some(token.serial)
+        || !frame_identity::document_live(token.owner)
+        || with_tree(|tree| tree.root() == token.root && tree.node_type_id(token.root) == 9)
+            != Some(true)
+    {
+        return false;
+    }
+    owner_state().is_some_and(|state| {
+        let state = state.borrow();
+        !state.active && state.generation == token.generation && state.host_phase.is_some()
+    })
+}
+
+/// Advance the current host parser from loading to interactive, then complete.
+pub fn advance_host_parser(
+    scope: &mut v8::PinScope,
+    doc: v8::Local<v8::Object>,
+    token: HostParserToken,
+    complete: bool,
+) -> bool {
+    if !host_parser_is_current(scope, doc, token) {
+        return false;
+    }
+    let _owner = DomScope::enter(token.owner);
+    let Some(state) = owner_state() else {
+        return false;
+    };
+    let mut state = state.borrow_mut();
+    let (expected, next) = if complete { (2, 0) } else { (1, 2) };
+    if state.host_phase != Some(expected) {
+        return false;
+    }
+    state.host_phase = Some(next);
+    true
+}
+
 pub(super) const ADOPTION_UNSUPPORTED: &str =
     "Cross-document adoption of an active parser node is not supported";
 pub(super) fn check_adoption(root: Handle) -> Result<(), &'static str> {
@@ -385,12 +473,20 @@ fn invoke<'s>(
             return Some(unit_string(scope, &units).into());
         }
         "ready" => {
-            if !state.borrow().active {
+            let phase = {
+                let state = state.borrow();
+                if state.active {
+                    Some(state.phase)
+                } else {
+                    state.host_phase
+                }
+            };
+            let Some(phase) = phase else {
                 return Some(v8::undefined(scope).into());
-            }
+            };
             return v8::String::new(
                 scope,
-                match state.borrow().phase {
+                match phase {
                     1 => "loading",
                     2 => "interactive",
                     _ => "complete",

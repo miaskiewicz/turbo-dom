@@ -3,6 +3,62 @@
 //! conformance test of the embedder's Web Streams implementation.
 use turbo_dom_browser_env::browser_env;
 
+fn terminate_test_task(
+    scope: &mut v8::PinScope,
+    _args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    scope.terminate_execution();
+}
+
+fn dispatch_lifecycle_event<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    constructor: v8::Local<'s, v8::Function>,
+    target: v8::Local<'s, v8::Object>,
+    name: &str,
+    bubbles: bool,
+) -> Option<bool> {
+    let kind = v8::String::new(scope, name)?;
+    let init = v8::Object::new(scope);
+    let null = v8::null(scope);
+    if init.set_prototype(scope, null.into()) != Some(true) {
+        return None;
+    }
+    let key = v8::String::new(scope, "bubbles")?;
+    let value = v8::Boolean::new(scope, bubbles);
+    if init.create_data_property(scope, key.into(), value.into()) != Some(true) {
+        return None;
+    }
+    let event = constructor.new_instance(scope, &[kind.into(), init.into()])?;
+    // Test-only faults exercise missing records and unsupported targets.
+    let fault = std::env::var_os("TURBO_DOM_WPT_TEST_LIFECYCLE_FAULT");
+    let event = if fault.as_deref() == Some(std::ffi::OsStr::new("record")) {
+        v8::Object::new(scope)
+    } else {
+        event
+    };
+    let target = if fault.as_deref() == Some(std::ffi::OsStr::new("target")) {
+        v8::Object::new(scope)
+    } else {
+        target
+    };
+    browser_env::dispatch_host_event_checked(scope, event, target)
+}
+
+fn readiness_matches(
+    scope: &mut v8::PinScope,
+    guard: v8::Local<v8::Function>,
+    expected: &str,
+) -> bool {
+    let Some(value) = v8::String::new(scope, expected) else {
+        return false;
+    };
+    let receiver = v8::undefined(scope);
+    guard
+        .call(scope, receiver.into(), &[value.into()])
+        .is_some_and(|value| value.is_true())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args()
         .nth(1)
@@ -11,7 +67,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
     let html = std::fs::read_to_string(html_path)?;
     let mode = std::env::args().nth(3);
-    let stage_range = mode.as_deref() == Some("--stage-range-scripts");
+    let stage_lifecycle = mode.as_deref() == Some("--stage-range-lifecycle");
+    let stage_range = stage_lifecycle || mode.as_deref() == Some("--stage-range-scripts");
     let defer_tail = stage_range || mode.as_deref() == Some("--defer-final-lf");
     if stage_range && scripts.len() < 3 {
         return Err("invalid staged Range scripts".into());
@@ -44,6 +101,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         {
             return Err("experimental File host setup failed".into());
         }
+        // Test-only interruption; ordinary runs do not expose this callback.
+        if std::env::var_os("TURBO_DOM_WPT_TEST_TERMINATE_LIFECYCLE").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            let callback = v8::Function::new(scope, terminate_test_task)
+                .ok_or("test termination hook unavailable")?;
+            let key = v8::String::new(scope, "__wptTestTerminate").unwrap();
+            if context
+                .global(scope)
+                .set(scope, key.into(), callback.into())
+                != Some(true)
+            {
+                return Err("test termination hook failed".into());
+            }
+        }
+        let lifecycle = if stage_lifecycle {
+            let global = context.global(scope);
+            let document_key = v8::String::new(scope, "document").unwrap();
+            let document = global
+                .get(scope, document_key.into())
+                .ok_or("document unavailable")?;
+            let document = v8::Local::<v8::Object>::try_from(document)?;
+            let token =
+                browser_env::begin_host_parser(scope, document).ok_or("host parser unavailable")?;
+            let event_key = v8::String::new(scope, "Event").unwrap();
+            let event = global
+                .get(scope, event_key.into())
+                .ok_or("Event unavailable")?;
+            let event = v8::Local::<v8::Function>::try_from(event)?;
+            Some((document, token, event, global))
+        } else {
+            None
+        };
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)
@@ -90,7 +180,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                  apply(attr,nodes[8],['src'])!==null)throw Error('unexpected parser nodes');
               for(let i=3;i<9;i++)apply(remove,body,[nodes[i]]);
               let phase=1;
-              return stage=>{
+              return (stage,tail)=>{
+                if(stage===5){if(!apply(contains,doc,[body])||apply(parent,body,[])!==originalParent||apply(last,body,[])!==tail)throw Error('parser body unavailable');return;}
                 if(stage!==phase++||!apply(contains,doc,[body])||apply(parent,body,[])!==originalParent)throw Error('parser body unavailable');
                 const start=stage===1?3:stage===2?5:stage===3?7:-1;
                 const anchor=stage===1?nodes[2]:stage===2?nodes[4]:stage===3?nodes[6]:nodes[8];
@@ -104,6 +195,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let value = v8::Script::compile(scope, code, None)
                 .and_then(|code| code.run(scope))
                 .ok_or("staged Range capture failed")?;
+            Some(v8::Local::<v8::Function>::try_from(value)?)
+        } else {
+            None
+        };
+        let ready_guard = if stage_lifecycle {
+            let code = v8::String::new(scope, r#"(()=>{const doc=document,proto=Document.prototype,descriptor=Object.getOwnPropertyDescriptor,own=Object.hasOwn,apply=Reflect.apply,get=descriptor(proto,'readyState').get;return expected=>!own(doc,'readyState')&&descriptor(proto,'readyState')?.get===get&&apply(get,doc,[])===expected})()"#).unwrap();
+            let value = v8::Script::compile(scope, code, None)
+                .and_then(|code| code.run(scope))
+                .ok_or("readiness capture failed")?;
             Some(v8::Local::<v8::Function>::try_from(value)?)
         } else {
             None
@@ -143,6 +243,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }};
         }
         for (index, script) in scripts.iter().enumerate() {
+            if let Some((document, token, _, _)) = lifecycle {
+                if !browser_env::host_parser_is_current(scope, document, token)
+                    || !ready_guard.is_some_and(|guard| readiness_matches(scope, guard, "loading"))
+                {
+                    fail_with_partial!("host parser lifecycle retired".to_string());
+                }
+            }
             if let Some(advance) = advance_range {
                 let stages: &[i32] = if index == 1 {
                     &[1, 2]
@@ -210,15 +317,62 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     fail_with_partial!("staged Range insertion failed".to_string());
                 }
             }
-            if restore.call(scope, receiver.into(), &[]).is_none() {
+            let Some(tail) = restore.call(scope, receiver.into(), &[]) else {
+                fail_with_partial!("deferred-tail restoration failed".to_string());
+            };
+            scope.perform_microtask_checkpoint();
+            if scope.has_terminated() || scope.is_execution_terminating() {
                 fail_with_partial!("deferred-tail restoration failed".to_string());
             }
-            scope.perform_microtask_checkpoint();
-            if scope.has_terminated() {
-                fail_with_partial!("deferred-tail restoration failed".to_string());
+            if let Some((document, token, event, global)) = lifecycle {
+                let Some(advance) = advance_range else {
+                    return Err("parser stage unavailable".into());
+                };
+                for index in 0..4 {
+                    if (index == 0
+                        && !browser_env::advance_host_parser(scope, document, token, false))
+                        || (index == 2
+                            && !browser_env::advance_host_parser(scope, document, token, true))
+                    {
+                        fail_with_partial!("host parser lifecycle retired".to_string());
+                    }
+                    let expected = if index < 2 { "interactive" } else { "complete" };
+                    if !ready_guard.is_some_and(|guard| readiness_matches(scope, guard, expected)) {
+                        fail_with_partial!("host parser readiness changed".to_string());
+                    }
+                    let (target, name, bubbles) = match index {
+                        0 | 2 => (document, "readystatechange", false),
+                        1 => (document, "DOMContentLoaded", true),
+                        _ => (global, "load", false),
+                    };
+                    if dispatch_lifecycle_event(scope, event, target, name, bubbles) != Some(false)
+                    {
+                        fail_with_partial!("host parser lifecycle event failed".to_string());
+                    }
+                    scope.perform_microtask_checkpoint();
+                    if scope.has_terminated()
+                        || scope.is_execution_terminating()
+                        || !browser_env::host_parser_is_current(scope, document, token)
+                        || !ready_guard
+                            .is_some_and(|guard| readiness_matches(scope, guard, expected))
+                    {
+                        fail_with_partial!("host parser lifecycle retired".to_string());
+                    }
+                    let stage = v8::Integer::new(scope, 5);
+                    if advance
+                        .call(scope, receiver.into(), &[stage.into(), tail])
+                        .is_none()
+                    {
+                        fail_with_partial!("host parser lifecycle body changed".to_string());
+                    }
+                }
             }
         }
-        let finish = r#"(async()=>{dispatchEvent(new Event('load'));done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#;
+        let finish = if stage_lifecycle {
+            r#"(async()=>{done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#
+        } else {
+            r#"(async()=>{dispatchEvent(new Event('load'));done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#
+        };
         let source = v8::String::new(scope, finish).unwrap();
         let Some(value) = v8::Script::compile(scope, source, None).and_then(|code| code.run(scope))
         else {
@@ -246,7 +400,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .ok_or("invalid classic report")?
                 .insert(
                     "classicParserTail".into(),
-                    if stage_range {
+                    if stage_lifecycle {
+                        "staged-range-lifecycle-v3"
+                    } else if stage_range {
                         "staged-range-scripts-v2"
                     } else {
                         "one-lf-after-final-script-v1"

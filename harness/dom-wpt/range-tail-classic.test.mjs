@@ -39,8 +39,8 @@ test('range parser-tail Chrome control is pinned',()=>{
 
 test('all five pinned Range workers defer exactly one final LF', {skip:!root||!probe},()=>{
  for(const file of files){
-  const plan=nativeClassicPlan(root,file);assert.equal(plan.deferredTail,'staged-range-scripts-v2');plan.scripts[plan.scripts.length-1]=control;
-  const result=runClassicProbe(plan,probe);assert.equal(result.complete?.status,0,file);assert.equal(result.classicParserTail,'staged-range-scripts-v2');assert.equal(result.classicHost.parserTail,'staged-range-scripts-v2');
+  const plan=nativeClassicPlan(root,file);assert.equal(plan.deferredTail,'staged-range-lifecycle-v3');plan.scripts[plan.scripts.length-1]=control;
+  const result=runClassicProbe(plan,probe);assert.equal(result.complete?.status,0,file);assert.equal(result.classicParserTail,'staged-range-lifecycle-v3');assert.equal(result.classicHost.parserTail,'staged-range-lifecycle-v3');
   assert.deepEqual(result.results.map(({name,status})=>({name,status})),[{name:'before tail',status:0},{name:'after tail',status:0}],file);
  }
 });
@@ -87,7 +87,8 @@ test('old Range reports lack required tail evidence in every consumer',()=>{
   const uncovered=applyRuntimeReports({records:[]},[row],{browserEnv:a,npm,chrome:b},expected);
   assert.ok(uncovered.records.some(record=>record.engine==='browserEnv'&&record.category==='runtime-unverified'));
   host.parserTail='one-lf-after-final-script-v1';assert.equal(validClassicEvidence(host,file,'browserEnv'),false);
-  host.parserTail='staged-range-scripts-v2';
+  host.parserTail='staged-range-scripts-v2';assert.equal(validClassicEvidence(host,file,'browserEnv'),false);
+  host.parserTail='staged-range-lifecycle-v3';
   assert.equal(validClassicEvidence(host,file,'browserEnv'),true);
   assert.equal(prepareBatteryReport(item,'browserEnv',row,resources).outcome,'complete');
   assert.equal(compareBattery(a,b).subtests[0].outcome,'classic-host-needs-confirmation');

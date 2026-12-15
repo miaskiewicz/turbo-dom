@@ -189,6 +189,9 @@ pub use document_legacy::{
 };
 #[path = "document_stream.rs"]
 mod document_stream;
+pub use document_stream::{
+    advance_host_parser, begin_host_parser, host_parser_is_current, HostParserToken,
+};
 #[path = "dom_implementation.rs"]
 mod dom_implementation;
 #[path = "pi_attributes.rs"]
@@ -7146,6 +7149,52 @@ pub fn dispatch_host_event_did_listeners_throw(
     set_prop(scope, record, "threw", no.into());
     dispatch_host_event(scope, event, target);
     get_bool_prop(scope, record, "threw")
+}
+
+/// Dispatch a fresh host event and distinguish failure from listener errors.
+/// Returns `None` if the private record or dispatcher is unavailable, the
+/// dispatch fails, or the host-dispatch mark is not set.
+pub fn dispatch_host_event_checked(
+    scope: &mut v8::PinScope,
+    event: v8::Local<v8::Object>,
+    target: v8::Local<v8::Object>,
+) -> Option<bool> {
+    if scope.is_execution_terminating() {
+        return None;
+    }
+    let record = event_record(scope, event)?;
+    let trusted_key = v8::String::new(scope, "trusted")?;
+    if !record.get(scope, trusted_key.into())?.is_false() {
+        return None;
+    }
+    let threw_key = v8::String::new(scope, "threw")?;
+    let no = v8::Boolean::new(scope, false);
+    if record.set(scope, threw_key.into(), no.into()) != Some(true) {
+        return None;
+    }
+    if handle_of(scope, target).is_some() {
+        let host = v8::Boolean::new(scope, true);
+        let function = v8::FunctionTemplate::builder(ext!(FunctionCallback, el_dispatch_event))
+            .data(host.into())
+            .constructor_behavior(v8::ConstructorBehavior::Throw)
+            .build(scope)
+            .get_function(scope)?;
+        function.call(scope, target.into(), &[event.into()])?;
+    } else {
+        let context = target.get_creation_context(scope)?;
+        if target != context.global(scope) {
+            return None;
+        }
+        let dispatcher = context.get_slot::<HostEventDispatcher>()?;
+        let function = dispatcher.0.to_local(scope)?;
+        let receiver = v8::undefined(scope);
+        function.call(scope, receiver.into(), &[event.into(), target.into()])?;
+    }
+    if scope.is_execution_terminating() || !record.get(scope, trusted_key.into())?.is_true() {
+        return None;
+    }
+    let threw = record.get(scope, threw_key.into())?;
+    threw.is_boolean().then(|| threw.is_true())
 }
 
 /// Report a host callback exception to the current Window's error handler.

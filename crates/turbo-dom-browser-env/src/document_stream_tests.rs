@@ -867,3 +867,161 @@ fn document_open_handler_cleanup_uses_captured_null_descriptor() {
         r#"[true,true,1,0,1,null,true]"#
     );
 }
+
+#[test]
+fn host_parser_lifecycle_is_guarded_and_retired_by_document_open() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let document_key = v8::String::new(scope, "document").unwrap();
+    let document = context
+        .global(scope)
+        .get(scope, document_key.into())
+        .unwrap();
+    let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+    assert_eq!(evaluate(scope, "document.readyState"), "complete");
+    let token = begin_host_parser(scope, document).expect("live parser document");
+    assert_eq!(evaluate(scope, "document.readyState"), "loading");
+    assert!(begin_host_parser(scope, document).is_none());
+    assert!(!advance_host_parser(scope, document, token, true));
+    assert!(advance_host_parser(scope, document, token, false));
+    assert_eq!(evaluate(scope, "document.readyState"), "interactive");
+    assert!(!advance_host_parser(scope, document, token, false));
+    assert!(advance_host_parser(scope, document, token, true));
+    assert_eq!(evaluate(scope, "document.readyState"), "complete");
+    assert!(!advance_host_parser(scope, document, token, true));
+    assert!(host_parser_is_current(scope, document, token));
+    evaluate(scope, "document.open(); 'ok'");
+    assert!(!host_parser_is_current(scope, document, token));
+    assert!(!advance_host_parser(scope, document, token, false));
+    reset();
+}
+
+#[test]
+fn host_parser_token_rejects_inert_and_reinstalled_documents() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let token = begin_host_parser(scope, doc).unwrap();
+    let inert_key = v8::String::new(
+        scope,
+        "globalThis.inert=document.implementation.createHTMLDocument(''); inert",
+    )
+    .unwrap();
+    let inert = v8::Script::compile(scope, inert_key, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let inert = v8::Local::<v8::Object>::try_from(inert).unwrap();
+    assert!(begin_host_parser(scope, inert).is_none());
+    assert!(!host_parser_is_current(scope, inert, token));
+    install_independent_html_checked(scope, "<!doctype html><body>replacement</body>");
+    let replacement = context.global(scope).get(scope, key.into()).unwrap();
+    let replacement = v8::Local::<v8::Object>::try_from(replacement).unwrap();
+    assert!(!host_parser_is_current(scope, doc, token));
+    assert!(!host_parser_is_current(scope, replacement, token));
+    assert!(!advance_host_parser(scope, replacement, token, false));
+    reset();
+}
+
+#[test]
+fn host_parser_token_does_not_cross_snapshot_restore() {
+    tests::init_v8();
+    let old = {
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let key = v8::String::new(scope, "document").unwrap();
+        let doc = context.global(scope).get(scope, key.into()).unwrap();
+        let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+        let token = begin_host_parser(scope, doc).unwrap();
+        reset();
+        token
+    };
+    let blob = startup_snapshot::build().expect("every callback is registered");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(std::borrow::Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(!host_parser_is_current(scope, doc, old));
+    let token = begin_host_parser(scope, doc).unwrap();
+    assert_eq!(evaluate(scope, "document.readyState"), "loading");
+    assert!(advance_host_parser(scope, doc, token, false));
+    assert!(advance_host_parser(scope, doc, token, true));
+    reset();
+}
+
+#[test]
+fn checked_host_dispatch_rejects_missing_record_and_failed_window_dispatch() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let global = context.global(scope);
+    let make = v8::String::new(scope, "new Event('x')").unwrap();
+    let event = v8::Script::compile(scope, make, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let event = v8::Local::<v8::Object>::try_from(event).unwrap();
+    let record = context.remove_slot::<EventRecordAccessor>().unwrap();
+    assert!(dispatch_host_event_checked(scope, event, global).is_none());
+    context.set_slot(record);
+    let dispatcher = context.remove_slot::<HostEventDispatcher>().unwrap();
+    assert!(dispatch_host_event_checked(scope, event, global).is_none());
+    let text = v8::String::new(scope, "(()=>{})").unwrap();
+    let noop = v8::Script::compile(scope, text, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let noop = v8::Local::<v8::Function>::try_from(noop).unwrap();
+    context.set_slot(std::rc::Rc::new(HostEventDispatcher(v8::Weak::new(
+        scope, noop,
+    ))));
+    assert!(dispatch_host_event_checked(scope, event, global).is_none());
+    let text = v8::String::new(scope, "(()=>{throw Error('dispatcher')})").unwrap();
+    let throwing = v8::Script::compile(scope, text, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let throwing = v8::Local::<v8::Function>::try_from(throwing).unwrap();
+    context.set_slot(std::rc::Rc::new(HostEventDispatcher(v8::Weak::new(
+        scope, throwing,
+    ))));
+    {
+        v8::tc_scope!(let scope, scope);
+        assert!(dispatch_host_event_checked(scope, event, global).is_none());
+        assert!(scope.has_caught());
+        scope.reset();
+    }
+    context.set_slot(dispatcher);
+    assert_eq!(
+        dispatch_host_event_checked(scope, event, global),
+        Some(false)
+    );
+    reset();
+}

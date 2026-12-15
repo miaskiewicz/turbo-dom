@@ -50,6 +50,7 @@ xpath_provider/README.md: 0.7.0 turbo-dom#185 documents fragment/shadow-root con
 cssom_parser.rs: zoom_value + helpers moved to turbo_dom::rtdom::css_values (re-exported here)
 interceptor_mode.rs: frame read placed behind the native-sdk-frame-read feature scaffolding
 browser_env.rs: host callback exception reporting is exposed to the bounded WPT timer adapter
+browser_env.rs: checked host event dispatch and guarded host parser lifecycle support the bounded classic WPT adapter
 browser_env.rs: queueMicrotask uses the V8 microtask queue, checks Window receivers, and reports callback errors to the callback realm
 custom_elements.rs: missing source columns in error messages map to zero without overflow
 browser_env.rs: module docs name the turbo-dom crate and drop the retired TURBO_RUST_DOM gate; P5b turbo-dom#20 native functions take a call-without-new message, named definers pass V8's should-throw mode; P5b turbo-surf#32 installs html_image.js + its tests; P5b-X2 turbo-dom#24 clones keep the custom element state; P5b-X3 turbo-surf#36 computed-defaults control test module; P5b-X5 turbo-dom#43 setters are [CEReactions] scopes and fragment-parser setters report their parsed elements; P5b-X5 turbo-dom#44 validate_namespace_name splits strictly on ':'; P5b-X6 turbo-dom#66 shadow-events and turbo-dom#74 html-track control test modules; P5b-X6 turbo-dom#66 dispatchEvent builds the shadow-crossing event path; P5b-X6 turbo-dom#74 <track> wraps as HTMLTrackElement and installs html_track.js

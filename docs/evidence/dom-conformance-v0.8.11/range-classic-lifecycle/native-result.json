@@ -1,0 +1,33 @@
+{
+  "sourceSha256": "932d8f41a942eead36f1bee843590a0d818dc8b2a7b2ddcef64e2263bcfeb3ff",
+  "oldBinarySha256": "ab1ac7f87cef0060131b219990eb73663ce898b72db14b8b890bcadb7689a447",
+  "candidateBinarySha256": "3d6b09aac300cd9b6e06ab92070845deb46823c1c633a4b2ab2c19a13e929e2d",
+  "old": {
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "model": "staged-range-scripts-v2",
+    "boundaries": [
+      "complete",
+      "complete",
+      "complete"
+    ]
+  },
+  "candidate": {
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "model": "staged-range-lifecycle-v3",
+    "boundaries": [
+      "loading",
+      "loading",
+      "loading"
+    ]
+  }
+}
