@@ -27,7 +27,18 @@ for(const mode of ['chrome-158','spec']){
    el.setAttribute('a','1');Object.defineProperty(map,'0',{value:'actual',configurable:false,writable:false});assert.equal(map[0],'actual');assert.equal(Object.getOwnPropertyDescriptor(map,'0').value,'actual');assert.ok(Reflect.ownKeys(map).includes('0'));assert.equal(Reflect.deleteProperty(map,'0'),false);assert.equal(Reflect.set(map,'0','changed'),false);
    Object.defineProperty(map,'a',{get(){return 'own';},configurable:false});assert.equal(map.a,'own');assert.equal(Reflect.set(map,'a','changed'),false);assert.equal(Reflect.deleteProperty(map,'a'),false);
    assert.equal(Reflect.deleteProperty(map,'absent'),true);assert.equal(Reflect.preventExtensions(map),false);
+   assert.equal(Reflect.setPrototypeOf(map,map),false);
+   const owner=d.createElement('x');owner.setAttribute('cycle','1');const fresh=owner.attributes;
+   const derived=Object.create(fresh);Reflect.setPrototypeOf(fresh,derived);
+   assert.throws(()=>fresh.cycle,TypeError);
+   Object.setPrototypeOf(fresh,P);
    const attr=d.createAttribute('a');for(const key of ['nodeType','specified']){const getter=Object.getOwnPropertyDescriptor(env.window.Attr.prototype,key).get;assert.throws(()=>getter.call({}),TypeError);assert.equal(getter.call(attr),key==='nodeType'?2:true);}
   }finally{env.reset();}
  });
 }
+
+for(const mode of ['chrome-158','spec'])test(`NamedNodeMap prototype metadata matches Chrome in ${mode}`,()=>{
+ const source=readFileSync(new URL('../scripts/named-node-map-interface-probe.js',import.meta.url),'utf8'),control=JSON.parse(readFileSync(new URL('./fixtures/named-node-map-interface-chrome158.json',import.meta.url),'utf8'));
+ assert.equal(createHash('sha256').update(source).digest('hex'),control.probeSha256);
+ const env=createEnvironment(undefined,{domConformance:mode});try{assert.deepEqual(JSON.parse(JSON.stringify(new Function('globalThis',`return ${source}`)(env.window))),control.result);}finally{env.reset();}
+});

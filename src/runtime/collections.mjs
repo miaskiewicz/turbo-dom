@@ -70,8 +70,10 @@ export class NamedNodeMap {
   removeNamedItem(name) { return namedMapCall(this, 'removeNamedItem', arguments, 1); }
   removeNamedItemNS(namespace, name) { return namedMapCall(this, 'removeNamedItemNS', arguments, 2); }
 }
-for (const name of ['length','item','getNamedItem','getNamedItemNS','setNamedItem','setNamedItemNS','removeNamedItem','removeNamedItemNS'])
-  Object.defineProperty(NamedNodeMap.prototype, name, {enumerable:true});
+const namedMapDescriptors = Object.getOwnPropertyDescriptors(NamedNodeMap.prototype);
+const namedMapMembers = ['length','getNamedItem','getNamedItemNS','item','removeNamedItem','removeNamedItemNS','setNamedItem','setNamedItemNS','constructor'];
+for(let i=0;i<namedMapMembers.length;i++) delete NamedNodeMap.prototype[namedMapMembers[i]];
+for(let i=0;i<namedMapMembers.length;i++) {const name=namedMapMembers[i];collectionDefine(NamedNodeMap.prototype,name,{...namedMapDescriptors[name],enumerable:name!=='constructor'});}
 Object.defineProperty(NamedNodeMap.prototype, Symbol.toStringTag, {value:'NamedNodeMap',configurable:true});
 // Like native indexed platform objects, this is a generic values iterator.
 Object.defineProperty(NamedNodeMap.prototype, Symbol.iterator, {value:Array.prototype.values,writable:true,configurable:true});
@@ -85,9 +87,9 @@ function namedMapSupported(state, key) {
   for(let i=0;i<names.length;i++) if(names[i]===key) return true;
   return false;
 }
-function namedMapVisible(target,state,key) {
+function namedMapVisible(target,state,key,proxy) {
   if(!namedMapSupported(state,key) || collectionReflectDescriptor(target,key)) return false;
-  for(let proto=namedMapPrototypeOf(target);proto!==null;proto=namedMapPrototypeOf(proto)) if(collectionReflectDescriptor(proto,key)) return false;
+  for(let proto=namedMapPrototypeOf(target);proto!==null;proto=namedMapPrototypeOf(proto)) {if(proto===proxy)throw new TypeError('Cyclic NamedNodeMap prototype');if(collectionReflectDescriptor(proto,key)) return false;}
   return true;
 }
 export function liveNamedNodeMap(accessors) {
@@ -99,7 +101,7 @@ export function liveNamedNodeMap(accessors) {
       if(typeof key==='string') {
         const index=collectionIndex(key);
         if(index!==null) return index<accessors.length()?accessors.item(index):collectionReflectGet(target,key,receiver);
-        if(namedMapVisible(target,accessors,key)) return accessors.getNamedItem(key);
+        if(namedMapVisible(target,accessors,key,proxy)) return accessors.getNamedItem(key);
       }
       return collectionReflectGet(target,key,receiver);
     },
@@ -107,7 +109,7 @@ export function liveNamedNodeMap(accessors) {
       if(typeof key==='string') {
         const index=collectionIndex(key);
         if(index!==null) return index<accessors.length() || collectionReflectHas(target,key);
-        if(namedMapVisible(target,accessors,key)) return true;
+        if(namedMapVisible(target,accessors,key,proxy)) return true;
       }
       return collectionReflectHas(target,key);
     },
@@ -124,7 +126,7 @@ export function liveNamedNodeMap(accessors) {
       if(typeof key==='string') {
         const index=collectionIndex(key);
         if(index!==null) return index<accessors.length()?{__proto__:null,value:accessors.item(index),writable:false,enumerable:true,configurable:true}:collectionReflectDescriptor(target,key);
-        if(namedMapVisible(target,accessors,key)) return {__proto__:null,value:accessors.getNamedItem(key),writable:false,enumerable:false,configurable:true};
+        if(namedMapVisible(target,accessors,key,proxy)) return {__proto__:null,value:accessors.getNamedItem(key),writable:false,enumerable:false,configurable:true};
       }
       return collectionReflectDescriptor(target,key);
     },
@@ -142,10 +144,11 @@ export function liveNamedNodeMap(accessors) {
       if(collectionReflectDescriptor(target,key)) return collectionReflectDelete(target,key);
       if(typeof key==='string') {
         const index=collectionIndex(key);if(index!==null)return index>=accessors.length();
-        if(namedMapVisible(target,accessors,key))return false;
+        if(namedMapVisible(target,accessors,key,proxy))return false;
       }
       return collectionReflectDelete(target,key);
     },
+    setPrototypeOf(target,prototype) {return prototype!==proxy && collectionReflectSetPrototypeOf(target,prototype);},
     preventExtensions() {return false;},
   };
   proxy=new collectionProxyCtor(target,handler);
