@@ -1,0 +1,9 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "base": "https://example.test/a/",
+    "color": "rgb(1, 2, 3)",
+    "shadow": "\udc00",
+    "pi": "\ud800"
+  }
+}

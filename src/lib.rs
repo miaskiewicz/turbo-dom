@@ -252,6 +252,14 @@ mod napi_front {
         .map_err(napi::Error::from_reason)
     }
 
+    /// Parse an HTML document without converting UTF-16 to Unicode scalars.
+    #[napi(js_name = "parseHtmlPiDocumentUnits")]
+    pub fn parse_html_pi_document_units(source: Uint16Array) -> napi::Result<Uint32Array> {
+        crate::xml_bridge::parse_html_pi_document_units(&source)
+            .map(Uint32Array::new)
+            .map_err(napi::Error::from_reason)
+    }
+
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
     #[napi(js_name = "parseBuffer")]
     pub fn parse_buffer(html: String) -> JsSoa {
@@ -334,6 +342,12 @@ mod wasm_front {
             context_encoding.as_deref(),
         )
         .map_err(JsValue::from_str)
+    }
+
+    /// Parse an HTML document without converting UTF-16 to Unicode scalars.
+    #[wasm_bindgen(js_name = parseHtmlPiDocumentUnits)]
+    pub fn parse_html_pi_document_units(source: &[u16]) -> Result<Vec<u32>, JsValue> {
+        crate::xml_bridge::parse_html_pi_document_units(source).map_err(JsValue::from_str)
     }
 
     /// Same contract as the native addon, marshaled via serde → JS object.

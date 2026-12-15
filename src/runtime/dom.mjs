@@ -121,7 +121,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -2257,7 +2257,9 @@ function htmlPiFormAncestor(context) {
   }
   return node === null ? false : undefined;
 }
-const htmlPiUint16Array = Uint16Array, htmlPiFromCharCode = String.fromCharCode, htmlPiWeakSet = WeakSet;
+const htmlPiUint16Array = Uint16Array, htmlPiFromCharCode = String.fromCharCode, htmlPiWeakSet = WeakSet, htmlPiFreeze = Object.freeze;
+const htmlPiDocumentRecords = new htmlPiWeakSet(), htmlPiDocumentLoadToken = Symbol('htmlPiDocumentLoad');
+let htmlPiDocumentLoad;
 const htmlPiIsView = ArrayBuffer.isView, htmlPiTypedProto = Object.getPrototypeOf(Uint32Array.prototype);
 const htmlPiTypedLength = Object.getOwnPropertyDescriptor(htmlPiTypedProto, 'length').get;
 const htmlPiTypedBuffer = Object.getOwnPropertyDescriptor(htmlPiTypedProto, 'buffer').get;
@@ -2272,7 +2274,7 @@ function htmlPiToUnits(source) {
   for (let i=0; i<source.length; i++) units[i] = piCall(htmlPiCharCodeAt, source, i);
   return units;
 }
-function htmlPiMaterializeUnits(wire) {
+function htmlPiMaterializeUnits(wire, documentMode = false) {
   if (!htmlPiIsView(wire) || cssOriginApply(htmlPiTypedTag, wire, []) !== 'Uint32Array') throw new TypeError('Invalid PI wire');
   const buffer = cssOriginApply(htmlPiTypedBuffer, wire, []);
   const bytes = cssOriginApply(htmlPiBufferLength, buffer, []);
@@ -2292,20 +2294,28 @@ function htmlPiMaterializeUnits(wire) {
   if (read() !== 0x50493136) throw new TypeError('Invalid PI wire magic');
   const count=read();if(count === 0 || count > 1000000) throw new TypeError('Invalid PI node count');
   const nodes=cssNativeArray(), stack=cssNativeArray(), templateSeen=new htmlPiWeakSet();
+  let documentElement=false, documentDoctype=false;
   for(let i=0;i<count;i++){
     const parent=read(),type=read(),ns=read(),nameLength=read(),valueLength=read(),attrCount=read();
-    if ((i===0 ? parent!==0 || type!==11 : parent===0 || parent>i) || (type!==1 && type!==3 && type!==7 && type!==8 && type!==11)
-      || ns>=htmlPiNamespaces.length || (type!==1 && attrCount!==0)) throw new TypeError('Invalid PI node');
+    if ((i===0 ? parent!==0 || type!==(documentMode ? 9 : 11) : parent===0 || parent>i) || (type!==1 && type!==3 && type!==7 && type!==8 && type!==9 && type!==10 && type!==11)
+      || (type===9 && i!==0) || (type===10 && !documentMode)
+      || ns>=htmlPiNamespaces.length || (type!==1 && type!==10 && attrCount!==0) || (type===10 && attrCount!==2)) throw new TypeError('Invalid PI node');
     if ((type===1 && (ns<1 || ns>3)) || (type!==1 && ns!==0)) throw new TypeError('Invalid PI namespace');
     const name=string(nameLength),value=string(valueLength),attributes=cssNativeArray();
     if (attrCount * 3 > length - at) throw new TypeError('Invalid PI attribute count');
-    if (i===0 && (name!=='' || value!=='')) throw new TypeError('Invalid PI root');
+    if (i===0 && (name!=='' || (documentMode ? value!=='CSS1Compat' && value!=='BackCompat' : value!==''))) throw new TypeError('Invalid PI root');
     if (i>0) {
       const parentIndex=parent-1;
       while(stack.length && htmlPiOwnValue(stack, `${stack.length-1}`)!==parentIndex) stack.length--;
       if(!stack.length) throw new TypeError('Invalid PI node order');
       const owner=htmlPiOwnValue(nodes, `${parentIndex}`);
-      if(!owner || (owner.nodeType!==1 && owner.nodeType!==11)) throw new TypeError('Invalid PI parent');
+      if(!owner || (owner.nodeType!==1 && owner.nodeType!==11 && owner.nodeType!==9)) throw new TypeError('Invalid PI parent');
+      if (type===10 && owner.nodeType!==9) throw new TypeError('Invalid PI doctype parent');
+      if (owner.nodeType===9) {
+        if(type===1) {if(documentElement || name!=='html' || htmlPiNamespaces[ns]!==HTML_NS) throw new TypeError('Invalid PI document element');documentElement=true;}
+        else if(type===10) {if(documentDoctype || documentElement) throw new TypeError('Invalid PI doctype');documentDoctype=true;}
+        else if(type!==7 && type!==8) throw new TypeError('Invalid PI document child');
+      }
       const template=owner.nodeType===1 && owner.name==='template' && owner.namespace===HTML_NS;
       if(type===11) {
         if(!template || cssOriginApply(cssOriginHas,templateSeen,[owner])) throw new TypeError('Invalid PI fragment');
@@ -2314,12 +2324,48 @@ function htmlPiMaterializeUnits(wire) {
     }
     for(let j=0;j<attrCount;j++) {const ans=read(),an=read(),av=read();if(ans>=htmlPiNamespaces.length)throw new TypeError('Invalid PI attribute namespace');
       piAppend(attributes,{name:string(an),namespace:htmlPiNamespaces[ans],value:string(av)});}
-    piAppend(nodes,{parent:parent-1,nodeType:type,name,namespace:htmlPiNamespaces[ns],value,attributes});
-    if(type===1 || type===11) piAppend(stack,i);
+    let publicId='',systemId='';
+    if(type===10) {const first=htmlPiOwnValue(attributes,'0'),second=htmlPiOwnValue(attributes,'1');
+      if(!first || !second || first.name!=='' || second.name!=='' || first.namespace!==null || second.namespace!==null) throw new TypeError('Invalid PI doctype data');
+      publicId=first.value;systemId=second.value;attributes.length=0;}
+    piAppend(nodes,{parent:parent-1,nodeType:type,name,namespace:htmlPiNamespaces[ns],value,attributes,publicId,systemId});
+    if(type===1 || type===9 || type===11) piAppend(stack,i);
   }
   for(let i=0;i<nodes.length;i++){const node=htmlPiOwnValue(nodes,`${i}`);if(node.nodeType===1 && node.name==='template' && node.namespace===HTML_NS && !cssOriginApply(cssOriginHas,templateSeen,[node])) throw new TypeError('Missing PI template content');}
   if(at!==length)throw new TypeError('Trailing PI wire');
-  return {nodes};
+  if(documentMode && !documentElement) throw new TypeError('Missing PI document element');
+  const result={nodes};
+  if(documentMode){
+    for(let i=0;i<nodes.length;i++){const node=htmlPiOwnValue(nodes,`${i}`);for(let j=0;j<node.attributes.length;j++)htmlPiFreeze(htmlPiOwnValue(node.attributes,`${j}`));htmlPiFreeze(node.attributes);htmlPiFreeze(node);}
+    htmlPiFreeze(nodes);htmlPiFreeze(result);cssOriginApply(cssOriginAdd,htmlPiDocumentRecords,[result]);
+  }
+  return result;
+}
+export function prepareHtmlPiDocumentUnits(source) {
+  if (source.length > 1048576 || htmlPiWellFormed(source)) return null;
+  const binding=getParser(), parse=htmlPiOwnValue(binding, 'parseHtmlPiDocumentUnits');
+  if (typeof parse !== 'function') return null;
+  return htmlPiMaterializeUnits(cssOriginApply(parse, binding, [htmlPiToUnits(source)]), true);
+}
+function buildHtmlPiDocumentKids(doc, result, buffer) {
+  const fragment=constructXmlInstance(DocumentFragment,[doc],DocumentFragment.prototype);
+  fragment.__kids=cssNativeArray();
+  let inert;
+  const templateDocument=owner=>{
+    if(owner!==doc) return owner;
+    if(!inert) inert=createHtmlPiInertDocument(buffer,result.nodes[0].value);
+    return inert;
+  };
+  materializeParserRecords(result,fragment,doc,true,templateDocument);
+  for(let i=0;i<fragment.__kids.length;i++) fragment.__kids[i].parentNode=doc;
+  return {children:fragment.__kids,inert};
+}
+export function loadHtmlDocument(doc, soa, exact) {
+  if (!exact) return doc.__load(soa);
+  if (!isRuntimeDocument(doc) || !cssOriginApply(cssOriginHas,htmlPiDocumentRecords,[exact])) throw new TypeError('Invalid PI document records');
+  const buffer=new Buffer(soa), built=buildHtmlPiDocumentKids(doc,exact,buffer);
+  const prepared={buffer,children:built.children,inert:built.inert,mode:exact.nodes[0].value};
+  return cssOriginApply(htmlPiDocumentLoad,doc,[soa,prepared,htmlPiDocumentLoadToken]);
 }
 function parseMarkup(context, html, doc) {
   const source = String(html);
@@ -3579,7 +3625,7 @@ function parseXmlDocument(source, type) {
   materializeParserRecords(result, doc, doc, false);
   return doc;
 }
-function materializeParserRecords(result, root, doc, htmlFragment) {
+function materializeParserRecords(result, root, doc, htmlFragment, templateDocument = xmlTemplateDocument) {
   const parents = [root], templateContents = new WeakSet();
   for (let i = 1; i < result.nodes.length; i++) {
     const row = result.nodes[i], parent = parents[row.parent], owner = parent === doc ? doc : parent.ownerDocument;
@@ -3609,7 +3655,7 @@ function materializeParserRecords(result, root, doc, htmlFragment) {
     if (parent.__kids === null) parent.__kids = cssNativeArray();
     piAppend(parent.__kids, node); node.parentNode = parent;
     if (row.nodeType === ELEMENT_NODE && cssOriginDescriptor(row, 'namespace')?.value === HTML_NS && node.localName === 'template') {
-      node.__content = constructXmlInstance(DocumentFragment, [xmlTemplateDocument(owner)], DocumentFragment.prototype);
+      node.__content = constructXmlInstance(DocumentFragment, [templateDocument(owner)], DocumentFragment.prototype);
       cssOriginApply(cssOriginAdd, templateContents, [node.__content]);
       piAppend(parents, node.__content);
     } else piAppend(parents, node);
@@ -4132,6 +4178,12 @@ export class Document extends Node {
     isRuntimeDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document;
     isHtmlDocument = (document) => isRuntimeDocument(document) && document.#htmlDocument;
     isQuirksDocument = (document) => document.#compatMode === 'BackCompat';
+    createHtmlPiInertDocument = (buffer, mode) => {
+      const inert = constructXmlInstance(Document, [], Document.prototype);
+      inert.__buf=buffer; inert.#compatMode=mode; inert.#htmlDocument=true; inert.__inert=true;
+      cssOriginDefine(inert,'__version',{value:++VERSION,writable:true,enumerable:true,configurable:true});
+      return inert;
+    };
     xmlTemplateDocument = document => {
       const inert = document.__inert;
       if (inert === true) return document;
@@ -4243,14 +4295,15 @@ export class Document extends Node {
   }
 
   // Layer 5: (re)point at the SoA buffer; children inflate lazily. Arena reset.
-  __load(soa) {
+  __load(soa, exact, token) {
+    const piDocument = token === htmlPiDocumentLoadToken ? exact : null;
     this.#htmlDocument = true;
     this.#contentType = 'text/html';
-    this.__buf = new Buffer(soa);
+    this.__buf = piDocument ? piDocument.buffer : new Buffer(soa);
     // Older injected parser bindings have no metadata and retain their prior default.
-    this.#compatMode = parsedCompatibilityMode(this.__buf.soa);
+    this.#compatMode = piDocument ? piDocument.mode : parsedCompatibilityMode(this.__buf.soa);
     this.__idx = 0;          // node 0 is the document
-    this.__kids = null;      // drop overlay
+    this.__kids = piDocument ? piDocument.children : null;      // drop overlay
     this.__cache = cssNativeArray();       // drop node cache
     this.__active = null;
     this.#cssTracked &= 1;
@@ -4262,9 +4315,9 @@ export class Document extends Node {
     this.__tagCache = null;
     this.__classCache = null;
     this.__ceRegistry = undefined; // the window's globals (customElements) reset with the document
-    this.__inert = undefined;      // a new buffer gets a new template contents owner document
+    this.__inert = piDocument ? piDocument.inert : undefined;      // a new buffer gets a new template contents owner document
     touchCssState(this);
-    initializeDocumentBase(this);
+    if (piDocument) refreshDocumentBase(this); else initializeDocumentBase(this);
   }
 
   get documentElement() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
@@ -4502,6 +4555,8 @@ export class Document extends Node {
 
 export { Event, CustomEvent };
 
+htmlPiDocumentLoad = Document.prototype.__load;
+
 // The reaction scopes' re-entry targets (see `ceScope`).
 const setterOf = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).set;
 Object.assign(METHOD, {
@@ -4580,9 +4635,9 @@ for (const constructor of [XMLDocument, DOMImplementation, ProcessingInstruction
 
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
 export function parseDocument(html) {
-  const soa = parseBufferForRuntime(String(html));
+  const source = String(html), soa = parseBufferForRuntime(source), exact = prepareHtmlPiDocumentUnits(source);
   const doc = new Document();
-  doc.__load(soa);
+  loadHtmlDocument(doc, soa, exact);
   return doc;
 }
 

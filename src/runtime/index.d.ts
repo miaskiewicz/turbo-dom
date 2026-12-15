@@ -9,6 +9,7 @@ export interface ParserBinding {
   parseBuffer(html: string): unknown;
   parseFragment(html: string, context?: string): unknown;
   /** XML capability is required by DOMParser for XML MIME types. */
+  parseHtmlPiDocumentUnits?(source: Uint16Array): Uint32Array;
   parseHtmlPiFragmentUnits?(source: Uint16Array, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string, contextEncoding?: string | null): Uint32Array;
   parseHtmlPiFragment?(source: string, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string, contextEncoding?: string | null): ReturnType<NonNullable<ParserBinding['parseXml']>>;
   parseXml?(source: string): {

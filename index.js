@@ -310,7 +310,7 @@ if (!nativeBinding) {
   throw new Error(`Failed to load native binding`)
 }
 
-const { parse, parseRaw, parseBuffer, parseFragment, parseFragmentBuffer, parseXml, parseHtmlPiFragment, parseHtmlPiFragmentUnits } = nativeBinding
+const { parse, parseRaw, parseBuffer, parseFragment, parseFragmentBuffer, parseXml, parseHtmlPiFragment, parseHtmlPiFragmentUnits, parseHtmlPiDocumentUnits } = nativeBinding
 
 module.exports.parse = parse
 module.exports.parseRaw = parseRaw
@@ -320,3 +320,4 @@ module.exports.parseFragmentBuffer = parseFragmentBuffer
 module.exports.parseXml = parseXml
 module.exports.parseHtmlPiFragment = parseHtmlPiFragment
 module.exports.parseHtmlPiFragmentUnits = parseHtmlPiFragmentUnits
+module.exports.parseHtmlPiDocumentUnits = parseHtmlPiDocumentUnits

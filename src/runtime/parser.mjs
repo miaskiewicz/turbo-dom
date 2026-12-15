@@ -94,6 +94,8 @@ function parserFacade(binding) {
   if (htmlPi && cssOwn(htmlPi, 'value') && typeof htmlPi.value === 'function') cssDefine(facade, 'parseHtmlPiFragment', {__proto__:null, value:htmlPi.value, writable:true, enumerable:true, configurable:true});
   const htmlPiUnits = cssDescriptor(binding, 'parseHtmlPiFragmentUnits');
   if (htmlPiUnits && cssOwn(htmlPiUnits, 'value') && typeof htmlPiUnits.value === 'function') cssDefine(facade, 'parseHtmlPiFragmentUnits', {__proto__:null, value:htmlPiUnits.value, writable:true, enumerable:true, configurable:true});
+  const htmlPiDocumentUnits = cssDescriptor(binding, 'parseHtmlPiDocumentUnits');
+  if (htmlPiDocumentUnits && cssOwn(htmlPiDocumentUnits, 'value') && typeof htmlPiDocumentUnits.value === 'function') cssDefine(facade, 'parseHtmlPiDocumentUnits', {__proto__:null, value:htmlPiDocumentUnits.value, writable:true, enumerable:true, configurable:true});
   const xml = cssDescriptor(binding, 'parseXml');
   if (xml && cssOwn(xml, 'value') && typeof xml.value === 'function') cssDefine(facade, 'parseXml', {__proto__:null, value:xml.value, writable:true, enumerable:true, configurable:true});
   return facade;

@@ -63,6 +63,7 @@ fn unit_record(tree: &Tree, node: Handle, parent: i32) -> UnitNode {
     let name = match kind {
         1 => tree.qualified_name_utf16(node),
         7 => tree.processing_instruction_target_utf16(node),
+        10 => tree.doctype_name_utf16(node),
         _ => None,
     }
     .unwrap_or_default();
@@ -72,7 +73,19 @@ fn unit_record(tree: &Tree, node: Handle, parent: i32) -> UnitNode {
         name_units: wide(name),
         namespace: tree.namespace_uri(node).map(str::to_owned),
         value_units: wide(tree.node_value_utf16(node).unwrap_or_default()),
-        attributes: if kind == 1 {
+        attributes: if kind == 10 {
+            [
+                tree.doctype_public_id_utf16(node),
+                tree.doctype_system_id_utf16(node),
+            ]
+            .into_iter()
+            .map(|value| UnitAttribute {
+                name_units: Vec::new(),
+                namespace: None,
+                value_units: wide(value.unwrap_or_default()),
+            })
+            .collect()
+        } else if kind == 1 {
             tree.attributes_units(node)
                 .into_iter()
                 .map(|attribute| UnitAttribute {
@@ -269,6 +282,17 @@ pub fn parse_html_pi_fragment_units(
     pack_units(flatten_units(&tree, fragment))
 }
 
+/// Parse an HTML document preserving all input UTF-16 code units.
+pub fn parse_html_pi_document_units(source: &[u16]) -> Result<Vec<u32>, &'static str> {
+    if source.len() > 1_048_576 {
+        return Err("PI source too large");
+    }
+    let tree = Tree::parse_utf16_with_processing_instructions(source);
+    let mut result = flatten_units(&tree, tree.root());
+    result.nodes[0].value_units = tree.compat_mode().encode_utf16().map(u32::from).collect();
+    pack_units(result)
+}
+
 fn pi_fragment_tree(
     source: &[u16],
     quirks: bool,
@@ -300,6 +324,19 @@ fn pi_fragment_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pi_document_units_preserve_doctype_mode_and_unpaired_data() {
+        let mut source: Vec<u16> = "<!doctype html><?p ".encode_utf16().collect();
+        source.push(0xd800);
+        source.extend("?><html><body>x</body></html>".encode_utf16());
+        let wire = parse_html_pi_document_units(&source).unwrap();
+        assert_eq!(wire[0], 0x5049_3136);
+        assert_eq!(wire[3], 9);
+        assert!(wire.contains(&0xd800));
+        assert!(wire.contains(&10));
+        assert!(parse_html_pi_document_units(&vec![0; 1_048_577]).is_err());
+    }
 
     #[test]
     fn pi_fragment_units_preserve_unpaired_data_and_bound_source() {

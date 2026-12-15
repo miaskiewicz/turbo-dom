@@ -9,8 +9,8 @@ import {validateCssResultProtocol} from './css-result-protocol.mjs';
 //   env.reset();                 // Layer 5: cheap per-file reset
 //   env.reset('<body>next</body>');
 
-import { Document } from './dom.mjs';
-import { initializeDocumentBase } from './url-reflection.mjs';
+import { Document, prepareHtmlPiDocumentUnits, loadHtmlDocument } from './dom.mjs';
+import { initializeDocumentBase, refreshDocumentBase } from './url-reflection.mjs';
 import { createWindow } from './window.mjs';
 import { unpack } from './buffer.mjs';
 import { getParser, setParserMode, parseBufferForRuntime } from './parser.mjs';
@@ -107,17 +107,18 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
   // Layer 1: native parse → immutable SoA buffer (typed arrays, one boundary copy).
   let currentHtml = String(html);
   let soa = parseBufferCached(currentHtml, cssBackend !== 'js');
+  let exact = prepareHtmlPiDocumentUnits(currentHtml);
 
   // Layer 2: Document over the buffer (nodes inflate lazily from the arrays).
   const document = new Document();
   // declarative shadow roots only when the source even mentions them (cheap gate)
   const maybePromote = () => { if (currentHtml.includes('shadowroot')) promoteDeclarativeShadowRoots(document); };
-  document.__load(soa);
+  loadHtmlDocument(document, soa, exact);
   maybePromote();
 
   // Layer 3: lazy window.
   const win = createWindow(document, options);
-  initializeDocumentBase(document);
+  if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
 
   return {
     window: win.window,
@@ -128,11 +129,14 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
     // Layer 5: arena-style reset. Re-point at the (re)parsed buffer, drop the
     // owned overlay + node cache + materialized globals. Class machinery stays warm.
     reset(nextHtml) {
-      if (nextHtml !== undefined) { currentHtml = String(nextHtml); soa = parseBufferCached(currentHtml, cssBackend !== 'js'); }
-      document.__load(soa);       // drops __cache + __kids overlay, keeps the buffer if reused
+      if (nextHtml !== undefined) {
+        const source = String(nextHtml), parsed = parseBufferCached(source, cssBackend !== 'js'), units = prepareHtmlPiDocumentUnits(source);
+        currentHtml = source; soa = parsed; exact = units;
+      }
+      loadHtmlDocument(document, soa, exact);       // drops __cache + __kids overlay, keeps the buffer if reused
       maybePromote();
       win.resetGlobals();
-      initializeDocumentBase(document);
+      if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
       document.__active = null;
       document.__cookieJar = null;
     },

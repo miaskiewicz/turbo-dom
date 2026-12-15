@@ -76,3 +76,6 @@ export declare function parseHtmlPiFragment(source: string, quirks: boolean, for
 
 /** Parse an HTML fragment without losing unpaired UTF-16 units. */
 export declare function parseHtmlPiFragmentUnits(source: Uint16Array, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string, contextEncoding?: string | null): Uint32Array
+
+/** Parse an HTML document without losing unpaired UTF-16 units. */
+export declare function parseHtmlPiDocumentUnits(source: Uint16Array): Uint32Array
