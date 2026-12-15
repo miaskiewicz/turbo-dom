@@ -809,9 +809,9 @@ export class CharacterData extends Node {
     offset >>>= 0; count >>>= 0; s = `${s}`; offset = clampData(this, offset);
     this.__replace(offset, Math.min(count, this._data.length - offset), s);
   }
-  before(...nodes) { childBefore(this, nodes); }
-  after(...nodes) { childAfter(this, nodes); }
-  replaceWith(...nodes) { childReplaceWith(this, nodes); }
+  before(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
+  after(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
+  replaceWith(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
 }
 
 export class Text extends CharacterData {
@@ -1050,9 +1050,9 @@ export class DocumentType extends Node {
   }
   get nodeType() { return DOCUMENT_TYPE_NODE; }
   get nodeName() { return this.name; }
-  before(...nodes) { childBefore(this, nodes); }
-  after(...nodes) { childAfter(this, nodes); }
-  replaceWith(...nodes) { childReplaceWith(this, nodes); }
+  before(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
+  after(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
+  replaceWith(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
   __clone(doc) { return new DocumentType(doc, this.name, this.publicId, this.systemId); } // turbo-dom#35
 }
 
@@ -1752,11 +1752,11 @@ export class Element extends Node {
   }
 
   // ---- modern insertion ----
-  append(...nodes) { parentAppend(this, nodes); }
-  prepend(...nodes) { parentPrepend(this, nodes); }
-  before(...nodes) { childBefore(this, nodes); }
-  after(...nodes) { childAfter(this, nodes); }
-  replaceWith(...nodes) { childReplaceWith(this, nodes); }
+  append(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
+  prepend(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
+  before(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
+  after(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
+  replaceWith(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
 
   // ---- queries ----
   matches(sel) { return matchesSelector(this, sel); }
@@ -2132,8 +2132,8 @@ export class DocumentFragment extends Node {
   get firstElementChild() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get lastElementChild() { return this.__children().findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get childElementCount() { return this.__children().filter((n) => n.nodeType === ELEMENT_NODE).length; }
-  append(...nodes) { parentAppend(this, nodes); }
-  prepend(...nodes) { parentPrepend(this, nodes); }
+  append(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
+  prepend(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   __clone(doc, deep) {
     const f = new DocumentFragment(doc);
     if (deep) f.__kids = cssNativeArray(cloneKids(this, f, doc)); // direct __kids build (see Element.__clone)
@@ -4386,8 +4386,8 @@ export class Document extends Node {
     doc.__version = ++VERSION;
     return (this.__inert = doc);
   }
-  append(...nodes) { parentAppend(this, nodes); }
-  prepend(...nodes) { parentPrepend(this, nodes); }
+  append(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
+  prepend(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   get nodeType() { return DOCUMENT_NODE; }
   get nodeName() { return '#document'; }
   // a document clone is a new document; its children are cloned into it
