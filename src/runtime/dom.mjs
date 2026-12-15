@@ -619,20 +619,7 @@ export class Node extends EventTarget {
       i++;
     }
   }
-  replaceChildren(...nodes) {
-    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
-    nodes = convertNodeArguments(nodes);
-    if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
-    for (const n of nodes) { assertNotAncestor(this, n); assertDoctypeParent(this, n); }
-    const doc = this.ownerDocument;
-    let added = nodes.map((n) => toNode(doc, n));
-    if (isRuntimeDocument(this)) {
-      added = prepareDocumentVariadic(added);
-      assertDocumentInsertion(this, added, null, EMPTY_NODES);
-    }
-    if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
-    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
-  }
+
   lookupNamespaceURI(prefix) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 1) throw new TypeError('Prefix required');
@@ -1752,6 +1739,7 @@ export class Element extends Node {
   }
 
   // ---- modern insertion ----
+  replaceChildren(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
   append(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   before(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
@@ -2132,6 +2120,7 @@ export class DocumentFragment extends Node {
   get firstElementChild() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get lastElementChild() { return this.__children().findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get childElementCount() { return this.__children().filter((n) => n.nodeType === ELEMENT_NODE).length; }
+  replaceChildren(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
   append(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!isRuntimeFragment(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   __clone(doc, deep) {
@@ -2531,6 +2520,21 @@ function replaceAllWithMarkup(target, context, html) {
   target.__kids = cssNativeArray(kids);
   target.__touch(kids, removedBases);
   if (removed !== null && (kids.length !== 0 || removed.length !== 0)) notifyMutation(target, 'childList', kids.slice(), removed, null, null, null, null);
+}
+
+function replaceChildrenCore(...nodes) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    nodes = convertNodeArguments(nodes);
+    if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
+    for (const n of nodes) { assertNotAncestor(this, n); assertDoctypeParent(this, n); }
+    const doc = this.ownerDocument;
+    let added = nodes.map((n) => toNode(doc, n));
+    if (isRuntimeDocument(this)) {
+      added = prepareDocumentVariadic(added);
+      assertDocumentInsertion(this, added, null, EMPTY_NODES);
+    }
+    if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
+    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
 }
 
 // ParentNode append / ChildNode before / after / replaceWith, shared by elements, text,
@@ -4386,6 +4390,7 @@ export class Document extends Node {
     doc.__version = ++VERSION;
     return (this.__inert = doc);
   }
+  replaceChildren(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); return cssOriginApply(replaceChildrenCore, this, nodes); }
   append(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); parentAppend(this, nodes); }
   prepend(...nodes) { if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation'); parentPrepend(this, nodes); }
   get nodeType() { return DOCUMENT_NODE; }
@@ -4714,6 +4719,10 @@ export class Document extends Node {
 
 export { Event, CustomEvent };
 
+cssOriginDefine(Element.prototype, 'replaceChildren', {enumerable:true});
+cssOriginDefine(Document.prototype, 'replaceChildren', {enumerable:true});
+cssOriginDefine(DocumentFragment.prototype, 'replaceChildren', {enumerable:true});
+
 htmlPiDocumentLoad = Document.prototype.__load;
 
 // The reaction scopes' re-entry targets (see `ceScope`).
@@ -4722,7 +4731,7 @@ Object.assign(METHOD, {
   insertBefore: Node.prototype.insertBefore,
   removeChild: Node.prototype.removeChild,
   replaceChild: Node.prototype.replaceChild,
-  replaceChildren: Node.prototype.replaceChildren,
+  replaceChildren: replaceChildrenCore,
   cloneNode: Node.prototype.cloneNode,
   setTextContent: setterOf(Node.prototype, 'textContent'),
   prepend: Element.prototype.prepend,
