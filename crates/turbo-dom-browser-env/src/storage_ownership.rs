@@ -242,6 +242,7 @@ fn collect_current<R>(
             .filter(|pin| pin.owner == owner && pin.document.borrow().is_some())
             .map(|pin| pin.node),
     );
+    mutation_observers::may_queue_events();
     DOM.with(|state| {
         let mut state = state.borrow_mut();
         // invariant: natives run under the DomScope of an installed DOM

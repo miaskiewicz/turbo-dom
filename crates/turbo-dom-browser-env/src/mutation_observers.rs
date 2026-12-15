@@ -16,25 +16,43 @@ pub(super) use child_lists::{ChildListScope, begin as begin_child_list};
 
 thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    // Unknown or possibly pending Tree events; false only after a complete claim.
+    static MAY_HAVE_EVENTS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
     static SUPPRESSED: RefCell<HashMap<u64, usize>> = RefCell::new(HashMap::new());
 }
 
-#[derive(Default)]
 pub(super) struct IsolationState {
     enabled: bool,
+    may_have_events: bool,
     suppressed: HashMap<u64, usize>,
 }
+impl Default for IsolationState {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            may_have_events: true,
+            suppressed: HashMap::new(),
+        }
+    }
+}
+/// Call before every direct mutable Tree operation that can queue records.
+/// Mark first so an unwind cannot hide a partially queued batch.
+pub(super) fn may_queue_events() {
+    let _ = MAY_HAVE_EVENTS.try_with(|value| value.set(true));
+}
 pub(super) fn isolation_available() -> bool {
-    SUPPRESSED.try_with(|_| ()).is_ok()
+    SUPPRESSED.try_with(|_| ()).is_ok() && MAY_HAVE_EVENTS.try_with(|_| ()).is_ok()
 }
 pub(super) fn take_isolation_state() -> IsolationState {
     IsolationState {
         enabled: ENABLED.with(|value| value.replace(false)),
+        may_have_events: MAY_HAVE_EVENTS.with(|value| value.replace(true)),
         suppressed: SUPPRESSED.with(|rows| std::mem::take(&mut *rows.borrow_mut())),
     }
 }
 pub(super) fn put_isolation_state(state: IsolationState) {
     ENABLED.with(|value| value.set(state.enabled));
+    MAY_HAVE_EVENTS.with(|value| value.set(state.may_have_events));
     SUPPRESSED.with(|rows| *rows.borrow_mut() = state.suppressed);
 }
 pub(super) fn recording() -> bool {
@@ -867,9 +885,14 @@ pub(super) fn flush(scope: &mut v8::PinScope) {
     if !recording() && !other_document_recording() || scope.is_execution_terminating() {
         return;
     }
+    if !MAY_HAVE_EVENTS.with(std::cell::Cell::get) {
+        return;
+    }
     #[cfg(all(test, feature = "host-internals"))]
     let claim_phase = super::sampler_diagnostics::claim_phase(scope);
     let claimed = claim_mutation_batches();
+    // Claim runs no guest code. Later reentrant mutations set this bit again.
+    MAY_HAVE_EVENTS.with(|value| value.set(false));
     #[cfg(all(test, feature = "host-internals"))]
     {
         drop(claim_phase);

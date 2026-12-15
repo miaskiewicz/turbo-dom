@@ -1972,6 +1972,7 @@ fn with_tree<R>(f: impl FnOnce(&Tree) -> R) -> Option<R> {
     DOM.with(|d| d.borrow().as_ref().map(|s| f(&s.tree)))
 }
 fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
+    mutation_observers::may_queue_events();
     let recording = mutation_observers::recording();
     DOM.with(|d| {
         d.borrow_mut().as_mut().map(|s| {
@@ -12230,6 +12231,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         state.nonces = initial_nonces(&tree);
         state.document_base = document_base::State::initial(&tree);
         state.tree = tree;
+        mutation_observers::may_queue_events();
         state.frame_identity = Default::default();
         state.window_names = Default::default();
         // A new generation: wrappers the bootstrap made for shell nodes never resolve
@@ -12414,6 +12416,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     };
     let state = window_dom_state(tree, parser_scripts, el_template);
     DOM.with(|d| *d.borrow_mut() = Some(Box::new(state)));
+    mutation_observers::may_queue_events();
 
     let context = scope.get_current_context();
     let global = v8::Weak::new(scope, context);
@@ -13040,6 +13043,7 @@ pub fn flush_ownership(scope: &mut v8::PinScope) {
 
 /// Reset the per-thread DOM (call between test files when reusing an isolate).
 pub fn reset() {
+    mutation_observers::may_queue_events();
     // An embedding's cached runtime may be destroyed after a binding TLS cell.
     // That cell has already released its handles; clear every cell still alive.
     dom_ownership::forget_deferred();

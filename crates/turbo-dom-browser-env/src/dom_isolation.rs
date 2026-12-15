@@ -416,6 +416,34 @@ mod contracts {
         assert_eq!(second.collect(), 1);
     }
     #[test]
+    fn pending_mutations_remain_owned_by_their_isolate() {
+        let mut first = Runtime::new("first");
+        first.eval("globalThis.observed=[];globalThis.observer=new MutationObserver(rows=>observed.push(...rows.map(r=>r.attributeName)));observer.observe(document.body,{attributes:true})");
+        let mut second = Runtime::new("second");
+        second.eval("globalThis.observer=new MutationObserver(()=>{});observer.observe(document.body,{attributes:true})");
+        {
+            let isolate = first.isolate.as_mut().unwrap();
+            let _entered = Entered::new(isolate);
+            v8::scope!(let scope, isolate);
+            let context = v8::Local::new(scope, first.context.as_ref().unwrap());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            with_tree_mut(|tree| {
+                let body = tree.query_selector("body").unwrap();
+                tree.set_attribute(body, "data-pending", "first");
+            });
+        }
+        assert_eq!(second.eval("document.body.setAttribute('data-peer','second');observer.takeRecords().length"), "1");
+        {
+            let isolate = first.isolate.as_mut().unwrap();
+            let _entered = Entered::new(isolate);
+            v8::scope!(let scope, isolate);
+            let context = v8::Local::new(scope, first.context.as_ref().unwrap());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            mutation_observers::flush(scope);
+        }
+        assert_eq!(first.eval("observed.concat(observer.takeRecords().map(r=>r.attributeName)).join()"), "data-pending");
+    }
+    #[test]
     fn listener_signal_ids_and_mutation_observers_remain_isolated_after_peer_teardown() {
         const SETUP:&str="globalThis.held=document.querySelector('p');globalThis.calls=0;globalThis.controller=new AbortController();held.addEventListener('isolated',()=>calls++,{signal:controller.signal});globalThis.observer=new MutationObserver(()=>{});observer.observe(held,{attributes:true})";
         let mut first = Runtime::new("first");
