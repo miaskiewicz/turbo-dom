@@ -37,7 +37,10 @@ export function installEventNodeBrand(brand) {
   nodeBrand = brand;
 }
 
+let setEventTarget;
 export class Event {
+  #target = null;
+  static { setEventTarget = (event, target) => { event.#target = target; }; }
   static NONE = PHASE_NONE;
   static CAPTURING_PHASE = PHASE_CAPTURING;
   static AT_TARGET = PHASE_AT_TARGET;
@@ -56,12 +59,14 @@ export class Event {
     this.bubbles = !!init.bubbles;
     this.cancelable = !!init.cancelable;
     this.composed = !!init.composed;
-    this.target = null;
     this.currentTarget = null;
     this.eventPhase = PHASE_NONE;
     this.defaultPrevented = false;
     this.timeStamp = 0;
   }
+
+  get target() { return this.#target; }
+  get srcElement() { return this.#target; }
 
   get NONE() { return PHASE_NONE; }
   get CAPTURING_PHASE() { return PHASE_CAPTURING; }
@@ -98,8 +103,10 @@ export class Event {
   }
 }
 
-const cancelBubbleDescriptor = Object.getOwnPropertyDescriptor(Event.prototype, 'cancelBubble');
-eventDefine(Event.prototype, 'cancelBubble', {...cancelBubbleDescriptor, enumerable: true});
+for (const name of ['target','srcElement','cancelBubble']) {
+  const descriptor = Object.getOwnPropertyDescriptor(Event.prototype, name);
+  eventDefine(Event.prototype, name, {__proto__:null, ...descriptor, enumerable: true});
+}
 
 export class CustomEvent extends Event {
   constructor(type, init = {}) {
@@ -281,16 +288,17 @@ function dispatchEventInternal(target, event, windowTarget) {
     if (typeof EventDOMException === 'function') throw new EventDOMException('The event is already being dispatched', 'InvalidStateError');
     const error = new Error('The event is already being dispatched'); error.name = 'InvalidStateError'; throw error;
   }
+  const state = eventState(event);
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
   let cleared = false;
   try {
-    event.target = target;
+    setEventTarget(event, target);
     const path = [];
     const doc = target.ownerDocument || target;
     const useShadow = !!(doc && doc.__hasShadow);
     const hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
-    eventState(event).path = path;
+    state.path = path;
     const activationTarget = clickActivationTarget(event, path);
     const activation = preClickActivation(activationTarget);
     dispatchCore(event, path, hasListener, useShadow, target, !!domTarget);
@@ -346,7 +354,7 @@ function dispatchCore(event, path, hasListener, useShadow, target, domTarget) {
   if (useShadow) restoreShadowTargets(event, target, relatedTarget);
 }
 function restoreShadowTargets(event, target, relatedTarget) {
-  event.target = target;
+  setEventTarget(event, target);
   if (relatedTarget != null) event.relatedTarget = relatedTarget;
 }
 function runDefaultAction(target, event) {
@@ -458,7 +466,7 @@ function invokeListener(event, node, phase, l, captureFilter) {
   return eventState(event).immediate;
 }
 function retargetForListener(event, shadowTarget, relatedTarget, node) {
-  event.target = retarget(shadowTarget, node);
+  setEventTarget(event, retarget(shadowTarget, node));
   if (relatedTarget != null) event.relatedTarget = retarget(relatedTarget, node);
 }
 // canceled activation: undo the pre-click toggle if default was prevented.
