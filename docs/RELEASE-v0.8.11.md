@@ -102,7 +102,7 @@ it is not a release-wide performance pass or completion of the later experiments
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
 - [ ] Rerun the full frozen/common selection on the final source for Rust browser-env, npm and pinned Chrome; retain resource hashes, build claims, errors and timeout data. The latest 401 baseline completed without timeouts but predates the merged groups above.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
-- [ ] Implement and validate the explicit spec-versus-Chrome behavior switch; the existing deviation registry is not a completed switch.
+- [ ] Independently review and validate the explicit spec-versus-Chrome switch for all 24 registered decisions, both adapters, concurrent instances and startup snapshots; keep spec and Chrome run reports distinct. See [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).
 - [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
 - [ ] Fix all Rust DOM gaps found by the battery.
 - [ ] Close remaining practical npm mismatches and verify npm matching in the fresh full run; keep deferred DOM scope explicit.
@@ -128,4 +128,3 @@ Deferred to a later agent after DOM work and release candidate preparation. The 
 - [ ] Compare the release candidate with five separately built experiments.
 - [ ] Keep changes that save CPU or memory without a speed regression, or improve speed by at least 2%.
 
-- [ ] Finish `domConformance` / `DomConformance` switch for every registered deviation; validate spec and pinned Chrome 158 modes, concurrent runtime isolation, snapshot contexts, and both adapters. First milestone and remaining cases: [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).

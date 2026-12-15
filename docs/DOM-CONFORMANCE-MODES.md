@@ -19,9 +19,9 @@ policy per document. Concurrent environments do not change one another.
 `reset()` retains policy. Document clones, template owner documents,
 `implementation.createDocument()`/`createHTMLDocument()`,
 `new env.window.Document()`/`HTMLDocument()`, and that window's `DOMParser`
-inherit it. Runtime-owned EventTarget, Window, controller signals, AbortSignal static-factory
-results, and MessagePort instances use their environment's policy. Direct module-level constructors keep the compatibility
-default. Adopted nodes use their new owner document's policy. Guest properties
+inherit it. Runtime-owned EventTarget, Window, controller signals, AbortSignal
+static-factory results, and MessagePort instances use their environment's policy.
+Direct module-level constructors keep the compatibility default. Adopted nodes use their new owner document's policy. Guest properties
 such as `ownerDocument` and `__domConformance` cannot choose a policy.
 
 Policy is assigned before parser inflation, including XHTML template owner
