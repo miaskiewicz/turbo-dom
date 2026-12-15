@@ -545,3 +545,8 @@ The local npm and browser-env routes for `DOMImplementation-createDocumentType.h
 are held: its outer generator can pass after registering no inner tests. Old
 local reports fail closed pending source-pinned generation and assertion proof.
 Chrome's original fixture remains unchanged.
+
+The local npm and browser-env routes for `DOMImplementation-createDocument.html`
+are held: its outer generator can pass after registering no inner tests. Old
+local reports fail closed pending source-pinned generation and assertion proof.
+Chrome's original fixture remains unchanged.
