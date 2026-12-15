@@ -606,3 +606,14 @@ failures remain provisional. The pinned route checks the exact three-resource
 closure, subtest names and count, an intentionally failing test, a foreign-realm
 TypeError assertion, and listener assertion delivery. Old split-VM reports lack
 this evidence and remain unverified.
+
+`host-route-control.mjs` checks a reported assertion sentinel against one
+manifest entry and refuses missing, changed, or duplicate results. It never
+certifies a fixture. The caller must independently verify the full manifest,
+selection digest, source, artifacts and measurements before using its output as
+evidence; a matching digest alone is not provenance. `host-route-workers.test.mjs`
+is an opt-in local mechanism test using a synthetic one-row manifest and
+in-transit hooks. It checks authored npm, native document and Chrome workers,
+including a deliberately dropped sentinel. It does not certify those hosts or
+any fixture. Set `WPT_ROOT`, `WPT_NATIVE_DOCUMENT_PROBE`, `WPT_CHROME` and
+`PLAYWRIGHT_CORE` to run it with local artifacts.
