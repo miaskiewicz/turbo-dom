@@ -116,6 +116,7 @@ export declare class Element extends Node {
   /** Throws when automatic skipped-content state is required but unavailable. */
   checkVisibility(options?: CheckVisibilityOptions): boolean;
 }
+export declare class HTMLAnchorElement extends Element { private constructor(); }
 export declare class SVGElement extends Element {}
 export declare class MathMLElement extends Element {}
 export declare class DocumentFragment extends Node {}

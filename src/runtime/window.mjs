@@ -28,7 +28,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  Node, Attr, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker,
 } from './dom.mjs';
 import {
@@ -71,7 +71,43 @@ class ClipboardEvent extends Event {
 // entries into anonymous Blobs (losing the File reference + filename); tests that
 // assert `fd.get('file') === file` need the original kept.
 class TurboFormData {
-  constructor() { this.__entries = []; }
+  constructor(form, submitter = null) {
+    this.__entries = [];
+    if (form === undefined) return;
+    if (!(form instanceof Element) || form.namespaceURI !== 'http://www.w3.org/1999/xhtml' || form.localName !== 'form') throw new TypeError('Expected an HTML form');
+    if (submitter !== null) {
+      if (!(submitter instanceof Element) || !((submitter.localName === 'button' && submitter.type === 'submit') || (submitter.localName === 'input' && ['submit', 'image'].includes(submitter.type)))) throw new TypeError('Expected a submit button');
+      if (submitter.form !== form) throw new DOMException('Submitter belongs to another form', 'NotFoundError');
+    }
+    for (const control of form.elements) {
+      const tag = control.localName, type = control.type, name = control.getAttribute('name');
+      if (!name || control.disabled || control.closest('datalist')) continue;
+      let disabled = false;
+      for (let parent = control.parentElement; parent; parent = parent.parentElement) {
+        if (parent.localName !== 'fieldset' || !parent.disabled) continue;
+        const legend = Array.from(parent.children).find(child => child.localName === 'legend');
+        if (!legend || !legend.contains(control)) { disabled = true; break; }
+      }
+      if (disabled || !['input', 'textarea', 'select', 'button'].includes(tag)) continue;
+      if (tag === 'button' || (tag === 'input' && ['submit', 'reset', 'button', 'image'].includes(type))) {
+        if (control !== submitter) continue;
+        if (type === 'image') { this.append(`${name}.x`, '0'); this.append(`${name}.y`, '0'); continue; }
+      }
+      if (tag === 'input' && ['checkbox', 'radio'].includes(type) && !control.checked) continue;
+      if (tag === 'select') {
+        for (const option of control.options) {
+          if (option.selected && !option.disabled && !(option.parentElement?.localName === 'optgroup' && option.parentElement.disabled)) this.append(name, option.value);
+        }
+      } else if (tag === 'input' && type === 'file') {
+        const files = control.files;
+        if (files?.length) for (const file of files) this.append(name, file);
+        else { this.append(name, new TURBO_FILE([], '', {type: 'application/octet-stream'})); }
+      } else this.append(name, tag === 'button' ? control.getAttribute('value') ?? '' : control.value);
+    }
+    const event = new Event('formdata', {bubbles:true});
+    Object.defineProperty(event, 'formData', {value:this, enumerable:true});
+    form.dispatchEvent(event);
+  }
   append(name, value, filename) { this.__entries.push([String(name), this.__wrap(value, filename)]); }
   set(name, value, filename) { this.delete(name); this.append(name, value, filename); }
   __wrap(value, filename) {
@@ -684,7 +720,7 @@ const STATIC_BASE = {
   SVGTitleElement: tagClass('title'), SVGDescElement: tagClass('desc'),
   SVGForeignObjectElement: tagClass('foreignObject'),
   SVGGraphicsElement: Element, SVGGeometryElement: Element, SVGTextContentElement: Element,
-  HTMLAnchorElement: tagClass('a'), HTMLInputElement,
+  HTMLAnchorElement, HTMLInputElement,
   HTMLTextAreaElement, HTMLSelectElement: tagClass('select'),
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
   HTMLFormElement: tagClass('form'), HTMLImageElement: tagClass('img'),

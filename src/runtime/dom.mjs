@@ -1423,7 +1423,7 @@ export class Element extends Node {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
-    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== HTMLInputElement && new.target !== HTMLTextAreaElement && new.target !== XmlInternalTarget) {
+    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== HTMLInputElement && new.target !== HTMLTextAreaElement && new.target !== HTMLAnchorElement && new.target !== XmlInternalTarget) {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
@@ -2289,13 +2289,27 @@ for (const attr of SVG_LENGTH_ATTRS) {
 // over Element here (style / dataset / focus live on Element in this runtime).
 export class MathMLElement extends Element {}
 
+const htmlAnchorToken = {};
+export class HTMLAnchorElement extends Element {
+  constructor(...args) {
+    const [token, document, localName = 'a'] = args;
+    if (token !== htmlAnchorToken) {
+      const custom = new.target ? constructCustomElement(new.target) : null;
+      if (custom !== null) return custom;
+      throw new TypeError('Illegal constructor');
+    }
+    super(document, localName, '');
+  }
+}
+
+
 // createElement's ElementCreationOptions `is` (a string options argument is ignored, as Chrome).
 const isOption = (options) => (options !== null && typeof options === 'object' && options.is !== undefined ? String(options.is) : null);
 
 // Element factory: SVG namespace → SVGElement, MathML → MathMLElement, everything else → Element. One place so
 // every construction site (buffer inflation, innerHTML, cloneNode, createElementNS) agrees.
 function newElement(doc, tag, ns) {
-  return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : new Element(doc, tag, ns);
+  return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : new Element(doc, tag, ns);
 }
 
 
@@ -5174,7 +5188,7 @@ export class DOMImplementation {
     if (typeof namespace === 'symbol' || typeof qualifiedName === 'symbol') throw new TypeError('Cannot convert Symbol');
     let ns = namespace == null ? null : `${namespace}`;
     if (ns === '') ns = null;
-    const name = qualifiedName == null ? '' : `${qualifiedName}`;
+    const name = qualifiedName === null ? '' : `${qualifiedName}`;
     if (doctype != null && !isDocumentType(doctype)) throw new TypeError('Invalid doctype');
     if (name) {
       const {prefix} = splitQualifiedName(name);

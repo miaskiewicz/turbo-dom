@@ -1,6 +1,6 @@
 // DOM inflation assigns these fields as own properties. Check for collisions
 // on the current prototypes every time, even when the hierarchy is unchanged.
-import { Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Node, CharacterData, Text, Comment,
+import { Element, HTMLAnchorElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Node, CharacterData, Text, Comment,
   DocumentType, DocumentFragment, Document } from './dom.mjs';
 import { EventTarget } from './events.mjs';
 
@@ -20,6 +20,7 @@ const families = [
   [elementChain, elementFields],
   [[HTMLInputElement.prototype, ...elementChain], elementFields],
   [[HTMLTextAreaElement.prototype, ...elementChain], elementFields],
+  [[HTMLAnchorElement.prototype, ...elementChain], elementFields],
   [[Text.prototype, ...characterChain], characterFields],
   [[Comment.prototype, ...characterChain], characterFields],
   [[DocumentType.prototype, ...nodeChain], [...nodeFields, 'name', 'publicId', 'systemId']],
