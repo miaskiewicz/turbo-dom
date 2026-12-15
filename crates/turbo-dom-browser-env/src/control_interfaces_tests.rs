@@ -54,6 +54,12 @@ pub(crate) fn observe_against_control(
             .0;
         let _dom = DomScope::enter(id);
         event_handlers::install(scope, None, base);
+        // These controls were collected on a page at documentBase.
+        let setup = format!(
+            "(()=>{{const u=new URL({});for(const key of ['href','origin','protocol','host','hostname','port','pathname','search','hash'])location[key]=u[key]}})()",
+            serde_json::to_string(base).unwrap()
+        );
+        crate::browser_env::run_js_checked(scope, &setup);
     }
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();

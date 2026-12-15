@@ -6,7 +6,34 @@ pub(super) fn evaluate(source: &str) -> String {
     evaluate_with("", source)
 }
 
+#[test]
+fn standalone_location_matches_blank_document_and_history() {
+    // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+      const base=[document.URL,document.documentURI,document.baseURI,String(location),location.href,location.origin,location.protocol,location.host,location.hostname,location.port,location.pathname,location.search,location.hash];
+      const a=document.createElement('a');a.href='x';const relative=[a.getAttribute('href'),a.href];
+      history.pushState({},'','#frag');
+      const historyResult=[document.URL,document.documentURI,document.baseURI,String(location)];
+      history.replaceState({},'','about:blank?x');
+      const query=[document.URL,document.documentURI,document.baseURI,String(location)];
+      const blocked=[];for(const value of ['/x','?y','about:srcdoc','about:blank/path']){try{history.pushState({},'',value)}catch(e){blocked.push(e.name)}}
+      return {base,relative,historyResult,query,blocked};
+    })())"#), r#"{"base":["about:blank","about:blank","about:blank","about:blank","about:blank","null","about:","","","","blank","",""],"relative":["x","x"],"historyResult":["about:blank#frag","about:blank#frag","about:blank#frag","about:blank#frag"],"query":["about:blank?x","about:blank?x","about:blank?x","about:blank?x"],"blocked":["SecurityError","SecurityError","SecurityError","SecurityError"]}"#);
+}
+
 fn evaluate_with(prelude: &str, source: &str) -> String {
+    evaluate_config(prelude, source, false)
+}
+
+fn evaluate_http(source: &str) -> String {
+    evaluate_config("", source, true)
+}
+
+fn evaluate_http_with(prelude: &str, source: &str) -> String {
+    evaluate_config(prelude, source, true)
+}
+
+fn evaluate_config(prelude: &str, source: &str, http: bool) -> String {
     tests::init_v8();
     let isolate = &mut if prelude.is_empty() {
         tests::new_isolate()
@@ -24,6 +51,10 @@ fn evaluate_with(prelude: &str, source: &str) -> String {
         .run(scope)
         .unwrap();
     crate::browser_env::install_checked(scope);
+    if http {
+        event_handlers::install(scope, None, "http://localhost/");
+        run_js_checked(scope, "Object.assign(location,{href:'http://localhost/',origin:'http://localhost',protocol:'http:',host:'localhost',hostname:'localhost',port:'',pathname:'/',search:'',hash:''})");
+    }
     let code = v8::String::new(scope, source).unwrap();
     let result = v8::Script::compile(scope, code, None)
         .and_then(|script| script.run(scope))
@@ -111,7 +142,7 @@ fn dom_parser_preserves_utf16_and_independent_document_ownership() {
 #[test]
 fn window_history_updates_location_and_keeps_cloned_state() {
     assert_eq!(
-        evaluate(
+        evaluate_http(
             r#"(() => {
         const state = {value: 1};
         history.replaceState(state, '', '/x?y=1');
@@ -128,7 +159,7 @@ fn window_history_updates_location_and_keeps_cloned_state() {
 
 #[test]
 fn window_history_refuses_foreign_urls_and_uncloneable_state_atomically() {
-    assert_eq!(evaluate(r#"(() => {
+    assert_eq!(evaluate_http(r#"(() => {
         history.replaceState({value:1}, '', '/safe');
         const errors = [];
         for (const call of [
@@ -152,7 +183,7 @@ fn window_history_refuses_foreign_urls_and_uncloneable_state_atomically() {
 #[test]
 fn window_history_traversal_is_queued_and_discards_forward_entries() {
     assert_eq!(
-        evaluate_with(
+        evaluate_http_with(
             "globalThis.tasks=[];globalThis.setTimeout=function(callback){tasks.push(callback)};",
             r#"(() => {
             const events=[];
@@ -187,6 +218,14 @@ fn window_history_keeps_embedder_navigation_objects() {
 }
 
 #[test]
+fn standalone_install_keeps_host_location_identity_and_values() {
+    assert_eq!(evaluate_with(
+        "globalThis.hostLocation={href:'https://example.test/a',origin:'https://example.test',custom:17};globalThis.location=hostLocation;",
+        "JSON.stringify([location===hostLocation,location.href,location.origin,location.custom])",
+    ), r#"[true,"https://example.test/a","https://example.test",17]"#);
+}
+
+#[test]
 fn window_history_reports_missing_navigation_host() {
     assert_eq!(
         evaluate(
@@ -212,7 +251,7 @@ fn native_dom_adapters_match_independent_chromium159_control() {
         control["probeSha256"],
         format!("{:x}", sha2::Sha256::digest(probe.as_bytes()))
     );
-    let actual: serde_json::Value = serde_json::from_str(&evaluate(&format!(
+    let actual: serde_json::Value = serde_json::from_str(&evaluate_http(&format!(
         "JSON.stringify({})",
         probe.trim().trim_end_matches(';')
     )))
@@ -249,7 +288,7 @@ fn history_traversal_restores_serialized_state_after_guest_mutation() {
         serde_json::from_str(include_str!("native_dom_adapters_chrome159.json")).unwrap();
     assert_eq!(control["traversal"], serde_json::json!([0, 1]));
     assert_eq!(
-        evaluate_with(
+        evaluate_http_with(
             "globalThis.tasks=[];globalThis.setTimeout=function(callback){tasks.push(callback)};",
             r#"(() => {
             history.replaceState({n:0}, '', '/');

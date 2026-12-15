@@ -3,6 +3,9 @@
 use super::*;
 
 fn can_rewrite(current: &url::Url, next: &url::Url) -> bool {
+    if current.scheme() == "about" && current.path() == "blank" {
+        return next.scheme() == "about" && next.path() == "blank";
+    }
     current.origin() == next.origin()
         && current.username() == next.username()
         && current.password() == next.password()

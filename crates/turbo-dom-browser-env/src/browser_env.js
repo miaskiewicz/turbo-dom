@@ -2709,7 +2709,7 @@
   // loading (load / error events, natural size) is the host's (record.imageHost).
   function installLocationFallback(){
     if (typeof g.location === 'undefined' || g.location == null) {
-      g.location = { href: 'http://localhost/', origin: 'http://localhost', protocol: 'http:', host: 'localhost', hostname: 'localhost', port: '', pathname: '/', search: '', hash: '', assign: function(){}, replace: function(){}, reload: function(){}, toString: function(){ return this.href; } };
+      g.location = { href: 'about:blank', origin: 'null', protocol: 'about:', host: '', hostname: '', port: '', pathname: 'blank', search: '', hash: '', assign: function(){}, replace: function(){}, reload: function(){}, toString: function(){ return this.href; } };
       __ns.defaultLocation = g.location;
     }
   }
