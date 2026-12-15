@@ -1,0 +1,38 @@
+{
+  "kind": "Normal local pre-commit gate; no skip or bypass",
+  "sourceCommit": "2570602c1fa86622af041a149a03165814de1b64",
+  "dependency": "e6b18895b",
+  "logSha256": "8a8066e0b578d039ee79dc9af0e6ac45616390ab4fc08d2126525470a80fe081",
+  "tests": 2232,
+  "pass": 2229,
+  "fail": 0,
+  "skipped": 1,
+  "todo": 2,
+  "coveragePrinted": {
+    "lines": "100.00",
+    "functions": "100.00",
+    "branches": "97.40"
+  },
+  "coverageLimits": "This run did not retain raw V8 ranges; printed percentages are not claimed as unrounded coverage. Runtime source unchanged from dependency.",
+  "focused": {
+    "chrome-158": {
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    },
+    "spec": {
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "harnessSuite": {
+    "tests": 818,
+    "pass": 562,
+    "fail": 0,
+    "skipped": 256
+  },
+  "scope": "Resource/route audit and bounded shared host controls; not all401behavior validation or new runtime score."
+}

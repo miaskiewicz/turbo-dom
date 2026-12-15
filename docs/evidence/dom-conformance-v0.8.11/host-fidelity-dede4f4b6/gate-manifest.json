@@ -1,0 +1,8 @@
+{
+  "sourceCommit": "2570602c1fa86622af041a149a03165814de1b64",
+  "capturedManifestSha256": "c45c58067344f37a69ec56d333fc1b9cff4442607b87ddd951dd02c324447ec8",
+  "artifacts": {
+    "gate.json": "405d14b76f105ae7f8fa5c552c045350e7d2256a93c30b55d1ec815190f876dd",
+    "normal-commit.log.gz": "f4e4223e7ba129cbd12320241e1fb84af190a1ee17e09eef53e73949774d6430"
+  }
+}
