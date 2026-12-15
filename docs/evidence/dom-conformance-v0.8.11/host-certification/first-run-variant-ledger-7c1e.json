@@ -6049,7 +6049,8 @@
           },
           "certification": "unproven"
         }
-      }
+      },
+      "auditEvidence": "doctype-literal/README.md (partial three-host fault controls; not certification)"
     },
     {
       "source": "dom/nodes/DocumentType-remove.html",
