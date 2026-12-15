@@ -1,0 +1,51 @@
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {createEnvironment} from '/Users/grzegorz/.codex/worktrees/npm-observable/turbo-dom/src/runtime/index.mjs';
+const binary='/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const pin=JSON.parse(readFileSync('/Users/grzegorz/.codex/worktrees/npm-observable/turbo-dom/scripts/agent/chrome-oracle-pin.json'));
+const executableSha256=createHash('sha256').update(readFileSync(binary)).digest('hex');if(executableSha256!==pin.executable_sha256)throw Error('wrong Chrome hash');
+async function probe(g,collect) {
+ const results={};const O=g.Observable;
+ for(const name of ['map','flatMap','switchMap'])results[name]=await O.from(['a','b'])[name]((v,i)=>name==='map'?i:[i]).toArray();
+ const errors=[];const errorListener=e=>{errors.push(e.error?.message ?? e.message);e.preventDefault()};g.addEventListener('error',errorListener);
+ let sink;new O(s=>{sink=s}).subscribe(()=>{throw Error('observer')});sink.next(1);sink.error(Error('source'));sink.error(Error('late'));results.reportedErrors=errors;g.removeEventListener('error',errorListener);
+ let constructorReads=0;const promise=Promise.resolve(1);Object.defineProperty(promise,'constructor',{get(){constructorReads++;throw Error('species accessed')}});results.promiseSpecies=await O.from(promise).toArray().then(value=>({value}),e=>({error:e.message}));results.promiseConstructorReads=constructorReads;
+ const unhandled=[];const onReject=typeof process==='object'?(reason)=>unhandled.push(reason.message):e=>{unhandled.push(e.reason.message);e.preventDefault()};
+ if(typeof process==='object')process.on('unhandledRejection',onReject);else globalThis.addEventListener('unhandledrejection',onReject);
+ const asyncInput={[Symbol.asyncIterator](){return {next(){return Promise.resolve({value:1,done:false})},return(){return Promise.reject(Error('return rejection'))}}}};
+ results.asyncFirst=await O.from(asyncInput).first();await new Promise(r=>setTimeout(r,30));results.asyncReturnUnhandled=unhandled;
+ if(typeof process==='object')process.removeListener('unhandledRejection',onReject);else globalThis.removeEventListener('unhandledrejection',onReject);
+ for(const kind of ['sync','async']){
+  let valueReads=0;const input={[kind==='sync'?Symbol.iterator:Symbol.asyncIterator](){return {next(){const result={done:true,get value(){valueReads++;throw Error('done value read')}};return kind==='sync'?result:Promise.resolve(result)}}}};
+  results[kind+'DoneResult']=await O.from(input).toArray().then(value=>({value}),e=>({error:e.message}));results[kind+'DoneValueReads']=valueReads;
+  let iteratorCalls=0;const abort=new g.AbortController();abort.abort();const empty={[kind==='sync'?Symbol.iterator:Symbol.asyncIterator](){iteratorCalls++;return {next(){return kind==='sync'?{done:true}:Promise.resolve({done:true})}}}};
+  O.from(empty).subscribe(()=>{},{signal:abort.signal});results[kind+'PreAbortedIteratorCalls']=iteratorCalls;
+ }
+ results.reduceUndefined=await O.from([1]).reduce((acc,v)=>({accUndefined:acc===undefined,value:v}),undefined);
+ const externalReason={marker:'external reason'};let frame,ExternalSignal;
+ if(typeof process==='object')ExternalSignal=globalThis.AbortSignal;
+ else {frame=document.createElement('iframe');document.body.append(frame);ExternalSignal=frame.contentWindow.AbortSignal;}
+ const externalSignal=ExternalSignal.abort(externalReason);
+ results.externalSignalTerminal=await O.from([1]).first({signal:externalSignal}).then(value=>({value}),error=>({sameReason:error===externalReason,name:error?.name,message:error?.message}));
+ let callbackRan=false;
+ try {new O(s=>{callbackRan=true;results.externalSignalInactive=!s.active;results.externalSignalReasonMatches=s.signal.reason===externalReason}).subscribe(null,{signal:externalSignal});results.externalSignalSubscribe='ok'}
+ catch(error){results.externalSignalSubscribe={name:error.name,message:error.message};}results.externalSignalCallbackRan=callbackRan;
+ frame?.remove();
+ let weak;const source=new O(s=>{weak=new WeakRef(s)});globalThis.__observableReviewKeepAlive=source;source.subscribe(()=>{});
+ let control;(()=>{control=new WeakRef({large:1})})();
+ if(collect){for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,0));collect();}results.gc={subscriberRetained:!!weak.deref(),controlRetained:!!control.deref(),sourceAlive:globalThis.__observableReviewKeepAlive===source};}else results.gc='not available';
+ delete globalThis.__observableReviewKeepAlive;
+ return results;
+}
+const candidate=await probe(createEnvironment().window,global.gc);
+const {chromium}=createRequire(import.meta.url)('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const args=['--use-mock-keychain','--password-store=basic','--js-flags=--expose-gc'];
+const browser=await chromium.launch({executablePath:binary,headless:true,args});
+try {
+ if(await browser.version()!==pin.version)throw Error('wrong Chrome version');
+ const page=await browser.newPage();await page.goto('about:blank');
+ const chrome=await page.evaluate(`(${probe.toString()})(globalThis,globalThis.gc)`);
+ const evidence={kind:'independent small direct Observable control; no WPT battery',implementation:'f36ca24a517024981ea1efbc476fa307951fe538',probeSha256:createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex'),browserVersion:await browser.version(),executable:binary,executableSha256,args,candidate,chrome};
+ writeFileSync('/private/tmp/observable-review-control.json',JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence,null,2));
+} finally {await browser.close()}

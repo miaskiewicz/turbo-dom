@@ -1,0 +1,453 @@
+diff --git a/src/runtime/error-reporting.mjs b/src/runtime/error-reporting.mjs
+new file mode 100644
+index 000000000..46ac024d5
+--- /dev/null
++++ b/src/runtime/error-reporting.mjs
+@@ -0,0 +1,66 @@
++import { Event, addWindowEventListener, removeWindowEventListener, dispatchWindowErrorEvent } from './events.mjs';
++
++const hostLogError = globalThis.console?.error?.bind(globalThis.console);
++function logError(error) { try { hostLogError?.(error); } catch {} }
++export class ErrorEvent extends Event {
++  #fields;
++  constructor(type, init = {}) {
++    if (!arguments.length) throw new TypeError('Event type required');
++    super(type, init);
++    init ??= {};
++    const colno=init.colno, error=init.error, filename=init.filename, lineno=init.lineno, message=init.message;
++    this.#fields = {
++      colno: colno === undefined ? 0 : +colno >>> 0,
++      error: error === undefined ? null : error,
++      filename: filename === undefined ? '' : `${filename}`,
++      lineno: lineno === undefined ? 0 : +lineno >>> 0,
++      message: message === undefined ? '' : `${message}`,
++    };
++  }
++  get message() { return this.#fields.message; }
++  get filename() { return this.#fields.filename; }
++  get lineno() { return this.#fields.lineno; }
++  get colno() { return this.#fields.colno; }
++  get error() { return this.#fields.error; }
++}
++for (const name of ['message', 'filename', 'lineno', 'colno', 'error']) {
++  Object.defineProperty(ErrorEvent.prototype, name, {enumerable:true});
++}
++Object.defineProperty(ErrorEvent.prototype, Symbol.toStringTag, {value:'ErrorEvent',configurable:true});
++
++export function installErrorReporting(window, base) {
++  let handler = null, listener = null;
++  Object.defineProperty(base, 'onerror', {enumerable:true, configurable:true,
++    get() { return handler; },
++    set(value) {
++      if (listener) removeWindowEventListener(window, ['error', listener]);
++      handler = typeof value === 'function' ? value : null;
++      listener = handler ? event => {
++        if (Reflect.apply(handler, window, [event.message, event.filename, event.lineno, event.colno, event.error]) === true) event.preventDefault();
++      } : null;
++      if (listener) addWindowEventListener(window, ['error', listener]);
++    },
++  });
++  base.reportError = makeReporter(window);
++}
++
++function makeReporter(window) {
++  const target = new WeakRef(window);
++  let reporting = false;
++  return function reportError(error) {
++    if (!arguments.length) throw new TypeError('An error is required');
++    const window = target.deref();
++    if (!window) return;
++    if (reporting) { logError(error); return; }
++    let message;
++    try { message = 'Uncaught ' + String(error); } catch { message = 'Uncaught'; }
++    const event = new ErrorEvent('error', {message,error,cancelable:true});
++    reporting = true;
++    try {
++      const result = dispatchWindowErrorEvent(window, event);
++      for (const failure of result.errors) logError(failure);
++      if (result.uncanceled) logError(error);
++    } catch (failure) { logError(failure); }
++    finally { reporting = false; }
++  };
++}
+diff --git a/src/runtime/events.mjs b/src/runtime/events.mjs
+index 1f1d17fda..6e23d99fd 100644
+--- a/src/runtime/events.mjs
++++ b/src/runtime/events.mjs
+@@ -47,6 +47,17 @@ function makeTrustToken() {
+   return token;
+ }
+ const eventTrust = makeTrustToken(), customTrust = makeTrustToken(), popTrust = makeTrustToken();
++const eventCreationWindows = new WeakMap();
++let creationWindowReader = null;
++export function installEventCreationWindowReader(reader) {
++  if (creationWindowReader || typeof reader !== 'function') throw new TypeError('Event creation window reader already installed or invalid');
++  creationWindowReader = reader;
++}
++export function registerEventCreationWindow(target, window) { eventCreationWindows.set(target, window); }
++export function eventCreationWindow(target) {
++  if (windowEventTargets.has(target)) return target;
++  return eventCreationWindows.get(target) || creationWindowReader?.(target);
++}
+ let nodeBrand = null, windowBrand = null;
+ export function installEventWindowBrand(brand) {
+   if (windowBrand !== null || typeof brand !== 'function') throw new TypeError('Event window brand already installed or invalid');
+@@ -331,6 +342,13 @@ export function dispatchTrustedEvent(target, event) {
+   return dispatchEventInternal(target, event, false, true);
+ }
+ 
++export function dispatchWindowErrorEvent(window, event) {
++  const state = eventState(event), errors = [];
++  state.trusted = true; state.reportedExceptions = errors;
++  try { return {uncanceled:dispatchEventInternal(window, event, true, true),errors}; }
++  finally { delete state.reportedExceptions; }
++}
++
+ // Window listeners live separately from document listeners.
+ export function registerWindowEventTarget(window, document) {
+   eventApply(trustSet, windowEventTargets, [window, new EventTarget()]);
+@@ -539,7 +557,11 @@ function invoke(event, node, phase, shadowTarget, relatedTarget, captureFilter =
+ function invokeListener(event, node, phase, l, captureFilter) {
+   if (l.removed || (captureFilter !== null && l.capture !== captureFilter) || skipsPhase(l, phase)) return false;
+   if (l.once) removeListener(node, event.type, l);
+-  callListener(node, event, l);
++  try { callListener(node, event, l); } catch (error) {
++    const errors = eventState(event).reportedExceptions;
++    if (!errors) throw error;
++    errors.push(error);
++  }
+   return eventState(event).immediate;
+ }
+ function retargetForListener(event, shadowTarget, relatedTarget, node) {
+diff --git a/src/runtime/observable.mjs b/src/runtime/observable.mjs
+index f7b3660fc..7d091ec60 100644
+--- a/src/runtime/observable.mjs
++++ b/src/runtime/observable.mjs
+@@ -1,28 +1,25 @@
+ // Observable algorithms shared in behavior with the native browser environment.
+ // Host calls stay here; subscription state stays private to this window.
+-import { isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
+-import { signalAborted, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
++import { eventCreationWindow, isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
++import { signalAborted, signalReason, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
+ 
+ let hostIsPromise;
+ if (typeof globalThis.AbortSignal === 'function') {
+   try { hostIsPromise = (await import('node:util/types')).isPromise; } catch {}
+ }
+ 
+-const observableTypes = new WeakMap();
++const records = new WeakMap(), windowTypes = new WeakMap();
+ export function installObservable(window) {
+   if (Object.getOwnPropertyDescriptor(window, 'Observable') || Object.getOwnPropertyDescriptor(window, 'Subscriber')) return;
+   if (!hostIsPromise || typeof window.AbortController !== 'function') return;
+-  let types = observableTypes.get(window.AbortController);
+-  if (!types) {
+-    types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: window.EventTarget, reportError: window.reportError };
+-    createObservableTypes(types);
+-    observableTypes.set(window.AbortController, types);
+-  }
++  const types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: {prototype:window.EventTarget.prototype}, reportError: window.reportError };
++  createObservableTypes(types);
++  windowTypes.set(window, types);
+   for (const name of ['Observable', 'Subscriber']) Object.defineProperty(window, name, {value:types[name],writable:true,configurable:true});
+ }
+ 
+ function createObservableTypes(g) {
+-  const records = new WeakMap(), subscriptions = new WeakMap();
++  const subscriptions = new WeakMap();
+   const get = value => records.get(value), set = (value, state) => records.set(value, state);
+   function signalSubscription(signal, callback, add) {
+     let hooks = subscriptions.get(signal);
+@@ -55,7 +52,7 @@ function createObservableTypes(g) {
+   const TypeErrorValue = TypeError, StringValue = String, AbortControllerValue = g.AbortController;
+   const controllerSignal = Object.getOwnPropertyDescriptor(AbortControllerValue.prototype, 'signal').get;
+   const controllerAbort = AbortControllerValue.prototype.abort, report = g.reportError;
+-  const reasonGetter = Object.getOwnPropertyDescriptor(g.AbortSignal.prototype, 'reason').get;
++  const reasonGetter = function () { return signalReason(this); };
+   const finite = Number.isFinite, trunc = Math.trunc;
+   const PromiseValue = Promise, RangeErrorValue = RangeError;
+   const promiseResolve = PromiseValue.resolve;
+@@ -94,7 +91,7 @@ function createObservableTypes(g) {
+   function close(state, reason) {
+     if(!state.active)return;
+     state.active=false;
+-    if(state.source.current===state)state.source.current=null;
++    if(state.source.current?.deref()===state)state.source.current=null;
+     const observers=state.observers;
+     for(let i=0;i<observers.length;i++){
+       const o=observers[i];if(o.signal&&o.hook)signalSubscription(o.signal,o.hook,false);
+@@ -139,7 +136,7 @@ function createObservableTypes(g) {
+     return observer;
+   }
+   function subscribe(source, observer, signal) {
+-    let state=source.current;
++    let state=source.current?.deref();
+     if(state&&state.active){
+       if(signal&&signalAborted(signal))return;
+       push(state.observers,observer);
+@@ -153,7 +150,7 @@ function createObservableTypes(g) {
+     if(signal&&signalAborted(signal)){
+       state.active=false;apply(controllerAbort,controller,[apply(reasonGetter,signal,[])]);
+     }else{
+-      source.current=state;push(state.observers,observer);
++      source.current=new WeakRef(state);push(state.observers,observer);
+       if(signal){observer.signal=signal;observer.hook=()=>detachObserver(state,observer);signalSubscription(signal,observer.hook,true);}
+     }
+     try{apply(source.callback,undefined,[subscriber]);}catch(error){if(state.active){close(state,error);notify(state,'error',error);clearObservers(state);}else apply(report,g,[error]);}
+@@ -267,6 +264,7 @@ function createObservableTypes(g) {
+         nativePromiseThen(input,value=>{if(apply(sinkActive,sink,[])){apply(sinkNext,sink,[value]);apply(sinkComplete,sink,[]);}},error=>{apply(sinkError,sink,[error]);});
+         return;
+       }
++      if(!apply(sinkActive,sink,[]))return;
+       let iterator,next,closed=false;
+       function fail(error){closed=true;apply(sinkError,sink,[error]);}
+       try {
+@@ -285,7 +283,7 @@ function createObservableTypes(g) {
+           let result;try{result=apply(next,iterator,[]);}catch(error){fail(error);return;}
+           try {promiseStep(result,step=>{
+             if(closed||!apply(sinkActive,sink,[]))return;
+-            try{step=objectResult(step);const value=step.value;if(step.done){closed=true;apply(sinkComplete,sink,[]);}else{apply(sinkNext,sink,[value]);pump();}}catch(error){fail(error);}
++            try{step=objectResult(step);if(step.done){closed=true;apply(sinkComplete,sink,[]);}else{apply(sinkNext,sink,[step.value]);pump();}}catch(error){fail(error);}
+           },fail);}catch(error){fail(error);}
+         };
+         pump();return;
+@@ -384,6 +382,8 @@ function createObservableTypes(g) {
+     });
+   });
+   method(g.EventTarget.prototype,'when',1,function(type,options){
++    const owner=eventCreationWindow(this), types=owner&&windowTypes.get(owner);
++    if(types&&types.Observable!==Observable)return apply(types.when,this,arguments);
+     const branded=nativeTarget(this);
+     if(!branded)typeError('Illegal invocation');if(arguments.length<1)typeError('when requires an event type');
+     type=string(type);dictionary(options,'ObservableEventListenerOptions');let capture=false,passive;
+@@ -399,6 +399,7 @@ function createObservableTypes(g) {
+       }]);
+     });
+   });
++  g.when=g.EventTarget.prototype.when;
+   define(g,'Observable',{value:Observable,writable:true,configurable:true});
+   define(g,'Subscriber',{value:Subscriber,writable:true,configurable:true});
+ 
+diff --git a/src/runtime/window.mjs b/src/runtime/window.mjs
+index 2697e1b74..3037bd1c4 100644
+--- a/src/runtime/window.mjs
++++ b/src/runtime/window.mjs
+@@ -1,5 +1,6 @@
++import { ErrorEvent, installErrorReporting } from './error-reporting.mjs';
+ import { AbortController, AbortSignal } from './abort.mjs';
+-import { setEventClock, dispatchTrustedEvent } from './events.mjs';
++import { setEventClock, dispatchTrustedEvent, installEventCreationWindowReader } from './events.mjs';
+ import { installObservable } from './observable.mjs';
+ import {NodeList, HTMLCollection} from './collections.mjs';
+ import { readLocationURL, initialLocationURL } from './navigation.mjs';
+@@ -29,18 +30,18 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
+ import { CSSStyleSheet } from './cssom.mjs';
+ import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
+ import {
+-  Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
++  readNodeCreationWindow, Node, Attr, Element, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
+ } from './dom.mjs';
+ import {
+-  EventTarget, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
++  EventTarget, registerEventCreationWindow, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
+   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
+   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
+ } from './events.mjs';
+ 
+ const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
+ const windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+-const windowInterfaceGlobals = {__proto__:null, Event:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
++const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
+ const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
+ // Preserve unspecified fields when changing a virtual static property.
+ function materializeStatic(target, key, deleted) {
+@@ -50,6 +51,7 @@ function materializeStatic(target, key, deleted) {
+ const eventWindows = new WeakSet();
+ const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowApply = Reflect.apply;
+ installEventWindowBrand(value => eventWindowApply(eventWindowHas, eventWindows, [value]));
++installEventCreationWindowReader(readNodeCreationWindow);
+ 
+ // Minimal DataTransfer / clipboard primitives some libraries (user-event) need.
+ // Formats are normalized per WHATWG HTML: lowercase, then "text" -> "text/plain"
+@@ -468,8 +470,14 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
+ 
+   eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
+   registerWindowEventTarget(windowProxy, document);
++  windowDefine(base, 'EventTarget', {value:new Proxy(EventTarget, {construct(target, args, newTarget) {
++    const result = Reflect.construct(target, args, newTarget);
++    registerEventCreationWindow(result, windowProxy);
++    return result;
++  }}),writable:true,configurable:true});
+   document.defaultView = windowProxy;
+   textRealm.setWindow(windowProxy);
++  installErrorReporting(windowProxy, base);
+   installObservable(windowProxy);
+   let visibilityStyleReader;
+   installVisibilityStyleReader(document, element => {
+@@ -747,7 +755,7 @@ const STATIC_BASE = {
+   // DOM + event constructors (cheap class refs)
+   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
+   ShadowRoot,
+-  Event, CustomEvent,
++  Event, ErrorEvent, CustomEvent,
+   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
+   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
+   DataTransfer,
+@@ -819,7 +827,6 @@ const STATIC_BASE = {
+   atob: (s) => turboAtob(String(s)),
+   MessageChannel, MessagePort,
+   BroadcastChannel: globalThis.BroadcastChannel, EventSource: globalThis.EventSource,
+-  reportError: (e) => { void e; },
+   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
+   cancelIdleCallback: (id) => hostClearTimeout(id),
+   CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
+diff --git a/test/observable-review-edges.mjs b/test/observable-review-edges.mjs
+new file mode 100644
+index 000000000..dd1699556
+--- /dev/null
++++ b/test/observable-review-edges.mjs
+@@ -0,0 +1,142 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { createEnvironment } from '../src/runtime/index.mjs';
++
++const runtime = new URL('../src/runtime/index.mjs', import.meta.url).href;
++
++test('Observable observer, source and late errors reach the originating window', () => {
++  const first=createEnvironment().window,second=createEnvironment().window,received=[[],[]];
++  for(const [index,window] of [first,second].entries())window.addEventListener('error',event=>{
++    assert.equal(event instanceof window.ErrorEvent,true);assert.equal(event.target,window);
++    assert.equal(event.isTrusted,true);assert.equal(event.cancelable,true);assert.equal(event.bubbles,false);
++    received[index].push(event.error);event.preventDefault();
++  });
++  const errors=[Error('observer'),Error('source'),Error('late')];let sink;
++  new first.Observable(s=>{sink=s;}).subscribe(()=>{throw errors[0]});
++  sink.next(1);sink.error(errors[1]);sink.error(errors[2]);
++  assert.deepEqual(received,[errors,[]]);
++});
++
++test('ErrorEvent has branded readonly fields and converts its dictionary once', () => {
++  const {window:w}=createEnvironment(),error={};
++  const blank=new w.ErrorEvent('error');
++  assert.deepEqual([blank.message,blank.filename,blank.lineno,blank.colno,blank.error],['','',0,0,null]);
++  const seen=[],init={};
++  for(const [key,value] of Object.entries({colno:-1,error,filename:12,lineno:2.9,message:'boom'}))Object.defineProperty(init,key,{get(){seen.push(key);return value;}});
++  const event=new w.ErrorEvent('error',init);
++  assert.deepEqual(seen,['colno','error','filename','lineno','message']);
++  assert.deepEqual([event.message,event.filename,event.lineno,event.colno,event.error],['boom','12',2,4294967295,error]);
++  assert.equal(Object.prototype.toString.call(event),'[object ErrorEvent]');
++  assert.throws(()=>{event.error=null},TypeError);
++  assert.throws(()=>new w.ErrorEvent(),TypeError);
++  assert.throws(()=>new w.ErrorEvent('error',{message:Symbol()}),TypeError);
++  for(const key of ['message','filename','lineno','colno','error'])assert.throws(()=>Object.getOwnPropertyDescriptor(w.ErrorEvent.prototype,key).get.call({}),TypeError);
++  assert.equal(new w.ErrorEvent('error',null).message,'');
++});
++
++test('window.onerror gets legacy arguments and can cancel default reporting', () => {
++  const {window:w}=createEnvironment(),error=Error('onerror');let calls=0;
++  w.onerror=function(message,filename,line,column,value){calls++;assert.equal(this,w);assert.equal(value,error);assert.equal(message,'Uncaught Error: onerror');assert.equal(filename,'');assert.equal(line,0);assert.equal(column,0);return true;};
++  const first=w.onerror;w.reportError(error);assert.equal(calls,1);
++  w.onerror=()=>true;assert.notEqual(w.onerror,first);w.reportError(error);assert.equal(calls,1);
++  w.onerror=null;assert.equal(w.onerror,null);
++  assert.throws(()=>w.reportError(),TypeError);
++});
++
++test('global reportError handles unhandled, nested, unprintable and throwing-listener errors', () => {
++  const result=spawnSync(process.execPath,['--input-type=module','-e',`
++    const logs=[];console.error=value=>logs.push(value);
++    const {createEnvironment}=await import(${JSON.stringify(runtime)});const w=createEnvironment().window;
++    const raw={toString(){throw Error('toString')}};w.reportError(raw);
++    const listener=e=>{e.preventDefault();w.reportError('nested');};w.addEventListener('error',listener);w.reportError('outer');w.removeEventListener('error',listener);
++    w.addEventListener('error',()=>{throw Error('listener')});
++    w.addEventListener('error',event=>{event.preventDefault();logs.push('continued');});w.reportError('last');
++    process.stdout.write(JSON.stringify([logs[0]===raw,logs[1],logs[2],logs[3].message]));
++  `],{encoding:'utf8'});
++  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[true,'nested','continued','listener']);
++});
++
++test('async iterator completion skips value while synchronous completion preserves value access', async () => {
++  const {window:w}=createEnvironment();
++  let asyncReads=0,syncReads=0;
++  const asyncInput={[Symbol.asyncIterator](){return {next(){return Promise.resolve({done:true,get value(){asyncReads++;throw Error('value')}})}}}};
++  assert.deepEqual(await w.Observable.from(asyncInput).toArray(),[]);assert.equal(asyncReads,0);
++  const syncInput={[Symbol.iterator](){return {next(){return {done:true,get value(){syncReads++;throw Error('value')}}}}}};
++  await assert.rejects(w.Observable.from(syncInput).toArray(),/value/);assert.equal(syncReads,1);
++});
++
++test('pre-aborted from subscriptions skip iterator protocols for sync and async inputs', () => {
++  const {window:w}=createEnvironment(),signal=w.AbortSignal.abort();
++  for(const key of [Symbol.iterator,Symbol.asyncIterator]){
++    let calls=0;const input={[key](){calls++;throw Error('must not run');}};
++    w.Observable.from(input).subscribe(null,{signal});assert.equal(calls,0);
++  }
++});
++
++test('native external signals retain their actual private abort reason', async () => {
++  const {window:w}=createEnvironment(),reason=Error('native'),controller=new globalThis.AbortController();
++  controller.abort(reason);const signal=controller.signal;
++  Object.defineProperty(signal,'reason',{get(){throw Error('guest reason')}});
++  await assert.rejects(w.Observable.from([1]).first({signal}),error=>error===reason);
++  let called=false;new w.Observable(s=>{called=true;assert.equal(s.active,false);assert.equal(s.signal.reason,reason);}).subscribe(null,{signal});assert.equal(called,true);
++  const live=new globalThis.AbortController();let sink;
++  const pending=new w.Observable(s=>{sink=s;}).last({signal:live.signal});live.abort(reason);
++  await assert.rejects(pending,error=>error===reason);assert.equal(sink.signal.reason,reason);
++});
++
++test('rooted Observables weakly retain idle subscribers and reporters do not root windows', () => {
++  const result=spawnSync(process.execPath,['--expose-gc','--input-type=module','-e',`
++    const {createEnvironment}=await import(${JSON.stringify(runtime)});
++    let subscriber,windowRef;const keep=createEnvironment().window;const source=new keep.Observable(s=>{subscriber=new WeakRef(s)});source.subscribe(()=>{});
++    const report=(()=>{const w=createEnvironment().window;windowRef=new WeakRef(w);return w.reportError;})();
++    let control;(()=>{control=new WeakRef({})})();
++    for(let i=0;i<20;i++){await new Promise(r=>setImmediate(r));global.gc();}
++    report('gone');process.stdout.write(JSON.stringify([!!subscriber.deref(),!!windowRef.deref(),!!control.deref(),!!source]));
++  `],{encoding:'utf8'});
++  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[false,false,false,true]);
++});
++
++test('standalone EventTarget.when reports errors to its creation window', () => {
++  const first=createEnvironment().window,target=new first.EventTarget(),second=createEnvironment().window;
++  const received=[[],[]],error=Error('target');
++  for(const [index,window] of [first,second].entries())window.addEventListener('error',event=>{received[index].push(event.error);event.preventDefault();});
++  const observable=target.when('x');assert.equal(observable instanceof first.Observable,true);
++  observable.subscribe(()=>{throw error});target.dispatchEvent(new first.Event('x'));
++  assert.deepEqual(received,[[error],[]]);
++});
++
++test('pre-aborted Promise subscriptions report rejection as a global error', async () => {
++  const {window:w}=createEnvironment(),error=Error('aborted promise'),received=[];
++  w.addEventListener('error',event=>{received.push(event.error);event.preventDefault();});
++  w.Observable.from(Promise.reject(error)).subscribe(null,{signal:w.AbortSignal.abort()});
++  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(received,[error]);
++});
++
++test('reported trusted error events lose trust on author window redispatch', () => {
++  const {window:w}=createEnvironment();let saved;
++  w.addEventListener('error',event=>{saved=event;event.preventDefault();},{once:true});w.reportError('first');assert.equal(saved.isTrusted,true);
++  w.addEventListener('error',event=>{assert.equal(event.isTrusted,false);event.preventDefault();});w.dispatchEvent(saved);
++});
++
++test('error reporting contains failing host output and hostile event mutations', () => {
++  const result=spawnSync(process.execPath,['--input-type=module','-e',`
++    let logs=0;console.error=()=>{logs++;throw Error('output');};
++    const {createEnvironment}=await import(${JSON.stringify(runtime)});const w=createEnvironment().window;
++    w.reportError('first');
++    w.addEventListener('error',event=>{Object.defineProperty(event,'eventPhase',{get(){return 2},set(){throw Error('mutation')}});});
++    w.reportError('second');process.stdout.write(String(logs));
++  `],{encoding:'utf8'});
++  assert.equal(result.status,0,result.stderr);assert.equal(result.stdout,'2');
++});
++
++test('Node.when preserves its genuine creation-window error origin after adoption', () => {
++  const first=createEnvironment().window,node=first.document.createElement('i'),second=createEnvironment().window;
++  second.document.adoptNode(node);Object.defineProperty(node,'ownerDocument',{get(){throw Error('shadow owner')}});
++  const error=Error('node'),received=[[],[]];
++  for(const [index,window] of [first,second].entries())window.addEventListener('error',event=>{received[index].push(event.error);event.preventDefault();});
++  const observable=node.when('x');assert.equal(observable instanceof first.Observable,true);
++  observable.subscribe(()=>{throw error});
++  delete node.ownerDocument;node.ownerDocument=second.document;
++  node.dispatchEvent(new first.Event('x'));assert.deepEqual(received,[[error],[]]);
++});
