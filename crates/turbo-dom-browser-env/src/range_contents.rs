@@ -111,7 +111,9 @@ fn install_impl(scope: &mut v8::PinScope, checked: bool) -> bool {
     let Some(accessor) = scope.get_current_context().get_slot::<RangeAccessor>() else {
         return false;
     };
-    let accessor = super::dom_ownership::local(scope, &accessor.0);
+    let Some(accessor) = accessor.0.to_local(scope) else {
+        return false;
+    };
     // browser_env.js installs the namespace's factory earlier in install(); a termination
     // that cut that bootstrap short leaves it missing (turbo-dom#184).
     let Some(namespace) = super::engine_namespace(scope) else {
@@ -183,7 +185,7 @@ pub(super) fn accessors<'s>(
     scope: &mut v8::PinScope<'s, '_>,
 ) -> Option<(v8::Local<'s, v8::Function>, v8::Local<'s, v8::Function>)> {
     let accessor = scope.get_current_context().get_slot::<RangeAccessor>()?;
-    let accessor = super::dom_ownership::local(scope, &accessor.0);
+    let accessor = accessor.0.to_local(scope)?;
     let static_accessor = v8::Function::new(scope, ext!(FunctionCallback, static_record))?;
     Some((accessor, static_accessor))
 }
@@ -196,7 +198,9 @@ pub(super) fn set_selection_sync(scope: &mut v8::PinScope, hook: v8::Local<v8::F
     else {
         return false;
     };
-    let function = super::dom_ownership::local(scope, &updater.0);
+    let Some(function) = updater.0.to_local(scope) else {
+        return false;
+    };
     let receiver = v8::undefined(scope);
     let constructor = v8::undefined(scope);
     function
@@ -214,6 +218,37 @@ mod tests {
     use super::super::{
         capture_window_event_interfaces, install_with_html, parse_html_document, reset, run_js,
     };
+
+    #[test]
+    fn checked_install_rejects_collected_range_hooks() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let (accessor, updater) = {
+            v8::scope!(let inner, scope);
+            let code = v8::String::new(inner, "[()=>{},()=>{}]").unwrap();
+            let value = v8::Script::compile(inner, code, None).unwrap().run(inner).unwrap();
+            let array = v8::Local::<v8::Array>::try_from(value).unwrap();
+            let a = v8::Local::<v8::Function>::try_from(array.get_index(inner, 0).unwrap()).unwrap();
+            let b = v8::Local::<v8::Function>::try_from(array.get_index(inner, 1).unwrap()).unwrap();
+            (v8::Weak::new(inner, a), v8::Weak::new(inner, b))
+        };
+        scope.low_memory_notification();
+        assert!(accessor.is_empty());
+        assert!(updater.is_empty());
+        context.set_slot(std::rc::Rc::new(super::RangeAccessor(accessor)));
+        assert!(!super::install_checked(scope));
+        assert!(super::accessors(scope).is_none());
+        assert!(!super::super::selection::install_checked(scope));
+        context.set_slot(std::rc::Rc::new(super::RangeExceptionUpdater(updater)));
+        let source = v8::String::new(scope, "()=>{}").unwrap();
+        let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        let hook = v8::Local::<v8::Function>::try_from(value).unwrap();
+        assert!(!super::set_selection_sync(scope, hook));
+        reset();
+    }
 
     #[test]
     fn checked_range_and_selection_install_require_live_accessors() {
