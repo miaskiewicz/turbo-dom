@@ -82,3 +82,21 @@ for(const mode of ['chrome-158','spec'])test(`prefixed clones do not invoke prot
  }finally{if(previous)Object.defineProperty(window.Element.prototype,'__prefix',previous);else delete window.Element.prototype.__prefix;}
  assert.equal(calls,0);
 });
+test('canonical legacy exports use genuine private brands without weakening window identity',()=>{
+ const a=createEnvironment(),b=createEnvironment();let traps=0;
+ for(const [tag,name]of names){
+  const node=a.document.createElement(tag),other=b.document.createElement(tag),proxy=new Proxy(node,{getPrototypeOf(){traps++;throw Error('prototype')}});
+  assert.ok(node instanceof runtime[name]);assert.ok(other instanceof runtime[name]);assert.ok(node instanceof a.window[name]);assert.equal(node instanceof b.window[name],false);
+  assert.equal(Object.create(a.window[name].prototype) instanceof runtime[name],false);assert.equal(proxy instanceof runtime[name],false);
+  class Derived extends runtime[name] {}assert.ok(Object.create(Derived.prototype) instanceof Derived);assert.equal(Object.create(Derived.prototype) instanceof runtime[name],false);
+ }
+ assert.equal(traps,0);
+});
+test('prefix and descriptor getter poison matches fresh pinned Chrome control',()=>{
+ const probe=readFileSync(new URL('../scripts/legacy-clone-prefix-probe.js',import.meta.url),'utf8'),control=JSON.parse(readFileSync(new URL('./fixtures/legacy-clone-prefix-chrome158-v1.json',import.meta.url)));
+ assert.equal(createHash('sha256').update(probe).digest('hex'),control.probeSha256);
+ for(const mode of ['chrome-158','spec']){
+  const {window}=createEnvironment(undefined,{domConformance:mode});
+  const actual=new Function('globalThis','return '+probe)(window);assert.deepEqual(actual,control.result);
+ }
+});

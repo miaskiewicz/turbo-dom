@@ -2764,6 +2764,7 @@ function legacyElementClass(name) {
   };
   cssOriginDefine(Type, 'name', {value:name, configurable:true});
   cssOriginDefine(Type, 'length', {value:0, configurable:true});
+  cssOriginDefine(Type,Symbol.hasInstance,{__proto__:null,configurable:true,value:function(value){return this===Type ? cssOriginApply(realmGet,legacyElementTypes,[value])===Type : cssOriginApply(realmHasInstance,this,[value]);}});
   cssOriginDefine(Type.prototype, Symbol.toStringTag, {value:name, configurable:true});
   cssOriginApply(cssOriginAdd, tokenElementConstructors, [Type]);
   return Type;
