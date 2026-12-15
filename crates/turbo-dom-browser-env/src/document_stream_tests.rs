@@ -178,9 +178,9 @@ fn parser_mutations_update_observers_and_live_collections() {
 fn retained_frame_document_and_borrowed_methods_keep_native_ownership() {
     assert_eq!(
         run(
-            r#"JSON.stringify((()=>{const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow,d=frame.contentDocument,open=Document.prototype.open,write=Document.prototype.write;frame.remove();open.call(d);write.call(d,'<p id=a>child');d.close();return [d.defaultView===w,d instanceof w.Document,d.open===w.Document.prototype.open,d.open!==Document.prototype.open,d.getElementById('a').ownerDocument===d,document.getElementById('a')===null];})())"#
+            r#"JSON.stringify((()=>{const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow,d=frame.contentDocument,ChildDocument=w.Document,open=Document.prototype.open,write=Document.prototype.write;const before=[d.defaultView===w,frame.contentWindow===w];frame.remove();const removed=[d.defaultView===null,d.defaultView===w,frame.contentWindow===null];open.call(d);write.call(d,'<p id=a>child');d.close();return {before,removed,after:[d.defaultView===w,d.defaultView===null,typeof w.Document,d instanceof ChildDocument,d.open===ChildDocument.prototype.open,d.open!==Document.prototype.open,d.getElementById('a').ownerDocument===d,document.getElementById('a')===null]};})())"#
         ),
-        r#"[true,true,true,true,true,true]"#
+        r#"{"before":[true,true],"removed":[true,false,true],"after":[false,true,"function",true,true,true,true,true]}"#
     );
 }
 #[test]

@@ -352,7 +352,7 @@ fn every_captured_node_intrinsic_is_a_function_after_install() {
             .to_rust_string_lossy(scope);
     assert_eq!(
         value,
-        "appendChild,attr.localName,attr.name,attr.namespaceURI,attr.ownerElement,attr.prefix,attr.value,childNodes,contains,createTextNode,documentElement,element.attributes,element.namespaceURI,element.prefix,firstChild,getAttribute,getAttributeNode,getAttributeNodeNS,getBoundingClientRect,getRootNode,insertBefore,nativeAttributes,nextSibling,nodeName,nodeType,nodeValue,ownerDocument,parentElement,parentNode,removeAttributeNode,setAttributeNode,setAttributeNodeNS"
+        "appendChild,attr.localName,attr.name,attr.namespaceURI,attr.ownerElement,attr.prefix,attr.value,childNodes,contains,createTextNode,documentElement,element.attributes,element.localName,element.namespaceURI,element.prefix,firstChild,getAttribute,getAttributeNode,getAttributeNodeNS,getBoundingClientRect,getRootNode,insertBefore,nativeAttributes,nextSibling,nodeName,nodeType,nodeValue,ownerDocument,parentElement,parentNode,removeAttributeNode,setAttributeNode,setAttributeNodeNS"
     );
     reset();
 }
