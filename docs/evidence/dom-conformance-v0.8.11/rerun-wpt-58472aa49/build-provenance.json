@@ -1,0 +1,146 @@
+{
+  "sourceCommit": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "sourceRoot": "/Users/grzegorz/github-flux/turbo-dom",
+  "trackedStatus": "",
+  "builtAtUTC": "2026-12-15T05:03:12.102067+00:00",
+  "commands": {
+    "native": "source SDK env; touch source entries; cargo build --offline --locked -p turbo-dom-browser-env --features host-internals --example parity_probe --example wpt_document_probe --example wpt_async_probe --example wpt_classic_probe",
+    "core": "cargo build --offline --locked -p turbo-dom --example dom_native_conformance",
+    "parser": "./node_modules/.bin/napi build --platform; tracked index.js and index.d.ts restored from frozen commit",
+    "combined": "cargo build --offline --locked --release --no-default-features --features napi-bind,css-backend --target aarch64-apple-darwin; copy dylib to native-css/turbo-dom-css.darwin-arm64.node",
+    "parserWasmNode": "wasm-pack build --mode no-install --target nodejs --out-dir /private/tmp/dom-401-584-artifacts/pkg --no-default-features --features wasm-bind",
+    "parserWasmWeb": "wasm-pack build --mode no-install --target web --out-dir /private/tmp/dom-401-584-artifacts/pkg-web --no-default-features --features wasm-bind",
+    "cssWasmNode": "wasm-pack build --mode no-install --target nodejs --out-dir /private/tmp/dom-401-584-artifacts/pkg-css --out-name turbo_dom_css --no-default-features --features wasm-bind,css-backend",
+    "cssWasmWeb": "wasm-pack build --mode no-install --target web --out-dir /private/tmp/dom-401-584-artifacts/pkg-css-web --out-name turbo_dom_css --no-default-features --features wasm-bind,css-backend",
+    "assemble": "copy WASM packages into checkout; python3 scripts/css-shared.py assemble"
+  },
+  "environment": {
+    "CARGO_TARGET_DIR": "/private/tmp/turbo-dom-wpt-target",
+    "CARGO_NET_OFFLINE": "true",
+    "BINARYEN_CORES": "1",
+    "wasmPackMode": "no-install",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "node": "v26.11.0",
+    "wasmPack": "wasm-pack 0.15.0"
+  },
+  "artifactSha256": {
+    "/private/tmp/dom-401-584-artifacts/css-wasm/package.json": "d4c0b90598389a52767686a1ed77e2728029440a3d2adadeea6b1f2b8960cfc3",
+    "/private/tmp/dom-401-584-artifacts/css-wasm/turbo_dom_css.node.cjs": "aea58eb6c8e66066df5d95d4f959a4e4466d84820b5ce105076f3ef897d1a675",
+    "/private/tmp/dom-401-584-artifacts/css-wasm/turbo_dom_css.node.d.cts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/private/tmp/dom-401-584-artifacts/css-wasm/turbo_dom_css.web.d.mts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/private/tmp/dom-401-584-artifacts/css-wasm/turbo_dom_css.web.mjs": "b631200037227fd047db17eedbbf81e7e4e4d8bdce765f79ed4d9a62420a9717",
+    "/private/tmp/dom-401-584-artifacts/css-wasm/turbo_dom_css_bg.wasm": "e12c3bc9a132a34bdb0897386f4b2f07101f0a151ef4d738f5a0bf5b6a86142d",
+    "/private/tmp/dom-401-584-artifacts/css-wasm/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "/private/tmp/dom-401-584-artifacts/dom_native_conformance": "ec7e2204d60e7e6751ea64553a5b31fc4279601dd99f4eb1d67bc8123460b10c",
+    "/private/tmp/dom-401-584-artifacts/parity_probe": "86a9d7b760dd4bb66fa9dc81ca252d8d7e4fe0ac7082f2755ce054fdfecfe476",
+    "/private/tmp/dom-401-584-artifacts/pkg/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-401-584-artifacts/pkg/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-401-584-artifacts/pkg/package.json": "d88000499aa573749781c1e9f99c7b98f03aa7b8691666c912a19a74f6333e3c",
+    "/private/tmp/dom-401-584-artifacts/pkg/turbo_dom_parser.d.ts": "ba775a0dc6a2728eeb78dd13299e0839fe76e67942f4b2605f6426e31ba7e1bc",
+    "/private/tmp/dom-401-584-artifacts/pkg/turbo_dom_parser.js": "2b98ad69f6196fd7693c0fb48f447088725d9d303278fbfd910a4219fc1ee5cb",
+    "/private/tmp/dom-401-584-artifacts/pkg/turbo_dom_parser_bg.wasm": "85df0f9ab19bbe10204b9041aee30caed032bc469349246e1904f97f3556ead7",
+    "/private/tmp/dom-401-584-artifacts/pkg/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/package.json": "e474242e2d17cd3eadbc0a7b064d536f87753aafc6e54f06613586e9289749bb",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/turbo_dom_css.d.ts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/turbo_dom_css.js": "348825fc2382d28fd8aa88c91aa7259a2e87648f607446e3bfadffecd754f1a4",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/turbo_dom_css_bg.wasm": "e12c3bc9a132a34bdb0897386f4b2f07101f0a151ef4d738f5a0bf5b6a86142d",
+    "/private/tmp/dom-401-584-artifacts/pkg-css/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/package.json": "50e38d72f13a9e32f96ff969186e1b0bde51b04f4d0907ee8ec5584ce15d863f",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/turbo_dom_css.d.ts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/turbo_dom_css.js": "769e30f4c893fa4b5192ef668b748080ba3709bbccb161568251f5bcf59125dd",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/turbo_dom_css_bg.wasm": "e12c3bc9a132a34bdb0897386f4b2f07101f0a151ef4d738f5a0bf5b6a86142d",
+    "/private/tmp/dom-401-584-artifacts/pkg-css-web/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/package.json": "bccd97ed5ee7c46d9a96d69008dbc4c122fae503c7fae6ffe02c3ed6aac9ea38",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/turbo_dom_parser.d.ts": "f404923541785632ccd7502670725c51c8d46a9373051bc0115134e219f23d9c",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/turbo_dom_parser.js": "6c0889ece90007832caad3bc6446e1a275766e2ad1ff27d5ccf2c82ea85d27cb",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/turbo_dom_parser_bg.wasm": "85df0f9ab19bbe10204b9041aee30caed032bc469349246e1904f97f3556ead7",
+    "/private/tmp/dom-401-584-artifacts/pkg-web/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/private/tmp/dom-401-584-artifacts/turbo-dom-css.darwin-arm64.node": "0301dfecd9f75f4a34496ab9f376b8d4e15eb33e4d8edddb993f9eed64d2fdf2",
+    "/private/tmp/dom-401-584-artifacts/turbo-dom-parser.darwin-arm64.node": "538236a12f9891c4519a26f8321d0c74bcdfb95781b1b78dd44a0687aefb9b63",
+    "/private/tmp/dom-401-584-artifacts/wpt_async_probe": "e497360ceaa1ed622aa737d2987975c697c810753b87dfd6a8dfbae0d521e91c",
+    "/private/tmp/dom-401-584-artifacts/wpt_classic_probe": "f65d1dace67c640d0fb39c7c0a24b123c42efa73b75b579c031c1df7137c7147",
+    "/private/tmp/dom-401-584-artifacts/wpt_document_probe": "50cda75c95d5970bdd0ec99a64fa56bd26587122ec44d9c86a802f84f544698d"
+  },
+  "runtimeWasmFilesSha256": {
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/package.json": "d88000499aa573749781c1e9f99c7b98f03aa7b8691666c912a19a74f6333e3c",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser.d.ts": "ba775a0dc6a2728eeb78dd13299e0839fe76e67942f4b2605f6426e31ba7e1bc",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser.js": "2b98ad69f6196fd7693c0fb48f447088725d9d303278fbfd910a4219fc1ee5cb",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser_bg.wasm": "85df0f9ab19bbe10204b9041aee30caed032bc469349246e1904f97f3556ead7",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/package.json": "bccd97ed5ee7c46d9a96d69008dbc4c122fae503c7fae6ffe02c3ed6aac9ea38",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser.d.ts": "f404923541785632ccd7502670725c51c8d46a9373051bc0115134e219f23d9c",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser.js": "6c0889ece90007832caad3bc6446e1a275766e2ad1ff27d5ccf2c82ea85d27cb",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser_bg.wasm": "85df0f9ab19bbe10204b9041aee30caed032bc469349246e1904f97f3556ead7",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-web/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/package.json": "e474242e2d17cd3eadbc0a7b064d536f87753aafc6e54f06613586e9289749bb",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/turbo_dom_css.d.ts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css/turbo_dom_css.js": "341571af51788ac7069c772ee35f0e26e109145f6bf902e05a512f600ec3f26c",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/package.json": "50e38d72f13a9e32f96ff969186e1b0bde51b04f4d0907ee8ec5584ce15d863f",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/turbo_dom_css.d.ts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/Users/grzegorz/github-flux/turbo-dom/pkg-css-web/turbo_dom_css.js": "14eef6d4ab649f9e428c477b3599e3268a249b687455c79440490867a73ff4bd",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/package.json": "d4c0b90598389a52767686a1ed77e2728029440a3d2adadeea6b1f2b8960cfc3",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.node.cjs": "aea58eb6c8e66066df5d95d4f959a4e4466d84820b5ce105076f3ef897d1a675",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.node.d.cts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.web.d.mts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css.web.mjs": "b631200037227fd047db17eedbbf81e7e4e4d8bdce765f79ed4d9a62420a9717",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css_bg.wasm": "e12c3bc9a132a34bdb0897386f4b2f07101f0a151ef4d738f5a0bf5b6a86142d",
+    "/Users/grzegorz/github-flux/turbo-dom/css-wasm/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932"
+  },
+  "sdkSha256": {
+    "/private/tmp/turbo-surf-v0810-sdk/librusty_v8.a": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "/private/tmp/turbo-surf-v0810-sdk/src_binding.rs": "bf963f8bbf30922dd5792f836042dcae7f1cd9a1f23fb894e408c9be5a82ba34",
+    "/Users/grzegorz/Library/Caches/.wasm-pack/wasm-bindgen-cargo-install-0.2.122/wasm-bindgen": "58dceb14d29c7d43fab5709290dfc5a6aa33042da4eddfd17e6c701fe48c5122",
+    "/Users/grzegorz/Library/Caches/.wasm-pack/wasm-opt-50385c9e73ccee70/bin/wasm-opt": "e541f303219f9b6caa1661daea44510249da278736b7f2e320910051e7bbd4cd"
+  },
+  "generatedInputs": {
+    "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-v8/crate": {
+      "sha256": "2bb4d06870717d7c0bf832868184b4865b116bf475f1e49a2176cb85d036baf5",
+      "files": 170,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and Cargo.lock excluded",
+      "symlinks": [
+        [
+          "crate",
+          "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-v8/crate"
+        ]
+      ]
+    },
+    "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-tiny-skia/crate": {
+      "sha256": "e360379fb6af01dbfd33e429efac0e3eedb3fd5a6f4302c0674df031eee6c245",
+      "files": 189,
+      "method": "SHA-256 of compact JSON sorted [relative path, file SHA-256] pairs; symlinks, target and Cargo.lock excluded",
+      "symlinks": [
+        [
+          "crate",
+          "/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom-tiny-skia/crate"
+        ]
+      ]
+    }
+  },
+  "generatedInputLimit": "Fingerprints identify local ignored sources consumed. They were not independently regenerated or compared to upstream archives. Symlinks are listed and excluded from tree hashes. npm dependencies and toolchain binaries other than named tools were not independently hashed. CSS pkg directories under artifacts are pre-assembly; runtimeWasmFilesSha256 records assembled checkout files.",
+  "logs": [
+    "/private/tmp/dom-401-584-native-build.log",
+    "/private/tmp/dom-401-584-core-build.log",
+    "/private/tmp/dom-401-584-parser-build.log",
+    "/private/tmp/dom-401-584-css-build.log",
+    "/private/tmp/dom-401-584-wasm-node-build.log",
+    "/private/tmp/dom-401-584-wasm-web-build.log",
+    "/private/tmp/dom-401-584-css-wasm-node-build.log",
+    "/private/tmp/dom-401-584-css-wasm-web-build.log",
+    "/private/tmp/dom-401-584-css-assemble.log"
+  ]
+}

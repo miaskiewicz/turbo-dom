@@ -1,0 +1,33 @@
+{
+  "validated": true,
+  "source": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "selection": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "variants": 401,
+  "totals": {
+    "variants": 401,
+    "testharnessVariants": 401,
+    "otherVariants": 0,
+    "complete": 401,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 1872,
+    "fail": 37,
+    "virtualClockPass": 94,
+    "virtualClockFail": 1,
+    "windowHostPass": 2220,
+    "windowHostFail": 8,
+    "loadHostPass": 157,
+    "loadHostFail": 0,
+    "classicHostPass": 42406,
+    "classicHostFail": 253,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "buildProvenanceLimit": "Fingerprints identify local ignored sources consumed. They were not independently regenerated or compared to upstream archives. Symlinks are listed and excluded from tree hashes. npm dependencies and toolchain binaries other than named tools were not independently hashed. CSS pkg directories under artifacts are pre-assembly; runtimeWasmFilesSha256 records assembled checkout files.",
+  "sourceToBinary": "build claim remains caller-supplied"
+}
