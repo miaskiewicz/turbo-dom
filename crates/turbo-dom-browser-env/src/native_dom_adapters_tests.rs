@@ -664,3 +664,26 @@ fn processing_instruction_emoji_target_matches_recorded_chrome() {
         "\u{10000}"
     );
 }
+
+#[test]
+fn processing_instruction_upper_plane_target_matches_recorded_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/xml-pi-upper-plane-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(
+        oracle["controls"][0]["chromeObserved"]["name"],
+        "InvalidCharacterError"
+    );
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify([document,new DOMParser().parseFromString('<root/>','application/xml'),new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')].map(d=>{try{d.createProcessingInstruction('\u{effff}','x');return 'accepted'}catch(e){return e.name}}))"#
+        ),
+        r#"["InvalidCharacterError","InvalidCharacterError","InvalidCharacterError"]"#
+    );
+    assert_eq!(
+        evaluate(r#"document.createProcessingInstruction('\u{10000}','x').target"#),
+        "\u{10000}"
+    );
+}

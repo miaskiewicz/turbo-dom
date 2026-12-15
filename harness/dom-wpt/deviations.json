@@ -206,7 +206,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -222,6 +222,30 @@
         "path": "harness/dom-wpt/oracles/xml-pi-emoji-chrome-158.json",
         "sha256": "01956a529405816df60180a55a08ba554597279bfc2599ce5ed4b1160ed277e5",
         "controlId": "emoji-target"
+      }
+    },
+    {
+      "id": "pi-upper-plane-target",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-document-createprocessinginstruction",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"\udb7f\udfff\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "rationale": "The XML Name production admits U+EFFFF, and the exact XHTML WPT expects a ProcessingInstruction. The pinned direct Chrome 158 control instead throws InvalidCharacterError. Browser-env deliberately matches this specific observed Chrome behavior.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+        "line": 65
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/xml-pi-upper-plane-chrome-158.json",
+        "sha256": "9262970bec4e3ba47c4372def961f30959606a402c587e2c2305eb81dd7feac5",
+        "controlId": "upper-plane-target"
       }
     }
   ]

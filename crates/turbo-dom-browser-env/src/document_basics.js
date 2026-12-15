@@ -62,7 +62,8 @@
     // but Chrome 158.0.8127.88 rejects it for HTML, XML and XHTML documents.
     // The exact WPT case and direct control are recorded in docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md.
     // DOM-DEVIATION:pi-emoji-target: Chrome 158 rejects this valid XML name.
-    if (!test(xmlName, target) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || data.includes('?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
+    // DOM-DEVIATION:pi-upper-plane-target: Chrome 158 rejects this valid XML name.
+    if (!test(xmlName, target) || test(/[\ud800-\udfff\ufffd]/u, target) || test(/^\u{1f600}$/u, target) || test(/^\u{effff}$/u, target) || data.includes('?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
     return native('createPI', this, target, data);
   }, 2);
   method(g.Document.prototype, 'createCDATASection', function (data) {
