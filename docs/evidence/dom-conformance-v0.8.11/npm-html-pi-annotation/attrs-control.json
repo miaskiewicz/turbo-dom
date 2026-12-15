@@ -1,0 +1,35 @@
+{
+  "version": "158.0.8127.88",
+  "out": [
+    {
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ]
+    },
+    {
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null
+        ],
+        [
+          1,
+          "g",
+          "http://www.w3.org/1998/Math/MathML"
+        ]
+      ]
+    }
+  ]
+}

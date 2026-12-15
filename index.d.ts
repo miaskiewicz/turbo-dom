@@ -72,4 +72,4 @@ export interface XmlResult { nodes: Array<XmlNode>; declaration?: string | null;
 export declare function parseXml(source: string): XmlResult
 
 /** Parse an HTML fragment with Chrome PI support. */
-export declare function parseHtmlPiFragment(source: string, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string): XmlResult
+export declare function parseHtmlPiFragment(source: string, quirks: boolean, formAncestor: boolean, contextName?: string, contextNamespace?: string, contextEncoding?: string | null): XmlResult

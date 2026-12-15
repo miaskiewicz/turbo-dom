@@ -115,6 +115,7 @@ pub fn parse_html_pi_fragment(
     form_ancestor: bool,
     context_name: &str,
     context_namespace: &str,
+    context_encoding: Option<&str>,
 ) -> XmlResult {
     use turbo_dom_core::rtdom::tree::Namespace;
     let mut tree = Tree::parse(if quirks { "" } else { "<!doctype html>" });
@@ -125,6 +126,9 @@ pub fn parse_html_pi_fragment(
         _ => Namespace::Html,
     };
     let context = tree.create_element_ns(context_name, namespace);
+    if let Some(encoding) = context_encoding {
+        tree.set_attribute(context, "encoding", encoding);
+    }
     if form_ancestor {
         let form = tree.create_element_ns("form", Namespace::Html);
         tree.append_child(form, context);
@@ -146,6 +150,7 @@ mod tests {
             false,
             "div",
             "",
+            None,
         );
         assert_eq!(result.nodes[0].node_type, 11);
         assert!(result

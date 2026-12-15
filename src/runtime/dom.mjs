@@ -93,7 +93,7 @@ function cachedQS(node, sel) {
   cache.set(sel, { v, r, s: st });
   return r;
 }
-import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
+import { Buffer, parsedCompatibilityMode, readNativeCssBuffer } from './buffer.mjs';
 import { makeCanvasStub } from './stubs.mjs';
 import {
   constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode,
@@ -2147,6 +2147,56 @@ function htmlPiOwnValue(object, name) {
   const field = cssOriginDescriptor(object, name);
   return field && piHasOwn(field, 'value') ? field.value : undefined;
 }
+const htmlPiSafeInteger = Number.isSafeInteger;
+function htmlPiBufferedEncoding(context, index) {
+  try {
+    const owner = collectionElementDocument(context), buffer = owner && htmlPiOwnValue(owner, '__buf');
+    if (!buffer || !htmlPiSafeInteger(index) || index < 0 || htmlPiOwnValue(context, '__idx') !== index) return undefined;
+    const cache = htmlPiOwnValue(owner, '__cache');
+    if (!isNativeCssArray(cache) || htmlPiOwnValue(cache, `${index}`) !== context) return undefined;
+    const input = readNativeCssBuffer(buffer), fields = input.fields;
+    const cell = (name, at) => {
+      const column = htmlPiOwnValue(fields, name);
+      if (!column || !htmlPiSafeInteger(at) || at < 0) return undefined;
+      return htmlPiOwnValue(column, `${at}`);
+    };
+    if (cell('nodeType', index) !== 1 || cell('ns', index) !== 2
+      || cell('tagNames', cell('tagId', index)) !== 'annotation-xml') return undefined;
+    const start = cell('attrStart', index), count = cell('attrCount', index);
+    if (!htmlPiSafeInteger(start) || !htmlPiSafeInteger(count) || count < 0 || count > 4096) return undefined;
+    if (count === 0) return null;
+    if (start < 0) return undefined;
+    for (let i = 0; i < count; i++) {
+      const name = cell('attrNames', cell('attrNameId', start + i));
+      const prefix = cell('attrPrefixes', cell('attrPrefixId', start + i));
+      const value = cell('attrValues', cell('attrValueId', start + i));
+      if (typeof name !== 'string' || typeof prefix !== 'string' || typeof value !== 'string') return undefined;
+      if (name === 'encoding' && prefix === '') return value;
+    }
+    return null;
+  } catch { return undefined; }
+}
+function htmlPiEncoding(context) {
+  const field = cssOriginDescriptor(context, '__attrs');
+  if (!field || !piHasOwn(field, 'value')) return undefined;
+  const attrs = field.value;
+  if (attrs === undefined) {
+    const index = htmlPiOwnValue(context, '__attrIdx');
+    return index === -1 ? null : htmlPiBufferedEncoding(context, index);
+  }
+  if (!isNativeCssArray(attrs) || attrs.length > 4096) return undefined;
+  for (let i = 0; i < attrs.length; i++) {
+    const row = htmlPiOwnValue(attrs, `${i}`);
+    if (!isNativeCssAttribute(row)) return undefined;
+    const name = htmlPiOwnValue(row, 'name'), value = htmlPiOwnValue(row, 'value');
+    const prefixField = cssOriginDescriptor(row, 'prefix'), namespaceField = cssOriginDescriptor(row, 'namespace');
+    if ((prefixField && !piHasOwn(prefixField, 'value')) || (namespaceField && !piHasOwn(namespaceField, 'value'))) return undefined;
+    const prefix = prefixField?.value, namespace = namespaceField?.value;
+    if (typeof name !== 'string' || typeof value !== 'string') return undefined;
+    if (name === 'encoding' && (prefix === '' || prefix === undefined) && (namespace === null || namespace === undefined)) return value;
+  }
+  return null;
+}
 function htmlPiFormAncestor(context) {
   let node = context;
   for (let count = 0; node !== null && count < 1024; count++) {
@@ -2178,14 +2228,14 @@ function parseMarkup(context, html, doc) {
     && context !== null && cssNativeElementBrand(context);
   const contextNamespace = piContext ? collectionElementNamespace(context) : undefined;
   const contextName = piContext ? htmlPiOwnValue(context, 'localName') : undefined;
-  const formAncestor = (contextNamespace === '' || contextNamespace === 'svg' || contextNamespace === 'math')
+  const encoding = contextNamespace === 'math' && contextName === 'annotation-xml' ? htmlPiEncoding(context) : null;
+  const formAncestor = encoding !== undefined && (contextNamespace === '' || contextNamespace === 'svg' || contextNamespace === 'math')
       && htmlPiOwnValue(context, '__ns') === contextNamespace && typeof contextName === 'string'
-      && !(contextNamespace === 'math' && contextName === 'annotation-xml')
     ? htmlPiFormAncestor(context) : undefined;
   if (formAncestor !== undefined) {
     const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
     fragment.__kids = cssNativeArray();
-    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace]), fragment, doc, true);
+    materializeParserRecords(cssOriginApply(piParser, binding, [source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace, encoding]), fragment, doc, true);
     nodes = fragment.__kids;
     for (let i = 0; i < nodes.length; i++) nodes[i].parentNode = null;
   } else {
