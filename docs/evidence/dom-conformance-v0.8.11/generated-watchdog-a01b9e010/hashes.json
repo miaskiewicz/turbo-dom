@@ -1,0 +1,50 @@
+{
+  "README.md": {
+    "bytes": 4288,
+    "sha256": "687d3d3199234fb6e66abbb4c0db5f69ae0089208a07b61c9e391d1c8f092391"
+  },
+  "candidate.patch": {
+    "bytes": 18049,
+    "sha256": "88ab9f3a99cab99a10bfd54dd21662460c87fb8731c2468c68d85ca8eb47a658"
+  },
+  "commit-hook.log": {
+    "bytes": 165076,
+    "sha256": "08d9494b9a899b84f08174748cb934335f1e167bd73476cc35189c83f5ebd801"
+  },
+  "comparison.json": {
+    "bytes": 7062,
+    "sha256": "67339964c43d4067578308cd15807104386ef9c51dad2349dca72ea5f1c26458"
+  },
+  "deep-pi-test.log": {
+    "bytes": 203,
+    "sha256": "6041c72d7ea79f9203b822fe0198f685a177b9b4ebfdc001b56f0fec15fa2b5c"
+  },
+  "diagnostic-script.mjs.txt": {
+    "bytes": 2908,
+    "sha256": "369e871437b4534bdc592dbaf352785a483c0f082de161f3acabbe0fad318c77"
+  },
+  "focused-tests.log": {
+    "bytes": 2325,
+    "sha256": "234c8b0fc630e7011aad638cebaa3672c12a5657c95b7280b38818bde7347c74"
+  },
+  "initial-hook-cache-failure.log": {
+    "bytes": 166183,
+    "sha256": "45778b8feeb8590aa1e685e847d04619432ca346420976ce198b75409b7a39b3"
+  },
+  "initial-hook-cache-retry.log": {
+    "bytes": 164774,
+    "sha256": "304507b446885b8d3b2c31f8ab748286927bc88ea95736ab7832b3dc51d5d89b"
+  },
+  "metadata.json": {
+    "bytes": 1024,
+    "sha256": "9e1f1271124494c4f8155035e5400d6fb17be1d133b94cb284f72b9218f546cd"
+  },
+  "verify-evidence.py": {
+    "bytes": 2541,
+    "sha256": "6f27e5e5a21dd1694182cb49e517ad1fd214b1c1caaabe2279cf9df601462f06"
+  },
+  "worker-runner-tests.log": {
+    "bytes": 1131,
+    "sha256": "0f08ef0b072a3248a74d29f158d58aad78d862d39a59dcfdb9a4d7e27f1337c7"
+  }
+}

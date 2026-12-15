@@ -1,0 +1,15 @@
+{
+  "codeCommit": "a01b9e010ef6060b68f9a71cf9d6d6b72a23ba38",
+  "sourceBase": "0645134c29a26e3dd19a9098890811ed5c71aa61",
+  "sourceSha256": {
+    "harness/dom-wpt/harness-timeout-owner.mjs": "1c603fbccbcbfd351537671d59f657adf97613f7ec833339c5dc55e6497dff48",
+    "harness/dom-wpt/harness-timeout-owner.test.mjs": "980b6d7b01d27f804fd7ce1e1de5ecf822bc27ade0b7da8e061c2b0c79fdf96b",
+    "harness/dom-wpt/nodes-generated-timeout.test.mjs": "c53f376400fa8e6b1a553d9d01dd21c33d3f20b019ecc46b40c8b3d5b388ac47",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "f21f7cfcf2a7630529eee13d44fc418676526a89d46f0b088a3caeab5e343f1d",
+    "harness/dom-wpt/nodes-generated-worker.test.mjs": "bd6a99d607a8357fe565e97410d4b47b5fd3edfbb0e2c5ceab4ad6d4471caba2"
+  },
+  "review": "Independent review inspected pinned WPT source and catch cleanup, reran 27 focused checks without skips; no blockers",
+  "noBuild": true,
+  "normalHookCache": "npm_config_cache=/private/tmp/generated-watchdog-npm-cache",
+  "historicalTimeoutCause": "unknown"
+}
