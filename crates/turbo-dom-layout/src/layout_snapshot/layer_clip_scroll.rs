@@ -89,15 +89,7 @@ impl LayoutSnapshot {
         target_fragment_id: usize,
         points: &[[f64; 2]],
     ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
-        if points.len() > 256 {
-            return Err(NativeLayerClipPointError::PointBudget.into());
-        }
-        if points.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(NativeLayerClipPointError::InvalidPoint.into());
-        }
-        // Admission remains unchanged for existing hit callers. Its complete
-        // same-capture checks run once, independently of these geometric samples.
-        self.native_layer_hit_observation_with_scroll(
+        self.scrolled_clip_point_observations_impl(
             layers,
             tree,
             document,
@@ -105,21 +97,102 @@ impl LayoutSnapshot {
             identity,
             observed_revision,
             scroll,
-            [0.0, 0.0],
-            0,
-        )?;
+            target_fragment_id,
+            points,
+            false,
+        )
+    }
+
+    /// Analytic rounded-rectangle clip samples with complete host-attested scroll.
+    /// Uses the same private source/style/tree checks as guarded hits but admits
+    /// native rounded corners only for this geometric query. Existing hit and
+    /// rectangular-query admission are unchanged. No native hit result is used.
+    /// Nonoverlapping resolved radii, standards-mode horizontal LTR, symmetric
+    /// overflow-hidden owners, identity/mode/numeric bounds and complete effective
+    /// offsets are required. Transforms, fixed/sticky, vector/frame clips and
+    /// independently proved scroll freshness/clamping remain unsupported.
+    #[allow(clippy::too_many_arguments)]
+    pub fn native_scrolled_rounded_clip_point_observations(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+        target_fragment_id: usize,
+        points: &[[f64; 2]],
+    ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
+        self.scrolled_clip_point_observations_impl(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            scroll,
+            target_fragment_id,
+            points,
+            true,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn scrolled_clip_point_observations_impl(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+        target_fragment_id: usize,
+        points: &[[f64; 2]],
+        allow_rounded: bool,
+    ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
+        if points.len() > 256 {
+            return Err(NativeLayerClipPointError::PointBudget.into());
+        }
+        if points.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(NativeLayerClipPointError::InvalidPoint.into());
+        }
+        let offsets = if allow_rounded {
+            self.native_layer_rounded_clip_scroll_admission(
+                layers,
+                tree,
+                document,
+                styles,
+                identity,
+                observed_revision,
+                scroll,
+            )?
+        } else {
+            self.native_layer_hit_observation_with_scroll(
+                layers,
+                tree,
+                document,
+                styles,
+                identity,
+                observed_revision,
+                scroll,
+                [0.0, 0.0],
+                0,
+            )?;
+            scroll
+                .element_offsets
+                .iter()
+                .map(|(id, offset)| (*id, *offset))
+                .chain(std::iter::once((VIEWPORT, scroll.viewport)))
+                .collect::<BTreeMap<_, _>>()
+        };
         let chain = layers.native_rect_clip_chain(target_fragment_id)?;
         let target = layers
             .items
             .iter()
             .find(|i| i.fragment_id == target_fragment_id)
             .ok_or(NativeLayerClipChainError::TargetUnavailable)?;
-        let offsets = scroll
-            .element_offsets
-            .iter()
-            .map(|(id, offset)| (*id, *offset))
-            .chain(std::iter::once((VIEWPORT, scroll.viewport)))
-            .collect::<BTreeMap<_, _>>();
         let project = |source: Option<u64>| {
             let id =
                 SourceId(source.ok_or(NativeLayerScrolledClipPointError::ProjectionUnavailable)?);
@@ -527,3 +600,7 @@ mod tests {
         ));
     }
 }
+
+#[cfg(test)]
+#[path = "layer_clip_rounded_scroll_tests.rs"]
+mod rounded_tests;

@@ -122,5 +122,6 @@
   "scripts/layer-clip-region-chrome-control.mjs": "d851c06c6229f4d0ebe2b48e043dbf1767918302dc78c5070e1542d861fb2cf7",
   "scripts/layer-content-chrome-control.mjs": "710e285294f58cf1821e596d0624e7729fc70afe607428411ef1f0c3fc710965",
   "scripts/layer-rounded-clips-chrome-control.mjs": "e5e2c02f59155ca9edf5e9e3bdc7aa7031e89f4a60675dd1d0efae7d82f7f5f3",
-  "scripts/layer-scrolled-clips-chrome-control.mjs": "2304139994db1ef33e4e4800f61684adc41e99cb360438bc6c90c6ba53ae905e"
+  "scripts/layer-scrolled-clips-chrome-control.mjs": "2304139994db1ef33e4e4800f61684adc41e99cb360438bc6c90c6ba53ae905e",
+  "scripts/layer-rounded-scroll-chrome-control.mjs": "f455a4fd396fe440a7d6a88829c14d470d57e848c802ebc9cce28c42d98cdf68"
 }
