@@ -10288,6 +10288,10 @@ pub enum CanvasImageSourceState {
     LoadingSvgImage = 9,
     /// An SVG image whose resource could not be decoded.
     BrokenSvgImage = 10,
+    /// A genuine HTML video with a host-decoded current frame.
+    Video = 11,
+    /// A genuine HTML video with no current decoded frame.
+    EmptyVideo = 12,
 }
 
 /// Set private identity and state on a genuine embedder-owned image source.
@@ -10332,6 +10336,8 @@ fn native_canvas_host_set_source_state<'s>(
         "svg-image" => CanvasImageSourceState::SvgImage,
         "loading-svg-image" => CanvasImageSourceState::LoadingSvgImage,
         "broken-svg-image" => CanvasImageSourceState::BrokenSvgImage,
+        "video" => CanvasImageSourceState::Video,
+        "empty-video" => CanvasImageSourceState::EmptyVideo,
         _ => return,
     };
     if matches!(
@@ -10347,6 +10353,24 @@ fn native_canvas_host_set_source_state<'s>(
                     tree.node_type_id(id) == 1
                         && tree.namespace_id(id) == 1
                         && tree.local_name(id) == Some("image")
+                })
+            })
+            .unwrap_or(false);
+        if !valid {
+            return;
+        }
+    }
+    if matches!(
+        state,
+        CanvasImageSourceState::Video | CanvasImageSourceState::EmptyVideo
+    ) {
+        let (_dom, handle) = enter_node(scope, source);
+        let valid = handle
+            .and_then(|id| {
+                with_tree(|tree| {
+                    tree.node_type_id(id) == 1
+                        && tree.namespace_id(id) == 0
+                        && tree.local_name(id) == Some("video")
                 })
             })
             .unwrap_or(false);

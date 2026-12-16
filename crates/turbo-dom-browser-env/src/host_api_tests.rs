@@ -3332,3 +3332,114 @@ fn canvas_pattern_rectangle_sources_keep_origin_and_size_gates() {
     );
     assert_eq!(answer, "[true,true,true]");
 }
+
+#[test]
+fn canvas_pattern_host_video_pixels_are_copied_and_reset_with_resources() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,results=[];
+      for(const mutate of [v=>{v.src='next.webm'},v=>{v.setAttribute('src','next.webm')},v=>v.load(),v=>{v.srcObject=new MediaStream()}]){
+        const video=document.createElement('video');video.src='first.webm';
+        const accepted=host.setImageSourceState(video,'video'),bytes=new Uint8Array([9,8,7,255]);
+        const stored=host.setImageSourcePixels(video,1,1,bytes);bytes[0]=100;
+        const ctx=document.createElement('canvas').getContext('2d'),pattern=ctx.createPattern(video,'repeat');
+        mutate(video);
+        const stale=host.setImageSourcePixels(video,1,1,new Uint8Array([1,2,3,255]))===false;
+        ctx.fillStyle=pattern;ctx.fillRect(0,0,1,1);
+        const saved=JSON.parse(host.snapshotJSON(ctx))[0][2].__canvasPattern.rgba;
+        const next=document.createElement('canvas').getContext('2d');next.fillStyle=next.createPattern(video,'repeat');next.fillRect(0,0,1,1);
+        const empty=JSON.parse(host.snapshotJSON(next))[0][2].__canvasPattern.rgba;
+        results.push([accepted,stored,stale,saved,empty]);
+      }
+      return results;
+    })()"#,
+    );
+    let rows: serde_json::Value = serde_json::from_str(&answer).unwrap();
+    assert_eq!(rows.as_array().unwrap().len(), 4);
+    for row in rows.as_array().unwrap() {
+        assert_eq!(
+            row,
+            &serde_json::json!([true, true, true, [9, 8, 7, 255], [0, 0, 0, 0]])
+        );
+    }
+}
+
+#[test]
+fn canvas_pattern_host_video_rejects_spoofs_and_unknown_pixels() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,video=document.createElement('video'),ctx=document.createElement('canvas').getContext('2d');
+      const refused=[{},()=>{},Object.create(HTMLVideoElement.prototype),new Proxy(video,{}),document.createElement('audio'),document.createElementNS('http://www.w3.org/2000/svg','video')].map(v=>host.setImageSourceState(v,'video')!==true);
+      host.setImageSourceState(video,'video');ctx.fillStyle=ctx.createPattern(video,'repeat');ctx.fillRect(0,0,1,1);
+      let unknown=false;try{host.snapshotJSON(ctx)}catch(e){unknown=e.name==='NotSupportedError'}
+      const other=document.createElement('video');other.src='first.webm';host.setImageSourceState(other,'video');host.setImageSourcePixels(other,1,1,new Uint8Array([3,4,5,255]));
+      const ignored=other.readyState;const pixels=host.snapshotImageSource(other).rgba;
+      return [refused,unknown,pixels,!('__nativeCanvasHostSetSourceState' in globalThis),!('resetCanvasVideoSource' in globalThis)];
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[[true,true,true,true,true,true],true,[3,4,5,255],true,true]"#
+    );
+}
+
+#[test]
+fn canvas_pattern_host_video_origin_checks_survive_adoption() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope, "globalThis.videoFrame=document.createElement('iframe');document.body.append(videoFrame)");
+        let global = scope.get_current_context().global(scope);
+        for (expr, alias) in [
+            ("document", "__videoHost"),
+            ("videoFrame.contentDocument", "__foreignVideoHost"),
+        ] {
+            let document = object(scope, expr);
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, "canvasHost").unwrap();
+            let host = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), host);
+        }
+        let actual = json(
+            scope,
+            r#"(() => {
+          const host=__videoHost,foreign=videoFrame.contentDocument,video=document.createElement('video');
+          host.setImageSourceState(video,'video');host.setImageSourcePixels(video,1,1,new Uint8Array([9,8,7,255]));
+          const ctx=foreign.createElement('canvas').getContext('2d');
+          const check=()=>{ctx.fillStyle=ctx.createPattern(video,'repeat');ctx.fillRect(0,0,1,1);try{__foreignVideoHost.snapshotJSON(ctx);return false}catch(e){return e.name==='NotSupportedError'}};
+          const before=check();foreign.adoptNode(video);const after=check();
+          const republish=host.setImageSourcePixels(video,1,1,new Uint8Array([1,2,3,255]))===false;
+          return [before,after,republish];
+        })()"#,
+        );
+        assert_eq!(actual, "[true,true,true]");
+    });
+}
+
+#[test]
+fn canvas_pattern_host_video_replays_chrome158_decoded_pixels() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_video_source_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("canvas_video_source_probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,video=document.createElement('video');host.setImageSourceState(video,'video');
+      host.setImageSourcePixels(video,1,1,new Uint8Array([9,8,7,255]));
+      const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(video,'repeat');ctx.fillRect(0,0,2,1);
+      return host.snapshotJSON(ctx);
+    })()"#,
+    );
+    let snapshot: String = serde_json::from_str(&answer).unwrap();
+    let actual = turbo_dom_raster::canvas_ops_rgba(2, 1, &snapshot).unwrap();
+    let expected: Vec<u8> = serde_json::from_value(control["result"].clone()).unwrap();
+    assert_eq!(actual, expected);
+}

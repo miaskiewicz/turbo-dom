@@ -1,0 +1,16 @@
+{
+  "about": "Pinned Chrome 158 canvas pattern pixels from a genuine video playing a local opaque canvas capture stream. Host seam tests supply these decoded RGBA bytes; turbo-dom does not decode video.",
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "83fdda29176b91c317cd12e7b83379b3a7bb06c0600115cf619a55a60c0bc402",
+  "result": [
+    9,
+    8,
+    7,
+    255,
+    9,
+    8,
+    7,
+    255
+  ]
+}

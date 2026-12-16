@@ -497,14 +497,19 @@ or a document property.
 `canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
 It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
 `empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,
-`loading-svg-image` and `broken-svg-image`. The host must register only genuine
+`loading-svg-image`, `broken-svg-image`, `video` and `empty-video`. The host must register only genuine
 objects it owns and update state when the source loads, closes or resizes. SVG
-states require a genuine SVG `<image>`; unknown states and non-SVG impostors are
-refused. The private brand survives closure. A ready bitmap, offscreen canvas,
-video frame, SVG image or ready HTML image can receive copied RGBA8/sRGB bytes through
+states require a genuine SVG `<image>`; video states require a genuine HTML
+`<video>`. Unknown states and impostors are refused. The private brand survives closure. A ready bitmap, offscreen canvas,
+video frame, SVG image, host-ready HTML video or ready HTML image can receive copied RGBA8/sRGB bytes through
 `setImageSourcePixels(source, width, height, bytes)`, with a 4 MiB limit. Every
 state update clears the source's published bytes; publish pixels after the ready
-state. Existing patterns retain their creation-time snapshot. The host owns
+state. Video `src` changes, `srcObject` changes and `load()` invalidate published
+frames synchronously. An `empty-video` pattern is transparent; a `video` without
+published pixels remains unproved and fails host snapshot. The video states cover
+canvas source pixels only: they do not supply a decoder, media readiness,
+playback, video dimensions or frame callback delivery. Existing patterns retain their
+creation-time snapshot. The host owns
 origin-clean checks and source lifetime; neither is inferred from this seam. A trusted host
 may call `setDocumentOrigin` once with its verified serialized tuple origin, or `"null"`
 for an opaque origin. The binding also checks the V8 context token, freezes the result,
