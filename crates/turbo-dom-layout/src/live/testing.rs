@@ -204,8 +204,7 @@ pub(crate) fn layout_with_fonts(
         layout_scale,
         prepare,
         fonts,
-        false,
-        false,
+        (false, false),
     )
 }
 
@@ -224,8 +223,7 @@ pub(crate) fn certified_clip_layout_in_viewport(
         Some(1.0),
         |_| {},
         &FontRegistry::new(),
-        true,
-        false,
+        (true, false),
     )
 }
 
@@ -240,8 +238,7 @@ pub(crate) fn painted_clip_layout_in_viewport(
         Some(1.0),
         |_| {},
         &FontRegistry::new(),
-        true,
-        true,
+        (true, true),
     )
 }
 
@@ -252,8 +249,7 @@ fn layout_with_fonts_and_clip_proof(
     layout_scale: Option<f32>,
     prepare: impl FnOnce(&mut Tree),
     fonts: &FontRegistry,
-    certify: bool,
-    paint: bool,
+    (certify, paint): (bool, bool),
 ) -> (Tree, LayoutSnapshot, SourceStyles) {
     let mut tree = Tree::parse(html);
     prepare(&mut tree);

@@ -331,6 +331,7 @@ impl SvgTextSourceMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sha2::Digest;
     fn glyph(cluster: u32) -> ShapedGlyph {
         ShapedGlyph {
             glyph_id: 1,
@@ -460,8 +461,8 @@ mod tests {
                 .map(|c| (c.start_x, c.end_x, c.extent_y, c.extent_height))
                 .collect::<Vec<_>>(),
             vec![
-                (10.0, 24.453125, 12.0, 22.0),
-                (24.4375, 37.796875, 12.0, 22.0),
+                (10.0, 24.453_125, 12.0, 22.0),
+                (24.4375, 37.796_875, 12.0, 22.0),
                 (37.78125, 51.125, 12.0, 22.0)
             ]
         );
@@ -472,10 +473,10 @@ mod tests {
         let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
         let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
         for (size, text, width) in [
-            (10.0, "A", 7.234375),
+            (10.0, "A", 7.234_375),
             (16.0, "ABC", 32.90625),
             (20.0, "AV", 26.3125),
-            (23.0, "iii", 19.171875),
+            (23.0, "iii", 19.171_875),
         ] {
             let units = text.encode_utf16().collect::<Vec<_>>();
             let source = SvgTextSourceMap::new(&[SvgTextSource {
@@ -502,8 +503,8 @@ mod tests {
         }])
         .unwrap();
         for (size, x, y, width, ascent, height) in [
-            (1.0, -100000.0, -100000.0, 2.0625, 1.0, 1.0),
-            (512.0, 100000.0, 100000.0, 1052.75, 456.0, 567.0),
+            (1.0, -100_000.0, -100_000.0, 2.0625, 1.0, 1.0),
+            (512.0, 100_000.0, 100_000.0, 1052.75, 456.0, 567.0),
             (256.0, 0.0, 0.0, 526.375, 228.0, 283.0),
         ] {
             let actual = source.simple_geometry(&face, size, x, y).unwrap().unwrap();
@@ -521,7 +522,6 @@ mod tests {
             "../tests/fixtures/svg-text-simple-scales-chrome158.json"
         ))
         .unwrap();
-        use sha2::Digest;
         assert_eq!(control["browser"], "158.0.8127.88");
         assert_eq!(
             format!("{:x}", sha2::Sha256::digest(font)),
@@ -571,7 +571,7 @@ mod tests {
             .simple_geometry(&face, 20.0, 10.0, 30.0)
             .unwrap()
             .unwrap();
-        assert_eq!(run.bbox, [9.423828125, 12.0, 6.138671875, 22.2578125]);
+        assert_eq!(run.bbox, [9.423_828_125, 12.0, 6.138_671_875, 22.257_812_5]);
     }
 
     #[test]
@@ -690,7 +690,7 @@ mod tests {
 
     #[test]
     fn bounds_repeated_cluster_source_expansion() {
-        let units = [b'a' as u16];
+        let units = [u16::from(b'a')];
         let sources = (0..2000)
             .map(|id| SvgTextSource {
                 id: SourceId(id),

@@ -1,4 +1,7 @@
 use std::collections::HashMap;
+use std::fmt::Write as _;
+
+use sha2::{Digest, Sha256};
 
 use turbo_dom::{Handle, Tree};
 
@@ -341,7 +344,7 @@ fn variable_budget_fails_before_post_cascade_can_erase_evidence() {
     let subject = doc.el("subject");
     let mut css = String::from("--x0:1px;");
     for n in 1..24 {
-        css.push_str(&format!("--x{n}:var(--x{}) var(--x{});", n - 1, n - 1));
+        write!(css, "--x{n}:var(--x{}) var(--x{});", n - 1, n - 1).unwrap();
     }
     css.push_str("inline-size:var(--x23)");
     let rules = [rule(&css, &[subject], (0, 0, 1))];
@@ -1097,15 +1100,15 @@ fn host_layer_positions_rank_rules_and_preserve_hints() {
         inline_override: &|_| None,
         inline_declarations: &|text| Ok(parse_declarations(text)),
     };
-    let styled =
+    let styled_sources =
         super::style::style_with_layers(&style, &capture, Some(&[vec![Some(0), Some(1)]])).unwrap();
-    let styles = super::testing::collect(&styled);
+    let styles = super::testing::collect(&styled_sources);
     let resolved = &styles[&source_id(DOCUMENT, target)].style;
     assert_eq!(resolved.get("width"), Some("30px"));
     assert_eq!(resolved.get("color"), Some("red"));
-    let styled =
+    let styled_sources =
         super::style::style_with_layers(&style, &capture, Some(&[vec![Some(0), Some(0)]])).unwrap();
-    let styles = super::testing::collect(&styled);
+    let styles = super::testing::collect(&styled_sources);
     assert_eq!(
         styles[&source_id(DOCUMENT, target)].style.get("width"),
         Some("30px")
@@ -1204,7 +1207,6 @@ fn grid_snapshot_with_proof_and_styles(
 #[test]
 fn transformed_flex_and_grid_containers_match_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-formatting-owner-chrome158.json"
@@ -1277,7 +1279,6 @@ fn transformed_flex_and_grid_containers_match_chrome158() {
 #[test]
 fn literal_flex_factors_match_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-flex-factors-chrome158.json"
@@ -1350,7 +1351,6 @@ fn literal_flex_factors_match_chrome158() {
 #[test]
 fn grid_gap_shorthand_cascade_matches_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-gap-cascade-chrome158.json"
@@ -1448,7 +1448,6 @@ fn grid_track_proofs_retain_non_css_whitespace() {
 #[test]
 fn relative_grid_item_widths_match_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-relative-width-chrome158.json"
@@ -1559,7 +1558,6 @@ fn wrapped_flex_factor_bounds_keep_native_weights_finite() {
 #[test]
 fn literal_wrapping_flex_lines_match_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-flex-wrap-general-chrome158.json"
@@ -1636,7 +1634,6 @@ fn literal_wrapping_flex_lines_match_chrome158() {
 #[test]
 fn implicit_grid_rows_preserve_fixed_item_frames() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-implicit-rows-chrome158.json"
@@ -1713,7 +1710,6 @@ fn implicit_grid_rows_preserve_fixed_item_frames() {
 #[test]
 fn formatting_whitespace_preserves_fixed_owner_source_paths() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-formatting-whitespace-chrome158.json"
@@ -1952,7 +1948,6 @@ fn host_evidence_grid_fixed_item_probe() {
 #[test]
 fn host_evidence_grid_geometry_scroll_and_hit_match_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-chrome158.json"
@@ -2021,7 +2016,7 @@ fn host_evidence_grid_geometry_scroll_and_hit_match_chrome158() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("f").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("f").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -2270,7 +2265,6 @@ fn host_content_evidence_enables_safe_direct_auto_fixed_owner() {
 
 #[test]
 fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
-    use sha2::{Digest, Sha256};
     struct CountingImages(std::cell::Cell<usize>);
     impl crate::ImageResolver for CountingImages {
         fn resolve(&self, _: &str) -> Option<&[u8]> {
@@ -2565,7 +2559,6 @@ fn live_paint_snapshot_is_opt_in_and_keeps_source_identity() {
 #[test]
 fn host_evidence_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-chrome158.json"
@@ -2637,7 +2630,7 @@ fn host_evidence_multi_flex_matches_chrome_and_checks_siblings() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -2891,7 +2884,6 @@ fn multi_flex_rejects_malformed_ancestor_frame_whitespace() {
 
 #[test]
 fn malformed_multi_flex_frame_whitespace_matches_chrome_control() {
-    use sha2::{Digest, Sha256};
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/multi-flex-whitespace-chrome158.json"
     ))
@@ -2927,7 +2919,6 @@ fn multi_flex_unequal_items_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-unequal-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -2979,7 +2970,6 @@ fn multi_flex_unequal_remainders_fail_closed() {
 #[test]
 fn host_evidence_unequal_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-unequal-chrome158.json"
@@ -3051,7 +3041,7 @@ fn host_evidence_unequal_multi_flex_matches_chrome_and_checks_siblings() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -3163,7 +3153,6 @@ fn multi_flex_reverse_items_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-reverse-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -3204,7 +3193,6 @@ fn multi_flex_reverse_items_match_chrome() {
 #[test]
 fn host_evidence_reverse_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-reverse-chrome158.json"
@@ -3276,7 +3264,7 @@ fn host_evidence_reverse_multi_flex_matches_chrome_and_checks_siblings() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -3386,7 +3374,6 @@ fn multi_flex_gap_items_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-gap-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -3427,7 +3414,6 @@ fn multi_flex_gap_items_match_chrome() {
 #[test]
 fn host_evidence_gap_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-gap-chrome158.json"
@@ -3499,7 +3485,7 @@ fn host_evidence_gap_multi_flex_matches_chrome_and_checks_siblings() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -3661,7 +3647,6 @@ fn multi_flex_gap_reverse_items_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-gap-reverse-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -3702,7 +3687,6 @@ fn multi_flex_gap_reverse_items_match_chrome() {
 #[test]
 fn host_evidence_gap_reverse_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-gap-reverse-chrome158.json"
@@ -3774,7 +3758,7 @@ fn host_evidence_gap_reverse_multi_flex_matches_chrome_and_checks_siblings() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -3884,7 +3868,6 @@ fn multi_flex_center_items_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-center-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -3925,7 +3908,6 @@ fn multi_flex_center_items_match_chrome() {
 #[test]
 fn host_evidence_center_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-center-chrome158.json"
@@ -3997,7 +3979,7 @@ fn host_evidence_center_multi_flex_matches_chrome_and_checks_siblings() {
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -4109,7 +4091,6 @@ fn multi_flex_center_reverse_items_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-center-reverse-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -4150,7 +4131,6 @@ fn multi_flex_center_reverse_items_match_chrome() {
 #[test]
 fn host_evidence_center_reverse_multi_flex_matches_chrome_and_checks_siblings() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-flex-center-reverse-chrome158.json"
@@ -4222,7 +4202,7 @@ fn host_evidence_center_reverse_multi_flex_matches_chrome_and_checks_siblings() 
             }
             "foreign" => {
                 bad.identities[index].id =
-                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap())
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
             }
             "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
             _ => bad.identities[index].id = bad.identities[0].id,
@@ -4353,7 +4333,6 @@ fn multi_flex_alignment_modes_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-align-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -4649,7 +4628,6 @@ fn multi_flex_content_siblings_match_chrome() {
         "../../tests/fixtures/fixed-multi-flex-content-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -4876,7 +4854,6 @@ fn multi_flex_content_sibling_overflow_matches_chrome() {
 #[test]
 fn host_evidence_flex_wrap_matches_chrome() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-flex-wrap-chrome158.json"
@@ -5047,7 +5024,7 @@ fn host_evidence_flex_wrap_matches_chrome() {
                 hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err()
             );
         }
-        let sibling_name = format!("s{}", if owner == 0 { 1 } else { 0 });
+        let sibling_name = format!("s{}", i32::from(owner == 0));
         let sibling = id(&sibling_name);
         let old = styles.get(&sibling).unwrap().style.clone();
         styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
@@ -5100,7 +5077,6 @@ fn flex_wrap_rejects_unproven_profiles() {
 #[test]
 fn host_evidence_multi_grid_matches_chrome() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-grid-chrome158.json"
@@ -5342,7 +5318,6 @@ fn multi_flex_content_shrink_matches_chrome() {
         "../../tests/fixtures/fixed-flex-shrink-content-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -5395,7 +5370,6 @@ fn multi_flex_content_shrink_rejects_larger_automatic_minimum() {
 #[test]
 fn host_evidence_grid_content_matches_chrome() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-content-chrome158.json"
@@ -5626,7 +5600,6 @@ fn multi_grid_content_rejects_unproven_profiles() {
 #[test]
 fn host_evidence_many_grid_tracks_matches_chrome() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-many-chrome158.json"
@@ -5688,7 +5661,7 @@ fn host_evidence_many_grid_tracks_matches_chrome() {
         };
         let width = widths.iter().sum::<u64>() as f64
             + case["columnGap"].as_f64().unwrap() * (widths.len() - 1) as f64;
-        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{columns}{row_style}'>{items}</div></div></body>",width);
+        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{width}px;grid-template-columns:{columns}{row_style}'>{items}</div></div></body>");
         let tree = Tree::parse(&html);
         let children = light_children(&tree);
         let capture = capture_light(&tree, &children);
@@ -5838,7 +5811,6 @@ fn multi_flex_content_auto_min_matches_chrome() {
         "../../tests/fixtures/fixed-flex-auto-min-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -5937,7 +5909,6 @@ fn multi_flex_auto_min_multiple_leaves_match_chrome() {
         "../../tests/fixtures/fixed-flex-auto-min-leaves-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -6053,7 +6024,6 @@ fn multi_flex_auto_min_multiple_leaves_rejects_stale_source() {
 #[test]
 fn host_evidence_auto_fixed_order_matches_chrome() {
     use crate::cssom_view::{hit, metrics, scroll};
-    use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-auto-order-chrome158.json"
@@ -6213,7 +6183,6 @@ fn multi_flex_auto_min_frozen_matches_chrome() {
         "../../tests/fixtures/fixed-flex-auto-min-freeze-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
@@ -6271,7 +6240,6 @@ fn multi_flex_auto_min_capped_matches_chrome() {
         "../../tests/fixtures/fixed-flex-auto-min-clamp-chrome158.json"
     ))
     .unwrap();
-    use sha2::{Digest, Sha256};
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["binarySha256"],
