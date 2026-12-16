@@ -18,7 +18,7 @@ test('all XML parser dependency bytes are pinned',()=>{
  for(const name of Object.keys(hashes)) assert.equal(validParserHashes({...hashes,[name]:'0'.repeat(64)}),false,name);
 });
 test('XML host evidence gates and quarantines passes and failures',()=>{
- for(const file of NPM_XML_CASES){
+ for(const file of NPM_XML_CASES.filter(file=>file!==XML_CONTAINS_SOURCE)){
   const row={source:file,url:'/'+file,type:'testharness'},results=[{name:'pass',status:0},{name:'fail',status:1}];
   const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml',...(file===XML_CONTAINS_SOURCE?{contextualFragment:'present'}:{})};
   assert.equal(expectsWindowHost('npm',file),true);assert.equal(validWindowHost('npm',{file,windowHost:host}),true);

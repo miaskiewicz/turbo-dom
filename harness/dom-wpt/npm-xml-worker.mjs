@@ -1,3 +1,4 @@
+import {executeXmlNodeMain,XML_NODE_MAIN_MODEL} from './npm-xml-node-main.mjs';
 // Reviewed post-parse XML DOM fixtures in a bounded, adapted npm host.
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -62,6 +63,14 @@ export async function executeXml({root,file,variant,expected}) {
     if(!validParserHashes(parserHashes(files))) throw Error('XML parser changed before execution');
     env=createXmlEnvironment(source,mime,'http://localhost'+variant,SaxesParser);
     if(file===XML_CONTAINS_SOURCE) windowHost.contextualFragment=contextualFragmentEvidence(env.document);
+    if(file===XML_CONTAINS_SOURCE){
+      windowHost.model=XML_NODE_MAIN_MODEL;
+      const executed=await executeXmlNodeMain({env,file,blocks,harness:frozen.get('/resources/testharness.js').toString('utf8'),waitCompletion});
+      if(!validParserHashes(parserHashes(files)))throw Error('XML parser changed during execution');
+      windowHost.nodeMain=executed.nodeMain;
+      if(executed.errorMessage)return {file,variant,resources,results:executed.results,complete:null,outcome:'harness-error',reason:executed.errorMessage,windowHost};
+      return completionResult({file,variant,resources,results:executed.results,complete:executed.complete,windowHost},executed.completed);
+    }
     const sandbox={};for(const key of env.globalKeys) if(typeof key==='string')try{sandbox[key]=env.window[key]}catch{}
     const context=vm.createContext(sandbox);
     context.window=env.window;context.self=env.window;context.top=env.window;context.parent=env.window;context.globalThis=env.window;
