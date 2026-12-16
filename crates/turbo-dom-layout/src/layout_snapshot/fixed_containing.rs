@@ -2050,7 +2050,14 @@ pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
     };
     (matches!(height, Some(LengthPct::Px(value)) if value.is_finite() && value >= 0.0)
         || (height.is_none_or(|v| v == LengthPct::Auto) && fixed_clamp))
-        && (display_of(style) == Display::Block || safe_inline_block(style))
+        && (matches!(
+            display_of(style),
+            Display::Block
+                | Display::Flex
+                | Display::InlineFlex
+                | Display::Grid
+                | Display::InlineGrid
+        ) || safe_inline_block(style))
         && exact_functions(style, true).is_some()
 }
 
@@ -2118,6 +2125,13 @@ fn relative_inline_insets_safe(style: &ComputedStyle) -> bool {
 
 fn supported_2d(style: &ComputedStyle) -> bool {
     display_of(style) == Display::Block && exact_functions(style, true).is_some()
+}
+
+fn supported_auto_2d(style: &ComputedStyle) -> bool {
+    matches!(
+        display_of(style),
+        Display::Block | Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+    ) && exact_functions(style, true).is_some()
 }
 
 // Restrict this path to functions both layout and the native affine evaluator
@@ -2358,7 +2372,10 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
             matches!(value.trim(), "auto" | "none") || finite_nonnegative_px(value)
         })
     });
-    if !auto || !fixed_limits || !valid_dimensions(&element.style) || !supported_2d(&element.style)
+    if !auto
+        || !fixed_limits
+        || !valid_dimensions(&element.style)
+        || !supported_auto_2d(&element.style)
     {
         return false;
     }
@@ -2434,7 +2451,7 @@ fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
             }
         })
     }
-    if !supported_2d(&element.style)
+    if !supported_auto_2d(&element.style)
         || !valid_dimensions(&element.style)
         || element
             .style
