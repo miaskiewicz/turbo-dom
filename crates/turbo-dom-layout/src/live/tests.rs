@@ -1680,7 +1680,26 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
     );
     for case in oracle["cases"].as_array().unwrap() {
         let val = |key| case[key].as_str().unwrap();
-        let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}'><div style='{}'>{}</div><div style='{}'><div id='target' style='position:fixed;left:5px;width:20px;{}'></div></div></div><img src='test.png'></body>", val("owner"), val("flow"), case["text"].as_str().unwrap_or(""), val("wrapper"), val("fixed"));
+        let target = format!(
+            "<div id='target' style='position:fixed;left:5px;width:20px;{}'>{}</div>",
+            val("fixed"),
+            case["targetText"].as_str().unwrap_or("")
+        );
+        let positioned = if case["direct"] == true {
+            target
+        } else {
+            format!("<div style='{}'>{target}</div>", val("wrapper"))
+        };
+        let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}'><div style='{}'>{}</div>{positioned}</div><img src='test.png'></body>", val("owner"), val("flow"), case["text"].as_str().unwrap_or(""));
+        let html = if let Some(ancestor) = case["ancestor"].as_str() {
+            html.replace(
+                "<body style='margin:0'>",
+                &format!("<body style='margin:0'><div style='{ancestor}'>"),
+            )
+            .replace("<img src='test.png'>", "</div><img src='test.png'>")
+        } else {
+            html
+        };
         let tree = Tree::parse(&html);
         let children = light_children(&tree);
         let captured = capture_light(&tree, &children);
@@ -1759,7 +1778,10 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
                     &snapshot,
                     &styles,
                     &offsets,
-                    [50.0, 75.0]
+                    [
+                        f64::from(rect.x + rect.width / 2.0),
+                        f64::from(rect.y + rect.height / 2.0)
+                    ]
                 )
                 .unwrap()
                 .first(),
@@ -5462,19 +5484,6 @@ fn host_evidence_auto_fixed_order_matches_chrome() {
                 &mut Diagnostics::default()
             )
             .is_err());
-        }
-        if case["top"] == "auto" && case["fixedIndex"] != 2 {
-            assert!(snapshot_with_stacking_contexts_no_generated_content(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-            continue;
         }
         let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
             &style,

@@ -26,6 +26,8 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_clip_region;
+pub use layer_clip_region::{NativeLayerClipRegion, NativeLayerClipRegionError};
 mod layer_clip_aabb;
 pub use layer_clip_aabb::{
     NativeLayerClipAabbError, NativeLayerClipAabbObservation, NativeLayerClipAabbRelation,

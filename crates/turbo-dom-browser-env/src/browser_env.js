@@ -6147,7 +6147,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
         }
         // Web IDL converts the repetition argument before checking source state.
-        var rep = repetition === null ? 'repeat' : '' + repetition;
+        var rep = repetition === null ? 'repeat' : `${repetition}`;
         if (hostState) hostState = __hostImageBrand(image);
         if (hostState === 3 || hostState === 5 || hostState === 7) {
           var reason = hostState === 3 ? 'The image source is detached' : hostState === 5 ?
@@ -6555,8 +6555,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         existing.reset();$apply($wmSet,__idContexts,[context,pixels]);$c.push($apply($wmGet,__cvLogs,[context]),operation);
         return context;
       };
-      // Exact RGBA is available only for blank or upload-only canvases. Other
-      // draws need a real host rasterizer and are never guessed here.
+      // Exact RGBA includes the private opaque integer rectangle proof.
+      // Other draws need a host rasterizer and are never guessed here.
       var snapshotPatternSource = function(source){
         if(!ownsCanvas(source)) return null;
         var width=__cvDimension(source,'width'),height=__cvDimension(source,'height'),length=width*height*4;
@@ -6564,8 +6564,27 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var record=$apply($wmGet,__cvContexts,[source]),context=record&&record.two;
         if (record && !context && (record.gl || record.gl2)) return null;
         var state=context && $apply($wmGet,__idContexts,[context]);
-        if (state && !state.exact) return null;
-        var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
+        var proof=state&&!state.exact&&$apply($wmGet,__cvProofs,[context]);
+        if (state && !state.exact && (!proof || !proof.safe)) return null;
+        var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,state&&state.exact&&state.pixels?state.pixels[i]:0);
+        if (proof) {
+          var work=0;
+          for (var n=0;n<proof.ops.length;n++) {
+            var op=proof.ops[n],a=op[1],x=a[0],y=a[1],w=a[2],h=a[3];
+            if(w<0){x+=w;w=-w;}if(h<0){y+=h;h=-h;}
+            var left=x<0?0:x,top=y<0?0:y,right=x+w>width?width:x+w,bottom=y+h>height?height:y+h;
+            if(right<=left||bottom<=top)continue;
+            work+=(right-left)*(bottom-top);if(work>16777216)return null;
+            var color=op[2],channels=[];__cvSetProto(channels,null);
+            for(var c=1;c<7;c+=2){
+              var hi=$c.charCodeAt(color,c),lo=$c.charCodeAt(color,c+1);
+              $c.push(channels,(hi<=57?hi-48:(hi|32)-87)*16+(lo<=57?lo-48:(lo|32)-87));
+            }
+            for(var row=top;row<bottom;row++)for(var col=left;col<right;col++){
+              var at=(row*width+col)*4;rgba[at]=channels[0];rgba[at+1]=channels[1];rgba[at+2]=channels[2];rgba[at+3]=255;
+            }
+          }
+        }
         return {width:width,height:height,rgba:rgba,owner:d};
       };
       // Host bytes are copied into an isolate-private record, so source edits,

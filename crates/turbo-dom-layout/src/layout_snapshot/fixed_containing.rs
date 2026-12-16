@@ -472,10 +472,9 @@ fn validate_nodes(
             && supported_auto_direct(element);
         let auto_nested = scope.allow_auto
             && css_transform
-            && !scope.transformed
             && !other_owner
             && !unsupported_owner
-            && supported_auto_nested(element);
+            && supported_auto_block_tree(element);
         let supported_transform = !unsupported_owner
             && (contained || css_transform)
             && (!css_transform || supported_containing_block(&element.style));
@@ -2290,10 +2289,10 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
     in_flow_block
 }
 
-// Only block descendants without competing containing blocks are admitted.
-// Leaf fixed boxes cannot alter their owner's in-flow height.
-fn supported_auto_nested(element: &crate::style::StyledElement) -> bool {
-    fn walk(nodes: &[StyledNode], depth: usize, found: &mut bool) -> bool {
+// Measure block and inline flow without competing containing blocks.
+// Out-of-flow fixed subtrees cannot alter their owner's in-flow height.
+fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
+    fn walk(nodes: &[StyledNode], found: &mut bool) -> bool {
         nodes.iter().all(|node| match node {
             StyledNode::Text(_) => true,
             StyledNode::Element(child) => {
@@ -2301,7 +2300,7 @@ fn supported_auto_nested(element: &crate::style::StyledElement) -> bool {
                 if display == Display::None {
                     return true;
                 }
-                if display != Display::Block
+                if !matches!(display, Display::Block | Display::Inline)
                     || establishes_transform(&child.style)
                     || has_individual_transform(&child.style)
                     || has_other_fixed_owner(&child.style, display, false)
@@ -2315,10 +2314,10 @@ fn supported_auto_nested(element: &crate::style::StyledElement) -> bool {
                 }
                 match child.style.get("position").unwrap_or("static").trim() {
                     "fixed" => {
-                        *found |= depth > 1;
-                        child.children.is_empty()
+                        *found = true;
+                        walk(&child.children, found)
                     }
-                    "static" => walk(&child.children, depth + 1, found),
+                    "static" | "relative" | "absolute" => walk(&child.children, found),
                     _ => false,
                 }
             }
@@ -2340,7 +2339,7 @@ fn supported_auto_nested(element: &crate::style::StyledElement) -> bool {
         return false;
     }
     let mut found = false;
-    walk(&element.children, 1, &mut found) && found
+    walk(&element.children, &mut found) && found
 }
 
 pub(super) fn auto_refinement_keys(
@@ -2349,7 +2348,7 @@ pub(super) fn auto_refinement_keys(
 ) {
     for node in nodes {
         if let StyledNode::Element(element) = node {
-            if !supported_containing_block(&element.style) && supported_auto_nested(element) {
+            if !supported_containing_block(&element.style) && supported_auto_block_tree(element) {
                 out.insert(std::ptr::from_ref(element) as usize);
             }
             auto_refinement_keys(&element.children, out);

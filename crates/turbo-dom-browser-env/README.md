@@ -513,12 +513,16 @@ initialization, replay is restricted to the same document. The binding does not 
 images on its own: without host state they remain unready. `createPattern` state
 and brand checks alone do not provide pattern pixel replay or raster parity.
 
-For `CanvasPattern` backed by a blank or RGBA8 `putImageData`-only canvas,
+For `CanvasPattern` backed by a blank, RGBA8 `putImageData`-only canvas, or
+a canvas whose private proof contains only opaque integer `fillRect` draws,
 the host draw log carries `__canvasPattern` records with an immutable source
 snapshot, repetition, transform, smoothing and smoothing quality at each draw.
 Only the style used by a draw carries pattern bytes; path and state commands do not.
 Sources are capped at 4 MiB
-of RGBA and a host log snapshot at 16 MiB of pattern data. A trusted host may install
+of RGBA and a host log snapshot at 16 MiB of pattern data. Built-in rectangle
+source replay admits at most 1024 draws and 16,777,216 touched pixels per snapshot.
+It uses the private proof, so changes to the public draw log cannot forge source bytes.
+A trusted host may install
 `rasterPatternSource` and consume `rasterProofJSON`: this private proof admits only
 bounded opaque solid integer rectangles with default alpha, composite, shadow and
 filter state. Any unproven draw or state command disables that fallback until reset.

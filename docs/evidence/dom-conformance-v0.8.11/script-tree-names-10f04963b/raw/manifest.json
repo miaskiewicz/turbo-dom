@@ -1,0 +1,16 @@
+{
+  "commit": "10f04963bf0baa909303b2edf86b68503107c92a",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "nativeProbe": {
+    "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/final-02b4cee6b-build/artifacts/wpt_async_probe",
+    "sha256": "ca9369497921cdec162fd1bfba2cde405d9d18d18faf31dc87a227f7b56bd3c4"
+  },
+  "parserSha256": "48fc452aa55038d71bca0c63de7efddebf830f92d720e93b10fc03afa3bee718",
+  "sourceFiles": {
+    "harness/dom-wpt/next50-script-tree.mjs": "780b1f74b2fa607fa9109686cdb540ea89de651422b0685a7c4498053acf6a98",
+    "harness/dom-wpt/next50-script-tree-worker.mjs": "dfad3717b92ef6371bba4a3040852cc470c6ce64e1d171d5daec571f04fb9586"
+  },
+  "cells": 10,
+  "assertions": 35,
+  "failed": false
+}

@@ -10,6 +10,7 @@
 - [ ] Audit #656 CanvasImageSource scope and complete any remaining work owned by turbo-dom.
 - [ ] Finish the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
+- [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
 - [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
 
@@ -20,6 +21,12 @@ XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-
 GitHub reports all twelve requested original issues closed. Closure alone does not establish that the requested scope is complete: #674 needs the work noted above. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
 
 Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility was tested. The scoped AbortSignal prototype parent still differs from Web IDL, and a safe fix is under investigation.
+
+The script-tree named-property adapter fix is merged. Its [focused five-lane evidence](evidence/dom-conformance-v0.8.11/script-tree-names-10f04963b/README.md) records 35 original assertions and 10 guard tests; the npm split global still does not model WindowProxy `has` or `delete`.
+
+The auto-height layout increment in `465fffae1` passed 844 layout tests and Chrome 158 controls. General flex, grid, and the remaining auto-height cases are still open.
+
+Canvas source support now includes proven opaque rectangle draws (`f6a5cd6d8`). Snapshot work adds affine rectangular clip regions (`bd985369b`). Both are bounded increments; the canvas and snapshot items above remain open.
 
 The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
 

@@ -1,0 +1,18 @@
+✔ script host proof rejects dropped or forged delivery fields (47.022459ms)
+✔ source pin rejects changed template execution boundaries (32.987834ms)
+✔ script-tree bridge delegates live reads and writes in chrome-158 (68.116417ms)
+✔ script-tree bridge rejects collisions and forged pairs in chrome-158 (3.793542ms)
+✔ script-tree bridge delegates live reads and writes in spec (11.074166ms)
+✔ script-tree bridge rejects collisions and forged pairs in spec (2.657667ms)
+✔ native stage validates inherited names without installing fixture bindings (0.172375ms)
+✔ native script-tree names and collision controls in chrome-158 (1964.619166ms)
+✔ native script-tree names and collision controls in spec (1556.344791ms)
+✔ Chrome script-tree names and collision controls (2220.60975ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6260.490708

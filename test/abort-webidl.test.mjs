@@ -9,6 +9,8 @@ test('scoped abort interface descriptors match Chrome 158', () => {
   assert.equal(Object.getPrototypeOf(AbortController.prototype), Object.prototype);
   assert.equal(Object.getPrototypeOf(AbortSignal), EventTarget);
   assert.equal(AbortSignal.length, 0);
+  assert.equal(AbortSignal.abort.length, 0);
+  assert.equal(AbortController.prototype.abort.length, 0);
   assert.throws(() => new AbortSignal(), TypeError);
   for (const [Constructor, names] of [[AbortController, ['signal', 'abort']], [AbortSignal, ['aborted', 'reason', 'onabort', 'throwIfAborted']]]) {
     for (const name of names) assert.equal(Object.getOwnPropertyDescriptor(Constructor.prototype, name).enumerable, true);
@@ -29,4 +31,15 @@ test('scoped abort constructors retain native Request and fetch support', async 
   assert.equal(request.signal.reason, reason);
   await assert.rejects(window.fetch('data:text/plain,ok', { signal: controller.signal }), error => error === reason);
   assert.equal(window.AbortSignal.abort(reason).reason, reason);
+});
+
+test('default abort constructor parent preserves native interop', () => {
+  const { window } = createEnvironment('');
+  assert.equal(Object.getPrototypeOf(window.AbortSignal), window.EventTarget);
+  assert.equal(window.AbortSignal.abort.length, 0);
+  assert.equal(window.AbortController.prototype.abort.length, 0);
+  const controller = new window.AbortController();
+  const request = new globalThis.Request('https://example.test/', { signal: controller.signal });
+  controller.abort('reason');
+  assert.equal(request.signal.reason, 'reason');
 });
