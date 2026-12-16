@@ -285,6 +285,7 @@ fn paint_node(
                 return;
             };
             let local = Transform::from_translate(-x0 as f32, -y0 as f32).pre_concat(xf);
+            images.opacity_group_begin(f);
             pm.paint_layer(
                 tiny_skia::IntRect::from_xywh(x0, y0, w, h).unwrap(),
                 f.opacity,
@@ -293,6 +294,7 @@ fn paint_node(
                     paint_opaque_node(layer, node, images, local);
                 },
             );
+            images.opacity_group_composited(f);
         }
         return;
     }

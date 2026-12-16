@@ -74,6 +74,12 @@ impl<I: PaintInput> PaintInput for WorkPaint<'_, I> {
         work.scheduled_fragment_visits += 1;
         self.work.set(work);
     }
+    fn opacity_group_begin(&self, fragment: &Fragment) {
+        self.input.opacity_group_begin(fragment);
+    }
+    fn opacity_group_composited(&self, fragment: &Fragment) {
+        self.input.opacity_group_composited(fragment);
+    }
     fn own_paint(&self, fragment: &Fragment) {
         let mut work = self.work.get();
         work.own_paint_visits += 1;
