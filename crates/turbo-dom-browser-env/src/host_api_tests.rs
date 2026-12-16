@@ -2200,6 +2200,7 @@ fn native_top_layer_membership_is_bounded_and_fail_closed() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn native_top_layer_membership_bounds_ancestry_work() {
     use crate::host_internals as host;
@@ -2215,6 +2216,7 @@ fn native_top_layer_membership_bounds_ancestry_work() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn restricted_top_layer_candidates_are_structural_only_and_bounded() {
     use crate::host_internals as host;
@@ -2266,6 +2268,7 @@ fn restricted_top_layer_candidates_are_structural_only_and_bounded() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn passive_css_effect_index_rejects_script_effect_without_sync() {
     use crate::host_internals as host;
@@ -2288,9 +2291,11 @@ fn passive_css_effect_index_rejects_script_effect_without_sync() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 thread_local! {
     static FRAME_REMOVAL_TRACE: std::cell::RefCell<Vec<(bool, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
+#[cfg(feature = "host-internals")]
 fn record_frame_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     node: v8::Local<'s, v8::Object>,
@@ -2301,6 +2306,7 @@ fn record_frame_removal<'s, 'i>(
     FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().push((connected, include_root)));
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_hook_precedes_native_range_and_child_removal() {
     with_page(
@@ -2351,6 +2357,7 @@ fn trusted_window_unload_uses_document_as_legacy_target() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_collector_is_ordered_bounded_and_shadow_including() {
     use crate::browser_env::host_internals::{frame_hosts_in_removal_order, FrameRemovalScanError};
@@ -2369,7 +2376,9 @@ fn frame_removal_collector_is_ordered_bounded_and_shadow_including() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 thread_local! { static FRAME_REMOVAL_REENTERING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+#[cfg(feature = "host-internals")]
 fn reenter_frame_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2382,6 +2391,7 @@ fn reenter_frame_removal<'s, 'i>(
     FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_hook_revalidates_reentrant_removal() {
     with_page(
@@ -2398,6 +2408,7 @@ fn frame_removal_hook_revalidates_reentrant_removal() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 fn terminate_frame_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2409,6 +2420,7 @@ fn terminate_frame_removal<'s, 'i>(
     assert!(script.run(scope).is_none());
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_termination_stops_the_tree_mutation() {
     with_page(
@@ -2433,7 +2445,9 @@ fn frame_removal_termination_stops_the_tree_mutation() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 thread_local! { static FRAME_REMOVAL_OWNER: std::cell::Cell<u8> = const { std::cell::Cell::new(0) }; }
+#[cfg(feature = "host-internals")]
 fn record_parent_owner<'s, 'i>(
     _scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2441,6 +2455,7 @@ fn record_parent_owner<'s, 'i>(
 ) {
     FRAME_REMOVAL_OWNER.with(|owner| owner.set(1));
 }
+#[cfg(feature = "host-internals")]
 fn record_child_owner<'s, 'i>(
     _scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2449,6 +2464,7 @@ fn record_child_owner<'s, 'i>(
     FRAME_REMOVAL_OWNER.with(|owner| owner.set(2));
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_hook_uses_current_document_after_adoption() {
     use crate::browser_env::host_internals::set_frame_removal_handler;
@@ -2478,6 +2494,7 @@ fn frame_removal_hook_uses_current_document_after_adoption() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 fn reject_frame_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2488,6 +2505,7 @@ fn reject_frame_removal<'s, 'i>(
     scope.throw_exception(error);
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_host_error_stops_the_tree_mutation() {
     with_page(
@@ -2508,6 +2526,7 @@ fn frame_removal_host_error_stops_the_tree_mutation() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_revalidation_uses_shared_bounded_work() {
     use crate::browser_env::host_internals::{
@@ -2529,6 +2548,7 @@ fn frame_removal_revalidation_uses_shared_bounded_work() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_host_error_aborts_common_mutators() {
     for script in [
@@ -2559,6 +2579,7 @@ fn frame_removal_host_error_aborts_common_mutators() {
     }
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_hook_runs_before_adoption_and_revalidates() {
     with_page(
@@ -2592,6 +2613,7 @@ fn frame_removal_hook_runs_before_adoption_and_revalidates() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_host_error_aborts_adoption() {
     with_page(
@@ -2612,10 +2634,12 @@ fn frame_removal_host_error_aborts_adoption() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 fn no_frame_interest<'s, 'i>(_scope: &mut v8::PinScope<'s, 'i>) -> bool {
     false
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_interest_skips_unneeded_callbacks() {
     with_page(
@@ -2634,6 +2658,7 @@ fn frame_removal_interest_skips_unneeded_callbacks() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_adoption_host_error_finishes_focusout_before_retry() {
     with_page(
@@ -2657,6 +2682,7 @@ fn frame_adoption_host_error_finishes_focusout_before_retry() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_adoption_termination_stops_mutation_and_allows_retry() {
     with_page(
@@ -2685,6 +2711,7 @@ fn frame_adoption_termination_stops_mutation_and_allows_retry() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 fn reenter_outer_html_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2697,6 +2724,7 @@ fn reenter_outer_html_removal<'s, 'i>(
     FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_hook_runs_before_outer_html_and_revalidates() {
     with_page(
@@ -2750,6 +2778,7 @@ fn frame_removal_hook_runs_before_outer_html_and_revalidates() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 fn record_outer_html_unload<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2758,6 +2787,7 @@ fn record_outer_html_unload<'s, 'i>(
     eval(scope, "focusLog.push('unload')");
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_outer_html_orders_focus_before_unload_and_stops_on_termination() {
     with_page(
@@ -2805,6 +2835,7 @@ fn frame_outer_html_orders_focus_before_unload_and_stops_on_termination() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_removal_hook_covers_text_writes_and_aborts_on_error() {
     for (tag, property) in [("script", "text"), ("div", "outerText")] {
@@ -2843,6 +2874,7 @@ fn frame_removal_hook_covers_text_writes_and_aborts_on_error() {
     }
 }
 
+#[cfg(feature = "host-internals")]
 fn append_frame_during_text_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _node: v8::Local<'s, v8::Object>,
@@ -2854,6 +2886,7 @@ fn append_frame_during_text_removal<'s, 'i>(
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_script_text_removes_new_child_added_by_unload() {
     with_page("<!doctype html><body></body>", |scope| {
@@ -2871,6 +2904,7 @@ fn frame_script_text_removes_new_child_added_by_unload() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_text_stages_removal_and_keeps_added_child() {
     with_page(
@@ -2888,6 +2922,7 @@ fn frame_inner_text_stages_removal_and_keeps_added_child() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 fn move_child_during_text_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _: v8::Local<'s, v8::Object>,
@@ -2902,6 +2937,7 @@ fn move_child_during_text_removal<'s, 'i>(
     );
     FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
 }
+#[cfg(feature = "host-internals")]
 fn reorder_child_during_text_removal<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _: v8::Local<'s, v8::Object>,
@@ -2913,6 +2949,7 @@ fn reorder_child_during_text_removal<'s, 'i>(
     eval(scope, "(()=>{let root=document.querySelector('#target');root.insertBefore(root.querySelector('i'),root.querySelector('b'))})()");
     FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
 }
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_text_stages_moved_and_reordered_children() {
     for (handler, expected) in [
@@ -2929,6 +2966,7 @@ fn frame_inner_text_stages_moved_and_reordered_children() {
     }
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_text_aborts_and_can_retry() {
     for terminating in [false, true] {
@@ -2974,6 +3012,7 @@ fn frame_inner_text_aborts_and_can_retry() {
     }
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_xml_markup_uses_checked_removal_after_parse() {
     for (property, root) in [("innerHTML", false), ("outerHTML", true)] {
@@ -3000,6 +3039,7 @@ fn frame_xml_markup_uses_checked_removal_after_parse() {
     }
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_html_stages_removal_and_keeps_added_child() {
     with_page(
@@ -3017,6 +3057,7 @@ fn frame_inner_html_stages_removal_and_keeps_added_child() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 fn adopt_target_during_markup<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _: v8::Local<'s, v8::Object>,
@@ -3028,6 +3069,7 @@ fn adopt_target_during_markup<'s, 'i>(
     eval(scope, "targetDoc.adoptNode(target)");
     FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
 }
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_html_survives_target_adoption() {
     with_page(
@@ -3045,6 +3087,7 @@ fn frame_inner_html_survives_target_adoption() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_xml_markup_aborts_and_can_retry() {
     for property in ["innerHTML", "outerHTML"] {
@@ -3069,6 +3112,7 @@ fn frame_xml_markup_aborts_and_can_retry() {
     }
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_xml_inner_html_revalidates_adopted_target() {
     crate::browser_env::tests::init_v8();
@@ -3087,6 +3131,7 @@ fn frame_xml_inner_html_revalidates_adopted_target() {
     reset();
 }
 
+#[cfg(feature = "host-internals")]
 fn define_element_during_markup<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _: v8::Local<'s, v8::Object>,
@@ -3094,6 +3139,7 @@ fn define_element_during_markup<'s, 'i>(
 ) {
     eval(scope, "log.push('unload');customElements.define('x-late',class extends HTMLElement{constructor(){super();log.push('construct')}connectedCallback(){log.push('connected')}})");
 }
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_html_respects_reentrant_custom_element_definition() {
     with_page(
@@ -3119,6 +3165,7 @@ fn frame_inner_html_respects_reentrant_custom_element_definition() {
         },
     );
 }
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_html_does_not_upgrade_after_host_abort() {
     with_page(
@@ -3136,6 +3183,7 @@ fn frame_inner_html_does_not_upgrade_after_host_abort() {
     );
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_html_scoped_registry_during_adoption() {
     with_page("<!doctype html><body></body>", |scope| {
@@ -3150,6 +3198,7 @@ fn frame_inner_html_scoped_registry_during_adoption() {
     });
 }
 
+#[cfg(feature = "host-internals")]
 fn record_unload_for_markup<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     _: v8::Local<'s, v8::Object>,
@@ -3157,6 +3206,7 @@ fn record_unload_for_markup<'s, 'i>(
 ) {
     eval(scope, "log.push('unload')");
 }
+#[cfg(feature = "host-internals")]
 #[test]
 fn frame_inner_html_upgrades_after_unload() {
     with_page(
@@ -3179,10 +3229,12 @@ fn frame_inner_html_upgrades_after_unload() {
         },
     );
 }
+#[cfg(feature = "host-internals")]
 fn deny_window_unload<'s, 'i>(_scope: &mut v8::PinScope<'s, 'i>) -> bool {
     false
 }
 
+#[cfg(feature = "host-internals")]
 #[test]
 fn window_unload_registration_obeys_host_policy() {
     with_page("<!doctype html><body></body>", |scope| {
