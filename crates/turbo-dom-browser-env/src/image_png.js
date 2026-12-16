@@ -5,7 +5,8 @@
   const EventValue=g.Event,Exception=ns.DOMException,apply=Reflect.apply;
   const query=g.Document.prototype.querySelectorAll;
   const item=g.NodeList.prototype.item,length=Object.getOwnPropertyDescriptor(g.NodeList.prototype,'length').get;
-  const test=RegExp.prototype.test,own=Object.hasOwn,define=Object.defineProperty;
+  // Captured test still reads the mutable RegExp.prototype.exec.
+  const exec=RegExp.prototype.exec,own=Object.hasOwn,define=Object.defineProperty;
   const save=(record,job)=>define(record,'imagePngRequest',{__proto__:null,value:job,writable:true,configurable:true});
   let api;
   const request=image=>{const r=api.record(image);return own(r,'imagePngRequest')?r.imagePngRequest:null;};
@@ -21,7 +22,7 @@
   const ensure=(image,force)=>{
     const info=api.info(image),record=api.record(image),old=request(image),active=native('active',image);
     if(!force&&old&&old.url===info.url&&(!old.builtin||(old.ownerKey===native('owner',image)&&old.active===active))&&old.responsive===info.responsive)return true;
-    const png=!info.responsive&&apply(test,/^data:image\/png(?:;|,)/i,[info.url]),supported=png&&active;
+    const png=!info.responsive&&apply(exec,/^data:image\/png(?:;|,)/i,[info.url])!==null,supported=png&&active;
     if(!old&&!png)return false;
     // Invalidate before changing the token so old decode waiters reject.
     if(old){old.waiting=false;old.error=null;}
