@@ -995,41 +995,78 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     true
 }
 
-// Admit one explicit row of definite equal-height items, with one transformed
-// owner. The live certificate binds every sibling and descendant to this layout.
+// Explicit tracks give each item a definite containing-block frame.
+// The live certificate binds every sibling and descendant to this layout.
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
-    if !(2..=4).contains(&element.children.len()) || !style.has_cascade_provenance() {
+    if !(2..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
         return false;
     }
     let Some(width) = style.get("width").and_then(grid_literal_px) else {
         return false;
     };
-    let Some(columns) = style.get("grid-template-columns") else {
+    let parse_tracks = |value: &str| -> Option<Vec<f32>> {
+        if value.len() > 128 || !css_whitespace_only(value) {
+            return None;
+        }
+        let values: Vec<_> = value
+            .split_ascii_whitespace()
+            .map(grid_literal_px)
+            .collect::<Option<_>>()?;
+        (!values.is_empty() && values.iter().all(|v| *v <= 4096.0 && v.fract() == 0.0))
+            .then_some(values)
+    };
+    let Some(tracks) = style.get("grid-template-columns").and_then(parse_tracks) else {
         return false;
     };
-    if columns.len() > 128 || !css_whitespace_only(columns) {
+    let rows = match style.get("grid-template-rows") {
+        Some(value) => match parse_tracks(value) {
+            Some(rows) if rows.len() >= 2 => Some(rows),
+            _ => return false,
+        },
+        None => None,
+    };
+    let gap = |name| -> Option<f32> {
+        match style.get(name) {
+            None => Some(0.0),
+            Some(value) if rows.is_some() && finite_nonnegative_px(value) => {
+                match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+                    crate::layout::value::LengthPct::Px(v)
+                        if v <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0 =>
+                    {
+                        Some(v)
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    };
+    let (Some(column_gap), Some(_row_gap)) = (gap("column-gap"), gap("row-gap")) else {
+        return false;
+    };
+    if style.get("gap").is_some() {
         return false;
     }
-    let tracks: Option<Vec<_>> = columns
-        .split_ascii_whitespace()
-        .map(grid_literal_px)
-        .collect();
-    let Some(tracks) = tracks else { return false };
-    if tracks.len() != element.children.len()
-        || tracks.iter().any(|v| *v > 4096.0 || v.fract() != 0.0)
-        || f64::from(width) != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
+    if tracks.len() * rows.as_ref().map_or(1, Vec::len) != element.children.len()
+        || f64::from(width)
+            != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
+                + f64::from(column_gap) * (tracks.len() - 1) as f64
     {
         return false;
     }
     let mut parent = style.clone();
     parent.set("grid-template-columns", format!("{width}px"));
+    for name in ["grid-template-rows", "column-gap", "row-gap"] {
+        parent.remove(name);
+    }
     if !safe_grid_parent(&parent) {
         return false;
     }
     let mut height = None;
     let mut owners = 0;
-    for (node, track) in element.children.iter().zip(tracks) {
+    for (index, node) in element.children.iter().enumerate() {
+        let track = tracks[index % tracks.len()];
         let StyledNode::Element(child) = node else {
             return false;
         };
@@ -1039,7 +1076,14 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
             return false;
         };
-        if w != track || h > 4096.0 || h.fract() != 0.0 || height.is_some_and(|v| v != h) {
+        if w != track
+            || h > 4096.0
+            || h.fract() != 0.0
+            || rows.as_ref().map_or_else(
+                || height.is_some_and(|v| v != h),
+                |rows| rows[index / tracks.len()] != h,
+            )
+        {
             return false;
         }
         height = Some(h);

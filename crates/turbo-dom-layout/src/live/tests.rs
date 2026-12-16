@@ -5036,18 +5036,45 @@ fn host_evidence_many_grid_tracks_matches_chrome() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 20);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 68);
     for case in oracle["cases"].as_array().unwrap() {
         let tracks = case["tracks"].as_array().unwrap();
         let widths: Vec<_> = tracks.iter().map(|w| w.as_u64().unwrap()).collect();
         let owner = case["ownerIndex"].as_u64().unwrap() as usize;
-        let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s{i} style='width:{w}px;height:80px'></div>")}).collect();
+        let rows: Vec<_> = case["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| h.as_u64().unwrap())
+            .collect();
+        let item_widths: Vec<_> = (0..widths.len() * rows.len())
+            .map(|i| widths[i % widths.len()])
+            .collect();
+        let items: String = item_widths.iter().enumerate().map(|(i,w)| {
+            let h = rows[i/widths.len()];
+            if i==owner {format!("<div id=p style='width:{w}px;height:{h}px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s{i} style='width:{w}px;height:{h}px'></div>")}
+        }).collect();
         let columns = widths
             .iter()
             .map(|w| format!("{w}px"))
             .collect::<Vec<_>>()
             .join(" ");
-        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{columns}'>{items}</div></div></body>",widths.iter().sum::<u64>());
+        let row_style = if rows.len() > 1 {
+            format!(
+                ";grid-template-rows:{};column-gap:{}px;row-gap:{}px",
+                rows.iter()
+                    .map(|h| format!("{h}px"))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                case["columnGap"],
+                case["rowGap"]
+            )
+        } else {
+            String::new()
+        };
+        let width = widths.iter().sum::<u64>() as f64
+            + case["columnGap"].as_f64().unwrap() * (widths.len() - 1) as f64;
+        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{columns}{row_style}'>{items}</div></div></body>",width);
         let tree = Tree::parse(&html);
         let children = light_children(&tree);
         let capture = capture_light(&tree, &children);
@@ -5180,7 +5207,7 @@ fn many_grid_tracks_reject_unproven_profiles() {
         let html = format!("<!doctype html><body><div style='display:grid;width:{width}px;grid-template-columns:{columns}'>{owner}{siblings}</div></body>");
         assert!(grid_snapshot_with_proof(&html).is_err(), "{html}");
     };
-    check("40px 40px 40px 40px 40px", 200, &item.repeat(4));
+    check("40px 40px 40px 40px 40px", 201, &item.repeat(4));
     check("40px 40px 40px", 160, &item.repeat(3));
     check("40px 40.5px 39.5px", 120, &item.repeat(2));
     let content =
