@@ -1,0 +1,56 @@
+{
+  "scope": "Repo-wide tracked Markdown role/title/reference scan; detailed review of stale release, handoff and checkpoint candidates. Not a revalidation of every historical receipt or every line of API documentation.",
+  "sourceBase": "0086c1875",
+  "filesScreened": 415,
+  "groups": {
+    "root_docs": 49,
+    "crate_api_build_or_contract": 27,
+    "fixture_oracle_license": 15,
+    "evidence": 301,
+    "tools_runtime_or_experiment_contract": 23
+  },
+  "deleted": [
+    {
+      "path": "docs/RELEASE-v0.8.11-RESUME.md",
+      "reason": "Obsolete pause/restart handoff with superseded counts and local dirty-worktree instructions; current release/checklist supersede it."
+    },
+    {
+      "path": "docs/RELEASE-v0.8.9.md",
+      "reason": "Stale RC work plan duplicates versioned changelog, migration and source-bound performance history. Unique workload-specific CSS timing caveat retained in benchmark history; old pending gates removed."
+    },
+    {
+      "path": "docs/FEATURES-v0.8.8.md",
+      "reason": "Duplicate feature/milestone map with obsolete release-gate text; published release record, changelog and current API guides retain useful scope."
+    },
+    {
+      "path": "tools/release/npm-css-adapters-0.8.7.md",
+      "reason": "Superseded adapter checkpoint; live ownership/capture rules moved to current request protocol, unique measured costs and lost-raw qualification retained in benchmark history."
+    },
+    {
+      "path": "tools/release/npm-css-user-agent-profile-hook-0.8.7.md",
+      "reason": "Superseded UA hook checkpoint; live provider/cache contract moved to request protocol, historical control scope retained in benchmark history."
+    },
+    {
+      "path": "tools/release/npm-css-dedup-review-0.8.7.md",
+      "reason": "Accepted assembly is documented in publishing guide; measured host-only package-size history retained in benchmark history. Unshipped old optional-package plan removed."
+    }
+  ],
+  "preserved": [
+    "All301 evidence Markdown files and all sealed JSON/gzip archives unchanged.",
+    "Published0.8.8 and0.8.10 release records retain unique publication/CI receipts; old migrations retain upgrade requirements.",
+    "Frozen V8 README150/158 generator inputs, license notices, fixtures, old-to-new consolidation test manifest and useful API/build/protocol docs.",
+    "CSS benchmark sizes, rejected prototype costs, missing-original-raw qualification and unmeasured platform limits."
+  ],
+  "incomingLinks": "Replaced links in old0.8.8 release record, CHANGELOG0.8.9, PUBLISHING and Chrome oracle guide. Old pruning evidence records remain immutable history, not live navigation.",
+  "coordination": "Current release/readme/crate accuracy updates owned by ns_review; only agreed far-apart CHANGELOG/PUBLISHING link hunks touched here.",
+  "verification": {
+    "markdownLocalPathAndHeadingLinks": "415 baseline /409 remaining screened; zero broken before or after",
+    "removedDocLiveReferences": "all incoming navigation moved; only immutable earlier audit JSON retains old paths",
+    "historicalCSSMeasurements": "unique timing/size numbers and missing-original-raw qualification retained; original checkpoint commit identities recorded",
+    "existingEvidenceAndFrozenInputs": "unchanged; no existing JSON/gzip archive or generator input touched",
+    "gitDiffCheck": "pass",
+    "normalCommitHook": "Normal hook passed; runtime test gate skipped by hook for documentation-only changes. No no-verify or test/build run.",
+    "removedFeatureMap": "All19 prior feature/milestone issue IDs still occur in retained release/changelog."
+  },
+  "filesRemaining": 409
+}

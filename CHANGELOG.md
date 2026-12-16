@@ -116,8 +116,8 @@ See the [release notes](docs/RELEASE-v0.8.10.md) and the
 
 ## [0.8.9] - 2026-12-05
 
-See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
-[migration note](docs/MIGRATION-v0.8.9.md).
+See the [migration note](docs/MIGRATION-v0.8.9.md) and the
+[source-bound performance experiments](docs/benchmarks/experiments-0.8.9.md).
 
 - CSS backend: the `cssBackend: 'rust'` path was substantially sped up (it was ~+14% wall /
   +18% cpu slower than js at v0.8.8) — certified-invalidation warm cache, batch

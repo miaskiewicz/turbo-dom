@@ -226,8 +226,9 @@ unreviewed imports/snippets, mismatched binary bytes or declaration drift.
 `check:artifacts` requires this assembly and the complete native matrix. Raw
 private `pkg-css*/turbo_dom_css_bg.wasm` paths are no longer distributed; the
 exported web initializer and explicit bytes/module injection remain supported.
-See `tools/release/npm-css-dedup-review-0.8.7.md` for measured host-only receipts
-and the separate, unimplemented optional-platform-package proposal.
+The [historical package-size measurements](docs/benchmarks/README-HISTORY.md#css-adapter-and-packaging-checkpoints--v087)
+retain the host-only receipts and their limits. Optional native CSS platform
+packages from the old design were not shipped by this assembly change.
 
 ## Canonical-window raster implementation dependency
 

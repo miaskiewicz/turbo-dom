@@ -8,9 +8,9 @@ below keep their original source identities and scope.
 The [changelog](../CHANGELOG.md#v088) contains the detailed changes;
 [PUBLISHING.md](../PUBLISHING.md) documents normal and recovery publication.
 
-The [feature guide](FEATURES-v0.8.8.md) maps all 19 completed milestone issues to
-their APIs and limits. [npm usage](NPM-USAGE.md) and [building](BUILDING.md) hold
-advanced options moved out of the shorter README.
+The [changelog](../CHANGELOG.md#v088) records the completed milestone features.
+[npm usage](NPM-USAGE.md), [building](BUILDING.md) and the crate guides describe
+current APIs and options.
 
 ## npm, Jest and Vitest
 

@@ -111,7 +111,6 @@ error can therefore surface during parsing instead of the first style read.
 
 ## Earlier benchmarks
 
-
 ### Single-compound selector matching (2026-11-26)
 
 The held N-API CSS build with direct single-compound matching took 2.23% less
@@ -286,3 +285,91 @@ quiet; fixed per-fixture contestant order) in
 baseline for comparison. 0.7.0's browser-env performance work (measured on a real
 React/MUI suite) is listed in [CHANGELOG.md](../../CHANGELOG.md).
 
+## CSS adapter and packaging checkpoints — v0.8.7
+
+These retained measurements came from the old v0.8.7 checkpoint notes. They are
+historical source-bound observations, not current defaults or release acceptance.
+The current [request contract](../native-css-request-protocol.md#source-ownership-and-capture)
+and [shared WASM assembly guide](../../PUBLISHING.md#shared-css-wasm-assembly)
+replace the old implementation plans.
+
+### Adapter observation cost and missing original samples
+
+Historical checkpoint wording from `582dd45e3e40c9b6d4bc2b0312ce3f2a8cb902d1`
+is retained below. References to its commit and raw receipts describe that old
+measurement, not new validation.
+
+Validation: source-hashed Chromium159 selector controls; independent native/WASM/parse-only/bare-host loader and reset controls; CSSOM mutation/retirement controls; React+RTL mutation checks; strict CC9 and the original npm100% line/function and97.3% branch floors. Exact validation receipts accompany the commit. Actual Rust model/default cutover and used-size parity remain separate work.
+
+Performance gate: the original always-observed prototype regressed 300-rule insertion from about21µs to1.108ms; a partial optimization still cost about10× and was rejected. The accepted per-document design measured14.910µs baseline versus15.597µs unarmed (+2.29ns/rule),15.257µs after another document was armed, with zero observation allocations/traps in either unarmed case. Armed opt-in measured241.280µs/300 rules and remains an explicit cost. Repeated React/RTL controls showed no repeatable regression; no zero-cost or speedup claim is made. Historical RED receipts are retained.
+
+Evidence handling correction: the first approximately52× benchmark's raw per-run JSON was accidentally overwritten by a later harness run. Its original summary log and frozen source hashes remain; no raw samples were reconstructed. An independently replayed exact frozen source (hash-verified) measured14.490µs baseline versus694.302µs candidate per300 rules and retains all samples. That replay is labelled separately from the original. Later10× rejected receipts also remain. The harness now writes exclusive, explicitly named/unique outputs.
+
+### Preference and UA checkpoint
+
+Historical checkpoint wording from `92ee8708ec1591966aa07c3dd74f22435d2b14ab`
+is retained below; its default and validation statements belong to that source.
+
+Actual native, Node WASM and web WASM controls use Root's computed preferences and
+document UA to match the six source-hashed Chrome159 initial/inherited font/color
+cases, including inherited Times on the controlled macOS profile. Warm reads use
+zero legacy-UA bridge calls, one preferences request and one compilation; reset,
+backend/preference identity changes, mutable custom UA and original errors retain
+their contracts. Caller context must include preference identity in its environment
+key; no factory-cache guard was relaxed.
+
+The canonical probe/cases/oracle live in the binding crate's own test fixtures and
+are shared by npm and Native tests without duplicate JSON. This commit excludes the
+separate Native wrapper source. Full Node tests and original coverage floors pass;
+exact counts, dependencies and source/artifact hashes are in the adjacent receipt.
+The runtime default and private capture authority are unchanged.
+
+### Shared CSS WASM package-size checkpoint
+
+This source-only review was introduced in
+`760214ac34dff7135f03fc9bd82e3a7f0b645528`; its measured prototype and follow-up
+remain separate from current publishing gates.
+
+No runtime/default switch, publication, registry access or Rust/WASM compilation was performed. The private follow-up implements build-time shared assembly; TypeScript checks use cached TypeScript5.9.3. Review base: `329347f2e514cb488c8a7ef5b22c5f0246e1faa7`. This is a measured host prototype, not a validated ten-native-artifact release.
+
+The prototype co-located the existing generated Node loader as `css-wasm/turbo_dom_css.node.cjs`, existing generated web loader as `css-wasm/turbo_dom_css.web.mjs`, and ONE `css-wasm/turbo_dom_css_bg.wasm`. The initial prototype retained exact loader bytes. The validated follow-up changes precisely one leading `@ts-self-types` comment per generated loader, as explicitly authorized; all executable body bytes remain identical. Original/output and runtime-body SHA256 receipts are stored in the generated shared manifest. Both already resolve the same sibling WASM basename; explicit extensions settle CommonJS/ESM interpretation without rewriting engine code. Separate wrapper instances/memories remain separate; sharing a file does not permit cross-backend pointers or class objects.
+
+Actual input CSS native SHA256: `c808daf506c0ac1a380dded2d8a20aa9eac2ab73c9f7ecb735d79a90120d9787` (19,941,376 bytes). Both input WASM files have SHA256 `5c4af4da0bd4c14315fc82d98b6422e2b1355a6a1f035404fcc66a33640fa33b` (15,867,677 bytes each). Generated Node/web loader files are 14,026/16,930 bytes.
+
+| Actual host npm tarball | gzip bytes | unpacked bytes |
+| --- | ---: | ---: |
+| Original 329 packaging | 23,895,431 | 55,812,021 |
+| Shared WASM prototype | 16,863,028 | 39,941,697 |
+| Reduction | 7,032,403 | 15,870,324 |
+
+These include the same actual Darwin-arm64 parser/native payloads, parser WASM, source, licenses and package metadata. No other-platform binary was invented. Tarballs were built with `npm pack --ignore-scripts`, not publishing hooks or a compiler. This is packaging size attribution, not a cold-start measurement.
+
+Both concrete generated loaders pass ABI1/version0.8.7 plus real compile/prepare/resolve assertions: var fallback blue, 2em→32px, background longhands, declared text decoration, and dispose/retained-byte behavior. The Node loader runs with no native `.node` imports. The web default initializer resolves the expected shared sibling URL; an in-memory test fetch serves actual bytes with application/wasm. This verifies URL semantics without network/browser equivalence claims.
+
+Evidence and reproducible scripts: `.evidence/dedup-review/{prototype.py,probe.mjs,PACKS.json,node-GREEN.json,web-GREEN.json}` in the isolated review worktree. Before/after tarballs are there too. Copies, not original artifacts, were changed.
+
+The shared assembly and its fail-closed wrapper/declaration checks are documented
+in the publishing guide. The old optional native CSS platform-package design was
+not shipped or measured across the platform matrix; its proposed package names
+and old release ordering are not current publishing instructions. No native CSS
+sidecar download or install is added by shared WASM assembly.
+
+Final source-owned host tarball: **16,864,004 compressed / 39,948,638 unpacked bytes**, versus original **23,895,431 / 55,812,021**. Includes audited type-reference comment changes and generated provenance metadata; differences from the initial prototype are metadata/types, not another WASM. Both actual backend probes and strict cached TypeScript5.9.3 NodeNext checks passed. `python3 -m unittest discover -s scripts -p 'test*css*.py'` passes23 tests, including comment drift, snippet/import refusal, unequal WASM/declarations, artifact changes, duplicate payload rejection and multi-directory replacement rollback. Full platform release matrix remains unmeasured/RED.
+
+
+## v0.8.9 CSS workload caveats
+
+The removed release-candidate plan at `0086c1875` also retained the following
+workload-specific qualification. It is an old measurement summary, not a current
+backend comparison or a replacement for the source-bound experiments above.
+
+The `cssBackend: 'rust'` path was ~+14% wall / +18% cpu slower than the js backend at v0.8.8
+on a real vitest suite. 0.8.9 narrows the *wall* gap, but the backend is **not at parity**, and
+the gap widens with how CSS-heavy the suite is. On the `bench/vitest-css` harness (one worker,
+v0.8.9 js vs rust): a normal `test-vitest` suite runs rust ~1.1× wall / ~1.1× cpu with the
+**DOM/CSS tests-phase ~2× the js backend**; a getComputedStyle-heavy suite runs rust ~1.7× wall
+/ ~1.5× cpu with the **tests-phase ~4×**. Total wall is diluted by vite transform + env setup
+(~0.75 s/run, backend-independent, ~70% of a js run), so the wall multiple is load-sensitive and
+smaller than the execution multiple — earlier "roughly a wash" readings came from lighter suites
+on a less-loaded machine. Because the DOM/CSS **tests-phase stays ~1.7–4× the js backend**
+depending on CSS load, **`cssBackend` stays `'js'` by default** — rust remains opt-in.
