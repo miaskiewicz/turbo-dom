@@ -1153,7 +1153,8 @@ mod tests {
     #[test]
     fn guarded_hits_include_nested_inline_spans() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:40px'><span id=p><span id=c>hello</span></span></div></body>";
-        let (tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let (tree, snapshot, styles) =
+            testing::layout_with_fixture_fonts(html, "", (150.0, 100.0), Some(1.0));
         let layers = snapshot.capture_layer_stack(identity(), 10_000);
         let hit = snapshot
             .native_layer_hit_observation(
@@ -1183,7 +1184,8 @@ mod tests {
     #[test]
     fn guarded_hits_refuse_split_inline_ownership() {
         let html = "<!doctype html><body style='margin:0'><div style='width:30px'><span id=a>hello world again</span></div></body>";
-        let (tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let (tree, snapshot, styles) =
+            testing::layout_with_fixture_fonts(html, "", (150.0, 100.0), Some(1.0));
         let layers = snapshot.capture_layer_stack(identity(), 10_000);
         assert_eq!(
             snapshot.native_layer_hit_observation(
@@ -1205,7 +1207,8 @@ mod tests {
     #[test]
     fn guarded_hits_handle_empty_and_pointer_overridden_spans() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:40px'><span id=empty></span><span id=p style='pointer-events:none;visibility:hidden'><span id=c style='pointer-events:auto;visibility:visible'>hello</span></span></div></body>";
-        let (tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let (tree, snapshot, styles) =
+            testing::layout_with_fixture_fonts(html, "", (150.0, 100.0), Some(1.0));
         let layers = snapshot.capture_layer_stack(identity(), 10_000);
         let hit = snapshot
             .native_layer_hit_observation(
