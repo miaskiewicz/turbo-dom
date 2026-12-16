@@ -53,3 +53,25 @@ test('focus-wrapper allowance keeps prototype ancestry and unrelated descriptors
  try{assert.throws(()=>window.getComputedStyle(input),/unknown|CSS/);assert.equal(calls,0);}
  finally{Object.setPrototypeOf(prototype,parent);}
 });
+
+test('CSS focus allowance never certifies a modified realm for strict consumers',()=>{
+ const {window,input,prototype}=setup();
+ const original=Object.getOwnPropertyDescriptor(prototype,'focus');
+ const canonical=nativeCssTextRealmPrototype(prototype);
+ assert.notEqual(canonical,null);
+ Object.defineProperty(prototype,'focus',{...original,value(){throw Error('must not run');}});
+ try{
+  assert.equal(nativeCssTextRealmPrototype(prototype),null);
+  assert.equal(window.getComputedStyle(input).color,'rgb(255, 0, 0)');
+  assert.equal(nativeCssTextRealmPrototype(prototype),null);
+ }finally{Object.defineProperty(prototype,'focus',original);}
+ assert.equal(nativeCssTextRealmPrototype(prototype),canonical);
+});
+test('CSS focus allowance applies only to HTMLElement realm prototypes',()=>{
+ const {window,input}=setup(),prototype=window.Element.prototype;
+ Object.defineProperty(prototype,'focus',{configurable:true,value(){throw Error('must not run');}});
+ try{
+  assert.equal(nativeCssTextRealmPrototype(prototype),null);
+  assert.throws(()=>window.getComputedStyle(input),/unknown|CSS/);
+ }finally{delete prototype.focus;}
+});
