@@ -10,6 +10,7 @@
 - [x] Audit and update GitHub issues [#674](https://github.com/miaskiewicz/turbo-dom/issues/674), [#670](https://github.com/miaskiewicz/turbo-dom/issues/670), [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673) with remaining gaps after the in-flight changes. All four remain open in v0.9.0.
 - [x] Deliver the revised bounded #661, #640 and #656 issue scopes. General remaining work stays tracked in #674, #668, #670, #669, #672 and #673; frame ownership integration remains Surf work. Final-source release validation is still required.
 - [ ] After all three consumer validations finish, run the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
+- [ ] During the final mutation phase, rerun the full 451-variant DOM battery on the same final source: Rust and npm in strict and Chrome modes, plus the pinned Chrome oracle. Record expected failures, unexpected failures, XPASS, unsupported cases, timeouts and adapter limits.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
