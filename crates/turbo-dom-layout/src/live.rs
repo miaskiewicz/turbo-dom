@@ -444,7 +444,8 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
                 display,
                 crate::layout::value::Display::Grid | crate::layout::value::Display::InlineGrid
             ) || (display == crate::layout::value::Display::Flex
-                && (crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element)
+                && (crate::layout_snapshot::fixed_containing::safe_wrapping_flex_parent(element)
+                    || crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element)
                     || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(
                         element,
                     )))

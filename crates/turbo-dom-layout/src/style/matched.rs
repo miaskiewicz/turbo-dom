@@ -1192,10 +1192,46 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn literal_gap_shorthands_keep_canonical_axes_without_uncertainty() {
+        let parent = ComputedStyle::default();
+        let raw = declarations(
+            CascadeOrigin::Author,
+            "column-gap:9px;gap:4px 8px;row-gap:2px!important",
+        );
+        let layered: Vec<_> = raw
+            .iter()
+            .cloned()
+            .map(|matched| LayeredMatchedDeclaration {
+                matched,
+                layer: Some(0),
+            })
+            .collect();
+        for style in [
+            resolve_matched_style(&parent, &raw),
+            resolve_layered_matched_style(&parent, &layered),
+        ] {
+            assert_eq!(style.get("row-gap"), Some("2px"));
+            assert_eq!(style.get("column-gap"), Some("8px"));
+            assert!(style.get("-internal-flex-gap-uncertain").is_none());
+        }
+        let uncertain = resolve_matched_style(
+            &parent,
+            &declarations(CascadeOrigin::Author, "--x:4px;gap:var(--x)"),
+        );
+        for property in ["gap", "grid-gap", "row-gap", "column-gap"] {
+            let child = resolve_matched_style(
+                &uncertain,
+                &declarations(CascadeOrigin::Author, &format!("{property}:inherit")),
+            );
+            assert!(child.get("-internal-flex-gap-uncertain").is_some());
+        }
+    }
+
+    #[test]
     fn flex_gap_uncertainty_does_not_inherit_implicitly() {
         let parent = resolve_matched_style(
             &ComputedStyle::default(),
-            &declarations(CascadeOrigin::Author, "gap:5px"),
+            &declarations(CascadeOrigin::Author, "--x:5px;gap:var(--x)"),
         );
         assert!(parent.get("-internal-flex-gap-uncertain").is_some());
         let child = resolve_matched_style(
@@ -1216,7 +1252,9 @@ mod paragraph_origin_tests {
             "column-gap:1px\u{a0}",
             "column-gap:1px\u{b}",
             "--x:1px;column-gap:var(--x)",
-            "gap:1px",
+            "gap:1px\u{a0}",
+            "gap:1px 2px 3px",
+            "--x:1px;gap:var(--x)",
             "--x:1px;row-gap:var(--x)",
             "row-gap:1px\u{a0}",
         ] {
