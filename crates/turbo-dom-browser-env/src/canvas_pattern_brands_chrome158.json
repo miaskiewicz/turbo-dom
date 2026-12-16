@@ -2,7 +2,7 @@
   "about": "Pinned local Chrome control for DOM CanvasImageSource brands and repetition conversion; host-only providers and raster output are outside this control.",
   "browser": "158.0.8127.88",
   "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "4d4bd1ea43fded42de707edd6fb7d419041c8b3b6cca64c8f42d85e5247586fa",
+  "probeSha256": "37e05a00e42445b4193baf42042a1f8702de30d4214a957afd0d5f2d4958b6b8",
   "result": [
     [
       "canvas",
@@ -45,6 +45,21 @@
       "pattern"
     ],
     [
+      "canvas",
+      "stringHint",
+      "pattern"
+    ],
+    [
+      "canvas",
+      "toStringFirst",
+      "pattern"
+    ],
+    [
+      "canvas",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "zero",
       "missing",
       "TypeError"
@@ -85,6 +100,21 @@
       "InvalidStateError"
     ],
     [
+      "zero",
+      "stringHint",
+      "InvalidStateError"
+    ],
+    [
+      "zero",
+      "toStringFirst",
+      "InvalidStateError"
+    ],
+    [
+      "zero",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "image",
       "missing",
       "TypeError"
@@ -125,6 +155,21 @@
       "null"
     ],
     [
+      "image",
+      "stringHint",
+      "null"
+    ],
+    [
+      "image",
+      "toStringFirst",
+      "null"
+    ],
+    [
+      "image",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "svg",
       "missing",
       "TypeError"
@@ -163,6 +208,21 @@
       "svg",
       "object",
       "null"
+    ],
+    [
+      "svg",
+      "stringHint",
+      "null"
+    ],
+    [
+      "svg",
+      "toStringFirst",
+      "null"
+    ],
+    [
+      "svg",
+      "symbolPrimitive",
+      "TypeError"
     ],
     [
       "video",
@@ -205,6 +265,21 @@
       "pattern"
     ],
     [
+      "video",
+      "stringHint",
+      "pattern"
+    ],
+    [
+      "video",
+      "toStringFirst",
+      "pattern"
+    ],
+    [
+      "video",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "fn",
       "missing",
       "TypeError"
@@ -245,6 +320,21 @@
       "TypeError"
     ],
     [
+      "fn",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "fn",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "fn",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "object",
       "missing",
       "TypeError"
@@ -285,6 +375,21 @@
       "TypeError"
     ],
     [
+      "object",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "object",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "object",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "null",
       "missing",
       "TypeError"
@@ -325,6 +430,21 @@
       "TypeError"
     ],
     [
+      "null",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "null",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "null",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "canvasProxy",
       "missing",
       "TypeError"
@@ -365,6 +485,21 @@
       "TypeError"
     ],
     [
+      "canvasProxy",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "canvasProxy",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "canvasProxy",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "imageProxy",
       "missing",
       "TypeError"
@@ -405,6 +540,21 @@
       "TypeError"
     ],
     [
+      "imageProxy",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "imageProxy",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "imageProxy",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "canvasSpoof",
       "missing",
       "TypeError"
@@ -445,6 +595,21 @@
       "TypeError"
     ],
     [
+      "canvasSpoof",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "canvasSpoof",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "canvasSpoof",
+      "symbolPrimitive",
+      "TypeError"
+    ],
+    [
       "bitmapSpoof",
       "missing",
       "TypeError"
@@ -482,6 +647,21 @@
     [
       "bitmapSpoof",
       "object",
+      "TypeError"
+    ],
+    [
+      "bitmapSpoof",
+      "stringHint",
+      "TypeError"
+    ],
+    [
+      "bitmapSpoof",
+      "toStringFirst",
+      "TypeError"
+    ],
+    [
+      "bitmapSpoof",
+      "symbolPrimitive",
       "TypeError"
     ]
   ]
