@@ -28,6 +28,8 @@ pub struct ComputedStyle {
     resolved_element: bool,
     cascade_provenance: bool,
     variable_error: bool,
+    // Sparse initial dimensions still override SVG presentation attributes.
+    initial_dimensions: u8,
     presentation_context: bool,
     html_clip_reference: bool,
     native_clip_zoom: Option<u32>,
@@ -156,6 +158,7 @@ impl ComputedStyle {
             && self.resolved_element == other.resolved_element
             && self.cascade_provenance == other.cascade_provenance
             && self.variable_error == other.variable_error
+            && self.initial_dimensions == other.initial_dimensions
             && self.presentation_context == other.presentation_context
             && self.html_clip_reference == other.html_clip_reference
             && self.native_clip_zoom == other.native_clip_zoom
@@ -166,6 +169,10 @@ impl ComputedStyle {
     /// The computed value of a property, if set.
     pub fn get(&self, property: &str) -> Option<&str> {
         self.map.get(property).map(String::as_str)
+    }
+
+    pub(crate) fn has_initial_dimension(&self, property: &str) -> bool {
+        self.initial_dimensions & dimension_bit(property) != 0
     }
 
     /// Every computed property and value, in property-name order. Consumers that
@@ -190,6 +197,7 @@ impl ComputedStyle {
     /// Remove a property (the HTML drive moves a propagated background off its
     /// element; see `html_layout`).
     pub(crate) fn remove(&mut self, property: &str) -> Option<String> {
+        self.initial_dimensions &= !dimension_bit(property);
         if !self.map.contains_key(property) {
             return None;
         }
@@ -199,6 +207,7 @@ impl ComputedStyle {
 
     /// Set a property's computed value.
     pub(crate) fn set(&mut self, property: &str, value: String) {
+        self.initial_dimensions &= !dimension_bit(property);
         if self.map.get(property) == Some(&value) {
             return;
         }
@@ -250,6 +259,7 @@ impl ComputedStyle {
             resolved_element: true,
             cascade_provenance: false,
             variable_error: false,
+            initial_dimensions: 0,
             presentation_context: false,
             html_clip_reference: false,
             native_clip_zoom: None,
@@ -257,6 +267,14 @@ impl ComputedStyle {
             native_top_layer_backdrop: None,
             native_source_order: None,
         }
+    }
+}
+
+fn dimension_bit(property: &str) -> u8 {
+    match property {
+        "width" => 1,
+        "height" => 2,
+        _ => 0,
     }
 }
 
@@ -1565,15 +1583,20 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
         }
     }
     map.extend(own);
+    let declared_dimensions =
+        u8::from(map.contains_key("width")) | (u8::from(map.contains_key("height")) << 1);
     resolve_wide_keywords(&mut map);
     resolve_explicit_inherit(&mut map, parent);
     let variable_error = resolve_var_refs(&mut map, &variables) || parent.variable_error;
     resolve_font_size(&mut map, parent);
+    let initial_dimensions = declared_dimensions
+        & (u8::from(!map.contains_key("width")) | (u8::from(!map.contains_key("height")) << 1));
     ComputedStyle {
         map: Arc::new(map),
         resolved_element: true,
         cascade_provenance: true,
         variable_error,
+        initial_dimensions,
         presentation_context: false,
         html_clip_reference: false,
         native_clip_zoom: None,
