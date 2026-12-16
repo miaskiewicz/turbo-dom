@@ -5142,4 +5142,74 @@ mod tests {
         assert_eq!(visits, 4);
         assert!(!tree.any_child(parent, |_| false));
     }
+    #[test]
+    fn materialized_attribute_lookup_matches_both_name_encodings() {
+        let mut tree = t("<div id=x></div><svg xlink:href='target'></svg>");
+        let owner = tree.get_element_by_id("x").unwrap();
+        let local: Vec<u16> = "id".encode_utf16().collect();
+        assert!(!tree.attribute_node_is_materialized_for_name(owner, None, "id"));
+        assert!(!tree.attribute_node_is_materialized_units(owner, Some(&[]), &local));
+        let attr = tree.attribute_node(owner, None, "id").unwrap();
+        assert!(tree.attribute_node_is_materialized_for_name(owner, Some(""), "id"));
+        assert!(tree.attribute_node_is_materialized_units(owner, None, &local));
+        assert_eq!(tree.attribute_owner(attr), Some(owner));
+        let svg = tree.query_selector("svg").unwrap();
+        assert_eq!(tree.get_attribute(svg, "xlink:href"), Some("target"));
+        let ns = "http://www.w3.org/1999/xlink";
+        tree.attribute_node(svg, Some(ns), "href").unwrap();
+        assert!(tree.attribute_node_is_materialized_for_name(svg, Some(ns), "href"));
+        assert!(tree.attribute_node_is_materialized_units(
+            svg,
+            Some(&ns.encode_utf16().collect::<Vec<_>>()),
+            &"href".encode_utf16().collect::<Vec<_>>()
+        ));
+    }
+
+    #[test]
+    fn instruction_cache_rejects_other_node_kinds() {
+        let mut tree = t("<div></div>");
+        let parsed = tree.query_selector("div").unwrap();
+        let created = tree.create_element("span");
+        for node in [parsed, created, Handle(u32::MAX)] {
+            assert_eq!(tree.processing_instruction_attributes(node), None);
+            assert!(!tree.set_processing_instruction_attribute_cache(node, vec![]));
+        }
+    }
+
+    #[test]
+    fn normalize_checks_parsed_and_overlay_node_budgets_before_changes() {
+        let mut tree = t("<div>A<span></span>B</div>");
+        let root = tree.root();
+        assert_eq!(
+            tree.try_normalize_bounded(root, 0, 99),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(
+            tree.try_normalize_bounded(root, 2, 99),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(tree.try_normalize_bounded(root, 99, 99), Ok(()));
+        let root = tree.create_element("main");
+        let a = tree.create_text_node("A");
+        let b = tree.create_text_node("B");
+        tree.append_child(root, a);
+        tree.append_child(root, b);
+        assert_eq!(
+            tree.try_normalize_bounded(root, 2, 99),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(tree.children(root), [a, b]);
+    }
+
+    #[test]
+    fn shadow_host_arguments_match_the_host_and_child_combinators() {
+        let mut tree = t("<main class=active></main>");
+        let host = tree.query_selector("main").unwrap();
+        let shadow = tree.attach_shadow(host);
+        let child = tree.create_element("span");
+        tree.append_child(shadow, child);
+        assert!(tree.matches_scoped(child, ":host(.active) > span", shadow));
+        assert!(tree.matches_scoped(host, ":host(.active)", shadow));
+        assert!(!tree.matches_scoped(child, ":host(.other) > span", shadow));
+    }
 }

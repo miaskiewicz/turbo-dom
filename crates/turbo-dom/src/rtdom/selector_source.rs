@@ -381,4 +381,14 @@ mod tests {
             Some(vec![0x5b, 0xd800, 0x20, 0xdc00, 0x5d])
         );
     }
+    #[test]
+    fn null_source_units_become_replacement_characters() {
+        assert_eq!(dom("a\0b"), "a\u{fffd}b");
+        assert_eq!(dom("a\\\0b"), "a\\\u{fffd}b");
+        assert_eq!(sheet("a\0b"), "a\u{fffd}b");
+        assert_eq!(
+            normalize(&[97u16, 0, 98], Mode::Dom),
+            Some(vec![97, 0xfffd, 98])
+        );
+    }
 }
