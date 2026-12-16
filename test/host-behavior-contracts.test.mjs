@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnvironment} from '../src/runtime/index.mjs';
-import {setHyperlinkActivationHost, Element} from '../src/runtime/dom.mjs';
+import {createEnvironment,getObservableSupport} from '../src/runtime/index.mjs';
+import {setHyperlinkActivationHost} from '../src/runtime/dom.mjs';
 import {eventWindowOwnsDocument} from '../src/runtime/events.mjs';
 import {installBlankFrameHost} from '../harness/dom-wpt/npm-blank-frame-host.mjs';
 
@@ -42,14 +42,27 @@ test('target selector resolves named anchors after exact IDs',()=>{
 
 test('named child browsing context wins over same-named element',()=>{
   const env=createEnvironment('<div id="child"></div><iframe name="child"></iframe>');
-  const host=installBlankFrameHost(env,env.window);
+  let host;
   try {
     const frame=env.document.querySelector('iframe');
+    assert.equal(frame.contentWindow,null);
+    assert.equal(env.window.child,env.document.querySelector('div'));
+    const support=getObservableSupport();
+    if(!support.available){
+      assert.throws(()=>createEnvironment(undefined,{observable:true}),{
+        name:'NotSupportedError',message:`Observable host unavailable: ${support.reason}`,
+      });
+      frame.name='other';
+      assert.equal(env.window.child,env.document.querySelector('div'));
+      assert.equal(env.window.other,undefined);
+      return;
+    }
+    host=installBlankFrameHost(env,env.window);
     assert.equal(env.window.child,frame.contentWindow);
     frame.name='other';
     assert.equal(env.window.child,env.document.querySelector('div'));
     assert.equal(env.window.other,frame.contentWindow);
-  } finally {host.dispose();env.reset();}
+  } finally {host?.dispose();env.reset();}
 });
 
 test('ordinary EventTarget wheel listener can cancel',()=>{
