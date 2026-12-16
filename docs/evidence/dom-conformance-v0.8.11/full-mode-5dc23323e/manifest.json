@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "5dc23323ef021a8c10cd3c2c97059c10d691994c",
+  "files": {
+    "README.md": {
+      "bytes": 3624,
+      "sha256": "ae28823d001f6dbf0a95776c3bd1d657207999a0c45c7d8fb6545dba074e9913"
+    },
+    "packet.json.gz": {
+      "bytes": 5448909,
+      "sha256": "683c45cce5cfef12c93948ce13785458feaa74b6f73b6d9ccd34bb5e6f5f63a1"
+    },
+    "summary.json": {
+      "bytes": 10892,
+      "sha256": "5c7a81534ddfbe35792dd5e9eb0acf943a8d82cc34064425da8bbc486ab220a5"
+    },
+    "verify.py": {
+      "bytes": 3987,
+      "sha256": "e3367638b2152266a087b633a50c10389b8c7104db1257fbee0a4a35777df28c"
+    }
+  }
+}
