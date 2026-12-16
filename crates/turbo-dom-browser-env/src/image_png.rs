@@ -27,6 +27,9 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     let mut at = 8usize;
     let mut dimensions = None;
     let mut ended = false;
+    let mut color = None;
+    let mut saw_data = false;
+    let mut transparency = false;
     while at < bytes.len() {
         let header = bytes.get(at..at + 8).ok_or("broken")?;
         let length = u32::from_be_bytes(header[..4].try_into().unwrap()) as usize;
@@ -55,12 +58,27 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 if w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 1_048_576 {
                     return Err("unsupported");
                 }
-                if chunk[16] != 8 || !matches!(chunk[17], 2 | 6) || chunk[18..21] != [0, 0, 0] {
+                if chunk[16] != 8
+                    || !matches!(chunk[17], 0 | 2 | 4 | 6)
+                    || chunk[18..21] != [0, 0, 0]
+                {
                     return Err("unsupported");
                 }
                 dimensions = Some((w, h));
+                color = Some(chunk[17]);
             }
-            b"IDAT" if dimensions.is_some() => {}
+            b"IDAT" if dimensions.is_some() => {
+                saw_data = true;
+            }
+            b"tRNS"
+                if color == Some(0)
+                    && !saw_data
+                    && !transparency
+                    && length == 2
+                    && chunk[8] == 0 =>
+            {
+                transparency = true;
+            }
             b"IEND" if length == 0 && dimensions.is_some() && end == bytes.len() => {
                 ended = true;
             }
