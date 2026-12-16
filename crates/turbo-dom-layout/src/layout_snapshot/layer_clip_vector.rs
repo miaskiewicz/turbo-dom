@@ -378,11 +378,9 @@ impl LayoutSnapshot {
         })
     }
 
-    fn prepare_native_linear_vector_inputs(
+    pub(super) fn native_vector_paint_metadata(
         &self,
-        layers: &super::LayerStackSnapshot,
-        target_fragment_id: usize,
-    ) -> Result<PreparedVectorInputs, NativeLayerVectorClipPointError> {
+    ) -> Result<&super::SnapshotPaintMetadata, NativeLayerVectorClipPointError> {
         if self.fragments().len() > 10_000 || self.sources().len() > 4096 {
             return Err(NativeLayerVectorClipPointError::CaptureUnavailable);
         }
@@ -407,6 +405,15 @@ impl LayoutSnapshot {
         {
             return Err(NativeLayerVectorClipPointError::UnsupportedPaintMetadata);
         }
+        Ok(metadata)
+    }
+
+    fn prepare_native_linear_vector_inputs(
+        &self,
+        layers: &super::LayerStackSnapshot,
+        target_fragment_id: usize,
+    ) -> Result<PreparedVectorInputs, NativeLayerVectorClipPointError> {
+        let metadata = self.native_vector_paint_metadata()?;
         let chain = layers.native_rect_clip_chain(target_fragment_id)?;
         let owners: BTreeMap<_, _> = layers
             .items
