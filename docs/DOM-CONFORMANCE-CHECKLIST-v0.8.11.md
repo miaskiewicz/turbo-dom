@@ -8,12 +8,12 @@
 - [ ] Finish and verify the already in-flight flex shorthand, inner-group occlusion and image insertion changes. Do not start further v0.9.0 follow-up scope for v0.8.11.
 - [ ] Audit and update GitHub issues #674, #670, #672 and #673 with every remaining gap after the in-flight changes.
 - [x] Deliver the revised bounded #661, #640 and #656 issue scopes. General remaining work stays tracked in #674, #668, #670, #669, #672 and #673; frame ownership integration remains Surf work. Final-source release validation is still required.
-- [ ] Finish the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
+- [ ] After all three consumer validations finish, run the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
 - [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
-- [ ] Once a local turbo-dom release candidate build exists, start a sibling session to repin and validate turbo-surf, turbo-test and turbo-html2pdf in parallel with local release checks and mutation, and push their requested v0.8.11 release branches.
+- [ ] Once a local turbo-dom release candidate build exists, start a sibling session to repin and validate turbo-surf, turbo-test and turbo-html2pdf in parallel with local release checks, and push their requested v0.8.11 release branches. Finish consumer validation before starting mutation.
 
 After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 353 failures out of 1,504 checks. An in-progress targeted run has 1,382 passes and 122 failures; it is not a final release result. The npm fixes and both-mode reruns are in progress.
 
