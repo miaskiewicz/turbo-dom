@@ -230,3 +230,24 @@ occur. Chrome controls cover a later opaque sibling, an uncovered equal-color
 component, and a DOM-later sibling that actually paints earlier due to z-index.
 General CSS/frame completeness, live host freshness, other compositing effects
 and occlusion away from the supplied samples remain outside this query.
+
+`component_clipped_affine_opaque_occlusion_samples` keeps the same bounded
+sampled overwrite rule and records `ClippedAffineSolidBoxes` as its admission
+profile. It additionally accepts native rectangular/rounded clips, rounded
+single-color fills, and bounded nonsingular affine transforms. Independent
+single-fill replay retains the original ancestor transforms and clip schedule.
+An output alpha of 255 can occur only where the opaque fill and every retained
+mask fully cover that device sample. Later SourceOver paint cannot restore the
+selected paint that this fill overwrote. The full/counterfactual equality check
+still fails closed if that invariant disagrees with actual native pixels.
+
+The original plain-box entry point keeps its narrower profile. Both reject
+opacity groups, translucent fills, borders, shadows, gradients and non-box
+content. The added profile requires finite clip geometry/radii within 131,072
+CSS pixels and captured world matrices with linear coefficients at most 16,
+translations at most 131,072 and absolute determinant at least 1/4,096. Existing
+private paint metadata rejects unsupported CSS, vector clips and 3D transforms.
+Chrome controls cover rounded single fills, rounded overflow clips, affine
+fills and affine rounded overflow clips at interior and excluded sample points.
+This remains native sampled overwrite evidence, not complete browser/frame
+occlusion or a universal final-pixel ownership map.

@@ -1756,3 +1756,231 @@ fn opaque_overwrite_witness_is_not_a_final_pixel_owner() {
     assert_eq!(sample.full, sample.without_selected);
     assert_eq!(sample.full[3], 255);
 }
+
+#[test]
+fn clipped_affine_overwrite_matches_actual_chrome() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_raster::SceneOpaqueOcclusionProfile;
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/component_scene/clipped-occlusion-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(control["deviceScaleFactor"], 1);
+    assert_eq!(
+        control["viewport"],
+        serde_json::json!({"width":100,"height":100})
+    );
+    assert_eq!(
+        control["sourceSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-clipped-occlusion-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(control["cases"].as_array().unwrap().len(), 4);
+    for case in control["cases"].as_array().unwrap() {
+        let pairs = |key: &str| {
+            case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| (p[0].as_str().unwrap(), p[1].as_str().unwrap()))
+                .collect::<Vec<_>>()
+        };
+        let nested = case["nested"].as_bool().unwrap();
+        let children = if nested {
+            vec![box_node(
+                &[
+                    ("width", "80px"),
+                    ("height", "80px"),
+                    ("background-color", "black"),
+                ],
+                vec![],
+            )]
+        } else {
+            vec![]
+        };
+        let captured = scene(
+            &[box_node(
+                &pairs("root"),
+                vec![
+                    box_node(&pairs("selected"), vec![]),
+                    box_node(&pairs("cover"), children),
+                ],
+            )],
+            false,
+        );
+        let selection = captured
+            .select(&captured.source(SourceId(2)).unwrap())
+            .unwrap();
+        let points: Vec<[u32; 2]> = case["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| [p[0].as_u64().unwrap() as u32, p[1].as_u64().unwrap() as u32])
+            .collect();
+        let proof = captured
+            .component_clipped_affine_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .unwrap();
+        assert_eq!(
+            proof.profile,
+            SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes
+        );
+        assert!(captured
+            .component_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .is_err());
+        assert_eq!(proof.samples.len(), 4);
+        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
+            let png: Vec<u8> = case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_u64().unwrap() as u8)
+                .collect();
+            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
+            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            for (index, sample) in proof.samples.iter().enumerate() {
+                let c = chrome
+                    .pixel(sample.device_xy[0], sample.device_xy[1])
+                    .unwrap();
+                let expected = [c.red(), c.green(), c.blue(), c.alpha()];
+                assert_eq!(
+                    if key == "full" {
+                        sample.full
+                    } else {
+                        sample.without_selected
+                    },
+                    expected,
+                    "{} {key} {index}",
+                    case["name"]
+                );
+                if key == "full" {
+                    assert_eq!(
+                        expected == [0, 0, 0, 255],
+                        case["covered"][index].as_bool().unwrap(),
+                        "{} {index}",
+                        case["name"]
+                    );
+                }
+            }
+        }
+        let last = proof
+            .own_paint_order
+            .iter()
+            .rposition(|i| selection.own_fragment_indices().contains(i))
+            .unwrap();
+        for (index, sample) in proof.samples.iter().enumerate() {
+            assert_eq!(
+                sample.opaque_later_cover.is_some(),
+                case["covered"][index].as_bool().unwrap(),
+                "{} {index}",
+                case["name"]
+            );
+            if let Some(cover) = &sample.opaque_later_cover {
+                assert_eq!(cover.source_id, Some(SourceId(if nested { 4 } else { 3 })));
+                assert_eq!(cover.premultiplied_rgba, [0, 0, 0, 255]);
+                assert_eq!(sample.full, sample.without_selected);
+                assert!(
+                    proof
+                        .own_paint_order
+                        .iter()
+                        .position(|i| *i == cover.fragment_index)
+                        .unwrap()
+                        > last
+                );
+            }
+        }
+        let double: Vec<_> = points.iter().map(|p| [p[0] * 2, p[1] * 2]).collect();
+        let scaled = captured
+            .component_clipped_affine_opaque_occlusion_samples(&selection, PAGE, 2.0, &double)
+            .unwrap();
+        assert_eq!(
+            scaled
+                .samples
+                .iter()
+                .map(|s| s.opaque_later_cover.is_some())
+                .collect::<Vec<_>>(),
+            proof
+                .samples
+                .iter()
+                .map(|s| s.opaque_later_cover.is_some())
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
+fn clipped_affine_overwrite_keeps_compositing_and_matrix_guards() {
+    for extra in [
+        ("opacity", "0.5"),
+        ("background-color", "rgba(0,0,0,0.5)"),
+        ("border", "1px solid red"),
+        ("box-shadow", "1px 1px red"),
+        ("background-image", "linear-gradient(red,blue)"),
+        ("transform", "matrix(0,0,0,0,0,0)"),
+        ("transform", "matrix(17,0,0,1,0,0)"),
+        ("transform", "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)"),
+        ("clip-path", "polygon(0 0,100% 0,0 100%)"),
+    ] {
+        let captured = scene(
+            &[box_node(
+                &[("width", "30px"), ("height", "30px"), extra],
+                vec![],
+            )],
+            false,
+        );
+        let selected = captured
+            .select(&captured.source(SourceId(1)).unwrap())
+            .unwrap();
+        assert!(
+            captured
+                .component_clipped_affine_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+                .is_err(),
+            "{extra:?}"
+        );
+    }
+    let captured = scene(
+        &[box_node(
+            &[
+                ("width", "30px"),
+                ("height", "30px"),
+                ("border-radius", "10px"),
+            ],
+            vec![],
+        )],
+        false,
+    );
+    let selected = captured
+        .select(&captured.source(SourceId(1)).unwrap())
+        .unwrap();
+    assert!(matches!(
+        foreign_scene_for_coverage().component_clipped_affine_opaque_occlusion_samples(
+            &selected,
+            PAGE,
+            1.0,
+            &[]
+        ),
+        Err(SceneSourceError::ForeignScene)
+    ));
+    assert!(captured
+        .component_clipped_affine_opaque_occlusion_samples(&selected, PAGE, 1.0, &vec![[0, 0]; 129])
+        .is_err());
+    assert!(captured
+        .component_clipped_affine_opaque_occlusion_samples(
+            &selected,
+            Viewport {
+                width: 257,
+                height: 256
+            },
+            1.0,
+            &[]
+        )
+        .is_err());
+}

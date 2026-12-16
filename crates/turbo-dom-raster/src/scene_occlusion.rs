@@ -29,11 +29,19 @@ pub struct SceneOpaqueOcclusionSample {
     pub opaque_later_cover: Option<SceneOpaqueCover>,
 }
 
-/// Actual sampled native opaque overwrite under the strict solid-box profile.
+/// Native compositing admission used by this evidence query.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SceneOpaqueOcclusionProfile {
+    PlainSolidBoxes,
+    ClippedAffineSolidBoxes,
+}
+
+/// Actual sampled native opaque overwrite under a declared solid-box profile.
 /// This does not certify CSS/frame capture completeness, live host freshness,
 /// geometric occlusion away from the samples, or universal pixel ownership.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SceneOpaqueOcclusionEvidence {
+    pub profile: SceneOpaqueOcclusionProfile,
     pub device_size: [u32; 2],
     pub selected_source_id: SourceId,
     pub selected_own_fragments: Vec<usize>,
@@ -65,7 +73,7 @@ impl PaintInput for TracePaint<'_> {
     }
 }
 
-fn flat_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>) -> bool {
+fn solid_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>, clipped: bool) -> bool {
     if output.len() == 32
         || ![fragment.x, fragment.y, fragment.width, fragment.height]
             .iter()
@@ -73,8 +81,13 @@ fn flat_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>) -> boo
         || fragment.width < 0.0
         || fragment.height < 0.0
         || fragment.opacity != 1.0
-        || fragment.clip.is_some()
-        || fragment.overflow_clip.is_some()
+        || (!clipped && (fragment.clip.is_some() || fragment.overflow_clip.is_some()))
+        || fragment.clip.is_some_and(|clip| {
+            !clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii)
+        })
+        || fragment.overflow_clip.is_some_and(|clip| {
+            !clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii)
+        })
     {
         return false;
     }
@@ -88,17 +101,33 @@ fn flat_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>) -> boo
             transform,
         } if background.is_none_or(|color| color.a == 0 || color.a == 255)
             && !border.any_visible()
-            && !border_radius.is_rounded()
+            && (clipped || !border_radius.is_rounded())
+            && (!clipped
+                || clip_geometry(
+                    [fragment.x, fragment.y, fragment.width, fragment.height],
+                    *border_radius,
+                ))
             && shadow.is_none()
             && gradient.is_none()
-            && transform.is_none() => {}
+            && (clipped || transform.is_none()) => {}
         _ => return false,
     }
     output.push(fragment);
     fragment
         .paint_order()
         .into_iter()
-        .all(|index| flat_boxes(&fragment.children[index], output))
+        .all(|index| solid_boxes(&fragment.children[index], output, clipped))
+}
+
+fn clip_geometry(rect: [f32; 4], radii: turbo_dom_layout::BorderRadii) -> bool {
+    rect.iter().all(|v| v.is_finite() && v.abs() <= 131_072.0)
+        && rect[2] >= 0.0
+        && rect[3] >= 0.0
+        && radii.corners().iter().all(|c| {
+            [c.h, c.v]
+                .iter()
+                .all(|v| v.is_finite() && *v >= 0.0 && *v <= 131_072.0)
+        })
 }
 
 fn rgba(pixels: &tiny_skia::Pixmap, point: [u32; 2]) -> [u8; 4] {
@@ -120,6 +149,44 @@ impl PreparedPaintScene {
         scale: f64,
         points: &[[u32; 2]],
     ) -> Result<SceneOpaqueOcclusionEvidence, SceneSourceError> {
+        self.opaque_occlusion_profile(
+            selection,
+            page,
+            scale,
+            points,
+            SceneOpaqueOcclusionProfile::PlainSolidBoxes,
+        )
+    }
+
+    /// Native sampled opaque overwrites with retained rectangular/rounded clips,
+    /// rounded single fills and finite bounded affine transforms. Opacity groups,
+    /// translucent fills and multiple-primitive paint still fail closed. Private
+    /// component paint metadata also excludes unsupported CSS/vector/3D effects.
+    /// A replay alpha of 255 proves full native mask coverage at that sample.
+    pub fn component_clipped_affine_opaque_occlusion_samples(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<SceneOpaqueOcclusionEvidence, SceneSourceError> {
+        self.opaque_occlusion_profile(
+            selection,
+            page,
+            scale,
+            points,
+            SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes,
+        )
+    }
+
+    fn opaque_occlusion_profile(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+        profile: SceneOpaqueOcclusionProfile,
+    ) -> Result<SceneOpaqueOcclusionEvidence, SceneSourceError> {
         self.validate_component(selection)?;
         let fail = || {
             SceneSourceError::Paint(
@@ -136,8 +203,11 @@ impl PreparedPaintScene {
             return Err(fail());
         }
         let mut fragments = Vec::new();
-        if !flat_boxes(self.snapshot.galley(), &mut fragments)
-            || fragments.len() != self.snapshot.fragments().len()
+        if !solid_boxes(
+            self.snapshot.galley(),
+            &mut fragments,
+            profile == SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes,
+        ) || fragments.len() != self.snapshot.fragments().len()
         {
             return Err(fail());
         }
@@ -147,7 +217,16 @@ impl PreparedPaintScene {
             .zip(self.snapshot.fragments())
             .enumerate()
             .any(|(index, (fragment, record))| {
+                let m = record.world_transform;
                 record.index != index
+                    || (profile == SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes
+                        && (!m.iter().all(|v| v.is_finite())
+                            || m[..4].iter().any(|v| v.abs() > 16.0)
+                            || m[4..].iter().any(|v| v.abs() > 131_072.0)
+                            || (f64::from(m[0]) * f64::from(m[3])
+                                - f64::from(m[1]) * f64::from(m[2]))
+                            .abs()
+                                < 1.0 / 4096.0))
                     || record.layout_node_id != fragment.node_id
                     || [
                         record.rect.x,
@@ -249,6 +328,7 @@ impl PreparedPaintScene {
             }
         }
         Ok(SceneOpaqueOcclusionEvidence {
+            profile,
             device_size: [width, height],
             selected_source_id: selection.source.id,
             selected_own_fragments: selection.own_fragments.clone(),
