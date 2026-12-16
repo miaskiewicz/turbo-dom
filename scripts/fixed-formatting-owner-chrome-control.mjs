@@ -13,7 +13,7 @@ try {
     if (browser.version() !== "158.0.8127.88") throw new Error("Chrome version mismatch");
     const page = await browser.newPage({viewport:{width:240,height:200},deviceScaleFactor:1});
     const cases = [];
-    for (const ancestor of [false,true])
+    for (const ancestor of [false,true,"auto"])
     for (const height of ["80px", "auto"])
     for (const frame of ["", "padding:10px;border:2px solid black"])
     for (const display of ["flex","inline-flex","grid","inline-grid"])
@@ -24,10 +24,11 @@ try {
                 "left:5px;top:7px;width:20px;height:10px",
                 "width:20px;height:10px",
             ]) {
+                if (ancestor === "auto" && display.startsWith("inline-")) continue;
                 const owner = `display:${display};width:100px;height:${height};${frame};transform:translate(1px,2px);flex-direction:${direction};align-items:center;justify-content:center;${display.includes("grid") ? "grid-template-columns:40px 40px;grid-template-rows:30px" : ""}`;
-                const outerStart = ancestor ? '<div style="position:absolute;left:10px;top:15px;width:180px;height:160px;transform:translate(3px,4px)">' : "";
+                const outerStart = ancestor ? `<div style="position:absolute;left:10px;top:15px;width:180px;height:${ancestor === "auto" ? "auto" : "160px"};transform:translate(3px,4px)">` : "";
                 const outerEnd = ancestor ? "</div>" : "";
-                const html = `<!doctype html><body style="margin:0;height:1000px">${outerStart}<div id=p style="position:absolute;left:40px;top:30px;${owner}"><div style="width:40px;height:30px"></div><div style="width:40px;height:30px"></div><div id=f style="position:fixed;${fixed}"></div></div>${outerEnd}</body>`;
+                const html = `<!doctype html><body style="margin:0;height:1000px">${outerStart}<div id=p style="position:${ancestor === "auto" ? "relative" : "absolute"};left:40px;top:30px;${owner}"><div style="width:40px;height:30px"></div><div style="width:40px;height:30px"></div><div id=f style="position:fixed;${fixed}"></div></div>${outerEnd}</body>`;
                 await page.setContent(html);
                 await page.evaluate(()=>scrollTo(0,0));
                 const sample = () => {
