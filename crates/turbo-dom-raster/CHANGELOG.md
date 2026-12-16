@@ -7,7 +7,7 @@ Selected crate changes backfilled from the repository release history. Omitted v
 - Fix screenshot viewport-height and media preference handling; improve bounded CanvasPattern replay and raster evidence.
 - Unsupported sampling and alpha cases remain explicit; see [#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels and lifecycle remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
 
-Local rendering controls do not establish an all-platform 0.8.11 artifact or consumer pass. See the [release notes](../../docs/RELEASE-v0.8.11.md) for pending final validation and deferred work.
+Local rendering controls and the retained `1b6451543` runtime DOM measurement do not establish raster parity or an all-platform 0.8.11 artifact/consumer pass. See the [release notes](../../docs/RELEASE-v0.8.11.md) for pending final validation and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

@@ -37,7 +37,10 @@ adapt upstream callback contracts, including Promise-returning synthetic-module
 evaluation, and rebuild against the matching 158 SDK/bindings. Keep one fork in
 the graph. Product release notes do not grant permission to relabel an SDK or
 modify an existing registry version. The frozen `README-158.md`, source pins and
-published package inputs are unchanged by this documentation update.
+published package inputs are unchanged by this documentation update. The
+[guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) uses the reviewed native graph on
+macOS; it does not extend the published SDK receipts into a full 0.8.11 product
+platform, host or consumer certification.
 
 ## Historical 150 distribution
 

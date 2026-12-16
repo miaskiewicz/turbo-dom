@@ -9,6 +9,14 @@ The producer API was introduced during v0.8.4 work. This contract does not certi
 a consumer popup implementation: acceptance requires native controls and the
 paired Surf Page integration on that consumer's actual source and artifacts.
 
+## DOM policy in v0.8.11
+
+Set `set_dom_conformance` before installing the root document. Newly created
+auxiliary contexts inherit the actual source context's private DOM policy before
+initialization; reused named targets keep their existing policy. Replacement
+backings inherit the previous context's policy. Host origin, admission and
+navigation policy remain separate. See the [mode contract](../../docs/DOM-CONFORMANCE-MODES.md#rust-browser-env).
+
 ## Actor and identity
 
 Synchronous same-origin `window.open()` requires the opener and initial popup

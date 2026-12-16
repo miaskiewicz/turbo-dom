@@ -65,7 +65,10 @@ The local Node26/macOS production replay passes all14 original Observable varian
 in each profile. This is a bounded host result, not Node18/22 or foreign-platform
 support. See the [default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md)
 and [host contract](../native-promise/README.md) for realm and distribution limits.
-Default DOM and WASM use do not require these optional payloads.
+Default DOM and WASM use do not require these optional payloads. The later
+[combined 401-variant measurement](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+uses these qualified native defaults on Node 26.11.0/macOS arm64. Its raw status
+matches do not extend support to other hosts or certify provisional adapters.
 
 ## Rust CSS protocols
 

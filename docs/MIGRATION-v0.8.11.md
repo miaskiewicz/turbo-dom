@@ -1,7 +1,8 @@
 # Migrating to v0.8.11
 
-Version 0.8.11 is unreleased. The final combined-source WPT battery, platform
-and optional-host artifact matrices, and consumer checks remain pending.
+Version 0.8.11 is unreleased. The [guarded five-run DOM measurement](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+is retained at `1b6451543` on Node 26.11.0/macOS arm64. Full host/mutation
+validation, platform/optional-host matrices and consumer checks remain open.
 Before publication, use one reviewed commit for the required DOM-family crates;
 see [dependency setup](CONSOLIDATION.md#how-consumers-depend-on-the-crates).
 This guide supplements the [0.8.10 migration history](MIGRATION-v0.8.10.md).
@@ -48,9 +49,14 @@ created unconfigured inert documents are unchanged by this backend. See
 [capability details](../native-collections/README.md); native platform-object
 semantics and distribution are not claimed for every host.
 
-Observable remains off by default and requires a separate genuine native
-Promise-reaction host when explicitly requested. Default environments and WASM
-keep working without it. See [its capability and realm contract](../native-promise/README.md).
+With `observable` omitted, ordinary Windows enable the separate genuine
+Promise-reaction host only with an actual built-in native parser and a supported
+payload. `observable:false` disables it. `observable:true` requires support and
+fails explicitly when unavailable or used with an unsupported owned-global host.
+Enabled Windows get scoped EventTarget, Node and signal interfaces; shared raw
+prototypes stay unchanged. Default WASM, injected parsers and unsupported hosts
+keep working without it. This is not a full browser realm or foreign-platform
+claim. See [its capability and realm contract](../native-promise/README.md).
 Neither optional host changes parser/CSS N-API artifacts or authorizes a new V8 fork.
 
 ## Rust source compatibility and rendering

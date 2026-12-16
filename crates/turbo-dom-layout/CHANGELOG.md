@@ -9,7 +9,7 @@ Selected crate changes backfilled from the repository release history. Omitted v
 - Resolve logical dimensions and insets, media preferences and bounded cascade-layer cases; fix viewport-relative root sizing.
 - Support proven transformed fixed-owner block, flex and grid profiles and expose bounded layer/frame evidence. The host must supply the documented evidence and invalidate stale snapshots. General profiles remain in [#674](https://github.com/miaskiewicz/turbo-dom/issues/674) and [#668](https://github.com/miaskiewicz/turbo-dom/issues/668); wider frame and visibility evidence is in [#670](https://github.com/miaskiewicz/turbo-dom/issues/670).
 
-Final exact-source release and downstream checks remain pending; these changes do not claim general frame visibility or incremental layout. See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
+The retained `1b6451543` runtime DOM measurement is not a layout validation. Exact-source rendering/platform and downstream checks remain pending; these changes do not claim general frame visibility or incremental layout. See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

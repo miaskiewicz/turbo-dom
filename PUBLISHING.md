@@ -4,8 +4,10 @@
 
 Current preparation is local only. Do not open a PR, dispatch remote CI, push a
 tag or publish as part of this docs refresh. The remote steps below describe a
-later phase that needs the owner's separate authorization. Final source-matched
-battery, artifact/platform and downstream results are still pending.
+later phase that needs the owner's separate authorization. The
+[source-matched `1b6451543` DOM runs](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+are retained on the qualified local Node26/macOS native host. Broader host and
+mutation validation, artifact/platform matrices and downstream checks remain open.
 
 The DOM-family and npm manifests are 0.8.11; product publication is pending.
 The independently versioned

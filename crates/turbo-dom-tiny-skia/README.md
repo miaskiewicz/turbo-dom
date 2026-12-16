@@ -8,7 +8,9 @@ upstream tiny-skia, crossing this boundary through owned RGBA8 bytes.
 
 The sections below retain the source-audit, package-verification and integration
 history. Earlier experimental status describes those stages, not the current
-registry state. Current release steps are in [PUBLISHING.md](../../PUBLISHING.md).
+registry state. Current release steps are in [PUBLISHING.md](../../PUBLISHING.md). The
+[guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) does not certify raster output,
+foreign derivative builds or the complete 0.8.11 product distribution.
 
 The independently versioned package is `turbo-dom-tiny-skia` **0.11.4**,
 with Rust library `tiny_skia`. Upstream tiny-skia 0.11.4 is BSD-3-Clause; the exact

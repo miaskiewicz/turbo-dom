@@ -11,7 +11,9 @@ DOM-family version bumps. The AVIF decoder change first shipped with the
 0.8.5 raster release. No decoder source/ABI change is introduced by the 0.8.11 family update.
 Its panic-containment contract requires unwinding and the raster caller's
 single-threaded `catch_unwind` boundary. See the [raster history](../turbo-dom-raster/CHANGELOG.md)
-and [release notes](../../docs/RELEASE-v0.8.11.md).
+and [release notes](../../docs/RELEASE-v0.8.11.md). The
+[guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) does not certify AVIF decoding,
+foreign decoder platforms or end-consumer rendering.
 
 **Generated, not vendored.** No rav1d source is committed here. `scripts/generate.py`
 takes the checksum-pinned upstream `rav1d-1.1.0.crate` (`pins.json`) and applies:

@@ -30,7 +30,9 @@ frame visibility work remains in [#674](https://github.com/miaskiewicz/turbo-dom
 [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and
 [#670](https://github.com/miaskiewicz/turbo-dom/issues/670).
 These bounded APIs do not establish complete frame visibility or incremental
-layout. Final exact-source release and downstream checks remain pending.
+layout. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+is a runtime DOM result, not a layout or frame-visibility certification.
+Exact-source rendering/platform and downstream checks remain pending.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below

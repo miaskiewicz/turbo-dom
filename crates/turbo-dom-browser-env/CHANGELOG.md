@@ -11,7 +11,7 @@ Selected crate changes backfilled from the repository release history. Omitted v
 - Add isolated DOM policy and document/frame propagation, current-standard PI parsing/escaping, target-owner adoption caches, XML clone base handling and bounded listener/collection fixes. Keep observed Chrome divergences in the registry.
 - Reduce ownership bookkeeping for proven data-only changes and detached node factories while retaining lifecycle checks. Historical measurements do not certify later source.
 
-See the [release notes](../../docs/RELEASE-v0.8.11.md) for the pending final combined-source battery, platform gates and deferred work.
+The sealed [five-run `1b6451543` measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) completes 401 variants in both native profiles. Raw Chrome-mode matches include shared WPT failures; strict expected failures remain FAIL. Provisional host, broader mutation and foreign-platform validation remain open. See the [release notes](../../docs/RELEASE-v0.8.11.md) for all limits and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

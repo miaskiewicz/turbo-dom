@@ -20,7 +20,9 @@ CanvasPattern replay. Some transforms and alpha cases remain unsupported; see
 [#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels
 and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
 Retained local controls are not a fresh all-platform rendering or distribution
-pass for 0.8.11; final release and consumer checks remain pending.
+pass for 0.8.11. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+does not validate raster pixels, codecs or consumer rendering. Exact-source
+rendering/platform and consumer checks remain pending.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below

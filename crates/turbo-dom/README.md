@@ -24,8 +24,10 @@ corrections. `Tree::set_dom_conformance(DomConformance::Spec)` selects the
 registered standard behavior; the default retains the recorded Chrome policy.
 See [policy APIs and scope](../../docs/DOM-CONFORMANCE-MODES.md#native-tree).
 Web IDL conversions, JavaScript realms and browser globals belong to the bindings.
-Source-bound full WPT snapshots exist; the final combined release rerun and host
-validation remain pending.
+The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+completes 401 variants through runtime bindings on the local macOS native build.
+It is not exhaustive proof of this Rust API. Provisional hosts, the broader
+mutation sweep, foreign platforms and consumer validation remain open.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below

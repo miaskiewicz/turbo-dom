@@ -132,9 +132,19 @@ an actual native parser and matching genuine host; default WASM and unsupported
 hosts keep their fallback. `observable:false` disables it.
 See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts).
 
-Source-bound 401-variant snapshots and targeted replays are retained. The final
-combined candidate battery, host validation and platform release gates remain
-pending; historical counts are not results for the current source.
+The [sealed `1b6451543` five-run measurement](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+completes 401 variants in Chrome and both candidate modes. Both npm and Rust
+Chrome modes match all 47,048 raw oracle statuses, including 319 shared WPT
+failures. Each spec run retains 46,856 PASS and 192 exact EXPECTED FAIL as raw
+failures. Raw matching is not full host or browser parity: each qualified
+comparison leaves 15 variants uncomparable and retains provisional hosts.
+
+This result uses Node 26.11.0/macOS arm64 with admitted default native hosts and
+the native Rust browser-env build on that machine. Other Node versions, WASM and
+foreign platforms are outside that result. The green live gate used concurrency
+two; its initial two Range deadline failures at unchanged limits remain in the
+archive. Broader host/mutation, platform, package and consumer checks stay open;
+see the [release checklist](docs/RELEASE-v0.8.11.md#work-checklist).
 
 ## New in v0.8.10
 

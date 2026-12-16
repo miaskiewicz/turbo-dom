@@ -88,8 +88,12 @@ listener, collection and Range ownership cases. Set policy before installation
 with `set_dom_conformance`; [the mode guide](../../docs/DOM-CONFORMANCE-MODES.md#rust-browser-env)
 records the exact API and limits. This DOM policy is separate from the optional
 Chrome 158 surface/key-order overlay; the default prototype-order profile above
-is not silently replaced. Historical 401-variant results and targeted controls
-do not replace the final combined-source battery or platform validation.
+is not silently replaced. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+completes all 401 variants in both native browser-env profiles. Raw Chrome-mode
+statuses match the pinned oracle, including shared failures; spec retains 192
+expected raw failures. This local macOS result does not certify provisional
+hosts, every exposed API or foreign platforms. The historical mutation sweep and
+consumer/platform validation remain open.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below

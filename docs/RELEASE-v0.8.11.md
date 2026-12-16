@@ -1,6 +1,6 @@
 # v0.8.11 release notes
 
-Status: unreleased. Five source-matched WPT runs are retained at `c5668256d`.
+Status: unreleased. Five source-matched WPT runs are retained at `1b6451543`.
 The guarded five-run rerun is complete. Full host validation, the historical
 mutation sweep rerun, platform/artifact gates and consumer validation remain pending. Current work is local only: no PR, remote
 CI, tag or publication is authorized by this document.
@@ -17,7 +17,7 @@ CI, tag or publication is authorized by this document.
 - Improve bounded SVG geometry, animated lengths and SMIL sampling (#650). Unsupported geometry and timeline cases do not imply general SVG parity.
 - Add per-document/current-standard versus recorded-Chrome DOM policy, genuine npm token-list and legacy/table interfaces, private tree/attribute backing, and targeted clone/import, namespace, traversal, selector, listener and collection fixes.
 - Add a qualified optional native HTMLCollection bridge selected by `collectionBackend: 'auto'` only with its admitted Node/macOS payload and built-in native parser. Other paths retain JS; NodeList and NamedNodeMap are unchanged by this bridge. Observable auto-activates only for ordinary Windows with an actual native parser and a genuine supported host.
-- Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact standards-versus-WPT conflicts are classified without rewriting original assertions or raw statuses. The five-run measurement at `c5668256d` is retained; the historical sweep rerun and release gates remain pending.
+- Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact standards-versus-WPT conflicts are classified without rewriting original assertions or raw statuses. The five-run measurement at `1b6451543` is retained; the historical sweep rerun and release gates remain pending.
 
 ## Deferred to v0.9.0
 
@@ -37,21 +37,21 @@ CI, tag or publication is authorized by this document.
 ## Validation
 
 These notes summarize reviewed source and retained checks. The latest complete
-measurement is the [five-run `c5668256d` archive](evidence/dom-conformance-v0.8.11/full-mode-c5668256d/README.md).
+measurement is the [five-run `1b6451543` archive](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md).
 Full host validation, the historical mutation sweep rerun, platform/package
 gates and consumer checks remain open. See [the harness](../harness/dom-wpt/README.md)
 and its [assertion-proof scope](../harness/dom-wpt/NATIVE-ASSERTION-DELIVERY.md).
 
 ### Verified final guarded five-run measurement
 
-All five runs use exact clean source `c5668256dbb69167d8287bb7fbf5a9182c438465`,
+All five runs use exact clean source `1b6451543dafead82ffbbcb1d39d1389dd9cd02b`,
 WPT `e4262470e942d456c363f674c6b5eec749845aca`, selection SHA-256
 `2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3`,
 and pinned Chrome 158.0.8127.88. Each run completes 401 variants with zero host
 errors, unsupported variants or timeouts. The archive's portable verifier was
 independently checked.
 
-| Run at `c5668256d` | Raw named PASS | Raw named FAIL |
+| Run at `1b6451543` | Raw named PASS | Raw named FAIL |
 | --- | ---: | ---: |
 | Chrome oracle | 46,729 | 319 |
 | npm Chrome mode | 46,729 | 319 |
@@ -74,16 +74,18 @@ unscored observations are all zero. EXPECTED FAIL remains FAIL in the raw report
 
 This measurement covers local Node 26.11.0 on macOS arm64 with qualified default
 native parser, Promise and HTMLCollection payloads, and Rust browser-env on that
-machine. The enabled live harness passed 1,050 tests, zero failed, with 12 optional
-skips. All eight battery artifacts were then built fresh with source/input hashes
-and native payload receipts retained. Other Node versions, WASM/fallback paths,
+machine. The enabled live harness had 1,067 tests: 1,055 PASS, zero FAIL and
+12 optional skips at test concurrency two. The initial default-parallel gate had
+two native Range baseline deadline failures at the unchanged 12-second limits.
+The whole unchanged-source gate then passed at concurrency two with localhost
+permission. Both commands and logs remain. Scheduling changed; no test or timeout
+budget changed. This does not erase the initial failure or establish its cause.
+All eight battery artifacts were then built fresh with source/input hashes and
+native payload receipts retained. Other Node versions, WASM/fallback paths,
 foreign platforms and complete distribution coverage remain unverified.
-The archive retains the first gate attempt's five `listen EPERM` failures and the
-unchanged-source full gate rerun with localhost permission. No test or timeout
-budget changed.
 
 This freeze includes the `f745bda03` takeRecords guard and the later canceled-event,
-generic eventPath and authored createDocument assertion guards. Their
+generic eventPath, authored createDocument and PI attribute assertion guards. Their
 [route controls](../harness/dom-wpt/takerecords-assertion-guard.test.mjs) and
 [createDocument proof](evidence/dom-conformance-v0.8.11/npm-createdoc-contenttype-assertion-guard/README.md)
 remain scoped; the full run does not extend them into complete host certification.
@@ -92,6 +94,13 @@ has not been rerun at this final guarded source. Prior escape counts remain
 historical, not current escape rates. The earlier
 [`5dc23323e` archive](evidence/dom-conformance-v0.8.11/full-mode-5dc23323e/README.md)
 keeps its original source, rows and receipts.
+
+The [earlier `c5668256d` full run](evidence/dom-conformance-v0.8.11/full-mode-c5668256d/README.md)
+and its [bounded twelve-slot npm replay](evidence/dom-conformance-v0.8.11/npm-historical-12-c566/README.md)
+remain tied to that source: 10 caught, zero escaped and two unexecuted slots.
+Those counts do not validate the current source, other mutation families or all
+401 hosts. The original XML hook did not reach replacement calls; later XML late
+controls are separate evidence.
 
 The older [bc12 archive](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md)
 and [f5 archive](evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/README.md)
@@ -125,7 +134,7 @@ Historical stock snapshots do not validate the current default path.
 | Group | Merged scope | Retained checks and limits |
 | --- | --- | --- |
 | Signals | Abort algorithms before events; private/native reasons and dependent state; timeout coercion; Request reason bridge; idle-composite GC | [Conversion checks](../test/abort-any-conversion.test.mjs), [host interop](../test/abort-host-interop.test.mjs) and [GC controls](../test/abort-gc.test.mjs). These do not close host validation. |
-| Moves and form owners | State-preserving `moveBefore`, disconnected moves, and option/label/form owner fixes | [Move regressions](../test/move-before.test.mjs). Historical failing move reports stay historical; `c5668256d` raw matching does not certify the host. |
+| Moves and form owners | State-preserving `moveBefore`, disconnected moves, and option/label/form owner fixes | [Move regressions](../test/move-before.test.mjs). Historical failing move reports stay historical; `1b6451543` raw matching does not certify the host. |
 | OpaqueRange | npm control interfaces, private brands, value offsets, edit/lifecycle tracking and disconnected geometry | [Exact bounded controls](../harness/dom-wpt/oracles/opaque-npm-chrome158.md). Active connected geometry, highlights, hit-testing and user interaction remain unsupported. |
 | Text realms | Genuine local constructor/prototype identity and private creation origin across factories, adoption, clone/import and shadow/template paths | [Reviewed source, controls and costs](evidence/dom-conformance-v0.8.11/npm-text-realm/README.md). This is the original Text-only milestone. Later scoped/default Observable hosts have their own bounds; fallback paths, method functions and host builtins still need broader realm validation. |
 | Document and FormData | Real anchor interface, bounded form-entry order/ownership, private trusted `formdata` events and construction reentry guard | [FormData proof and limits](evidence/dom-conformance-v0.8.11/npm-document-formdata/README.md). Later [strict document](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md) and [XML clone base](evidence/dom-conformance-v0.8.11/npm-xml-baseline/README.md) checks remain bounded. |
@@ -162,14 +171,14 @@ it is not a release-wide performance pass or completion of the later experiments
 - [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Complete host validation for both adapters against pinned Chrome, including negative controls; keep unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
-- [x] Retain and independently verify the five source-matched `c5668256d` runs, raw status pairing and strict classification, with all original rows and build/resource receipts.
-- [x] Complete the full frozen/common selection at guarded source `c5668256d` for Rust browser-env, npm and pinned Chrome, both candidate modes; retain errors, timeouts, resources and current private receipts.
+- [x] Retain and independently verify the five source-matched `1b6451543` runs, raw status pairing and strict classification, with all original rows and build/resource receipts.
+- [x] Complete the full frozen/common selection at guarded source `1b6451543` for Rust browser-env, npm and pinned Chrome, both candidate modes; retain errors, timeouts, resources and current private receipts.
 - [ ] Rerun the historical assertion-mutation sweep on the final guarded source; do not treat prior escape counts as current validation.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
 - [ ] Independently review and validate the explicit spec-versus-Chrome switch for all registered decisions, both adapters, concurrent instances, actual nested/replaced frame inheritance and startup snapshots; keep spec and Chrome run reports distinct. See [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).
 - [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
 - [ ] Fix all Rust DOM gaps found by the battery.
-- [x] Verify raw npm and Rust Chrome-mode matching at `c5668256d` on the measured Node26/macOS native host; this does not certify all adapters.
+- [x] Verify raw npm and Rust Chrome-mode matching at `1b6451543` on the measured Node26/macOS native host; this does not certify all adapters.
 - [ ] Resolve remaining uncomparable/provisional host scope and validate other backends/platforms; keep deferred DOM scope explicit.
 
 ## Release candidate checklist
