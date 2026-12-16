@@ -2430,7 +2430,9 @@ fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
                 if display == Display::None {
                     return true;
                 }
-                if !matches!(display, Display::Block | Display::Inline)
+                let formatting_owner = matches!(display, Display::Flex | Display::Grid)
+                    && establishes_transform(&child.style);
+                if (!matches!(display, Display::Block | Display::Inline) && !formatting_owner)
                     || (establishes_transform(&child.style)
                         && !supported_containing_block(&child.style)
                         && !supported_auto_block_tree(child))
