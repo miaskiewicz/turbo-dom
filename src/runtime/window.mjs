@@ -5,7 +5,7 @@ import { ErrorEvent, installErrorReporting, uninstallErrorReporting } from './er
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
 import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
-import { setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
+import { createEventTargetScope, createScopedEventTargetConstructor, setEventTargetScopeWindow, registerScopedEventTarget, setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
 import { installObservable } from './observable.mjs';
 import {NodeList, HTMLCollection, NamedNodeMap} from './collections.mjs';
 import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
@@ -34,7 +34,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -115,11 +115,11 @@ class TurboFormData {
   constructor(form = undefined, submitter = null) {
     formApply(formSetAdd, formDataBrands, [this]);
     const html = 'http://www.w3.org/1999/xhtml';
-    if (form !== undefined && (!(form instanceof Element) || form.namespaceURI !== html || form.localName !== 'form')) throw new TypeError('Expected an HTML form');
-    if (submitter !== null && (!(submitter instanceof Element) || submitter.namespaceURI !== html)) throw new TypeError('Expected an HTMLElement');
+    if (form !== undefined && (!(isRuntimeElement(form)) || form.namespaceURI !== html || form.localName !== 'form')) throw new TypeError('Expected an HTML form');
+    if (submitter !== null && (!(isRuntimeElement(submitter)) || submitter.namespaceURI !== html)) throw new TypeError('Expected an HTMLElement');
     if (form === undefined) return;
     if (submitter !== null) {
-      if (!(submitter instanceof Element) || submitter.namespaceURI !== html || !((submitter.localName === 'button' && submitter.type === 'submit') || (submitter.localName === 'input' && ['submit', 'image'].includes(submitter.type)))) throw new TypeError('Expected a submit button');
+      if (!(isRuntimeElement(submitter)) || submitter.namespaceURI !== html || !((submitter.localName === 'button' && submitter.type === 'submit') || (submitter.localName === 'input' && ['submit', 'image'].includes(submitter.type)))) throw new TypeError('Expected a submit button');
       if (submitter.form !== form) throw new DOMException('Submitter belongs to another form', 'NotFoundError');
     }
     if (formApply(formSetHas, constructingFormEntries, [form])) throw new DOMException('Form entries are already being constructed', 'InvalidStateError');
@@ -410,9 +410,18 @@ function conformanceEventTargetConstructor(document) {
   }
   copyConformanceInterface(Target,EventTarget);return Target;
 }
-function conformanceAbortConstructors(document) {
+function observableAliasConstructor(original,prototype) {
+  const Constructor=function(...args){if(!new.target)return eventWindowApply(original,this,args);return windowReflectConstruct(original,args,new.target);};
+  const template=cssWindowApply(cssWindowGet,observableAliasTemplates,[original]),check=template.check;
+  windowDefine(Constructor,'name',{value:template.name,configurable:true});
+  windowDefine(Constructor,'length',{value:template.length,configurable:true});
+  windowDefine(Constructor,'prototype',{value:prototype,writable:false});
+  if(check)windowDefine(Constructor,Symbol.hasInstance,{value:function(value){return this===Constructor?eventWindowApply(check,original,[value]):eventWindowApply(interfaceHasInstance,this,[value]);}});
+  return Constructor;
+}
+function conformanceAbortConstructors(document,scope=null) {
   class Signal extends AbortSignal {}
-  const bind = signal => { windowSetPrototype(signal,Signal.prototype); return registerEventTargetConformance(signal,document); };
+  const bind = signal => { windowSetPrototype(signal,Signal.prototype); return scope?registerScopedEventTarget(signal,scope,true):registerEventTargetConformance(signal,document); };
   for(const name of ['abort','timeout','any'])windowDefine(Signal,name,{__proto__:null,value:new Proxy(windowSignalFactories[name],{
     apply(target,receiver,args){return bind(eventWindowApply(target,receiver,args));},
   }),writable:true,configurable:true});
@@ -423,8 +432,8 @@ function conformanceAbortConstructors(document) {
   return {Signal,Controller};
 }
 
-function installWindowObservables(window,base) {
-  const operation=installObservable(window);
+function installWindowObservables(window,base,scope) {
+  const operation=installObservable(window,scope);
   if(!operation)return [];
   base.when=operation;
   return ['Observable','Subscriber'];
@@ -452,8 +461,10 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const profile = documentConformanceProfile(document);
   const scopedProfile = profile.id !== resolveDomConformance().id || profile.chromeVersion !== profile.baselineVersion;
   const legacyDomError = !documentUsesStandard(document,'legacy-domerror');
-  const abortConstructors = scopedProfile ? conformanceAbortConstructors(document) : null;
-  const textRealm=createWindowTextRealm(document);
+  const observableScope=observable?createEventTargetScope(profile.id):null;
+  const abortConstructors = observable ? conformanceAbortConstructors(null,observableScope) : scopedProfile ? conformanceAbortConstructors(document) : null;
+  const WindowEventTarget = observable ? createScopedEventTargetConstructor(observableScope) : scopedProfile&&!ownedRequest ? conformanceEventTargetConstructor(document) : EventTarget;
+  const textRealm=createWindowTextRealm(document,observable?WindowEventTarget:null);
   const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
@@ -461,11 +472,10 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
       windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
-  const WindowEventTarget = scopedProfile&&!ownedRequest ? conformanceEventTargetConstructor(document) : EventTarget;
   const base = {
     document,
     EventTarget: WindowEventTarget,
-    AbortController: scopedProfile ? abortConstructors.Controller : AbortController, AbortSignal: scopedProfile ? abortConstructors.Signal : AbortSignal,
+    AbortController: abortConstructors ? abortConstructors.Controller : AbortController, AbortSignal: abortConstructors ? abortConstructors.Signal : AbortSignal,
     MessagePort: scopedProfile ? conformanceMessagePortConstructor(document) : MessagePort,
     MessageChannel: scopedProfile ? conformanceMessageChannelConstructor(document) : MessageChannel,
     // Each constructor keeps the document of its own window.
@@ -495,6 +505,14 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
 
+  if(observable) {
+    for(const key of windowReflectOwnKeys(STATIC_BASE)) {
+      const raw=STATIC_BASE[key];
+      const Constructor=textRealm.constructorFor(raw)||(cssWindowApply(cssWindowGet,observableAliasTemplates,[raw])!==undefined?observableAliasConstructor(raw,textRealm.constructorFor(Element).prototype):null);
+      if(Constructor)windowDefine(base,key,{__proto__:null,value:Constructor,writable:true,configurable:true,enumerable:false});
+    }
+    windowDefine(base,'DocumentFragment',{__proto__:null,value:textRealm.constructorFor(DocumentFragment),writable:true,configurable:true,enumerable:false});
+  }
   windowDefine(base,'event',{__proto__:null,enumerable:true,configurable:true,get(){return readWindowCurrentEvent(this===base?windowProxy:this);},set(value){readWindowCurrentEvent(this===base?windowProxy:this);windowDefine(this,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});}});
 
   for (const name of ['Document','EventTarget','AbortController','AbortSignal']) windowDefine(base, name, {__proto__:null,enumerable:false});
@@ -635,7 +653,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   textRealm.setWindow(windowProxy);
   registerXPathWindow(document,windowProxy);
   installErrorReporting(windowProxy, base);
-  const observableGlobals=observable?installWindowObservables(windowProxy,base):[];
+  if(observableScope)setEventTargetScopeWindow(observableScope,windowProxy);
+  const observableGlobals=observable?installWindowObservables(windowProxy,base,observableScope):[];
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {
     if (!visibilityStyleReader) visibilityStyleReader = lazy.getComputedStyle();
@@ -1004,3 +1023,11 @@ const STATIC_BASE = {
   moveTo() {}, moveBy() {}, resizeTo() {}, resizeBy() {},
   alert() {}, confirm: () => false, prompt: () => null,
 };
+
+// Tag aliases keep their existing shared Element prototype and tag checks.
+const observableAliasTemplates=new WeakMap();
+for(const key of windowReflectOwnKeys(STATIC_BASE)) {
+  const Type=STATIC_BASE[key];
+  if(typeof Type==='function'&&Type!==Element&&windowReflectDescriptor(Type,'prototype')?.value===Element.prototype)
+    cssWindowApply(cssWindowSet,observableAliasTemplates,[Type,{name:Type.name,length:Type.length,check:windowReflectDescriptor(Type,Symbol.hasInstance)?.value}]);
+}

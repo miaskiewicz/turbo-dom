@@ -1,5 +1,5 @@
 import { AbortController, AbortSignal, readControllerSignal } from '../../src/runtime/abort.mjs';
-import { EventTarget, isWindowEventTarget } from '../../src/runtime/events.mjs';
+import { EventTarget, isWindowEventTarget, eventWindowHasScopedTargets } from '../../src/runtime/events.mjs';
 import {documentConformance} from '../../src/runtime/conformance.mjs';
 
 // Capture trusted brands and native interop before the guest host is installed.
@@ -28,7 +28,7 @@ export function validRuntimeAbortProvider(window) {
     if(window.DOMException!==HostDOMException || typeof C!=='function' || typeof S!=='function')return false;
     const genuineWindow=isWindowEventTarget(window);
     const spec=genuineWindow && documentConformance(window.document)==='spec';
-    if(spec) {
+    if(spec || eventWindowHasScopedTargets(window)) {
       if(C===AbortController || S===AbortSignal || proto(C.prototype)!==AbortController.prototype || proto(S.prototype)!==AbortSignal.prototype)return false;
       if(own(C.prototype,'signal')?.get!==controllerGet || own(C.prototype,'abort')?.value!==AbortController.prototype.abort || own(S.prototype,'aborted')?.get!==signalGet || own(S.prototype,'reason')?.get!==reasonGet)return false;
     } else if(C!==AbortController || S!==AbortSignal)return false;

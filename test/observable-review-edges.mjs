@@ -104,12 +104,12 @@ test('rooted Observables weakly retain idle subscribers and reporters do not roo
   assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[false,false,false,true,false,true,['gone','live-observable-error']]);
 });
 
-// The rejected per-window Proxy experiment is retained in the release hold
-// evidence. Preserve the runtime's shared constructor; do not fake instanceof.
+// Scoped constructors own real prototypes. Defaults keep the shared interfaces.
 test('EventTarget keeps actual constructor, prototype and subclass semantics', () => {
   const first=createEnvironment(undefined,{observable:true}).window,second=createEnvironment(undefined,{observable:true}).window;
   const target=new first.EventTarget();
-  assert.equal(first.EventTarget,second.EventTarget);
+  assert.notEqual(first.EventTarget,second.EventTarget);
+  assert.equal(new first.EventTarget() instanceof second.EventTarget,false);
   assert.equal(target.constructor,first.EventTarget);
   assert.equal(first.EventTarget.prototype.constructor,first.EventTarget);
   assert.equal(Object.getPrototypeOf(target),first.EventTarget.prototype);
@@ -150,7 +150,7 @@ test('borrowed scoped when preserves its genuine creation-window error origin af
   second.document.adoptNode(node);let ownerReads=0;Object.defineProperty(node,'ownerDocument',{get(){ownerReads++;throw Error('shadow owner')}});
   const error=Error('node'),received=[[],[]];
   for(const [index,window] of [first,second].entries())window.addEventListener('error',event=>{received[index].push(event.error);event.preventDefault();});
-  assert.equal(node.when,undefined);
+  assert.equal(node.when,first.EventTarget.prototype.when);
   const observable=first.EventTarget.prototype.when.call(node,'x');assert.equal(observable instanceof first.Observable,true);
   observable.subscribe(()=>{throw error});
   node.dispatchEvent(new first.Event('x'));assert.deepEqual(received,[[error],[]]);assert.equal(ownerReads,0);
@@ -165,17 +165,20 @@ test('when keeps method metadata and rejects prototype-only fake targets', () =>
   assert.throws(()=>method.call(fake,'x'),TypeError);
 });
 
-test('standalone target without a live virtual window reports explicit unsupported origin', () => {
+test('standalone target keeps genuine reactions after its Window is collected', () => {
   const result=spawnSync(process.execPath,['--expose-gc','--input-type=module','-e',`
+    const errors=[];console.error=value=>errors.push(value);
     const {createEnvironment}=await import(${JSON.stringify(runtime)});let weak;
     const target=(()=>{const w=createEnvironment(undefined,{observable:true}).window;weak=new WeakRef(w);return new w.EventTarget();})();
     let control;(()=>{control=new WeakRef({})})();
     for(let i=0;i<20;i++){await new Promise(r=>setImmediate(r));global.gc();}
     const scoped=createEnvironment(undefined,{observable:true,domConformance:'spec'}).window;
-    let error;try{scoped.EventTarget.prototype.when.call(target,'x')}catch(value){error=value.name;}
-    process.stdout.write(JSON.stringify([!!weak.deref(),!!control.deref(),error]));
+    let calls=0;
+    scoped.EventTarget.prototype.when.call(target,'x').subscribe(()=>{calls++;throw 'collected-target-error'});
+    target.dispatchEvent(new scoped.Event('x'));
+    process.stdout.write(JSON.stringify([!!weak.deref(),!!control.deref(),calls,errors]));
   `],{encoding:'utf8'});
-  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[false,false,'NotSupportedError']);
+  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[false,false,1,['collected-target-error']]);
 });
 
 test('runtime AbortSignals expose when without modifying native Node signal prototypes', async () => {

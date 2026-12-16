@@ -1,5 +1,5 @@
 // Mechanical source/use capture. CSS grammar and applicability belong to Rust.
-import { Node, Element, Text, isNativeCssNode, readNativeCssParent } from './dom.mjs';
+import { Node, Element, Text, isNativeCssNode, isRuntimeElement, readNativeCssParent } from './dom.mjs';
 import { cssFocusTarget } from './css-invalidation.mjs';
 import { cssSheetSnapshot } from './cssom.mjs';
 
@@ -149,7 +149,7 @@ function walk(state, node, root) {
     return;
   }
   state.nodes.add(node);
-  if (node instanceof Element) {
+  if (isRuntimeElement(node)) {
     if (own(node, 'localName') === 'style') ownerStyle(state, node, root);
     const shadow = own(node, '__shadow');
     if (shadow === UNKNOWN) state.unsupported = true;

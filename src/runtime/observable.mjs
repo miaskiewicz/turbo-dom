@@ -1,6 +1,6 @@
 // Observable algorithms shared in behavior with the native browser environment.
 // Host calls stay here; subscription state stays private to this window.
-import { EventTarget as RuntimeEventTarget, eventCreationWindow, isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
+import { EventTarget as RuntimeEventTarget, eventCreationWindow, eventTargetObservableTypes, setEventTargetScopeTypes, setEventTargetScopeWhen, isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
 import { AbortSignal as RuntimeAbortSignal } from './abort.mjs';
 import { signalAborted, signalReason, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
 
@@ -19,7 +19,7 @@ const records = new WeakMap(), windowTypes = new WeakMap();
 const whenDispatcher = {when(type, options = undefined) {
   if(!isEventTarget(this))throw new TypeError('Illegal invocation');
   const owner=eventCreationWindow(this);
-  const types=owner&&windowTypes.get(owner);
+  const types=(owner&&windowTypes.get(owner))||eventTargetObservableTypes(this);
   if(!types){const error=new Error('Observable window is unavailable');error.name='NotSupportedError';throw error;}
   return Reflect.apply(types.when,this,arguments);
 }}.when;
@@ -31,7 +31,7 @@ function scopedWhen(window) {
   return {when(type,options=undefined){return Reflect.apply(whenDispatcher,this??fallback.deref(),arguments);}}.when;
 }
 
-export function installObservable(window) {
+export function installObservable(window,scope=null) {
   if (Object.getOwnPropertyDescriptor(window, 'Observable') || Object.getOwnPropertyDescriptor(window, 'Subscriber')) return;
   if(typeof window.AbortController!=='function')return;
   const host=promiseHost();
@@ -42,9 +42,11 @@ export function installObservable(window) {
   const types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: {prototype:window.EventTarget.prototype}, reportError: windowErrorReporter(window) };
   createObservableTypes(types,host);
   windowTypes.set(window, types);
+  if(scope)setEventTargetScopeTypes(scope,types);
   const method=scopedWhen(window);
   // Only private scoped prototypes can gain methods without changing defaults.
   if(window.EventTarget!==RuntimeEventTarget)installWhen(window.EventTarget.prototype,method);
+  if(scope)setEventTargetScopeWhen(scope,method);
   if(window.AbortSignal!==RuntimeAbortSignal)installWhen(window.AbortSignal.prototype,method);
   for (const name of ['Observable', 'Subscriber']) Object.defineProperty(window, name, {value:types[name],writable:true,configurable:true});
   return method;

@@ -20,7 +20,7 @@ import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
-  EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent,
+  isScopedEventTargetConstructor, EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
 import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
@@ -493,6 +493,7 @@ function cssNativeAttrs(source) {
 
 let cssNativeNodeBrand, cssNativeElementBrand, collectionElementDocument, collectionElementIsHtml, collectionElementNamespace, setCollectionElementDocument, privateParent, setPrivateParent, privateOwner, setPrivateOwner, privateKids, setPrivateKids, internalChildren, mutableChildren, invalidatePrivateKids, privateKidsSnapshot, privateIndex, setPrivateIndex, privateNodeAt, privateCacheWrite, privateCacheSnapshot, privateCacheEntry, treeCacheDescriptor, privateBuffer, setPrivateBuffer, treeBufferDescriptor, privateInert, setPrivateInert, treeInertDescriptor, privateTemplateDocument, privateVersion, setPrivateVersion, treeVersionDescriptor;
 export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
+export function isRuntimeElement(value) { return cssNativeElementBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
 // ------------------------------------------------------------------ Node ----
@@ -568,6 +569,8 @@ export class Node extends EventTarget {
     } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
     this.#treeOwner = ownerDocument || null;
     this.#creationRealm = checkedCreationRealm(creationRealm === undefined ? textDocumentRealm(ownerDocument) : creationRealm);
+    const scoped=this.#creationRealm?.scopedPrototype?.(new.target);
+    if(scoped)realmSetPrototype(this,scoped);
   }
 
   get parentNode() { return this.#treeParent; }
@@ -1004,7 +1007,7 @@ export function nativeCssIndexAccessorIsOriginal() { return treeAccessorIsOrigin
 function readNativeCssTreeField(node, name, original, read) {
   if (!cssNativeNodeBrand(node)) throw new TypeError('Invalid native node');
   let current = node;
-  while (current !== Node.prototype) {
+  while (current !== Node.prototype && nativeCssTextRealmPrototype(current) !== Node.prototype) {
     if (current !== node && !knownTreePrototype(current)) throw new TypeError('Unknown node prototype');
     if (cssOriginDescriptor(current, name)) throw new TypeError(`Overridden ${name}`);
     current = treeGetPrototype(current);
@@ -5949,7 +5952,7 @@ export class Document extends Node {
     return new TreeWalker(treeWalkerToken, root, whatToShow, filter);
   }
   createNodeIterator(root, whatToShow = 0xffffffff, filter = null) {
-    if (!(root instanceof Node)) throw new TypeError('NodeIterator root must be a Node');
+    if (!cssNativeNodeBrand(root)) throw new TypeError('NodeIterator root must be a Node');
     return new NodeIterator(iteratorToken, root, whatToShow, filter);
   }
 
@@ -6372,6 +6375,8 @@ function applyNodeCreationRealm(node, realm) {
   if(nodeCreationRealm(node) === realm) return node;
   applyLegacyElementRealm(node, realm);
   if (isRuntimeText(node)) return applyTextCreationRealm(node, realm, runtimeCdataBrand(node) ? CDATASection : Text);
+  const prototype=realm?.scopedNodePrototype?.(node);
+  if(prototype)realmSetPrototype(node,prototype);
   storeNodeCreationRealm(node, realm ?? null);
   return node;
 }
@@ -6394,19 +6399,33 @@ function assignDocumentTextRealm(document, realm, keepPrototype = false) {
   if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : realm.documentPrototype);
   return document;
 }
-function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false, omitLegacyXml=false) {
+function captureRealmTemplate(constructor,cache=realmTemplates) {
+  let template=cssOriginApply(realmGet,cache,[constructor]);
+  if(!template) {
+    const raw=realmDescriptors(constructor.prototype), keys=realmKeys(raw), descriptors={__proto__:null};
+    for(let i=0;i<keys.length;i++) descriptors[keys[i]]={__proto__:null,...raw[keys[i]]};
+    template={__proto__:null,descriptors,keys};
+    if(cache===scopedRealmTemplates){template.name=constructor.name;template.length=constructor.length;}
+    cssOriginApply(realmSet,cache,[constructor,template]);
+  }
+  return template;
+}
+const scopedRealmTemplates=new WeakMap();
+const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,XMLDocument],nodeRealmParents=new WeakMap();
+// Capture interface templates before any guest can edit shared raw prototypes.
+for(let i=0;i<nodeRealmTypes.length;i++) {
+  const Type=nodeRealmTypes[i];
+  captureRealmTemplate(Type,scopedRealmTemplates);
+  cssOriginApply(realmSet,nodeRealmParents,[Type,realmPrototypeOf(Type.prototype)]);
+}
+captureRealmTemplate(DOMParser,scopedRealmTemplates);
+function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false,omitLegacyXml=false,templateOverride=null) {
   const callable = function (...args) {
     if (!new.target) throw new TypeError('Illegal constructor');
     return handler(args, new.target);
   };
   const bound=directConstruction ? new realmProxy(callable,{__proto__:null,construct(_target,args,newTarget){return handler(args,newTarget);}}) : callable;
-  let template=cssOriginApply(realmGet,realmTemplates,[constructor]);
-  if(!template) {
-    const raw=realmDescriptors(constructor.prototype), keys=realmKeys(raw), descriptors={__proto__:null};
-    for(let i=0;i<keys.length;i++) descriptors[keys[i]]={__proto__:null,...raw[keys[i]]};
-    template={__proto__:null,descriptors,keys};
-    cssOriginApply(realmSet,realmTemplates,[constructor,template]);
-  }
+  let template=templateOverride??captureRealmTemplate(constructor);
   if(omitLegacyXml) {
     const keys=[], descriptors={__proto__:null};
     for(let i=0;i<template.keys.length;i++) {
@@ -6415,13 +6434,13 @@ function realmConstructor(constructor, parent, prototypeParent, handler, directC
       cssOriginDefine(keys,keys.length,{__proto__:null,value:key,writable:true,enumerable:true,configurable:true});
       descriptors[key]=template.descriptors[key];
     }
-    template={__proto__:null,descriptors,keys};
+    template={__proto__:null,...template,descriptors,keys};
   }
   const prototype = realmCreate(prototypeParent, template.descriptors);
   const constructorDescriptor={__proto__:null,value:bound,writable:true,enumerable:false,configurable:true};
   cssOriginDefine(prototype, 'constructor', constructorDescriptor);
-  cssOriginDefine(bound, 'name', {__proto__:null,value:constructor.name,configurable:true});
-  cssOriginDefine(bound, 'length', {__proto__:null,value:constructor.length,configurable:true});
+  cssOriginDefine(bound, 'name', {__proto__:null,value:templateOverride?template.name:constructor.name,configurable:true});
+  cssOriginDefine(bound, 'length', {__proto__:null,value:templateOverride?template.length:constructor.length,configurable:true});
   const state = {__proto__:null,dirty:false};
   let visible;
   visible = new realmProxy(prototype, {__proto__:null,
@@ -6436,17 +6455,50 @@ function realmConstructor(constructor, parent, prototypeParent, handler, directC
   return bound;
 }
 // Window Text families own their prototypes. Adoption never changes these records.
-export function createWindowTextRealm(document) {
-  if (!isRuntimeDocument(document)) throw new TypeError('Illegal invocation');
+export function createWindowTextRealm(document, scopedTarget = null) {
+  if (!isRuntimeDocument(document) || scopedTarget!==null&&!isScopedEventTargetConstructor(scopedTarget)) throw new TypeError('Illegal invocation');
   const realm = {__proto__:null};
   cssOriginApply(realmSet,realmConformanceOwners,[realm,document]);
   cssOriginApply(cssOriginAdd,creationRealmRecords,[realm]);
+  const makeConstructor=(Type,parent,prototype,handler,direct=false,omitLegacyXml=false)=>realmConstructor(Type,parent,prototype,handler,direct,omitLegacyXml,scopedTarget?cssOriginApply(realmGet,scopedRealmTemplates,[Type]):null);
   const illegal = () => { throw new TypeError('Illegal constructor'); };
-  const legacyConstructors = new WeakMap();
+  const legacyConstructors = new WeakMap(), scopedConstructors = scopedTarget?new WeakMap():null;
+  const nodeTypes=nodeRealmTypes;
+  const nodeTypeSet=scopedTarget?new WeakSet():null,nodePrototypeTypes=scopedTarget?new WeakMap():null;
+  if(scopedTarget)for(let i=0;i<nodeTypes.length;i++){const Type=nodeTypes[i];cssOriginApply(cssOriginAdd,nodeTypeSet,[Type]);cssOriginApply(realmSet,nodePrototypeTypes,[Type.prototype,Type]);}
+  const getScoped=Type=>{
+    if(!scopedTarget)return Type;
+    if(Type===EventTarget)return scopedTarget;
+    if(Type===Text)return getText();if(Type===CDATASection)return getCdata();
+    if(Type===Document)return getDocument();if(Type===XMLDocument)return getXml();
+    if(cssOriginApply(realmGet,legacyInterfaceNames,[Type]))return getLegacy(Type);
+    let bound=cssOriginApply(realmGet,scopedConstructors,[Type]);if(bound)return bound;
+    const parentPrototype=cssOriginApply(realmGet,nodeRealmParents,[Type]);
+    const parentType=Type===Node?EventTarget:cssOriginApply(realmGet,nodePrototypeTypes,[parentPrototype]);
+    const parent=getScoped(parentType);
+    bound=makeConstructor(Type,parent,parent.prototype,(args,target)=>{
+      if(Type===DocumentFragment)return realmConstruct(Type,[document],target);
+      // Preserve the original interface's validation and custom-element path.
+      return realmConstruct(Type,args,target);
+    });
+    for(const key of realmKeys(Type)) {
+      if(key==='prototype'||key==='name'||key==='length'||key==='arguments'||key==='caller'||key===Symbol.hasInstance)continue;
+      cssOriginDefine(bound,key,cssOriginDescriptor(Type,key));
+    }
+    cssOriginApply(realmSet,scopedConstructors,[Type,bound]);return bound;
+  };
+  if(scopedTarget) {
+    realm.scopedPrototype=Type=>cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type).prototype:null;
+    realm.scopedNodePrototype=node=>{
+      const prototype=realmPrototypeOf(node),record=cssOriginApply(realmGet,textRealmPrototypes,[prototype]);
+      const Type=cssOriginApply(realmGet,nodePrototypeTypes,[record?record.canonical:prototype]);
+      return Type?getScoped(Type).prototype:null;
+    };
+  }
   const getLegacy = Type => {
     let constructor=cssOriginApply(realmGet,legacyConstructors,[Type]);
     if(!constructor) {
-      constructor=realmConstructor(Type,Element,Element.prototype,(_args,target)=>{
+      constructor=makeConstructor(Type,getScoped(Element),getScoped(Element).prototype,(_args,target)=>{
         if(Type===HTMLUnknownElement)return illegal();
         const readPrototype=!customElementConstructorUsesStandard(target,document,'htmlconstructor-prototype-order'); // DOM-DEVIATION:htmlconstructor-prototype-order: Chrome158 reads NewTarget.prototype before rejecting a wrong built-in interface.
         if(readPrototype)void target.prototype;
@@ -6462,7 +6514,7 @@ export function createWindowTextRealm(document) {
   let TextConstructor, CdataConstructor, DocumentConstructor, XmlConstructor, ParserConstructor;
   const getText = () => {
     if (!TextConstructor) {
-      TextConstructor=realmConstructor(Text,CharacterData,CharacterData.prototype,(args,target) => {
+      TextConstructor=makeConstructor(Text,getScoped(CharacterData),getScoped(CharacterData).prototype,(args,target) => {
         const data=args[0] === undefined ? '' : `${args[0]}`;
         return realmConstruct(Text,[document,data,realm],target);
       });
@@ -6473,14 +6525,14 @@ export function createWindowTextRealm(document) {
   const getCdata = () => {
     if (!CdataConstructor) {
       const Text=getText();
-      CdataConstructor=realmConstructor(CDATASection,Text,Text.prototype,illegal);
+      CdataConstructor=makeConstructor(CDATASection,Text,Text.prototype,illegal);
       cssOriginDefine(realm,'cdataPrototype',{__proto__:null,value:CdataConstructor.prototype,configurable:true});
     }
     return CdataConstructor;
   };
   const getDocument = () => {
     if (!DocumentConstructor) {
-      DocumentConstructor=realmConstructor(Document,Node,Node.prototype,(_args,target) => assignDocumentTextRealm(realmConstruct(Document,[],target),realm,true),false,documentUsesStandard(document,'legacy-document-xml-properties'));
+      DocumentConstructor=makeConstructor(Document,getScoped(Node),getScoped(Node).prototype,(_args,target) => assignDocumentTextRealm(realmConstruct(Document,[],target),realm,true),false,documentUsesStandard(document,'legacy-document-xml-properties'));
       cssOriginDefine(realm,'documentPrototype',{__proto__:null,value:DocumentConstructor.prototype,configurable:true});
     }
     return DocumentConstructor;
@@ -6488,13 +6540,13 @@ export function createWindowTextRealm(document) {
   const getXml = () => {
     if (!XmlConstructor) {
       const Document=getDocument();
-      XmlConstructor=realmConstructor(XMLDocument,Document,Document.prototype,illegal);
+      XmlConstructor=makeConstructor(XMLDocument,Document,Document.prototype,illegal);
       cssOriginDefine(realm,'xmlPrototype',{__proto__:null,value:XmlConstructor.prototype,configurable:true});
     }
     return XmlConstructor;
   };
   const getParser = () => {
-    if (!ParserConstructor) ParserConstructor=realmConstructor(DOMParser,Function.prototype,Object.prototype,(_args,target) => {
+    if (!ParserConstructor) ParserConstructor=makeConstructor(DOMParser,Function.prototype,Object.prototype,(_args,target) => {
       const parser=realmConstruct(DOMParser,[],target);
       cssOriginApply(realmSet,parserTextRealms,[parser,realm]);
       return parser;
@@ -6525,7 +6577,7 @@ export function createWindowTextRealm(document) {
       if (isRuntimeDocument(inert)) pending[pending.length] = inert;
     }
   }
-  return {get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
+  return {constructorFor(Type){return scopedTarget&&cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
     get HTMLFrameElement(){return getLegacy(HTMLFrameElement);},get HTMLFrameSetElement(){return getLegacy(HTMLFrameSetElement);},
     get HTMLParamElement(){return getLegacy(HTMLParamElement);},get HTMLUnknownElement(){return getLegacy(HTMLUnknownElement);},get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
     get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};

@@ -149,8 +149,8 @@ test('Observable opt-in preserves default constructors and shared prototype desc
   const chrome=createEnvironment(undefined,{observable:true}).window;
   const spec=createEnvironment(undefined,{observable:true,domConformance:'spec'}).window;
   assert.equal(typeof chrome.Observable,'function');assert.equal(typeof chrome.when,'function');
-  assert.equal(chrome.EventTarget.prototype.when,undefined);assert.equal(chrome.AbortSignal.prototype.when,undefined);
-  assert.equal(chrome.document.body.when,undefined);assert.equal(spec.document.body.when,undefined);
+  assert.equal(typeof chrome.EventTarget.prototype.when,'function');assert.equal(typeof chrome.AbortSignal.prototype.when,'function');
+  assert.equal(chrome.document.body.when,chrome.EventTarget.prototype.when);assert.equal(spec.document.body.when,spec.EventTarget.prototype.when);
   assert.equal(typeof spec.EventTarget.prototype.when,'function');assert.equal(typeof spec.AbortSignal.prototype.when,'function');
   assert.equal(new spec.EventTarget().constructor,spec.EventTarget);
   class Child extends spec.EventTarget {}const child=new Child();assert.equal(child instanceof Child,true);assert.equal(child instanceof spec.EventTarget,true);

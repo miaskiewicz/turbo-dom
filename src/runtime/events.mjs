@@ -1,6 +1,6 @@
 import { signalAborted, signalSubscription, signalListenerChanged, signalStates } from './abort-signal-state.mjs';
 
-import { documentUsesStandard } from './conformance.mjs';
+import { documentUsesStandard, conformanceUsesStandard } from './conformance.mjs';
 // Event system — implemented fully (it's small and load-bearing; laziness saves
 // nothing here). Capture + target + bubble phases, composedPath, stop/prevent.
 
@@ -27,6 +27,7 @@ const PHASE_AT_TARGET = 2;
 const PHASE_BUBBLING = 3;
 
 const eventApply = Reflect.apply, eventDefine = Object.defineProperty, EventWeakMap=WeakMap;
+const scopeDescriptor=Object.getOwnPropertyDescriptor,scopeDescriptors=Object.getOwnPropertyDescriptors,scopeKeys=Reflect.ownKeys,scopePrototype=Object.getPrototypeOf,scopeObjectPrototype=Object.prototype;
 const eventBrand = new WeakSet(), dispatchingEvents = new WeakSet();
 const eventAdd = WeakSet.prototype.add, eventHas = WeakSet.prototype.has, eventDelete = WeakSet.prototype.delete;
 const EventDOMException = globalThis.DOMException;
@@ -63,6 +64,8 @@ export function eventCreationWindow(target) {
   if (windowEventTargets.has(target)) return target;
   const creation=creationWindowReader?.(target);
   if(creation)return creation;
+  const scoped=eventApply(trustGet,scopedTargets,[target]);
+  if(scoped)return readEventScopeWindow(eventApply(trustGet,scopeRecords,[scoped]));
   const owner=eventApply(trustGet,targetConformanceOwners,[target]);
   return owner&&eventApply(trustGet,documentEventWindows,[owner]);
 }
@@ -281,6 +284,46 @@ export function isEventTarget(value) { return eventApply(eventHas, eventTargetBr
 export function initializeEventTarget(target) { target.__listeners = null; eventTargetBrands.add(target); }
 const ordinaryHasInstance = Function.prototype[Symbol.hasInstance];
 const targetConformanceOwners = new WeakMap();
+const scopedTargets=new WeakMap(),scopeRecords=new WeakMap(),scopedWindows=new WeakMap();
+const ScopeWeakRef=typeof WeakRef==='function'?WeakRef:null,scopeDeref=ScopeWeakRef?.prototype.deref,scopeFreeze=Object.freeze;
+function readEventScopeWindow(state) {return state?.window?eventApply(scopeDeref,state.window,[]):null;}
+export function createEventTargetScope(profile) {
+  if(!ScopeWeakRef){const error=new Error('Observable scopes require WeakRef');error.name='NotSupportedError';throw error;}
+  conformanceUsesStandard(profile,'standalone-eventtarget-order');
+  const token=scopeFreeze({});
+  eventApply(trustSet,scopeRecords,[token,{profile,window:null,types:null,constructor:null,signals:new WeakSet()}]);
+  return token;
+}
+function eventTargetScopeRecord(scope) {
+  const state=eventApply(trustGet,scopeRecords,[scope]);
+  if(!state)throw new TypeError('Invalid event scope');
+  return state;
+}
+export function setEventTargetScopeWindow(scope,window) {
+  if(!isWindowEventTarget(window))throw new TypeError('Invalid scoped window');
+  eventTargetScopeRecord(scope).window=new ScopeWeakRef(window);
+  eventApply(trustSet,scopedWindows,[window,scope]);
+}
+export function eventWindowHasScopedTargets(window) {
+  return isWindowEventTarget(window)&&eventApply(trustGet,scopedWindows,[window])!==undefined;
+}
+export function setEventTargetScopeTypes(scope,types) {eventTargetScopeRecord(scope).types=types;}
+export function eventTargetObservableTypes(target) {
+  const scope=eventApply(trustGet,scopedTargets,[target]);
+  return eventApply(trustGet,scopeRecords,[scope])?.types??null;
+}
+export function registerScopedEventTarget(target,scope,signal=false) {
+  const state=eventTargetScopeRecord(scope);
+  if(!isEventTarget(target))throw new TypeError('Invalid scoped target');
+  eventApply(trustSet,scopedTargets,[target,scope]);
+  if(signal)eventApply(eventAdd,state.signals,[target]);
+  return target;
+}
+export function scopedEventSignal(scope,target) {return eventApply(eventHas,eventTargetScopeRecord(scope).signals,[target]);}
+function targetUsesStandard(target,decision) {
+  const scope=eventApply(trustGet,scopedTargets,[target]),scoped=eventApply(trustGet,scopeRecords,[scope]);
+  return scoped?conformanceUsesStandard(scoped.profile,decision):documentUsesStandard(eventApply(trustGet,targetConformanceOwners,[target]),decision);
+}
 export function registerEventTargetConformance(target, document) {
   eventApply(trustSet, targetConformanceOwners, [target, document]); return target;
 }
@@ -356,6 +399,52 @@ export class EventTarget {
   }
 }
 
+const scopedTargetDescriptors=Object.getOwnPropertyDescriptors(EventTarget.prototype);
+const scopedTargetKeys=Reflect.ownKeys(scopedTargetDescriptors),scopedTargetConstructors=new WeakSet(),scopedTargetPrototypes=new WeakMap();
+const eventConstruct=Reflect.construct;
+export function isScopedEventTargetConstructor(value) {return eventApply(eventHas,scopedTargetConstructors,[value]);}
+export function createScopedEventTargetConstructor(scope) {
+  eventTargetScopeRecord(scope);
+  const Target=function ScopedTarget(){
+    if(!new.target)throw new TypeError('Illegal constructor');
+    return registerScopedEventTarget(eventConstruct(EventTarget,[],new.target),scope);
+  };
+  for(let i=0;i<scopedTargetKeys.length;i++) {
+    const key=scopedTargetKeys[i];if(key!=='constructor')eventDefine(Target.prototype,key,scopedTargetDescriptors[key]);
+  }
+  eventDefine(Target,'name',{value:'EventTarget',configurable:true});
+  eventDefine(Target,'length',{value:0,configurable:true});
+  eventDefine(Target,'prototype',{writable:false});
+  eventDefine(Target,Symbol.hasInstance,{value:function(value){
+    return eventApply(ordinaryHasInstance,this,[value])||(this===Target&&scopedEventSignal(scope,value));
+  },configurable:true});
+  eventApply(eventAdd,scopedTargetConstructors,[Target]);
+  eventApply(trustSet,scopedTargetPrototypes,[Target.prototype,{descriptors:scopeDescriptors(Target.prototype),keys:scopeKeys(Target.prototype),when:null}]);
+  eventTargetScopeRecord(scope).constructor=Target;
+  return Target;
+}
+
+export function setEventTargetScopeWhen(scope,method) {
+  const Constructor=eventTargetScopeRecord(scope).constructor;
+  const state=Constructor&&eventApply(trustGet,scopedTargetPrototypes,[Constructor.prototype]);
+  const descriptor=Constructor&&scopeDescriptor(Constructor.prototype,'when');
+  if(!state||state.when||!descriptor||descriptor.value!==method||!descriptor.writable||!descriptor.enumerable||!descriptor.configurable)throw new TypeError('Invalid scoped when operation');
+  state.when=method;
+}
+export function nativeScopedEventTargetPrototype(prototype) {
+  const state=eventApply(trustGet,scopedTargetPrototypes,[prototype]);
+  if(!state||scopePrototype(prototype)!==scopeObjectPrototype||scopeKeys(prototype).length!==state.keys.length+(state.when?1:0))return null;
+  for(let i=0;i<state.keys.length;i++) {
+    const key=state.keys[i],current=scopeDescriptor(prototype,key),original=state.descriptors[key];
+    if(!current||current.value!==original.value||current.get!==original.get||current.set!==original.set||current.writable!==original.writable||current.enumerable!==original.enumerable||current.configurable!==original.configurable)return null;
+  }
+  if(state.when) {
+    const current=scopeDescriptor(prototype,'when');
+    if(!current||current.value!==state.when||!current.writable||!current.enumerable||!current.configurable)return null;
+  }
+  return EventTarget.prototype;
+}
+
 export function fireAbortEvent(target) { dispatchTrustedEvent(target, new Event('abort')); }
 
 // Runtime only. Never exposed on window or the public runtime entry.
@@ -407,7 +496,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
-  const clearStops=!!domTarget || documentUsesStandard(eventApply(trustGet,targetConformanceOwners,[target]),'eventtarget-dispatch-lifecycle');
+  const clearStops=!!domTarget || targetUsesStandard(target,'eventtarget-dispatch-lifecycle');
   let cleared = false;
   try {
     setEventTarget(event, target);
@@ -528,7 +617,7 @@ function shadowPath(start, event, path) {
 function propagate(event, path, shadowTarget, relatedTarget, domTarget) {
   // Standalone EventTarget and Window dispatches do not have a DOM path.
   if (!domTarget) {
-    const spec = documentUsesStandard(eventApply(trustGet, targetConformanceOwners, [path[0]]),'standalone-eventtarget-order');
+    const spec = targetUsesStandard(path[0],'standalone-eventtarget-order');
     // DOM-DEVIATION:standalone-eventtarget-order: Chrome uses registration order.
     if (spec) {
       if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);

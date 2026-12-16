@@ -1,3 +1,4 @@
+import {nativeScopedEventTargetPrototype} from './events.mjs';
 import { sameOwnedSelectorInput } from './css-native-input-equality.mjs';
 import { captureNativeCssSources } from './css-default-sources.mjs';
 import { captureCssFactsBudget, reuseCssFactsBudget, createCssFactsNavigatorFromBudget } from './css-facts-navigator.mjs';
@@ -66,7 +67,7 @@ const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.p
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
   for (let current=Constructor.prototype;current;current=prototype(current)) apply(prototypeAdd,originalPrototypes,[current]);
 }
-function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !nativeCssTextRealmPrototype(value) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
+function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !nativeCssTextRealmPrototype(value) && !nativeScopedEventTargetPrototype(value) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
 const builtinGuards = [];
 for (const [owner,names] of [[NativeMap.prototype,['get','set','has','delete']],[NativeWeakMap.prototype,['get','set','has','delete']],[NativeSet.prototype,['add','has']],[Array,['from']],[RegExp.prototype,['test','exec']]]) {
   for (const name of names) builtinGuards.push({owner,name,original:descriptor(owner,name)});
