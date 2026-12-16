@@ -79,9 +79,6 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     }
     let mut rgba = frame.to_rgba8();
     for px in rgba.chunks_exact_mut(4) {
-        if px[3] != 0 && px[3] != 255 {
-            return Err("unsupported");
-        }
         if px[3] == 0 {
             px[..3].fill(0);
         }

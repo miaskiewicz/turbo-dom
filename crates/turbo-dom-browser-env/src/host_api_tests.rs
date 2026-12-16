@@ -1795,7 +1795,7 @@ fn install_png_task_driver(scope: &mut v8::PinScope) {
 
 fn run_png_async(scope: &mut v8::PinScope, source: &str) -> serde_json::Value {
     eval(scope, &format!("globalThis.__pngResult=null;({source}).then(v=>__pngResult=v,e=>__pngResult=String(e))"));
-    for _ in 0..100 {
+    for _ in 0..2048 {
         scope.perform_microtask_checkpoint();
         if !eval(scope, "__pngResult===null").is_true() {
             break;
@@ -1838,6 +1838,62 @@ fn data_png_loads_real_pixels_and_matches_chrome158_timing() {
             )
         );
         assert_eq!(actual, control["result"]);
+    });
+}
+
+#[test]
+fn data_png_partial_alpha_patterns_match_dense_chrome158_control() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__canvasPngTest").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), host);
+        install_png_task_driver(scope);
+        let actual = run_png_async(scope, include_str!("image_png_alpha_probe.js"));
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("image_png_alpha_chrome158.json")).unwrap();
+        assert_eq!(actual.as_array().unwrap().len(), 513);
+        for (index, row) in actual.as_array().unwrap().iter().take(512).enumerate() {
+            let rgba =
+                turbo_dom_raster::canvas_ops_rgba(256, 1, row[2]["snapshot"].as_str().unwrap())
+                    .unwrap();
+            let hash = rgba.iter().fold(2166136261u32, |hash, byte| {
+                (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+            });
+            assert_eq!(row[0], control["result"][index][0]);
+            assert_eq!(row[1], control["result"][index][1]);
+            assert_eq!(
+                serde_json::json!(hash),
+                control["result"][index][2],
+                "alpha {} source {}",
+                row[0],
+                row[1]
+            );
+        }
+        assert!(turbo_dom_raster::canvas_ops_rgba(
+            64,
+            64,
+            actual[512][2]["snapshot"].as_str().unwrap()
+        )
+        .unwrap_err()
+        .contains("readback half tie"));
+        use sha2::Digest;
+        assert_eq!(control["browser"], "158.0.8127.88");
+        assert_eq!(
+            control["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_str!("image_png_alpha_probe.js").as_bytes())
+            )
+        );
     });
 }
 
@@ -1915,7 +1971,7 @@ fn data_png_limits_and_missing_task_driver_fail_without_pixels() {
         let actual = run_png_async(
             scope,
             r#"(async()=>{
-          const cases=[["alpha", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGJuAAAAlQCHE8j2iQAAAABJRU5ErkJggg==", "NotSupportedError"], ["profile", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABGdBTUEAALGPC/xhBQAAAA1JREFUeJxjYGRi/g8AARQBBta5pkUAAAAASUVORK5CYII=", "NotSupportedError"], ["size", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAQAAEAAAABCAYAAAATDSl1AAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggg==", "NotSupportedError"], ["crc", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggw==", "EncodingError"]],result=[];
+          const cases=[["gray", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNIBgAAZQBkEuR45QAAAABJRU5ErkJggg==", "NotSupportedError"], ["profile", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABGdBTUEAALGPC/xhBQAAAA1JREFUeJxjYGRi/g8AARQBBta5pkUAAAAASUVORK5CYII=", "NotSupportedError"], ["size", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAQAAEAAAABCAYAAAATDSl1AAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggg==", "NotSupportedError"], ["crc", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggw==", "EncodingError"]],result=[];
           for(const [name,url] of cases){
             const image=new Image(),events=[];image.onerror=e=>events.push(e.isTrusted);image.src=url;
             const error=await image.decode().then(()=>'resolved',e=>e.name);
@@ -1928,7 +1984,7 @@ fn data_png_limits_and_missing_task_driver_fail_without_pixels() {
         assert_eq!(
             actual,
             serde_json::json!([
-                ["alpha", "NotSupportedError", [true], 0, "InvalidStateError"],
+                ["gray", "NotSupportedError", [true], 0, "InvalidStateError"],
                 [
                     "profile",
                     "NotSupportedError",
