@@ -72,8 +72,7 @@
         const px=left+sampleX,py=top+sampleY;
         if(px<0||py<0||px>=pixels.width||py>=pixels.height)continue;
         const from=(py*pixels.width+px)*4,to=(y*width+x)*4,alpha=pixels.rgba[from+3];
-        if(alpha!==0&&alpha!==255)throw new Exception('Partial-alpha bitmap conversion is not supported','NotSupportedError');
-        if(alpha){bytes[to]=pixels.rgba[from];bytes[to+1]=pixels.rgba[from+1];bytes[to+2]=pixels.rgba[from+2];bytes[to+3]=255;}
+        if(alpha){bytes[to]=pixels.rgba[from];bytes[to+1]=pixels.rgba[from+1];bytes[to+2]=pixels.rgba[from+2];bytes[to+3]=alpha;}
       }
       const bitmap=create(proto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,width,height,bytes);
       return resolve(bitmap);
