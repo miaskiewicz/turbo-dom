@@ -3346,13 +3346,115 @@ function htmlPiToUnits(source) {
   for (let i=0; i<source.length; i++) units[i] = piCall(htmlPiCharCodeAt, source, i);
   return units;
 }
-function htmlPiMaterializeUnits(wire, documentMode = false) {
+function htmlPiWireNodeType(type) { return type===1 || type===3 || type===7 || type===8 || type===9 || type===10 || type===11; }
+function htmlPiWireParentIndex(i,parent,type,documentMode) {
+  return i===0 ? parent===0 && type===(documentMode ? 9 : 11) : parent!==0 && parent<=i;
+}
+function htmlPiWireNodeMetadata(i,parent,type,ns,attrCount,documentMode) {
+  if (!htmlPiWireParentIndex(i,parent,type,documentMode) || !htmlPiWireNodeType(type)) throw new TypeError('Invalid PI node');
+  if ((type===9 && i!==0) || (type===10 && !documentMode)) throw new TypeError('Invalid PI node');
+  htmlPiWireNodeAttributes(type,ns,attrCount);
+}
+function htmlPiWireNamespace(type,ns) {
+  if ((type===1 && (ns<1 || ns>3)) || (type!==1 && ns!==0)) throw new TypeError('Invalid PI namespace');
+}
+function htmlPiWireNodeAttributes(type,ns,attrCount) {
+  if (ns>=htmlPiNamespaces.length || (type!==1 && type!==10 && attrCount!==0) || (type===10 && attrCount!==2)) throw new TypeError('Invalid PI node');
+  htmlPiWireNamespace(type,ns);
+}
+function htmlPiWireRoot(name,value,documentMode) {
+  if (name!=='' || (documentMode ? value!=='CSS1Compat' && value!=='BackCompat' : value!=='')) throw new TypeError('Invalid PI root');
+}
+function htmlPiWireDocumentElement(state,name,ns) {
+  if(state.element || name!=='html' || htmlPiNamespaces[ns]!==HTML_NS) throw new TypeError('Invalid PI document element');
+}
+function htmlPiWireDocumentChild(state,type,name,ns) {
+  if(type===1) {
+    htmlPiWireDocumentElement(state,name,ns);
+    state.element=true;
+  } else if(type===10) {
+    if(state.doctype || state.element) throw new TypeError('Invalid PI doctype');
+    state.doctype=true;
+  } else if(type!==7 && type!==8) throw new TypeError('Invalid PI document child');
+}
+function htmlPiWireTemplate(owner,type,templateSeen) {
+  const template=owner.nodeType===1 && owner.name==='template' && owner.namespace===HTML_NS;
+  if(type===11) {
+    if(!template || cssOriginApply(cssOriginHas,templateSeen,[owner])) throw new TypeError('Invalid PI fragment');
+    cssOriginApply(cssOriginAdd,templateSeen,[owner]);
+  } else if(template) throw new TypeError('Invalid template child');
+}
+function htmlPiWireContainer(owner) { return !!owner && (owner.nodeType===1 || owner.nodeType===11 || owner.nodeType===9); }
+function htmlPiWireParent(parent,type,name,ns,nodes,stack,state,templateSeen) {
+  const parentIndex=parent-1;
+  while(stack.length && htmlPiOwnValue(stack, `${stack.length-1}`)!==parentIndex) stack.length--;
+  if(!stack.length) throw new TypeError('Invalid PI node order');
+  const owner=htmlPiOwnValue(nodes, `${parentIndex}`);
+  if(!htmlPiWireContainer(owner)) throw new TypeError('Invalid PI parent');
+  if (type===10 && owner.nodeType!==9) throw new TypeError('Invalid PI doctype parent');
+  if (owner.nodeType===9) htmlPiWireDocumentChild(state,type,name,ns);
+  htmlPiWireTemplate(owner,type,templateSeen);
+}
+function htmlPiWireAttributes(read,string,attrCount) {
+  const attributes=cssNativeArray();
+  for(let j=0;j<attrCount;j++) {
+    const ans=read(),an=read(),av=read();
+    if(ans>=htmlPiNamespaces.length)throw new TypeError('Invalid PI attribute namespace');
+    piAppend(attributes,{name:string(an),namespace:htmlPiNamespaces[ans],value:string(av)});
+  }
+  return attributes;
+}
+function htmlPiWireDoctype(attributes) {
+  const first=htmlPiOwnValue(attributes,'0'),second=htmlPiOwnValue(attributes,'1');
+  if(!first || !second || first.name!=='' || second.name!=='' || first.namespace!==null || second.namespace!==null) throw new TypeError('Invalid PI doctype data');
+  const publicId=first.value,systemId=second.value;attributes.length=0;
+  return {publicId,systemId};
+}
+function htmlPiWireNode(read,string,remaining,i,documentMode,nodes,stack,state,templateSeen) {
+  const parent=read(),type=read(),ns=read(),nameLength=read(),valueLength=read(),attrCount=read();
+  htmlPiWireNodeMetadata(i,parent,type,ns,attrCount,documentMode);
+  const name=string(nameLength),value=string(valueLength);
+  if (attrCount * 3 > remaining()) throw new TypeError('Invalid PI attribute count');
+  if (i===0) htmlPiWireRoot(name,value,documentMode);
+  if (i>0) htmlPiWireParent(parent,type,name,ns,nodes,stack,state,templateSeen);
+  const attributes=htmlPiWireAttributes(read,string,attrCount);
+  let publicId='',systemId='';
+  if(type===10) { const ids=htmlPiWireDoctype(attributes);publicId=ids.publicId;systemId=ids.systemId; }
+  piAppend(nodes,{parent:parent-1,nodeType:type,name,namespace:htmlPiNamespaces[ns],value,attributes,publicId,systemId});
+  if(type===1 || type===9 || type===11) piAppend(stack,i);
+}
+function htmlPiWireTemplates(nodes,templateSeen) {
+  for(let i=0;i<nodes.length;i++) {
+    const node=htmlPiOwnValue(nodes,`${i}`);
+    if(node.nodeType===1 && node.name==='template' && node.namespace===HTML_NS && !cssOriginApply(cssOriginHas,templateSeen,[node])) throw new TypeError('Missing PI template content');
+  }
+}
+function htmlPiWireRecords(read,string,remaining,count,documentMode) {
+  const nodes=cssNativeArray(),stack=cssNativeArray(),templateSeen=new htmlPiWeakSet(),state={element:false,doctype:false};
+  for(let i=0;i<count;i++) htmlPiWireNode(read,string,remaining,i,documentMode,nodes,stack,state,templateSeen);
+  htmlPiWireTemplates(nodes,templateSeen);
+  return {nodes,documentElement:state.element};
+}
+function freezeHtmlPiDocumentRecords(result) {
+  const nodes=result.nodes;
+  for(let i=0;i<nodes.length;i++) {
+    const node=htmlPiOwnValue(nodes,`${i}`);
+    for(let j=0;j<node.attributes.length;j++)htmlPiFreeze(htmlPiOwnValue(node.attributes,`${j}`));
+    htmlPiFreeze(node.attributes);htmlPiFreeze(node);
+  }
+  htmlPiFreeze(nodes);htmlPiFreeze(result);cssOriginApply(cssOriginAdd,htmlPiDocumentRecords,[result]);
+}
+function htmlPiWireLength(wire) {
   if (!htmlPiIsView(wire) || cssOriginApply(htmlPiTypedTag, wire, []) !== 'Uint32Array') throw new TypeError('Invalid PI wire');
   const buffer = cssOriginApply(htmlPiTypedBuffer, wire, []);
   const bytes = cssOriginApply(htmlPiBufferLength, buffer, []);
   if (bytes === 0 || (htmlPiBufferResizable && cssOriginApply(htmlPiBufferResizable, buffer, []))) throw new TypeError('Invalid PI buffer');
   const length = cssOriginApply(htmlPiTypedLength, wire, []);
   if (length < 2 || length > 16777216) throw new TypeError('Invalid PI wire length');
+  return length;
+}
+function htmlPiWireReader(wire) {
+  const length=htmlPiWireLength(wire);
   let at=0;
   const read=()=>{if(at >= length) throw new TypeError('Truncated PI wire');return wire[at++];};
   const string=length=>{
@@ -3363,54 +3465,17 @@ function htmlPiMaterializeUnits(wire, documentMode = false) {
     return value+cssOriginApply(htmlPiFromCharCode,null,chunk);
   };
   const wireLengthRemaining=()=>length-at;
+  return {read,string,remaining:wireLengthRemaining};
+}
+function htmlPiMaterializeUnits(wire, documentMode = false) {
+  const {read,string,remaining:wireLengthRemaining}=htmlPiWireReader(wire);
   if (read() !== 0x50493136) throw new TypeError('Invalid PI wire magic');
   const count=read();if(count === 0 || count > 1000000) throw new TypeError('Invalid PI node count');
-  const nodes=cssNativeArray(), stack=cssNativeArray(), templateSeen=new htmlPiWeakSet();
-  let documentElement=false, documentDoctype=false;
-  for(let i=0;i<count;i++){
-    const parent=read(),type=read(),ns=read(),nameLength=read(),valueLength=read(),attrCount=read();
-    if ((i===0 ? parent!==0 || type!==(documentMode ? 9 : 11) : parent===0 || parent>i) || (type!==1 && type!==3 && type!==7 && type!==8 && type!==9 && type!==10 && type!==11)
-      || (type===9 && i!==0) || (type===10 && !documentMode)
-      || ns>=htmlPiNamespaces.length || (type!==1 && type!==10 && attrCount!==0) || (type===10 && attrCount!==2)) throw new TypeError('Invalid PI node');
-    if ((type===1 && (ns<1 || ns>3)) || (type!==1 && ns!==0)) throw new TypeError('Invalid PI namespace');
-    const name=string(nameLength),value=string(valueLength),attributes=cssNativeArray();
-    if (attrCount * 3 > length - at) throw new TypeError('Invalid PI attribute count');
-    if (i===0 && (name!=='' || (documentMode ? value!=='CSS1Compat' && value!=='BackCompat' : value!==''))) throw new TypeError('Invalid PI root');
-    if (i>0) {
-      const parentIndex=parent-1;
-      while(stack.length && htmlPiOwnValue(stack, `${stack.length-1}`)!==parentIndex) stack.length--;
-      if(!stack.length) throw new TypeError('Invalid PI node order');
-      const owner=htmlPiOwnValue(nodes, `${parentIndex}`);
-      if(!owner || (owner.nodeType!==1 && owner.nodeType!==11 && owner.nodeType!==9)) throw new TypeError('Invalid PI parent');
-      if (type===10 && owner.nodeType!==9) throw new TypeError('Invalid PI doctype parent');
-      if (owner.nodeType===9) {
-        if(type===1) {if(documentElement || name!=='html' || htmlPiNamespaces[ns]!==HTML_NS) throw new TypeError('Invalid PI document element');documentElement=true;}
-        else if(type===10) {if(documentDoctype || documentElement) throw new TypeError('Invalid PI doctype');documentDoctype=true;}
-        else if(type!==7 && type!==8) throw new TypeError('Invalid PI document child');
-      }
-      const template=owner.nodeType===1 && owner.name==='template' && owner.namespace===HTML_NS;
-      if(type===11) {
-        if(!template || cssOriginApply(cssOriginHas,templateSeen,[owner])) throw new TypeError('Invalid PI fragment');
-        cssOriginApply(cssOriginAdd,templateSeen,[owner]);
-      } else if(template) throw new TypeError('Invalid template child');
-    }
-    for(let j=0;j<attrCount;j++) {const ans=read(),an=read(),av=read();if(ans>=htmlPiNamespaces.length)throw new TypeError('Invalid PI attribute namespace');
-      piAppend(attributes,{name:string(an),namespace:htmlPiNamespaces[ans],value:string(av)});}
-    let publicId='',systemId='';
-    if(type===10) {const first=htmlPiOwnValue(attributes,'0'),second=htmlPiOwnValue(attributes,'1');
-      if(!first || !second || first.name!=='' || second.name!=='' || first.namespace!==null || second.namespace!==null) throw new TypeError('Invalid PI doctype data');
-      publicId=first.value;systemId=second.value;attributes.length=0;}
-    piAppend(nodes,{parent:parent-1,nodeType:type,name,namespace:htmlPiNamespaces[ns],value,attributes,publicId,systemId});
-    if(type===1 || type===9 || type===11) piAppend(stack,i);
-  }
-  for(let i=0;i<nodes.length;i++){const node=htmlPiOwnValue(nodes,`${i}`);if(node.nodeType===1 && node.name==='template' && node.namespace===HTML_NS && !cssOriginApply(cssOriginHas,templateSeen,[node])) throw new TypeError('Missing PI template content');}
-  if(at!==length)throw new TypeError('Trailing PI wire');
+  const {nodes,documentElement}=htmlPiWireRecords(read,string,wireLengthRemaining,count,documentMode);
+  if(wireLengthRemaining()!==0)throw new TypeError('Trailing PI wire');
   if(documentMode && !documentElement) throw new TypeError('Missing PI document element');
   const result={nodes};
-  if(documentMode){
-    for(let i=0;i<nodes.length;i++){const node=htmlPiOwnValue(nodes,`${i}`);for(let j=0;j<node.attributes.length;j++)htmlPiFreeze(htmlPiOwnValue(node.attributes,`${j}`));htmlPiFreeze(node.attributes);htmlPiFreeze(node);}
-    htmlPiFreeze(nodes);htmlPiFreeze(result);cssOriginApply(cssOriginAdd,htmlPiDocumentRecords,[result]);
-  }
+  if(documentMode) freezeHtmlPiDocumentRecords(result);
   return result;
 }
 export function prepareHtmlPiDocumentUnits(source) {
