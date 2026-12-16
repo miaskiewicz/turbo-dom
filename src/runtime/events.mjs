@@ -286,6 +286,9 @@ function retarget(a, b) {
 
 const eventTargetBrands = new WeakSet();
 export function isWindowEventTarget(value) { return eventApply(trustGet, windowEventTargets, [value]) !== undefined; }
+export function eventWindowOwnsDocument(window, document) {
+  return isWindowEventTarget(window) && eventApply(trustGet, documentEventWindows, [document]) === window;
+}
 export function isEventTarget(value) { return eventApply(eventHas, eventTargetBrands, [value]) || isWindowEventTarget(value); }
 
 export function initializeEventTarget(target) { target.__listeners = null; eventTargetBrands.add(target); }
