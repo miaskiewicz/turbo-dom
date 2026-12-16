@@ -494,6 +494,17 @@ These read canonical records and native dimensions, ignoring overwritten diagnos
 objects return `null`; snapshots are nondraining JSON. The seam is never a guest global
 or a document property.
 
+For host-published nonresponsive HTML images, changing the null-namespace `src`
+invalidates source pixels and pending `decode()` promises synchronously. Pending
+replacement keeps the previous natural size/currentSrc but cannot seed a pattern;
+empty or removed src clears the size. Reassigning the loaded current URL and
+namespaced attributes preserve pixels. Saved patterns retain immutable pixels.
+Native attribute, Attr-value and Attr-replacement writes use the image creator's
+private service across realms. Loading/completion, responsive source changes,
+network/PNG/SVG decoding and load/error events remain host-owned; this lifecycle
+hook does not fetch or fabricate image bytes. Chrome 158 controls are in
+`src/image_source_lifecycle_chrome158.json`.
+
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
 preserves straight alpha (including partial alpha) and supports integer crops (including negative sizes and

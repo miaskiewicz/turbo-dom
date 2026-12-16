@@ -103,35 +103,65 @@ fn image_creation_service_callback<'s>(
     let Ok(image) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
         return;
     };
+    if let Some(service) = image_creation_service(scope, image) {
+        rv.set(service);
+    }
+}
+
+pub(super) fn image_creation_service<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    image: v8::Local<'s, v8::Object>,
+) -> Option<v8::Local<'s, v8::Value>> {
     let _owner = DomScope::for_object(scope, image);
     let Some(handle) = handle_of(scope, image) else {
-        return;
+        return None;
     };
     if with_tree(|tree| tree.namespace_id(handle) == 0 && tree.local_name(handle) == Some("img"))
         != Some(true)
     {
-        return;
+        return None;
     }
     let Some(context) = image.get_creation_context(scope) else {
-        return;
+        return None;
     };
     let global = context.global(scope);
     let Some(namespace) = crate_surface::engine_namespace_of(scope, global) else {
-        return;
+        return None;
     };
     let key = v8::String::new(scope, "imageStateService").unwrap();
     let Some(descriptor) = namespace.get_own_property_descriptor(scope, key.into()) else {
-        return;
+        return None;
     };
     let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
-        return;
+        return None;
     };
     let key = v8::String::new(scope, "value").unwrap();
     if descriptor.has_own_property(scope, key.into()) == Some(true) {
         if let Some(service) = descriptor.get(scope, key.into()) {
-            rv.set(service);
+            return Some(service);
         }
     }
+    None
+}
+
+pub(super) fn image_source_changed<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    image: v8::Local<'s, v8::Object>,
+) {
+    let Some(service) =
+        image_creation_service(scope, image).and_then(|value| value.to_object(scope))
+    else {
+        return;
+    };
+    let key = v8::String::new(scope, "sourceChanged").unwrap();
+    let Some(callback) = service
+        .get(scope, key.into())
+        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
+    else {
+        return;
+    };
+    let receiver = v8::undefined(scope);
+    callback.call(scope, receiver.into(), &[image.into()]);
 }
 
 // The private SVG length factory belongs to the element wrapper's creation realm.
