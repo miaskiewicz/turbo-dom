@@ -3645,7 +3645,8 @@ fn image_bitmap_alpha_source_keeps_unsupported_raster_ties_explicit() {
             r#"(async()=>{
           const bitmap=await createImageBitmap(new ImageData(new Uint8ClampedArray([128,0,0,2]),1,1));
           const pixels=__canvasRestoreHost.snapshotImageSource(bitmap).rgba;
-          const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(bitmap,'repeat');ctx.fillRect(0,0,1,1);
+          const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+          const ctx=canvas.getContext('2d');ctx.fillStyle=ctx.createPattern(bitmap,'repeat');ctx.fillRect(0,0,64,64);
           return JSON.stringify([pixels,__canvasRestoreHost.snapshotJSON(ctx)]);
         })().then(v=>globalThis.__bitmapAnswer=v);"#,
         );
@@ -3655,7 +3656,7 @@ fn image_bitmap_alpha_source_keeps_unsupported_raster_ties_explicit() {
                 .unwrap();
         assert_eq!(actual[0], serde_json::json!([128, 0, 0, 2]));
         assert!(
-            turbo_dom_raster::canvas_ops_rgba(1, 1, actual[1].as_str().unwrap())
+            turbo_dom_raster::canvas_ops_rgba(64, 64, actual[1].as_str().unwrap())
                 .unwrap_err()
                 .contains("readback half tie")
         );

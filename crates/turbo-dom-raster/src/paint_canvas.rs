@@ -89,8 +89,10 @@ pub(crate) fn replay_rgba(
     let mut backend = SkiaCanvas { pm };
     canvas_ops::run(ops, &mut backend, fonts);
     let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
-                                                             // Chrome and the software backend can round exact half ties differently.
+                                                             // Chrome uses this float conversion for full readbacks below 4096 pixels.
+                                                             // Larger readbacks can resolve half ties differently; keep those unproved.
     if largest_tile > 0
+        && u64::from(width) * u64::from(height) >= 4096
         && pixels.iter().any(|pixel| {
             let alpha = u32::from(pixel[3]);
             alpha != 0
@@ -523,7 +525,7 @@ mod tests {
     }
 
     #[test]
-    fn patterned_readback_rejects_ambiguous_half_ties() {
+    fn patterned_small_readback_resolves_ties_and_large_readback_stays_guarded() {
         for rgba in [[24, 0, 0, 6], [0, 24, 0, 6], [0, 0, 24, 6]] {
             let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":rgba,"repetition":"repeat","transform":[1,0,0,1,0,0],"smoothing":false}});
             let log = serde_json::json!([[
@@ -538,10 +540,10 @@ mod tests {
                 "source-over"
             ]])
             .to_string();
-            assert!(crate::canvas_ops_rgba(1, 1, &log)
-                .unwrap_err()
-                .contains("readback half tie"));
-            assert!(crate::canvas_ops_png(1, 1, &log)
+            let expected = rgba.map(|channel| if channel == 24 { 42 } else { channel });
+            assert_eq!(crate::canvas_ops_rgba(1, 1, &log).unwrap(), expected);
+            assert!(crate::canvas_ops_png(1, 1, &log).is_ok());
+            assert!(crate::canvas_ops_rgba(64, 64, &log)
                 .unwrap_err()
                 .contains("readback half tie"));
         }

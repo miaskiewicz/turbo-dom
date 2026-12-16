@@ -1,9 +1,9 @@
-// Actual bitmap pattern readback. Odd alphas avoid the known raster half-tie limit.
+// Actual small bitmap pattern readback over every byte alpha and channel.
 (async()=>{
   const rows=[];
-  for(const alpha of [0,...Array.from({length:128},(_,i)=>i*2+1),254]){
-    const width=alpha===254?1:256,bytes=new Uint8ClampedArray(width*4);
-    for(let i=0;i<width;i++){bytes[i*4]=alpha===254?137:i;bytes[i*4+1]=alpha===254?31:(i*17)%256;bytes[i*4+2]=alpha===254?213:255-i;bytes[i*4+3]=alpha;}
+  for(const alpha of Array.from({length:256},(_,i)=>i)){
+    const width=256,bytes=new Uint8ClampedArray(width*4);
+    for(let i=0;i<width;i++){bytes[i*4]=i;bytes[i*4+1]=(i*17)%256;bytes[i*4+2]=255-i;bytes[i*4+3]=alpha;}
     const image=new ImageData(bytes,width,1),bitmap=await createImageBitmap(image),copy=await createImageBitmap(bitmap);bitmap.close();
     const output=document.createElement('canvas');output.width=width;output.height=1;
     const ctx=output.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle=ctx.createPattern(copy,'repeat');copy.close();ctx.fillRect(0,0,width,1);
