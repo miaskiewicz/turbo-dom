@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
@@ -45,7 +46,7 @@ test('npm route catches empty collection and swallowed assertions',{skip:!proces
  try {const runtime=pathToFileURL(fileURLToPath(new URL('../../src/runtime/index.mjs',import.meta.url))).href;
  for(const [mode,patch] of [
  ['healthy',''],
- ['empty',`import {Document} from ${JSON.stringify(runtime)};const old=Document.prototype.getElementsByTagName;let count=0;Document.prototype.getElementsByTagName=function(s){if(s==='p'&&count++===0)return [];return Reflect.apply(old,this,[s])};`],
+ ['empty',scopedFaultPreload(file,`const old=Document.prototype.getElementsByTagName;let count=0;Document.prototype.getElementsByTagName=function(s){if(s==='p'&&count++===0)return [];return Reflect.apply(old,this,[s])};`)],
  ['swallow',`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['assert_equals=()=>{}',ctx]);return value};`],
  ]){const preload=join(dir,mode+'.mjs');writeFileSync(preload,patch);const run=spawnSync(process.execPath,['--import',preload,worker,root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);if(mode==='healthy'){assert.equal(result.complete.status,0);assert.equal(result.windowHost.model,COLLECTION_PROOF_MODEL);assert.equal(result.results.length,6);}else if(mode==='empty'){assert.equal(result.complete.status,0);const row=result.results.find(x=>x.name===target);assert.equal(row.status,1);assert.match(row.message,/collection iteration count guard/);}else{assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'HTMLCollection assertion sentinel failed');assert.equal(result.results.length,6);}}
  }finally{rmSync(dir,{recursive:true,force:true})}

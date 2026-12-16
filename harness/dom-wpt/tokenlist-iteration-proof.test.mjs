@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -33,7 +34,7 @@ test('npm real harness rejects skipped or swallowed callback assertions',{skip:!
  try{const runtime=pathToFileURL(fileURLToPath(new URL('../../src/runtime/index.mjs',import.meta.url))).href;
   for(const [mode,patch] of Object.entries(modes)){
    const preload=join(dir,mode+'.mjs');
-   const source=mode==='swallow'?`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['assert_equals=()=>{}',ctx]);return value};`:`import {Document} from ${JSON.stringify(runtime)};const old=Document.prototype.querySelector;Document.prototype.querySelector=function(s){const el=Reflect.apply(old,this,[s]);if(s==='span'&&el){const list=el.classList;${patch}}return el};`;
+   const source=mode==='swallow'?`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['assert_equals=()=>{}',ctx]);return value};`:scopedFaultPreload(file,`const old=Document.prototype.querySelector;Document.prototype.querySelector=function(s){const el=Reflect.apply(old,this,[s]);if(s==='span'&&el){const list=el.classList;${patch}}return el};`);
    writeFileSync(preload,source);const run=spawnSync(process.execPath,['--import',preload,worker,root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);check(JSON.parse(run.stdout),mode);
   }
  }finally{rmSync(dir,{recursive:true,force:true})}

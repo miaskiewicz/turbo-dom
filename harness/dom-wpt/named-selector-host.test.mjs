@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +32,7 @@ test('real WPT worker executes exact inventories and preserves product faults',{
  const dir=mkdtempSync(join(tmpdir(),'named-selector-fault-'));
  try {
   const preload=join(dir,'preload.mjs'),module=new URL('../../src/runtime/dom.mjs',import.meta.url).href;
-  writeFileSync(preload,`import {Element} from ${JSON.stringify(module)}; const old=Element.prototype.querySelectorAll; Element.prototype.querySelectorAll=function(s){if(s==='[id]')return [];return Reflect.apply(old,this,[s])};`);
+  writeFileSync(preload,scopedFaultPreload('dom/nodes/querySelector-empty-id.html',`const old=Element.prototype.querySelectorAll; Element.prototype.querySelectorAll=function(s){if(s==='[id]')return [];return Reflect.apply(old,this,[s])};`));
   const report=run('dom/nodes/querySelector-empty-id.html',{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
   assert.equal(report.complete.status,0);assert.equal(report.results[0].status,1);assert.equal(report.windowHost.namedSelectorProof,NAMED_SELECTOR_PROOF);
   writeFileSync(preload,`import vm from 'node:vm'; const old=vm.runInContext; vm.runInContext=function(code,context,options){if(options?.filename==='named-selector-sentinel.js')return;return Reflect.apply(old,this,[code,context,options])};`);

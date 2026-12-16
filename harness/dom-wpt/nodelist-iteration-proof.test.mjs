@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -26,8 +27,8 @@ test('real npm worker catches a broken later iterator and swallowed assertions',
   const runtime=pathToFileURL(fileURLToPath(new URL('../../src/runtime/index.mjs',import.meta.url))).href;
   for(const [mode,patch] of [
    ['healthy',''],
-   ['first-only',`import {Document} from ${JSON.stringify(runtime)};const old=Document.prototype.querySelectorAll;let count=0;Document.prototype.querySelectorAll=function(s){const list=Reflect.apply(old,this,[s]);if(s==='p'&&count++===0){const copy=list.slice();Object.defineProperty(copy,Symbol.iterator,{value:function*(){}});return copy}return list};`],
-   ['every-list',`import {Document} from ${JSON.stringify(runtime)};const old=Document.prototype.querySelectorAll;Document.prototype.querySelectorAll=function(s){const list=Reflect.apply(old,this,[s]);if(s==='p'){const copy=list.slice();Object.defineProperty(copy,Symbol.iterator,{value:function*(){}});return copy}return list};`],
+   ['first-only',scopedFaultPreload(file,`const old=Document.prototype.querySelectorAll;let count=0;Document.prototype.querySelectorAll=function(s){const list=Reflect.apply(old,this,[s]);if(s==='p'&&count++===0){const copy=Array.from(list);Object.defineProperty(copy,Symbol.iterator,{value:function*(){}});return copy}return list};`)],
+   ['every-list',scopedFaultPreload(file,`const old=Document.prototype.querySelectorAll;Document.prototype.querySelectorAll=function(s){const list=Reflect.apply(old,this,[s]);if(s==='p'){const copy=Array.from(list);Object.defineProperty(copy,Symbol.iterator,{value:function*(){}});return copy}return list};`)],
    ['swallow',`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['assert_equals=()=>{}',ctx]);return value};`],
   ]){
    const preload=join(dir,mode+'.mjs');writeFileSync(preload,patch);const run=spawnSync(process.execPath,['--import',preload,worker,root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);

@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import {getObservableSupport} from '../../src/runtime/observable.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -146,10 +147,10 @@ test('real authored results retain original arrays and meaningful npm failures',
     }
     const runtime=new URL('../../src/runtime/index.mjs',import.meta.url).href;
     for(const [target,patch] of [
-      ['dom/nodes/Document-createTextNode.html',`import {Document} from ${JSON.stringify(runtime)};Document.prototype.createTextNode=function(data){return this.createComment(data)}`],
-      ['dom/traversal/TreeWalker-walking-outside-a-tree.html',`import {createEnvironment} from ${JSON.stringify(runtime)};const env=createEnvironment('');env.window.TreeWalker.prototype.nextNode=function(){return null};env.reset();`],
+      ['dom/nodes/Document-createTextNode.html',`Document.prototype.createTextNode=function(data){return this.createComment(data)}`],
+      ['dom/traversal/TreeWalker-walking-outside-a-tree.html',`TreeWalker.prototype.nextNode=function(){return null};`],
     ]){
-      const preload=join(dir,'fault.mjs');writeFileSync(preload,patch);const {child,report}=run(root,target,resourcesFor(root,target),preload);assert.equal(child.status,0,child.stderr);const prior=new Map(healthyByFile.get(target).results.map(row=>[row.name,row.status]));const changed=report.results.filter(row=>row.status===1&&prior.get(row.name)===0);assert.ok(changed.length,target+' must turn a healthy assertion into a failure');assert.equal(validAuthoredVm(report),true,target);console.log('authored-native-fault-control '+JSON.stringify({file:target,healthyToFailed:changed.map(row=>row.name)}));
+      const preload=join(dir,'fault.mjs');writeFileSync(preload,scopedFaultPreload(target,patch));const {child,report}=run(root,target,resourcesFor(root,target),preload);assert.equal(child.status,0,child.stderr);const prior=new Map(healthyByFile.get(target).results.map(row=>[row.name,row.status]));const changed=report.results.filter(row=>row.status===1&&prior.get(row.name)===0);assert.ok(changed.length,target+' must turn a healthy assertion into a failure');assert.equal(validAuthoredVm(report),true,target);console.log('authored-native-fault-control '+JSON.stringify({file:target,healthyToFailed:changed.map(row=>row.name)}));
     }
     for(const patch of [
       `import vm from 'node:vm';const run=vm.runInContext;vm.runInContext=function(source,ctx,options){if(options?.filename==='npm-authored-topology.js')ctx.TypeError=TypeError;return Reflect.apply(run,this,arguments)}`,

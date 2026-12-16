@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,7 +65,7 @@ test('genuine factory, setter and traversal bugs remain WPT failures',{skip:!roo
       [current,`const d=Object.getOwnPropertyDescriptor(TreeWalker.prototype,'currentNode'),old=d.set;d.set=function(node){if(node===null)return;return Reflect.apply(old,this,[node])};Object.defineProperty(TreeWalker.prototype,'currentNode',d);`,'Test that setting currentNode to non-Node values throws.'],
       [basic,`TreeWalker.prototype.nextNode=function(){return null};`,'Walk over nodes.'],
     ]){
-      writeFileSync(preload,`import {Document,TreeWalker} from ${JSON.stringify(dom)};${patch}`);
+      writeFileSync(preload,scopedFaultPreload(file,patch));
       const report=run(file,preload);assert.equal(report.complete.status,0);assert.equal(report.results.find(row=>row.name===name).status,1);assert.equal(validWindowHost('npm',report),true);
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
@@ -73,8 +74,7 @@ test('foreign runtime errors still fail original assert_throws_js checks',{skip:
   const dir=mkdtempSync(join(tmpdir(),'treewalker-foreign-error-')),dom=new URL('../../src/runtime/dom.mjs',import.meta.url).href;
   try{
     const preload=join(dir,'preload.mjs');
-    writeFileSync(preload,`import vm from 'node:vm';import {Document} from ${JSON.stringify(dom)};const Foreign=vm.runInNewContext('TypeError'),old=Document.prototype.createTreeWalker;Document.prototype.createTreeWalker=function(...args){if(args.length===0)throw new Foreign('treewalker-foreign');return Reflect.apply(old,this,args)};`);
-    for(const file of [NPM_TREEWALKER,basic]){const report=run(file,preload);assert.equal(report.complete.status,0);assert.ok(report.results.some(row=>row.status===1&&row.message?.includes('treewalker-foreign')));assert.equal(validWindowHost('npm',report),true);}
+    for(const file of [NPM_TREEWALKER,basic]){writeFileSync(preload,scopedFaultPreload(file,`const Foreign=vm.runInNewContext('TypeError'),old=Document.prototype.createTreeWalker;Document.prototype.createTreeWalker=function(...args){if(args.length===0)throw new Foreign('treewalker-foreign');return Reflect.apply(old,this,args)};`));const report=run(file,preload);assert.equal(report.complete.status,0);assert.ok(report.results.some(row=>row.status===1&&row.message?.includes('treewalker-foreign')));assert.equal(validWindowHost('npm',report),true);}
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('lost assertions, foreign-error checks and listener failure delivery reject',{skip:!root},()=>{

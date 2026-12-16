@@ -1,3 +1,4 @@
+import {scopedFaultPreload} from './test-support/npm-scoped-fault.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { SIGNAL_GUARD_SOURCE, SIGNAL_GUARD } from './signal-listener-guard.mjs';
 import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
@@ -85,7 +86,7 @@ test('real worker exposes product faults and refuses lost listener assertions', 
     assert.deepEqual(report.windowHost,SAME_REALM_EVENT_EVIDENCE);
     const dataFile='dom/nodes/CharacterData-appendData.html';
     const domModule=new URL('../../src/runtime/dom.mjs',import.meta.url).href;
-    writeFileSync(preload,`import {CharacterData} from ${JSON.stringify(domModule)}; const old=CharacterData.prototype.appendData; CharacterData.prototype.appendData=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`);
+    writeFileSync(preload,scopedFaultPreload(dataFile,` const old=CharacterData.prototype.appendData; CharacterData.prototype.appendData=function(...args){if(args.length===0)return;return Reflect.apply(old,this,args)};`));
     report=run(root,dataFile,resources(dataFile),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.complete.status,0);
     assert.ok(report.results.some(row=>row.status===1),JSON.stringify(report));
@@ -127,7 +128,7 @@ test('real worker exposes product faults and refuses lost listener assertions', 
     writeFileSync(preload,`import vm from 'node:vm'; const old=vm.runInThisContext; vm.runInThisContext=function(code,options){if(options?.filename==='dom/events/CustomEvent.html')code=code.replace('test(', 'void(');return Reflect.apply(old,this,[code,options])};`);
     report=run(root,custom,resources(custom),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.outcome,'harness-error');assert.match(report.reason,/inventory mismatch/);
-    writeFileSync(preload,`import {EventTarget} from ${JSON.stringify(eventModule)}; EventTarget.prototype.dispatchEvent=function(){return true};`);
+    writeFileSync(preload,scopedFaultPreload('same-realm-listener-sentinel.js',`EventTarget.prototype.dispatchEvent=function(){return true};`));
     report=run(root,file,resources(file),{NODE_OPTIONS:`--import=${pathToFileURL(preload).href}`});
     assert.equal(report.outcome,'unsupported');
     assert.match(report.reason,/listener proof failed/);
