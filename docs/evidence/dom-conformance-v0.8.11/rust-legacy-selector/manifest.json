@@ -1,0 +1,175 @@
+{
+  "sourceCommit": "bad4a988a389816f2e210a60e9430f6763696180",
+  "baseCommit": "3dba4463a",
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "335de31aa9c3cf9ac1a29601f3362f8df0b193d8d854949208c2aa29e72dcfe7",
+    "crates/turbo-dom-browser-env/src/conformance_tests.rs": "8fc95fea8f97abfcd805c643e0e4d4200af6af575287595c6f77dc00a4b34ab5",
+    "crates/turbo-dom-browser-env/src/css_selector_syntax.rs": "8db68e6577292917153607edcc9cf24276459efc483398b791d4bd720b80bca3",
+    "crates/turbo-dom-browser-env/src/document_basics.js": "460fe6cf664950439ca44a527691f1d23e98e9bd2a60dcfc5735df937e500831",
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "f6ca0f8e6a7962b331136505e8c2059c7cff453cb2554f294b48d7cd5b62ac1b",
+    "crates/turbo-dom/src/rtdom/conformance_modes.rs": "7df0205677456a810b0e98f50842f6a1c018f961e3b88020115aec103af142a1",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "ba4fef6cd5e223b0105e32989997e1717e785e8adcde2f9de702ea809f622ae2",
+    "crates/turbo-dom/src/rtdom/query.rs": "70210ced294467bea04f2c553d53ce654cd128536d444e8c13e8b08bfa4f1dd2",
+    "crates/turbo-dom/src/rtdom/query_utf16.rs": "d8eafc7a49ba409041e385b809a6f5a54becb71333429c6113a586c89c73b324",
+    "docs/DOM-CONFORMANCE-MODES.md": "3af991c3ef78ac818216707356633319ea482ef5be947ba16c798eb1219945f3",
+    "harness/dom-wpt/deviations.json": "5332225f18a614f0955a5f31deadb62c327bf503022b09f0998ec054779031fc",
+    "harness/dom-wpt/oracles/rust-legacy-selector-chrome158.json": "3dca100a9ba24b01700276df93d20c32473663d6adeb2e261e82c09a5b555397",
+    "scripts/agent/chrome-oracle-probes.json": "89098d8c482a334fd0684b507fc7e30fb063750465b205a5aff782a8d2502537",
+    "scripts/rust-legacy-selector-chrome-control.mjs": "c545d124caadf681ba5d00c635b0c5f56b7d97eb7930ef6dde57afef2c45de81",
+    "scripts/rust-legacy-selector-probe.js": "9fe918dfc6d035e31838f4c4349bc21965d0dc9033905a90a6972b10329ac08e",
+    "src/runtime/conformance.mjs": "9278fa27cf3006705ad5aea2fe802fb47f827ff8156a61772dd7b0504fb49e08",
+    "test/fixtures/rust-legacy-selector-chrome158.json": "eb7bb16a78f92e7b3e8629a0a41e8f5b103f2204242d29d54f6bcbedfa64076c"
+  },
+  "rawArchiveSha256": "211771eb1f66f7e8bc1002ee94689db70dc9a968e8a724ee165464b725801c1a",
+  "rawFilesSha256": {
+    "logs/rust-legacy-selector-targeted-v1.log": "ef88f243e09fe63366c9082ace956e3abf878622736d78f78f620f6456ff8e74",
+    "logs/rust-legacy-selector-targeted-v2.log": "c683339fdb130a194289349b9d08510658ba2e15251ef177ab2da489b758f9e2",
+    "logs/rust-legacy-selector-targeted-v3.log": "3e5f9bfc8da254c4126eea16fb15627095fe0ade7091c1c84e6261841d8e25f3",
+    "logs/rust-legacy-selector-targeted-v4.log": "1fa0a85c748cfbf9507ecbe27d194906097b288d6248438bacf25ce91fed91ba",
+    "logs/rust-legacy-selector-core-focused-v1.log": "261c36881ec5925c3a9bced81420e39403dc654332646767f0ab25a010f9b74e",
+    "logs/rust-legacy-selector-build-v1.log": "b1ee870e8e2eff32028b6ebb4d50cd6f4f7aad0d782c27fb6a0ee8855769bc39",
+    "logs/rust-legacy-selector-final-build-v2.log": "b66eeb273043828731d6257451b3d08dd84b085e8f96274968871f86e1b16925",
+    "logs/rust-legacy-selector-full-native-v1.log": "e4e89b730f5bb5f074478e1d404d6cf1540f6414959f5572480d894acbc35435",
+    "logs/rust-legacy-selector-full-native-v2.log": "720b396f8ecca6fd5c9fd9730a016251bf30fb41accfdfc91825c56a31b7f63c",
+    "logs/rust-legacy-selector-full-core-v1.log": "0a569b8fb9219f29856cdc2962af00a6775e5e9fcb0b4a3943522c390e539a77",
+    "logs/rust-legacy-selector-snapshot-focused-v1.log": "bb6a3e8078c310ab22c0dc0b62db775b2205d4270f90d114b825daa8bd49f18a",
+    "logs/rust-legacy-selector-chrome-record-v1.log": "5543c41b6d7c08828c12ce36b66254429f68734b862ba77023ac0401b2ef5d76",
+    "logs/rust-legacy-selector-normal-commit-v1.log": "8b202a66ef6a631e36c6fbef0cf894fa101fd3654336298be71671ab380d9f8e",
+    "logs/rust-legacy-selector-normal-commit-v2.log": "7212cc554086b6e2d2fa2e717362bdf75fd60afcaa40d940af2d0e481ed78e58",
+    "wpt/summary.json": "66b812e9ed658be6db687dd9155250aa515e3eafe8d85f2122c7a9acd4c8c4b5",
+    "wpt/chrome-158-querySelector-mixed-case.html.json": "bb291a1b67054abb7e47a109dd82df5f4a13b4f29294a2bd4a58a86a38a199c2",
+    "wpt/spec-historical.html.json": "201026a23999c92b375798626fe812a64b4fd07061536087d05d93f581560578",
+    "wpt/chrome-158-historical.html.json": "7e2df06360f8b9e9c19031b8f5d2bdb55284f7456d24c99e6a4a9237cc73d4c2",
+    "wpt/spec-querySelector-mixed-case.html.json": "96f31d6039fcf91721c978cac498abcc18537d41449128a2e9af0c5534fee11b",
+    "controls/rust-legacy-selector-wpt-final-run.mjs": "082d64986a8d381bd730d147515af00b5470a7153e9218c175d4cf7fbf793d76",
+    "controls/rust-legacy-selector-source-freeze-v3.json": "889523749cf3f826da1f5155bcf32cf387fbc322756f504400c08e24f29e414c",
+    "native-promise-receipt.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "artifacts.json": "3c167d848d76bbe12b1b4e4682a9174510183b261f2e8c0711ffd330c090bb41",
+    "source.patch": "2e7fe94a272cc6caed12e0e5a3a3cda9c8e5368e110e1f4d70ae4f34ab6d8684",
+    "baseline/reports.json": "b219c2bb0d10a83484a0bf641d4513a7b7413308640de629a513846c0e41223a",
+    "controls/console-comparison.json": "c95f7a4f9f1e30055bcdb89cf59c32517023072442a415ffaf4a4e7941afe9ec",
+    "controls/standards-review.json": "85b73d6fca606f2b6257bba3726851080310982abaec2d14edc0af3603dff642"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineArchiveSha256": "f290e3609bc51cf6b9b2b5822f02428b44c909ee7cab95505e39a6e188c5f7d4",
+  "wptResources": {
+    "dom/nodes/querySelector-mixed-case.html": {
+      "dom/nodes/querySelector-mixed-case.html": "5acabb2aca7f30d40d22e222b8920fedca71e958c0ed0cfbdfbcbdefbe150010",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    "dom/historical.html": {
+      "dom/historical.html": "2f7a68508cbe641d5241fae0901a26dd4bdc6be1a4f94f0324f235e5e18d2f69",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  },
+  "artifacts": {
+    "parity_probe": {
+      "sha256": "3fdf6d6eeb27ad463ab3b28a5a54c8f7f4da740e87ce158c65d9ff703e90f142",
+      "sourcePath": "/private/tmp/rust-legacy-selector-target/debug/examples/parity_probe",
+      "frozenPath": "/private/tmp/rust-legacy-selector-final-artifacts/parity_probe"
+    },
+    "wpt_document_probe": {
+      "sha256": "d866b6ae5eb76a1a6d782704c4f65374e41117fea8d2a819f145d3a857f1e8f6",
+      "sourcePath": "/private/tmp/rust-legacy-selector-target/debug/examples/wpt_document_probe",
+      "frozenPath": "/private/tmp/rust-legacy-selector-final-artifacts/wpt_document_probe"
+    },
+    "turbo-dom-parser.darwin-arm64.node": {
+      "sha256": "61d5a84d11f9441783ed833cf592ede2b34a409c993b97cc3ebcc0196945c83f",
+      "sourcePath": "/Users/grzegorz/.codex/worktrees/rust-legacy-selector/turbo-dom/turbo-dom-parser.darwin-arm64.node",
+      "frozenPath": "/private/tmp/rust-legacy-selector-final-artifacts/turbo-dom-parser.darwin-arm64.node"
+    }
+  },
+  "reviewedIgnoredPayloadSha256": {
+    "pkg/turbo_dom_parser.d.ts": "ba775a0dc6a2728eeb78dd13299e0839fe76e67942f4b2605f6426e31ba7e1bc",
+    "pkg/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "pkg/turbo_dom_parser.js": "2b98ad69f6196fd7693c0fb48f447088725d9d303278fbfd910a4219fc1ee5cb",
+    "pkg/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "pkg/package.json": "d88000499aa573749781c1e9f99c7b98f03aa7b8691666c912a19a74f6333e3c",
+    "pkg/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "pkg/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "pkg-web/turbo_dom_parser.d.ts": "f404923541785632ccd7502670725c51c8d46a9373051bc0115134e219f23d9c",
+    "pkg-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "pkg-web/turbo_dom_parser.js": "6c0889ece90007832caad3bc6446e1a275766e2ad1ff27d5ccf2c82ea85d27cb",
+    "pkg-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "pkg-web/package.json": "bccd97ed5ee7c46d9a96d69008dbc4c122fae503c7fae6ffe02c3ed6aac9ea38",
+    "pkg-web/turbo_dom_parser_bg.wasm.d.ts": "db5b47503b4f8e3a786d733509d0a963cc7c596468a148424509cf2589fefb0a",
+    "pkg-web/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0",
+    "pkg-css/turbo_dom_css.d.ts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "pkg-css/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "pkg-css/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "pkg-css/package.json": "e474242e2d17cd3eadbc0a7b064d536f87753aafc6e54f06613586e9289749bb",
+    "pkg-css/turbo_dom_css.js": "341571af51788ac7069c772ee35f0e26e109145f6bf902e05a512f600ec3f26c",
+    "pkg-css-web/turbo_dom_css.d.ts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "pkg-css-web/README.md": "1181aab032402fd549ea23012ebb4f13efaa0fb1f3fd82a27e2f825aa1b32094",
+    "pkg-css-web/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "pkg-css-web/package.json": "50e38d72f13a9e32f96ff969186e1b0bde51b04f4d0907ee8ec5584ce15d863f",
+    "pkg-css-web/turbo_dom_css.js": "14eef6d4ab649f9e428c477b3599e3268a249b687455c79440490867a73ff4bd",
+    "native-css/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+    "css-wasm/turbo_dom_css.web.d.mts": "a4c21dc84a7e6a6ee1b881729b00c29a7b5356195062c8c99212c4e097f99151",
+    "css-wasm/turbo_dom_css_bg.wasm.d.ts": "28b01872330c0d773b185915e096305868a725ee7e010278743092ca1721e932",
+    "css-wasm/turbo_dom_css.web.mjs": "b631200037227fd047db17eedbbf81e7e4e4d8bdce765f79ed4d9a62420a9717",
+    "css-wasm/package.json": "adb44e6d54445dd135ff941584fdc638ff0313518e4b048099fc8c288903257f",
+    "css-wasm/turbo_dom_css_bg.wasm": "94e117f1385a0868e9f98d576e4844315f696cd723f20e41ffe080211cfc6787",
+    "css-wasm/turbo_dom_css.node.cjs": "aea58eb6c8e66066df5d95d4f959a4e4466d84820b5ce105076f3ef897d1a675",
+    "css-wasm/turbo_dom_css.node.d.cts": "724f52cfd0843fdf6cd419a51a871512a68017ac2412ba2e2a74a7f248994934",
+    "native-promise/promise_host.cc": "ffaf67e6b080bd489ae3f3b57af411fdd2b6fe1cfe3e8caea16010290610f912",
+    "native-promise/binding.gyp": "0addadce5c14d4fa1b0c1a9882ad3986814b9c55e369ae6677e03c595cf71b47",
+    "native-promise/promise-host.node-v147.darwin-arm64.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "native-promise/README.md": "e1f53276c87b37e5843c53d42a8f1258d364613239bfc4e545775beea9e81961",
+    "native-promise/.gitignore": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+    "native-promise/inventory.json": "981c30fb960ce7b588154ddfc88957225a30caa49dddc62d1fae4babdcb9a661"
+  },
+  "sdk": {
+    "RUSTY_V8_ARCHIVE": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a",
+    "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs",
+    "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "targeted": {
+    "rowsPerMode": 81,
+    "specPass": 81,
+    "specGains": 4,
+    "regressions": 0,
+    "chromePass": 76,
+    "chromeRetainedFailures": 5,
+    "freshChromeControls": 14,
+    "snapshotControls": 2
+  },
+  "normalHook": {
+    "tests": 2369,
+    "pass": 2366,
+    "fail": 0,
+    "skip": 1,
+    "todoExisting": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.53,
+    "promiseHostRequired": true
+  },
+  "nativeUnitGate": {
+    "pass": 1743,
+    "fail": 0,
+    "ignored": 10,
+    "consoleMessages": 23,
+    "samePriorBaselineConsoleMultiset": true
+  },
+  "coreUnitGate": {
+    "pass": 435,
+    "fail": 0,
+    "ignored": 8
+  },
+  "limits": [
+    "Native only in this milestone; npm companion is separate.",
+    "Low-level Tree_checked helpers retain fixed Chrome grammar, including s/S rejection in spec mode. CSSOM grammar is unchanged.",
+    "No full401, platform, Rust coverage, performance, arbitrary guest attestation, or hermetic build claim.",
+    "Historical rootElement and legacy XML setters remain outside this bounded control.",
+    "Initial compile/setup errors and intermediate native gate with extra bootstrap console messages retained; superseded by final v2 gate."
+  ],
+  "sidecarSha256": {
+    "README.md": "72788ef7dd75b04bd8c5dc2c5fdec4063daf3b0ef32e5d03b91d7222dbdc713f",
+    "verify.py": "b619b81300bb338c504ac2da287c15198ab6f77372b02dc130f3b21d7ad1a2fd"
+  }
+}
