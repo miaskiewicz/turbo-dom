@@ -1,0 +1,230 @@
+[
+  {
+    "engine": "npm",
+    "mode": "strict",
+    "groups": {
+      "missing interface globals": {
+        "count": 14,
+        "alsoFailsChrome": 14,
+        "rows": [
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface object",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface object length",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface object name",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface prototype object",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface prototype object's \"constructor\" property",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface prototype object's @@unscopables property",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation importStylesheet(Node)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation transformToFragment(Node, Document)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation transformToDocument(Node)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation setParameter(DOMString, DOMString, any)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation getParameter(DOMString, DOMString)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation removeParameter(DOMString, DOMString)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation clearParameters()",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation reset()",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          }
+        ]
+      },
+      "prototype inheritance or class string": {
+        "count": 1,
+        "alsoFailsChrome": 0,
+        "rows": [
+          {
+            "name": "AbortSignal interface: existence and properties of interface prototype object",
+            "status": 1,
+            "message": "assert_equals: prototype of AbortSignal.prototype is not EventTarget.prototype expected object \"[object EventTarget]\" but got object \"[object AbortSignal]\"",
+            "baselineStatus": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "engine": "npm",
+    "mode": "chrome",
+    "groups": {
+      "missing interface globals": {
+        "count": 14,
+        "alsoFailsChrome": 14,
+        "rows": [
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface object",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface object length",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface object name",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface prototype object",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface prototype object's \"constructor\" property",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: existence and properties of interface prototype object's @@unscopables property",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation importStylesheet(Node)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation transformToFragment(Node, Document)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation transformToDocument(Node)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation setParameter(DOMString, DOMString, any)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation getParameter(DOMString, DOMString)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation removeParameter(DOMString, DOMString)",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation clearParameters()",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          },
+          {
+            "name": "XSLTProcessor interface: operation reset()",
+            "status": 1,
+            "message": "assert_own_property: self does not have own property \"XSLTProcessor\" expected property \"XSLTProcessor\" missing",
+            "baselineStatus": 1
+          }
+        ]
+      },
+      "prototype inheritance or class string": {
+        "count": 1,
+        "alsoFailsChrome": 0,
+        "rows": [
+          {
+            "name": "AbortSignal interface: existence and properties of interface prototype object",
+            "status": 1,
+            "message": "assert_equals: prototype of AbortSignal.prototype is not EventTarget.prototype expected object \"[object EventTarget]\" but got object \"[object AbortSignal]\"",
+            "baselineStatus": 0
+          }
+        ]
+      },
+      "function arity": {
+        "count": 1,
+        "alsoFailsChrome": 1,
+        "rows": [
+          {
+            "name": "ProcessingInstruction interface object length",
+            "status": 1,
+            "message": "assert_equals: wrong value for ProcessingInstruction.length expected 1 but got 0",
+            "baselineStatus": 1
+          }
+        ]
+      }
+    }
+  }
+]
