@@ -90,6 +90,8 @@ export function installErrorReporting(window, base) {
   base.reportError = reportOperation(window);
 }
 
+export function uninstallErrorReporting(window) {reporterApply(reporterDelete,reporters,[window]);}
+
 function makeReporter(window) {
   const target = new WeakRef(window);
   let reporting = false;

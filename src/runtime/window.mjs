@@ -1,6 +1,7 @@
-import {registerXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
+import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
+import {registerXPathWindow,unregisterXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
 import { ValidityState } from './form-validity.mjs';
-import { ErrorEvent, installErrorReporting } from './error-reporting.mjs';
+import { ErrorEvent, installErrorReporting, uninstallErrorReporting } from './error-reporting.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
 import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
@@ -37,16 +38,24 @@ import {
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
-  EventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
+  EventTarget, ownEventRealmGlobal, unregisterWindowEventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
 
+const OwnedWindowTypeError=TypeError;
+function ownedDescriptor(raw) {
+  const result={__proto__:null,configurable:raw.configurable,enumerable:raw.enumerable};
+  if(windowHasOwn(raw,'value')){result.value=raw.value;result.writable=raw.writable;}
+  else{result.get=raw.get;result.set=raw.set;}
+  return result;
+}
+const ownedMapGet=Map.prototype.get,ownedMapSet=Map.prototype.set,ownedMapHas=Map.prototype.has;
 const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
 const windowSignalFactories = {__proto__:null,abort:AbortSignal.abort,timeout:AbortSignal.timeout,any:AbortSignal.any};
 const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
 const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
-const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowGetPrototype=Object.getPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
 const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortController].map(original=>{
   const raw=Object.getOwnPropertyDescriptors(original.prototype),descriptors={__proto__:null};
   for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
@@ -60,7 +69,7 @@ function materializeStatic(target, key, deleted) {
   return windowReflectDefine(target, key, {__proto__:null, configurable:true, enumerable:windowInterfaceGlobals[key] !== 1, writable:true, value:STATIC_BASE[key]});
 }
 const eventWindows = new WeakSet();
-const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowApply = Reflect.apply;
+const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowDelete=WeakSet.prototype.delete, eventWindowApply = Reflect.apply;
 installEventWindowBrand(value => eventWindowApply(eventWindowHas, eventWindows, [value]));
 installEventCreationWindowReader(readNodeCreationWindow);
 
@@ -426,6 +435,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   if (cssBackend !== 'js' && cssBackend !== 'rust') throw new TypeError('turbo-dom: cssBackend must be "js" or "rust"');
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
+  const ownedRequest=takeOwnedGlobalWindow();
   const touched = new Set();
   let windowProxy, deletedGlobals, fragmentOriginal = true;
   const isDeleted = key => deletedGlobals !== undefined && eventWindowApply(windowSetHas, deletedGlobals, [key]);
@@ -451,7 +461,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
       windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
-  const WindowEventTarget = scopedProfile ? conformanceEventTargetConstructor(document) : EventTarget;
+  const WindowEventTarget = scopedProfile&&!ownedRequest ? conformanceEventTargetConstructor(document) : EventTarget;
   const base = {
     document,
     EventTarget: WindowEventTarget,
@@ -569,7 +579,54 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
       return true;
     },
   };
-  windowProxy = new Proxy(base, windowHandler);
+  const facade=new Proxy(base,windowHandler);
+  windowProxy=ownedRequest?ownedRequest.target:facade;
+
+  let installOwnedGlobals=null;
+  if(ownedRequest) {
+    class Window extends EventTarget {constructor(){throw new OwnedWindowTypeError('Illegal constructor');}}
+    windowSetPrototype(base,Window.prototype);
+    delete base.addEventListener;delete base.removeEventListener;delete base.dispatchEvent;
+    base.Window=Window;
+    const target=ownedRequest.target, originals=new Map();
+    const prototype=windowGetPrototype(target), keys=windowReflectOwnKeys(target);
+    for(let index=0;index<keys.length;index++)eventWindowApply(ownedMapSet,originals,[keys[index],ownedDescriptor(windowReflectDescriptor(target,keys[index]))]);
+    let releaseEventRealm=null;
+    let closed=false;
+    ownedRequest.close=()=>{
+      if(closed)return;closed=true;
+      releaseEventRealm?.();unregisterWindowEventTarget(target,document);
+      eventWindowApply(eventWindowDelete,eventWindows,[target]);
+      uninstallErrorReporting(target);unregisterXPathWindow(document,target);
+      cssWindowApply(cssWindowDelete,cssWindowBases,[document]);
+      textRealm.setWindow(null);
+      let failed=false;
+      try{windowDefine(document,'defaultView',{__proto__:null,value:null,writable:true,configurable:true,enumerable:true});}catch{failed=true;}
+      const current=windowReflectOwnKeys(target);
+      for(let index=0;index<current.length;index++) {
+        const key=current[index];
+        if(!eventWindowApply(ownedMapHas,originals,[key])&&!windowReflectDelete(target,key))failed=true;
+      }
+      for(let index=0;index<keys.length;index++) {
+        const key=keys[index];
+        try{windowDefine(target,key,eventWindowApply(ownedMapGet,originals,[key]));}catch{failed=true;}
+      }
+      try{windowSetPrototype(target,prototype);}catch{failed=true;}
+      if(failed)throw new OwnedWindowTypeError('Owned global Window cleanup failed');
+    };
+    installOwnedGlobals=()=>{
+    const names=[...new Set(['window','self','parent','top','frames',...observableGlobals,...Object.keys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
+    for(const key of names){const descriptor=windowReflectDescriptor(target,key);if(descriptor&&!descriptor.configurable)throw new OwnedWindowTypeError('Owned global property is not configurable: '+key);}
+    windowSetPrototype(target,Window.prototype);
+    for(const key of names) {
+      const descriptor=windowReflectDescriptor(base,key);
+      if(key==='window'||key==='self'||key==='parent'||key==='top'||key==='frames')windowDefine(target,key,{__proto__:null,value:target,writable:true,configurable:true,enumerable:true});
+      else if(descriptor&&(descriptor.get||descriptor.set))windowDefine(target,key,descriptor);
+      else windowDefine(target,key,{__proto__:null,configurable:true,enumerable:descriptor?.enumerable??true,get(){return facade[key];},set(value){facade[key]=value;}});
+    }
+    releaseEventRealm=ownEventRealmGlobal(target,document);
+    };
+  }
 
   eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
   registerWindowEventTarget(windowProxy, document);
@@ -585,6 +642,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     return visibilityStyleReader(element);
   });
   cssWindowApply(cssWindowSet,cssWindowBases,[document,{base,window:windowProxy}]);
+  installOwnedGlobals?.();
+
 
   return {
     window: windowProxy,

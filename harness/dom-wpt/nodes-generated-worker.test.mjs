@@ -213,7 +213,7 @@ test('signal route refuses forged plans', async () => {
 test('handleEvent lookup route pins source and requires Window and listener evidence', async () => {
   const {HANDLE_LOOKUP_SOURCE,validWindowHost}=await import('./cohorts/npm-window-events.mjs');
   const host={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
-  assert.equal(validWindowHost('npm',{file:HANDLE_LOOKUP_SOURCE,windowHost:host}),true);
+  assert.equal(validWindowHost('npm',{file:HANDLE_LOOKUP_SOURCE,windowHost:host}),false);
   for(const key of ['windowBinding','listenerThrowProbe']){const changed={...host};delete changed[key];assert.equal(validWindowHost('npm',{file:HANDLE_LOOKUP_SOURCE,windowHost:changed}),false);}
   const root=mkdtempSync(join(tmpdir(),'wpt-lookup-'));try {const files={[HANDLE_LOOKUP_SOURCE]:'changed','resources/testharness.js':'harness','resources/testharnessreport.js':'report'},expected={};for(const [path,value] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),value);expected[path]=createHash('sha256').update(value).digest('hex');}assert.throws(()=>generatedPlan(root,HANDLE_LOOKUP_SOURCE,'/dom/events/event-global-set-before-handleEvent-lookup.window.html',expected),/unreviewed handleEvent lookup source/);} finally {rmSync(root,{recursive:true,force:true});}
 });

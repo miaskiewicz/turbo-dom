@@ -1,3 +1,4 @@
+import {admitEnvironmentCreation} from './owned-global-window.mjs';
 export {getXPathSupport} from './xpath.mjs';
 export { getObservableSupport } from './observable.mjs';
 export { NodeFilter } from './node-filter.mjs';
@@ -97,6 +98,7 @@ function environmentBackendOptions(options) {
 }
 
 export function createEnvironment(html = '<!doctype html><html><head></head><body></body></html>', options = {}) {
+  admitEnvironmentCreation();
   const mode = validateDomConformance(options.domConformance, options.chromeVersion);
   const profile = resolveDomConformance(mode);
   const {domBackend,cssBackend}=environmentBackendOptions(options);

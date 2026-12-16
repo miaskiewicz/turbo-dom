@@ -32,7 +32,9 @@ const eventAdd = WeakSet.prototype.add, eventHas = WeakSet.prototype.has, eventD
 const EventDOMException = globalThis.DOMException;
 const trustTokens = new WeakMap(), eventStates = new WeakMap();
 const windowEventTargets = new WeakMap(), documentEventWindows = new WeakMap();
-const trustGet = WeakMap.prototype.get, trustSet = WeakMap.prototype.set;
+const eventRealmGlobal=globalThis;
+let ownedGlobalDocument=null;
+const trustGet = WeakMap.prototype.get, trustSet = WeakMap.prototype.set, trustDelete=WeakMap.prototype.delete;
 function eventState(event) {
   const state = eventApply(trustGet, eventStates, [event]);
   if (!state) throw new TypeError('Illegal invocation');
@@ -290,11 +292,13 @@ export class EventTarget {
     // first addEventListener — most inflated nodes never get a listener, so this
     // skips a Map allocation per node (inflation is a top hot path).
     initializeEventTarget(this);
+    if(ownedGlobalDocument)registerEventTargetConformance(this,ownedGlobalDocument);
   }
 
   addEventListener(type, callback, options) {
-    if (!isEventTarget(this)) throw new TypeError('Expected EventTarget');
-    const storage=eventApply(trustGet,windowEventTargets,[this])||this;
+    const target=this==null&&ownedGlobalDocument?eventRealmGlobal:this;
+    if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
+    const storage=eventApply(trustGet,windowEventTargets,[target])||target;
     // Inlined option parsing — avoids a throwaway normalizeOptions object AND a
     // per-call .some() closure on this hot path (React attaches many listeners
     // at mount). Boolean options → capture; object → capture/once/passive.
@@ -317,19 +321,20 @@ export class EventTarget {
     // Initialized here to keep the listener object shape monomorphic on the hot path.
     const listener = { callback, capture, once, passive, removed: false, abortCleanup: null };
     list.push(listener);
-    signalListenerChanged(this, type, 1);
-    if (signal !== undefined) listener.abortCleanup = signalSubscription(signal, () => removeListener(this, type, listener));
+    signalListenerChanged(target, type, 1);
+    if (signal !== undefined) listener.abortCleanup = signalSubscription(signal, () => removeListener(target, type, listener));
   }
 
   removeEventListener(type, callback, options) {
-    if (!isEventTarget(this)) throw new TypeError('Expected EventTarget');
-    const storage=eventApply(trustGet,windowEventTargets,[this])||this;
+    const target=this==null&&ownedGlobalDocument?eventRealmGlobal:this;
+    if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
+    const storage=eventApply(trustGet,windowEventTargets,[target])||target;
     const capture = options != null && (typeof options === 'object' || typeof options === 'function') ? !!options.capture : !!options;
     if (!storage.__listeners) return;
     const list = storage.__listeners.get(type);
     if (!list) return;
     for (let i = 0; i < list.length; i++) {
-      if (list[i].callback === callback && list[i].capture === capture) { removeListener(this, type, list[i]); return; }
+      if (list[i].callback === callback && list[i].capture === capture) { removeListener(target, type, list[i]); return; }
     }
   }
 
@@ -345,8 +350,9 @@ export class EventTarget {
   }
 
   dispatchEvent(event) {
-    if (!isEventTarget(this)) throw new TypeError('Expected EventTarget');
-    return dispatchEventInternal(this, event, isWindowEventTarget(this));
+    const target=this==null&&ownedGlobalDocument?eventRealmGlobal:this;
+    if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
+    return dispatchEventInternal(target, event, isWindowEventTarget(target));
   }
 }
 
@@ -369,8 +375,21 @@ export function registerWindowEventTarget(window, document) {
   eventApply(trustSet, windowEventTargets, [window, new EventTarget()]);
   eventApply(trustSet, documentEventWindows, [document, window]);
 }
+export function unregisterWindowEventTarget(window,document) {
+  eventApply(trustDelete,windowEventTargets,[window]);
+  eventApply(trustDelete,documentEventWindows,[document]);
+  eventApply(trustDelete,windowCurrentEvents,[window]);
+  eventApply(trustDelete,targetConformanceOwners,[window]);
+}
+export function ownEventRealmGlobal(window,document) {
+  if(window!==eventRealmGlobal||ownedGlobalDocument||!isWindowEventTarget(window)||eventApply(trustGet,documentEventWindows,[document])!==window)throw new TypeError('Invalid owned global Window');
+  ownedGlobalDocument=document;
+  return ()=>{ownedGlobalDocument=null;unregisterWindowEventTarget(window,document);};
+}
 const eventTargetAddListener = EventTarget.prototype.addEventListener;
 const eventTargetRemoveListener = EventTarget.prototype.removeEventListener;
+const eventTargetDispatch=EventTarget.prototype.dispatchEvent;
+export function originalEventTargetOperations(){return {__proto__:null,add:eventTargetAddListener,remove:eventTargetRemoveListener,dispatch:eventTargetDispatch};}
 export function addWindowEventListener(window, args) {
   return eventApply(eventTargetAddListener, window, args);
 }

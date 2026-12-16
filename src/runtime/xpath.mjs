@@ -17,6 +17,7 @@ try {
  if(require){const vm=require('node:vm'),fs=require('node:fs'),types=require('node:util').types;host={isNativeError:types.isNativeError,createContext:vm.createContext,Script:vm.Script,run:vm.Script.prototype.runInContext,read:fs.readFileSync,provider:require.resolve('../vendor/xpath.cjs'),facade:require.resolve('./xpath-facade.js')};}
 }catch{/* A non-Node target has an explicit unsupported XPath capability. */}
 export function registerXPathWindow(doc,window){if(!readers.document(doc)||readers.window(doc)!==window)throw new HostTypeError('Invalid XPath window');apply(set,windows,[window,doc]);}
+export function unregisterXPathWindow(doc,window){if(apply(get,windows,[window])===doc)apply(remove,windows,[window]);}
 function rootDocument(doc){const window=readers.window(doc);return window?apply(get,windows,[window])??doc:doc;}
 function ownValue(object,key){const field=descriptor(object,key);return field&&own(field,'value')?field.value:undefined;}
 function errorMessage(error){if(!host.isNativeError(error))return '';const value=ownValue(error,'message');return typeof value==='string'?value:'';}
