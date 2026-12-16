@@ -100,7 +100,13 @@ test('signal static factories validate input and preserve reason identity', asyn
   controller.abort('later'); assert.equal(controller.signal.reason, original);
   for (const delay of [-1, Infinity, NaN, 2 ** 64]) assert.throws(() => AbortSignal.timeout(delay), TypeError);
   const timed = AbortSignal.timeout(1);
-  await new Promise(resolve => timed.onabort = resolve);
+  // The timeout is unref'd; keep the test alive while awaiting it.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    await new Promise(resolve => timed.onabort = resolve);
+  } finally {
+    clearInterval(keepAlive);
+  }
   assert.equal(timed.reason.name, 'TimeoutError');
   assert.equal(Object.prototype.toString.call(timed), '[object AbortSignal]');
   assert.equal(Object.prototype.toString.call(controller), '[object AbortController]');

@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnvironment} from '../src/runtime/index.mjs';
+import {createEnvironment,getObservableSupport} from '../src/runtime/index.mjs';
 import {installBlankFrameHost} from '../harness/dom-wpt/npm-blank-frame-host.mjs';
 
+const observable=getObservableSupport().available;
+function scopedEnvironment(source){
+  if(!observable){
+    assert.throws(()=>createEnvironment(source,{observable:true}),{name:'NotSupportedError'});
+    return null;
+  }
+  return createEnvironment(source,{observable:true});
+}
+
 test('blank frame keeps its realm and retained document through removal',async()=>{
-  const env=createEnvironment(undefined,{observable:true});
+  const env=scopedEnvironment();
+  if(!env)return;
   const host=installBlankFrameHost(env,env.window);
   try{
     const frame=env.document.createElement('iframe');
@@ -35,8 +45,12 @@ test('blank frame keeps its realm and retained document through removal',async()
 });
 
 test('Comment constructor binds each document in scoped and plain windows',()=>{
-  for(const observable of [false,true]){
-    const a=createEnvironment(undefined,{observable}),b=createEnvironment(undefined,{observable});
+  for(const scoped of [false,true]){
+    if(scoped&&!observable){
+      assert.throws(()=>createEnvironment(undefined,{observable:true}),{name:'NotSupportedError'});
+      continue;
+    }
+    const a=createEnvironment(undefined,{observable:scoped}),b=createEnvironment(undefined,{observable:scoped});
     try{
       assert.notEqual(a.window.Comment,b.window.Comment);
       assert.equal(new a.window.Comment('a').ownerDocument,a.document);
@@ -48,7 +62,8 @@ test('Comment constructor binds each document in scoped and plain windows',()=>{
 });
 
 test('selector validation uses the operation realm and preserves guest exceptions',()=>{
-  const env=createEnvironment(undefined,{observable:true});
+  const env=scopedEnvironment();
+  if(!env)return;
   const host=installBlankFrameHost(env,env.window);
   try{
     const frame=env.document.createElement('iframe');env.document.body.appendChild(frame);
@@ -82,7 +97,8 @@ test('target selector tracks the real document fragment and first connected targ
 });
 
 test('frame host settles child loads before the parent load',async()=>{
-  const env=createEnvironment(undefined,{observable:true});
+  const env=scopedEnvironment();
+  if(!env)return;
   const host=installBlankFrameHost(env,env.window);
   try{
     const order=[],frame=env.document.createElement('iframe');
