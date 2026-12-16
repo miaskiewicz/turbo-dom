@@ -1,6 +1,6 @@
 {
   "browser": "158.0.8127.88",
-  "probeSha256": "1691327a4018154f4c73040267af4e4e790c1e956797b72cd3e0f58e1ee06bec",
+  "probeSha256": "fe8192b49002199d0469aab5096a6578b498de21ed1f762bc6dc189852d2c51b",
   "cases": [
     {
       "parent": "display:flex;flex-direction:column;width:150px;height:50px",
@@ -301,7 +301,6 @@
     {
       "parent": "display:flex;flex-direction:column;width:150px;height:50px;position:relative",
       "item": "width:100px;height:80px;transform:translate(1px,0px)",
-      "unsupported": true,
       "rects": [
         [
           1,
@@ -314,6 +313,24 @@
           25,
           20,
           25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:120px;position:relative;left:10px;top:15px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "rects": [
+        [
+          11,
+          15,
+          100,
+          80
+        ],
+        [
+          61,
+          55,
+          20,
+          40
         ]
       ]
     },

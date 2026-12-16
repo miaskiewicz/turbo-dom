@@ -848,9 +848,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         };
         if !matches!(&child.tag, crate::Tag::Html(name) if name == "div")
             || child.style.get("-internal-column-flex-variable").is_some()
-            || ["flex", "flex-grow", "flex-shrink", "flex-basis"]
-                .into_iter()
-                .any(|name| child.style.get(name).is_some())
+            || child.style.get("flex").is_some()
         {
             return false;
         }
@@ -937,8 +935,18 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         .iter()
         .map(|(width, _)| f64::from(*width) * ratio)
         .collect();
+    let explicit_flex = element.children.iter().any(|node| matches!(node, StyledNode::Element(child) if ["flex-grow", "flex-shrink", "flex-basis"].into_iter().any(|name| child.style.get(name).is_some())));
+    if explicit_flex {
+        if wrap {
+            return false;
+        }
+        let Some(allocated) = literal_flex_widths(element, available, &sizes) else {
+            return false;
+        };
+        used_widths = allocated;
+    }
     let mut froze_any = false;
-    if ratio < 1.0 {
+    if ratio < 1.0 && !explicit_flex {
         let mut minima = Vec::with_capacity(element.children.len());
         for (node, (width, _)) in element.children.iter().zip(&sizes) {
             let StyledNode::Element(child) = node else {
@@ -996,7 +1004,14 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     if froze_any && used_widths.iter().sum::<f64>() > available {
         return false;
     }
-    let free = (available - total_width).max(0.0);
+    let allocated = used_widths.iter().sum::<f64>();
+    if explicit_flex
+        && allocated > available
+        && !matches!(justify.trim(), "normal" | "start" | "flex-start")
+    {
+        return false;
+    }
+    let free = (available - allocated).max(0.0);
     let main_step = if wrap {
         0.0
     } else {
@@ -1062,6 +1077,104 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         }
     }
     true
+}
+
+// Empty items have zero automatic minima. Allocate literal main-axis factors,
+// freezing a shrunken item at zero before distributing the remaining free space.
+fn literal_flex_widths(
+    element: &crate::style::StyledElement,
+    available: f64,
+    sizes: &[(f32, f32)],
+) -> Option<Vec<f64>> {
+    let mut bases = Vec::new();
+    let mut grows = Vec::new();
+    let mut shrinks = Vec::new();
+    for (node, (width, _)) in element.children.iter().zip(sizes) {
+        let StyledNode::Element(child) = node else {
+            return None;
+        };
+        if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
+            return None;
+        }
+        let factor = |name, default| -> Option<f64> {
+            match child.style.get(name) {
+                None => Some(default),
+                Some(value) if finite_css_number(value, false) => value.trim().parse::<f64>().ok(),
+                _ => None,
+            }
+        };
+        grows.push(factor("flex-grow", 0.0)?);
+        shrinks.push(factor("flex-shrink", 1.0)?);
+        let basis = match child.style.get("flex-basis") {
+            None => *width,
+            Some(value)
+                if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") =>
+            {
+                *width
+            }
+            Some(value) if finite_nonnegative_px(value) => {
+                match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+                    crate::layout::value::LengthPct::Px(value)
+                        if value <= 1_000_000.0 && (f64::from(value) * 64.0).fract() == 0.0 =>
+                    {
+                        value
+                    }
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        };
+        bases.push(f64::from(basis));
+    }
+    let initial_free = available - bases.iter().sum::<f64>();
+    let grow = initial_free >= 0.0;
+    let factors = if grow { grows } else { shrinks };
+    let mut used = bases.clone();
+    let mut frozen: Vec<_> = factors.iter().map(|factor| *factor == 0.0).collect();
+    for _ in 0..=bases.len() {
+        let mut free = available
+            - (0..bases.len())
+                .map(|i| if frozen[i] { used[i] } else { bases[i] })
+                .sum::<f64>();
+        let sum: f64 = factors
+            .iter()
+            .zip(&frozen)
+            .filter(|(_, frozen)| !**frozen)
+            .map(|(factor, _)| factor)
+            .sum();
+        if sum < 1.0 && (initial_free * sum).abs() < free.abs() {
+            free = initial_free * sum;
+        }
+        let weight = |i: usize| {
+            if grow {
+                factors[i]
+            } else {
+                factors[i] * bases[i]
+            }
+        };
+        let total: f64 = (0..bases.len()).filter(|i| !frozen[*i]).map(weight).sum();
+        if total == 0.0 {
+            break;
+        }
+        let mut changed = false;
+        for i in 0..bases.len() {
+            if frozen[i] {
+                continue;
+            }
+            let proposed = bases[i] + free * weight(i) / total;
+            if proposed < 0.0 {
+                used[i] = 0.0;
+                frozen[i] = true;
+                changed = true;
+            } else {
+                used[i] = proposed;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    Some(used)
 }
 
 // Explicit tracks give each item a definite containing-block frame.
@@ -1567,7 +1680,13 @@ fn safe_column_parent(style: &ComputedStyle) -> bool {
             .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("ltr"))
         && style
             .get("position")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+            .is_none_or(|v| css_whitespace_only(v) && ["static", "relative", "absolute"].into_iter().any(|position| v.trim().eq_ignore_ascii_case(position)))
+        && (initial_or(style, "position", &["static"])
+            || (style.get("-internal-relative-inset-variable").is_none()
+                && ["left", "right", "top", "bottom"].into_iter().all(|name| style.get(name).is_none_or(|value| {
+                    initial_or(style, name, &["auto"]) || (finite_css_signed_length(value, false)
+                        && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.abs() <= 1_000_000.0 && (f64::from(v)*64.0).fract() == 0.0))
+                }))))
         && !style.iter().any(|(name, _)| {
             name.starts_with("margin")
                 || name.starts_with("padding")
