@@ -617,19 +617,30 @@ fn edit_context_matches_chrome_156() {
     assert_matches_control(
         include_str!("edit_context_probe.js"),
         include_str!("edit_context_chrome156.json"),
-        &[
-            (
-                "/bounds/6",
-                serde_json::json!(["ok", [["Object", null, null, null, null], ["Object", null, null, null, null]]]),
-                "the standalone binding's DOMRect is the generic interface stub; the embedder's geometry \
-                 DOMRect (turbo-surf geometry_backend) is resolved lazily and carries the copied values",
-            ),
-            (
-                "/bounds/12",
-                serde_json::json!("ok"),
-                "same DOMRect stub: the stored copy has no readable x in the standalone binding",
-            ),
-        ],
+        &[],
+    );
+}
+
+#[test]
+fn edit_context_bounds_share_branded_geometry_and_copy_values() {
+    assert_eq!(
+        run_probe(
+            r#"(() => {
+            const context = new EditContext(), rect = new DOMRect(1, 2, -3, -4);
+            context.updateCharacterBounds(7, [rect]);
+            rect.x = 9;
+            const copy = context.characterBounds()[0];
+            const rejected = [];
+            for (const value of [new DOMRectReadOnly(), Object.create(DOMRect.prototype), new Proxy(rect, {})]) {
+                try { context.updateControlBounds(value); rejected.push(false); }
+                catch (error) { rejected.push(error instanceof TypeError); }
+            }
+            return [rect instanceof DOMRectReadOnly, copy instanceof DOMRect, copy.toJSON(), rect.x,
+                context.characterBoundsRangeStart, rejected, DOMRect.fromRect({width: 8}).width];
+        })()"#,
+            ""
+        ),
+        serde_json::json!([true, true, {"x":1,"y":2,"width":-3,"height":-4,"top":-2,"right":1,"bottom":2,"left":-2}, 9, 7, [true,true,true], 8])
     );
 }
 

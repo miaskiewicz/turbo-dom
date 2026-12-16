@@ -40,6 +40,14 @@
     for(let i=0;i<rectNames.length;i++){const name=rectNames[i];define(rectProto,name,{configurable:true,enumerable:true,get:make(function(){return rectValue(rectRecord(this),name);},'get '+name,0)});}
     define(rectProto,'toJSON',{configurable:true,enumerable:true,writable:true,value:make(function toJSON(){const r=rectRecord(this),out={};for(let i=0;i<rectNames.length;i++)define(out,rectNames[i],{value:rectValue(r,rectNames[i]),writable:true,enumerable:true,configurable:true});return out;},'toJSON',0)});
     define(RectImpl,'fromRect',{configurable:true,enumerable:true,writable:true,value:make(function fromRect(init){init=dictionary(init);const h=init.height,hh=h===undefined?0:+h,w=init.width,ww=w===undefined?0:+w,x=init.x,xx=x===undefined?0:+x,y=init.y,yy=y===undefined?0:+y;return new RectImpl(xx,yy,ww,hh);},'fromRect',0)});
+    // Install the mutable companion with the same rectangle record and read-only parent.
+    const mutableProto=create(rectProto);
+    const MutableRect=make(function DOMRect(x,y,w,h){host.colorRecord(this,{__proto__:null,mutable:true,rect:[x===undefined?0:+x,y===undefined?0:+y,w===undefined?0:+w,h===undefined?0:+h]});},'DOMRect',0,true,true);MutableRect.prototype=mutableProto;
+    Object.setPrototypeOf(MutableRect,RectImpl);
+    const mutableRecord=value=>{const m=host.colorRecord(value);if(!m||m.mutable!==true)throw new ErrorType('Illegal invocation');return m.rect;};
+    for(let i=0;i<4;i++){const name=rectNames[i];define(mutableProto,name,{configurable:true,enumerable:true,get:make(function(){return mutableRecord(this)[i];},'get '+name,0),set:make(function(value){mutableRecord(this)[i]=+value;},'set '+name,1)});}
+    define(MutableRect,'fromRect',{configurable:true,enumerable:true,writable:true,value:make(function fromRect(init){init=dictionary(init);const h=init.height,hh=h===undefined?0:+h,w=init.width,ww=w===undefined?0:+w,x=init.x,xx=x===undefined?0:+x,y=init.y,yy=y===undefined?0:+y;return new MutableRect(xx,yy,ww,hh);},'fromRect',0)});
+    define(mutableProto,'constructor',{configurable:true,writable:true,value:MutableRect});define(mutableProto,Symbol.toStringTag,{configurable:true,value:'DOMRect'});define(MutableRect,'prototype',{writable:false});define(g,'DOMRect',{configurable:true,writable:true,value:MutableRect});
     define(rectProto,'constructor',{configurable:true,writable:true,value:RectImpl});define(rectProto,Symbol.toStringTag,{configurable:true,value:'DOMRectReadOnly'});define(RectImpl,'prototype',{writable:false});Rect=RectImpl;define(g,'DOMRectReadOnly',{configurable:true,writable:true,value:Rect});
   }
   const defaultColor={__proto__:null,fullRange:true,matrix:'rgb',primaries:'bt709',transfer:'iec61966-2-1'};
