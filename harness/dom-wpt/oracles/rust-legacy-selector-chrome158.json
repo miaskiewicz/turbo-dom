@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/rust-legacy-selector-chrome-control.mjs",
+    "sha256": "c545d124caadf681ba5d00c635b0c5f56b7d97eb7930ef6dde57afef2c45de81"
+  },
+  "rawControl": {
+    "path": "test/fixtures/rust-legacy-selector-chrome158.json",
+    "sha256": "eb7bb16a78f92e7b3e8629a0a41e8f5b103f2204242d29d54f6bcbedfa64076c"
+  },
+  "controls": [
+    {
+      "id": "legacy-document-xml-properties",
+      "test": {
+        "kind": "direct",
+        "id": "legacy-document-xml-properties"
+      },
+      "chromeObserved": {
+        "legacy": [
+          [
+            "xmlEncoding",
+            true,
+            true,
+            null
+          ],
+          [
+            "xmlStandalone",
+            true,
+            true,
+            false
+          ],
+          [
+            "xmlVersion",
+            true,
+            true,
+            null
+          ]
+        ]
+      },
+      "standardExpected": {
+        "legacy": [
+          [
+            "xmlEncoding",
+            false,
+            false,
+            null
+          ],
+          [
+            "xmlStandalone",
+            false,
+            false,
+            null
+          ],
+          [
+            "xmlVersion",
+            false,
+            false,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dom-selector-sensitive-flag",
+      "test": {
+        "kind": "direct",
+        "id": "dom-selector-sensitive-flag"
+      },
+      "chromeObserved": [
+        "[data-v=\"MiXeD\" s]",
+        "SyntaxError"
+      ],
+      "standardExpected": [
+        "[data-v=\"MiXeD\" s]",
+        true,
+        1,
+        true
+      ]
+    }
+  ]
+}

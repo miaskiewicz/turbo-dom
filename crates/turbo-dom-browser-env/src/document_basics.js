@@ -169,7 +169,18 @@
   method(g.CharacterData.prototype, 'appendData', function (value) { const current = character(this); if (!arguments.length) throw new TypeError('appendData requires 1 argument'); native('replaceCharacterData', this, current.length, 0, string(value)); }, 1);
   for (const name of ['xmlEncoding', 'rootElement']) property(g.Document.prototype, name, function () { check(this, [9]); return null; });
   property(g.Document.prototype, 'xmlStandalone', function () { check(this, [9]); return !!state(this).xmlStandalone; }, function (value) { check(this, [9]); state(this).xmlStandalone = !!value; });
-  property(g.Document.prototype, 'xmlVersion', function () { check(this, [9]); return state(this).xmlVersion || null; }, function (value) { check(this, [9]); value = string(value); if (value !== '1.0') throw new ns.DOMException('Only XML version 1.0 is supported', 'NotSupportedError'); state(this).xmlVersion = value; });
+  property(g.Document.prototype, 'xmlVersion', function () { check(this, [9]); return state(this).xmlVersion || native('xmlVersionDefault',this); }, function (value) { check(this, [9]); value = string(value); if (value !== '1.0') throw new ns.DOMException('Only XML version 1.0 is supported', 'NotSupportedError'); state(this).xmlVersion = value; });
+  const legacyPrototype=g.Document.prototype,legacyOwn=Object.getOwnPropertyDescriptor,legacyDefine=Object.defineProperty,legacyRestore=Reflect.defineProperty,legacySetPrototypeOf=Object.setPrototypeOf,legacyDelete=Reflect.deleteProperty;
+  const legacyXmlNames=['xmlEncoding','xmlStandalone','xmlVersion'],legacyXmlDescriptors=[];
+  for(let i=0;i<legacyXmlNames.length;i++)legacyXmlDescriptors[i]=legacySetPrototypeOf(legacyOwn(legacyPrototype,legacyXmlNames[i]),null);
+  function syncLegacyDocumentXmlProperties(standard){
+    // DOM-DEVIATION:legacy-document-xml-properties: Chrome retains the three removed XML fields.
+    for(let i=0;i<legacyXmlNames.length;i++){
+      if(standard)legacyDelete(legacyPrototype,legacyXmlNames[i]);
+      else legacyRestore(legacyPrototype,legacyXmlNames[i],legacyXmlDescriptors[i]);
+    }
+  }
+  legacyDefine(ns,'syncLegacyDocumentXmlProperties',{__proto__:null,value:syncLegacyDocumentXmlProperties,configurable:true});
   const collectionDefine=Object.defineProperty, collectionApply=Reflect.apply;
   const collectionMapGet=Map.prototype.get, collectionMapHas=Map.prototype.has, collectionMapSet=Map.prototype.set;
   const collectionValues=Array.prototype.values, collectionEntries=Array.prototype.entries, collectionKeys=Array.prototype.keys, collectionForEach=Array.prototype.forEach;

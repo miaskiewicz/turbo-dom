@@ -125,7 +125,7 @@ listener, Range, and global-interface behavior belong to the browser bindings.
 
 ## Registered behavior
 
-The table applies to npm and browser-env except the explicitly npm-only rows. Chrome results come from the unchanged
+The table applies to npm and browser-env except the explicitly runtime-specific rows. Chrome results come from the unchanged
 pinned controls linked in the registry. Native Tree tests cover core behavior;
 the shared binding probe covers both runtimes and concurrent modes.
 
@@ -146,6 +146,8 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `attribute-node-prefix` | Replacement Attr name becomes element slot name | Preserve element slot name independently of Attr name |
 | `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |
 | `foreign-attribute-selector-case` | Foreign attribute names exact | ASCII-insensitive in HTML documents; XML exact |
+| `legacy-document-xml-properties` (native only) | Omit xmlEncoding, xmlStandalone, xmlVersion | Retain measured legacy properties |
+| `dom-selector-sensitive-flag` (native only in this milestone) | Admit s/S in DOM attribute selectors | Reject direct s/S syntax |
 | `create-document-qualified-name` (native and npm) | Keep full remainder after first colon | Truncate after second name part |
 | `xml-document-clone-base` (native only) | Retain effective XML clone base override | Drop shallow XHTML clone override |
 
@@ -190,3 +192,5 @@ registry in spec mode; `htmlconstructor-prototype-order` rejects a wrong built-i
 interface before reading its prototype. Chrome158 keeps its recorded registry
 and prototype-read behavior. These are npm-only; no native Rust implementation
 is claimed. See the [exact constructor controls](evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md).
+
+The native DOM sensitive-attribute flag decision does not change the low-level Tree `_checked` selector helpers. Those helpers retain their fixed Chrome grammar, including rejection of s/S flags, even on a spec Tree. Browser DOM selector methods use the private Tree mode. CSSOM grammar is unchanged.

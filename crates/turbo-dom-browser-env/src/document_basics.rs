@@ -1030,6 +1030,13 @@ pub fn dispatch<'s>(
                 .collect();
             rv.set(v8::Array::new_with_elements(scope, &rows).into());
         }
+        "xmlVersionDefault" if kind == 9 => {
+            if dom_implementation::is_xml_document(scope, node) {
+                rv.set(v8::String::new(scope, "1.0").unwrap().into());
+            } else {
+                rv.set_null();
+            }
+        }
         "state" if kind == 9 => {
             let existing = DOM.with(|dom| {
                 dom.borrow()

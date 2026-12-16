@@ -1,0 +1,11 @@
+# Legacy document fields and DOM selector sensitivity
+
+`legacy-document-xml-properties` (native only) follows https://dom.spec.whatwg.org/#historical : the Document xmlEncoding, xmlStandalone and xmlVersion members are removed in spec mode. Pinned Chrome158 retains them. The real private context policy selects exposure, and a private realm callback updates captured Document prototypes when the host changes the policy. Global Document getters do not select policy. Native XMLDocument's Chrome xmlVersion default is also corrected to the measured1.0; HTML's default remains null. RootElement and the old setters are outside this bounded change.
+
+`dom-selector-sensitive-flag` follows https://www.w3.org/TR/selectors-4/#attribute-case : s/S forces identical-value matching, including attributes that otherwise fold HTML values. i/I remains ASCII insensitive. Chrome158 rejects direct s/S selectors and drops them from a forgiving is-list. Spec admits them only in the DOM API admission path; normal Chrome/CSSOM stylesheet admission is unchanged. The native grammar caches include the private policy bit, and the matcher reads its owning Tree policy.
+
+The direct oracle is `harness/dom-wpt/oracles/rust-legacy-selector-chrome158.json`, derived explicitly from unchanged normal-wrapper output `test/fixtures/rust-legacy-selector-chrome158.json`. The reviewed source is `scripts/rust-legacy-selector-probe.js`, recorded with the reviewed `scripts/rust-legacy-selector-chrome-control.mjs`. Fourteen fresh controls cover two Document families and twelve fixed selectors; they do not certify every historical interface, selector, stylesheet API, platform or V8 build.
+
+The original targets are dom/historical.html (three XML property failures) and dom/nodes/querySelector-mixed-case.html (one strict mixed-case failure). Original WPT resources and assertions remain unchanged. No V8 fork is changed.
+
+This milestone measures native behavior only. The npm implementation of dom-selector-sensitive-flag is a separate companion; adding its shared fact key here is registry compatibility, not evidence that npm executes it. The existing low-level checked Tree helpers keep their documented Chrome grammar. This milestone admits the standard flag in browser DOM methods and matches through private Tree state; no full Tree selector API or CSSOM grammar certification is claimed.

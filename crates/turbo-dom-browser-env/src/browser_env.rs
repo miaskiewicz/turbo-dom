@@ -4369,12 +4369,12 @@ const SELECTOR_MEMO_MAX_UNITS: usize = 512;
 
 /// Start the selector memo over: each install's page gets its own (the memo is per thread).
 fn clear_selector_memo() {
-    let _ = SELECTOR_MEMO.try_with(|memo| memo.borrow_mut().clear());
+    let _ = SELECTOR_MEMO.try_with(|memo| { let mut memo=memo.borrow_mut(); memo[0].clear(); memo[1].clear(); });
 }
 
 thread_local! {
-    static SELECTOR_MEMO: RefCell<HashMap<Vec<u16>, std::rc::Rc<SelectorFacts>>> =
-        RefCell::new(HashMap::new());
+    static SELECTOR_MEMO: RefCell<[HashMap<Vec<u16>, std::rc::Rc<SelectorFacts>>; 2]> =
+        RefCell::new([HashMap::new(), HashMap::new()]);
 }
 
 /// Work counters for the deterministic selector perf gate (`perf_gates_tests`).
@@ -4397,11 +4397,14 @@ thread_local! {
 /// Test hook: whether the selector memo holds `units`.
 #[cfg(test)]
 pub(super) fn selector_memo_contains(units: &[u16]) -> bool {
-    SELECTOR_MEMO.with(|memo| memo.borrow().contains_key(units))
+    SELECTOR_MEMO.with(|memo| memo.borrow().iter().any(|entries| entries.contains_key(units)))
 }
 
 fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
-    if let Some(facts) = SELECTOR_MEMO.with(|memo| memo.borrow().get(units).cloned()) {
+    // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome rejects explicit sensitive flags.
+    let allow_sensitive = with_tree(|tree| tree.uses_standard(DomDecision::DomSelectorSensitiveFlag)).unwrap_or(false);
+    let policy = usize::from(allow_sensitive);
+    if let Some(facts) = SELECTOR_MEMO.with(|memo| memo.borrow()[policy].get(units).cloned()) {
         return facts;
     }
     #[cfg(test)]
@@ -4409,7 +4412,7 @@ fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     let scalar = String::from_utf16_lossy(units);
     // The matcher is lenient; admission uses the same grammar as stylesheets.
     let facts = std::rc::Rc::new(SelectorFacts {
-        valid: !scalar.is_empty() && css_selector_syntax::selector_list(&scalar).is_some(),
+        valid: !scalar.is_empty() && css_selector_syntax::selector_list_with_sensitive(&scalar, allow_sensitive).is_some(),
         pseudo: units.contains(&u16::from(b':')),
         unit_path: String::from_utf16(units).is_err() || units.contains(&92),
         scalar,
@@ -4419,10 +4422,10 @@ fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     }
     SELECTOR_MEMO.with(|memo| {
         let mut memo = memo.borrow_mut();
-        if memo.len() >= SELECTOR_MEMO_LIMIT {
-            memo.clear();
+        if memo[0].len() + memo[1].len() >= SELECTOR_MEMO_LIMIT {
+            memo[0].clear(); memo[1].clear();
         }
-        memo.insert(units.to_vec(), facts.clone());
+        memo[policy].insert(units.to_vec(), facts.clone());
     });
     facts
 }
@@ -11930,6 +11933,22 @@ fn sync_dom_conformance_globals(scope: &mut v8::PinScope) {
     }
     let context = scope.get_current_context();
     let global = context.global(scope);
+    if let Some(namespace) = crate_surface::engine_namespace_of(scope, global) {
+        let key = v8::String::new(scope, "syncLegacyDocumentXmlProperties").unwrap();
+        if let Some(descriptor) = namespace.get_own_property_descriptor(scope, key.into()) {
+            if let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) {
+                let value = v8::String::new(scope, "value").unwrap();
+                if let Some(callback) = descriptor.get(scope, value.into()) {
+                    if let Ok(callback) = v8::Local::<v8::Function>::try_from(callback) {
+                        let selected = dom_conformance(scope).uses_standard(DomDecision::LegacyDocumentXmlProperties);
+                        let selected = v8::Boolean::new(scope, selected);
+                        let undefined = v8::undefined(scope);
+                        let _ = callback.call(scope, undefined.into(), &[selected.into()]);
+                    }
+                }
+            }
+        }
+    }
     let key = dom_error_constructor_key(scope);
     let Some(constructor) = global
         .get_private(scope, key)

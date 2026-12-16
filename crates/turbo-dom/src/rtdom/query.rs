@@ -1998,6 +1998,10 @@ fn compound_classes_match(tree: &Tree, h: Handle, c: &Compound) -> bool {
 }
 
 fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
+    if matches!(&a.m, AttrMatch::Units(m) if m.sensitive)
+        && !tree.uses_standard(super::DomDecision::DomSelectorSensitiveFlag) {
+        return false;
+    }
     let html = tree.namespace_uri(h) == Some("http://www.w3.org/1999/xhtml");
     let name = if html {
         a.html_name.as_deref().unwrap_or(&a.name)

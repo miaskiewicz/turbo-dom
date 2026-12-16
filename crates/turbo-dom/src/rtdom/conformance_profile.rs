@@ -39,6 +39,8 @@ pub enum DomDecision {
     ForeignAttributeSelectorCase,
     CreateDocumentQualifiedName,
     XmlDocumentCloneBase,
+    DomSelectorSensitiveFlag,
+    LegacyDocumentXmlProperties,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -71,6 +73,8 @@ impl DomDecision {
         Self::ForeignAttributeSelectorCase,
         Self::CreateDocumentQualifiedName,
         Self::XmlDocumentCloneBase,
+        Self::DomSelectorSensitiveFlag,
+        Self::LegacyDocumentXmlProperties,
     ];
     pub fn key(self) -> &'static str {
         match self {
@@ -103,6 +107,8 @@ impl DomDecision {
             Self::ForeignAttributeSelectorCase => "foreign-attribute-selector-case",
             Self::CreateDocumentQualifiedName => "create-document-qualified-name",
             Self::XmlDocumentCloneBase => "xml-document-clone-base",
+            Self::DomSelectorSensitiveFlag => "dom-selector-sensitive-flag",
+            Self::LegacyDocumentXmlProperties => "legacy-document-xml-properties",
         }
     }
     pub fn from_key(key: &str) -> Option<Self> {
@@ -136,6 +142,8 @@ impl DomDecision {
             "foreign-attribute-selector-case" => Some(Self::ForeignAttributeSelectorCase),
             "create-document-qualified-name" => Some(Self::CreateDocumentQualifiedName),
             "xml-document-clone-base" => Some(Self::XmlDocumentCloneBase),
+            "dom-selector-sensitive-flag" => Some(Self::DomSelectorSensitiveFlag),
+            "legacy-document-xml-properties" => Some(Self::LegacyDocumentXmlProperties),
             _ => None,
         }
     }
