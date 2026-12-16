@@ -1,0 +1,179 @@
+{
+  "sourceCommit": "b9c4fd630fe3b43148478eca1a24e24b25c60581",
+  "sourceTree": "ec8697e082c8817be5acdad9434c93a6b497b56c",
+  "baseCommit": "2445fd86a7a3269164d86c8549c5b7f4d3ac239d",
+  "sourceSha256": {
+    "harness/dom-wpt/npm-xml-assertion-guard.mjs": "bde3165bf5fc6c659bfe613546655cb833627777214fde8bc80d2819a52eaf86",
+    "harness/dom-wpt/npm-xml-assertion-guard.test.mjs": "0291bbba0c71555cfe1d5736f06163e050fd18d944039e6d5b5957e08ebe2e5d",
+    "harness/dom-wpt/npm-xml-worker.mjs": "47602ce5ae1bb1ba5204a29684cd035cc3b03ac90d9ac786f51a6aabd32c698e",
+    "harness/dom-wpt/npm-xml-worker.test.mjs": "ae337e19297ca541d627f45fb95cdcf1c21f1bf83fa227849496bd827163aeec",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "dbb7479d31d624f8fe50dc51d5a16b7275aef14bc5b7c04f79500cc3f2758fb7",
+    "harness/dom-wpt/assertion-delivery-proof.mjs": "3f7e29a2088080ab6726dc695f6a92a973567c0c91c2918a4ec58fe00cf5bbbd",
+    "harness/dom-wpt/npm-assertion-execution.mjs": "cb2dba67fad7a7345ac73f7275223df1ece99633055f35500b39d97d24b69b6e",
+    "harness/dom-wpt/npm-classic-assertion-proof.mjs": "a0c348e2a7ca8a3ccdaed2228dc195008dceaa42d3338bb9e0639798b06d90e4",
+    "harness/dom-wpt/npm-xml-host.mjs": "72f8b06ebdb60771be3ca0abf6fafa10c5f1bc6112fbf9248114fb8a28f24759",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "85ee25fd2dbf648dfb1ce35d91cae4a9f753242beed77298070bc778b725ba6d",
+    "harness/dom-wpt/worker-process.mjs": "a02deb8ade77a167ce343c350a52828fa499e51c9a8b9f2a329dd4e3d92ea66d",
+    "harness/dom-wpt/conformance-mode.mjs": "5f74274621f7c456693b7544b3cd55939406502d82827c9459d9e8adb4b59061",
+    "harness/dom-wpt/cohorts/npm-xml.mjs": "b9d03f1bbca75b399e9534c8ee356cdb456ab8287751e0b5f990bd740aa797f0"
+  },
+  "wptSha256": {
+    "dom/nodes/Element-childElement-null-xhtml.xhtml": "75947f00b728c66976aed11d807444a9b451b8b549bec2b59514bff2234c4f11",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "files": {
+    "controls.json.gz": {
+      "sha256": "15e30b5a893037f7f2b63550aeee28a788ebef8103ea3b0612a186b290523d00",
+      "unpackedSha256": "4f268c1bda0945ead94bfea825263b3640372b39454ce08d5994cd00cc5d08da",
+      "bytes": 3604,
+      "unpackedBytes": 54516
+    },
+    "source-files.json.gz": {
+      "sha256": "38ef0521a7379235951b2dd6e8b57e4865e4d9c737db25e550db204b5bd82f83",
+      "unpackedSha256": "4cad63abd616efdfb0e30363d55d04562edf956c3311de4568ca5f678d2ef671",
+      "bytes": 24483,
+      "unpackedBytes": 89537
+    },
+    "wpt-files.json.gz": {
+      "sha256": "9bba7060f96e4147189d45a8fe695f1b599791d515e9b17432a1b8f0c5a1c46a",
+      "unpackedSha256": "94b08f1ee5fac5817f8f45fda8747f4518c1fd65cb32e6ce597a9db9e6f87569",
+      "bytes": 42417,
+      "unpackedBytes": 207225
+    },
+    "logs.json.gz": {
+      "sha256": "9812e46f2504f5b74b7a0aefe336c4f77c054e3572e45f84fdaabb9084f2c91f",
+      "unpackedSha256": "763682b520b0457cb03d4bf39dd6d344be24f8e555c53e06facd0b4460232934",
+      "bytes": 71096,
+      "unpackedBytes": 238483
+    },
+    "historical-scope.json.gz": {
+      "sha256": "e59cb500461420f072c836ba4c5fc76c94c255b16201d42ea683f207ae6eac2f",
+      "unpackedSha256": "b2d1d445705a08b9926b1c8fe66462821e8dd33f89d03b59bf0f12b3a7f1535d",
+      "bytes": 796,
+      "unpackedBytes": 8563
+    },
+    "clean-capture.json.gz": {
+      "sha256": "f9c2272dc79bb046d2beb8e04506bffbd5e6a2f90a06f52e14416508192bdf64",
+      "unpackedSha256": "9fdff42c08c87c43f5e2425146c25e1d6cced130087beb54ba1040d9d267ce4f",
+      "bytes": 263,
+      "unpackedBytes": 541
+    }
+  },
+  "captureSha256": "844ff866d4bc805e528fa03c2d8733e1074c73781459a32add30e2a729cd89d6",
+  "expectedObservations": [
+    {
+      "name": "assert_equals",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_equals: expected 2 but got 1"
+    },
+    {
+      "name": "assert_false",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_false: expected false got true"
+    },
+    {
+      "name": "assert_in_array",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_in_array: value 1 not in array [2]"
+    },
+    {
+      "name": "assert_not_equals",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_not_equals: got disallowed value 1"
+    },
+    {
+      "name": "assert_readonly",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_readonly: descriptor [[Writable]] expected false got true"
+    },
+    {
+      "name": "assert_throws_dom",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_throws_dom: function \"()=>{}\" did not throw"
+    },
+    {
+      "name": "assert_throws_exactly",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_throws_exactly: function \"()=>{throw {}}\" threw object \"[object Object]\" but we expected it to throw object \"[object Object]\""
+    },
+    {
+      "name": "assert_true",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_true: expected true got false"
+    },
+    {
+      "name": "assert_unreached",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_unreached: Reached unreachable code"
+    },
+    {
+      "name": "assert_array_equals",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_array_equals: expected property 0 to be 2 but got 1 (expected array [2] got [1])"
+    },
+    {
+      "name": "assert_throws_js",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_throws_js: function \"()=>{}\" did not throw"
+    },
+    {
+      "name": "assert_implements",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_implements: undefined"
+    },
+    {
+      "name": "assert_class_string",
+      "callable": true,
+      "identityMatches": true,
+      "threw": true,
+      "assertionPrototypeMatches": true,
+      "message": "assert_class_string: expected \"[object Array]\" but got \"[object Object]\""
+    }
+  ],
+  "node": "v26.11.0",
+  "payloads": {
+    "turbo-dom-parser.darwin-arm64.node": "c3ffffe61278157b396a3bf5d73370c20a0818378e8011993320cac444dd0aaf",
+    "native-css/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "native-collections/collection-host.node-v147.darwin-arm64.node": "99a327a325b5ea50f0e9f3e7ad170f117113203bb51bd44535432d764b2194fc"
+  },
+  "payloadScope": "Existing local payloads reused by hash. No native build or binary-to-current-source attestation claimed.",
+  "scope": "one exact provisional split-Window XML route, default options, two modes; no all401 or historical sweep certification"
+}
