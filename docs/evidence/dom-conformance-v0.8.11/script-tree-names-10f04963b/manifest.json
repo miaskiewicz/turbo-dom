@@ -1,0 +1,86 @@
+{
+  "kind": "Focused script-tree named Window adapter evidence",
+  "testedCommit": "10f04963bf0baa909303b2edf86b68503107c92a",
+  "nativeRuntimeBuildCommit": "02b4cee6be72733ee91cfaa4b91f42475ae43fba",
+  "mergedSourceAtPackaging": "26d4d241eaae9f17c244676a7179f4fe7eeb6bce",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "sourceFiles": {
+    "harness/dom-wpt/next50-script-tree.mjs": "780b1f74b2fa607fa9109686cdb540ea89de651422b0685a7c4498053acf6a98",
+    "harness/dom-wpt/next50-script-tree-worker.mjs": "dfad3717b92ef6371bba4a3040852cc470c6ce64e1d171d5daec571f04fb9586",
+    "harness/dom-wpt/next50-script-tree.test.mjs": "d2691aa8f47a893707ec26f17bf2dfada44e90dd6027396072471201aac6b9aa",
+    "harness/dom-wpt/script-tree-named-bridge.test.mjs": "bfcee0805d58445472f2f9e4b8349287ae7cbc4ebdb7520beb77ad35d734548b",
+    "harness/dom-wpt/script-tree-native-names.test.mjs": "de1211129e023f4c5937614a921aa5d605e408aacab695801cbce977dd4c1a9f"
+  },
+  "artifacts": {
+    "nativeProbe": {
+      "pathAtCapture": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/final-02b4cee6b-build/artifacts/wpt_async_probe",
+      "sha256": "ca9369497921cdec162fd1bfba2cde405d9d18d18faf31dc87a227f7b56bd3c4"
+    },
+    "parser": {
+      "pathAtCapture": "/private/tmp/turbo-dom-script-tree-review/turbo-dom-parser.darwin-arm64.node",
+      "sha256": "48fc452aa55038d71bca0c63de7efddebf830f92d720e93b10fc03afa3bee718"
+    },
+    "css": {
+      "pathAtCapture": "/private/tmp/turbo-dom-script-tree-review/native-css/turbo-dom-css.darwin-arm64.node",
+      "sha256": "e0e7b41b26ac75a3d139756b0b641890b7890d06ab6e2efed2f9ef2292b1a715"
+    },
+    "collections": {
+      "pathAtCapture": "/private/tmp/turbo-dom-script-tree-review/native-collections/collection-host.node-v147.darwin-arm64.node",
+      "sha256": "68877a5855b17aba47afaf5ef68ed782908bae9cfaaaa723b07218626ab322b6"
+    },
+    "promise": {
+      "pathAtCapture": "/private/tmp/turbo-dom-script-tree-review/native-promise/promise-host.node-v147.darwin-arm64.node",
+      "sha256": "e76c468ec9ee1dd3eb8a6dbf22bd1e6d6cad67e971589d2939e358322216421e"
+    },
+    "chrome": {
+      "pathAtCapture": "/private/tmp/pi-restored-oracles/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    }
+  },
+  "hostProfileLanes": [
+    "chrome/chrome-158",
+    "npm/chrome-158",
+    "npm/spec",
+    "browserEnv/chrome-158",
+    "browserEnv/spec"
+  ],
+  "caseReports": 10,
+  "originalAssertions": 35,
+  "assertionsPerLane": 7,
+  "negativeControlTests": 10,
+  "rawFiles": {
+    "raw/manifest.json": "4a090e551790999cbed95692d985fad39f17730a55cbb5a588c0376d35bd89ba",
+    "raw/negative-controls.log": "8e9237e1c1fc0aebedd117577c44b7ea856870a90087d13502343c9dae20de8e",
+    "raw/remove-next-sibling-during-replace-with.html.browserEnv.chrome-158.json": "a0243a4b7c4d19fabd825deff1020368d15e57737bbbe0f58b2d9d00df82dad5",
+    "raw/remove-next-sibling-during-replace-with.html.browserEnv.chrome-158.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-next-sibling-during-replace-with.html.browserEnv.spec.json": "a0243a4b7c4d19fabd825deff1020368d15e57737bbbe0f58b2d9d00df82dad5",
+    "raw/remove-next-sibling-during-replace-with.html.browserEnv.spec.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-next-sibling-during-replace-with.html.chrome.chrome-158.json": "07baf84f5c3bad938f28c3bd91bf8c252cb24d870d60861606ad5ad71c0bccd4",
+    "raw/remove-next-sibling-during-replace-with.html.chrome.chrome-158.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-next-sibling-during-replace-with.html.npm.chrome-158.json": "4f9530ccb852151f62725740d44a8bebd64e02daef278b0b136c0159255deedf",
+    "raw/remove-next-sibling-during-replace-with.html.npm.chrome-158.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-next-sibling-during-replace-with.html.npm.spec.json": "4f9530ccb852151f62725740d44a8bebd64e02daef278b0b136c0159255deedf",
+    "raw/remove-next-sibling-during-replace-with.html.npm.spec.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-unscopable.html.browserEnv.chrome-158.json": "f46e64d0ec3a1cbdaaa94f82af03d82ff8339258a04ee43786d0722cd29c531a",
+    "raw/remove-unscopable.html.browserEnv.chrome-158.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-unscopable.html.browserEnv.spec.json": "f46e64d0ec3a1cbdaaa94f82af03d82ff8339258a04ee43786d0722cd29c531a",
+    "raw/remove-unscopable.html.browserEnv.spec.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-unscopable.html.chrome.chrome-158.json": "cfff94c338089cddee942474e852131b0fc585ba3d4532be9bb833a183ed867b",
+    "raw/remove-unscopable.html.chrome.chrome-158.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-unscopable.html.npm.chrome-158.json": "70a561230c0ee511ebd99b42a910117ec01a59176e7cbc2a2e94e7890285c111",
+    "raw/remove-unscopable.html.npm.chrome-158.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/remove-unscopable.html.npm.spec.json": "70a561230c0ee511ebd99b42a910117ec01a59176e7cbc2a2e94e7890285c111",
+    "raw/remove-unscopable.html.npm.spec.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "supportFiles": {
+    "capture-runner.mjs": "b7fd6e25d8df3a2237f1e6e297e9ea8b693bc5deb43d0c000a59fa2ef0061658",
+    "negative-controls-command.json": "bb7dfdbd4cfce654b2f1c46d2a026dc0cd1cbfb20f8f20a34598e15e16ae7ec8",
+    "README.md": "4c8322248e0d13b099bfa6ab9f209f563e92bdd15885f4e2d391ce790f1e5c2f",
+    "verify.mjs": "801e854331fcb2b56a0ceab2b2bd65636d5b4e49574b2623f9a65c5723048c4b"
+  },
+  "runtimeModesRequested": [
+    "chrome-158",
+    "spec"
+  ]
+}

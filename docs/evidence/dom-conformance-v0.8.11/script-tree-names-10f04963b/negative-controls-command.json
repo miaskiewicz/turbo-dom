@@ -1,0 +1,22 @@
+{
+  "cwd": "/private/tmp/turbo-dom-script-tree-review",
+  "argv": [
+    "node",
+    "--test",
+    "harness/dom-wpt/script-tree-native-names.test.mjs",
+    "harness/dom-wpt/script-tree-named-bridge.test.mjs",
+    "harness/dom-wpt/next50-script-tree.test.mjs"
+  ],
+  "env": {
+    "CHROME_BINARY": "/private/tmp/pi-restored-oracles/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "PLAYWRIGHT_MODULE": "/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core",
+    "WPT_ROOT": "/private/tmp/wpt-e4262470",
+    "WPT_ASYNC_PROBE": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/final-02b4cee6b-build/artifacts/wpt_async_probe"
+  },
+  "stdoutAndStderr": "raw/negative-controls.log",
+  "exitCode": 0,
+  "tests": 10,
+  "pass": 10,
+  "fail": 0,
+  "skip": 0
+}
