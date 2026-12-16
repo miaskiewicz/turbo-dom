@@ -1513,6 +1513,46 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     safe_multi_grid_rows(&rows)
 }
 
+fn bounded_grid_track_tokens(value: &str) -> Option<Vec<&str>> {
+    if value.len() > 128 || !css_whitespace_only(value) {
+        return None;
+    }
+    let mut tracks = Vec::new();
+    for token in crate::layout::value::css_value_tokens(value) {
+        if token.starts_with("repeat(") {
+            let (name, args, rest) = function(token)?;
+            if name != "repeat" || !rest.is_empty() {
+                return None;
+            }
+            let (count, inner) = args.split_once(',')?;
+            let count = count.trim();
+            if count.is_empty() || !count.bytes().all(|v| v.is_ascii_digit()) {
+                return None;
+            }
+            let count = count
+                .parse::<usize>()
+                .ok()
+                .filter(|v| (1..=64).contains(v))?;
+            let inner: Vec<_> = inner.split_ascii_whitespace().collect();
+            if inner.is_empty()
+                || inner.iter().any(|v| v.contains(['(', ')', ',']))
+                || inner.len().checked_mul(count)?.checked_add(tracks.len())? > 64
+            {
+                return None;
+            }
+            for _ in 0..count {
+                tracks.extend(inner.iter().copied());
+            }
+        } else {
+            if tracks.len() == 64 {
+                return None;
+            }
+            tracks.push(token);
+        }
+    }
+    (!tracks.is_empty()).then_some(tracks)
+}
+
 fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
@@ -1524,11 +1564,8 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         return false;
     };
     let parse_tracks = |value: &str| -> Option<Vec<f32>> {
-        if value.len() > 128 || !css_whitespace_only(value) {
-            return None;
-        }
-        let values: Vec<_> = value
-            .split_ascii_whitespace()
+        let values: Vec<_> = bounded_grid_track_tokens(value)?
+            .into_iter()
             .map(grid_literal_px)
             .collect::<Option<_>>()?;
         (!values.is_empty() && values.iter().all(|v| *v <= 4096.0 && v.fract() == 0.0))
@@ -1578,7 +1615,10 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         let mut factors = Vec::new();
         let mut fixed = 0.0_f64;
         let mut flex = 0.0_f64;
-        for token in spec.split_ascii_whitespace() {
+        let Some(tokens) = bounded_grid_track_tokens(spec) else {
+            return false;
+        };
+        for token in tokens {
             if let Some(value) = grid_literal_px(token) {
                 fixed += f64::from(value);
                 factors.push((f64::from(value), 0.0));
@@ -3532,7 +3572,30 @@ fn angle(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::valid_transform;
+    use super::{bounded_grid_track_tokens, valid_transform};
+    #[test]
+    fn grid_repeat_proof_has_strict_expansion_bounds() {
+        assert_eq!(
+            bounded_grid_track_tokens("20px repeat(2, 1fr 30px)").unwrap(),
+            ["20px", "1fr", "30px", "1fr", "30px"]
+        );
+        assert_eq!(
+            bounded_grid_track_tokens("repeat(64, 1fr)").unwrap().len(),
+            64
+        );
+        for value in [
+            "repeat(0, 1fr)",
+            "repeat(65, 1fr)",
+            "repeat(33, 1fr 2fr)",
+            "repeat(2, repeat(2, 1fr))",
+            "repeat(auto-fill, 20px)",
+            "repeat(2,)",
+            "repeat(2, 20px)\u{a0}",
+        ] {
+            assert!(bounded_grid_track_tokens(value).is_none(), "{value}");
+        }
+    }
+
     #[test]
     fn transform_admission_recognizes_identity_and_ignores_invalid_css() {
         for value in [
