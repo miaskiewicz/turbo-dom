@@ -21,6 +21,67 @@ struct Scope {
 type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
 type ValidationEvidence = (bool, OwnerCertificates, OwnerCertificates);
 
+fn css_whitespace_node(node: &StyledNode) -> bool {
+    matches!(node, StyledNode::Text(text) if text.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')))
+}
+
+fn ignored_whitespace(parent: &crate::style::StyledElement, node: &StyledNode) -> bool {
+    css_whitespace_node(node)
+        && (matches!(
+            display_of(&parent.style),
+            Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+        ) || parent.style.get("white-space").is_none_or(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "normal" | "nowrap"
+            )
+        }))
+}
+
+fn formatting_child_count(element: &crate::style::StyledElement) -> usize {
+    element
+        .children
+        .iter()
+        .filter(|node| !ignored_whitespace(element, node))
+        .count()
+}
+
+// Only proof copies drop non-rendering text; captured source paths stay intact.
+fn proof_without_whitespace(
+    element: &crate::style::StyledElement,
+) -> Option<crate::style::StyledElement> {
+    let mut pending = vec![element];
+    let mut budget = 4096usize;
+    let mut found = false;
+    while let Some(element) = pending.pop() {
+        budget = budget.checked_sub(element.children.len().checked_add(1)?)?;
+        for node in &element.children {
+            found |= ignored_whitespace(element, node);
+            if let StyledNode::Element(child) = node {
+                pending.push(child);
+            }
+        }
+    }
+    if !found {
+        return None;
+    }
+    fn prune(element: &mut crate::style::StyledElement) {
+        let children = std::mem::take(&mut element.children);
+        element.children = children
+            .into_iter()
+            .filter(|node| !ignored_whitespace(element, node))
+            .collect();
+        for node in &mut element.children {
+            if let StyledNode::Element(child) = node {
+                prune(child);
+            }
+        }
+    }
+    let mut out = element.clone();
+    prune(&mut out);
+    Some(out)
+}
+
 pub(super) fn validate(
     nodes: &[StyledNode],
     identities: &[SourceIdentity],
@@ -212,11 +273,17 @@ fn grid_certificates(
         let valid_source = id.is_some() && element.source.is_some();
         let complete = complete && valid_source;
         if display == Display::Grid && safe_grid_parent(&element.style) {
-            if let [StyledNode::Element(owner)] = element.children.as_slice() {
+            let items: Vec<_> = element
+                .children
+                .iter()
+                .enumerate()
+                .filter(|(_, node)| !ignored_whitespace(element, node))
+                .collect();
+            if let [(owner_index, StyledNode::Element(owner))] = items.as_slice() {
                 if simple_flex_item(owner) && safe_grid_item(owner) && owner.children.iter().any(|node| matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed")))) {
                     if unsafe_ancestor || !complete { return None; }
                     let id = id?;
-                    let mut owner_path = path.clone(); owner_path.push(0);
+                    let mut owner_path = path.clone(); owner_path.push(*owner_index);
                     let owner_id = *ids.get(owner_path.as_slice())?;
                     if owner.source.is_none_or(|source| owner_id.0 as u32 != source.raw()) { return None; }
                     let mut chain = ancestors.clone(); chain.push((id, element.style.clone())); chain.push((owner_id, owner.style.clone()));
@@ -224,7 +291,7 @@ fn grid_certificates(
                     if units > MAX_ANCESTRY_UNITS { return None; }
                     out.insert(owner_id, WillChangeCertificate { chain: chain.clone(), siblings: Vec::new() });
                     for (index, node) in owner.children.iter().enumerate() {
-                        let StyledNode::Element(child) = node else { return None };
+                        let StyledNode::Element(child) = node else { if css_whitespace_node(node) { continue; } return None };
                         let mut child_path = owner_path.clone(); child_path.push(index);
                         let child_id = *ids.get(child_path.as_slice())?;
                         if child.source.is_none_or(|source| child_id.0 as u32 != source.raw()) { return None; }
@@ -253,6 +320,9 @@ fn grid_certificates(
             let mut siblings = Vec::new();
             for (index, node) in element.children.iter().enumerate() {
                 let StyledNode::Element(child) = node else {
+                    if css_whitespace_node(node) {
+                        continue;
+                    }
                     return None;
                 };
                 let mut child_path = path.clone();
@@ -268,6 +338,9 @@ fn grid_certificates(
                 if initial_or(&child.style, "transform", &["none"]) {
                     for (subindex, node) in child.children.iter().enumerate() {
                         let StyledNode::Element(leaf) = node else {
+                            if css_whitespace_node(node) {
+                                continue;
+                            }
                             return None;
                         };
                         let mut leaf_path = child_path.clone();
@@ -285,6 +358,9 @@ fn grid_certificates(
             }
             for (index, node) in element.children.iter().enumerate() {
                 let StyledNode::Element(child) = node else {
+                    if css_whitespace_node(node) {
+                        continue;
+                    }
                     return None;
                 };
                 let mut child_path = path.clone();
@@ -312,6 +388,9 @@ fn grid_certificates(
                 );
                 for (subindex, descendant) in child.children.iter().enumerate() {
                     let StyledNode::Element(descendant) = descendant else {
+                        if css_whitespace_node(descendant) {
+                            continue;
+                        }
                         return None;
                     };
                     let mut descendant_path = child_path.clone();
@@ -364,7 +443,7 @@ fn grid_certificates(
             .iter()
             .filter(|child| match child {
                 StyledNode::Element(child) => display_of(&child.style) != Display::None,
-                StyledNode::Text(_) => true,
+                StyledNode::Text(_) => !ignored_whitespace(element, child),
             })
             .count();
         for (index, child) in element.children.iter().enumerate() {
@@ -499,7 +578,7 @@ fn validate_nodes(
                 parent_flex_or_grid: flex_here,
                 parent_simple_flex: (display != Display::Grid || scope.allow_grid)
                     && (display != Display::Flex
-                        || element.children.len() <= 1
+                        || formatting_child_count(element) <= 1
                         || scope.allow_grid)
                     && simple_flex_parent(element, display, scope.allow_auto),
                 parent_grid: display == Display::Grid,
@@ -546,6 +625,8 @@ fn simple_flex_parent(
     display: Display,
     no_generated_content: bool,
 ) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     if display == Display::Grid {
         return no_generated_content
             && ((safe_grid_parent(&element.style)
@@ -682,6 +763,8 @@ fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
 
 // Definite empty columns obey the row proof with the physical axes exchanged.
 pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
     if !(2..=8).contains(&element.children.len())
         || !matches!(direction, "column" | "column-reverse")
@@ -783,6 +866,8 @@ pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) ->
 }
 
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
     let mut parent_style = style.clone();
     parent_style.remove("column-gap");
@@ -1234,6 +1319,8 @@ fn literal_flex_widths(
 // Explicit tracks give each item a definite containing-block frame.
 // The live certificate binds every sibling and descendant to this layout.
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
     if !(2..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
         return false;
@@ -1416,6 +1503,8 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
 // The enclosing guard proves frame-free, definite block leaves. Their
 // min-content contribution is the widest leaf.
 fn auto_min_leaves(element: &crate::style::StyledElement) -> Option<f32> {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     if element.style.get("min-width").is_some() || !(1..=8).contains(&element.children.len()) {
         return None;
     }
@@ -1471,7 +1560,8 @@ pub(super) fn auto_min_keys(
                         })
                         .map(f64::from)
                         .sum();
-                    total + f64::from(gap) * element.children.len().saturating_sub(1) as f64
+                    total
+                        + f64::from(gap) * formatting_child_count(element).saturating_sub(1) as f64
                         > f64::from(width)
                 });
             if shrinking
@@ -1491,7 +1581,7 @@ pub(super) fn auto_min_keys(
                                         StyledNode::Element(leaf) => sources
                                             .element_id(leaf)
                                             .is_some_and(|id| accepted.contains(&(id, child_id))),
-                                        StyledNode::Text(_) => false,
+                                        StyledNode::Text(_) => ignored_whitespace(child, node),
                                     })
                                 {
                                     out.insert(std::ptr::from_ref(child) as usize, width);
@@ -1609,6 +1699,8 @@ fn safe_grid_parent(style: &ComputedStyle) -> bool {
 }
 
 fn safe_grid_item(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
     style.has_cascade_provenance()
         && style.get("-internal-grid-owner-uncertain").is_none()
@@ -1793,6 +1885,8 @@ fn safe_column_parent(style: &ComputedStyle) -> bool {
 
 // Accept only finite literal factors and a definite pixel or automatic basis.
 fn safe_column_flex_item(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
     valid_dimensions(style)
         && ["width", "height"]
@@ -1873,6 +1967,8 @@ fn finite_css_signed_length(value: &str, percentage: bool) -> bool {
 }
 
 fn safe_column_fixed_child(child: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(child);
+    let child = normalized.as_ref().unwrap_or(child);
     matches!(&child.tag, crate::Tag::Html(name) if matches!(name.as_str(), "div" | "span"))
         && child.children.is_empty()
         && child
@@ -1938,6 +2034,8 @@ fn finite_css_number(value: &str, length: bool) -> bool {
 }
 
 fn simple_flex_item(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let fixed_px = |property| {
         element
             .style
