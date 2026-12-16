@@ -844,6 +844,11 @@ mod realm_tests {
             if(kind==='nodes') {
               const ports=Array.from({length:4095},()=>new MessageChannel().port1);
               roots[0].port2.postMessage(ports,ports);
+            } else if(kind==='leaf-depth') {
+              const chain=Array.from({length:32},()=>new MessageChannel());
+              chain[31].port2.postMessage('leaf');
+              for(let i=30;i>=0;i--)chain[i].port2.postMessage(chain[i+1].port1,[chain[i+1].port1]);
+              roots[0].port2.postMessage(chain[0].port1,[chain[0].port1]);
             } else {
               for(let i=0;i<4096;i++) roots[0].port2.postMessage(i);
               roots[1].port2.postMessage(0);
@@ -853,10 +858,10 @@ mod realm_tests {
             local.port2.postMessage(0,[roots[0].port1,roots[1].port1]);
             return [error,buffer.byteLength,reads];
           }
-          return JSON.stringify([check('nodes'),check('messages')]);
+          return JSON.stringify([check('nodes'),check('messages'),check('leaf-depth')]);
         })()"#
             ),
-            r#"[["NotSupportedError",4,1],["RangeError",4,1]]"#
+            r#"[["NotSupportedError",4,1],["RangeError",4,1],["NotSupportedError",4,1]]"#
         );
         reset();
     }
