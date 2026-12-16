@@ -14719,7 +14719,9 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, context);
         install_with_html(scope, "<body><main><button>press</button></main></body>");
         let source = v8::String::new(scope, r#"(() => {
+          const before=new Event('clock-before').timeStamp;
           const event=new Event('test',{bubbles:true,cancelable:true,composed:true});
+          const after=new Event('clock-after').timeStamp;
           const descriptor=Object.getOwnPropertyDescriptor(event,'isTrusted');
           let invalid=false;try{descriptor.get.call({})}catch(e){invalid=e instanceof TypeError}
           event.type='changed';event.bubbles=false;event.__trusted=true;
@@ -14734,7 +14736,7 @@ mod tests {
           const result=button.dispatchEvent(event);
           return JSON.stringify({keys:Object.keys(event),descriptor:[descriptor.enumerable,descriptor.configurable,!descriptor.set,descriptor.get.name,descriptor.get.length,!Object.hasOwn(descriptor.get,'prototype')],invalid,descriptors,
             readonly:event.type==='test'&&event.bubbles&&event.isTrusted===false,
-            stamp:event.timeStamp>=0&&event.timeStamp<1000,tag:Object.prototype.toString.call(event),phases,
+            stamp:Number.isFinite(event.timeStamp)&&event.timeStamp>=0&&event.timeStamp>=before&&event.timeStamp<=after,tag:Object.prototype.toString.call(event),phases,
             after:[result,event.defaultPrevented,event.currentTarget,event.eventPhase,event.composedPath().length,event.target===button],
             private:!('__nativeEventRecord'in globalThis)&&!('__captureEventRecord'in globalThis)&&!('ttEventRecords'in globalThis.__testNs)});
         })()"#).unwrap();
