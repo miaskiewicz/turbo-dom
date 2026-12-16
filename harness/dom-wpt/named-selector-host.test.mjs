@@ -7,7 +7,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {NAMED_SELECTOR_SOURCES,NAMED_SELECTOR_PROOF,validWindowHost} from './cohorts/npm-window-events.mjs';
+import {NAMED_SELECTOR_SOURCES,NAMED_SELECTOR_PROOF,NAMED_WINDOW_PROVIDER,validWindowHost} from './cohorts/npm-window-events.mjs';
 import {dispatch} from './dispatch.mjs';
 import {workerRequiresResources,checkedBatteryOutcome} from './battery-run.mjs';
 import {provisionalHost} from './battery-plan.mjs';
@@ -24,7 +24,7 @@ test('named selector reports require current staged-ID and assertion evidence',(
   assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
   assert.equal(checkedBatteryOutcome({results:[],complete:{status:0},windowHost:host},'npm',file),'harness-error');
   assert.equal(validWindowHost('npm',{file,windowHost:{...host,namedSelectorProof:'old'}}),false);
-  assert.equal(validWindowHost('npm',{file,windowHost:{...host,namedSelectorProof:NAMED_SELECTOR_PROOF}}),true);
+  assert.equal(validWindowHost('npm',{file,windowHost:{...host,namedSelectorProof:NAMED_SELECTOR_PROOF,namedProvider:NAMED_WINDOW_PROVIDER}}),true);
  }
 });
 test('real WPT worker executes exact inventories and preserves product faults',{skip:!root},()=>{
@@ -61,7 +61,7 @@ test('all report consumers hold saved rows without named-selector proof',async()
    assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'window-host-evidence-missing');
    assert.equal(applyRuntimeReports({records:[]},[row],{npm:candidate,browserEnv:make('browserEnv',base),chrome},wanted).records.find(x=>x.engine==='npm').category,'runtime-unverified');
   }
-  const candidate=make('npm',{...base,windowHost:{model:'split-vm-global-real-window',namedGlobals:[spec.id],namedSelectorProof:NAMED_SELECTOR_PROOF}});
+  const candidate=make('npm',{...base,windowHost:{model:'split-vm-global-real-window',namedGlobals:[spec.id],namedSelectorProof:NAMED_SELECTOR_PROOF,namedProvider:NAMED_WINDOW_PROVIDER}});
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
   assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'window-host-needs-confirmation');
  }

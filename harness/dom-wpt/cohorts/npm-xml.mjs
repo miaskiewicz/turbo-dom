@@ -1,5 +1,5 @@
 // Exact fixtures inspect DOM behavior after XML parsing. They do not
-// exercise DTD/parser behavior.
+// exercise general DTD processing or entity expansion.
 export const XML_CONTAINS_SOURCE='dom/nodes/Node-contains-xml.xml';
 export const XML_PARSER_SHA256='d00e2ba27ed7d6ac961d03ff14d6b8c0eb5bf063ed2c996c22c6df06ac121423';
 export const XML_DEPENDENCY_SHA256=Object.freeze({
@@ -13,6 +13,9 @@ export const NPM_XML_HELPERS=Object.freeze({
  'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml':Object.freeze({path:'dom/nodes/Document-createProcessingInstruction.js',sha256:'6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65'}),
 });
 export const NPM_XML_CASES=Object.freeze([
+ 'dom/nodes/Element-childElementCount-dynamic-add-svg.svg',
+ 'dom/nodes/Element-childElementCount-dynamic-remove-svg.svg',
+ 'dom/nodes/Element-firstElementChild-namespace-svg.svg',
  'dom/nodes/Node-lookupPrefix.xhtml',
  'dom/nodes/ProcessingInstruction-literal-1.xhtml',
  'dom/nodes/Attr-prefix-xhtml.xhtml',

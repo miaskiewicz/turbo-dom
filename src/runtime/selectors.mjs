@@ -1,6 +1,6 @@
 import { constraintState } from './form-validity.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
-import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot,selectorSupportsSensitiveFlag} from './dom.mjs';
+import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot,selectorSupportsSensitiveFlag,selectorTargetElement} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -330,7 +330,7 @@ function parseAttr(raw, src, options) {
 const PLAIN = new Set([
   'first-child', 'last-child', 'only-child', 'first-of-type', 'last-of-type', 'only-of-type',
   'empty', 'root', 'scope', 'checked', 'disabled', 'enabled', 'required', 'optional',
-  'read-only', 'read-write', 'link', 'any-link', 'defined',
+  'read-only', 'read-write', 'link', 'any-link', 'defined', 'target',
 ]);
 // Valid and never matching (a static document's resting state; the npm runtime has no
 // fullscreen API, so the fullscreen pseudo-classes never match — turbo-dom#58).
@@ -339,7 +339,7 @@ const NEVER = new Set([
   'focus-visible', 'focus-within', 'fullscreen', '-webkit-full-screen', '-webkit-full-screen-ancestor', 'future', 'host',
   'hover', 'in-range', 'indeterminate', 'invalid', 'modal', 'muted', 'open', 'out-of-range',
   'past', 'paused', 'picture-in-picture', 'placeholder-shown', 'playing', 'popover-open',
-  'seeking', 'stalled', 'target', 'user-invalid', 'user-valid', 'valid', 'visited',
+  'seeking', 'stalled', 'user-invalid', 'user-valid', 'valid', 'visited',
   'volume-locked', 'xr-overlay',
 ]);
 const NEVER_FUNCTIONAL = new Set(['host', 'host-context']);
@@ -373,7 +373,7 @@ const ELEMENT_LIKE = new Set(['details-content', 'part', 'picker']);
 const NOT_AFTER_ELEMENT_LIKE = new Set([
   'buffering', 'current', 'host', 'muted', 'paused', 'playing', 'seeking', 'stalled', 'volume-locked',
 ]);
-const ELEMENT_LIKE_PLAIN = new Set(['target-current', 'checked', 'disabled', 'enabled', 'required', 'optional', 'read-only', 'read-write', 'link', 'any-link', 'defined', 'window-inactive']);
+const ELEMENT_LIKE_PLAIN = new Set(['target-current', 'checked', 'disabled', 'enabled', 'required', 'optional', 'read-only', 'read-write', 'link', 'any-link', 'defined', 'target', 'window-inactive']);
 // What each pseudo-element may be followed by (Chrome 156): the pseudo-elements that may
 // follow it, and the argument-less pseudo-classes. `:is()` / `:where()` (forgiving) may
 // follow any but ::column and ::slotted().
@@ -1276,6 +1276,7 @@ function matchLogicalPseudo(el, p) {
   if (LIST_MATCH.has(p.name)) return matchListPseudo(el, p);
   if (p.name === 'link' || p.name === 'any-link') return isLink(el);
   if (p.name === 'defined') return selectorDefined(el);
+  if (p.name === 'target') return !activeFacts&&selectorTargetElement(el);
   if (p.name === 'lang') return langMatches(el, p.parsed.v);
   if (p.name === 'dir') return (p.parsed.v === 'rtl' || p.parsed.v === 'ltr') && isRtl(el) === (p.parsed.v === 'rtl');
   return matchCssStatePseudo(el, p);

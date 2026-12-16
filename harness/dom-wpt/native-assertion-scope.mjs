@@ -1,5 +1,7 @@
+import next50 from './suites/dom-next50/selection.json' with {type:'json'};
+import {OBSERVER_NEXT50_BLOBS} from './cohorts/observer-next50.mjs';
 import {validNativeAssertionHost,NATIVE_SETUP_SOURCE,NATIVE_SETUP_RESOURCE_SHA256} from './native-assertion-delivery.mjs';
-// Required receipts for the reviewed frozen native scope. This is not certification.
+// Required receipts for the release scope and exact candidate list. No certification.
 export const NATIVE_ASSERTION_SOURCES=Object.freeze([
   "dom/abort/AbortSignal.any.js",
   "dom/abort/abort-signal-any.any.js",
@@ -369,6 +371,6 @@ export const NATIVE_ASSERTION_SOURCES=Object.freeze([
   "dom/window-extends-event-target.html",
   "dom/xpath-result-single-node-value-nullable.html"
 ]);
-const required=new Set(NATIVE_ASSERTION_SOURCES);
+const required=new Set([...NATIVE_ASSERTION_SOURCES,...next50.variants.map(row=>row.source),...Object.keys(OBSERVER_NEXT50_BLOBS)]);
 export function requiresNativeAssertion(source) {return required.has(source);}
-export function validNativeAssertionEvidence(engine,row) {return engine!=='browserEnv'||!requiresNativeAssertion(row?.file)||(validNativeAssertionHost(row?.assertionHost)&&(!row.assertionHost.setupScriptSha256||(row.file===NATIVE_SETUP_SOURCE&&row.resources?.[row.file]===NATIVE_SETUP_RESOURCE_SHA256)));}
+export function validNativeAssertionEvidence(engine,row) {return engine!=='browserEnv'||!requiresNativeAssertion(row?.file)||(validNativeAssertionHost(row?.assertionHost)&&(!row.assertionHost.setupScriptSha256||(row.file===NATIVE_SETUP_SOURCE&&row.resources?.[row.file]===NATIVE_SETUP_RESOURCE_SHA256))&&(!row.assertionHost.observerTextScriptSha256||(row.file==='dom/nodes/MutationObserver-textContent.html'&&row.resources?.[row.file]===OBSERVER_NEXT50_BLOBS[row.file])));}

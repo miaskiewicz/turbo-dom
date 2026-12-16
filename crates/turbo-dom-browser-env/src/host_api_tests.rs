@@ -2741,6 +2741,12 @@ fn frame_removal_hook_runs_before_outer_html_and_revalidates() {
                 FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
                 vec![(true, true)]
             );
+            // The one-shot outerHTML precheck must not skip the next ordinary replacement.
+            eval(scope, "const next=document.createElement('div');next.innerHTML='<iframe></iframe>';document.body.appendChild(next);document.body.replaceChild(document.createElement('p'),next);");
+            assert_eq!(
+                FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+                vec![(true, true), (true, true)]
+            );
             crate::browser_env::host_internals::set_frame_removal_handler(context, None);
         },
     );

@@ -13,3 +13,8 @@ test('self-closing XML scripts remain tracked resources',()=>{
   const blocks=scriptsForXml('<script src="/resources/testharness.js"></script><script src="helper.js"/><script><![CDATA[test(()=>{})]]></script>');
   assert.deepEqual(blocks,[{source:'/resources/testharness.js',inline:''},{source:'helper.js',inline:''},{source:null,inline:'test(()=>{})'}]);
 });
+test('SVG XHTML script prefix retains source and CDATA boundaries',()=>{
+  const source='<svg xmlns:h="http://www.w3.org/1999/xhtml"><h:script src="/resources/testharness.js"/><h:script><![CDATA[test(()=>{})]]></h:script></svg>';
+  assert.deepEqual(scriptsForXml(source),[{source:'/resources/testharness.js',inline:''},{source:null,inline:'test(()=>{})'}]);
+  assert.throws(()=>scriptsForXml(source.replace('http://www.w3.org/1999/xhtml','urn:other')));
+});

@@ -136,6 +136,8 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
             #[cfg(feature = "host-internals")]
             hyperlink_activation::set_hyperlink_activation_handler(context, None);
             #[cfg(feature = "host-internals")]
+            document_stream::set_frame_document_loader(context, None);
+            #[cfg(feature = "host-internals")]
             frame_removal::set_frame_removal_handler(context, None);
             #[cfg(feature = "host-internals")]
             frame_removal::set_frame_removal_interest(context, None);
@@ -189,6 +191,8 @@ pub use document_legacy::{
 };
 #[path = "document_stream.rs"]
 mod document_stream;
+#[path = "fragment_target.rs"]
+mod fragment_target;
 pub use document_stream::{
     advance_host_parser, begin_host_parser, host_parser_is_current, HostParserToken,
 };
@@ -1007,7 +1011,7 @@ pub fn install_independent_xml(
     content_type: &str,
     encoding: &str,
 ) -> Result<bool, XmlWindowError> {
-    if !matches!(content_type, "application/xml" | "application/xhtml+xml") {
+    if !matches!(content_type, "application/xml" | "application/xhtml+xml" | "image/svg+xml") {
         return Err(XmlWindowError::UnsupportedMime);
     }
     let encoding = encoding_rs::Encoding::for_label(encoding.as_bytes())
@@ -4458,7 +4462,7 @@ thread_local! {
 }
 
 /// Which state-dependent selector transforms can change (or reject) `selector`: bit 0
-/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition. A property of the text,
+/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target. A property of the text,
 /// kept per selector (the map is dropped past 4096 entries).
 fn transform_mask(selector: &str) -> u8 {
     if let Some(mask) = TRANSFORM_MASKS.with(|masks| masks.borrow().get(selector).copied()) {
@@ -4468,7 +4472,8 @@ fn transform_mask(selector: &str) -> u8 {
         | u8::from(html_dialog::applies(selector)) << 1
         | u8::from(interest_invokers::applies(selector)) << 2
         | u8::from(form_pseudo::applies(selector)) << 3
-        | u8::from(view_transitions::applies(selector)) << 4;
+        | u8::from(view_transitions::applies(selector)) << 4
+        | u8::from(fragment_target::applies(selector)) << 5;
     TRANSFORM_MASKS.with(|masks| {
         let mut masks = masks.borrow_mut();
         if masks.len() >= 4096 {
@@ -4567,7 +4572,7 @@ fn rewrite_pseudo_selector_stages(
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
     let mut rewritten = false;
-    for bit in 0..5u8 {
+    for bit in 0..6u8 {
         if !rewritten && mask & (1 << bit) == 0 {
             continue;
         }
@@ -4578,7 +4583,8 @@ fn rewrite_pseudo_selector_stages(
             2 => interest_invokers::selector(scope, node, &transformed, reported_error)?,
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
-            _ => view_transitions::selector(scope, node, &transformed)?,
+            4 => view_transitions::selector(scope, node, &transformed)?,
+            _ => fragment_target::selector(node, &transformed)?,
         };
         receipt.check()?;
         if next != transformed {
@@ -5004,6 +5010,10 @@ fn set_inner_html<'s>(
         custom_elements::parsed_with_context(scope, object, node);
         template_contents::realize(scope, object);
     }
+    // Fragment scripts are inert before post-connection consumers see the nodes.
+    for &child in &children {
+        script_state::parsed(child, true);
+    }
     let mark = custom_elements::event_mark(scope);
     let prepared = custom_elements::prepare_parser_inserted(scope, node, &parsed);
     if !dom_mutations::replace_children_snapshot(scope, h, &children) {
@@ -5094,42 +5104,31 @@ fn set_outer_html<'s>(
         );
         return;
     };
-    let position = with_tree(|tree| {
-        let children = tree.children(parent);
-        children
-            .iter()
-            .position(|&child| child == node)
-            .map(|index| (index, children.len()))
-    })
-    .flatten();
-    range_live::removing(scope, node);
-    let mark = custom_elements::event_mark(scope);
-    with_tree_mut(|tree| {
-        tree.insert_adjacent_html_utf16(node, "beforebegin", &html);
-        tree.remove_child(parent, node);
-    });
-    let object = wrap(scope, parent);
-    template_contents::realize(scope, object);
-    let mut parsed = Vec::new();
-    if let Some((index, previous_count)) = position {
-        let count = with_tree(|tree| tree.children(parent).len()).unwrap_or(previous_count - 1);
-        let added = count.saturating_add(1).saturating_sub(previous_count);
-        for child in with_tree(|tree| {
-            tree.children(parent)
-                .into_iter()
-                .skip(index)
-                .take(added)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default()
-        {
-            let child = wrap(scope, child);
-            template_contents::mark_parsed(scope, child, true);
-            parsed.push(child);
-        }
-        range_live::inserting(scope, parent, index, added);
+    let children = with_tree_mut(|tree| tree.parse_inner_html_utf16(parent, &html))
+        .unwrap_or_default();
+    let parsed = children
+        .iter()
+        .map(|&child| wrap(scope, child))
+        .collect::<Vec<_>>();
+    for &object in &parsed {
+        custom_elements::parsed_with_context(scope, object, parent_object);
+        template_contents::realize(scope, object);
     }
-    custom_elements::parser_inserted(scope, object, &parsed, mark, None);
+    // Fragment scripts are inert before post-connection consumers see the nodes.
+    for &child in &children {
+        script_state::parsed(child, true);
+    }
+    let mark = custom_elements::event_mark(scope);
+    let prepared = custom_elements::prepare_parser_inserted(scope, parent_object, &parsed);
+    if !dom_mutations::replace_disconnected(scope, parent, &children, node) {
+        return;
+    }
+    let _parent_owner = DomScope::for_object(scope, parent_object);
+    template_contents::realize(scope, parent_object);
+    for &object in &parsed {
+        template_contents::mark_parsed(scope, object, true);
+    }
+    custom_elements::parser_inserted(scope, parent_object, &parsed, mark, prepared);
 }
 
 /// `children` = element-only child nodes (HTMLCollection-ish array).
@@ -6885,7 +6884,20 @@ fn listener_options<'s>(
     }
     let top = with_tree(|tree| {
         handle_of(scope, args.this()).is_some_and(|node| {
-            tree.node_type_id(node) == 9 || tree.local_name(node) == Some("body")
+            if tree.node_type_id(node) == 9 {
+                return true;
+            }
+            let document_element = tree
+                .children(tree.root())
+                .into_iter()
+                .find(|&child| tree.node_type_id(child) == 1);
+            let body = document_element.and_then(|element| {
+                tree.children(element).into_iter().find(|&child| {
+                    tree.namespace_id(child) == 0
+                        && matches!(tree.local_name(child), Some("body" | "frameset"))
+                })
+            });
+            document_element == Some(node) || body == Some(node)
         })
     })
     .unwrap_or(false);

@@ -124,10 +124,34 @@ fn update(
     kind: Change,
     change: impl Fn(Handle, usize, bool) -> Option<(Handle, usize)>,
 ) {
+    update_matching(scope, kind, |_, _| true, change);
+}
+
+fn update_matching(
+    scope: &mut v8::PinScope,
+    kind: Change,
+    matches: impl Fn(Handle, bool) -> bool,
+    change: impl Fn(Handle, usize, bool) -> Option<(Handle, usize)>,
+) {
     let Some(records) = scope.get_slot::<Rc<Records>>().cloned() else {
         return;
     };
     let mut notify = Vec::new();
+    let points = [
+        (
+            "startContainer",
+            "startOffset",
+            v8::String::new(scope, "startContainer").unwrap(),
+            v8::String::new(scope, "startOffset").unwrap(),
+        ),
+        (
+            "endContainer",
+            "endOffset",
+            v8::String::new(scope, "endContainer").unwrap(),
+            v8::String::new(scope, "endOffset").unwrap(),
+        ),
+    ];
+    let current_dom = DOM_ID.with(|id| id.get());
     {
         let mut entries = records.0.borrow_mut();
         entries.retain(|entry| !entry.record.is_empty());
@@ -141,22 +165,25 @@ fn update(
             };
             parser::read_parser_record(scope, record, None);
             let mut moved = false;
-            for (container, offset) in [
-                ("startContainer", "startOffset"),
-                ("endContainer", "endOffset"),
-            ] {
-                let Some(node) = get_prop(scope, record, container)
+            for (container, offset, container_key, offset_key) in points {
+                let Some(node) = record
+                    .get(scope, container_key.into())
                     .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
                 else {
                     continue;
                 };
-                if dom_id_of(scope, node) != DOM_ID.with(|id| id.get()) {
+                let owner = tagged_owner(scope, node);
+                if dom_id_with_owner(scope, node, owner) != current_dom {
                     continue;
                 }
-                let Some(handle) = handle_of(scope, node) else {
+                let Some(handle) = handle_with_owner(scope, node, owner) else {
                     continue;
                 };
-                let position = get_prop(scope, record, offset)
+                if !matches(handle, editor) {
+                    continue;
+                }
+                let position = record
+                    .get(scope, offset_key.into())
                     .and_then(|value| value.uint32_value(scope))
                     .unwrap_or(0) as usize;
                 if let Some((node, position)) = change(handle, position, editor) {
@@ -258,15 +285,20 @@ pub(super) fn replacing_data(
     if let Some(parent) = with_tree(|tree| tree.parent(node)).flatten() {
         selection::textarea_children(scope, parent, false);
     }
-    update(scope, Change::Data, |container, position, _| {
-        if container != node || position <= offset {
-            None
-        } else if position <= offset.saturating_add(count) {
-            Some((container, offset))
-        } else {
-            Some((container, position - count + inserted))
-        }
-    });
+    update_matching(
+        scope,
+        Change::Data,
+        |container, _| container == node,
+        |container, position, _| {
+            if container != node || position <= offset {
+                None
+            } else if position <= offset.saturating_add(count) {
+                Some((container, offset))
+            } else {
+                Some((container, position - count + inserted))
+            }
+        },
+    );
 }
 
 pub(super) fn splitting(scope: &mut v8::PinScope, node: Handle, next: Handle, offset: usize) {
@@ -330,50 +362,58 @@ pub(super) fn merging_text(scope: &mut v8::PinScope, into: Handle, from: Handle,
 }
 
 pub(super) fn normalize(scope: &mut v8::PinScope, root: Handle) {
-    let mut parents = vec![root];
-    while let Some(parent) = parents.pop() {
-        let mut node = with_tree(|tree| tree.first_child(parent)).flatten();
-        while let Some(current) = node {
+    let mut pending = Vec::new();
+    if let Some(first) = with_tree(|tree| tree.first_child(root)).flatten() {
+        pending.push((root, first));
+    }
+    while let Some((parent, current)) = pending.pop() {
+        if scope.is_execution_terminating() {
+            return;
+        }
+        if with_tree(|tree| tree.node_type_id(current)) != Some(3) {
+            if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+                pending.push((parent, next));
+            }
+            if let Some(first) = with_tree(|tree| tree.first_child(current)).flatten() {
+                pending.push((current, first));
+            }
+            continue;
+        }
+        let mut text = with_tree(|tree| tree.node_value_utf16(current))
+            .flatten()
+            .unwrap_or_default();
+        if text.is_empty() {
+            if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+                pending.push((parent, next));
+            }
+            removing(scope, current);
+            with_tree_mut(|tree| tree.remove_child(parent, current));
+            continue;
+        }
+        while let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
             if scope.is_execution_terminating() {
                 return;
             }
-            if with_tree(|tree| tree.node_type_id(current)) != Some(3) {
-                parents.push(current);
-                node = with_tree(|tree| tree.next_sibling(current)).flatten();
-                continue;
+            if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
+                break;
             }
-            let mut text = with_tree(|tree| tree.node_value_utf16(current))
+            let next_text = with_tree(|tree| tree.node_value_utf16(next))
                 .flatten()
                 .unwrap_or_default();
-            if text.is_empty() {
-                node = with_tree(|tree| tree.next_sibling(current)).flatten();
-                removing(scope, current);
-                with_tree_mut(|tree| tree.remove_child(parent, current));
-                continue;
-            }
-            while let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
-                if scope.is_execution_terminating() {
-                    return;
-                }
-                if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
-                    break;
-                }
-                let next_text = with_tree(|tree| tree.node_value_utf16(next))
-                    .flatten()
-                    .unwrap_or_default();
-                if next_text.is_empty() {
-                    removing(scope, next);
-                    with_tree_mut(|tree| tree.remove_child(parent, next));
-                    continue;
-                }
-                let length = text.len();
-                text.extend(next_text);
-                merging_text(scope, current, next, length);
-                with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
+            if next_text.is_empty() {
                 removing(scope, next);
                 with_tree_mut(|tree| tree.remove_child(parent, next));
+                continue;
             }
-            node = with_tree(|tree| tree.next_sibling(current)).flatten();
+            let length = text.len();
+            text.extend(next_text);
+            merging_text(scope, current, next, length);
+            with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
+            removing(scope, next);
+            with_tree_mut(|tree| tree.remove_child(parent, next));
+        }
+        if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+            pending.push((parent, next));
         }
     }
 }

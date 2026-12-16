@@ -95,7 +95,7 @@ export class Event {
     if (init == null) init = {};
     else if (typeof init !== 'object' && typeof init !== 'function') throw new TypeError('Event init must be a dictionary');
     eventApply(eventAdd, eventBrand, [this]);
-    eventApply(trustSet, eventStates, [this, {__proto__: null, stop: false, immediate: false, passive: false, path: null}]);
+    eventApply(trustSet, eventStates, [this, {__proto__: null, initialized: true, stop: false, immediate: false, passive: false, path: null}]);
     const getter = eventApply(trustGet, trustTokens, [token]) || eventApply(trustGet, trustTokens, [eventTrust]);
     eventDefine(this, 'isTrusted', {__proto__: null, get: getter, enumerable: true, configurable: false});
     this.type = type;
@@ -139,7 +139,7 @@ export class Event {
     if (arguments.length === 0 || typeof type === 'symbol') throw new TypeError('initEvent requires a type');
     const eventType = `${type}`;
     if (eventApply(eventHas, dispatchingEvents, [this])) return;
-    const state = eventState(this); state.stop = false; state.immediate = false; state.trusted = false;
+    const state = eventState(this); state.initialized = true; state.stop = false; state.immediate = false; state.trusted = false;
     this.defaultPrevented = false;
     this.type = eventType;
     this.bubbles = !!bubbles;
@@ -153,6 +153,7 @@ for (const name of ['target','srcElement','cancelBubble','timeStamp']) {
 }
 
 const eventInitEvent = Event.prototype.initEvent;
+export function markEventUninitialized(event) { eventState(event).initialized = false; return event; }
 export class CustomEvent extends Event {
   #detail;
   constructor(type, init = {}) {
@@ -285,6 +286,9 @@ function retarget(a, b) {
 
 const eventTargetBrands = new WeakSet();
 export function isWindowEventTarget(value) { return eventApply(trustGet, windowEventTargets, [value]) !== undefined; }
+export function eventWindowOwnsDocument(window, document) {
+  return isWindowEventTarget(window) && eventApply(trustGet, documentEventWindows, [document]) === window;
+}
 export function isEventTarget(value) { return eventApply(eventHas, eventTargetBrands, [value]) || isWindowEventTarget(value); }
 
 export function initializeEventTarget(target) { target.__listeners = null; eventTargetBrands.add(target); }
@@ -346,14 +350,23 @@ function listenerTarget(target) { return target==null&&ownedGlobalDocument?event
 function dictionaryOptions(options) { return options != null && (typeof options === 'object' || typeof options === 'function'); }
 function listenerCapture(options) { return dictionaryOptions(options) ? !!options.capture : !!options; }
 function listenerOptions(options) {
-  let capture = false, once = false, passive = false, signal;
+  let capture = false, once = false, passive, signal;
   if (typeof options === 'boolean') capture = options;
   else if (dictionaryOptions(options)) {
-    capture = !!options.capture; once = !!options.once; passive = !!options.passive;
+    capture = !!options.capture; once = !!options.once;
+    const passiveOption = options.passive;
+    if (passiveOption !== undefined) passive = !!passiveOption;
     signal = options.signal;
     if (signal !== undefined) signalAborted(signal);
   } else capture = !!options;
   return {capture, once, passive, signal};
+}
+function defaultPassiveValue(type, target) {
+  if (type !== 'touchstart' && type !== 'touchmove' && type !== 'wheel' && type !== 'mousewheel') return false;
+  if (isWindowEventTarget(target)) return true;
+  if (!nodeBrand?.(target)) return false;
+  const document = nodeOwner(target) || target;
+  return target === document || target === document.documentElement || target === document.body;
 }
 function findListener(list, callback, capture) {
   for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return list[i];
@@ -374,7 +387,7 @@ export class EventTarget {
     const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
-    const {capture, once, passive, signal} = listenerOptions(options);
+    const {capture, once, passive: passiveOption, signal} = listenerOptions(options);
     if (ignoreListener(callback, signal)) return;
     if (!storage.__listeners) storage.__listeners = new Map();
     let list = storage.__listeners.get(type);
@@ -383,6 +396,7 @@ export class EventTarget {
     // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
     // snapshot, so a listener the current dispatch removed must be skipped (WHATWG).
     // Initialized here to keep the listener object shape monomorphic on the hot path.
+    const passive = passiveOption === undefined ? defaultPassiveValue(type, target) : passiveOption;
     const listener = { callback, capture, once, passive, removed: false, abortCleanup: null };
     list.push(listener);
     signalListenerChanged(target, type, 1);
@@ -541,6 +555,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
   requireIdleEvent(event);
   const state = eventState(event);
+  if (!state.initialized) throw new EventDOMException('The event is not initialized', 'InvalidStateError');
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
@@ -793,6 +808,7 @@ const ON_EVENTS = [
   'pointerenter', 'pointerleave', 'pointercancel', 'touchstart', 'touchend',
   'touchmove', 'animationstart', 'animationend', 'transitionend', 'paste', 'copy',
   'cut', 'drop', 'dragstart', 'dragover', 'dragend', 'select', 'invalid', 'beforeinput',
+  'abort', 'loadstart', 'loadend', 'progress', 'readystatechange',
 ];
 for (const type of ON_EVENTS) {
   const slot = '__on_' + type;

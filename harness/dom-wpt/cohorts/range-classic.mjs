@@ -1,4 +1,5 @@
 import {CLASSIC_ASSERTION_MODEL,validClassicAssertionRows} from '../npm-classic-assertion-proof.mjs';
+import {NEXT50_RANGE_CLASSIC_BLOBS} from './next50-ranges.mjs';
 import {validNativeClassicAssertion} from '../native-classic-assertion-proof.mjs';
 import {TOKEN_COVERAGE_SOURCE, TOKEN_COVERAGE_MODEL} from '../tokenlist-coverage-proof.mjs';
 import {NPM_TEXTCONTENT} from './npm-textcontent.mjs';
@@ -19,6 +20,7 @@ import { SOURCE as SHADOW_QUERY_SOURCE } from '../range-shadow-query.mjs';
 import { SOURCE as OPAQUE_UNSUPPORTED_SOURCE } from './opaque-unsupported-helper.mjs';
 
 export const CLASSIC_NPM_BLOBS = Object.freeze({
+  ...NEXT50_RANGE_CLASSIC_BLOBS,
   'dom/nodes/Node-contains.html': 'c44f072b11ff083218322e74ef427c766f8f8ed5',
   'dom/nodes/Node-properties.html': '5fc2c65a8fe718266fba727314729352f3d694cf',
   'dom/nodes/Node-compareDocumentPosition.html': '158eb4d8641718fb6b82919609311fe5febf222d',
@@ -52,6 +54,7 @@ export function expectsClassicHost(engine, source) {
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
 // This helper needs true classic-script globals and cannot run in indirect eval.
 export const RANGE_CLASSIC_CASES = Object.freeze([
+  ...Object.keys(NEXT50_RANGE_CLASSIC_BLOBS).filter(path => path !== 'dom/ranges/Range-mutations-replaceData.html'),
   'dom/nodes/Node-contains.html',
   'dom/nodes/Node-properties.html',
   'dom/nodes/Node-compareDocumentPosition.html',
@@ -80,9 +83,7 @@ export const RANGE_CLASSIC_CASES = Object.freeze([
 
 
 ]);
-const NPM_ONLY_CASES = new Set([
-  'dom/ranges/Range-mutations-replaceData.html',
-]);
+const NPM_ONLY_CASES = new Set([]);
 export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({
   path,
   support: Object.freeze({ npm:Object.hasOwn(CLASSIC_NPM_BLOBS, path) ? 'reviewed' : 'unreviewed', browserEnv:NPM_ONLY_CASES.has(path) ? 'unreviewed' : 'reviewed', chrome:'reviewed' }),
@@ -91,6 +92,7 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
 
 export const NATIVE_DEFERRED_TAIL_MODEL = 'staged-range-origin-v4';
 export const NATIVE_DEFERRED_TAIL_CASES = Object.freeze([
+  'dom/ranges/Range-selectNode.html',
   'dom/ranges/Range-set.html',
   'dom/ranges/Range-compareBoundaryPoints.html',
   'dom/ranges/Range-isPointInRange.html',
@@ -101,11 +103,13 @@ export const NATIVE_DEFERRED_TAIL_CASES = Object.freeze([
 // Native suppresses harness output and parses the full fixture before scripts.
 // common.js includes document-rooted ranges and nodes, so host DOM matters.
 export const CLASSIC_ADAPTED_CASES = RANGE_CLASSIC_CASES;
+export const NPM_RANGE_TAIL_SOURCE='dom/ranges/Range-selectNode.html';
+export const NPM_RANGE_TAIL_MODEL='staged-range-final-lf-v1';
 export function validClassicEvidence(host, source, engine) {
   // Old npm takeRecords runs skipped parser-script microtask checkpoints.
   if (engine === 'npm' && source === TAKE_RECORDS) return host?.model === 'preparsed-document-output-suppressed' && host?.scriptCheckpoint === 'node-drained-between-classic-scripts' && host?.brokenObserver === 'detected';
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
-  if(engine==='npm' && Object.hasOwn(CLASSIC_NPM_BLOBS,source)) return host.assertion===CLASSIC_ASSERTION_MODEL && validClassicAssertionRows(host.assertionResults);
+  if(engine==='npm' && Object.hasOwn(CLASSIC_NPM_BLOBS,source)) return host.assertion===CLASSIC_ASSERTION_MODEL && validClassicAssertionRows(host.assertionResults) && (source!==NPM_RANGE_TAIL_SOURCE || host.parserTail===NPM_RANGE_TAIL_MODEL);
   if (engine === 'browserEnv' && NATIVE_DEFERRED_TAIL_CASES.includes(source) && (host.parserTail !== NATIVE_DEFERRED_TAIL_MODEL || host.origin !== 'http://wpt.test/'+source)) return false;
   if(engine==='browserEnv' && RANGE_CLASSIC_CASES.includes(source))return validNativeClassicAssertion(host);
   if (engine === 'browserEnv' && source === TOKEN_COVERAGE_SOURCE) return host.assertion === TOKEN_COVERAGE_MODEL;

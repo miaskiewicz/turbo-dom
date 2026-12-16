@@ -1,0 +1,273 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/attribute-qualified-lookup-chrome-control.mjs",
+    "sha256": "1d7482f5a5ef8d463677590b36390849b6e714fe494fc73d1f2aa9500a52d356"
+  },
+  "launch": {
+    "headless": true,
+    "args": [
+      "--use-mock-keychain",
+      "--password-store=basic"
+    ]
+  },
+  "controls": [
+    {
+      "id": "attribute-null-namespace-priority",
+      "test": {
+        "kind": "direct",
+        "id": "attribute-null-namespace-priority"
+      },
+      "standardExpected": {
+        "value": "namespaced"
+      },
+      "chromeObserved": {
+        "value": "plain"
+      }
+    }
+  ],
+  "matrix": [
+    {
+      "prefix": "",
+      "plainFirst": false,
+      "method": "read",
+      "result": "namespaced",
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ],
+        [
+          null,
+          "plain"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": false,
+      "method": "node",
+      "result": "urn:a",
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ],
+        [
+          null,
+          "plain"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": false,
+      "method": "set",
+      "result": null,
+      "attributes": [
+        [
+          "urn:a",
+          "changed"
+        ],
+        [
+          null,
+          "plain"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": false,
+      "method": "remove",
+      "result": null,
+      "attributes": [
+        [
+          null,
+          "plain"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": true,
+      "method": "read",
+      "result": "plain",
+      "attributes": [
+        [
+          null,
+          "plain"
+        ],
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": true,
+      "method": "node",
+      "result": null,
+      "attributes": [
+        [
+          null,
+          "plain"
+        ],
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": true,
+      "method": "set",
+      "result": null,
+      "attributes": [
+        [
+          null,
+          "changed"
+        ],
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "",
+      "plainFirst": true,
+      "method": "remove",
+      "result": null,
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": false,
+      "method": "read",
+      "result": "plain",
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ],
+        [
+          null,
+          "plain"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": false,
+      "method": "node",
+      "result": null,
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ],
+        [
+          null,
+          "plain"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": false,
+      "method": "set",
+      "result": null,
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ],
+        [
+          null,
+          "changed"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": false,
+      "method": "remove",
+      "result": null,
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": true,
+      "method": "read",
+      "result": "plain",
+      "attributes": [
+        [
+          null,
+          "plain"
+        ],
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": true,
+      "method": "node",
+      "result": null,
+      "attributes": [
+        [
+          null,
+          "plain"
+        ],
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": true,
+      "method": "set",
+      "result": null,
+      "attributes": [
+        [
+          null,
+          "changed"
+        ],
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    },
+    {
+      "prefix": "p:",
+      "plainFirst": true,
+      "method": "remove",
+      "result": null,
+      "attributes": [
+        [
+          "urn:a",
+          "namespaced"
+        ]
+      ]
+    }
+  ]
+}

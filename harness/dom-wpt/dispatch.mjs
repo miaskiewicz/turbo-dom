@@ -1,3 +1,8 @@
+import {SCRIPT_TREE_SOURCES} from './next50-script-tree.mjs';
+import {NEXT50_RESOURCE_FRAME_SOURCES} from './next50-resource-frames.mjs';
+import {NEXT50_BLANK_FRAME_SOURCES} from './next50-blank-frames.mjs';
+import {NEXT50_EVENT_SOURCES} from './next50-events.mjs';
+import {OBSERVER_NEXT50_BLOBS} from './cohorts/observer-next50.mjs';
 import {OWNED_GLOBAL_SOURCES} from './npm-owned-global-host.mjs';
 import {NODE_SAME_REALM_SOURCES} from './node-same-realm-program.mjs';
 import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
@@ -37,6 +42,25 @@ const BLANK_DOCUMENT_CASES = new Set([...COHORT,
 export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (heldListener(engine,row.source)) return null;
   if (row.support[engine] !== 'reviewed') return null;
+  if((Object.hasOwn(SCRIPT_TREE_SOURCES,row.source)||Object.hasOwn(NEXT50_RESOURCE_FRAME_SOURCES,row.source))&&row.url==='/'+row.source){
+    const script=Object.hasOwn(SCRIPT_TREE_SOURCES,row.source)?'next50-script-tree-worker.mjs':'next50-resource-frame-worker.mjs';
+    if(engine==='npm')return {script,args:[engine,row.source,'-']};
+    if(engine==='browserEnv')return tools.asyncProbe?{script,args:[engine,row.source,tools.asyncProbe]}:null;
+  }
+
+  if (Object.hasOwn(NEXT50_BLANK_FRAME_SOURCES,row.source)&&row.url==='/'+row.source){
+    if(engine==='npm')return {script:'next50-blank-frame-worker.mjs',args:[engine,row.source,'-']};
+    if(engine==='browserEnv')return tools.asyncProbe?{script:'next50-blank-frame-worker.mjs',args:[engine,row.source,tools.asyncProbe]}:null;
+  }
+  if(Object.hasOwn(NEXT50_EVENT_SOURCES,row.source)&&row.url==='/'+row.source.replace(/\.js$/,'.html')){
+    if(engine==='npm')return {script:'next50-event-worker.mjs',args:[engine,row.source,'-']};
+    if(engine==='browserEnv')return tools.asyncProbe?{script:'next50-event-worker.mjs',args:[engine,row.source,tools.asyncProbe]}:null;
+  }
+
+  if (Object.hasOwn(OBSERVER_NEXT50_BLOBS,row.source) && row.url==='/'+row.source) {
+    if(engine==='npm')return {script:'observer-next50-worker.mjs',args:[row.source,row.url,engine]};
+    if(engine==='browserEnv')return tools.asyncProbe?{script:'observer-next50-worker.mjs',args:[row.source,row.url,engine,tools.asyncProbe]}:null;
+  }
   if(engine==='npm'&&Object.hasOwn(OWNED_GLOBAL_SOURCES,row.source)&&row.url==='/'+row.source.replace(/\.js$/,'.html'))return {script:'npm-owned-global-worker.mjs',args:[row.source]};
   if(engine==='npm' && Object.hasOwn(NODE_SAME_REALM_SOURCES,row.source) && row.url==='/'+row.source)return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};
   if(engine==='npm' && Object.hasOwn(SAME_REALM_COLLECTION_SOURCES,row.source) && row.url==='/'+row.source)return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};
@@ -60,7 +84,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };
     return null;
   }
-  if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
+  if (/\.(?:xml|xhtml|xht|svg)$/.test(row.source) && row.url === `/${row.source}`) {
     if (engine === 'npm' && NPM_XML_CASES.includes(row.source)) return {script:'npm-xml-worker.mjs',args:[row.source,row.url]};
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
     if (engine === 'browserEnv' && tools.documentProbe) return { script:'xml-browser-env-worker.mjs', args:[row.source,tools.documentProbe] };

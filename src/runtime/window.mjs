@@ -1,7 +1,9 @@
 import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
+import {createWindowNamedAccess} from './window-named-properties.mjs';
 import {registerXPathWindow,unregisterXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
 import { ValidityState } from './form-validity.mjs';
 import { ErrorEvent, installErrorReporting, uninstallErrorReporting } from './error-reporting.mjs';
+import {installBodyWindowEventHandlers} from './body-window-events.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
 import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
@@ -25,7 +27,7 @@ import { isCssHostProxy } from './css-host-identity.mjs';
 import {
   Storage, makeMatchMedia,
   IntersectionObserver, ResizeObserver,
-  FileReader, makeCanvasStub,
+  FileReader as FileReaderBase, makeCanvasStub,
   makeLocation, makeHistory,
 } from './stubs.mjs';
 import { DOMRect, DOMRectReadOnly, DOMRectList } from './dom-rect.mjs';
@@ -35,8 +37,8 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
-  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
+  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
   EventTarget, ownEventRealmGlobal, unregisterWindowEventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
@@ -228,7 +230,7 @@ class TurboFormData {
 // localName (matcher = string or RegExp). Avoids aliasing every interface to
 // Element (which made `instanceof HTMLAnchorElement` true for ALL elements).
 const interfaceHasInstance = Function.prototype[Symbol.hasInstance];
-function tagClass(matcher) {
+function tagClass(matcher, Base=HTMLElement) {
   const test = typeof matcher === 'string' ? (n) => n === matcher : (n) => matcher.test(n);
   // a customized built-in's super() (custom-elements.mjs) returns the element being
   // constructed or upgraded; anything else is Chrome's TypeError
@@ -237,14 +239,11 @@ function tagClass(matcher) {
     if (custom !== null) return custom;
     throw new TypeError('Illegal constructor');
   };
-  // share Element.prototype so prototype-level spies/reads resolve (e.g.
-  // vi.spyOn(HTMLAnchorElement.prototype, 'click')); instanceof is decided by
-  // the tag matcher below, not the prototype chain.
-  C.prototype = Element.prototype;
+  C.prototype = Base.prototype;
   Object.defineProperty(C, Symbol.hasInstance, {
     value: function (o) {
       if (this !== C) return eventWindowApply(interfaceHasInstance, this, [o]);
-      return o != null && o.nodeType === 1 && test(o.localName);
+      return isRuntimeElement(o) && customElementTreeNamespace(o)===(Base===SVGElement?'svg':'') && test(customElementTreeLocalName(o));
     },
   });
   return C;
@@ -313,6 +312,19 @@ function captureMessagePrototype(Constructor) {
 }
 const observablePortDescriptors=captureMessagePrototype(MessagePort);
 const observableChannelDescriptors=captureMessagePrototype(MessageChannel);
+const fileReaderDescriptors=captureMessagePrototype(FileReaderBase);
+function fileReaderConstructor(document, Target) {
+  class FileReader extends Target {
+    constructor() {
+      super(); registerEventTargetConformance(this, document);
+      this.result=null;this.error=null;this.readyState=0;
+      this.onload=null;this.onloadend=null;this.onerror=null;
+    }
+  }
+  for(const key of windowReflectOwnKeys(fileReaderDescriptors))if(key!=='constructor')windowDefine(FileReader.prototype,key,fileReaderDescriptors[key]);
+  windowDefine(FileReader.prototype,Symbol.toStringTag,{value:'FileReader',configurable:true});
+  return FileReader;
+}
 function scopedMessagePrototype(Constructor,descriptors,parent) {
   const prototype=windowCreate(parent,descriptors);
   windowDefine(prototype,'constructor',{__proto__:null,value:Constructor,writable:true,configurable:true});
@@ -375,7 +387,6 @@ const SHARED_LAZY = {
     permissions: { query: async () => ({ state: 'prompt', addEventListener() {}, removeEventListener() {} }) },
     sendBeacon: () => true, vibrate: () => false,
   }),
-  performance: () => ({ now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }),
   Storage: () => Storage,
   devicePixelRatio: () => 1,
   innerWidth: () => 1024,
@@ -546,7 +557,8 @@ function installObservableWindowAliases(observable,base,textRealm) {
   if(observable) {
     for(const key of windowReflectOwnKeys(STATIC_BASE)) {
       const raw=STATIC_BASE[key];
-      const Constructor=textRealm.constructorFor(raw)||(cssWindowApply(cssWindowGet,observableAliasTemplates,[raw])!==undefined?observableAliasConstructor(raw,textRealm.constructorFor(Element).prototype):null);
+      const alias=cssWindowApply(cssWindowGet,observableAliasTemplates,[raw]);
+      const Constructor=textRealm.constructorFor(raw)||(alias!==undefined?observableAliasConstructor(raw,textRealm.constructorFor(alias.base).prototype):null);
       if(Constructor)windowDefine(base,key,{__proto__:null,value:Constructor,writable:true,configurable:true,enumerable:false});
     }
     windowDefine(base,'DocumentFragment',{__proto__:null,value:textRealm.constructorFor(DocumentFragment),writable:true,configurable:true,enumerable:false});
@@ -598,11 +610,11 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
   const {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm}=windowRealms(document,observable,ownedRequest);
-  const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
+  const pendingTextRealm={__proto__:null,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
-      windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
+      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
   const base = {
@@ -618,7 +630,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
       },
     }),
     HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
-    Text:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
+    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {
         return Reflect.construct(target, [document], newTarget);
@@ -637,6 +649,10 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
+  class Window extends WindowEventTarget { constructor() { throw new OwnedWindowTypeError('Illegal constructor'); } }
+  windowDefine(Window.prototype, Symbol.toStringTag, {value:'Window', configurable:true});
+  windowSetPrototype(base, Window.prototype);
+  windowDefine(base, 'Window', {value:Window, writable:true, configurable:true, enumerable:false});
 
   installObservableWindowAliases(observable,base,textRealm);
   windowDefine(base,'event',{__proto__:null,enumerable:true,configurable:true,get(){return readWindowCurrentEvent(this===base?windowProxy:this);},set(value){readWindowCurrentEvent(this===base?windowProxy:this);windowDefine(this,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});}});
@@ -658,6 +674,9 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     }, 0);
   }
   const lazy = {
+    FileReader: () => fileReaderConstructor(document,WindowEventTarget),
+    XMLHttpRequest: () => makeXHR(document,WindowEventTarget),
+    performance: () => registerEventTargetConformance(Object.assign(new WindowEventTarget(), { now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }), document),
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
     origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
@@ -677,18 +696,20 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     lazy.XPathEvaluator=()=>xpathConstructor(document,'XPathEvaluator');
   }
 
+  const namedWindowValue=createWindowNamedAccess(document);
   const windowHandler = {
     __proto__:windowHandlerPrototype,
     get(t, k) {
       if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return windowProxy;
       if (k in t) {materializeTextRealm(t,k);return t[k];}
       if (k in STATIC_BASE) return STATIC_BASE[k];
-      return materializeLazy(t, k, lazy, touched);
+      if(k in lazy || k in SHARED_LAZY)return materializeLazy(t,k,lazy,touched);
+      return namedWindowValue(k);
     },
     set(t, k, v) { materializeTextRealm(t,k); if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
     has(t, k) {
       return k in t || k in STATIC_BASE || k in lazy || k in SHARED_LAZY ||
-        k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top';
+        k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top' || namedWindowValue(k)!==undefined;
     },
     // so vi.spyOn(window, 'scrollTo'/'open'/…) finds STATIC_BASE methods as own
     // props; spyOn then defineProperty's the spy onto base (target), shadowing it.
@@ -730,10 +751,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   function prepareOwnedGlobals() {
     let installOwnedGlobals=null;
     if(ownedRequest) {
-      class Window extends EventTarget {constructor(){throw new OwnedWindowTypeError('Illegal constructor');}}
-      windowSetPrototype(base,Window.prototype);
       delete base.addEventListener;delete base.removeEventListener;delete base.dispatchEvent;
-      base.Window=Window;
       const target=ownedRequest.target, originals=new Map();
       const prototype=windowGetPrototype(target), keys=windowReflectOwnKeys(target);
       for(let index=0;index<keys.length;index++)eventWindowApply(ownedMapSet,originals,[keys[index],ownedDescriptor(windowReflectDescriptor(target,keys[index]))]);
@@ -750,7 +768,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
         if(failed)throw new OwnedWindowTypeError('Owned global Window cleanup failed');
       };
       installOwnedGlobals=()=>{
-      const names=[...new Set(['window','self','parent','top','frames',...observableGlobals,...Object.keys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
+      const names=[...new Set(['window','self','parent','top','frames','Window',...observableGlobals,...Object.keys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
       for(const key of names){const descriptor=windowReflectDescriptor(target,key);if(descriptor&&!descriptor.configurable)throw new OwnedWindowTypeError('Owned global property is not configurable: '+key);}
       windowSetPrototype(target,Window.prototype);
       for(const key of names) {
@@ -770,6 +788,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   textRealm.setWindow(windowProxy);
   registerXPathWindow(document,windowProxy);
   installErrorReporting(windowProxy, base);
+  installBodyWindowEventHandlers(windowProxy,base,addWindowEventListener,removeWindowEventListener);
   if(observableScope)setEventTargetScopeWindow(observableScope,windowProxy);
   const observableGlobals=optionalWindowObservables(observable,windowProxy,base,observableScope);
   let visibilityStyleReader;
@@ -786,7 +805,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), ...optionalWindowKeys(observable,'DocumentFragment'), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: ['Window', ...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), ...optionalWindowKeys(observable,'DocumentFragment'), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);
@@ -907,21 +926,21 @@ const TURBO_FILE = makeFile();
 
 // Minimal XMLHttpRequest backed by fetch — enough that libraries that construct
 // one and issue a request don't crash. No-network setups still get a clean object.
-function makeXHR() {
-  return class XMLHttpRequest {
+function makeXHR(document, Target=EventTarget) {
+  return class XMLHttpRequest extends Target {
     constructor() {
+      super();
+      if (document) registerEventTargetConformance(this, document);
       this.readyState = 0; this.status = 0; this.statusText = ''; this.response = ''; this.responseText = '';
       this.responseType = ''; this.timeout = 0; this.withCredentials = false;
       this.onreadystatechange = null; this.onload = null; this.onerror = null; this.onabort = null;
-      this.__headers = {}; this.__method = 'GET'; this.__url = ''; this.__listeners = new Map(); this.__aborted = false;
+      this.__headers = {}; this.__method = 'GET'; this.__url = ''; this.__aborted = false;
     }
     open(method, url) { this.__method = method; this.__url = url; this.readyState = 1; this.__fire('readystatechange'); }
     setRequestHeader(k, v) { this.__headers[k] = v; }
     getResponseHeader() { return null; }
     getAllResponseHeaders() { return ''; }
-    addEventListener(t, cb) { const l = this.__listeners.get(t) || []; l.push(cb); this.__listeners.set(t, l); }
-    removeEventListener(t, cb) { const l = this.__listeners.get(t); if (l) this.__listeners.set(t, l.filter((x) => x !== cb)); }
-    __fire(type) { const ev = { type, target: this }; if (typeof this['on' + type] === 'function') this['on' + type](ev); for (const cb of this.__listeners.get(type) || []) cb(ev); }
+    __fire(type) { this.dispatchEvent(new ProgressEvent(type)); }
     abort() { this.__aborted = true; this.readyState = 0; this.__fire('abort'); }
     send(body) {
       const doFetch = liveFetchOrHost();
@@ -1048,41 +1067,40 @@ function cssSupports(a, b) {
 const STATIC_BASE = {
   NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, NamedNodeMap, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList, ValidityState,
   // DOM + event constructors (cheap class refs)
-  Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
+  Node, Attr, Element, HTMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
   Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,
-  // every element is a plain Element → `el instanceof HTMLElement` is true.
-  // Tag-specific interfaces match by localName via Symbol.hasInstance.
-  HTMLElement: Element, DOMTokenList, SVGElement, SVGAElement, MathMLElement,
+  // Tag aliases retain their namespace-specific base prototype.
+  DOMTokenList, SVGElement, SVGAElement, MathMLElement,
   // SVG interface globals. Libs (and test setup mocks) do
   // `Object.defineProperty(SVGSVGElement.prototype, 'viewBox', …)` and
   // `el instanceof SVGSVGElement`; an undefined global is a hard ReferenceError.
-  SVGSVGElement: tagClass('svg'), SVGPathElement: tagClass('path'),
-  SVGGElement: tagClass('g'), SVGCircleElement: tagClass('circle'),
-  SVGRectElement: tagClass('rect'), SVGLineElement: tagClass('line'),
-  SVGEllipseElement: tagClass('ellipse'), SVGPolygonElement: tagClass('polygon'),
-  SVGPolylineElement: tagClass('polyline'), SVGTextElement: tagClass('text'),
-  SVGTSpanElement: tagClass('tspan'), SVGUseElement: tagClass('use'),
-  SVGDefsElement: tagClass('defs'), SVGImageElement: tagClass('image'),
-  SVGStopElement: tagClass('stop'), SVGSymbolElement: tagClass('symbol'),
-  SVGMarkerElement: tagClass('marker'), SVGClipPathElement: tagClass('clipPath'),
-  SVGMaskElement: tagClass('mask'), SVGPatternElement: tagClass('pattern'),
-  SVGTitleElement: tagClass('title'), SVGDescElement: tagClass('desc'),
-  SVGForeignObjectElement: tagClass('foreignObject'),
+  SVGSVGElement: tagClass('svg',SVGElement), SVGPathElement: tagClass('path',SVGElement),
+  SVGGElement: tagClass('g',SVGElement), SVGCircleElement: tagClass('circle',SVGElement),
+  SVGRectElement: tagClass('rect',SVGElement), SVGLineElement: tagClass('line',SVGElement),
+  SVGEllipseElement: tagClass('ellipse',SVGElement), SVGPolygonElement: tagClass('polygon',SVGElement),
+  SVGPolylineElement: tagClass('polyline',SVGElement), SVGTextElement: tagClass('text',SVGElement),
+  SVGTSpanElement: tagClass('tspan',SVGElement), SVGUseElement: tagClass('use',SVGElement),
+  SVGDefsElement: tagClass('defs',SVGElement), SVGImageElement: tagClass('image',SVGElement),
+  SVGStopElement: tagClass('stop',SVGElement), SVGSymbolElement: tagClass('symbol',SVGElement),
+  SVGMarkerElement: tagClass('marker',SVGElement), SVGClipPathElement: tagClass('clipPath',SVGElement),
+  SVGMaskElement: tagClass('mask',SVGElement), SVGPatternElement: tagClass('pattern',SVGElement),
+  SVGTitleElement: tagClass('title',SVGElement), SVGDescElement: tagClass('desc',SVGElement),
+  SVGForeignObjectElement: tagClass('foreignObject',SVGElement),
   SVGGraphicsElement: Element, SVGGeometryElement: Element, SVGTextContentElement: Element,
   HTMLAnchorElement, HTMLInputElement,
   HTMLTextAreaElement, HTMLSelectElement: tagClass('select'),
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
   HTMLFormElement, HTMLImageElement: tagClass('img'),
   HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement,
-  HTMLLabelElement, HTMLDivElement: tagClass('div'),
+  HTMLLabelElement, HTMLDivElement,
   HTMLSpanElement: tagClass('span'), HTMLParagraphElement: tagClass('p'),
   HTMLUListElement: tagClass('ul'), HTMLLIElement: tagClass('li'),
-  HTMLBodyElement: tagClass('body'), HTMLIFrameElement,
-  HTMLHeadingElement: tagClass(/^h[1-6]$/),
+  HTMLBodyElement, HTMLIFrameElement,
+  HTMLHeadingElement,
   // Previously-missing interfaces: undefined globals make `el instanceof HTMLXElement`
   // throw "Right-hand side of 'instanceof' is not an object" — worse than returning
   // false. RTL/React probe these constantly.
@@ -1105,13 +1123,13 @@ const STATIC_BASE = {
   HTMLScriptElement, HTMLStyleElement: tagClass('style'),
   HTMLLinkElement, HTMLMetaElement: tagClass('meta'),
   HTMLTitleElement: tagClass('title'), HTMLBaseElement: tagClass('base'),
-  HTMLHeadElement: tagClass('head'), HTMLHtmlElement: tagClass('html'),
+  HTMLHeadElement: tagClass('head'), HTMLHtmlElement,
   HTMLDataElement: tagClass('data'), HTMLTimeElement: tagClass('time'),
   HTMLSlotElement: tagClass('slot'), HTMLMenuElement: tagClass('menu'),
-  HTMLDocument: Document,
-  MutationObserver, DOMParser, XMLSerializer, CSSStyleSheet,
+  HTMLDocument,
+  MutationObserver, MutationRecord, DOMParser, XMLSerializer, CSSStyleSheet,
   URL: TURBO_URL, URLSearchParams: typeof URLSearchParams !== 'undefined' ? URLSearchParams : undefined,
-  Blob: BlobBase, File: TURBO_FILE, FileReader,
+  Blob: BlobBase, File: TURBO_FILE,
   AbortController, AbortSignal, DOMException: globalThis.DOMException,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
   fetch: hostFetch ? turboFetch : undefined,
@@ -1125,7 +1143,6 @@ const STATIC_BASE = {
   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
   cancelIdleCallback: (id) => hostClearTimeout(id),
   CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
-  XMLHttpRequest: makeXHR(),
   Worker: class Worker { constructor() {} postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} },
   // timers delegate to captured host fns (NOT bare names — installed bare names
   // would resolve back here → recursion)
@@ -1141,10 +1158,12 @@ const STATIC_BASE = {
   alert() {}, confirm: () => false, prompt: () => null,
 };
 
-// Tag aliases keep their existing shared Element prototype and tag checks.
+// Tag aliases keep their base prototype and tag checks in each scope.
 const observableAliasTemplates=new WeakMap();
 for(const key of windowReflectOwnKeys(STATIC_BASE)) {
   const Type=STATIC_BASE[key];
-  if(typeof Type==='function'&&Type!==Element&&windowReflectDescriptor(Type,'prototype')?.value===Element.prototype)
-    cssWindowApply(cssWindowSet,observableAliasTemplates,[Type,{name:Type.name,length:Type.length,check:windowReflectDescriptor(Type,Symbol.hasInstance)?.value}]);
+  if(typeof Type!=='function')continue;
+  const base=[Element,HTMLElement,SVGElement].find(Base=>Type!==Base&&windowReflectDescriptor(Type,'prototype')?.value===Base.prototype);
+  if(base)
+    cssWindowApply(cssWindowSet,observableAliasTemplates,[Type,{base,name:Type.name,length:Type.length,check:windowReflectDescriptor(Type,Symbol.hasInstance)?.value}]);
 }

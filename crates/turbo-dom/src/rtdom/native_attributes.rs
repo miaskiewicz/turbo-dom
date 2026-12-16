@@ -8,9 +8,8 @@ pub(super) struct NativeAttribute {
     pub(super) local: DomString,
     pub(super) qualified: DomString,
 }
-// DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers null namespace.
-// Chrome looks up a null-namespace attribute before namespaced attributes with
-// the same qualified name; ties otherwise retain list order.
+// DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers an unprefixed local-name match over a prefixed match.
+// Unprefixed namespaced attributes retain list order alongside plain attributes.
 pub(super) fn qualified_index(
     rows: &[NativeAttribute],
     spec: bool,
@@ -19,7 +18,7 @@ pub(super) fn qualified_index(
     let mut first = None;
     for (index, record) in rows.iter().enumerate() {
         if matches(record) {
-            if spec || record.ns.is_none() {
+            if spec || record.prefix.is_none() {
                 return Some(index);
             }
             if first.is_none() {
@@ -176,7 +175,7 @@ impl Tree {
         )?;
         Some(self.native_attribute_value(owner, &rows[index]))
     }
-    /// Exact qualified-name lookup using Chrome's null-namespace priority.
+    /// Qualified-name lookup with Chrome's unprefixed local-name fast path.
     #[must_use]
     pub fn attribute_by_qualified_units(
         &self,

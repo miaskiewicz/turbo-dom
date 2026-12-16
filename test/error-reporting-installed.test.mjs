@@ -12,6 +12,32 @@ function observe(window) {
   return errors;
 }
 
+test('reported engine errors carry real source positions',{skip:typeof Error.isError!=='function'},()=>{
+  const env=createEnvironment(),events=[];
+  env.window.addEventListener('error',event=>{events.push(event);event.preventDefault();});
+  try{
+    const error=new Error('authored source');
+    env.window.reportError(error);
+    assert.equal(events[0].error,error);
+    assert.match(events[0].filename,/error-reporting-installed\.test\.mjs$/);
+    assert.ok(events[0].lineno>0);assert.ok(events[0].colno>0);
+  }finally{env.reset();}
+});
+
+test('error source inspection never invokes guest stack accessors or proxy traps',()=>{
+  const env=createEnvironment(),events=[];
+  env.window.addEventListener('error',event=>{events.push(event);event.preventDefault();});
+  try{
+    const error=new Error('authored source');
+    let reads=0;
+    Object.defineProperty(error,'stack',{get(){reads++;throw Error('guest stack');}});
+    env.window.reportError(error);
+    assert.equal(reads,0);assert.equal(events[0].lineno,0);assert.equal(events[0].colno,0);
+    const proxy=new Proxy(error,{getOwnPropertyDescriptor(){reads++;throw Error('guest descriptor');}});
+    env.window.reportError(proxy);assert.equal(reads,0);assert.equal(events[1].error,proxy);assert.equal(events[1].lineno,0);
+  }finally{env.reset();}
+});
+
 test('default installed reportError maps its exact target and rejects forged receivers',()=>{
   const target={},session=installGlobals(target),errors=observe(session.window),operation=target.reportError;
   try{

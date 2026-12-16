@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6281
+          "line": 6412
         }
       ]
     },
@@ -79,7 +79,7 @@
       "rationale": "The DOM dispatch algorithm invokes capture listeners before non-capture listeners at target. Pinned Chrome 158 instead invokes standalone EventTarget listeners in registration order; the fallback intentionally preserves this observed behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.js",
-        "line": 351
+        "line": 411
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/event-target-order/README.md"
@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 662
+          "line": 674
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1503
+          "line": 1535
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1454
+          "line": 1486
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1358
+          "line": 1390
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1367
+          "line": 1399
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6282
+          "line": 6413
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6283
+          "line": 6414
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6284
+          "line": 6415
         }
       ]
     },
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 644
+          "line": 662
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1896
+          "line": 1929
         }
       ]
     },
@@ -369,23 +369,23 @@
         "kind": "direct",
         "id": "attribute-null-namespace-priority"
       },
-      "rationale": "The DOM lookup algorithm chooses the first matching qualified name in the attribute list. Pinned Chrome 158 instead selects a null-namespace match before an earlier namespaced match; Turbo DOM follows this observed priority.",
+      "rationale": "The DOM lookup algorithm chooses the first matching qualified name in the attribute list. Pinned Chrome 158 instead prefers an unprefixed local-name match over an earlier prefixed qualified-name match. Unprefixed namespaced and plain attributes still obey list order. A fresh sixteen-row control covers both insertion orders and getAttribute, getAttributeNode, setAttribute and removeAttribute; the Chrome profile preserves only this scoped prefixed-name exception.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/native_attributes.rs",
         "line": 11
       },
       "documentation": {
-        "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
+        "path": "docs/dom-conformance/attribute-qualified-lookup.md"
       },
       "oracle": {
-        "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
-        "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
+        "path": "harness/dom-wpt/oracles/attribute-qualified-lookup-chrome-158.json",
+        "sha256": "0b418848db6707a17ea300de4f6d4986a2b2f5946c9766ef6656be90c95bbc39",
         "controlId": "attribute-null-namespace-priority"
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1923
+          "line": 1956
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6285
+          "line": 6416
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6286
+          "line": 6417
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6287
+          "line": 6418
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6288
+          "line": 6419
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6289
+          "line": 6420
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6290
+          "line": 6421
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6291
+          "line": 6422
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6292
+          "line": 6423
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6293
+          "line": 6424
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6294
+          "line": 6425
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1940
+          "line": 1990
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1626
+        "line": 1659
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6565
+          "line": 6699
         }
       ]
     },
@@ -774,12 +774,12 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 5970
+        "line": 5992
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6155
+          "line": 6284
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 6937
+        "line": 7078
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -883,7 +883,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 160
+          "line": 195
         }
       ]
     },
@@ -897,7 +897,7 @@
       "rationale": "Selectors Level4 requires s and S to force case-sensitive attribute-value matching independent of HTML defaults. Pinned Chrome158 rejects the direct syntax. The selected private policy preserves this Chrome admission behavior and admits the standard flag in spec DOM queries.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 4415
+        "line": 4420
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-legacy-selector/README.md"
@@ -924,12 +924,12 @@
       "rationale": "Current Web IDL requires a TypeError when a callback interface operation is not callable. Pinned Chrome158 silently skips a non-callable EventListener.handleEvent. Native private context policy and npm private creation-owner policy preserve this measured Chrome default. Spec mode reports a genuine TypeError; npm exact WPT executes on the genuine owned Node global so callback and error share a realm.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.rs",
-        "line": 293
+        "line": 317
       },
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 719
+          "line": 731
         }
       ],
       "documentation": {
@@ -954,10 +954,6 @@
       },
       "additionalCode": [
         {
-          "path": "native-collections/collection_host.cc",
-          "line": 55
-        },
-        {
           "path": "src/runtime/collections.mjs",
           "line": 250
         }
@@ -971,6 +967,33 @@
         "controlId": "readonly-native-mutation"
       },
       "rationale": "Current Web IDL rejects readonly Reflect mutations and existing indexed receiver writes, and rejects defining a supported name hidden by a prototype member. The exact pinned Chrome 158 control observes quiet acceptance, receiver writes and hidden definitions instead. The native backend supports both profiles. The JS/WASM HTMLCollection fallback now applies the same private-owner standard policy; its Chrome strict-versus-quiet engine gap remains unsupported."
+    },
+    {
+      "id": "document-replace-all-validity",
+      "specUrl": "https://dom.spec.whatwg.org/#concept-node-replace-all",
+      "test": {
+        "kind": "direct",
+        "id": "document-replace-all-validity"
+      },
+      "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
+      "code": {
+        "path": "src/runtime/dom.mjs",
+        "line": 3718
+      },
+      "documentation": {
+        "path": "docs/dom-conformance/document-replace-all-validity.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/document-replace-all-chrome-158.json",
+        "sha256": "f9a695e52c9bc52f4c98d865067f2949dbd8032aaa4de6baf6715c9976d9f9c6",
+        "controlId": "replace-all-validity"
+      },
+      "additionalCode": [
+        {
+          "path": "crates/turbo-dom-browser-env/src/dom_mutations.rs",
+          "line": 125
+        }
+      ]
     }
   ]
 }

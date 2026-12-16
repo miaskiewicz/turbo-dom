@@ -1,0 +1,1811 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 451,
+  "selectionSha256": "77d1f6c3432f6dd9c09f9a56cc86ac78398a8f75fba57b18bbd09485ee2ea75b",
+  "variants": [
+    {
+      "source": "dom/abort/abort-signal-any.any.js",
+      "url": "/dom/abort/abort-signal-any.any.html"
+    },
+    {
+      "source": "dom/abort/AbortSignal.any.js",
+      "url": "/dom/abort/AbortSignal.any.html"
+    },
+    {
+      "source": "dom/abort/event.any.js",
+      "url": "/dom/abort/event.any.html"
+    },
+    {
+      "source": "dom/abort/timeout.any.js",
+      "url": "/dom/abort/timeout.any.html"
+    },
+    {
+      "source": "dom/attributes-are-nodes.html",
+      "url": "/dom/attributes-are-nodes.html"
+    },
+    {
+      "source": "dom/collections/domstringmap-supported-property-names.html",
+      "url": "/dom/collections/domstringmap-supported-property-names.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-as-prototype.html",
+      "url": "/dom/collections/HTMLCollection-as-prototype.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-delete.html",
+      "url": "/dom/collections/HTMLCollection-delete.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-empty-name.html",
+      "url": "/dom/collections/HTMLCollection-empty-name.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-iterator.html",
+      "url": "/dom/collections/HTMLCollection-iterator.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-live-item-removal.html",
+      "url": "/dom/collections/HTMLCollection-live-item-removal.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-live-mutations.window.js",
+      "url": "/dom/collections/HTMLCollection-live-mutations.window.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-own-props.html",
+      "url": "/dom/collections/HTMLCollection-own-props.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-supported-property-indices.html",
+      "url": "/dom/collections/HTMLCollection-supported-property-indices.html"
+    },
+    {
+      "source": "dom/collections/HTMLCollection-supported-property-names.html",
+      "url": "/dom/collections/HTMLCollection-supported-property-names.html"
+    },
+    {
+      "source": "dom/collections/namednodemap-supported-property-names.html",
+      "url": "/dom/collections/namednodemap-supported-property-names.html"
+    },
+    {
+      "source": "dom/eventPathRemoved.html",
+      "url": "/dom/eventPathRemoved.html"
+    },
+    {
+      "source": "dom/events/AddEventListenerOptions-once.any.js",
+      "url": "/dom/events/AddEventListenerOptions-once.any.html"
+    },
+    {
+      "source": "dom/events/AddEventListenerOptions-passive.any.js",
+      "url": "/dom/events/AddEventListenerOptions-passive.any.html"
+    },
+    {
+      "source": "dom/events/AddEventListenerOptions-signal.any.js",
+      "url": "/dom/events/AddEventListenerOptions-signal.any.html"
+    },
+    {
+      "source": "dom/events/CustomEvent.html",
+      "url": "/dom/events/CustomEvent.html"
+    },
+    {
+      "source": "dom/events/element-click.html",
+      "url": "/dom/events/element-click.html"
+    },
+    {
+      "source": "dom/events/Event-cancelBubble.html",
+      "url": "/dom/events/Event-cancelBubble.html"
+    },
+    {
+      "source": "dom/events/Event-constants.html",
+      "url": "/dom/events/Event-constants.html"
+    },
+    {
+      "source": "dom/events/Event-constructors.any.js",
+      "url": "/dom/events/Event-constructors.any.html"
+    },
+    {
+      "source": "dom/events/Event-defaultPrevented-after-dispatch.html",
+      "url": "/dom/events/Event-defaultPrevented-after-dispatch.html"
+    },
+    {
+      "source": "dom/events/Event-defaultPrevented.html",
+      "url": "/dom/events/Event-defaultPrevented.html"
+    },
+    {
+      "source": "dom/events/event-disabled-dynamic.html",
+      "url": "/dom/events/event-disabled-dynamic.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-bubble-canceled.html",
+      "url": "/dom/events/Event-dispatch-bubble-canceled.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-bubbles-false.html",
+      "url": "/dom/events/Event-dispatch-bubbles-false.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-bubbles-true.html",
+      "url": "/dom/events/Event-dispatch-bubbles-true.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-click.html",
+      "url": "/dom/events/Event-dispatch-click.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-click.tentative.html",
+      "url": "/dom/events/Event-dispatch-click.tentative.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-detached-click.html",
+      "url": "/dom/events/Event-dispatch-detached-click.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-detached-input-and-change.html",
+      "url": "/dom/events/Event-dispatch-detached-input-and-change.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-handlers-changed.html",
+      "url": "/dom/events/Event-dispatch-handlers-changed.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-listener-order.window.js",
+      "url": "/dom/events/Event-dispatch-listener-order.window.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-multiple-cancelBubble.html",
+      "url": "/dom/events/Event-dispatch-multiple-cancelBubble.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-multiple-stopPropagation.html",
+      "url": "/dom/events/Event-dispatch-multiple-stopPropagation.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-omitted-capture.html",
+      "url": "/dom/events/Event-dispatch-omitted-capture.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-order-at-target.html",
+      "url": "/dom/events/Event-dispatch-order-at-target.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-order.html",
+      "url": "/dom/events/Event-dispatch-order.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-other-document.html",
+      "url": "/dom/events/Event-dispatch-other-document.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-propagation-stopped.html",
+      "url": "/dom/events/Event-dispatch-propagation-stopped.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-reenter.html",
+      "url": "/dom/events/Event-dispatch-reenter.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-target-moved.html",
+      "url": "/dom/events/Event-dispatch-target-moved.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-target-removed.html",
+      "url": "/dom/events/Event-dispatch-target-removed.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-throwing.html",
+      "url": "/dom/events/Event-dispatch-throwing.html"
+    },
+    {
+      "source": "dom/events/event-global-event-targets.html",
+      "url": "/dom/events/event-global-event-targets.html"
+    },
+    {
+      "source": "dom/events/event-global-replaceable.html",
+      "url": "/dom/events/event-global-replaceable.html"
+    },
+    {
+      "source": "dom/events/event-global-set-before-handleEvent-lookup.window.js",
+      "url": "/dom/events/event-global-set-before-handleEvent-lookup.window.html"
+    },
+    {
+      "source": "dom/events/event-global.html",
+      "url": "/dom/events/event-global.html"
+    },
+    {
+      "source": "dom/events/Event-init-while-dispatching.html",
+      "url": "/dom/events/Event-init-while-dispatching.html"
+    },
+    {
+      "source": "dom/events/Event-initEvent.html",
+      "url": "/dom/events/Event-initEvent.html"
+    },
+    {
+      "source": "dom/events/Event-isTrusted.any.js",
+      "url": "/dom/events/Event-isTrusted.any.html"
+    },
+    {
+      "source": "dom/events/Event-propagation.html",
+      "url": "/dom/events/Event-propagation.html"
+    },
+    {
+      "source": "dom/events/Event-returnValue.html",
+      "url": "/dom/events/Event-returnValue.html"
+    },
+    {
+      "source": "dom/events/event-src-element-nullable.html",
+      "url": "/dom/events/event-src-element-nullable.html"
+    },
+    {
+      "source": "dom/events/Event-stopImmediatePropagation.html",
+      "url": "/dom/events/Event-stopImmediatePropagation.html"
+    },
+    {
+      "source": "dom/events/Event-subclasses-constructors.html",
+      "url": "/dom/events/Event-subclasses-constructors.html"
+    },
+    {
+      "source": "dom/events/Event-timestamp-high-resolution.html",
+      "url": "/dom/events/Event-timestamp-high-resolution.html"
+    },
+    {
+      "source": "dom/events/Event-type-empty.html",
+      "url": "/dom/events/Event-type-empty.html"
+    },
+    {
+      "source": "dom/events/Event-type.html",
+      "url": "/dom/events/Event-type.html"
+    },
+    {
+      "source": "dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+      "url": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html"
+    },
+    {
+      "source": "dom/events/EventListenerOptions-capture.html",
+      "url": "/dom/events/EventListenerOptions-capture.html"
+    },
+    {
+      "source": "dom/events/EventTarget-add-listener-platform-object.html",
+      "url": "/dom/events/EventTarget-add-listener-platform-object.html"
+    },
+    {
+      "source": "dom/events/EventTarget-add-remove-listener.any.js",
+      "url": "/dom/events/EventTarget-add-remove-listener.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-addEventListener.any.js",
+      "url": "/dom/events/EventTarget-addEventListener.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-constructible.any.js",
+      "url": "/dom/events/EventTarget-constructible.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-dispatchEvent-returnvalue.html",
+      "url": "/dom/events/EventTarget-dispatchEvent-returnvalue.html"
+    },
+    {
+      "source": "dom/events/EventTarget-dispatchEvent.html",
+      "url": "/dom/events/EventTarget-dispatchEvent.html"
+    },
+    {
+      "source": "dom/events/EventTarget-removeEventListener.any.js",
+      "url": "/dom/events/EventTarget-removeEventListener.any.html"
+    },
+    {
+      "source": "dom/events/EventTarget-this-of-listener.html",
+      "url": "/dom/events/EventTarget-this-of-listener.html"
+    },
+    {
+      "source": "dom/events/EventTarget-window-constructor.html",
+      "url": "/dom/events/EventTarget-window-constructor.html"
+    },
+    {
+      "source": "dom/events/KeyEvent-initKeyEvent.html",
+      "url": "/dom/events/KeyEvent-initKeyEvent.html"
+    },
+    {
+      "source": "dom/events/label-default-action.html",
+      "url": "/dom/events/label-default-action.html"
+    },
+    {
+      "source": "dom/events/legacy-pre-activation-behavior.window.js",
+      "url": "/dom/events/legacy-pre-activation-behavior.window.html"
+    },
+    {
+      "source": "dom/events/non-cancelable-when-passive/generic-events-stay-cancelable.html",
+      "url": "/dom/events/non-cancelable-when-passive/generic-events-stay-cancelable.html"
+    },
+    {
+      "source": "dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html",
+      "url": "/dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html"
+    },
+    {
+      "source": "dom/events/passive-by-default-non-node.html",
+      "url": "/dom/events/passive-by-default-non-node.html"
+    },
+    {
+      "source": "dom/events/passive-by-default.html",
+      "url": "/dom/events/passive-by-default.html"
+    },
+    {
+      "source": "dom/events/remove-all-listeners.html",
+      "url": "/dom/events/remove-all-listeners.html"
+    },
+    {
+      "source": "dom/events/window-composed-path.html",
+      "url": "/dom/events/window-composed-path.html"
+    },
+    {
+      "source": "dom/historical-mutation-events.html",
+      "url": "/dom/historical-mutation-events.html"
+    },
+    {
+      "source": "dom/historical.html",
+      "url": "/dom/historical.html"
+    },
+    {
+      "source": "dom/interface-objects.html",
+      "url": "/dom/interface-objects.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "url": "/dom/lists/DOMTokenList-coverage-for-attributes.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-Iterable.html",
+      "url": "/dom/lists/DOMTokenList-Iterable.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-iteration.html",
+      "url": "/dom/lists/DOMTokenList-iteration.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-stringifier.html",
+      "url": "/dom/lists/DOMTokenList-stringifier.html"
+    },
+    {
+      "source": "dom/lists/DOMTokenList-value.html",
+      "url": "/dom/lists/DOMTokenList-value.html"
+    },
+    {
+      "source": "dom/nodes/adoption.window.js",
+      "url": "/dom/nodes/adoption.window.html"
+    },
+    {
+      "source": "dom/nodes/append-on-Document.html",
+      "url": "/dom/nodes/append-on-Document.html"
+    },
+    {
+      "source": "dom/nodes/Attr-prefix-xhtml.xhtml",
+      "url": "/dom/nodes/Attr-prefix-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Attr-prefix.html",
+      "url": "/dom/nodes/Attr-prefix.html"
+    },
+    {
+      "source": "dom/nodes/attributes-namednodemap-cross-document.window.js",
+      "url": "/dom/nodes/attributes-namednodemap-cross-document.window.html"
+    },
+    {
+      "source": "dom/nodes/attributes-namednodemap.html",
+      "url": "/dom/nodes/attributes-namednodemap.html"
+    },
+    {
+      "source": "dom/nodes/attributes.html",
+      "url": "/dom/nodes/attributes.html"
+    },
+    {
+      "source": "dom/nodes/case.html",
+      "url": "/dom/nodes/case.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-appendChild.html",
+      "url": "/dom/nodes/CharacterData-appendChild.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-appendData.html",
+      "url": "/dom/nodes/CharacterData-appendData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-data.html",
+      "url": "/dom/nodes/CharacterData-data.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-deleteData.html",
+      "url": "/dom/nodes/CharacterData-deleteData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-insertData.html",
+      "url": "/dom/nodes/CharacterData-insertData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-remove.html",
+      "url": "/dom/nodes/CharacterData-remove.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-replaceData.html",
+      "url": "/dom/nodes/CharacterData-replaceData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-substringData.html",
+      "url": "/dom/nodes/CharacterData-substringData.html"
+    },
+    {
+      "source": "dom/nodes/CharacterData-surrogates.html",
+      "url": "/dom/nodes/CharacterData-surrogates.html"
+    },
+    {
+      "source": "dom/nodes/ChildNode-after.html",
+      "url": "/dom/nodes/ChildNode-after.html"
+    },
+    {
+      "source": "dom/nodes/ChildNode-before.html",
+      "url": "/dom/nodes/ChildNode-before.html"
+    },
+    {
+      "source": "dom/nodes/ChildNode-replaceWith.html",
+      "url": "/dom/nodes/ChildNode-replaceWith.html"
+    },
+    {
+      "source": "dom/nodes/Comment-constructor.html",
+      "url": "/dom/nodes/Comment-constructor.html"
+    },
+    {
+      "source": "dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js",
+      "url": "/dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.html"
+    },
+    {
+      "source": "dom/nodes/Document-adoptNode.html",
+      "url": "/dom/nodes/Document-adoptNode.html"
+    },
+    {
+      "source": "dom/nodes/Document-cloneNode-base-url-xml.window.js",
+      "url": "/dom/nodes/Document-cloneNode-base-url-xml.window.html"
+    },
+    {
+      "source": "dom/nodes/Document-constructor-xml.xml",
+      "url": "/dom/nodes/Document-constructor-xml.xml"
+    },
+    {
+      "source": "dom/nodes/Document-constructor.html",
+      "url": "/dom/nodes/Document-constructor.html"
+    },
+    {
+      "source": "dom/nodes/Document-contentType/contentType/createDocument.html",
+      "url": "/dom/nodes/Document-contentType/contentType/createDocument.html"
+    },
+    {
+      "source": "dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
+      "url": "/dom/nodes/Document-contentType/contentType/createHTMLDocument.html"
+    },
+    {
+      "source": "dom/nodes/Document-createAttribute.html",
+      "url": "/dom/nodes/Document-createAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Document-createCDATASection-xhtml.xhtml",
+      "url": "/dom/nodes/Document-createCDATASection-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Document-createCDATASection.html",
+      "url": "/dom/nodes/Document-createCDATASection.html"
+    },
+    {
+      "source": "dom/nodes/Document-createComment.html",
+      "url": "/dom/nodes/Document-createComment.html"
+    },
+    {
+      "source": "dom/nodes/Document-createElement-namespace.html",
+      "url": "/dom/nodes/Document-createElement-namespace.html"
+    },
+    {
+      "source": "dom/nodes/Document-createElement.html",
+      "url": "/dom/nodes/Document-createElement.html"
+    },
+    {
+      "source": "dom/nodes/Document-createEvent-touchevent.window.js",
+      "url": "/dom/nodes/Document-createEvent-touchevent.window.html"
+    },
+    {
+      "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "url": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Document-createProcessingInstruction.html",
+      "url": "/dom/nodes/Document-createProcessingInstruction.html"
+    },
+    {
+      "source": "dom/nodes/Document-createTextNode.html",
+      "url": "/dom/nodes/Document-createTextNode.html"
+    },
+    {
+      "source": "dom/nodes/Document-createTreeWalker.html",
+      "url": "/dom/nodes/Document-createTreeWalker.html"
+    },
+    {
+      "source": "dom/nodes/Document-doctype.html",
+      "url": "/dom/nodes/Document-doctype.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementById.html",
+      "url": "/dom/nodes/Document-getElementById.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByClassName.html",
+      "url": "/dom/nodes/Document-getElementsByClassName.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByTagName-xhtml.xhtml",
+      "url": "/dom/nodes/Document-getElementsByTagName-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByTagName.html",
+      "url": "/dom/nodes/Document-getElementsByTagName.html"
+    },
+    {
+      "source": "dom/nodes/Document-getElementsByTagNameNS.html",
+      "url": "/dom/nodes/Document-getElementsByTagNameNS.html"
+    },
+    {
+      "source": "dom/nodes/Document-implementation.html",
+      "url": "/dom/nodes/Document-implementation.html"
+    },
+    {
+      "source": "dom/nodes/Document-importNode.html",
+      "url": "/dom/nodes/Document-importNode.html"
+    },
+    {
+      "source": "dom/nodes/DocumentFragment-constructor.html",
+      "url": "/dom/nodes/DocumentFragment-constructor.html"
+    },
+    {
+      "source": "dom/nodes/DocumentFragment-getElementById.html",
+      "url": "/dom/nodes/DocumentFragment-getElementById.html"
+    },
+    {
+      "source": "dom/nodes/DocumentFragment-querySelectorAll-after-modification.html",
+      "url": "/dom/nodes/DocumentFragment-querySelectorAll-after-modification.html"
+    },
+    {
+      "source": "dom/nodes/DocumentType-literal.html",
+      "url": "/dom/nodes/DocumentType-literal.html"
+    },
+    {
+      "source": "dom/nodes/DocumentType-remove.html",
+      "url": "/dom/nodes/DocumentType-remove.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocument.html",
+      "url": "/dom/nodes/DOMImplementation-createDocument.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocumentType.html",
+      "url": "/dom/nodes/DOMImplementation-createDocumentType.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-hasFeature.html",
+      "url": "/dom/nodes/DOMImplementation-hasFeature.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElement-null-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElement-null-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElement-null.html",
+      "url": "/dom/nodes/Element-childElement-null.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-add.html",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove.html",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-nochild-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-nochild-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-nochild.html",
+      "url": "/dom/nodes/Element-childElementCount-nochild.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-xhtml.xhtml",
+      "url": "/dom/nodes/Element-childElementCount-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount.html",
+      "url": "/dom/nodes/Element-childElementCount.html"
+    },
+    {
+      "source": "dom/nodes/Element-children.html",
+      "url": "/dom/nodes/Element-children.html"
+    },
+    {
+      "source": "dom/nodes/Element-classlist.html",
+      "url": "/dom/nodes/Element-classlist.html"
+    },
+    {
+      "source": "dom/nodes/Element-closest-null-selectors.html",
+      "url": "/dom/nodes/Element-closest-null-selectors.html"
+    },
+    {
+      "source": "dom/nodes/Element-closest.html",
+      "url": "/dom/nodes/Element-closest.html"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-svg.svg"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace-xhtml.xhtml",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace.html",
+      "url": "/dom/nodes/Element-firstElementChild-namespace.html"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-xhtml.xhtml",
+      "url": "/dom/nodes/Element-firstElementChild-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild.html",
+      "url": "/dom/nodes/Element-firstElementChild.html"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByClassName.html",
+      "url": "/dom/nodes/Element-getElementsByClassName.html"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByTagName.html",
+      "url": "/dom/nodes/Element-getElementsByTagName.html"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByTagNameNS.html",
+      "url": "/dom/nodes/Element-getElementsByTagNameNS.html"
+    },
+    {
+      "source": "dom/nodes/Element-hasAttribute.html",
+      "url": "/dom/nodes/Element-hasAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Element-hasAttributes.html",
+      "url": "/dom/nodes/Element-hasAttributes.html"
+    },
+    {
+      "source": "dom/nodes/Element-insertAdjacentElement.html",
+      "url": "/dom/nodes/Element-insertAdjacentElement.html"
+    },
+    {
+      "source": "dom/nodes/Element-insertAdjacentText.html",
+      "url": "/dom/nodes/Element-insertAdjacentText.html"
+    },
+    {
+      "source": "dom/nodes/Element-lastElementChild-xhtml.xhtml",
+      "url": "/dom/nodes/Element-lastElementChild-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-lastElementChild.html",
+      "url": "/dom/nodes/Element-lastElementChild.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-active-pseudo-class.html",
+      "url": "/dom/nodes/Element-matches-active-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-complex-nth-last-of-type.html",
+      "url": "/dom/nodes/Element-matches-complex-nth-last-of-type.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-disabled-pseudo-class.html",
+      "url": "/dom/nodes/Element-matches-disabled-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches-namespaced-elements.html",
+      "url": "/dom/nodes/Element-matches-namespaced-elements.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches.html",
+      "url": "/dom/nodes/Element-matches.html"
+    },
+    {
+      "source": "dom/nodes/Element-nextElementSibling-xhtml.xhtml",
+      "url": "/dom/nodes/Element-nextElementSibling-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-nextElementSibling.html",
+      "url": "/dom/nodes/Element-nextElementSibling.html"
+    },
+    {
+      "source": "dom/nodes/Element-previousElementSibling-xhtml.xhtml",
+      "url": "/dom/nodes/Element-previousElementSibling-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-previousElementSibling.html",
+      "url": "/dom/nodes/Element-previousElementSibling.html"
+    },
+    {
+      "source": "dom/nodes/Element-querySelectorAll-context-element.html",
+      "url": "/dom/nodes/Element-querySelectorAll-context-element.html"
+    },
+    {
+      "source": "dom/nodes/Element-remove.html",
+      "url": "/dom/nodes/Element-remove.html"
+    },
+    {
+      "source": "dom/nodes/Element-removeAttribute.html",
+      "url": "/dom/nodes/Element-removeAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Element-removeAttributeNS.html",
+      "url": "/dom/nodes/Element-removeAttributeNS.html"
+    },
+    {
+      "source": "dom/nodes/Element-setAttribute-crbug-1138487.html",
+      "url": "/dom/nodes/Element-setAttribute-crbug-1138487.html"
+    },
+    {
+      "source": "dom/nodes/Element-setAttribute.html",
+      "url": "/dom/nodes/Element-setAttribute.html"
+    },
+    {
+      "source": "dom/nodes/Element-setAttributeNodeNS.html",
+      "url": "/dom/nodes/Element-setAttributeNodeNS.html"
+    },
+    {
+      "source": "dom/nodes/Element-siblingElement-null-xhtml.xhtml",
+      "url": "/dom/nodes/Element-siblingElement-null-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Element-siblingElement-null.html",
+      "url": "/dom/nodes/Element-siblingElement-null.html"
+    },
+    {
+      "source": "dom/nodes/Element-tagName-adopt.html",
+      "url": "/dom/nodes/Element-tagName-adopt.html"
+    },
+    {
+      "source": "dom/nodes/Element-tagName.html",
+      "url": "/dom/nodes/Element-tagName.html"
+    },
+    {
+      "source": "dom/nodes/Element-webkitMatchesSelector.html",
+      "url": "/dom/nodes/Element-webkitMatchesSelector.html"
+    },
+    {
+      "source": "dom/nodes/getElementById-namespaced-id.html",
+      "url": "/dom/nodes/getElementById-namespaced-id.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-01.htm",
+      "url": "/dom/nodes/getElementsByClassName-01.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-02.htm",
+      "url": "/dom/nodes/getElementsByClassName-02.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-03.htm",
+      "url": "/dom/nodes/getElementsByClassName-03.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-04.htm",
+      "url": "/dom/nodes/getElementsByClassName-04.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-05.htm",
+      "url": "/dom/nodes/getElementsByClassName-05.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-06.htm",
+      "url": "/dom/nodes/getElementsByClassName-06.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-07.htm",
+      "url": "/dom/nodes/getElementsByClassName-07.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-08.htm",
+      "url": "/dom/nodes/getElementsByClassName-08.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-09.htm",
+      "url": "/dom/nodes/getElementsByClassName-09.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-10.xml",
+      "url": "/dom/nodes/getElementsByClassName-10.xml"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-11.xml",
+      "url": "/dom/nodes/getElementsByClassName-11.xml"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-12.htm",
+      "url": "/dom/nodes/getElementsByClassName-12.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-13.htm",
+      "url": "/dom/nodes/getElementsByClassName-13.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-14.htm",
+      "url": "/dom/nodes/getElementsByClassName-14.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-15.htm",
+      "url": "/dom/nodes/getElementsByClassName-15.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-16.htm",
+      "url": "/dom/nodes/getElementsByClassName-16.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-17.htm",
+      "url": "/dom/nodes/getElementsByClassName-17.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-18.htm",
+      "url": "/dom/nodes/getElementsByClassName-18.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-19.htm",
+      "url": "/dom/nodes/getElementsByClassName-19.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-20.htm",
+      "url": "/dom/nodes/getElementsByClassName-20.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-21.htm",
+      "url": "/dom/nodes/getElementsByClassName-21.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-22.htm",
+      "url": "/dom/nodes/getElementsByClassName-22.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-23.htm",
+      "url": "/dom/nodes/getElementsByClassName-23.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-24.htm",
+      "url": "/dom/nodes/getElementsByClassName-24.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-25.htm",
+      "url": "/dom/nodes/getElementsByClassName-25.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-26.htm",
+      "url": "/dom/nodes/getElementsByClassName-26.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-27.htm",
+      "url": "/dom/nodes/getElementsByClassName-27.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-28.htm",
+      "url": "/dom/nodes/getElementsByClassName-28.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-29.htm",
+      "url": "/dom/nodes/getElementsByClassName-29.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-30.htm",
+      "url": "/dom/nodes/getElementsByClassName-30.htm"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-32.html",
+      "url": "/dom/nodes/getElementsByClassName-32.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-empty-set.html",
+      "url": "/dom/nodes/getElementsByClassName-empty-set.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-whitespace-class-names.html",
+      "url": "/dom/nodes/getElementsByClassName-whitespace-class-names.html"
+    },
+    {
+      "source": "dom/nodes/insert-adjacent.html",
+      "url": "/dom/nodes/insert-adjacent.html"
+    },
+    {
+      "source": "dom/nodes/live-collections-batched-mutations.window.js",
+      "url": "/dom/nodes/live-collections-batched-mutations.window.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/listed-form-element-reset.html",
+      "url": "/dom/nodes/moveBefore/listed-form-element-reset.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/live-range-updates.html",
+      "url": "/dom/nodes/moveBefore/live-range-updates.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-dir.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-dir.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-disconnected-id-map.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-lang.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-lang.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-nodeiterator.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-radio-groups.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js",
+      "url": "/dom/nodes/moveBefore/mutation-observer-moved-subtree.window.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/mutation-observer.html",
+      "url": "/dom/nodes/moveBefore/mutation-observer.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/select-option-optgroup.html",
+      "url": "/dom/nodes/moveBefore/select-option-optgroup.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-attributes.html",
+      "url": "/dom/nodes/MutationObserver-attributes.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-arguments.html",
+      "url": "/dom/nodes/MutationObserver-callback-arguments.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-order.window.js",
+      "url": "/dom/nodes/MutationObserver-callback-order.window.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-tricky.html",
+      "url": "/dom/nodes/MutationObserver-callback-tricky.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-characterData.html",
+      "url": "/dom/nodes/MutationObserver-characterData.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-childList.html",
+      "url": "/dom/nodes/MutationObserver-childList.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-disconnect.html",
+      "url": "/dom/nodes/MutationObserver-disconnect.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-inner-outer.html",
+      "url": "/dom/nodes/MutationObserver-inner-outer.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-overlapping-registrations.html",
+      "url": "/dom/nodes/MutationObserver-overlapping-registrations.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-sanity.html",
+      "url": "/dom/nodes/MutationObserver-sanity.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-takeRecords.html",
+      "url": "/dom/nodes/MutationObserver-takeRecords.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-textContent.html",
+      "url": "/dom/nodes/MutationObserver-textContent.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-transient-registered-observers.window.js",
+      "url": "/dom/nodes/MutationObserver-transient-registered-observers.window.html"
+    },
+    {
+      "source": "dom/nodes/name-validation.html",
+      "url": "/dom/nodes/name-validation.html"
+    },
+    {
+      "source": "dom/nodes/Node-appendChild.html",
+      "url": "/dom/nodes/Node-appendChild.html"
+    },
+    {
+      "source": "dom/nodes/Node-baseURI.html",
+      "url": "/dom/nodes/Node-baseURI.html"
+    },
+    {
+      "source": "dom/nodes/Node-childNodes-cache-2.html",
+      "url": "/dom/nodes/Node-childNodes-cache-2.html"
+    },
+    {
+      "source": "dom/nodes/Node-childNodes-cache.html",
+      "url": "/dom/nodes/Node-childNodes-cache.html"
+    },
+    {
+      "source": "dom/nodes/Node-childNodes.html",
+      "url": "/dom/nodes/Node-childNodes.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-document-with-doctype.html",
+      "url": "/dom/nodes/Node-cloneNode-document-with-doctype.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-parser-created-names.html",
+      "url": "/dom/nodes/Node-cloneNode-parser-created-names.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-svg.html",
+      "url": "/dom/nodes/Node-cloneNode-svg.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode-XMLDocument.html",
+      "url": "/dom/nodes/Node-cloneNode-XMLDocument.html"
+    },
+    {
+      "source": "dom/nodes/Node-cloneNode.html",
+      "url": "/dom/nodes/Node-cloneNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-compareDocumentPosition.html",
+      "url": "/dom/nodes/Node-compareDocumentPosition.html"
+    },
+    {
+      "source": "dom/nodes/Node-constants.html",
+      "url": "/dom/nodes/Node-constants.html"
+    },
+    {
+      "source": "dom/nodes/Node-contains-xml.xml",
+      "url": "/dom/nodes/Node-contains-xml.xml"
+    },
+    {
+      "source": "dom/nodes/Node-contains.html",
+      "url": "/dom/nodes/Node-contains.html"
+    },
+    {
+      "source": "dom/nodes/Node-insertBefore.html",
+      "url": "/dom/nodes/Node-insertBefore.html"
+    },
+    {
+      "source": "dom/nodes/Node-isConnected-shadow-dom.html",
+      "url": "/dom/nodes/Node-isConnected-shadow-dom.html"
+    },
+    {
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html"
+    },
+    {
+      "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Node-isEqualNode.html",
+      "url": "/dom/nodes/Node-isEqualNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-isSameNode.html",
+      "url": "/dom/nodes/Node-isSameNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-lookupNamespaceURI.html",
+      "url": "/dom/nodes/Node-lookupNamespaceURI.html"
+    },
+    {
+      "source": "dom/nodes/Node-lookupPrefix.xhtml",
+      "url": "/dom/nodes/Node-lookupPrefix.xhtml"
+    },
+    {
+      "source": "dom/nodes/Node-mutation-adoptNode.html",
+      "url": "/dom/nodes/Node-mutation-adoptNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-nodeName-xhtml.xhtml",
+      "url": "/dom/nodes/Node-nodeName-xhtml.xhtml"
+    },
+    {
+      "source": "dom/nodes/Node-nodeName.html",
+      "url": "/dom/nodes/Node-nodeName.html"
+    },
+    {
+      "source": "dom/nodes/Node-nodeValue.html",
+      "url": "/dom/nodes/Node-nodeValue.html"
+    },
+    {
+      "source": "dom/nodes/Node-normalize-2.html",
+      "url": "/dom/nodes/Node-normalize-2.html"
+    },
+    {
+      "source": "dom/nodes/Node-normalize.html",
+      "url": "/dom/nodes/Node-normalize.html"
+    },
+    {
+      "source": "dom/nodes/Node-parentElement.html",
+      "url": "/dom/nodes/Node-parentElement.html"
+    },
+    {
+      "source": "dom/nodes/Node-parentNode.html",
+      "url": "/dom/nodes/Node-parentNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-properties.html",
+      "url": "/dom/nodes/Node-properties.html"
+    },
+    {
+      "source": "dom/nodes/Node-removeChild.html",
+      "url": "/dom/nodes/Node-removeChild.html"
+    },
+    {
+      "source": "dom/nodes/Node-replaceChild.html",
+      "url": "/dom/nodes/Node-replaceChild.html"
+    },
+    {
+      "source": "dom/nodes/Node-textContent.html",
+      "url": "/dom/nodes/Node-textContent.html"
+    },
+    {
+      "source": "dom/nodes/NodeList-Iterable.html",
+      "url": "/dom/nodes/NodeList-Iterable.html"
+    },
+    {
+      "source": "dom/nodes/NodeList-live-mutations.window.js",
+      "url": "/dom/nodes/NodeList-live-mutations.window.html"
+    },
+    {
+      "source": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+      "url": "/dom/nodes/NonDocumentTypeChildNode-sibling-element.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-append.html",
+      "url": "/dom/nodes/ParentNode-append.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-children.html",
+      "url": "/dom/nodes/ParentNode-children.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-prepend.html",
+      "url": "/dom/nodes/ParentNode-prepend.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-properties.html",
+      "url": "/dom/nodes/ParentNode-properties.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All-comma-selector.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All-comma-selector.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All-multiple-not.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All-multiple-not.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All-scope.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All-scope.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-argument-stringification.html",
+      "url": "/dom/nodes/ParentNode-querySelector-argument-stringification.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-attribute-change.html",
+      "url": "/dom/nodes/ParentNode-querySelector-attribute-change.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-basic-has.html",
+      "url": "/dom/nodes/ParentNode-querySelector-basic-has.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-case-insensitive.html",
+      "url": "/dom/nodes/ParentNode-querySelector-case-insensitive.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-class-change.html",
+      "url": "/dom/nodes/ParentNode-querySelector-class-change.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-dupe-id.html",
+      "url": "/dom/nodes/ParentNode-querySelector-dupe-id.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-empty-attribute-value.html",
+      "url": "/dom/nodes/ParentNode-querySelector-empty-attribute-value.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-escapes.html",
+      "url": "/dom/nodes/ParentNode-querySelector-escapes.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-external-siblings.html",
+      "url": "/dom/nodes/ParentNode-querySelector-external-siblings.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+      "url": "/dom/nodes/ParentNode-querySelector-host-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-hyphen-prefix.html",
+      "url": "/dom/nodes/ParentNode-querySelector-hyphen-prefix.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-innerHTML.html",
+      "url": "/dom/nodes/ParentNode-querySelector-innerHTML.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-invalid-comment-like.html",
+      "url": "/dom/nodes/ParentNode-querySelector-invalid-comment-like.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html",
+      "url": "/dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-is-not.html",
+      "url": "/dom/nodes/ParentNode-querySelector-is-not.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-last-child-combinator.html",
+      "url": "/dom/nodes/ParentNode-querySelector-last-child-combinator.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-matches.html",
+      "url": "/dom/nodes/ParentNode-querySelector-matches.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml",
+      "url": "/dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html",
+      "url": "/dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-nested-nth-child.html",
+      "url": "/dom/nodes/ParentNode-querySelector-nested-nth-child.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-nested.html",
+      "url": "/dom/nodes/ParentNode-querySelector-nested.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-nth-of-type-complex.html",
+      "url": "/dom/nodes/ParentNode-querySelector-nth-of-type-complex.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-orphan-scope.html",
+      "url": "/dom/nodes/ParentNode-querySelector-orphan-scope.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-parent-context.html",
+      "url": "/dom/nodes/ParentNode-querySelector-parent-context.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-scope-in-not.html",
+      "url": "/dom/nodes/ParentNode-querySelector-scope-in-not.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml",
+      "url": "/dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-scope.html",
+      "url": "/dom/nodes/ParentNode-querySelector-scope.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html",
+      "url": "/dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-svg-not-root.html",
+      "url": "/dom/nodes/ParentNode-querySelector-svg-not-root.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-tag-case.html",
+      "url": "/dom/nodes/ParentNode-querySelector-tag-case.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml",
+      "url": "/dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+      "url": "/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-namespace.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-namespace.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-nested-not-has.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-nested-not-has.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-not-descendant.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-not-descendant.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-removed-elements.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-scope-change.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-svg-append.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-svg-append.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectorAll-svg-class.html",
+      "url": "/dom/nodes/ParentNode-querySelectorAll-svg-class.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectors-exclusive.html",
+      "url": "/dom/nodes/ParentNode-querySelectors-exclusive.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectors-namespaces.html",
+      "url": "/dom/nodes/ParentNode-querySelectors-namespaces.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html",
+      "url": "/dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html"
+    },
+    {
+      "source": "dom/nodes/prepend-on-Document.html",
+      "url": "/dom/nodes/prepend-on-Document.html"
+    },
+    {
+      "source": "dom/nodes/processing-instruction-attributes-clone-and-range.html",
+      "url": "/dom/nodes/processing-instruction-attributes-clone-and-range.html"
+    },
+    {
+      "source": "dom/nodes/processing-instruction-attributes-greater-than.html",
+      "url": "/dom/nodes/processing-instruction-attributes-greater-than.html"
+    },
+    {
+      "source": "dom/nodes/processing-instruction-attributes.html",
+      "url": "/dom/nodes/processing-instruction-attributes.html"
+    },
+    {
+      "source": "dom/nodes/ProcessingInstruction-literal-1.xhtml",
+      "url": "/dom/nodes/ProcessingInstruction-literal-1.xhtml"
+    },
+    {
+      "source": "dom/nodes/querySelector-empty-id.html",
+      "url": "/dom/nodes/querySelector-empty-id.html"
+    },
+    {
+      "source": "dom/nodes/querySelector-id-nth-child.html",
+      "url": "/dom/nodes/querySelector-id-nth-child.html"
+    },
+    {
+      "source": "dom/nodes/querySelector-mixed-case.html",
+      "url": "/dom/nodes/querySelector-mixed-case.html"
+    },
+    {
+      "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
+      "url": "/dom/nodes/remove-next-sibling-during-replace-with.html"
+    },
+    {
+      "source": "dom/nodes/remove-unscopable.html",
+      "url": "/dom/nodes/remove-unscopable.html"
+    },
+    {
+      "source": "dom/nodes/rootNode.html",
+      "url": "/dom/nodes/rootNode.html"
+    },
+    {
+      "source": "dom/nodes/SameObject-collections.window.js",
+      "url": "/dom/nodes/SameObject-collections.window.html"
+    },
+    {
+      "source": "dom/nodes/svg-template-querySelector.html",
+      "url": "/dom/nodes/svg-template-querySelector.html"
+    },
+    {
+      "source": "dom/nodes/Text-constructor.html",
+      "url": "/dom/nodes/Text-constructor.html"
+    },
+    {
+      "source": "dom/nodes/Text-splitText.html",
+      "url": "/dom/nodes/Text-splitText.html"
+    },
+    {
+      "source": "dom/nodes/Text-wholeText.html",
+      "url": "/dom/nodes/Text-wholeText.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-catch.any.js",
+      "url": "/dom/observable/tentative/observable-catch.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-drop.any.js",
+      "url": "/dom/observable/tentative/observable-drop.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-event-target.any.js",
+      "url": "/dom/observable/tentative/observable-event-target.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-event-target.window.js",
+      "url": "/dom/observable/tentative/observable-event-target.window.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-every.any.js",
+      "url": "/dom/observable/tentative/observable-every.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-filter.any.js",
+      "url": "/dom/observable/tentative/observable-filter.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-find.any.js",
+      "url": "/dom/observable/tentative/observable-find.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-first.any.js",
+      "url": "/dom/observable/tentative/observable-first.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-flatMap.any.js",
+      "url": "/dom/observable/tentative/observable-flatMap.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-last.any.js",
+      "url": "/dom/observable/tentative/observable-last.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-map.any.js",
+      "url": "/dom/observable/tentative/observable-map.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-reduce.any.js",
+      "url": "/dom/observable/tentative/observable-reduce.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-some.any.js",
+      "url": "/dom/observable/tentative/observable-some.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-switchMap.any.js",
+      "url": "/dom/observable/tentative/observable-switchMap.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-take.any.js",
+      "url": "/dom/observable/tentative/observable-take.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-toArray.any.js",
+      "url": "/dom/observable/tentative/observable-toArray.any.html"
+    },
+    {
+      "source": "dom/ranges/Range-adopt-test.html",
+      "url": "/dom/ranges/Range-adopt-test.html"
+    },
+    {
+      "source": "dom/ranges/Range-attribute-nodes.html",
+      "url": "/dom/ranges/Range-attribute-nodes.html"
+    },
+    {
+      "source": "dom/ranges/Range-attributes.html",
+      "url": "/dom/ranges/Range-attributes.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneContents-around-shadow.html",
+      "url": "/dom/ranges/Range-cloneContents-around-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+      "url": "/dom/ranges/Range-cloneContents-around-shadow.tentative.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneContents-in-ShadowRoot.html",
+      "url": "/dom/ranges/Range-cloneContents-in-ShadowRoot.html"
+    },
+    {
+      "source": "dom/ranges/Range-cloneRange.html",
+      "url": "/dom/ranges/Range-cloneRange.html"
+    },
+    {
+      "source": "dom/ranges/Range-collapse.html",
+      "url": "/dom/ranges/Range-collapse.html"
+    },
+    {
+      "source": "dom/ranges/Range-commonAncestorContainer-2.html",
+      "url": "/dom/ranges/Range-commonAncestorContainer-2.html"
+    },
+    {
+      "source": "dom/ranges/Range-commonAncestorContainer.html",
+      "url": "/dom/ranges/Range-commonAncestorContainer.html"
+    },
+    {
+      "source": "dom/ranges/Range-compareBoundaryPoints.html",
+      "url": "/dom/ranges/Range-compareBoundaryPoints.html"
+    },
+    {
+      "source": "dom/ranges/Range-comparePoint-2.html",
+      "url": "/dom/ranges/Range-comparePoint-2.html"
+    },
+    {
+      "source": "dom/ranges/Range-comparePoint.html",
+      "url": "/dom/ranges/Range-comparePoint.html"
+    },
+    {
+      "source": "dom/ranges/Range-constructor.html",
+      "url": "/dom/ranges/Range-constructor.html"
+    },
+    {
+      "source": "dom/ranges/Range-deleteContents-around-shadow.html",
+      "url": "/dom/ranges/Range-deleteContents-around-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-deleteContents-around-shadow.tentative.html",
+      "url": "/dom/ranges/Range-deleteContents-around-shadow.tentative.html"
+    },
+    {
+      "source": "dom/ranges/Range-deleteContents-in-ShadowRoot.html",
+      "url": "/dom/ranges/Range-deleteContents-in-ShadowRoot.html"
+    },
+    {
+      "source": "dom/ranges/Range-detach.html",
+      "url": "/dom/ranges/Range-detach.html"
+    },
+    {
+      "source": "dom/ranges/Range-extractContents-around-shadow.html",
+      "url": "/dom/ranges/Range-extractContents-around-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-extractContents-around-shadow.tentative.html",
+      "url": "/dom/ranges/Range-extractContents-around-shadow.tentative.html"
+    },
+    {
+      "source": "dom/ranges/Range-extractContents-in-ShadowRoot.html",
+      "url": "/dom/ranges/Range-extractContents-in-ShadowRoot.html"
+    },
+    {
+      "source": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+      "url": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed"
+    },
+    {
+      "source": "dom/ranges/Range-in-shadow-after-the-shadow-removed.html",
+      "url": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode-2.html",
+      "url": "/dom/ranges/Range-intersectsNode-2.html"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode-binding.html",
+      "url": "/dom/ranges/Range-intersectsNode-binding.html"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode-shadow.html",
+      "url": "/dom/ranges/Range-intersectsNode-shadow.html"
+    },
+    {
+      "source": "dom/ranges/Range-intersectsNode.html",
+      "url": "/dom/ranges/Range-intersectsNode.html"
+    },
+    {
+      "source": "dom/ranges/Range-isPointInRange.html",
+      "url": "/dom/ranges/Range-isPointInRange.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-appendChild.html",
+      "url": "/dom/ranges/Range-mutations-appendChild.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-appendData.html",
+      "url": "/dom/ranges/Range-mutations-appendData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-deleteData.html",
+      "url": "/dom/ranges/Range-mutations-deleteData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-insertBefore.html",
+      "url": "/dom/ranges/Range-mutations-insertBefore.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-insertData.html",
+      "url": "/dom/ranges/Range-mutations-insertData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-normalize.html",
+      "url": "/dom/ranges/Range-mutations-normalize.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-removeChild.html",
+      "url": "/dom/ranges/Range-mutations-removeChild.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-replaceChild.html",
+      "url": "/dom/ranges/Range-mutations-replaceChild.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-replaceData.html",
+      "url": "/dom/ranges/Range-mutations-replaceData.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-splitText.html",
+      "url": "/dom/ranges/Range-mutations-splitText.html"
+    },
+    {
+      "source": "dom/ranges/Range-selectNode.html",
+      "url": "/dom/ranges/Range-selectNode.html"
+    },
+    {
+      "source": "dom/ranges/Range-set.html",
+      "url": "/dom/ranges/Range-set.html"
+    },
+    {
+      "source": "dom/ranges/Range-stringifier.html",
+      "url": "/dom/ranges/Range-stringifier.html"
+    },
+    {
+      "source": "dom/ranges/StaticRange-constructor.html",
+      "url": "/dom/ranges/StaticRange-constructor.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-auto-disconnect.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-basic.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-basic.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-disconnect.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-disconnect.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-offset.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-offset.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-programmatic-updates.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-range-updates.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-range-updates.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-supported-elements.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-supported-elements.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-unsupported-elements.html"
+    },
+    {
+      "source": "dom/ranges/tentative/OpaqueRange-validation.html",
+      "url": "/dom/ranges/tentative/OpaqueRange-validation.html"
+    },
+    {
+      "source": "dom/traversal/NodeFilter-constants.html",
+      "url": "/dom/traversal/NodeFilter-constants.html"
+    },
+    {
+      "source": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "url": "/dom/traversal/NodeIterator-removal-during-filtering.html"
+    },
+    {
+      "source": "dom/traversal/NodeIterator-removal.html",
+      "url": "/dom/traversal/NodeIterator-removal.html"
+    },
+    {
+      "source": "dom/traversal/NodeIterator.html",
+      "url": "/dom/traversal/NodeIterator.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "url": "/dom/traversal/TreeWalker-acceptNode-filter.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-basic.html",
+      "url": "/dom/traversal/TreeWalker-basic.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-currentNode.html",
+      "url": "/dom/traversal/TreeWalker-currentNode.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js",
+      "url": "/dom/traversal/TreeWalker-nextNode-detached-currentNode.window.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+      "url": "/dom/traversal/TreeWalker-previousNodeLastChildReject.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+      "url": "/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-traversal-reject.html",
+      "url": "/dom/traversal/TreeWalker-traversal-reject.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "url": "/dom/traversal/TreeWalker-traversal-skip-most.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-traversal-skip.html",
+      "url": "/dom/traversal/TreeWalker-traversal-skip.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+      "url": "/dom/traversal/TreeWalker-walking-outside-a-tree.html"
+    },
+    {
+      "source": "dom/traversal/TreeWalker.html",
+      "url": "/dom/traversal/TreeWalker.html"
+    },
+    {
+      "source": "dom/window-extends-event-target.html",
+      "url": "/dom/window-extends-event-target.html"
+    },
+    {
+      "source": "dom/xpath-result-single-node-value-nullable.html",
+      "url": "/dom/xpath-result-single-node-value-nullable.html"
+    }
+  ]
+}

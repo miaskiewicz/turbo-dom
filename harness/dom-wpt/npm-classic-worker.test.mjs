@@ -47,10 +47,10 @@ test('script timeout preserves already observed failures', async () => {
 
 test('mutation routes retain their reviewed host status', async () => {
   const { CASES } = await import('./cohorts/range-classic.mjs');
-  for (const name of ['appendData','deleteData','insertData','replaceData']) {
+  for (const name of ['appendData','deleteData','insertData','replaceData','dataChange']) {
     const path = `dom/ranges/Range-mutations-${name}.html`;
     const row = CASES.find(entry => entry.path === path);
-    assert.deepEqual(row.support, {npm:'reviewed',browserEnv:['appendData','deleteData','insertData'].includes(name)?'reviewed':'unreviewed',chrome:'reviewed'});
+    assert.deepEqual(row.support, {npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
   }
 });
 test('classic reset clears timers after success and top-level failure',async()=>{

@@ -774,6 +774,22 @@ mod tests {
     }
 
     #[test]
+    fn connected_markup_scripts_stay_inert_before_private_consumer_delivery() {
+        check(
+            r#"(()=>{
+          globalThis.signals=[];
+          const box=document.createElement('div');document.body.appendChild(box);
+          box.innerHTML='<script>signals.push("inner")</script>';
+          const child=document.createElement('i');box.appendChild(child);
+          child.outerHTML='<script>signals.push("outer")</script>';
+          if(signals.length)throw Error('Connected markup scripts ran: '+signals.join(','));
+          return true;
+        })()"#,
+            true,
+        );
+    }
+
+    #[test]
     fn parsed_fragment_scripts_are_inert_but_contextual_fragment_scripts_prepare() {
         check(
             r#"(()=>{

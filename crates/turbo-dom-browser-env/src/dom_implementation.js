@@ -71,6 +71,8 @@
     define(Document.prototype,name,{__proto__:null,get:make(function(){return native(operation,this);},'get '+name,0),enumerable:true,configurable:true});
     if(Object.hasOwn(g.document,name))delete g.document[name];
   }
+  __tsNs.setNamedMapDocumentTypeReader(document=>native('contentType',document));
+  delete __tsNs.setNamedMapDocumentTypeReader;
   define(Node.prototype,'baseURI',{__proto__:null,get:make(function(){return native('baseURI',this);},'get baseURI',0),enumerable:true,configurable:true});
   const viewGetter=Object.getOwnPropertyDescriptor(Document.prototype,'defaultView').get;
   const locationGet=make(function(){const view=apply(viewGetter,this,[]);return view===null?null:view.location;},'get location',0);
@@ -90,12 +92,12 @@
   define(DocumentConstructor,'prototype',{__proto__:null,writable:false});
   define(g,'Document',{__proto__:null,value:DocumentConstructor,writable:true,configurable:true});
   setPrototype(HTMLDocument,DocumentConstructor);
-  const createText=Document.prototype.createTextNode,createFragment=Document.prototype.createDocumentFragment;
+  const createComment=Document.prototype.createComment,createText=Document.prototype.createTextNode,createFragment=Document.prototype.createDocumentFragment;
   function nodeConstructor(name,parent,factory){
     const instancePrototype=g[name].prototype;
     const Constructor=make(function(data){
       if(!new.target)throw new TypeErrorValue("Please use the new operator");
-      const node=apply(factory,contextDocument,name==='Text'?[data===undefined?'':string(data)]:[]),target=new.target.prototype;
+      const node=apply(factory,contextDocument,name==='Text'||name==='Comment'?[data===undefined?'':string(data)]:[]),target=new.target.prototype;
       setPrototype(node,target!==null&&(typeof target==='object'||typeof target==='function')?target:instancePrototype);
       return node;
     },name,0,true,true);
@@ -107,6 +109,7 @@
   }
   const OldText=Text,TextConstructor=nodeConstructor('Text',CharacterData,createText);
   if(getPrototype(CDATASection)===OldText)setPrototype(CDATASection,TextConstructor);
+  nodeConstructor('Comment',CharacterData,createComment);
   const OldFragment=DocumentFragment,Fragment=nodeConstructor('DocumentFragment',Node,createFragment);
   if(getPrototype(ShadowRoot)===OldFragment)setPrototype(ShadowRoot,Fragment);
 

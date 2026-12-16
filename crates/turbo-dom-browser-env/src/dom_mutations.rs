@@ -10,10 +10,18 @@ struct InsertionMethod<'a> {
 /// Validate the complete result before detaching any existing node. In particular,
 /// rtdom's ordinary-node insertion primitives do not themselves reject cycles.
 struct Plan {
+    remove_disconnected: bool,
     staged_removal: Option<StagedRemoval>,
     nodes: Vec<Handle>,
     remove: Vec<Handle>,
     reference: Option<Handle>,
+}
+impl Plan {
+    fn lifecycle_nodes(&self) -> impl Iterator<Item = &Handle> {
+        self.nodes
+            .iter()
+            .chain(self.remove.iter().filter(|_| !self.remove_disconnected))
+    }
 }
 
 fn plan(
@@ -59,11 +67,13 @@ fn plan(
             reference,
             remove,
             replace_all,
+            tree.uses_standard(DomDecision::DocumentReplaceAllValidity),
         )?;
     } else if nodes.iter().any(|&node| tree.node_type_id(node) == 10) {
         return Err("HierarchyRequestError");
     }
     Ok(Plan {
+        remove_disconnected: false,
         staged_removal: None,
         nodes,
         remove: remove.to_vec(),
@@ -110,7 +120,9 @@ fn expand_incoming(
 
 /// DOM "ensure pre-insert validity" (and replace validity) for a Document parent, as Blink's
 /// `Document::CanAcceptChild`: the parent's **current** children count, so a single node that
-/// is already a child counts twice and replaceChildren keeps the children it will remove.
+/// is already a child counts twice. Chrome 158 replaceChildren keeps the children it
+/// will remove; the spec profile validates only the incoming replacement sequence.
+/// DOM-DEVIATION:document-replace-all-validity: Chrome 158 retains old children during validation; spec excludes them.
 /// Only the child being replaced (replaceWith / replaceChild: `remove` without `replace_all`)
 /// is left out. `incoming` lands before `reference` (or last); the resulting sequence must hold
 /// at most one doctype, before at most one element, and otherwise only comments and PIs.
@@ -120,6 +132,7 @@ fn document_validity(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    standard_replace_all: bool,
 ) -> Result<(), &'static str> {
     let mut children = Vec::new();
     let mut placed = false;
@@ -128,7 +141,12 @@ fn document_validity(
             children.extend(incoming.iter().map(|(_, kind)| *kind));
             placed = true;
         }
-        if replace_all || node.is_none_or(|node| !remove.contains(&node)) {
+        let retain = if replace_all {
+            !standard_replace_all
+        } else {
+            node.is_none_or(|node| !remove.contains(&node))
+        };
+        if retain {
             children.push(kind);
         }
     }
@@ -158,6 +176,30 @@ pub(super) fn insert(
     insert_mode(
         scope, parent, incoming, reference, remove, false, false, None,
     )
+}
+
+// outerHTML has already run and revalidated its removal lifecycle.
+pub(super) fn replace_disconnected(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    incoming: &[Handle],
+    removed: Handle,
+) -> bool {
+    let result = with_tree(|tree| plan(tree, parent, incoming, Some(removed), &[removed], false))
+        .expect("installed document");
+    let mut prepared = match result {
+        Ok(plan) => plan,
+        Err(name) => {
+            throw_dom_error(
+                scope,
+                name,
+                "The requested mutation would create an invalid DOM tree",
+            );
+            return false;
+        }
+    };
+    prepared.remove_disconnected = true;
+    insert_prepared(scope, parent, prepared, false, false, None)
 }
 
 pub(super) fn replace_children_snapshot(
@@ -540,7 +582,7 @@ fn replan_after_focus_inner<'s>(
         if !disconnect_for_removal(scope, parent_object, false) {
             return None;
         }
-    } else {
+    } else if !original.remove_disconnected {
         for &node in &removed {
             if !disconnect_for_mutation(scope, node) {
                 return None;
@@ -601,6 +643,18 @@ fn replan_after_focus_inner<'s>(
     let owner = dom_id_of(scope, parent_object);
     checked_reference(scope, parent, reference_object, owner, method)?;
     if !replace_all {
+        if original.remove_disconnected
+            && removed
+                .iter()
+                .any(|&node| source_parent(scope, node) != Some(parent_object))
+        {
+            insertion_not_found(
+                scope,
+                method,
+                "The outerHTML target is no longer a child of its parent.",
+            );
+            return None;
+        }
         let removed = relocated_replacements(scope, parent_object, removed, method)?;
         if replacing {
             *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
@@ -663,18 +717,32 @@ fn insert_mode(
             return false;
         }
     };
+    insert_prepared(
+        scope,
+        parent,
+        prepared_plan,
+        replace_all,
+        snapshot_children,
+        method,
+    )
+}
+
+fn insert_prepared(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    prepared_plan: Plan,
+    replace_all: bool,
+    snapshot_children: bool,
+    method: Option<InsertionMethod<'_>>,
+) -> bool {
     let needs_focus = prepared_plan
-        .nodes
-        .iter()
-        .chain(&prepared_plan.remove)
+        .lifecycle_nodes()
         .any(|&node| focus_removal_target(node, true).is_some());
     #[cfg(feature = "host-internals")]
     let needs_lifecycle = needs_focus
         || (frame_removal::registered(scope)
             && prepared_plan
-                .nodes
-                .iter()
-                .chain(&prepared_plan.remove)
+                .lifecycle_nodes()
                 .any(|&node| frame_removal::needs_replan(scope, node)));
     #[cfg(not(feature = "host-internals"))]
     let needs_lifecycle = needs_focus;
@@ -697,7 +765,7 @@ fn insert_mode(
     let _owner = DomScope::for_object(scope, parent_object);
     let parent = handle_of(scope, parent_object).expect("retained parent");
     if !needs_lifecycle {
-        for &node in plan.remove.iter().chain(plan.nodes.iter()) {
+        for &node in plan.lifecycle_nodes() {
             if with_tree(|tree| tree.parent(node).is_some()).unwrap_or(false) {
                 html_popover::disconnect(scope, node, true);
             }
@@ -1105,7 +1173,14 @@ fn incoming_plan<'s>(
             .iter()
             .map(|node| (None, node.kind()))
             .collect::<Vec<_>>();
-        document_validity(original, &incoming, reference, remove, replace_all)?;
+        document_validity(
+            original,
+            &incoming,
+            reference,
+            remove,
+            replace_all,
+            tree.uses_standard(DomDecision::DocumentReplaceAllValidity),
+        )?;
     } else if result.iter().any(|node| node.kind() == 10) {
         return Err("HierarchyRequestError");
     }

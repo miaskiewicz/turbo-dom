@@ -23,8 +23,8 @@ import { getParser, setParserMode, parseBufferForRuntime, parserAllowsOptionalNa
 
 export {
   ELEMENT_NODE, TEXT_NODE, CDATA_SECTION_NODE, PROCESSING_INSTRUCTION_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
-  Node, Attr, Text, CDATASection, Comment, ProcessingInstruction, DocumentType, Element, DOMTokenList, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGElement, SVGAElement, MathMLElement, DocumentFragment, ShadowRoot,
-  DOMParser, XMLSerializer, MutationObserver, Document, XMLDocument, DOMImplementation, Event, CustomEvent, parseDocument,
+  Node, Attr, Text, CDATASection, Comment, ProcessingInstruction, DocumentType, Element, HTMLElement, DOMTokenList, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGElement, SVGAElement, MathMLElement, DocumentFragment, ShadowRoot,
+  DOMParser, XMLSerializer, MutationObserver, MutationRecord, Document, HTMLDocument, XMLDocument, DOMImplementation, Event, CustomEvent, parseDocument,
 } from './dom.mjs';
 
 // Custom element state seam (public API): the state behind `:defined` (custom-elements.mjs),

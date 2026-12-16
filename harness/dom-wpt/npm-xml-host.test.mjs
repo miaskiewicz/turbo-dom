@@ -16,6 +16,13 @@ test('XML host preserves a bare doctype',()=>{
  const env=createXmlEnvironment('<!DOCTYPE html><html/>','application/xml','http://localhost/x.xml',SaxesParser);
  assert.equal(env.document.doctype.name,'html');assert.deepEqual(Array.from(env.document.childNodes,n=>n.nodeType),[10,1]);env.reset();
 });
+test('XML host keeps SVG MIME and child namespace through mutation',()=>{
+ const env=createXmlEnvironment('<svg xmlns="http://www.w3.org/2000/svg"><text/></svg>','image/svg+xml','http://localhost/x.svg',SaxesParser);
+ assert.equal(env.document.contentType,'image/svg+xml');
+ const root=env.document.documentElement;
+ root.appendChild(env.document.createElementNS(root.namespaceURI,'g'));
+ assert.equal(root.childElementCount,2);assert.equal(root.lastChild.namespaceURI,root.namespaceURI);env.reset();
+});
 test('XML host rejects complex DTD, malformed data and excessive input',()=>{
  for(const source of ['<!DOCTYPE x><x/>','<!DOCTYPE html [<!ENTITY x "y">]><html/>','<!DOCTYPE html SYSTEM "x"><html/>','<x>','<x>&unknown;</x>']) assert.throws(()=>createXmlEnvironment(source,'application/xml','http://localhost/x.xml',SaxesParser));
  assert.throws(()=>createXmlEnvironment('x'.repeat(1_000_001),'application/xml','http://localhost/x.xml',SaxesParser),/limit/);

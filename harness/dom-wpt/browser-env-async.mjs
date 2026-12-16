@@ -1,4 +1,4 @@
-import {nativeAssertionHarness,NATIVE_ASSERTION_FACTORY_SOURCE,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
+import {nativeAssertionHarness,nativeAssertionFactory,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
 import { heldListener } from './listener-held.mjs';
 import { HISTORICAL_PROOF_MODEL, HISTORICAL_PROOF_SCRIPT, consumeHistoricalProof } from './historical-mutation-proof.mjs';
 import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbortProof, validAbortProofResources } from './abort-listener-proof.mjs';
@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
-export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentinel = false, historicalSentinel = false} = {}) {
-  const guardedHarness=nativeAssertionHarness(scripts[0]);
+export function makeAsyncProbe(scripts, {output = true, scriptCheckpoints = false, abortSentinel = false, historicalSentinel = false, deferRootLoad = false} = {}) {
+  const guardedHarness=nativeAssertionHarness(scripts[0]),assertionFactory=nativeAssertionFactory(scripts);
   return `(async()=>{
     const queue=[]; let now=0, nextId=0;
     globalThis.setTimeout=(fn,delay=0,...args)=>{
@@ -35,7 +35,7 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     let completed; const completion=new Promise(resolve=>{completed=resolve});
     const scripts=${JSON.stringify(scripts)};
-    const __domWptAssertionFactory=${guardedHarness===null?'null':NATIVE_ASSERTION_FACTORY_SOURCE};
+    const __domWptAssertionFactory=${guardedHarness===null?'null':assertionFactory.source};
     const __nativeAssertionStringify=JSON.stringify,__nativeAssertionSetPrototypeOf=Object.setPrototypeOf;
     let __nativeAssertionMeasure;
     const partial=[];Object.setPrototypeOf(partial,null);
@@ -64,7 +64,7 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
         return partialFailure('virtual script failed');
       }
       if(i===0){
-        setup({explicit_done:true});
+        setup({explicit_done:true,output:${output}});
         add_result_callback(t=>{const target=__wptResults,push=target.push,name=t.name,status=t.status,message=t.message,row=safeCreate(null);row.name=typeof name==='string'?name:null;row.status=typeof status==='number'?status:null;row.message=typeof message==='string'?message:null;safeApply(push,target,[{name,status,message}]);partial[partial.length]=row});
         add_completion_callback((_,s)=>{__wptComplete={status:s.status,message:s.message};completed()});
         if (${historicalSentinel}) {
@@ -81,9 +81,10 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
       }
     }
     try {
-      done();dispatchEvent(new Event('load'));
+      if(${deferRootLoad}){await Promise.resolve();await new Promise(resolve=>setTimeout(()=>{done();dispatchEvent(new Event('load'));resolve()},0));}
+      else {done();dispatchEvent(new Event('load'));}
       await completion;
-      return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[0])+','}...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})},null));
+      return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[0],'',assertionFactory.captureSha256)+','}...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})},null));
     } catch(error) {
       return partialFailure('virtual completion failed');
     }

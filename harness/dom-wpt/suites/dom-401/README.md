@@ -56,6 +56,10 @@ runs nothing. Save that stdout outside the intended results directory. Review
 the plan and coordinate builds. Repeat with `--execute-all` in place of
 `--prepare-only` to build and run, using an output path that still does not exist. The controller defaults to this
 selection; an explicit `--frozen-selection` still must match the fixed 401 digest.
+The controller validates the full reviewed preflight, then selects the exact frozen
+401 pairs. New reviewed adapters stay outside this suite; `selection-scope.json`
+records their count. A missing or unready frozen pair still stops the run.
+
 Run it under a process-scoped sleep inhibitor on hosts that can sleep. Do not
 raise worker budgets to hide a failure. Raw WPT FAIL rows, strict expected FAIL
 rows, provisional hosts and qualified uncomparable pairs stay separate. A

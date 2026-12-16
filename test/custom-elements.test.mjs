@@ -183,7 +183,7 @@ test('constructors: new C(), createElement, customized built-ins, misuse', () =>
   class Old extends fresh.window.HTMLElement {}
   fresh.window.customElements.define('x-old', Old);
   fresh.reset();
-  assert.notEqual(new Old().localName, 'x-old');
+  assert.throws(() => new Old(), TypeError);
   assert.equal(fresh.window.customElements.get('x-old'), undefined);
   // reportError missing: errors are dropped silently
   const { window: w3, document: d3 } = env('');

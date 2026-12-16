@@ -8,9 +8,9 @@ export const XML_HOST_MODEL='saxes-preparsed-xml-split-window';
 export function createXmlEnvironment(source, mime, url, SaxesParser) {
   if(typeof SaxesParser!=='function') throw Error('XML parser unavailable');
   if(typeof source!=='string' || source.length>1_000_000) throw Error('XML source exceeds host limit');
-  if(!['application/xml','application/xhtml+xml'].includes(mime)) throw Error('unsupported XML MIME');
+  if(!['application/xml','application/xhtml+xml','image/svg+xml'].includes(mime)) throw Error('unsupported XML MIME');
   const impl=createHarnessDocument().implementation;
-  const document=mime==='application/xhtml+xml'?impl.createDocument(HTML_NS,'html'):impl.createDocument(null,null);
+  const document=mime==='application/xhtml+xml'?impl.createDocument(HTML_NS,'html'):mime==='image/svg+xml'?impl.createDocument('http://www.w3.org/2000/svg','svg'):impl.createDocument(null,null);
   if(document.documentElement) document.removeChild(document.documentElement);
   const stack=[document];let nodes=0;
   const parser=new SaxesParser({xmlns:true});

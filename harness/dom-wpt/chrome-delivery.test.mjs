@@ -22,7 +22,7 @@ test('retained real Chrome controls bind five routes and both worker helper load
   assert.equal(proof.chromeExecutableSha256,executable);
   assert.equal(proof.wptRevision,WPT_REVISION);
   for (const [file, hash] of Object.entries(proof.sourceHashes)) assert.equal(sha(readFileSync(new URL('./'+file,import.meta.url))),hash,file);
-  assert.equal(proof.reports.length,11);
+  assert.equal(proof.reports.length,12);
   assert.equal(new Set(proof.reports.map(row=>row.worker)).size,5);
   for (const {worker,report} of proof.reports) {
     assert.equal(report.browserVersion,'158.0.8127.88');
@@ -36,6 +36,30 @@ test('retained real Chrome controls bind five routes and both worker helper load
   }
   const worker=proof.reports.find(row=>row.worker==='dedicated-worker.mjs').report;
   assert.equal(worker.chromeDelivery.responses.filter(row=>row.kind==='instrumented-upstream').length,2);
+});
+test('real SVG delivery keeps XML route, MIME and original body bytes',()=>{
+  const control=proof.reports.find(({report})=>report.file==='dom/nodes/Element-childElementCount-dynamic-add-svg.svg').report;
+  const main=control.chromeDelivery.responses.find(response=>response.mainDocument);
+  assert.equal(control.chromeDelivery.route,'xml-chrome-worker.mjs');
+  assert.equal(main.contentType,'image/svg+xml');
+  assert.equal(main.sha256,control.resources[control.file]);
+  assert.equal(main.bodySource,'Fetch.getResponseBody/base64');
+  assert.equal(main.continuedUnchanged,true);
+  assert.equal(validChromeDelivery(control),true);
+  assert.equal(checkedBatteryOutcome(control,'chrome',control.file),'complete');
+  for(const mutate of [
+    row=>{row.chromeDelivery.route='chrome-worker.mjs';},
+    ...['text/html','application/xhtml+xml','application/xml'].map(mime=>row=>{
+      const response=row.chromeDelivery.responses.find(response=>response.mainDocument);
+      response.contentType=mime;
+      response.headers.find(header=>header.name.toLowerCase()==='content-type').value=mime;
+    }),
+    row=>{row.chromeDelivery.responses.find(response=>response.mainDocument).sha256='0'.repeat(64);},
+  ]){
+    const changed=structuredClone(control);mutate(changed);
+    assert.equal(validChromeDelivery(changed),false);
+    assert.equal(checkedBatteryOutcome(changed,'chrome',control.file),'harness-error');
+  }
 });
 test('missing, foreign, truncated and altered delivery evidence fails closed', () => {
   const mutations = [

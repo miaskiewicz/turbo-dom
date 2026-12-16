@@ -25,7 +25,7 @@ export function createHarnessDocument() {
   attestDocument(document,mode);
   return document;
 }
-function attestDocument(document,mode) {
+export function attestDocument(document,mode) {
   let accepted = false;
   try { accepted = document.createProcessingInstruction('\ufffd', '').target === '\ufffd'; }
   catch (error) { if (error.name !== 'InvalidCharacterError') throw error; }

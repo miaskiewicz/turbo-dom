@@ -121,7 +121,8 @@ run('default-capabilities',[node,'harness/dom-wpt/full-run-capabilities.mjs'],ou
 run('preflight',[node,'harness/dom-wpt/battery-plan.mjs','--wpt',a.wpt,'--preflight','--full'],out/'preflight.json')
 plan=json.loads((out/'preflight.json').read_text());assert plan['implementation']==source and plan['trackedDiffSha256']==empty and plan['preflight'] is True
 ready=[row for row in plan['commonVariants'] if all(value=='ready' for value in row['preflight'].values())]
-actual=sorted((row['source'],row['url'])for row in ready);expected=sorted((row['source'],row['url'])for row in frozen['variants']);assert actual==expected and len(actual)==401,'fresh preflight differs from frozen401; no filtering/bypass'
+actual=sorted((row['source'],row['url'])for row in ready);expected=sorted((row['source'],row['url'])for row in frozen['variants']);assert len(actual)==len(set(actual)) and sorted(pair for pair in actual if pair in set(expected))==expected and len(expected)==401,'not every exact frozen401 pair is ready; no selected failure may be omitted'
+(out/'selection-scope.json').write_text(json.dumps({'selectedFrozenVariants':401,'reviewedReadyVariants':len(actual),'readyOutsideFrozenSuite':len(actual)-401,'note':'Extra reviewed adapters remain outside the fixed suite; all exact frozen pairs must be ready.'},indent=2)+'\n')
 wpt_resources={}
 for row in plan['preflightResults']:
  for path,digest in row.get('resources',{}).items():
@@ -130,7 +131,7 @@ for row in plan['preflightResults']:
 assert all(sha(pathlib.Path(a.wpt)/path)==digest for path,digest in wpt_resources.items())
 identity['frozenPreflightResourceHashes']=wpt_resources
 (out/'build-provenance.json').write_text(json.dumps(identity,indent=2)+'\n')
-base=[node,'harness/dom-wpt/battery-run.mjs','--execute','--wpt',a.wpt,'--common-selection',str(out/'preflight.json'),'--frozen-selection',str(out/'frozen-selection.json'),'--build-provenance',str(out/'build-claim.json')]
+base=[node,'harness/dom-wpt/battery-run.mjs','--execute','--wpt',a.wpt,'--common-selection',str(out/'preflight.json'),'--frozen-selection',str(out/'frozen-selection.json'),'--frozen-subset','--build-provenance',str(out/'build-claim.json')]
 probe_args=['--probe',str(art/'parity_probe'),'--document-probe',str(art/'wpt_document_probe'),'--async-probe',str(art/'wpt_async_probe'),'--classic-probe',str(art/'wpt_classic_probe')]
 cases=[('chrome','chrome',None),('npm-chrome-158','npm','chrome-158'),('browserEnv-chrome-158','browserEnv','chrome-158'),('npm-spec','npm','spec'),('browserEnv-spec','browserEnv','spec')]
 summary={'kind':identity['kind'],'sourceCommit':source,'runs':{},'limits':identity['limits'],'selection':json.loads((out/'frozen-selection.json').read_text())['selectionSha256']}

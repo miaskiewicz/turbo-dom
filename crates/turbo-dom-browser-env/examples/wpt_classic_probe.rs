@@ -70,12 +70,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
     let html = std::fs::read_to_string(html_path)?;
     let mode = std::env::args().nth(3);
+    let canonical_assertions = std::env::args()
+        .skip(3)
+        .any(|arg| arg == "--canonical-assertions");
     let stage_origin = mode.as_deref() == Some("--stage-range-origin");
     let fixture_url = if stage_origin {
         let url = std::env::args().nth(4).ok_or("fixture URL required")?;
         if !matches!(
             url.as_str(),
             "http://wpt.test/dom/ranges/Range-set.html"
+                | "http://wpt.test/dom/ranges/Range-selectNode.html"
                 | "http://wpt.test/dom/ranges/Range-compareBoundaryPoints.html"
                 | "http://wpt.test/dom/ranges/Range-isPointInRange.html"
                 | "http://wpt.test/dom/ranges/Range-comparePoint.html"
@@ -480,7 +484,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             r#"(async()=>{dispatchEvent(new Event('load'));done();for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();await Promise.resolve();return JSON.stringify({results:__wptResults,complete:__wptTasks.length?null:__wptComplete})})()"#
         };
-        let source = v8::String::new(scope, finish).unwrap();
+        let finish = if canonical_assertions {
+            let needle = "return JSON.stringify({results:";
+            if finish.matches(needle).count() != 1 {
+                return Err("canonical classic completion boundary changed".into());
+            }
+            finish.replace(needle,"return __nativeClassicCanonicalStringify({assertionHost:__nativeClassicCanonicalReceipt(),results:")
+        } else {
+            finish.to_owned()
+        };
+        let source = v8::String::new(scope, &finish).unwrap();
         let Some(value) = v8::Script::compile(scope, source, None).and_then(|code| code.run(scope))
         else {
             fail_with_partial!("classic completion failed".to_string());

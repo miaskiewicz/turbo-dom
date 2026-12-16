@@ -1,3 +1,5 @@
+import {documentExecutionInserted,documentExecutionParsed,documentExecutionCloned,documentExecutionAttribute} from './document-execution-host.mjs';
+import {readHostedFrame} from './frame-host.mjs';
 import {installXPathReaders,evaluateXPath,createXPathExpression,xpathError} from './xpath.mjs';
 import {documentConformance,documentUsesStandard,copyDocumentConformance} from './conformance.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
@@ -15,12 +17,13 @@ import { formValueString, formTextareaValue } from './form-intrinsics.mjs';
 import { sanitizeControlValue } from './form-control-value.mjs';
 import { validity, willValidate, setCustomValidity, validationMessage, checkValidity, installFormValidationInternals } from './form-validity.mjs';
 import { orderPiAttributes } from './pi-order.mjs';
+import {installBodyWindowEvents} from './body-window-events.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
-  isScopedEventTargetConstructor, EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent,
+  isScopedEventTargetConstructor, EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent, markEventUninitialized,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
 import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
@@ -32,7 +35,37 @@ import { blockText, canonical, declarations, expand, longhandAlias, longhands, l
 import { SVGAnimatedString, SVGAnimatedLength, SVGAnimatedRect, SVG_LENGTH_ATTRS } from './svg.mjs';
 
 const EVENT_CTORS = { __proto__: null, CustomEvent, MouseEvent, MouseEvents: MouseEvent, KeyboardEvent, KeyEvents: KeyboardEvent, UIEvent, UIEvents: UIEvent, FocusEvent };
+const hyperlinkActivationHosts = new WeakMap();
+export function setHyperlinkActivationHost(document, handler) {
+  if (!isRuntimeDocument(document) || handler !== null && typeof handler !== 'function') throw new TypeError('Expected Document and navigation host');
+  if (handler === null) hyperlinkActivationHosts.delete(document); else hyperlinkActivationHosts.set(document, handler);
+}
 
+let activeSelectorRealm=null;
+const selectorApply=Reflect.apply,selectorConstruct=Reflect.construct,selectorTypeErrorConstructor=TypeError,selectorProxy=Proxy;
+const selectorWeakGet=WeakMap.prototype.get,selectorWeakSet=WeakMap.prototype.set;
+const selectorOperationSources=new WeakMap();
+const selectorOperationNames=['matches','webkitMatchesSelector','closest','querySelector','querySelectorAll'];
+function selectorTypeError(message){return selectorConstruct(activeSelectorRealm?.typeErrorConstructor??selectorTypeErrorConstructor,[message]);}
+function scopedSelectorOperation(method,realm){
+  const original=selectorApply(selectorWeakGet,selectorOperationSources,[method])??method;
+  const wrapped=new selectorProxy(original,{apply(target,receiver,args){
+    const prior=activeSelectorRealm;activeSelectorRealm=realm;
+    try{return selectorApply(target,receiver,args);}finally{activeSelectorRealm=prior;}
+  }});
+  selectorApply(selectorWeakSet,selectorOperationSources,[wrapped,original]);return wrapped;
+}
+function selectorRealmTemplate(Type,template,realm){
+  if(!template)return template;
+  let descriptors=null;
+  for(let i=0;i<selectorOperationNames.length;i++){
+    const name=selectorOperationNames[i],field=template.descriptors[name];
+    if(typeof field?.value!=='function')continue;
+    if(!descriptors)descriptors={__proto__:null,...template.descriptors};
+    descriptors[name]={__proto__:null,...field,value:scopedSelectorOperation(field.value,realm)};
+  }
+  return descriptors?{__proto__:null,...template,descriptors}:template;
+}
 // Per-node query-result cache keyed by (selector, document version). querySelectorAll
 // returns a STATIC list per spec, so caching is safe until the next mutation bumps
 // Document.__version (which invalidates every cached query). Big win for the repeated
@@ -70,12 +103,13 @@ function cachedQSA(node, sel) {
   const doc = privateOwner(node)||node, documentKey=queryDocumentKey(doc);
   const v = isRuntimeDocument(doc)?privateVersion(doc):0;
   const st = cssStateKey(doc, sel);
+  const targetURL=sel.toLowerCase().includes(':target')&&isRuntimeDocument(doc)?documentURL(doc):null;
   let cache = node.__qaCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st) return staticNodeList(c.r); }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st && c.u === targetURL) return staticNodeList(c.r); }
   else cache = node.__qaCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qselAll(node, sel);
-  cache.set(sel, { d:documentKey, v, r, s: st });
+  cache.set(sel, { d:documentKey, v, r, s: st, u:targetURL });
   return staticNodeList(r);
 }
 // memoize the className → class-list split (pure; the regex split showed up per
@@ -104,12 +138,13 @@ function cachedQS(node, sel) {
   const doc = privateOwner(node)||node, documentKey=queryDocumentKey(doc);
   const v = isRuntimeDocument(doc)?privateVersion(doc):0;
   const st = cssStateKey(doc, sel);
+  const targetURL=sel.toLowerCase().includes(':target')&&isRuntimeDocument(doc)?documentURL(doc):null;
   let cache = node.__qsCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st) return c.r; }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st && c.u === targetURL) return c.r; }
   else cache = node.__qsCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qsel(node, sel);
-  cache.set(sel, { d:documentKey, v, r, s: st });
+  cache.set(sel, { d:documentKey, v, r, s: st, u:targetURL });
   return r;
 }
 import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
@@ -874,15 +909,12 @@ export class Node extends EventTarget {
     let ref = privateNextSibling(oldNode);
     if (ref === newNode) ref = privateNextSibling(newNode);
     if (documentParent) assertDocumentInsertion(this, [newNode], ref, [oldNode]);
-    cssOriginApply(METHOD.removeChild, this, [oldNode]);
-    cssOriginApply(METHOD.insertBefore, this, [newNode, ref]);
+    if (newNode !== oldNode) insertBatch(this, [newNode], ref, [oldNode], false, documentParent);
+    else {
+      cssOriginApply(METHOD.removeChild, this, [oldNode]);
+      cssOriginApply(METHOD.insertBefore, this, [newNode, ref]);
+    }
     return oldNode;
-  }
-
-  remove() {
-    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
-    const parent = privateParent(this);
-    if (parent) cssOriginApply(METHOD.removeChild, parent, [this]);
   }
 
   isEqualNode(other) {
@@ -920,8 +952,7 @@ export class Node extends EventTarget {
     if (root === null) throw new TypeError('Invalid cyclic ancestry');
     return root;
   }
-  // DOM normalize: an empty Text is removed; a Text takes the data of the Text siblings
-  // after it (one characterData change), which are then removed (childList records).
+  // Append each nonempty sibling before removing it, preserving record order.
   normalize() {
     const kids = mutableChildren(this);
     for (let i = 0; i < kids.length;) {
@@ -1075,7 +1106,7 @@ function knownTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
+      DocumentType, Attr, Element, HTMLElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, HTMLDocument, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -1209,6 +1240,7 @@ export class CharacterData extends Node {
   before(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
   after(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
   replaceWith(...nodes) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
+  remove() { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); const parent=privateParent(this);if(parent)cssOriginApply(METHOD.removeChild,parent,[this]); }
 }
 
 export class Text extends CharacterData {
@@ -1532,6 +1564,7 @@ export class DocumentType extends Node {
   before(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
   after(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
   replaceWith(...nodes) { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
+  remove() { if (!isDocumentType(this)) throw new TypeError('Illegal invocation'); const parent=privateParent(this);if(parent)cssOriginApply(METHOD.removeChild,parent,[this]); }
   __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new DocumentType(doc, this.#identity.name, this.#identity.publicId, this.#identity.systemId), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); } // turbo-dom#35
 }
 
@@ -1920,7 +1953,7 @@ function attributeRowRemove(rows, index) { const attr=cssOriginApply(controlStat
 function qualifiedAttributeIndex(element,rows,name) {
   let first=-1;
   for(let i=0;i<rows.length;i++) if(qualifiedAttributeName(rows[i])===name) {
-    if(attributeNamespace(rows[i])===null) return first<0 || !documentUsesStandard(privateOwner(element),'attribute-null-namespace-priority') ? i : first; // DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers the plain row.
+    if(!rows[i].prefix || documentUsesStandard(privateOwner(element),'attribute-null-namespace-priority')) return i; // DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers an unprefixed local-name match over a prefixed match.
     if(first<0) first=i;
   }
   return first;
@@ -1936,6 +1969,23 @@ function asciiAttributeNameEqual(a,b) {
   if(a.length!==b.length) return false;
   for(let i=0;i<a.length;i++) { let x=cssOriginApply(attributeNameCodeAt,a,[i]), y=cssOriginApply(attributeNameCodeAt,b,[i]); if(x>=65 && x<=90) x+=32; if(y>=65 && y<=90) y+=32; if(x!==y) return false; }
   return true;
+}
+const selectorDecodeFragment=decodeURIComponent;
+export function selectorTargetElement(element){
+  if(!cssNativeElementBrand(element))return false;
+  const document=collectionElementDocument(element);
+  if(!isRuntimeDocument(document))return false;
+  let root=element;while(privateParent(root))root=privateParent(root);
+  if(root!==document)return false;
+  const url=documentURL(document),hash=url.indexOf('#');
+  if(hash<0||hash===url.length-1)return false;
+  const raw=url.slice(hash+1);let id;
+  try{id=selectorDecodeFragment(raw);}catch{id=raw;}
+  const target=cssOriginApply(selectorDocumentIdLookup,document,[id]);
+  if(target)return target===element;
+  const anchors=cssOriginApply(selectorDocumentAnchors,document,['a']);
+  for(const anchor of anchors)if(readPrivateElementPlainAttribute(anchor,'name')===id)return anchor===element;
+  return false;
 }
 export function selectorForeignAttributeNameInsensitive(element) { const owner=privateOwner(element); return !collectionElementIsHtml(element) && isHtmlDocument(owner) && !documentUsesStandard(owner,'foreign-attribute-selector-case'); } // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign attribute names in HTML.
 function readPrivateFoldedAttribute(element,name) {
@@ -1999,7 +2049,7 @@ function buildElementAttributes(element) {
 const templateElements = new WeakSet();
 let rehomeCollectionElement;
 function customElementTarget(target) {
-  return target !== Element && target !== SVGElement && target !== MathMLElement && target !== HTMLInputElement && target !== HTMLTextAreaElement && target !== HTMLAnchorElement && target !== XmlInternalTarget && !cssOriginApply(cssOriginHas,tokenElementConstructors,[target]);
+  return target !== Element && target !== HTMLElement && target !== SVGElement && target !== MathMLElement && target !== HTMLInputElement && target !== HTMLTextAreaElement && target !== HTMLAnchorElement && target !== XmlInternalTarget && !cssOriginApply(cssOriginHas,tokenElementConstructors,[target]);
 }
 export class Element extends Node {
   #textState;
@@ -2044,7 +2094,7 @@ export class Element extends Node {
     }, element => collectionElementIsHtml(element),(element,decision='htmlcollection-id-priority')=>documentUsesStandard(privateOwner(element),decision),node=>isRuntimeDocument(node)?node:privateOwner(node));
   }
   constructor(ownerDocument, localName, namespace = '') {
-    // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
+    // A custom element subclass constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
     if (customElementTarget(new.target)) {
@@ -2391,9 +2441,15 @@ export class Element extends Node {
   set selectedIndex(idx) { Array.from(this.getElementsByTagName('option')).forEach((o, i) => { o.selected = (i === Number(idx)); }); }
 
   get style() {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     // minimal honest CSSOM: parse/serialize the inline style attribute
     if (!this.__style) this.__style = makeStyle(this);
     return this.__style;
+  }
+  set style(value) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (!this.__style) this.__style = makeStyle(this);
+    this.__style.cssText = value;
   }
 
   // ---- element-only traversal (live) ----
@@ -2437,17 +2493,19 @@ export class Element extends Node {
   before(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childBefore(this, nodes); }
   after(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childAfter(this, nodes); }
   replaceWith(...nodes) { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); childReplaceWith(this, nodes); }
+  remove() { if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation'); const parent=privateParent(this);if(parent)cssOriginApply(METHOD.removeChild,parent,[this]); }
 
   // ---- queries ----
-  matches(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return matchesSelector(this, sel); }
+  matches(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return matchesSelector(this, sel); }
   webkitMatchesSelector(sel) {
-    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
-    if (arguments.length === 0) throw new TypeError('One argument is required');
+    if (!cssNativeElementBrand(this)) throw selectorTypeError('Illegal invocation');
+    if (arguments.length === 0) throw selectorTypeError('One argument is required');
+    if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');
     return matchesSelector(this, `${sel}`);
   }
-  closest(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
-  querySelector(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
-  querySelectorAll(sel) { void this.#textState; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
+  closest(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
+  querySelector(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQS(this, sel); }
+  querySelectorAll(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQSA(this, sel); }
   getElementsByTagName(tag) {
     const self = this, raw = String(tag), t = isHtmlDocument(collectionElementDocument(this)) ? asciiLowerTagName(raw) : raw;
     let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
@@ -2513,7 +2571,7 @@ export class Element extends Node {
     // WHATWG "click in progress" flag: a nested .click() on the same element
     // (e.g. a parent onClick that re-clicks this element on the bubble path) is
     // a no-op, which breaks the otherwise-infinite re-entrancy.
-    if (this.__clickInProgress) return;
+    if (this.__clickInProgress || disabledState(this) === true) return;
     this.__clickInProgress = true;
     try { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); }
     finally { this.__clickInProgress = false; }
@@ -2556,6 +2614,7 @@ export class Element extends Node {
     if (tag === 'input') submitIfType(this, (this.getAttribute('type') || 'text').toLowerCase());
     else if (tag === 'button') submitIfType(this, (this.getAttribute('type') || 'submit').toLowerCase());
     else if (tag === 'label') activateLabel(this, e.target);
+    else if ((tag === 'a' || tag === 'area') && this.isConnected && this.hasAttribute('href')) hyperlinkActivationHosts.get(privateOwner(this))?.(this, e);
   }
   focus() {
     if (!canReceiveFocus(this)) return;
@@ -2802,21 +2861,35 @@ function createControlValueRange(control, start, end, count, input) {
   cssOriginApply(rangeWeakSet, opaqueControlSnapshots, [control, {__proto__:null, value:textControlValue(control), type:input ? inputControlType(control) : null}]);
   return range;
 }
-export class HTMLInputElement extends Element {
+const htmlElementToken={};
+export class HTMLElement extends Element {
+  constructor(document,localName,token) {
+    if(token!==htmlElementToken) {
+      const custom=constructCustomElement(new.target);
+      if(custom!==null)return custom;
+      throw new TypeError('Illegal constructor');
+    }
+    super(document,localName,'');
+  }
+}
+Object.defineProperty(HTMLElement,'length',{value:0,configurable:true});
+Object.defineProperty(HTMLElement.prototype,Symbol.toStringTag,{value:'HTMLElement',configurable:true});
+
+export class HTMLInputElement extends HTMLElement {
   #controlBrand;
   static { isInputControl = value => cssNativeElementBrand(value) && #controlBrand in value; }
   constructor(doc, tag, ns, token) {
     if (token !== textControlInterfaceToken) { const custom = constructCustomElement(new.target); if (custom !== null) return custom; throw new TypeError('Illegal constructor'); }
-    super(doc, tag, ns);
+    super(doc, tag, htmlElementToken);
   }
   createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, true); }
 }
-export class HTMLTextAreaElement extends Element {
+export class HTMLTextAreaElement extends HTMLElement {
   #controlBrand;
   static { isTextareaControl = value => cssNativeElementBrand(value) && #controlBrand in value; }
   constructor(doc, tag, ns, token) {
     if (token !== textControlInterfaceToken) { const custom = constructCustomElement(new.target); if (custom !== null) return custom; throw new TypeError('Illegal constructor'); }
-    super(doc, tag, ns);
+    super(doc, tag, htmlElementToken);
   }
   createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, false); }
 }
@@ -2900,7 +2973,7 @@ for (const attr of SVG_LENGTH_ATTRS) {
 export class MathMLElement extends Element {}
 
 const htmlAnchorToken = {};
-export class HTMLAnchorElement extends Element {
+export class HTMLAnchorElement extends HTMLElement {
   constructor(...args) {
     const [token, document, localName = 'a'] = args;
     if (token !== htmlAnchorToken) {
@@ -2908,7 +2981,7 @@ export class HTMLAnchorElement extends Element {
       if (custom !== null) return custom;
       throw new TypeError('Illegal constructor');
     }
-    super(document, localName, '');
+    super(document, localName, htmlElementToken);
   }
 }
 
@@ -2921,10 +2994,10 @@ function legacyCustomName(name) {
   return first>=97 && first<=122 && piCall(piIndexOf,name,'-')>=0 && !cssOriginApply(legacyNameExec,/[\x00\t\n\f\r \/>A-Z]/,[name]) && !cssOriginApply(classListSetHas,legacyReservedNames,[name]);
 }
 function legacyElementClass(name,localName) {
-  const Type = class extends Element {
+  const Type = class extends HTMLElement {
     constructor(token, document, tag) {
       if (token !== legacyElementToken) throw new TypeError('Illegal constructor');
-      super(document, tag, '');
+      super(document, tag, htmlElementToken);
       cssOriginApply(realmSet, legacyElementTypes, [this, Type]);
     }
   };
@@ -2963,8 +3036,8 @@ const hyperlinkTokens=['noopener','noreferrer','opener'];
 const linkRelTokens=['alternate','apple-touch-icon','apple-touch-icon-precomposed','canonical','compression-dictionary','dns-prefetch','icon','manifest','modulepreload','next','preconnect','prefetch','preload','prerender','stylesheet'];
 const sandboxTokens=['allow-downloads','allow-forms','allow-modals','allow-orientation-lock','allow-pointer-lock','allow-popups','allow-popups-to-escape-sandbox','allow-presentation','allow-same-origin','allow-scripts','allow-storage-access-by-user-activation','allow-top-navigation','allow-top-navigation-by-user-activation','allow-same-site-none-cookies'];
 function tokenElementClass(name,tag) {
-  const Type=class extends Element {
-    constructor(...args){const token=args[0],document=args[1];if(token!==tokenElementToken){const custom=new.target?constructCustomElement(new.target):null;if(custom!==null)return custom;throw new TypeError('Illegal constructor');}super(document,args[2]??tag,'');}
+  const Type=class extends HTMLElement {
+    constructor(...args){const token=args[0],document=args[1];if(token!==tokenElementToken){const custom=new.target?constructCustomElement(new.target):null;if(custom!==null)return custom;throw new TypeError('Illegal constructor');}super(document,args[2]??tag,htmlElementToken);}
   };
   cssOriginDefine(Type,'name',{value:name,configurable:true});cssOriginApply(cssOriginAdd,tokenElementConstructors,[Type]);
   cssOriginDefine(Type.prototype,Symbol.toStringTag,{value:name,configurable:true});return Type;
@@ -2972,6 +3045,17 @@ function tokenElementClass(name,tag) {
 export const HTMLAreaElement=tokenElementClass('HTMLAreaElement','area');
 export const HTMLLinkElement=tokenElementClass('HTMLLinkElement','link');
 export const HTMLIFrameElement=tokenElementClass('HTMLIFrameElement','iframe');
+for(const name of ['contentWindow','contentDocument'])cssOriginDefine(HTMLIFrameElement.prototype,name,{
+  configurable:true,enumerable:true,get(){tokenListInterface(this,'','iframe');return readHostedFrame(this,collectionElementDocument(this),name);},
+});
+export const HTMLHeadingElement=tokenElementClass('HTMLHeadingElement','h1');
+export const HTMLHtmlElement=tokenElementClass('HTMLHtmlElement','html');
+export const HTMLBodyElement=tokenElementClass('HTMLBodyElement','body');
+for(const [Type,tag]of [[HTMLBodyElement,'body'],[HTMLFrameSetElement,'frameset']])installBodyWindowEvents(Type,node=>{
+  tokenListInterface(node,'',tag);
+  return collectionElementDocument(node)?.defaultView??null;
+});
+export const HTMLDivElement=tokenElementClass('HTMLDivElement','div');
 export const HTMLOutputElement=tokenElementClass('HTMLOutputElement','output');
 export const HTMLLabelElement=tokenElementClass('HTMLLabelElement','label');
 export const HTMLScriptElement=tokenElementClass('HTMLScriptElement','script');
@@ -3057,8 +3141,10 @@ for(const [Type,tag] of [[HTMLLabelElement,'label'],[HTMLScriptElement,'script']
  set(value){tokenListInterface(this,'',tag);const text=`${value}`;cssOriginApply(classListSetAttribute,this,[null,'for',text]);}});
 }
 const tokenElementTypes = {__proto__:null,
+ html:HTMLHtmlElement,body:HTMLBodyElement,div:HTMLDivElement,
  table:HTMLTableElement, thead:HTMLTableSectionElement, tbody:HTMLTableSectionElement, tfoot:HTMLTableSectionElement,
  tr:HTMLTableRowElement, td:HTMLTableCellElement, th:HTMLTableCellElement, area:HTMLAreaElement, link:HTMLLinkElement,
+ h1:HTMLHeadingElement,h2:HTMLHeadingElement,h3:HTMLHeadingElement,h4:HTMLHeadingElement,h5:HTMLHeadingElement,h6:HTMLHeadingElement,
  iframe:HTMLIFrameElement, output:HTMLOutputElement, label:HTMLLabelElement, script:HTMLScriptElement,
  template:HTMLTemplateElement, form:HTMLFormElement,
 };
@@ -3080,7 +3166,7 @@ function newElement(doc, tag, ns) {
   return newBasicElement(doc, tag, ns);
 }
 function newBasicElement(doc, tag, ns) {
-  return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : new Element(doc, tag, ns);
+  return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : ns === '' ? new HTMLElement(doc,tag,htmlElementToken) : new Element(doc, tag, ns);
 }
 
 
@@ -3090,8 +3176,8 @@ export class DocumentFragment extends Node {
   static { isRuntimeFragment = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #fragmentBrand in value; }
   get nodeType() { return DOCUMENT_FRAGMENT_NODE; }
   get nodeName() { return '#document-fragment'; }
-  querySelector(sel) { void this.#fragmentBrand; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
-  querySelectorAll(sel) { void this.#fragmentBrand; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
+  querySelector(sel) { if(!isRuntimeFragment(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQS(this, sel); }
+  querySelectorAll(sel) { if(!isRuntimeFragment(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQSA(this, sel); }
   getElementById(id) {
     void this.#fragmentBrand;
     if (arguments.length === 0) throw new TypeError('One argument required');
@@ -3601,6 +3687,7 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
   }
   for (let i=0;i<nodes.length;i++) retargetMaterializedRealm(nodes[i], realm);
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
+  documentExecutionParsed(doc,nodes);
   upgradeParsedFragment(doc,nodes);
   return nodes;
 }
@@ -3628,9 +3715,10 @@ function replaceChildrenCore(...nodes) {
     if(prepareBaseInsertionURLs(this,added,true)) for(let i=0;i<added.length;i++) { assertNotAncestor(this,added[i]); assertDoctypeParent(this,added[i]); }
     if (isRuntimeDocument(this)) {
       added = prepareDocumentVariadic(added);
-      assertDocumentInsertion(this, added, null, EMPTY_NODES);
+      // DOM-DEVIATION:document-replace-all-validity: Chrome 158 validates the old children before replace-all.
+      assertDocumentInsertion(this, added, null, documentUsesStandard(this,'document-replace-all-validity')?cssNativeArray(internalChildren(this)):EMPTY_NODES);
     }
-    if (observed(this)) { insertBatch(this, added, null, cssNativeArray(internalChildren(this))); return; }
+    if (observed(this)) { insertBatch(this, added, null, cssNativeArray(internalChildren(this)), false, undefined, true); return; }
     const removedBases = cssOriginApply(METHOD.detachKids, this, []);
     setPrivateKids(this, cssNativeArray());
     cssOriginApply(METHOD.touch, this, [null, removedBases]);
@@ -3927,7 +4015,7 @@ function uniqueDetachedNodes(flat) {
   for (let index = backwards.length - 1; index >= 0; index--) documentAppend(result, backwards[index]);
   return result;
 }
-function detachForInsert(nodes, documentParent = false) {
+function detachForInsert(nodes, documentParent = false, quietParent = null) {
   const flat = [];
   for (let index = 0; index < nodes.length; index++) {
     const n = nodes[index];
@@ -3939,7 +4027,10 @@ function detachForInsert(nodes, documentParent = false) {
       for (let i = 0; i < kids.length; i++) documentAppend(flat, kids[i]);
     } else {
       const parent = privateParent(n);
-      if (parent) cssOriginApply(METHOD.removeChild, parent, [n]);
+      if (parent) {
+        if (parent === quietParent) moQuiet++;
+        try { cssOriginApply(METHOD.removeChild, parent, [n]); } finally { if (parent === quietParent) moQuiet--; }
+      }
       documentAppend(flat, n);
     }
   }
@@ -4103,7 +4194,7 @@ function resetControl(el) {
   }
 }
 function submitIfType(el, type) {
-  if (type === 'submit') { const f = el.closest('form'); if (f) f.requestSubmit(); }
+  if (type === 'submit' && el.isConnected && disabledState(el) !== true) { const f = el.form || el.closest('form'); if (f?.isConnected) f.requestSubmit(); }
 }
 function needsCeClone(el) {
   return collectionElementNamespace(el) === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || piCall(piIndexOf,formControlName(el),'-') !== -1);
@@ -4187,16 +4278,18 @@ function sheetTextContent(el, sheet) {
 }
 // Merge the text run starting at kids[i] (k = kids[i], known non-empty Text).
 function normalizeTextRun(parent, kids, k, i) {
-  let more = '', lastNonempty = i;
+  let lastNonempty = null;
   for (let j = i + 1; j < kids.length && kids[j].nodeType === TEXT_NODE; j++) {
-    const data = kids[j].data;
-    more += data;
-    if (data !== '') lastNonempty = j;
+    if (kids[j].data !== '') lastNonempty = kids[j];
   }
-  const length = k.length;
-  if (more !== '') k.__replace(length, 0, more);
-  if (liveRanges.length !== 0) liveMerge(parent, k, i, length, lastNonempty);
-  while (i + 1 < kids.length && kids[i + 1].nodeType === TEXT_NODE) parent.removeChild(kids[i + 1]);
+  let mergeRanges = lastNonempty !== null;
+  while (i + 1 < kids.length && kids[i + 1].nodeType === TEXT_NODE) {
+    const next=kids[i+1],length=k.length,data=next.data;
+    if(data!=='')k.__replace(length,0,data);
+    if(liveRanges.length!==0&&mergeRanges)liveMerge(parent,k,i,length,i+1);
+    if(next===lastNonempty)mergeRanges=false;
+    parent.removeChild(next);
+  }
 }
 // Single-node insert into `parent` before `ref` (null = append). Called after pre-insert
 // validation and removal from the old parent. Module-scope helper — no per-call closure.
@@ -4303,6 +4396,7 @@ function finishSingleInsertion(parent,node,ref,kids,i,moving,doc) {
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
   else cssOriginApply(METHOD.touch, parent, [node]);
   if (!moving && hasCeRegistry(doc)) insertedNode(node);
+  if(moQuiet===0)documentExecutionInserted(doc,[node]);
 }
 function insertSingle(parent, node, ref, detached,moving=false) {
   const doc = privateOwner(parent), adopting = privateOwner(node) !== doc;
@@ -4454,14 +4548,16 @@ function writeBatchInsertion(parent,gone,flat,before) {
   } finally { moQuiet--; }
   return previous;
 }
-function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentParent = undefined) {
+function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentParent = undefined, replaceAll = false) {
   if (documentParent === undefined) documentParent = isRuntimeDocument(parent);
   assertBatchInsertion(parent,nodes,ref,replaced,afterRef,documentParent);
-  const flat = detachForInsert(nodes, documentParent);
+  const flat = detachForInsert(nodes, documentParent, replaceAll ? parent : null);
   const before = resolveBefore(parent, ref, afterRef), gone = [];
   for (let i = 0; i < replaced.length; i++) if (privateParent(replaced[i]) === parent) documentAppend(gone, replaced[i]);
   const previous = writeBatchInsertion(parent,gone,flat,before);
-  if (flat.length !== 0 || gone.length !== 0) notifyMutation(parent, 'childList', flat, gone, before, null, null, previous);
+  const removed = replaceAll ? replaced : gone;
+  if (flat.length !== 0 || removed.length !== 0) notifyMutation(parent, 'childList', flat, removed, before, null, null, previous);
+  documentExecutionInserted(privateOwner(parent),flat);
 }
 
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
@@ -4991,7 +5087,8 @@ function eachLive(fn) {
   for (let i = 0; i < liveRanges.length; i++) {
     const r = cssOriginApply(rangeDeref, liveRanges[i], []);
     if (r === undefined) continue;
-    liveRanges[w++] = liveRanges[i];
+    if(w!==i)liveRanges[w]=liveRanges[i];
+    w++;
     fn(r);
   }
   for (let i = w; i < liveRanges.length; i++) delete liveRanges[i];
@@ -5410,10 +5507,10 @@ function materializeParserAttributes(node,row) {
       }
 }
 function constructParserElement(owner,local,short) {
-      const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
+      const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : short === '' ? HTMLElement : Element;
       const legacy=legacyElementType(local,short);
       const specific=legacy||tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
-      const node = constructXmlInstance(constructor, [owner, local, short], specific?specific.prototype:constructor.prototype);
+      const node = constructXmlInstance(constructor, [owner, local, constructor===HTMLElement?htmlElementToken:short], specific?specific.prototype:constructor.prototype);
       if(legacy) {cssOriginApply(realmSet,legacyElementTypes,[node,legacy]);applyLegacyElementRealm(node,nodeCreationRealm(node));}
   return node;
 }
@@ -5798,6 +5895,7 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   notifyMutationObservers(doc,target,type,added,removed,nextSibling,attributeName,oldValue,previousSibling,attributeNamespace);
   // attributeChangedCallback: queued after the mutation record, like Chrome
   notifyCustomAttribute(doc,target,type,attributeName,oldValue,attributeNamespace);
+  if(type==='attributes'&&attributeNamespace===null&&attributeName?.startsWith('on'))documentExecutionAttribute(doc,target,attributeName,attributeNamespace);
 }
 function updateDocumentBase(target, type, attributeName, added, removed, namespace=null) {
   if (type === 'childList') documentBaseTreeChanged(target, added, removed);
@@ -5923,11 +6021,11 @@ function queueRecords(doc, target, type, added, removed, nextSibling, attributeN
   const addedNodes = recordNodes(added), removedNodes = recordNodes(removed);
   for (let i = 0; i < interested.length; i++) {
     const {observer, oldValue: value} = interested[i];
-    enqueueMutationRecord(observer, {
+    enqueueMutationRecord(observer, mutationRecord({
       type, target, addedNodes, removedNodes,
       previousSibling: previousSibling || null, nextSibling: nextSibling || null,
       attributeName: attributeName || null, attributeNamespace, oldValue: value,
-    });
+    }));
     scheduleMutationObserver(observer);
   }
 }
@@ -5989,6 +6087,34 @@ function mutationAttributeFilter(filterValue) {
       filter = cssOriginApply(moArrayFrom, moArray, [iterable, value => `${value}`]);
     }
   return filter;
+}
+const mutationRecordStates = new WeakMap();
+function mutationRecordField(record, name) {
+  const state = weakGet(mutationRecordStates, record);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state[name];
+}
+function mutationRecord(record) {
+  const result = moCreate(MutationRecord.prototype);
+  weakSet(mutationRecordStates, result, {...record, addedNodes:staticNodeList(record.addedNodes), removedNodes:staticNodeList(record.removedNodes)});
+  return result;
+}
+export class MutationRecord {
+  constructor() { throw new TypeError('Illegal constructor'); }
+  get type() { return mutationRecordField(this, 'type'); }
+  get target() { return mutationRecordField(this, 'target'); }
+  get addedNodes() { return mutationRecordField(this, 'addedNodes'); }
+  get removedNodes() { return mutationRecordField(this, 'removedNodes'); }
+  get previousSibling() { return mutationRecordField(this, 'previousSibling'); }
+  get nextSibling() { return mutationRecordField(this, 'nextSibling'); }
+  get attributeName() { return mutationRecordField(this, 'attributeName'); }
+  get attributeNamespace() { return mutationRecordField(this, 'attributeNamespace'); }
+  get oldValue() { return mutationRecordField(this, 'oldValue'); }
+}
+Object.defineProperty(MutationRecord.prototype, Symbol.toStringTag, {value:'MutationRecord',configurable:true});
+for (const name of ['type','target','addedNodes','removedNodes','previousSibling','nextSibling','attributeName','attributeNamespace','oldValue']) {
+  const descriptor = Object.getOwnPropertyDescriptor(MutationRecord.prototype, name);
+  Object.defineProperty(MutationRecord.prototype, name, {...descriptor,enumerable:true});
 }
 export class MutationObserver {
   constructor(callback) {
@@ -6081,7 +6207,7 @@ export class Document extends Node {
     createHtmlPiInertDocument = (buffer, mode, owner) => {
       const inert = copyDocumentConformance(owner,constructXmlInstance(Document, [], Document.prototype));
       assignDocumentTextRealm(inert,textDocumentRealm(owner));
-      setPrivateBuffer(inert,buffer); inert.#compatMode=mode; inert.#htmlDocument=true; setPrivateInert(inert,true);
+      setPrivateBuffer(inert,buffer); inert.#compatMode=mode; inert.#htmlDocument=true; assignDocumentTextRealm(inert,textDocumentRealm(owner)); setPrivateInert(inert,true);
       setPrivateVersion(inert,++VERSION);
       return inert;
     };
@@ -6094,6 +6220,7 @@ export class Document extends Node {
       setPrivateBuffer(doc, privateBuffer(document));
       doc.#compatMode = document.#compatMode;
       doc.#htmlDocument = document.#htmlDocument;
+      assignDocumentTextRealm(doc,textDocumentRealm(document));
       setPrivateInert(doc, true);
       setPrivateVersion(doc, ++VERSION);
       setPrivateInert(document, doc); return doc;
@@ -6134,6 +6261,7 @@ export class Document extends Node {
     setPrivateBuffer(doc, privateBuffer(this));
     doc.#compatMode = this.#compatMode;
     doc.#htmlDocument = this.#htmlDocument;
+    assignDocumentTextRealm(doc,textDocumentRealm(this));
     setPrivateInert(doc, true);
     setPrivateVersion(doc, ++VERSION);
     return (this.#treeInert = doc);
@@ -6152,6 +6280,7 @@ export class Document extends Node {
     copy.#contentType = this.#contentType;
     copy.#compatMode = this.#compatMode;
     copy.#htmlDocument = this.#htmlDocument;
+    assignDocumentTextRealm(copy,textDocumentRealm(this));
     // DOM-DEVIATION:xml-document-clone-base: Chrome drops the shallow XML base override.
     if (!this.#htmlDocument && documentUsesStandard(this, 'xml-document-clone-base')) cloneXmlDocumentBase(this, copy);
     if (deep) setPrivateKids(copy, cssNativeArray(cloneKids(this, copy, copy,undefined)));
@@ -6193,6 +6322,8 @@ export class Document extends Node {
     const piDocument = token === htmlPiDocumentLoadToken ? exact : null;
     this.#htmlDocument = true;
     this.#contentType = 'text/html';
+    const htmlRealm=textDocumentRealm(this);
+    if(htmlRealm)assignDocumentTextRealm(this,htmlRealm);else realmSetPrototype(this,HTMLDocument.prototype);
     this.#treeBuffer = piDocument ? piDocument.buffer : new Buffer(soa);
     // Older injected parser bindings have no metadata and retain their prior default.
     this.#compatMode = piDocument ? piDocument.mode : parsedCompatibilityMode(this.#treeBuffer.soa);
@@ -6300,7 +6431,7 @@ export class Document extends Node {
   createDocumentFragment() { return new DocumentFragment(this); }
   createEvent(type = 'Event') {
     const Ctor = EVENT_CTORS[String(type)];
-    return new (Ctor || Event)('');
+    return markEventUninitialized(new (Ctor || Event)(''));
   }
   createRange() { return new Range(this); }
   evaluate(source,node) { return evaluateXPath(this, arguments); }
@@ -6386,8 +6517,8 @@ export class Document extends Node {
   get firstElementChild() { void this.#htmlDocument; return documentParentElements(this)[0] ?? null; }
   get lastElementChild() { void this.#htmlDocument; const elements = documentParentElements(this); return elements[elements.length - 1] ?? null; }
   get childElementCount() { void this.#htmlDocument; return documentParentElements(this).length; }
-  querySelector(sel) { void this.#htmlDocument; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQS(this, sel); }
-  querySelectorAll(sel) { void this.#htmlDocument; if (typeof sel !== 'string') { if (arguments.length === 0) throw new TypeError('Selector required'); sel = `${sel}`; } return cachedQSA(this, sel); }
+  querySelector(sel) { if(!isRuntimeDocument(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQS(this, sel); }
+  querySelectorAll(sel) { if(!isRuntimeDocument(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQSA(this, sel); }
   // version-keyed cache: getElementsBy* is called repeatedly within a single
   // query (e.g. RTL getByLabelText calls element.labels per element, each doing
   // document.getElementsByTagName('label')). Without caching that's O(n²) tree
@@ -6506,6 +6637,9 @@ Object.assign(METHOD, {
 
 const xmlDocumentToken = Symbol('XMLDocument');
 const domImplementationToken = Symbol('DOMImplementation');
+export class HTMLDocument extends Document {
+  constructor() { throw new TypeError('Illegal constructor'); }
+}
 export class XMLDocument extends Document {
   constructor(...args) {
     const token = args[0], contentType = args[1] === undefined ? 'application/xml' : args[1];
@@ -6643,7 +6777,7 @@ for (const [prototype, names] of [[CharacterData.prototype, ['nextElementSibling
   [Document.prototype, ['children', 'firstElementChild', 'lastElementChild', 'childElementCount']]]) {
   for (const name of names) Object.defineProperty(prototype, name, {__proto__: null, ...Object.getOwnPropertyDescriptor(prototype, name), enumerable: true});
 }
-for (const constructor of [XMLDocument, DOMImplementation, ProcessingInstruction]) {
+for (const constructor of [HTMLDocument, XMLDocument, DOMImplementation, ProcessingInstruction]) {
   Object.defineProperty(constructor.prototype, Symbol.toStringTag, {value: constructor.name, configurable: true});
 }
 
@@ -6744,6 +6878,11 @@ function asciiLowerTagName(name) { const lower = cssOriginApply(tagNameLowerCase
 function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag), doc); }
 
 
+// Web IDL unscopable mixin members stay out of HTML handler object scopes.
+for(const [prototype,names] of [[Element.prototype,['prepend','append','replaceChildren','before','after','replaceWith','remove','slot']],[Document.prototype,['prepend','append','replaceChildren']],[DocumentFragment.prototype,['prepend','append','replaceChildren']],[CharacterData.prototype,['before','after','replaceWith','remove']],[DocumentType.prototype,['before','after','replaceWith','remove']]]){
+  const values=Object.create(null);for(const name of names)Object.defineProperty(values,name,{value:true,writable:true,enumerable:true,configurable:true});
+  Object.defineProperty(prototype,Symbol.unscopables,{value:values,configurable:true});
+}
 const cloneElement=Element.prototype.__clone, cloneDocument=Document.prototype.__clone, cloneText=Text.prototype.__clone,
   cloneCdata=CDATASection.prototype.__clone, cloneComment=Comment.prototype.__clone, clonePi=ProcessingInstruction.prototype.__clone,
   cloneDoctype=DocumentType.prototype.__clone, cloneAttr=Attr.prototype.__clone, cloneFragment=DocumentFragment.prototype.__clone;
@@ -6752,7 +6891,9 @@ function cloneNodeInternal(node,document,deep,realm) {
     isRuntimeText(node)?(runtimeCdataBrand(node)?cloneCdata:cloneText) : runtimeCommentBrand(node)?cloneComment :
     runtimePiBrand(node)?clonePi : isDocumentType(node)?cloneDoctype :
     cssOriginApply(namespaceAttrHas,attrState,[node])?cloneAttr : cloneFragment;
-  return cssOriginApply(method,node,[document,deep,realm]);
+  const clone=cssOriginApply(method,node,[document,deep,realm]);
+  documentExecutionCloned(privateOwner(node),node,clone);
+  return clone;
 }
 
 function checkedCreationRealm(realm) {
@@ -6795,7 +6936,7 @@ function assignDocumentTextRealm(document, realm, keepPrototype = false) {
   copyDocumentConformance(cssOriginApply(realmGet, realmConformanceOwners, [realm]), document);
   cssOriginApply(realmSet, documentTextRealms, [document, realm]);
   storeNodeCreationRealm(document, realm);
-  if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : realm.documentPrototype);
+  if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : isHtmlDocument(document) ? realm.htmlPrototype : realm.documentPrototype);
   return document;
 }
 function captureRealmTemplate(constructor,cache=realmTemplates) {
@@ -6810,7 +6951,7 @@ function captureRealmTemplate(constructor,cache=realmTemplates) {
   return template;
 }
 const scopedRealmTemplates=new WeakMap();
-const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,XMLDocument],nodeRealmParents=new WeakMap();
+const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,HTMLElement,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement, HTMLHeadingElement,HTMLHtmlElement,HTMLBodyElement,HTMLDivElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,HTMLDocument,XMLDocument],nodeRealmParents=new WeakMap();
 function realmTemplateWithoutLegacyXml(template) {
 
     const keys=[], descriptors={__proto__:null};
@@ -6891,7 +7032,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   const realm = {__proto__:null};
   cssOriginApply(realmSet,realmConformanceOwners,[realm,document]);
   cssOriginApply(cssOriginAdd,creationRealmRecords,[realm]);
-  const makeConstructor=(Type,parent,prototype,handler,direct=false,omitLegacyXml=false)=>realmConstructor(Type,parent,prototype,handler,direct,omitLegacyXml,scopedTarget?cssOriginApply(realmGet,scopedRealmTemplates,[Type]):null);
+  const makeConstructor=(Type,parent,prototype,handler,direct=false,omitLegacyXml=false)=>realmConstructor(Type,parent,prototype,handler,direct,omitLegacyXml,scopedTarget?selectorRealmTemplate(Type,cssOriginApply(realmGet,scopedRealmTemplates,[Type]),realm):null);
   const illegal = () => { throw new realmTypeError('Illegal constructor'); };
   const legacyConstructors = new WeakMap();
   const {scopedConstructors,nodeTypeSet,nodePrototypeTypes}=scopedRealmStores(scopedTarget);
@@ -6899,8 +7040,8 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   if(scopedTarget)registerScopedNodeTypes(nodeTypes,nodeTypeSet,nodePrototypeTypes);
   realm.nodeConstructor=()=>getScoped(Node);
   const getSpecialScoped=Type=>{
-    if(Type===Text)return getText();if(Type===CDATASection)return getCdata();
-    if(Type===Document)return getDocument();if(Type===XMLDocument)return getXml();
+    if(Type===Text)return getText();if(Type===Comment)return getComment();if(Type===CDATASection)return getCdata();
+    if(Type===Document)return getDocument();if(Type===HTMLDocument)return getHtml();if(Type===XMLDocument)return getXml();
     return null;
   };
   const getScoped=Type=>{
@@ -6932,7 +7073,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   const getLegacy = Type => {
     let constructor=cssOriginApply(realmGet,legacyConstructors,[Type]);
     if(!constructor) {
-      constructor=makeConstructor(Type,getScoped(Element),getScoped(Element).prototype,(_args,target)=>{
+      constructor=makeConstructor(Type,getScoped(HTMLElement),getScoped(HTMLElement).prototype,(_args,target)=>{
         if(Type===HTMLUnknownElement)return illegal();
         const readPrototype=!customElementConstructorUsesStandard(target,document,'htmlconstructor-prototype-order'); // DOM-DEVIATION:htmlconstructor-prototype-order: Chrome158 reads NewTarget.prototype before rejecting a wrong built-in interface.
         if(readPrototype)void target.prototype;
@@ -6945,7 +7086,14 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     return constructor;
   };
   realm.legacyPrototype = Type => getLegacy(Type).prototype;
-  let TextConstructor, CdataConstructor, DocumentConstructor, XmlConstructor, ParserConstructor;
+  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor;
+  const getComment = () => {
+    if (!CommentConstructor) CommentConstructor=makeConstructor(Comment,getScoped(CharacterData),getScoped(CharacterData).prototype,(args,target) => {
+      const data=args[0] === undefined ? '' : `${args[0]}`;
+      return realmConstruct(Comment,[document,data],target);
+    });
+    return CommentConstructor;
+  };
   const getText = () => {
     if (!TextConstructor) {
       TextConstructor=makeConstructor(Text,getScoped(CharacterData),getScoped(CharacterData).prototype,(args,target) => {
@@ -6971,6 +7119,14 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     }
     return DocumentConstructor;
   };
+  const getHtml = () => {
+    if (!HtmlConstructor) {
+      const Document=getDocument();
+      HtmlConstructor=makeConstructor(HTMLDocument,Document,Document.prototype,illegal);
+      cssOriginDefine(realm,'htmlPrototype',{__proto__:null,value:HtmlConstructor.prototype,configurable:true});
+    }
+    return HtmlConstructor;
+  };
   const getXml = () => {
     if (!XmlConstructor) {
       const Document=getDocument();
@@ -6987,22 +7143,27 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     });
     return ParserConstructor;
   };
-  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['xmlPrototype',getXml]]) {
+  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['htmlPrototype',getHtml],['xmlPrototype',getXml]]) {
     cssOriginDefine(realm,name,{__proto__:null,configurable:true,get(){return get().prototype;}});
   }
   assignDocumentTextRealm(document, realm);
   applyExistingNodeRealm(document,realm);
-  return {constructorFor(Type){return scopedTarget&&cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
+  return {get Comment(){return getComment();},constructorFor(Type){return scopedTarget&&cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
     get HTMLFrameElement(){return getLegacy(HTMLFrameElement);},get HTMLFrameSetElement(){return getLegacy(HTMLFrameSetElement);},
     get HTMLParamElement(){return getLegacy(HTMLParamElement);},get HTMLUnknownElement(){return getLegacy(HTMLUnknownElement);},get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
-    get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
+    get HTMLDocument(){return getHtml();},get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
 }
 export function readNodeCreationWindow(node) { return nodeCreationRealm(node)?.window ?? null; }
 // The document's private realm owns this exact Node constructor.
+export function bindDocumentRealmTypeError(document,Constructor){
+  const realm=isRuntimeDocument(document)?nodeCreationRealm(document):null;
+  if(!realm||typeof Constructor!=='function')throw new realmTypeError('Invalid realm intrinsic');
+  realm.typeErrorConstructor=Constructor;
+}
 export function readDocumentNodeConstructor(document) { return isRuntimeDocument(document) ? nodeCreationRealm(document)?.nodeConstructor() ?? null : null; }
 // Runtime imports use native brands even when a window owns the visible prototype.
 for (const [constructor, brand] of [[Text,isRuntimeText], [CDATASection,runtimeCdataBrand],
-  [Document,isRuntimeDocument], [XMLDocument,runtimeXmlBrand]]) {
+  [Document,isRuntimeDocument], [HTMLDocument,isHtmlDocument], [XMLDocument,runtimeXmlBrand]]) {
   cssOriginDefine(constructor, Symbol.hasInstance, {__proto__:null,configurable:true,value:function (value) {
     return this === constructor ? brand(value) : cssOriginApply(realmHasInstance, this, [value]);
   }});
@@ -7099,6 +7260,12 @@ installXPathReaders({
 for(const key of ['evaluate','createExpression','createNSResolver'])cssOriginDefine(Document.prototype,key,{__proto__:null,...cssOriginDescriptor(Document.prototype,key),enumerable:true});
 
 // Capture interface templates before any guest can edit shared raw prototypes.
+const selectorDocumentIdLookup=Document.prototype.getElementById,selectorDocumentAnchors=Document.prototype.getElementsByTagName;
+// Canonical operations also enter their own realm when called from a guest callback.
+for(const Type of [Element,DocumentFragment,Document])for(const name of selectorOperationNames){
+  const field=cssOriginDescriptor(Type.prototype,name);
+  if(typeof field?.value==='function')cssOriginDefine(Type.prototype,name,{...field,value:scopedSelectorOperation(field.value,null)});
+}
 for(let i=0;i<nodeRealmTypes.length;i++) {
   const Type=nodeRealmTypes[i];
   captureRealmTemplate(Type,scopedRealmTemplates);

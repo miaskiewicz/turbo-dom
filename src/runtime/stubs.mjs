@@ -1,15 +1,12 @@
+import { EventTarget, ProgressEvent } from './events.mjs';
 // Layer 4 — aggressively but HONESTLY stub the unobservable. Headless runners
 // have no layout, so we don't pretend. Honest absence over a plausible lie.
 
 // FileReader — resolves async with a result, enough for upload-handling tests.
-export class FileReader {
-  constructor() { this.result = null; this.error = null; this.readyState = 0; this.onload = null; this.onloadend = null; this.onerror = null; this.__listeners = new Map(); }
-  addEventListener(t, cb) { (this.__listeners.get(t) || this.__listeners.set(t, []).get(t)).push(cb); }
-  removeEventListener(t, cb) { const l = this.__listeners.get(t); if (l) this.__listeners.set(t, l.filter((x) => x !== cb)); }
+export class FileReader extends EventTarget {
+  constructor() { super(); this.result = null; this.error = null; this.readyState = 0; this.onload = null; this.onloadend = null; this.onerror = null; }
   __fire(type) {
-    const ev = { type, target: this };
-    if (typeof this['on' + type] === 'function') this['on' + type](ev);
-    for (const cb of this.__listeners.get(type) || []) cb(ev);
+    this.dispatchEvent(new ProgressEvent(type));
   }
   __read(blob, makeResult) {
     this.readyState = 1;

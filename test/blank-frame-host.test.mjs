@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEnvironment} from '../src/runtime/index.mjs';
+import {installBlankFrameHost} from '../harness/dom-wpt/npm-blank-frame-host.mjs';
+
+test('blank frame keeps its realm and retained document through removal',async()=>{
+  const env=createEnvironment(undefined,{observable:true});
+  const host=installBlankFrameHost(env,env.window);
+  try{
+    const frame=env.document.createElement('iframe');
+    const loaded=new Promise(resolve=>frame.onload=resolve);
+    env.document.body.appendChild(frame);
+    const child=frame.contentWindow,doc=frame.contentDocument;
+    assert.notEqual(child.Node,env.window.Node);
+    assert.notEqual(child.Object,Object);
+    assert.equal(child.eval('Object'),child.Object);
+    assert.equal(doc.defaultView,child);
+    assert.equal(env.window.frames,env.window);
+    assert.equal(env.window.frames[0],child);
+    assert.equal(new child.Text('text').ownerDocument,doc);
+    assert.equal(new child.Comment('comment').ownerDocument,doc);
+    await loaded;
+    const node=doc.createElement('p');node.textContent='keep';doc.body.appendChild(node);
+    const implementation=doc.implementation;
+    frame.remove();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(frame.contentDocument,null);
+    assert.equal(doc.body.firstChild,node);
+    assert.equal(node.textContent,'keep');
+    assert.ok(implementation.createHTMLDocument());
+    env.document.body.appendChild(frame);
+    assert.notEqual(frame.contentWindow,child);
+    assert.equal(node.ownerDocument,doc);
+  }finally{host.dispose();env.reset();}
+});
+
+test('Comment constructor binds each document in scoped and plain windows',()=>{
+  for(const observable of [false,true]){
+    const a=createEnvironment(undefined,{observable}),b=createEnvironment(undefined,{observable});
+    try{
+      assert.notEqual(a.window.Comment,b.window.Comment);
+      assert.equal(new a.window.Comment('a').ownerDocument,a.document);
+      assert.equal(new b.window.Comment('b').ownerDocument,b.document);
+      assert.equal(new a.window.Comment().data,'');
+      assert.equal(new b.window.Comment(null).data,'null');
+    }finally{a.reset();b.reset();}
+  }
+});
+
+test('selector validation uses the operation realm and preserves guest exceptions',()=>{
+  const env=createEnvironment(undefined,{observable:true});
+  const host=installBlankFrameHost(env,env.window);
+  try{
+    const frame=env.document.createElement('iframe');env.document.body.appendChild(frame);
+    const child=frame.contentWindow,ChildTypeError=child.TypeError;
+    const childElement=child.document.createElement('p');
+    const rootElement=env.document.createElement('p');
+    const childMethod=child.Element.prototype.matches;
+    const rootMethod=env.window.Element.prototype.matches;
+    assert.throws(()=>child.document.querySelector(),error=>error instanceof ChildTypeError&&!(error instanceof TypeError));
+    assert.throws(()=>childMethod.call(rootElement),error=>error instanceof ChildTypeError);
+    assert.throws(()=>rootMethod.call(childElement),error=>error instanceof TypeError&&!(error instanceof ChildTypeError));
+    const guestError=new TypeError('guest');
+    assert.throws(()=>child.document.querySelector({toString(){throw guestError;}}),error=>error===guestError);
+    assert.throws(()=>child.document.querySelector({toString(){return rootMethod.call(childElement);}}),error=>error instanceof TypeError&&!(error instanceof ChildTypeError));
+    child.TypeError=function PageReplacement(){};
+    assert.throws(()=>child.document.querySelector(),error=>error instanceof ChildTypeError);
+  }finally{host.dispose();env.reset();}
+});
+
+test('target selector tracks the real document fragment and first connected target',()=>{
+  const env=createEnvironment('<!doctype html><body><p id="one"></p><p id="two"></p>',{url:'http://wpt.invalid/page#one'});
+  try{
+    const one=env.document.getElementById('one'),two=env.document.getElementById('two');
+    assert.equal(env.document.querySelector(':target'),one);
+    assert.equal(one.cloneNode().matches(':target'),false);
+    env.window.location.hash='#two';
+    assert.equal(env.document.querySelector(':target'),two);
+    assert.deepEqual([...env.document.querySelectorAll(':target')],[two]);
+    assert.equal(one.matches(':target'),false);
+  }finally{env.reset();}
+});
+
+test('frame host settles child loads before the parent load',async()=>{
+  const env=createEnvironment(undefined,{observable:true});
+  const host=installBlankFrameHost(env,env.window);
+  try{
+    const order=[],frame=env.document.createElement('iframe');
+    frame.onload=()=>order.push('child');
+    env.window.addEventListener('load',()=>order.push('parent'));
+    env.document.body.appendChild(frame);
+    await host.waitForLoads();
+    env.window.dispatchEvent(new env.window.Event('load'));
+    assert.deepEqual(order,['child','parent']);
+    assert.equal(host.loadOrder.parentAfterChildren,true);
+    assert.equal(host.loadOrder.parentLoads,1);
+    assert.equal(host.loadOrder.scheduled,host.loadOrder.childLoads+host.loadOrder.discarded);
+  }finally{host.dispose();env.reset();}
+});

@@ -1,3 +1,12 @@
+import {NEXT50_RESOURCE_FRAME_SOURCES,NEXT50_RESOURCE_FRAME_CLOSURES,isNext50ResourceFrame,isNext50ResourceFrameHelper,validNext50ResourceFrameResources} from './next50-resource-frames.mjs';
+import {validNext50ResourceFrameHost} from './next50-resource-frame-proof.mjs';
+import {SCRIPT_TREE_SOURCES,isScriptTreeSource,scriptTreeResources,validScriptTreeHost} from './next50-script-tree.mjs';
+import {preflightNext50Core} from './next50-core-preflight.mjs';
+import {preflightNext50Range} from './next50-range-preflight.mjs';
+import {NEXT50_BLANK_FRAME_SOURCES,isNext50BlankFrame,isNext50BlankFrameHelper,validNext50BlankFrameResources,validNext50BlankFrameHost} from './next50-blank-frames.mjs';
+import {NEXT50_EVENT_SOURCES,isNext50Event,isNext50EventHelper,next50EventPreflightSource,validNext50EventResources,validNext50EventHost} from './next50-events.mjs';
+import {validAssertionDelivery} from './assertion-delivery-proof.mjs';
+import {OBSERVER_NEXT50_BLOBS,isObserverNext50,isObserverNext50Helper} from './cohorts/observer-next50.mjs';
 import {CANCELED_SOURCE} from './canceled-assertion-guard.mjs';
 import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import { reviewMissingImageResource } from './removed-image-resource.mjs';
@@ -8,7 +17,7 @@ import {runWorker} from './worker-process.mjs';
 import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
-import { selectCommonPlan, selectedListDigest, validateFrozenSelection } from './common-selection.mjs';
+import { selectCommonPlan, selectedListDigest, validateFrozenSelection, selectFrozenSubset } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
@@ -18,7 +27,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { plan, readCohorts } from './battery-plan.mjs';
+import { plan, readCohorts, provisionalHost } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { inertImageSource, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
@@ -33,6 +42,7 @@ import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abo
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
 import { BLOBS as FRAME_BLOBS, framePlan, frameRequirements, validFrameEvidence, validFrameModeEvidence } from './frame-realm-document.mjs';
 import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
+import {reviewedRangeOuterBudget} from './next50-range-budgets.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -81,6 +91,10 @@ export function batteryOutcome(result) {
 }
 export function checkedBatteryOutcome(result, engine, source) {
   const outcome = batteryOutcome(result);
+  if(engine==='npm'&&(Object.hasOwn(OBSERVER_NEXT50_BLOBS,source)||Object.hasOwn(NEXT50_EVENT_SOURCES,source)||Object.hasOwn(NEXT50_BLANK_FRAME_SOURCES,source)||Object.hasOwn(NEXT50_RESOURCE_FRAME_SOURCES,source)||Object.hasOwn(SCRIPT_TREE_SOURCES,source))&&['complete','incomplete'].includes(outcome)){
+    if(!validAssertionDelivery(result.assertionHost))return 'harness-error';
+    if(result.assertionHost.observerTextScriptSha256&&(source!=='dom/nodes/MutationObserver-textContent.html'||result.resources?.[source]!==OBSERVER_NEXT50_BLOBS[source]))return 'harness-error';
+  }
   if (['complete','incomplete'].includes(outcome) && !validNativeAssertionEvidence(engine,{...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && engine === 'chrome' && !validChromeDelivery({...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && !validPrecreatedLoad(engine, { ...result, file:source })) return 'harness-error';
@@ -91,6 +105,8 @@ export function checkedBatteryOutcome(result, engine, source) {
 
 // Allow the two bounded native classic fixtures to finish before the outer worker timeout.
 export function workerBudget(worker, row) {
+  const rangeBudget=reviewedRangeOuterBudget(worker,row);
+  if(rangeBudget!==null)return rangeBudget;
   if(worker?.script==='events-document-worker.mjs' && row.source==='dom/events/window-event-restored-after-throwing-onerror.html') return 30000;
   if(worker?.script === 'events-document-worker.mjs' && ['dom/events/Event-dispatch-bubble-canceled.html','dom/events/Event-dispatch-propagation-stopped.html'].includes(row.source)) return 30000;
   if(worker?.script==='events-document-worker.mjs' && row.source==='dom/events/window-composed-path.html') return 30000;
@@ -105,7 +121,7 @@ export function workerBudget(worker, row) {
 
 export function workerRequiresResources(script, row) {
   if (script === 'npm-window-event-worker.mjs' && (row?.source === CANCELED_SOURCE || row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
-  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
+  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','observer-next50-worker.mjs','next50-event-worker.mjs','next50-blank-frame-worker.mjs','next50-resource-frame-worker.mjs','next50-script-tree-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
@@ -148,6 +164,7 @@ export function summarizeBatteryReports(variants, reports, engine) {
     else totals.harnessError++;
     for (const result of report.results) {
       if ((result.status === 0 || result.status === 1) && !countable) continue;
+      if(engine==='npm'&&['node-main-realm-observer','node-main-realm-events','node-main-realm-vm-blank-frames','node-main-realm-resource-frames','document-scoped-inline-execution'].includes(report.provisionalHost)&&(result.status===0||result.status===1)){const key=result.status===0?'provisionalHostPass':'provisionalHostFail';totals[key]=(totals[key]??0)+1;continue;}
       if (result.status === 0) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostPass++; else if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (expectsClassicHost(engine, report.file)) totals.classicHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
       else if (result.status === 1) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostFail++; else if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (expectsClassicHost(engine, report.file)) totals.classicHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
       else if (result.status === 2) totals.timeoutSubtests++;
@@ -216,9 +233,14 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
     checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
   }
+  if(isNext50Event(row.source,row.url,bytes))checkedSource=next50EventPreflightSource(row.source,row.url,bytes);
+  if(isNext50BlankFrame(row.source,row.url,bytes))checkedSource=checkedSource.replace(/<\/?iframe\b[^>]*>/gi,'').replace(/\bcreateElement\((['\"])iframe\1\)/g,'createElement("span")');
+  if(isNext50ResourceFrame(row.source,row.url,bytes))checkedSource=checkedSource.replace(/<\/?iframe\b[^>]*>/gi,'').replace(/\bcreateElement\((['\"])iframe\1\)/g,'createElement("span")');
+  checkedSource = preflightNext50Core(row, authored, checkedSource);
+  checkedSource = preflightNext50Range(row, authored, checkedSource);
   checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
   checkedSource = preflightInertXmlBase(row, engine, authored, checkedSource);
-  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || ((['chrome','browserEnv','npm'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: isNext50ResourceFrame(row.source,row.url,bytes) || isScriptTreeSource(row.source,row.url,bytes) || isNext50BlankFrame(row.source,row.url,bytes) || isNext50Event(row.source,row.url,bytes) || isObserverNext50(row.source,row.url,bytes) || chromeNodeAsync || ((['chrome','browserEnv','npm'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
@@ -236,8 +258,15 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       resources[key] = value;
     }
-  } else if (/\.(?:html?|xml|xhtml|xht)$/.test(row.source)) {
-    const source = readFileSync(resolve(root, row.source), 'utf8');
+  } else if (/\.(?:html?|xml|xhtml|xht|svg)$/.test(row.source)) {
+    let source = readFileSync(resolve(root, row.source), 'utf8');
+    const svgScriptBlobs={
+      'dom/nodes/Element-childElementCount-dynamic-add-svg.svg':'d149f1ea3f157845126cc7b9a67fa28518996b11',
+      'dom/nodes/Element-childElementCount-dynamic-remove-svg.svg':'bf99de65aa96d827e77ad0f89ffd1cecaa9ebfca',
+      'dom/nodes/Element-firstElementChild-namespace-svg.svg':'d42c08777c895d4fee24d7dd5b1ce0251f8c97f4',
+    };
+    if (Object.hasOwn(svgScriptBlobs,row.source) && gitBlobHash(authored) === svgScriptBlobs[row.source])
+      source = source.replace(/(<\/?)(h:script)(?=[\s/>])/g, '$1script');
     for (const [, attrs] of source.matchAll(/<script\b([^>]*?)(?:\/\s*>|>[\s\S]*?<\/script\s*>)/gi)) {
       const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
       if (!match) continue;
@@ -247,12 +276,16 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
         const helperSource = readFileSync(resolve(root, key), 'utf8');
-        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
+        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || isObserverNext50Helper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || isNext50ResourceFrameHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || isNext50BlankFrameHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || isNext50EventHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;
     }
   }
+  if(isNext50ResourceFrame(row.source,row.url,bytes)){for(const path of NEXT50_RESOURCE_FRAME_CLOSURES[row.source]){const [key,value]=trackedResource(root,path,revision);resources[key]=value;}if(!validNext50ResourceFrameResources(row.source,resources))throw new UnsupportedCapability('resource frame closure mismatch');}
+  if(isScriptTreeSource(row.source,row.url,bytes)&&!scriptTreeResources(row.source,resources))throw new UnsupportedCapability('script tree resource closure mismatch');
+  if(isNext50BlankFrame(row.source,row.url,bytes)&&!validNext50BlankFrameResources(row.source,resources))throw new UnsupportedCapability('blank frame resource closure mismatch');
+  if(isNext50Event(row.source,row.url,bytes)&&!validNext50EventResources(row.source,resources))throw new UnsupportedCapability('event resource closure mismatch');
   return resources;
 }
 
@@ -292,6 +325,8 @@ async function cli(args) {
   const frozenPath = get('--frozen-selection');
   if (args.includes('--frozen-selection') && (!frozenPath || frozenPath.startsWith('--'))) throw new Error('frozen selection requires a path');
   if (frozenPath && !selectionPath) throw new Error('frozen selection requires --common-selection');
+  const frozenSubset=args.includes('--frozen-subset');
+  if(frozenSubset&&!frozenPath)throw Error('--frozen-subset requires --frozen-selection');
   if (selectionPath && (scope !== 'dom' || only || engine === 'native')) throw new Error('common selection requires DOM WPT and cannot be combined with --only or native core');
   if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
@@ -340,7 +375,7 @@ async function cli(args) {
       const route = dispatch(row, host, available, nodesDocuments);
       return route && existsSync(join(local, route.script)) ? route : null;
     }, {revision:WPT_REVISION, implementation, trackedDiffSha256:sourceState.trackedDiffSha256});
-    if (frozenPath) validateFrozenSelection(JSON.parse(readFileSync(frozenPath,'utf8')), variants, WPT_REVISION);
+    if (frozenPath){const frozen=JSON.parse(readFileSync(frozenPath,'utf8'));if(frozenSubset)variants=selectFrozenSubset(frozen,variants,WPT_REVISION);validateFrozenSelection(frozen,variants,WPT_REVISION);}
     selectionEvidence = {sha256:selectedListDigest(variants), planSha256:createHash('sha256').update(bytes).digest('hex'), variants:variants.length};
   }
   const journalPath=get('--journal');
@@ -366,6 +401,11 @@ async function cli(args) {
       const result = JSON.parse(run.stdout);
       if(engine==='npm'&&result.windowHost?.cleanup==='terminal-process-disposal')result.execution={...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code??null};
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameModeEvidence(result.frameHost, framePlan(root, row.source, row.url),domConformance)) throw new Error('missing or invalid staged-frame evidence');
+      if(!['unsupported','timeout'].includes(result.outcome)){
+        const evidence={...result,file:row.source};
+        const missingProof=!validNext50ResourceFrameHost(engine,evidence,domConformance)?'resource frame':!validScriptTreeHost(engine,evidence)?'script execution':!validNext50EventHost(engine,evidence)?'event host':!validNext50BlankFrameHost(engine,evidence,domConformance)?'blank frame realm':null;
+        if(missingProof){result.outcome='harness-error';result.reason??='missing or invalid '+missingProof+' proof';result.originalComplete??=result.complete;result.complete=null;}
+      }
       report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {
       report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [], workerOutput:{stdout:run.stdout,stderr:run.stderr} };
@@ -374,6 +414,8 @@ async function cli(args) {
       report.outcome = 'harness-error';
       report.reason = 'missing or conflicting runtime conformance control';
     }
+    const adaptation=provisionalHost(engine,worker);
+    if(adaptation)report.provisionalHost=adaptation;
     report.domConformance = engine === 'chrome' ? null : domConformance;
     report.execution = {...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code ?? null};
     save(report);

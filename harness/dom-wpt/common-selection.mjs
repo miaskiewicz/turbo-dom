@@ -60,3 +60,13 @@ export function sameSelectedReports(a, b) {
   const left = keys(a), right = keys(b);
   return !!left && !!right && JSON.stringify(left) === JSON.stringify(right) && selectedListDigest(a.reports, true) === a.selection.sha256 && selectedListDigest(b.reports, true) === b.selection.sha256;
 }
+
+// A frozen suite may stay smaller than the global reviewed adapter inventory.
+// The full common plan is validated first; every requested pair must be ready.
+export function selectFrozenSubset(frozen,ready,revision){
+  validateFrozenSelection(frozen,frozen?.variants,revision);
+  const wanted=new Set(frozen.variants.map(row=>`${row.source}\0${row.url}`));
+  const selected=ready.filter(row=>wanted.has(`${row.source}\0${row.url}`));
+  validateFrozenSelection(frozen,selected,revision);
+  return selected;
+}

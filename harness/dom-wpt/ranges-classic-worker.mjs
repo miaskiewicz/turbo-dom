@@ -1,4 +1,7 @@
 import {nativeClassicScripts,splitNativeClassicAssertions,NATIVE_CLASSIC_ASSERTION_MODEL,NATIVE_CLASSIC_ASSERTION_SHA256} from './native-classic-assertion-proof.mjs';
+import {canonicalClassicScripts} from './native-classic-canonical-proof.mjs';
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
+import {NEXT50_RANGE_CLASSIC_BLOBS} from './cohorts/next50-ranges.mjs';
 // Run pinned synchronous WPT scripts in one native V8 global.
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -44,10 +47,12 @@ export function nativeClassicPlan(rootArg, file) {
       JSON.stringify(Object.keys(resources).sort()) !== JSON.stringify([file, 'dom/common.js', 'resources/testharness.js', 'resources/testharnessreport.js'].sort()))) {
     throw new UnsupportedGeneratedTest('unreviewed deferred-tail fixture shape');
   }
-  return {file, html, scripts, resources, ...(deferredTail ? {deferredTail:NATIVE_DEFERRED_TAIL_MODEL} : {})};
+  return {file, html, scripts, resources, canonicalAssertion:Object.hasOwn(NEXT50_RANGE_CLASSIC_BLOBS,file), ...(deferredTail ? {deferredTail:NATIVE_DEFERRED_TAIL_MODEL} : {})};
 }
 // Exact pinned fixtures with bounded extra time under load.
 export function nativeClassicBudget(file) {
+  // First-admission mutation grids use their pinned WPT long timeout.
+  if(file==='dom/ranges/Range-mutations-dataChange.html' || file==='dom/ranges/Range-mutations-replaceData.html')return 60000;
   if (file === 'dom/ranges/Range-mutations-deleteData.html') return 55000;
   return file === 'dom/ranges/Range-mutations-appendData.html' || file === 'dom/ranges/Range-mutations-insertData.html' ? 30000 : 12000;
 }
@@ -55,11 +60,14 @@ export function runClassicProbe(plan, executable) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-classic-'));
   try {
     const probe = join(dir, 'scripts.json'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, JSON.stringify(nativeClassicScripts(plan.scripts))); writeFileSync(document, plan.html);
-    const run = spawnSync(executable, [probe, document, ...(plan.deferredTail ? ['--stage-range-origin', 'http://wpt.test/'+plan.file] : [])], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
+    let scripts=nativeClassicScripts(plan.scripts);
+    if(plan.canonicalAssertion)scripts=canonicalClassicScripts(scripts);
+    writeFileSync(probe, JSON.stringify(scripts)); writeFileSync(document, plan.html);
+    const run = spawnSync(executable, [probe, document, ...(plan.deferredTail ? ['--stage-range-origin', 'http://wpt.test/'+plan.file] : []), ...(plan.canonicalAssertion ? ['--canonical-assertions'] : [])], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
     if (run.error?.code === 'ETIMEDOUT') return {file:plan.file,resources:plan.resources,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
     if (run.error || run.status !== 0) return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:run.error?.message || run.stderr || `exit ${run.status}`,results:[],complete:null};
-    const data = JSON.parse(run.stdout);
+    const parsed=JSON.parse(run.stdout);
+    const data = plan.canonicalAssertion?nativeAssertionData(parsed):parsed;
     const proof=splitNativeClassicAssertions(data.results);
     if (plan.deferredTail && data.outcome !== 'harness-error' && (data.classicParserTail !== NATIVE_DEFERRED_TAIL_MODEL || data.classicOrigin !== 'http://wpt.test/'+plan.file)) {
       return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:'missing deferred-tail proof',results:[],partialResults:proof.fixture,hostAssertionResults:proof.assertions,complete:null};
