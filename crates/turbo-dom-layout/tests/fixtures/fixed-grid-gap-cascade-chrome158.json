@@ -1,7 +1,7 @@
 {
   "browser": "158.0.8127.88",
   "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "8b866d2c531eee3ebc4c5f01bb319e36f80b195b313c73eecb9fb603ecaa82f1",
+  "probeSha256": "0f789d1749d18049eceaa1d4127303746641dfc63b25d6dea8da448ec858f05b",
   "cases": [
     {
       "css": "gap:4px",
@@ -701,6 +701,94 @@
           [
             117.25,
             57.5,
+            12.5,
+            15
+          ]
+        ],
+        "hit": "f"
+      }
+    },
+    {
+      "css": "column-gap:8px;gap:4px ",
+      "row": 0,
+      "column": 8,
+      "html": "<!doctype html><body style=\"margin:0;height:1000px\"><div style=\"position:absolute;left:40px;top:30px;\"><div id=g style=\"display:grid;width:108px;grid-template-columns:50px 50px;grid-template-rows:30px 30px;column-gap:8px;gap:4px \"><div  style=\"width:50px;height:30px;\"></div><div  style=\"width:50px;height:30px;\"></div><div  style=\"width:50px;height:30px;\"></div><div id=p style=\"width:50px;height:30px;transform:translate(1px,2px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:25%;height:50%\"></div></div></div></div></body>",
+      "computed": {
+        "row": "normal",
+        "column": "8px"
+      },
+      "initial": {
+        "rects": [
+          [
+            99,
+            62,
+            50,
+            30
+          ],
+          [
+            124,
+            77,
+            12.5,
+            15
+          ]
+        ],
+        "hit": "f"
+      },
+      "scrolled": {
+        "rects": [
+          [
+            99,
+            42,
+            50,
+            30
+          ],
+          [
+            124,
+            57,
+            12.5,
+            15
+          ]
+        ],
+        "hit": "f"
+      }
+    },
+    {
+      "css": "column-gap:8px;grid-gap:4px ",
+      "row": 0,
+      "column": 8,
+      "html": "<!doctype html><body style=\"margin:0;height:1000px\"><div style=\"position:absolute;left:40px;top:30px;\"><div id=g style=\"display:grid;width:108px;grid-template-columns:50px 50px;grid-template-rows:30px 30px;column-gap:8px;grid-gap:4px \"><div  style=\"width:50px;height:30px;\"></div><div  style=\"width:50px;height:30px;\"></div><div  style=\"width:50px;height:30px;\"></div><div id=p style=\"width:50px;height:30px;transform:translate(1px,2px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:25%;height:50%\"></div></div></div></div></body>",
+      "computed": {
+        "row": "normal",
+        "column": "8px"
+      },
+      "initial": {
+        "rects": [
+          [
+            99,
+            62,
+            50,
+            30
+          ],
+          [
+            124,
+            77,
+            12.5,
+            15
+          ]
+        ],
+        "hit": "f"
+      },
+      "scrolled": {
+        "rects": [
+          [
+            99,
+            42,
+            50,
+            30
+          ],
+          [
+            124,
+            57,
             12.5,
             15
           ]
