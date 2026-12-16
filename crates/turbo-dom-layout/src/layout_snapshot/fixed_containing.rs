@@ -1533,9 +1533,9 @@ fn bounded_grid_track_tokens(value: &str) -> Option<Vec<&str>> {
                 .parse::<usize>()
                 .ok()
                 .filter(|v| (1..=64).contains(v))?;
-            let inner: Vec<_> = inner.split_ascii_whitespace().collect();
+            let inner = crate::layout::value::css_value_tokens(inner);
             if inner.is_empty()
-                || inner.iter().any(|v| v.contains(['(', ')', ',']))
+                || inner.iter().any(|v| v.starts_with("repeat("))
                 || inner.len().checked_mul(count)?.checked_add(tracks.len())? > 64
             {
                 return None;
@@ -1559,6 +1559,23 @@ fn resolved_grid_tracks(spec: &str, size: Option<f32>, gap: f32) -> Option<(Vec<
     let mut fixed = 0.0_f64;
     let mut flex = 0.0_f64;
     for token in bounded_grid_track_tokens(spec)? {
+        let token = if token.starts_with("minmax(") {
+            let (name, args, rest) = function(token)?;
+            if name != "minmax" || !rest.is_empty() {
+                return None;
+            }
+            let (minimum, maximum) = args.split_once(',')?;
+            if literal_nonnegative_px(minimum.trim())? != 0.0 {
+                return None;
+            }
+            let maximum = maximum.trim();
+            if !maximum.ends_with("fr") {
+                return None;
+            }
+            maximum
+        } else {
+            token
+        };
         let length = literal_nonnegative_px(token).map(f64::from).or_else(|| {
             if !finite_css_signed_length(token, true) {
                 return None;
@@ -3579,6 +3596,13 @@ mod tests {
             resolved_grid_tracks("25% 75%", Some(80.0), 0.0).unwrap().0,
             [20.0, 60.0]
         );
+        assert_eq!(
+            resolved_grid_tracks("repeat(2, minmax(0, 1fr))", Some(100.0), 0.0)
+                .unwrap()
+                .0,
+            [50.0, 50.0]
+        );
+        assert!(resolved_grid_tracks("minmax(10px, 1fr)", Some(100.0), 0.0).is_none());
         assert_eq!(
             resolved_grid_tracks("0.25fr 0.25fr", Some(100.0), 0.0)
                 .unwrap()

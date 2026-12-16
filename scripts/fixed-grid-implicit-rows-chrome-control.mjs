@@ -10,6 +10,11 @@ if (executableSha256 !== "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e79
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
 const browser = await chromium.launch({executablePath:values.chrome,headless:true});
 const configs=[
+ {tracks:[40,80],trackSpec:'minmax(0, 1fr) minmax(0px, 2fr)',count:5},
+ {tracks:[50,50],trackSpec:'repeat(2, minmax(0, 1fr))',count:5},
+ {tracks:[20,40,40],trackSpec:'20px repeat(2, minmax(0, 1fr))',count:5},
+ {tracks:[40,60],rows:[20,40],rowSpec:'minmax(0, 1fr) minmax(0, 2fr)',rootHeight:60,count:4},
+ {tracks:[40,60],rows:[30,30],rowSpec:'repeat(2, minmax(0, 1fr))',rootHeight:60,count:4},
  {tracks:[40,60],trackSpec:'40% 60%',count:5},
  {tracks:[30,90],trackSpec:'25% 1fr',count:5},
  {tracks:[40.5,59.5],count:5},
