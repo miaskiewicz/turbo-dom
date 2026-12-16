@@ -37,6 +37,15 @@ try {
   const rects=await page.evaluate(()=>['b','f'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
   cases.push({count,ownerIndex,shrink,direction,gap,markup,rects});
  }
+ for(const direction of ['row','row-reverse','column','column-reverse']) for(const count of [2,4,8]) for(const ownerIndex of [0,count-1]) for(const shrink of [false,true]) {
+  const column=direction.startsWith('column');
+  const items=Array.from({length:count},(_,i)=>`<div id="${i===ownerIndex?'b':`b${i}`}" style="width:${column?80:40}px;height:${column?40:80}px;transform:translate(1px,2px)"><div id="${i===ownerIndex?'f':`f${i}`}" style="position:fixed;left:50%;top:50%;width:25%;height:50%"></div></div>`).join('');
+  const markup=`<body style="margin:0"><div style="display:flex;flex-direction:${direction};width:${column?80:count*(shrink?24:48)}px;height:${column?count*(shrink?24:48):80}px">${items}</div></body>`;
+  await page.setContent(markup);
+  await page.evaluate(()=>scrollTo(0,0));
+  const rects=await page.evaluate(()=>['b','f'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
+  cases.push({count,ownerIndex,shrink,direction,allOwners:true,markup,rects});
+ }
  await page.evaluate(()=>scrollTo(0,0));
  const plainMarkup=`<body style="margin:0"><div style="display:flex;width:100px;height:80px"><div id=a style="width:60px;height:80px"></div><div id=b style="width:60px;height:80px"></div></div></body>`;
  await page.setContent(plainMarkup);
