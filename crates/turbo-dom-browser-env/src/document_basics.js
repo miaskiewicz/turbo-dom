@@ -250,11 +250,13 @@
       if (throws) throw new ReadonlyTypeError('Cannot write a readonly collection property');
       return true;
     };
+    const standardNamedSet = rows => namedProperties && !options && rows.length && specMode(rows[0],'htmlcollection-inherited-name-write');
     const supportedAnswer = (operation,indexed,key,rows,throws) => {
       const found = indexed && Number(key)<rows.length ? rows[Number(key)] : namedLookup(rows, key);
       if (operation === 'get') return found;
       if (operation === 'has') return true;
       if (operation === 'descriptor') return { value: found, writable: indexed && !!(options&&options.setIndex), enumerable: indexed || !!(options&&options.namedEnumerable), configurable: true };
+      if (operation === 'query') return { value: found, writable: !indexed && !!standardNamedSet(rows), enumerable: indexed, configurable: true };
       if (operation === 'delete') return false;
       if (writes(operation)) return rejectReadonlyWrite(throws);
       return undefined;
@@ -285,8 +287,10 @@
       if (operation === 'indices' || operation === 'keys') return wholeCollectionAnswer(operation, rows, hiddenNames);
       const supported = supportedKey(indexed,key,rows,operation,hiddenNames);
       if (!supported) return undefined;
+      // DOM-DEVIATION:htmlcollection-inherited-name-write: standard named sets use V8's ordinary receiver path; Chrome retains the named interceptor.
+      if (operation==='set' && !indexed && standardNamedSet(rows)) return undefined;
       return supportedAnswer(operation,indexed,key,rows,throws);
-    }, true);
+    }, true, false, namedProperties && !options);
     setRecord(object,{kind:options?options.kind:namedProperties?'HTMLCollection':'NodeList',read:list});
     return object;
   }

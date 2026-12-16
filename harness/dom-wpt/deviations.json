@@ -796,15 +796,21 @@
         "path": "src/runtime/collections.mjs",
         "line": 272
       },
+      "additionalCode": [
+        {
+          "path": "crates/turbo-dom-browser-env/src/document_basics.js",
+          "line": 290
+        }
+      ],
       "documentation": {
-        "path": "docs/evidence/dom-conformance-v0.8.11/npm-htmlcollection-properties/README.md"
+        "path": "docs/evidence/dom-conformance-v0.8.11/rust-collection-mathml-standard/README.md"
       },
       "oracle": {
         "path": "harness/dom-wpt/oracles/htmlcollection-inherited-name-chrome-158.json",
         "sha256": "fcc26ba9446da2e5eb9ed91ced14a889693003e57e3b4e3f8fa408be5770ec68",
         "controlId": "derived-named-property"
       },
-      "rationale": "Current Web IDL [[Set]] ignores named properties while obtaining the ordinary descriptor, so an object inheriting an HTMLCollection may create its own named property. Pinned Chrome 158 instead rejects a write to a visible supported name through that derived receiver. The npm private owner policy selects the exact recorded difference."
+      "rationale": "Current Web IDL [[Set]] ignores named properties while obtaining the ordinary descriptor, so an object inheriting an HTMLCollection may create its own named property. Pinned Chrome 158 instead rejects a write to a visible supported name through that derived receiver. The npm and native browser-env private owner policies select the exact recorded difference."
     }
   ]
 }

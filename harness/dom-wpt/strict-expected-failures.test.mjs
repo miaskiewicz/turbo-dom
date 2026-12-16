@@ -79,3 +79,21 @@ test('current-type click disputes classify native failures and old npm XPASS hon
   for(const entry of manifest.variants[1].entries){const row=result.subtests.find(row=>row.name===entry.name);assert.equal(row.classification,engine==='npm'?'XPASS':'EXPECTED FAIL');}
  }
 });
+
+
+test('one exact MathML relList IDL dispute keeps all original rows and fails closed',()=>{
+ const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/strict-mathml-rel-frozen-report-v1.json.gz',import.meta.url))));
+ for(const engine of ['npm','browserEnv']) {
+  const data=clone(fixture.reports[engine]),before=JSON.stringify(data),result=specBatteryReport(data);
+  assert.equal(result.subtests.length,175);assert.equal(result.observedCounts.fail,1);
+  assert.equal(result.expectations.counts.expectedFailures,1);assert.equal(JSON.stringify(data),before);
+  const row=data.reports[0].results.find(row=>row.status===1);
+  row.message='unrelated engine failure';assert.equal(specBatteryReport(data).expectations.counts.unexpectedFailures,1);
+  row.status=0;row.message=null;assert.equal(specBatteryReport(data).expectations.counts.unexpectedPasses,1);
+  for(const mutate of [d=>d.reports[0].results.pop(),d=>d.reports[0].resources['resources/testharness.js']='0'.repeat(64),d=>d.reports[0].domConformance='chrome-158']) {
+   const stale=clone(fixture.reports[engine]);mutate(stale);assert.throws(()=>specBatteryReport(stale),/stale strict|missing or changed/);
+  }
+  const unverified=clone(fixture.reports[engine]);unverified.reports[0].execution.trace=[];
+  const rejected=specBatteryReport(unverified);assert.equal(rejected.expectations.counts.expectedFailures,0);assert.equal(rejected.expectations.counts.unverifiedCases,1);
+ }
+});

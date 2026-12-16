@@ -10721,9 +10721,28 @@ fn named_query<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     name: v8::Local<'s, v8::Name>,
     args: v8::PropertyCallbackArguments<'s>,
-    mut rv: v8::ReturnValue<v8::Integer>,
+    rv: v8::ReturnValue<v8::Integer>,
 ) -> v8::Intercepted {
-    if let Some(descriptor) = named_dispatch(scope, &args, "descriptor", Some(name), None)
+    named_query_operation(scope, name, args, rv, "descriptor")
+}
+// A lookup descriptor is distinct from the descriptor exposed to JavaScript.
+// This lets Web IDL ordinary-set lookup ignore virtual named read-only entries.
+fn named_query_extended<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    name: v8::Local<'s, v8::Name>,
+    args: v8::PropertyCallbackArguments<'s>,
+    rv: v8::ReturnValue<v8::Integer>,
+) -> v8::Intercepted {
+    named_query_operation(scope, name, args, rv, "query")
+}
+fn named_query_operation<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    name: v8::Local<'s, v8::Name>,
+    args: v8::PropertyCallbackArguments<'s>,
+    mut rv: v8::ReturnValue<v8::Integer>,
+    operation: &str,
+) -> v8::Intercepted {
+    if let Some(descriptor) = named_dispatch(scope, &args, operation, Some(name), None)
         .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
     {
         let mut attributes = 0;
@@ -10976,12 +10995,16 @@ fn make_native_named_object(
         return;
     };
     let template = v8::ObjectTemplate::new(scope);
+    let named = v8::NamedPropertyHandlerConfiguration::new()
+        .getter(ext!(NamedPropertyGetterCallback, named_getter))
+        .setter(ext!(NamedPropertySetterCallback, named_setter));
+    let named = if args.get(4).is_true() {
+        named.query(ext!(NamedPropertyQueryCallback, named_query_extended))
+    } else {
+        named.query(ext!(NamedPropertyQueryCallback, named_query))
+    };
     template.set_named_property_handler(
-        v8::NamedPropertyHandlerConfiguration::new()
-            .getter(ext!(NamedPropertyGetterCallback, named_getter))
-            .setter(ext!(NamedPropertySetterCallback, named_setter))
-            .query(ext!(NamedPropertyQueryCallback, named_query))
-            .descriptor(ext!(NamedPropertyDescriptorCallback, named_descriptor))
+        named.descriptor(ext!(NamedPropertyDescriptorCallback, named_descriptor))
             .deleter(ext!(NamedPropertyDeleterCallback, named_deleter))
             .enumerator(ext!(NamedPropertyEnumeratorCallback, named_enumerator))
             .definer(ext!(NamedPropertyDefinerCallback, named_definer))
@@ -14879,6 +14902,54 @@ mod tests {
             result,
             r#"[true,"live","live","get id",0,"set id",1,true,true,1,true,true,true,"child",true]"#
         );
+        reset();
+    }
+
+    #[test]
+    fn collection_standard_inherited_named_write_uses_native_fallback() {
+        init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install(scope);
+        for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+            set_dom_conformance(scope, mode);
+            let code = v8::String::new(scope, r#"(() => {
+              const root=document.createElement('main');root.innerHTML='<p id="named"></p>';
+              const collection=root.children,child=Object.create(collection);
+              const write=Reflect.set(child,'named','own');
+              const direct=Reflect.set(collection,'named','ignored');
+              let strict=null;try{(function(){'use strict';collection.named='ignored'})()}catch(error){strict=error.name}
+              return JSON.stringify([write,Object.hasOwn(child,'named'),child.named==='own',collection.named===root.firstChild,direct,strict]);
+            })()"#).unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
+            println!("collection native fallback {mode:?}: {actual}");
+            let expected = if mode == DomConformance::Spec { "[true,true,true,true,false,\"TypeError\"]" } else { "[false,false,false,true,true,\"TypeError\"]" };
+            assert_eq!(actual, expected);
+            let code = v8::String::new(scope, r#"(() => {
+              const root=document.createElement('main');root.innerHTML='<p id="named"></p>';
+              const collection=root.children,node=root.firstChild;
+              const desc=Object.getOwnPropertyDescriptor(collection,'named');
+              const index=Object.getOwnPropertyDescriptor(collection,'0');
+              const define=Reflect.defineProperty(collection,'named',{value:'other'});
+              const indexSet=Reflect.set(collection,'0','other');
+              const indexDefine=Reflect.defineProperty(collection,'0',{value:'other'});
+              let indexStrict=false,defineStrict=false;
+              try{(function(){'use strict';collection[0]='other'})()}catch(e){indexStrict=e instanceof TypeError}
+              try{Object.defineProperty(collection,'named',{value:'other'})}catch(e){defineStrict=e instanceof TypeError}
+              const receiver=Object.create(collection);let calls=0;
+              const proxy=new Proxy(receiver,{defineProperty(target,key,descriptor){calls++;root.removeChild(node);return Reflect.defineProperty(target,key,descriptor)}});
+              const proxySet=Reflect.set(collection,'named','own',proxy);
+              return JSON.stringify([desc.value===node,!desc.writable,!desc.enumerable,desc.configurable,!index.writable,index.enumerable,index.configurable,define,indexSet,indexDefine,indexStrict,defineStrict,proxySet,calls,Object.hasOwn(receiver,'named'),root.children.length]);
+            })()"#).unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
+            let expected = if mode == DomConformance::Spec { "[true,true,true,true,true,true,true,true,true,true,true,true,true,1,true,0]" } else { "[true,true,true,true,true,true,true,true,true,true,true,true,false,0,false,1]" };
+            assert_eq!(actual, expected);
+
+        }
         reset();
     }
 

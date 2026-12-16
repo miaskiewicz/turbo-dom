@@ -17,7 +17,12 @@
     "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-chrome158-v1.json": "ef64b6bda8bf336be6dc497afd9e08ae716c76d36e1ed938673dd58b174481d8",
     "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-probe.js": "f550bd650255846dece812a0dcf8d3c2b3643c3fe6f4407ab11e85d6efea50f9",
     "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-collector.mjs": "8df206facc207e43cba89497f259751738554ca3b001bb54f67a5de7cd46453c",
-    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-standards-v1.json": "be323f3b5bc58beb4b29823de1cb89b7d50adf71c8bd0142b841f4dd7262c368"
+    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-standards-v1.json": "be323f3b5bc58beb4b29823de1cb89b7d50adf71c8bd0142b841f4dd7262c368",
+    "docs/evidence/dom-conformance-v0.8.11/rust-collection-mathml-standard/mathml-standards-review-v1.json": "e17cbf91b47e6d7894c4caec5a5e864ceb28b6e34c0da888aad919f8ae863516",
+    "test/fixtures/token-attributes-chrome158-v1.json": "131d422edfc78fadfb35ee7bdbfa585de82efcb0bc59681eaa7dc65146edbb36",
+    "scripts/token-attributes-probe.js": "8de1db16af6b11f883c731a132b0930ac45ee207a351b619c390d896125213c3",
+    "scripts/token-attributes-chrome-control.mjs": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
+    "test/token-attributes-chrome.test.mjs": "5cc1a8658290f3bc23c627b1a3f47637195a5ed9047591de75f31a3ecd440779"
   },
   "reasons": {
     "pi-xml-name-proposal": {
@@ -35,6 +40,10 @@
     "html-current-type-canceled-activation": {
       "count": 2,
       "standard": "Current HTML canceled activation uses the current input type; Date runs neither restoration branch"
+    },
+    "mathml-a-no-rellist-idl": {
+      "count": 1,
+      "standard": "Reviewed current MathMLAnchorElement and HyperlinkElementUtils IDL do not declare relList"
     }
   },
   "variants": [
@@ -1207,6 +1216,25 @@
           "expectedStatus": 1,
           "messageSha256": "65f9e1d72c2cccbf91447012077668b5454d69a8b0d9d67fce218e2f10208e8e",
           "reason": "html-current-type-canceled-activation"
+        }
+      ]
+    },
+    {
+      "file": "dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "resources": {
+        "dom/lists/DOMTokenList-coverage-for-attributes.html": "fce5306c8e058c55a490adbb6c7d9abaea5e8b6fe14f78298e40cc9974d56a69",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "subtests": 175,
+      "subtestNamesSha256": "bb0852aca91332e1040e1f17a424c039d4559aebabc9a690f7d56471f8ca69bc",
+      "entries": [
+        {
+          "name": "a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.",
+          "expectedStatus": 1,
+          "messageSha256": "97a3741911b217474ace300b9183b6b5d853bc1b98601767c635e317048cb6a0",
+          "reason": "mathml-a-no-rellist-idl"
         }
       ]
     }

@@ -1,0 +1,40 @@
+{
+  "kind": "Bounded current-IDL review, not a new browser run",
+  "reviewedAt": "2026-12-16",
+  "claim": "The frozen MathML a.relList DOMTokenList assertion is not required by the reviewed current MathML Core and HTML IDL. This does not certify MathMLAnchorElement or general MathML conformance.",
+  "sources": [
+    {
+      "url": "https://w3c.github.io/mathml-core/#linking-a",
+      "version": "Editors Draft 30 November 2026",
+      "finding": "MathMLAnchorElement declares href and target and includes HyperlinkElementUtils. rel content attribute semantics do not declare a relList IDL member."
+    },
+    {
+      "url": "https://html.spec.whatwg.org/multipage/links.html#hyperlinkelementutils",
+      "version": "Living Standard last updated 15 December 2026",
+      "finding": "HyperlinkElementUtils has URL components plus hreflang and type; no relList member."
+    },
+    {
+      "url": "https://html.spec.whatwg.org/multipage/text-level-semantics.html#htmlanchorelement",
+      "finding": "HTMLAnchorElement declares relList separately in its own IDL."
+    }
+  ],
+  "independentReviews": [
+    "ns_review independently read the current MathML and HTML IDL and agreed on 2026-12-16.",
+    "npm_event_signal independently corrected its initial mixin inference after reading the exact HTML IDL on 2026-12-16."
+  ],
+  "pinnedChrome": {
+    "path": "test/fixtures/token-attributes-chrome158-v1.json",
+    "row": [
+      "http://www.w3.org/1998/Math/MathML",
+      "a",
+      "relList",
+      false,
+      "[object Undefined]"
+    ],
+    "scope": "Existing exact Chrome158 control; no new run."
+  },
+  "rawEvidence": {
+    "source": "/private/tmp/full-mode-bc12ae6ec",
+    "claim": "Original 175 rows, messages, resources and host evidence retained. Native token-coverage route is preparsed/output-suppressed and remains provisional; this classification does not upgrade adapter fidelity."
+  }
+}

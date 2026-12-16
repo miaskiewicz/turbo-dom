@@ -8,7 +8,7 @@ const manifestPath='harness/dom-wpt/strict-expected-failures.json';
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const hash=/^[a-f0-9]{64}$/;
 const key=(variant,name)=>JSON.stringify([variant,name]);
-export const STRICT_EXPECTATIONS_SHA256="2493ff95dc756b806f10e4b48cd1dd726f14d80d0689d99cdf347f6b75b8cd2f";
+export const STRICT_EXPECTATIONS_SHA256="49fb02f64a42e03531928da92304c0ad8b4d97070acbccba532796455a0d3fcc";
 export function loadStrictExpectedFailures(base=root) {
   const bytes=readFileSync(resolve(base,manifestPath));
   if(digest(bytes)!==STRICT_EXPECTATIONS_SHA256) throw Error('strict expectation manifest hash mismatch');
