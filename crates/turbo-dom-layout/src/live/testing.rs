@@ -192,10 +192,17 @@ pub(crate) fn layout_with_fonts(
 }
 
 pub(crate) fn certified_clip_layout(html: &str) -> (Tree, LayoutSnapshot, SourceStyles) {
+    certified_clip_layout_in_viewport(html, (400.0, 400.0))
+}
+
+pub(crate) fn certified_clip_layout_in_viewport(
+    html: &str,
+    viewport: (f32, f32),
+) -> (Tree, LayoutSnapshot, SourceStyles) {
     layout_with_fonts_and_clip_proof(
         html,
         "",
-        (400.0, 400.0),
+        viewport,
         Some(1.0),
         |_| {},
         &FontRegistry::new(),

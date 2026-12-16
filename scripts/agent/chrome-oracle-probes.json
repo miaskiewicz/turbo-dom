@@ -120,5 +120,6 @@
   "scripts/attribute-qualified-lookup-chrome-control.mjs": "1d7482f5a5ef8d463677590b36390849b6e714fe494fc73d1f2aa9500a52d356",
   "scripts/next50-frame-metadata-chrome-control.mjs": "7eacd53b2ff1b76a2485c2c17093665a629f7dcfe835374bbc825155b4473687",
   "scripts/layer-clip-region-chrome-control.mjs": "d851c06c6229f4d0ebe2b48e043dbf1767918302dc78c5070e1542d861fb2cf7",
-  "scripts/layer-content-chrome-control.mjs": "710e285294f58cf1821e596d0624e7729fc70afe607428411ef1f0c3fc710965"
+  "scripts/layer-content-chrome-control.mjs": "710e285294f58cf1821e596d0624e7729fc70afe607428411ef1f0c3fc710965",
+  "scripts/layer-rounded-clips-chrome-control.mjs": "e5e2c02f59155ca9edf5e9e3bdc7aa7031e89f4a60675dd1d0efae7d82f7f5f3"
 }
