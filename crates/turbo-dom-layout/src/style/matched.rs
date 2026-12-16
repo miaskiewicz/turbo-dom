@@ -1192,6 +1192,140 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn literal_flex_shorthands_cascade_with_longhands() {
+        let parent = ComputedStyle::default();
+        for (css, grow, shrink, basis) in [
+            ("flex:2 3 20px;flex-basis:auto", "2", "3", "auto"),
+            ("flex-basis:30px;flex:2 3 20px", "2", "3", "20px"),
+            ("flex:2 3 20px;flex-grow:4!important", "4", "3", "20px"),
+            ("flex:1;flex:none", "0", "0", "auto"),
+            ("flex:1;flex:initial", "0", "1", "auto"),
+            ("flex:1", "1", "1", "0%"),
+        ] {
+            let raw = declarations(CascadeOrigin::Author, css);
+            let layered: Vec<_> = raw
+                .iter()
+                .cloned()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(0),
+                })
+                .collect();
+            for style in [
+                resolve_matched_style(&parent, &raw),
+                resolve_layered_matched_style(&parent, &layered),
+            ] {
+                assert_eq!(style.get("flex-grow"), Some(grow), "{css}");
+                assert_eq!(style.get("flex-shrink"), Some(shrink), "{css}");
+                assert_eq!(style.get("flex-basis"), Some(basis), "{css}");
+                assert!(style.get("flex").is_none(), "{css}");
+                assert!(
+                    style.get("-internal-column-flex-variable").is_none(),
+                    "{css}"
+                );
+            }
+        }
+        let parent = resolve_matched_style(
+            &parent,
+            &declarations(CascadeOrigin::Author, "flex:2 3 20px"),
+        );
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(CascadeOrigin::Author, "flex:inherit"),
+        );
+        assert_eq!(child.get("flex-grow"), Some("2"));
+        assert_eq!(child.get("flex-shrink"), Some("3"));
+        assert_eq!(child.get("flex-basis"), Some("20px"));
+        let mut layered = Vec::new();
+        for (css, layer) in [("flex:2 3 20px", 0), ("flex-grow:9;flex:revert-layer", 1)] {
+            for mut matched in declarations(CascadeOrigin::Author, css) {
+                matched.inline = false;
+                layered.push(LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(layer),
+                });
+            }
+        }
+        let reverted = resolve_layered_matched_style(&ComputedStyle::default(), &layered);
+        assert_eq!(reverted.get("flex-grow"), Some("2"));
+        assert_eq!(reverted.get("flex-shrink"), Some("3"));
+        assert_eq!(reverted.get("flex-basis"), Some("20px"));
+        for css in [
+            "--x:1;flex:var(--x)",
+            "flex:var(--missing)",
+            "flex:1 1 1 1",
+            "flex:1\u{a0}",
+        ] {
+            let style = resolve_matched_style(
+                &ComputedStyle::default(),
+                &declarations(CascadeOrigin::Author, css),
+            );
+            assert!(
+                style.get("-internal-column-flex-variable").is_some(),
+                "{css}"
+            );
+            assert!(style.get("flex").is_none(), "{css}");
+        }
+    }
+
+    #[test]
+    fn literal_flex_flow_shorthands_keep_cascade_order_and_token_boundaries() {
+        let parent = ComputedStyle::default();
+        for (css, direction, wrap) in [
+            ("flex-flow:row wrap;flex-direction:column", "column", "wrap"),
+            (
+                "flex-direction:column;flex-flow:row nowrap",
+                "row",
+                "nowrap",
+            ),
+            (
+                "-webkit-flex-flow:column-reverse wrap",
+                "column-reverse",
+                "wrap",
+            ),
+            (
+                "flex-flow:column-reverse wrap;flex-flow:initial",
+                "row",
+                "nowrap",
+            ),
+        ] {
+            let raw = declarations(CascadeOrigin::Author, css);
+            let layered: Vec<_> = raw
+                .iter()
+                .cloned()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(0),
+                })
+                .collect();
+            for style in [
+                resolve_matched_style(&parent, &raw),
+                resolve_layered_matched_style(&parent, &layered),
+            ] {
+                assert_eq!(style.get("flex-direction"), Some(direction), "{css}");
+                assert_eq!(style.get("flex-wrap"), Some(wrap), "{css}");
+                assert!(style.get("flex-flow").is_none());
+                assert!(
+                    style.get("-internal-column-flex-variable").is_none(),
+                    "{css}"
+                );
+            }
+        }
+        for css in [
+            "flex-flow:row\u{a0}",
+            "--x:row;flex-flow:var(--x)",
+            "flex-flow:row column",
+        ] {
+            let style = resolve_matched_style(&parent, &declarations(CascadeOrigin::Author, css));
+            assert!(
+                style.get("-internal-column-flex-variable").is_some(),
+                "{css}"
+            );
+            assert!(style.get("flex-flow").is_none());
+        }
+    }
+
+    #[test]
     fn literal_gap_shorthands_keep_canonical_axes_without_uncertainty() {
         let parent = ComputedStyle::default();
         let raw = declarations(

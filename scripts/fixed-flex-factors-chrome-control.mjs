@@ -10,6 +10,17 @@ if (executableSha256 !== "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e79
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
 const browser = await chromium.launch({executablePath:values.chrome,headless:true});
 const scenarios = [
+    {size:100,widths:[60,60],fixedWidth:'20%',items:["flex:1",""]},
+    {size:100,widths:[60,60],fixedWidth:'20%',items:["","flex:1"]},
+    {size:100,widths:[60,60],fixedWidth:'20%',items:["",""],flow:true},
+    {size:160,items:["flex:1","flex:3"]},
+    {size:120,items:["flex:auto","flex:none"]},
+    {size:128,items:["flex-grow:2!important;flex:1 1 40px","flex:1 1 40px"]},
+    {size:120,items:["flex:2 3 20px;flex-basis:auto","flex:0 1 60px"]},
+    {size:80,items:["flex:none","flex:none"]},
+    {size:120,items:["flex:0","flex:1"]},
+    {size:120,items:["flex:1 1 20px","flex:1 1 20px"],flow:true},
+    {size:120,items:["flex:1 1 20px","flex:1 1 20px"],flow:true,alias:true},
     {size:120,items:["flex-grow:0"],justify:"space-between"},
     {size:80,items:["",""],heights:[10,30]},
     {size:120,items:["flex-grow:1"],justify:"center"},
@@ -41,8 +52,8 @@ try {
             for (const owner of scenario.items.map((_,i)=>i)) {
                 const column=direction.startsWith("column");
                 if(display==='flex' && column && scenario.items.length===1 && (autoHeight || scenario.justify!=='center'))continue;
-                const items=scenario.items.map((style,i)=>`<div ${i===owner?'id=p':''} style="width:${column?80:40}px;height:${column?40:(scenario.heights?.[i]||80)}px;${style};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?'<div id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></div>':''}</div>`).join("");
-                const html=`<!doctype html><body style="margin:0;height:1000px">${display==='inline-flex'?'<div style="position:absolute;left:40px;top:30px">':''}<div style="${display==='flex'?'position:absolute;left:40px;top:30px;':''}display:${display};flex-direction:${direction};width:${column?80:scenario.size}px;height:${autoHeight ? "auto" : `${column?scenario.size:80}px`};justify-content:${scenario.justify||'flex-start'}">${items}</div>${display==='inline-flex'?'</div>':''}</body>`;
+                const items=scenario.items.map((style,i)=>`<div ${i===owner?'id=p':''} style="width:${column?80:(scenario.widths?.[i]||40)}px;height:${column?40:(scenario.heights?.[i]||80)}px;${style};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`<div id=f style="position:fixed;left:50%;top:50%;width:${scenario.fixedWidth||'25%'};height:50%"></div>`:''}</div>`).join("");
+                const html=`<!doctype html><body style="margin:0;height:1000px">${display==='inline-flex'?'<div style="position:absolute;left:40px;top:30px">':''}<div style="${display==='flex'?'position:absolute;left:40px;top:30px;':''}display:${display};flex-direction:${direction};width:${column?80:scenario.size}px;height:${autoHeight ? "auto" : `${column?scenario.size:80}px`};justify-content:${scenario.justify||'flex-start'};${scenario.flow?`${scenario.alias?'-webkit-':''}flex-flow:${direction} nowrap;`:''}">${items}</div>${display==='inline-flex'?'</div>':''}</body>`;
                 await page.setContent(html);
                 await page.evaluate(()=>scrollTo(0,0));
                 const sample=()=>{const rects=["p","f"].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});const r=document.getElementById("f").getBoundingClientRect();return {rects,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||""};};

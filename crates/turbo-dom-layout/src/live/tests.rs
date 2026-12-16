@@ -1296,7 +1296,7 @@ fn literal_flex_factors_match_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 570);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 922);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
@@ -1578,7 +1578,7 @@ fn literal_wrapping_flex_lines_match_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 906);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 907);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
@@ -2764,14 +2764,14 @@ fn multi_flex_fixed_owner_rejects_unproven_profiles() {
         "overflow:hidden",
         "opacity:0.5",
         "visibility:collapse",
-        "flex-flow:row nowrap",
+        "flex-flow:row\u{a0}",
         "width:100.015625px",
         "width:10.01px",
     ] {
         check(&format!("{p};{suffix}"), sibling, owner);
     }
     for suffix in [
-        "flex:1",
+        "flex:var(--missing,1)",
         "order:1",
         "min-width:0",
         "margin:1px",
@@ -5084,7 +5084,7 @@ fn flex_wrap_rejects_unproven_profiles() {
         "width:40.1px",
         "height:60.5px",
         "height:50.1px",
-        "flex:1",
+        "flex:var(--missing,1)",
         "margin:1px",
     ] {
         check(parent, &format!("{first};{suffix}"), owner, fixed);

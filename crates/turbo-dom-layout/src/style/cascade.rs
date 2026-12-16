@@ -1649,6 +1649,9 @@ const INITIAL: &[(&str, &str)] = &[
     ("display", "inline"),
     ("flex-direction", "row"),
     ("flex-wrap", "nowrap"),
+    ("flex-grow", "0"),
+    ("flex-shrink", "1"),
+    ("flex-basis", "auto"),
     // Multi-column + fragmentation (CSS Multicol 1, CSS Fragmentation 3; turbo-dom#398).
     ("column-count", "auto"),
     ("column-width", "auto"),
@@ -1863,6 +1866,7 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
                     | "border-radius"
                     | "background"
                     | "columns"
+                    | "flex"
                     | "flex-flow"
                     | "-webkit-flex-flow"
                     | "gap"
@@ -1880,7 +1884,10 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
             continue;
         }
         expanded.extend(expanded_font(&cand, &variables));
-        if !matches!(cand.property.as_str(), "gap" | "grid-gap") {
+        if !matches!(
+            cand.property.as_str(),
+            "gap" | "grid-gap" | "flex" | "flex-flow" | "-webkit-flex-flow"
+        ) {
             expanded.push(cand);
         }
     }
@@ -1977,6 +1984,7 @@ fn expanded_font(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
             | "border-radius"
             | "columns"
             | "column-rule"
+            | "flex"
             | "flex-flow"
             | "-webkit-flex-flow"
             | "gap"
@@ -1997,7 +2005,16 @@ fn expanded_font(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
 /// for a failed `var()` — every longhand set to `wide`.
 fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
     let name = cand.property.as_str();
-    let expand = if matches!(name, "inset-block" | "inset-inline" | "gap" | "grid-gap") {
+    let expand = if matches!(
+        name,
+        "inset-block"
+            | "inset-inline"
+            | "gap"
+            | "grid-gap"
+            | "flex"
+            | "flex-flow"
+            | "-webkit-flex-flow"
+    ) {
         turbo_dom::rtdom::css_shorthand::expand_css
     } else {
         turbo_dom::rtdom::css_shorthand::expand
@@ -2315,6 +2332,7 @@ fn has_column_flex_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
                     | "flex-direction"
                     | "flex-wrap"
                     | "flex-flow"
+                    | "-webkit-flex-flow"
                     | "justify-content"
                     | "align-items"
                     | "position"
@@ -2324,7 +2342,11 @@ fn has_column_flex_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
                     | "transform"
                     | "align-self"
             ) && (may_reference_vars(&cand.value)
-                || matches!(cand.property.as_str(), "flex" | "flex-flow"))
+                || (matches!(
+                    cand.property.as_str(),
+                    "flex" | "flex-flow" | "-webkit-flex-flow"
+                ) && turbo_dom::rtdom::css_shorthand::expand_css(&cand.property, &cand.value)
+                    .is_none()))
         })
 }
 
