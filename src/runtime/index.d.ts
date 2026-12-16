@@ -43,8 +43,9 @@ export declare const SUPPORTED_CHROME_VERSIONS: readonly [158];
 export declare function resolveDomConformance(mode?: DomConformance, chromeVersion?: ChromeVersion): Readonly<DomConformanceProfile>;
 
 export interface EnvironmentOptions {
-  /** Optional Observable host. Defaults to false; throws NotSupportedError if unavailable.
-   * EventTarget/AbortSignal.when requires domConformance: spec. Node.when is not supported. */
+  /** Optional genuine native Observable host. Defaults to false.
+   * Adds scoped Observable/Subscriber and EventTarget.when, including Nodes and signals.
+   * Requires a matching species-free host payload; throws NotSupportedError if unavailable. */
   observable?: boolean;
   /** Per-environment policy. Omission/chrome selects the latest recorded supported profile. */
   domConformance?: DomConformance;

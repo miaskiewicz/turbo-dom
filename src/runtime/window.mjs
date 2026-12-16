@@ -55,7 +55,7 @@ const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prot
 const windowSignalFactories = {__proto__:null,abort:AbortSignal.abort,timeout:AbortSignal.timeout,any:AbortSignal.any};
 const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
 const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
-const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowGetPrototype=Object.getPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowHasOwn = Object.hasOwn;
+const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowGetPrototype=Object.getPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowCreate = Object.create, windowObjectPrototype = Object.prototype, windowHasOwn = Object.hasOwn;
 const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortController].map(original=>{
   const raw=Object.getOwnPropertyDescriptors(original.prototype),descriptors={__proto__:null};
   for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
@@ -269,6 +269,39 @@ class MessageChannel {
 
 runtimeChannelApply(runtimeChannelAdd, runtimeChannelConstructors, [MessageChannel]);
 runtimeChannelApply(runtimeChannelAdd, runtimePortConstructors, [MessagePort]);
+function captureMessagePrototype(Constructor) {
+  const descriptors={__proto__:null},keys=windowReflectOwnKeys(Constructor.prototype);
+  for(let i=0;i<keys.length;i++)descriptors[keys[i]]={__proto__:null,...windowReflectDescriptor(Constructor.prototype,keys[i])};
+  return descriptors;
+}
+const observablePortDescriptors=captureMessagePrototype(MessagePort);
+const observableChannelDescriptors=captureMessagePrototype(MessageChannel);
+function scopedMessagePrototype(Constructor,descriptors,parent) {
+  const prototype=windowCreate(parent,descriptors);
+  windowDefine(prototype,'constructor',{__proto__:null,value:Constructor,writable:true,configurable:true});
+  windowDefine(Constructor,'length',{__proto__:null,value:0,configurable:true});
+  windowDefine(Constructor,'prototype',{__proto__:null,value:prototype,writable:false});
+}
+function observableMessageConstructors(scope,Target) {
+  const Port=function MessagePort(...args){
+    if(!new.target)throw new TypeError('Illegal constructor');
+    return registerScopedEventTarget(windowReflectConstruct(MessagePortBase,args,new.target),scope);
+  };
+  const Channel=function MessageChannel(...args){
+    if(!new.target)throw new TypeError('Illegal constructor');
+    const channel=windowReflectConstruct(MessageChannelBase,args,new.target),pair=readRuntimeChannelPorts(channel);
+    for(let i=0;i<2;i++){windowSetPrototype(pair[i],Port.prototype);registerScopedEventTarget(pair[i],scope);}
+    return channel;
+  };
+  scopedMessagePrototype(Port,observablePortDescriptors,Target.prototype);
+  scopedMessagePrototype(Channel,observableChannelDescriptors,windowObjectPrototype);
+  windowSetPrototype(Port,Target);
+  runtimeChannelApply(runtimeChannelAdd,runtimePortConstructors,[Port]);
+  runtimeChannelApply(runtimeChannelAdd,runtimeChannelConstructors,[Channel]);
+  return {Port,Channel};
+}
+const MessagePortBase=MessagePort,MessageChannelBase=MessageChannel;
+
 function conformanceMessagePortConstructor(document) {
   const Constructor = new Proxy(MessagePort,{construct(target,args,newTarget){return registerEventTargetConformance(windowReflectConstruct(target,args,newTarget),document);}});
   runtimeChannelApply(runtimeChannelAdd, runtimePortConstructors, [Constructor]);
@@ -464,6 +497,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const observableScope=observable?createEventTargetScope(profile.id):null;
   const abortConstructors = observable ? conformanceAbortConstructors(null,observableScope) : scopedProfile ? conformanceAbortConstructors(document) : null;
   const WindowEventTarget = observable ? createScopedEventTargetConstructor(observableScope) : scopedProfile&&!ownedRequest ? conformanceEventTargetConstructor(document) : EventTarget;
+  const messageConstructors=observable?observableMessageConstructors(observableScope,WindowEventTarget):null;
   const textRealm=createWindowTextRealm(document,observable?WindowEventTarget:null);
   const pendingTextRealm={__proto__:null,Text:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
@@ -476,8 +510,8 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     document,
     EventTarget: WindowEventTarget,
     AbortController: abortConstructors ? abortConstructors.Controller : AbortController, AbortSignal: abortConstructors ? abortConstructors.Signal : AbortSignal,
-    MessagePort: scopedProfile ? conformanceMessagePortConstructor(document) : MessagePort,
-    MessageChannel: scopedProfile ? conformanceMessageChannelConstructor(document) : MessageChannel,
+    MessagePort: messageConstructors ? messageConstructors.Port : scopedProfile ? conformanceMessagePortConstructor(document) : MessagePort,
+    MessageChannel: messageConstructors ? messageConstructors.Channel : scopedProfile ? conformanceMessageChannelConstructor(document) : MessageChannel,
     // Each constructor keeps the document of its own window.
     Range: new Proxy(Range, {
       construct(target, _args, newTarget) {

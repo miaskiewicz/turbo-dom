@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createEnvironment,getObservableSupport} from '../src/runtime/index.mjs';
 import {isNativeCssNode,isRuntimeElement,readNativeCssOwner,readNativeCssParent,createWindowTextRealm} from '../src/runtime/dom.mjs';
 import {EventTarget as RawTarget,eventWindowHasScopedTargets,createEventTargetScope,createScopedEventTargetConstructor,isScopedEventTargetConstructor,registerScopedEventTarget,setEventTargetScopeWindow,setEventTargetScopeWhen,nativeScopedEventTargetPrototype,eventTargetObservableTypes} from '../src/runtime/events.mjs';
+import {isRuntimePortConstructor,isRuntimeChannelConstructor,readRuntimeChannelPorts,runtimePortPostMessage} from '../src/runtime/window.mjs';
 import {validRuntimeAbortProvider} from '../harness/dom-wpt/runtime-abort-provider.mjs';
 const available=getObservableSupport().available;
 for(const mode of ['chrome-158','spec']) {
@@ -84,6 +85,25 @@ for(const mode of ['chrome-158','spec']) {
       assert.throws(()=>current.getComputedStyle(current.document.querySelector('.x')),/unknown native prototype/);
     }
   });
+
+  scoped('keeps MessagePort identity, private pairs and queued reactions',async()=>{
+    const w=createEnvironment(undefined,{observable:true,domConformance:mode}).window,other=createEnvironment(undefined,{observable:true,domConformance:mode}).window;
+    const channel=new w.MessageChannel(),pair=readRuntimeChannelPorts(channel);
+    assert.equal(channel.constructor,w.MessageChannel);assert.equal(Object.getPrototypeOf(channel),w.MessageChannel.prototype);
+    assert.equal(isRuntimeChannelConstructor(w.MessageChannel),true);assert.equal(isRuntimePortConstructor(w.MessagePort),true);
+    assert.equal(isRuntimePortConstructor(new Proxy(w.MessagePort,{})),false);assert.equal(isRuntimeChannelConstructor(new Proxy(w.MessageChannel,{})),false);
+    assert.deepEqual(pair,[channel.port1,channel.port2]);
+    assert.equal(Object.getPrototypeOf(w.MessagePort),w.EventTarget);assert.equal(Object.getPrototypeOf(w.MessagePort.prototype),w.EventTarget.prototype);
+    assert.equal(w.MessagePort.prototype.postMessage,runtimePortPostMessage);
+    for(const port of pair){assert.equal(port.constructor,w.MessagePort);assert.equal(Object.getPrototypeOf(port),w.MessagePort.prototype);assert.equal(port instanceof w.EventTarget,true);assert.equal(port instanceof other.EventTarget,false);assert.equal(port.when,w.EventTarget.prototype.when);}
+    class Child extends w.MessagePort{}const child=new Child();assert.equal(child instanceof Child,true);assert.equal(child instanceof w.MessagePort,true);assert.equal(child instanceof w.EventTarget,true);
+    assert.throws(()=>w.MessagePort(),TypeError);assert.throws(()=>w.MessageChannel(),TypeError);
+    const source=channel.port2.when('message'),pending=source.first(),payload={value:'actual-pair'};let sync=true,wasSync;
+    const control=new w.AbortController();source.subscribe(()=>{wasSync=sync},{signal:control.signal});
+    channel.port1.postMessage(payload);sync=false;
+    const event=await pending;assert.equal(event.target,channel.port2);assert.equal(event.data,payload);assert.equal(wasSync,false);control.abort();
+  });
+
 
 }
 
