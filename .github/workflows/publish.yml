@@ -124,14 +124,9 @@ jobs:
         with:
           # Pinned: unpinned it resolves "latest" via the API and fell back to 0.9.1 (no --no-default-features).
           version: v0.13.1
-      - name: Already published?
+      - name: Already published? Only registry E404 means absent
         id: published
-        run: |
-          version=$(node -p "require('./package.json').version")
-          if npm view "@miaskiewicz/turbo-dom@$version" version >/dev/null 2>&1; then
-            echo "@miaskiewicz/turbo-dom@$version is already on npm; skipping"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: node scripts/npm-release-status.mjs --package-json package.json
       - run: npm install --ignore-scripts --legacy-peer-deps
         if: steps.published.outputs.skip != 'true'
       # Single bundled package: all platform *.node binaries ship inside it (index.js
