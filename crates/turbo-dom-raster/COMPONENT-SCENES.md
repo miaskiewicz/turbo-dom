@@ -209,3 +209,24 @@ component can both have positive selected alpha and zero counterfactual output
 difference. Combining these two measurements does not resolve that ambiguity.
 The pinned Chrome control covers integer rectangular clipping, ancestor group
 opacity, and transparent paint; general browser pixel parity remains unproved.
+
+`component_opaque_occlusion_samples` gives a narrow positive native overwrite
+certificate. It accepts only flat solid box paint: no clips, transforms, group
+opacity, rounded corners, borders, shadows, gradients, translucent fills, text,
+images or tiles. At most 32 fragments, 128 samples and 65,536 device pixels are
+accepted. An actual painter hook records own-fragment dispatch order. Each
+candidate covering fragment after every selected dispatch is independently
+painted on a transparent page canvas. A sample gets a witness only when selected
+paint has nonzero alpha, this one later opaque fill produces alpha 255, and the
+full native pixel equals its counterfactual without selected paint.
+
+The returned witness names the covering native fragment and its recorded source
+(or no source for an anonymous fragment). It proves selected native paint was
+overwritten at that device sample. It does not name a universal final pixel
+owner: still later partially covered edges can change the final color. A missing
+witness is inconclusive; equal-color output alone cannot create a certificate.
+The original scene remains immutable; no live DOM reads or detached relayout
+occur. Chrome controls cover a later opaque sibling, an uncovered equal-color
+component, and a DOM-later sibling that actually paints earlier due to z-index.
+General CSS/frame completeness, live host freshness, other compositing effects
+and occlusion away from the supplied samples remain outside this query.

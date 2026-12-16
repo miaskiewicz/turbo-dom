@@ -1476,3 +1476,283 @@ fn foreign_scene_for_coverage() -> PreparedPaintScene {
         false,
     )
 }
+
+#[test]
+fn opaque_overwrite_uses_native_dispatch_and_fresh_chrome_pixels() {
+    use sha2::{Digest, Sha256};
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/component_scene/opaque-occlusion-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(control["deviceScaleFactor"], 1);
+    assert_eq!(
+        control["viewport"],
+        serde_json::json!({"width":100,"height":100})
+    );
+    assert_eq!(
+        control["sourceSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-opaque-occlusion-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(control["cases"].as_array().unwrap().len(), 3);
+    for case in control["cases"].as_array().unwrap() {
+        let pairs = |key: &str| {
+            case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| (p[0].as_str().unwrap(), p[1].as_str().unwrap()))
+                .collect::<Vec<_>>()
+        };
+        let mut children = vec![box_node(&pairs("selected"), vec![])];
+        if !case["cover"].is_null() {
+            children.push(box_node(&pairs("cover"), vec![]));
+        }
+        let captured = scene(&[box_node(&pairs("root"), children)], false);
+        let selected = captured
+            .select(&captured.source(SourceId(2)).unwrap())
+            .unwrap();
+        let points: Vec<[u32; 2]> = case["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| [p[0].as_u64().unwrap() as u32, p[1].as_u64().unwrap() as u32])
+            .collect();
+        let proof = captured
+            .component_opaque_occlusion_samples(&selected, PAGE, 1.0, &points)
+            .unwrap();
+        assert_eq!(proof.selected_source_id, SourceId(2));
+        assert_eq!(
+            proof.selected_own_fragments,
+            selected.own_fragment_indices()
+        );
+        assert_eq!(proof.samples.len(), 3);
+        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
+            let png: Vec<u8> = case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_u64().unwrap() as u8)
+                .collect();
+            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
+            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            for sample in &proof.samples {
+                let c = chrome
+                    .pixel(sample.device_xy[0], sample.device_xy[1])
+                    .unwrap();
+                assert_eq!(
+                    if key == "full" {
+                        sample.full
+                    } else {
+                        sample.without_selected
+                    },
+                    [c.red(), c.green(), c.blue(), c.alpha()],
+                    "{} {key}",
+                    case["name"]
+                );
+            }
+        }
+        let last_selected = proof
+            .own_paint_order
+            .iter()
+            .rposition(|i| selected.own_fragment_indices().contains(i))
+            .unwrap();
+        for (index, sample) in proof.samples.iter().enumerate() {
+            assert_eq!(
+                sample.opaque_later_cover.is_some(),
+                case["covered"][index].as_bool().unwrap(),
+                "{} sample{index}",
+                case["name"]
+            );
+            if let Some(cover) = &sample.opaque_later_cover {
+                assert_eq!(cover.source_id, Some(SourceId(3)));
+                assert_eq!(cover.premultiplied_rgba, [0, 0, 0, 255]);
+                assert_eq!(sample.full, sample.without_selected);
+                assert_eq!(sample.selected_alpha, 255);
+                assert!(
+                    proof
+                        .own_paint_order
+                        .iter()
+                        .position(|i| *i == cover.fragment_index)
+                        .unwrap()
+                        > last_selected
+                );
+                assert_eq!(
+                    captured.layout().fragments()[cover.fragment_index].source_id,
+                    cover.source_id
+                );
+            }
+        }
+        if case["name"] == "same-color-uncovered" {
+            assert_eq!(proof.samples[0].selected_alpha, 255);
+            assert_eq!(proof.samples[0].full, proof.samples[0].without_selected);
+            assert!(proof.samples[0].opaque_later_cover.is_none());
+        }
+        if case["name"] == "earlier-z-cover" {
+            let cover = captured
+                .layout()
+                .source(SourceId(3))
+                .unwrap()
+                .fragment_indices[0];
+            assert!(
+                proof
+                    .own_paint_order
+                    .iter()
+                    .position(|i| *i == cover)
+                    .unwrap()
+                    < last_selected
+            );
+        }
+        let scaled = captured
+            .component_opaque_occlusion_samples(
+                &selected,
+                PAGE,
+                2.0,
+                &[[10, 10], [50, 10], [90, 10]],
+            )
+            .unwrap();
+        assert_eq!(scaled.device_size, [200, 200]);
+        assert_eq!(
+            scaled
+                .samples
+                .iter()
+                .map(|p| p.opaque_later_cover.is_some())
+                .collect::<Vec<_>>(),
+            proof
+                .samples
+                .iter()
+                .map(|p| p.opaque_later_cover.is_some())
+                .collect::<Vec<_>>()
+        );
+        assert!(captured
+            .component_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[100, 0]])
+            .is_err());
+        assert!(captured
+            .component_opaque_occlusion_samples(&selected, PAGE, 1.0, &vec![[0, 0]; 129])
+            .is_err());
+        assert!(captured
+            .component_opaque_occlusion_samples(
+                &selected,
+                Viewport {
+                    width: 257,
+                    height: 256
+                },
+                1.0,
+                &[]
+            )
+            .is_err());
+        assert!(captured
+            .component_opaque_occlusion_samples(&selected, PAGE, f64::NAN, &[])
+            .is_err());
+        assert!(matches!(
+            foreign_scene_for_coverage().component_opaque_occlusion_samples(
+                &selected,
+                PAGE,
+                1.0,
+                &[]
+            ),
+            Err(SceneSourceError::ForeignScene)
+        ));
+    }
+}
+
+#[test]
+fn opaque_overwrite_refuses_effects_and_translucent_paint() {
+    for extra in [
+        ("opacity", "0.5"),
+        ("opacity", "0"),
+        ("overflow", "hidden"),
+        ("transform", "scale(2)"),
+        ("border-radius", "5px"),
+        ("border", "1px solid black"),
+        ("box-shadow", "1px 1px red"),
+        ("background-image", "linear-gradient(red,blue)"),
+        ("background-color", "rgba(255,0,0,0.5)"),
+    ] {
+        let captured = scene(
+            &[box_node(
+                &[("width", "30px"), ("height", "30px"), extra],
+                vec![],
+            )],
+            false,
+        );
+        let selected = captured
+            .select(&captured.source(SourceId(1)).unwrap())
+            .unwrap();
+        assert!(
+            captured
+                .component_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+                .is_err(),
+            "{extra:?}"
+        );
+    }
+    let captured = scene(
+        &[box_node(
+            &[("width", "30px"), ("height", "30px")],
+            (0..32)
+                .map(|_| box_node(&[("width", "1px"), ("height", "1px")], vec![]))
+                .collect(),
+        )],
+        false,
+    );
+    let selected = captured
+        .select(&captured.source(SourceId(1)).unwrap())
+        .unwrap();
+    assert!(captured
+        .component_opaque_occlusion_samples(&selected, PAGE, 1.0, &[])
+        .is_err());
+}
+
+#[test]
+fn opaque_overwrite_witness_is_not_a_final_pixel_owner() {
+    let rect = |left, color| {
+        box_node(
+            &[
+                ("position", "absolute"),
+                ("left", left),
+                ("top", "0px"),
+                ("width", "20px"),
+                ("height", "20px"),
+                ("background-color", color),
+            ],
+            vec![],
+        )
+    };
+    let captured = scene(
+        &[box_node(
+            &[
+                ("position", "relative"),
+                ("width", "60px"),
+                ("height", "40px"),
+            ],
+            vec![
+                rect("0px", "red"),
+                rect("0px", "black"),
+                rect("0.5px", "lime"),
+            ],
+        )],
+        false,
+    );
+    let selected = captured
+        .select(&captured.source(SourceId(2)).unwrap())
+        .unwrap();
+    let proof = captured
+        .component_opaque_occlusion_samples(&selected, PAGE, 1.5, &[[0, 5]])
+        .unwrap();
+    let sample = &proof.samples[0];
+    let witness = sample.opaque_later_cover.as_ref().unwrap();
+    assert_eq!(witness.source_id, Some(SourceId(3)));
+    assert_eq!(witness.premultiplied_rgba, [0, 0, 0, 255]);
+    assert_ne!(sample.full, witness.premultiplied_rgba);
+    assert_eq!(sample.full, sample.without_selected);
+    assert_eq!(sample.full[3], 255);
+}

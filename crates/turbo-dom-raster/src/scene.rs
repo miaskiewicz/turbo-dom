@@ -649,7 +649,10 @@ impl PreparedPaintScene {
         Ok(Some(crate::ScreenshotRegion { bounds, image }))
     }
 
-    fn validate_component(&self, selection: &SceneSelection) -> Result<(), SceneSourceError> {
+    pub(crate) fn validate_component(
+        &self,
+        selection: &SceneSelection,
+    ) -> Result<(), SceneSourceError> {
         self.validate(&selection.source)?;
         if let Some(source) = self.snapshot.sources().iter().find(|source| {
             self.snapshot
@@ -667,7 +670,7 @@ impl PreparedPaintScene {
         Ok(())
     }
 
-    fn component_pixmap(
+    pub(crate) fn component_pixmap(
         &self,
         selection: &SceneSelection,
         page: crate::Viewport,
@@ -717,7 +720,7 @@ impl PreparedPaintScene {
         }
     }
 
-    fn paint_context(
+    pub(crate) fn paint_context(
         &self,
         context: &impl crate::shadow_layers::PaintInput,
         page: crate::Viewport,

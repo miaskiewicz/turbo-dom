@@ -52,6 +52,10 @@ mod paint_svg;
 mod prepared;
 mod raster_target;
 mod scene;
+mod scene_occlusion;
+pub use scene_occlusion::{
+    SceneOpaqueCover, SceneOpaqueOcclusionEvidence, SceneOpaqueOcclusionSample,
+};
 mod scene_work;
 mod selection;
 pub use image_paint::{

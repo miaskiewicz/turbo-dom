@@ -74,10 +74,11 @@ impl<I: PaintInput> PaintInput for WorkPaint<'_, I> {
         work.scheduled_fragment_visits += 1;
         self.work.set(work);
     }
-    fn own_paint(&self) {
+    fn own_paint(&self, fragment: &Fragment) {
         let mut work = self.work.get();
         work.own_paint_visits += 1;
         self.work.set(work);
+        self.input.own_paint(fragment);
     }
 }
 
