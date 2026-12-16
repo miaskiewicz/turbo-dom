@@ -252,7 +252,7 @@ function platformCollection(getArray,kind,native=false,owner) {
   function fastCollectionLength(key,receiver) {return key==='length' && fastLength && !watched.state.dirty && receiver===proxy;}
   function inheritedCollectionWrite(target,key,value,receiver) {
     const inherited=receiver!==proxy && typeof key==='string' ? visibleCollectionElement(target,key,getArray,named) : null;
-    // Chrome blocks a derived receiver's named write.
+    // DOM-DEVIATION:htmlcollection-inherited-name-write: Chrome blocks a derived receiver's named write; Web IDL ignores named properties here.
     if(inherited && !collectionIsSpec(inherited,'htmlcollection-inherited-name-write')) return false;
     return collectionReflectSet(target,key,value,receiver);
   }
