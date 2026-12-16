@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "selectorEncoding": "selectorUnits are authoritative; ill-formed scalar display is null with selectorEscapedUtf16",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "node": "v26.11.0",
+  "mode": "normal-headed-fresh-profile-direct-cdp",
+  "probeSha256": "eeacdaa34ad0b4b73a4defb0f6c1a976c9fecae0fee9722df40fdef4a883b4c3",
+  "collectorSha256": "fbadb275a9a3608f823e8feef1863d3d88fd49c8e212a261a7a6dfdc0c45790b",
+  "fixtureHtmlSha256": "cfd09bad4ddb9aca83eb2ef2d49a3162d7512cea77ce8f8fc5a4e446df2bd4d5",
+  "flags": [
+    "--remote-debugging-port=0",
+    "--user-data-dir=<fresh-profile>",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-component-extensions-with-background-pages",
+    "about:blank"
+  ],
+  "errors": [],
+  "result": {
+    "fixtureHtml": "<style>@container(min-width:1px){@keyframes missing{to{opacity:1}}}#target{animation:missing 1s}</style><div id=\"target\"></div>",
+    "cases": [],
+    "xmlCases": [],
+    "rows": [
+      {
+        "group": "@import url('/possible-keyframes.css');",
+        "animationName": "missing",
+        "animations": []
+      },
+      {
+        "group": "@container(min-width:1px){@keyframes missing{to{opacity:1}}}",
+        "animationName": "missing",
+        "animations": [
+          {
+            "name": "missing",
+            "frames": [
+              {
+                "offset": 0,
+                "easing": "ease",
+                "composite": "replace",
+                "opacity": "1",
+                "computedOffset": 0
+              },
+              {
+                "offset": 1,
+                "easing": "ease",
+                "composite": "auto",
+                "opacity": "1",
+                "computedOffset": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

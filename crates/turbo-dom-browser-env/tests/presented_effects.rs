@@ -2179,30 +2179,66 @@ fn unchanged_unused_resource_inputs_never_create_a_canonical_effect() {
 }
 
 #[test]
-fn missing_names_do_not_certify_uncertain_import_or_container_definitions() {
-    for group in [
-        "@import url('/possible-keyframes.css');",
-        "@container(min-width:1px){@keyframes missing{to{opacity:1}}}",
-    ] {
-        with_html(
-            true,
-            true,
-            &format!("<style>{group}#target{{animation:missing 1s}}</style><div id=target></div>"),
-            |scope| {
-                let document = object(scope, "document");
-                let target = object(scope, "document.getElementById('target')");
-                let handle = handle_of(scope, target).unwrap();
-                let sample = sample_presented_effects(scope, document, &[handle]).unwrap();
-                assert!(
-                    matches!(
-                        sample.targets[0].presentation,
-                        PresentedTargetState::Unknown { .. }
-                    ),
-                    "{sample:?}"
-                );
-            },
-        );
-    }
+fn missing_names_do_not_certify_uncertain_import_definitions() {
+    with_html(
+        true,
+        true,
+        "<style>@import url('/possible-keyframes.css');#target{animation:missing 1s}</style><div id=target></div>",
+        |scope| {
+            let document = object(scope, "document");
+            let target = object(scope, "document.getElementById('target')");
+            let handle = handle_of(scope, target).unwrap();
+            let sample = sample_presented_effects(scope, document, &[handle]).unwrap();
+            assert!(matches!(sample.targets[0].presentation, PresentedTargetState::Unknown { .. }), "{sample:?}");
+        },
+    );
+}
+
+#[test]
+fn container_keyframe_definitions_apply_without_matching_container() {
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/container-keyframes/chrome158.json")).unwrap();
+    assert_eq!(control["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(control["errors"], serde_json::json!([]));
+    assert_eq!(
+        control["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("fixtures/container-keyframes/probe.js"))
+        )
+    );
+    assert_eq!(
+        control["collectorSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("fixtures/container-keyframes/collect.mjs"))
+        )
+    );
+    let row = &control["result"]["rows"][1];
+    assert_eq!(row["animations"].as_array().unwrap().len(), 1);
+    assert_eq!(row["animations"][0]["name"], "missing");
+    let frames = row["animations"][0]["frames"].as_array().unwrap();
+    assert_eq!(frames.len(), 2);
+    assert!(frames.iter().all(|frame| frame["opacity"] == "1"));
+    with_html(
+        true,
+        true,
+        &format!(
+            "<style>{}#target{{animation:missing 1s}}</style><div id=target></div>",
+            row["group"].as_str().unwrap()
+        ),
+        |scope| {
+            let document = object(scope, "document");
+            let target = object(scope, "document.getElementById('target')");
+            let handle = handle_of(scope, target).unwrap();
+            let sample = sample_presented_effects(scope, document, &[handle]).unwrap();
+            assert_eq!(sample.targets[0].css_animation_names, ["missing"]);
+            assert!(
+                matches!(&sample.targets[0].presentation, PresentedTargetState::Certified { animation, transition } if animation == &[PresentedProperty { name: "opacity".into(), value: "1".into() }] && transition.is_empty()),
+                "{sample:?}"
+            );
+        },
+    );
 }
 
 #[test]
