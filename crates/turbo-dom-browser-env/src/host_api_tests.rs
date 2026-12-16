@@ -3612,14 +3612,17 @@ fn image_bitmap_partial_alpha_patterns_match_chrome158_pixels() {
         );
         for (index, row) in rows.as_array().unwrap().iter().enumerate() {
             let width = row[1].as_u64().unwrap() as u32;
+            let height = row.get(3).and_then(|v| v.as_u64()).unwrap_or(1) as u32;
             let pixels =
-                turbo_dom_raster::canvas_ops_rgba(width, 1, row[2].as_str().unwrap()).unwrap();
+                turbo_dom_raster::canvas_ops_rgba(width, height, row[2].as_str().unwrap()).unwrap();
             let hash = pixels.iter().fold(2166136261u32, |hash, byte| {
                 (hash ^ u32::from(*byte)).wrapping_mul(16777619)
             });
+            assert_eq!(row[0], control["result"][index][0]);
+            assert_eq!(row[1], control["result"][index][1]);
             assert_eq!(
-                serde_json::json!([row[0], width, hash]),
-                control["result"][index],
+                serde_json::json!(hash),
+                control["result"][index][2],
                 "alpha {}",
                 row[0]
             );
@@ -3643,7 +3646,7 @@ fn image_bitmap_alpha_source_keeps_unsupported_raster_ties_explicit() {
         eval(
             scope,
             r#"(async()=>{
-          const bitmap=await createImageBitmap(new ImageData(new Uint8ClampedArray([128,0,0,2]),1,1));
+          const bitmap=await createImageBitmap(new ImageData(new Uint8ClampedArray([24,0,0,6]),1,1));
           const pixels=__canvasRestoreHost.snapshotImageSource(bitmap).rgba;
           const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
           const ctx=canvas.getContext('2d');ctx.fillStyle=ctx.createPattern(bitmap,'repeat');ctx.fillRect(0,0,64,64);
@@ -3654,7 +3657,7 @@ fn image_bitmap_alpha_source_keeps_unsupported_raster_ties_explicit() {
         let actual: serde_json::Value =
             serde_json::from_str(&eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope))
                 .unwrap();
-        assert_eq!(actual[0], serde_json::json!([128, 0, 0, 2]));
+        assert_eq!(actual[0], serde_json::json!([24, 0, 0, 6]));
         assert!(
             turbo_dom_raster::canvas_ops_rgba(64, 64, actual[1].as_str().unwrap())
                 .unwrap_err()

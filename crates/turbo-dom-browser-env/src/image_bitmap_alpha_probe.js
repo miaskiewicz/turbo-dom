@@ -16,5 +16,9 @@
   const ctx=output.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle=ctx.createPattern(resized,'repeat');resized.close();ctx.fillRect(0,0,4,1);
   if(typeof __canvasRestoreHost==='object')rows.push(['resize',4,__canvasRestoreHost.snapshotJSON(ctx)]);
   else{const pixels=ctx.getImageData(0,0,4,1).data;let hash=2166136261;for(let i=0;i<pixels.length;i++)hash=Math.imul(hash^pixels[i],16777619)>>>0;rows.push(['resize',4,hash]);}
+  const power=await createImageBitmap(new ImageData(new Uint8ClampedArray([128,0,0,2]),1,1));
+  const large=document.createElement('canvas');large.width=large.height=64;const lc=large.getContext('2d');lc.fillStyle=lc.createPattern(power,'repeat');power.close();lc.fillRect(0,0,64,64);
+  if(typeof __canvasRestoreHost==='object')rows.push(['largePower2',64,__canvasRestoreHost.snapshotJSON(lc),64]);
+  else{const pixels=lc.getImageData(0,0,64,64).data;let hash=2166136261;for(let i=0;i<pixels.length;i++)hash=Math.imul(hash^pixels[i],16777619)>>>0;rows.push(['largePower2',64,hash,64]);}
   return JSON.stringify(rows);
 })()

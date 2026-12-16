@@ -504,9 +504,9 @@ boundary bias. Larger resizes and other resize filters reject explicitly. Dimens
 close; prior patterns keep their copied pixels. Output is capped at 4 MiB.
 Unproved origins/pixels, unsupported resize and non-default
 premultiplication/color conversion reject with `NotSupportedError`. The raster
-backend resolves exact readback half ties below 4096 output pixels and still
-rejects ambiguous ties in larger readbacks. Source alpha support does not
-claim the larger conversion path is repaired. This does not
+backend resolves exact readback half ties below 4096 output pixels and
+for power-of-two byte alphas in larger readbacks. Other ambiguous large ties
+remain rejected; source alpha support does not claim that conversion path is repaired. This does not
 provide Blob/image/video decoding, bitmap transfer or structured-clone support.
 
 `canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
