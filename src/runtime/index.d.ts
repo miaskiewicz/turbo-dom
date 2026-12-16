@@ -165,11 +165,36 @@ export declare class SVGAElement extends SVGElement { private constructor(); rea
 export declare class MathMLElement extends Element {}
 export declare class DocumentFragment extends Node {}
 export declare class ShadowRoot extends DocumentFragment {}
+export interface XPathSupport {
+  readonly available: boolean;
+  readonly backend: 'node-private-context' | null;
+  readonly reason: string | null;
+  readonly nodeLimit: 4096; readonly depthLimit: 128;
+  readonly valueByteLimit: 1048576; readonly operationLimit: 200000; readonly deadlineMs: 1000;
+}
+export declare function getXPathSupport(): XPathSupport;
+export type XPathNSResolver = ((prefix: string) => string | null) | { lookupNamespaceURI(prefix: string): string | null };
+export interface XPathResult {
+  readonly resultType: number;
+  readonly numberValue: number; readonly stringValue: string; readonly booleanValue: boolean;
+  readonly singleNodeValue: Node | null;
+  readonly snapshotLength: number; readonly invalidIteratorState: boolean;
+  iterateNext(): Node | null; snapshotItem(index: number): Node | null;
+}
+export interface XPathExpression { evaluate(context: Node, type?: number, result?: XPathResult | null): XPathResult; }
+export interface XPathEvaluator {
+  evaluate(expression: string, context: Node, resolver?: XPathNSResolver | null, type?: number, result?: XPathResult | null): XPathResult;
+  createExpression(expression: string, resolver?: XPathNSResolver | null): XPathExpression;
+  createNSResolver(node: Node): Node;
+}
 export declare class Document extends Node {
   constructor();
   readonly contentType: string;
   readonly implementation: DOMImplementation;
   createProcessingInstruction(target: string, data: string): ProcessingInstruction;
+  evaluate(expression: string, context: Node, resolver?: XPathNSResolver | null, type?: number, result?: XPathResult | null): XPathResult;
+  createExpression(expression: string, resolver?: XPathNSResolver | null): XPathExpression;
+  createNSResolver(node: Node): Node;
 }
 
 export declare class XMLDocument extends Document { private constructor(); }

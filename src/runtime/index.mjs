@@ -1,3 +1,4 @@
+export {getXPathSupport} from './xpath.mjs';
 export { getObservableSupport } from './observable.mjs';
 export { NodeFilter } from './node-filter.mjs';
 import { resolveDomConformance, validateDomConformance, setDocumentConformance } from './conformance.mjs';

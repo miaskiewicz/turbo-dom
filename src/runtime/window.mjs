@@ -1,3 +1,4 @@
+import {registerXPathWindow,xpathConstructor} from './xpath.mjs';
 import { ValidityState } from './form-validity.mjs';
 import { ErrorEvent, installErrorReporting } from './error-reporting.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
@@ -502,6 +503,9 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     }, 0);
   }
   const lazy = {
+    XPathResult:()=>xpathConstructor(document,'XPathResult'),
+    XPathExpression:()=>xpathConstructor(document,'XPathExpression'),
+    XPathEvaluator:()=>xpathConstructor(document,'XPathEvaluator'),
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
     origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
@@ -568,6 +572,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   registerEventTargetConformance(windowProxy,document);
   document.defaultView = windowProxy;
   textRealm.setWindow(windowProxy);
+  registerXPathWindow(document,windowProxy);
   installErrorReporting(windowProxy, base);
   const observableGlobals=observable?installWindowObservables(windowProxy,base):[];
   let visibilityStyleReader;

@@ -1,0 +1,201 @@
+{
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "pinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "v8Revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+  "collectorSha256": "26872f00cdf816850575f8ef73a8dac64a60457bf5b73b94a5148ed7d23f1b3c",
+  "probeSha256": "2a6b7d149921b0b238070612ebe035505b3024b61d5db48ebe53f59962585814",
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "result": {
+    "pathRows": [
+      [
+        "/html/body/section/p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "P",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "p[2]",
+        [
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "p/@data-key",
+        [
+          [
+            2,
+            "data-key",
+            "one"
+          ],
+          [
+            2,
+            "data-key",
+            "two"
+          ]
+        ]
+      ],
+      [
+        "p[1] | p[2]/b",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "B",
+            "nested"
+          ]
+        ]
+      ],
+      [
+        "p[2]/preceding-sibling::p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ]
+        ]
+      ],
+      [
+        "p[1]/following::p",
+        [
+          [
+            1,
+            "P",
+            "betanested"
+          ],
+          [
+            1,
+            "P",
+            "outside"
+          ]
+        ]
+      ],
+      [
+        "p[2]/b/preceding::p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ]
+        ]
+      ]
+    ],
+    "scalars": [
+      2,
+      "betanested",
+      true
+    ],
+    "nullable": [
+      true,
+      true
+    ],
+    "attributes": [
+      true,
+      true,
+      true,
+      "one",
+      true,
+      true
+    ],
+    "inferred": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "compiled": [
+      true,
+      true
+    ],
+    "evaluated": [
+      2,
+      true,
+      true
+    ],
+    "mutation": [
+      true,
+      "InvalidStateError",
+      2,
+      true,
+      true,
+      false
+    ],
+    "namespaces": [
+      [
+        "x",
+        "a"
+      ],
+      true,
+      true,
+      0
+    ],
+    "shadow": [
+      true,
+      true,
+      true
+    ],
+    "errors": [
+      "SyntaxError",
+      null,
+      "TypeError",
+      "NamespaceError",
+      null,
+      "SyntaxError",
+      "NotSupportedError",
+      "TypeError",
+      "TypeError"
+    ]
+  }
+}

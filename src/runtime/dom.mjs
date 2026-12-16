@@ -1,3 +1,4 @@
+import {installXPathReaders,evaluateXPath,createXPathExpression,xpathError} from './xpath.mjs';
 import {documentConformance,documentUsesStandard,copyDocumentConformance} from './conformance.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
 // Layer 2 — lazy node inflation + copy-on-write tree + live collections + identity.
@@ -1172,7 +1173,7 @@ const piApply = Reflect.apply, piExec = RegExp.prototype.exec;
 const piCodePointAt = String.prototype.codePointAt, piIndexOf = String.prototype.indexOf, piSlice = String.prototype.slice;
 const piFromCodePoint = String.fromCodePoint;
 const piDefine = Object.defineProperty;
-function piAppend(array, value) { piDefine(array, array.length, { value, writable: true, enumerable: true, configurable: true }); }
+function piAppend(array, value) { piDefine(array, array.length, { __proto__:null, value, writable: true, enumerable: true, configurable: true }); }
 function piRemove(array, index) { for (let i = index; i + 1 < array.length; i++) array[i] = array[i + 1]; array.length--; }
 const piHasOwn = Object.hasOwn, piSet = Set, piSetHas = Set.prototype.has, piSetAdd = Set.prototype.add, piParseInt = parseInt;
 const piCall = (fn, receiver, ...args) => piApply(fn, receiver, args);
@@ -5801,6 +5802,12 @@ export class Document extends Node {
     return new (Ctor || Event)('');
   }
   createRange() { return new Range(this); }
+  evaluate(source,node) { return evaluateXPath(this, arguments); }
+  createExpression(source) { return createXPathExpression(this, arguments); }
+  createNSResolver(node) {
+    if (!isRuntimeDocument(this) || arguments.length===0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Document and Node');
+    return node;
+  }
   createAttribute(name) {
     if (!isRuntimeDocument(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 1) throw new TypeError('Attribute name required');
@@ -6399,3 +6406,54 @@ export function nativeCssTextRealmPrototype(value) {
   }
   return record.canonical;
 }
+
+// XPath reads private topology and values, never public node accessors.
+const xpathTickets=new WeakMap(),xpathDocumentIds=new WeakMap(),xpathSlice=String.prototype.slice;let xpathDocumentId=0;
+function xpathTicket(node){return cssOriginApply(documentBaseMapGet,xpathTickets,[node]);}
+function xpathOwner(node){const ticket=xpathTicket(node);if(!ticket&&!cssNativeNodeBrand(node))throw xpathError('TypeError','Expected Node');const owner=ticket?privateOwner(ticket.owner):isRuntimeDocument(node)?node:privateOwner(node);if(!isRuntimeDocument(owner))throw xpathError('TypeError','Node has no genuine owner document');return owner;}
+function xpathOwnData(row,key){const descriptor=cssOriginDescriptor(row,key);if(descriptor&&!namespaceHasOwn(descriptor,'value'))throw xpathError('TypeError','Invalid XPath attribute storage');return descriptor?.value;}
+function xpathAttributeNamespace(row){return xpathOwnData(row,'namespace')??(xpathOwnData(row,'prefix')==='xlink'?'http://www.w3.org/1999/xlink':null);}
+function xpathAttributeInfo(row){
+  const name=xpathOwnData(row,'name'),prefix=xpathOwnData(row,'prefix')??'',namespace=xpathAttributeNamespace(row);
+  if(typeof name!=='string'||typeof prefix!=='string'||namespace!=null&&typeof namespace!=='string')throw xpathError('TypeError','Invalid attribute storage');
+  return [2,prefix?prefix+':'+name:name,name,namespace,prefix||null];
+}
+function xpathNodeInfo(node){
+  const ticket=xpathTicket(node);if(ticket)return xpathAttributeInfo(ticket.row);
+  if(!cssNativeNodeBrand(node))throw xpathError('TypeError','Expected Node');
+  if(cssNativeElementBrand(node)){const name=formControlName(node),prefix=privateElementPrefix(node),short=collectionElementNamespace(node);if(typeof name!=='string'||typeof short!=='string'||prefix!==null&&typeof prefix!=='string')throw xpathError('TypeError','Invalid element metadata');const namespace=short===''?HTML_NS:short==='svg'?SVG_NS:short==='math'?MATHML_NS:short.length>3?cssOriginApply(xpathSlice,short,[3]):null;return [1,prefix?prefix+':'+name:name,name,namespace,prefix];}
+  if(cssOriginApply(namespaceAttrHas,attrState,[node])){const state=attributeState(node);return [2,attributeStateName(state),state.localName,state.namespace,state.prefix||null];}
+  if(isRuntimeDocument(node))return [9,'#document','',null,null];
+  if(isRuntimeFragment(node))return [11,'#document-fragment','',null,null];
+  if(isDocumentType(node))return [10,privateDoctypeIdentity(node).name,'',null,null];
+  if(runtimePiBrand(node))return [7,privatePiTarget(node),'',null,null];
+  if(runtimeCommentBrand(node))return [8,'#comment','',null,null];
+  if(isRuntimeText(node))return runtimeCdataBrand(node)?[4,'#cdata-section','',null,null]:[3,'#text','',null,null];
+  throw xpathError('NotSupportedError','Unsupported XPath node');
+}
+function xpathNodeValue(node){
+ const ticket=xpathTicket(node);
+ if(ticket){const value=xpathOwnData(ticket.row,'value');if(typeof value!=='string')throw xpathError('TypeError','Invalid attribute value');return value;}
+ if(cssOriginApply(namespaceAttrHas,attrState,[node])){const value=xpathOwnData(attributeState(node).source,'value');if(typeof value!=='string')throw xpathError('TypeError','Invalid attribute value');return value;}
+ return isCharacterData(node)?privateCharacterDataValue(node):'';
+}
+function xpathAttributes(node){
+ const result=cssSetPrototype([],null);if(!cssNativeElementBrand(node))return result;
+ const rows=ensureElementAttributes(node);
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i];if(xpathAttributeNamespace(row)==='http://www.w3.org/2000/xmlns/')continue;
+  const ticket={__proto__:null};cssOriginApply(documentBaseMapSet,xpathTickets,[ticket,{__proto__:null,owner:node,row}]);result[result.length]=ticket;
+ }
+ return result;
+}
+function xpathAnchor(node){if(cssOriginApply(namespaceAttrHas,attrState,[node]))return attributeOwner(attributeState(node))??node;return node;}
+function xpathMaterialize(node){const ticket=xpathTicket(node);return ticket?attributeSnapshot(ticket.owner,ticket.row):node;}
+installXPathReaders({
+ document:isRuntimeDocument,info:xpathNodeInfo,owner:xpathOwner,parent:privateParent,children:internalChildren,attributes:xpathAttributes,value:xpathNodeValue,error:domError,
+ anchor:xpathAnchor,shadow:isRuntimeShadowRoot,materialize:xpathMaterialize,
+ same:(candidate,node)=>{const ticket=xpathTicket(candidate);return ticket?cssOriginApply(namespaceAttrHas,attrState,[node])&&attributeState(node).source===ticket.row:candidate===node;},
+ window:node=>nodeCreationRealm(node)?.window??null,
+ stamp:node=>{const doc=xpathOwner(node);let id=cssOriginApply(documentBaseMapGet,xpathDocumentIds,[doc]);if(id===undefined){id=++xpathDocumentId;cssOriginApply(documentBaseMapSet,xpathDocumentIds,[doc,id]);}return id+':'+(privateVersion(doc)??0);},
+});
+
+for(const key of ['evaluate','createExpression','createNSResolver'])cssOriginDefine(Document.prototype,key,{__proto__:null,...cssOriginDescriptor(Document.prototype,key),enumerable:true});
