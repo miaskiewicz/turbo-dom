@@ -1109,7 +1109,7 @@ mod tests {
         let (tree, snapshot, styles) =
             testing::layout_with(html, "", (150.0, 100.0), Some(1.0), |tree| {
                 let node = tree.query_selector("#a").unwrap();
-                let text = tree.create_text_node_utf16(&[b'x' as u16, 0xd800]);
+                let text = tree.create_text_node_utf16(&[u16::from(b'x'), 0xd800]);
                 tree.append_child(node, text);
             });
         let layers = snapshot.capture_layer_stack(identity(), 10_000);

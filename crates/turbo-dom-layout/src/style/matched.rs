@@ -622,9 +622,9 @@ mod paragraph_origin_tests {
     fn quoted_and_commented_variable_text_is_not_a_reference() {
         let parent = ComputedStyle::default();
         for css in [
-            r#"--x:'var(';content:var(--x);inline-size:12px"#,
+            r"--x:'var(';content:var(--x);inline-size:12px",
             "--x:/*var(*/12px;inline-size:var(--x)",
-            r#"content:'a\';b';inline-size:12px"#,
+            r"content:'a\';b';inline-size:12px",
             "/*:*/inline-size:12px",
         ] {
             let style = resolve_matched_style(&parent, &declarations(CascadeOrigin::Author, css));
@@ -995,14 +995,14 @@ mod paragraph_origin_tests {
             matched.order = order;
             LayeredMatchedDeclaration { matched, layer }
         }
-        fn width(entries: Vec<LayeredMatchedDeclaration>) -> String {
-            resolve_layered_matched_style(&ComputedStyle::default(), &entries)
+        fn width(entries: &[LayeredMatchedDeclaration]) -> String {
+            resolve_layered_matched_style(&ComputedStyle::default(), entries)
                 .get("width")
                 .unwrap()
                 .to_owned()
         }
         assert_eq!(
-            width(vec![
+            width(&[
                 entry("--x:10px", Some(0), 0),
                 entry(r"--x:v\61 r(--missing,revert-layer)", Some(1), 1),
                 entry("inline-size:var(--x)", Some(1), 2),
@@ -1010,21 +1010,21 @@ mod paragraph_origin_tests {
             "10px"
         );
         assert_eq!(
-            width(vec![
+            width(&[
                 entry("width:10px", Some(1), 0),
                 entry("width:20px", Some(0), 1)
             ]),
             "10px"
         );
         assert_eq!(
-            width(vec![
+            width(&[
                 entry("width:10px!important", Some(1), 0),
                 entry("width:20px!important", Some(0), 1)
             ]),
             "20px"
         );
         assert_eq!(
-            width(vec![
+            width(&[
                 entry("width:10px", Some(0), 0),
                 entry("inline-size:20px", Some(1), 1),
                 entry("inline-size:revert-layer", Some(1), 2)
@@ -1032,14 +1032,14 @@ mod paragraph_origin_tests {
             "10px"
         );
         assert_eq!(
-            width(vec![
+            width(&[
                 entry("width:10px", Some(0), 0),
                 entry("inline-size:revert-layer", None, 1)
             ]),
             "10px"
         );
         assert_eq!(
-            width(vec![
+            width(&[
                 entry("width:10px!important", Some(1), 0),
                 entry("inline-size:revert-layer!important", Some(0), 1)
             ]),
@@ -1048,7 +1048,7 @@ mod paragraph_origin_tests {
         let mut inline = entry("width:42px!important", None, 1);
         inline.matched.inline = true;
         assert_eq!(
-            width(vec![entry("width:10px!important", Some(0), 0), inline]),
+            width(&[entry("width:10px!important", Some(0), 0), inline]),
             "42px"
         );
         let mut animation = entry("width:90px", None, 0);
@@ -1056,7 +1056,7 @@ mod paragraph_origin_tests {
         let mut ua_for_animation = entry("width:3px", None, 0);
         ua_for_animation.matched.origin = CascadeOrigin::UserAgent;
         assert_eq!(
-            width(vec![
+            width(&[
                 ua_for_animation,
                 animation,
                 entry("inline-size:revert-layer!important", Some(0), 1)
@@ -1068,7 +1068,7 @@ mod paragraph_origin_tests {
         let mut user_agent = entry("width:3px", None, 0);
         user_agent.matched.origin = CascadeOrigin::UserAgent;
         assert_eq!(
-            width(vec![
+            width(&[
                 user_agent,
                 entry("width:20px!important", Some(0), 0),
                 user_revert
@@ -1078,7 +1078,7 @@ mod paragraph_origin_tests {
         let mut ua = entry("width:3px", None, 0);
         ua.matched.origin = CascadeOrigin::UserAgent;
         assert_eq!(
-            width(vec![
+            width(&[
                 ua,
                 entry("width:10px", Some(1), 0),
                 entry("inline-size:revert-layer!important", Some(0), 1)
@@ -1182,7 +1182,7 @@ mod paragraph_origin_tests {
                 matched.inline = false;
                 LayeredMatchedDeclaration {
                     matched,
-                    layer: Some(if index == 0 { 0 } else { 1 }),
+                    layer: Some(usize::from(index != 0)),
                 }
             })
             .collect();

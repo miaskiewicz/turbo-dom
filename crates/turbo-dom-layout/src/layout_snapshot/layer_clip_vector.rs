@@ -518,6 +518,7 @@ impl LayoutSnapshot {
 mod tests {
     use super::*;
     use crate::{layout_snapshot::GeometryKind, live::testing};
+    use std::fmt::Write;
     fn identity() -> LayerCaptureIdentity {
         LayerCaptureIdentity {
             snapshot_id: 1,
@@ -731,7 +732,7 @@ mod tests {
             .join(",");
         let mut html = String::from("<!doctype html><body style='margin:0'>");
         for i in 0..18 {
-            html.push_str(&format!("<div id=p{i} style='position:relative;width:100px;height:100px;clip-path:polygon({points})'>"));
+            write!(html, "<div id=p{i} style='position:relative;width:100px;height:100px;clip-path:polygon({points})'>").unwrap();
         }
         html.push_str("<div id=t style='position:absolute;width:10px;height:10px'></div>");
         for _ in 0..18 {
