@@ -730,7 +730,44 @@ pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) ->
         }).collect::<Option<_>>()?;
         Some(out)
     }
-    let Some(mut row) = transpose(element) else {
+    let mut column = element.clone();
+    if element
+        .style
+        .get("height")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("auto"))
+    {
+        let gap = match element.style.get("row-gap") {
+            None => 0.0,
+            Some(value) => {
+                let Some(value) = literal_nonnegative_px(value) else {
+                    return false;
+                };
+                f64::from(value)
+            }
+        };
+        let mut height = gap * element.children.len().saturating_sub(1) as f64;
+        for node in &element.children {
+            let StyledNode::Element(child) = node else {
+                return false;
+            };
+            let basis = match child.style.get("flex-basis") {
+                None => child.style.get("height").and_then(literal_nonnegative_px),
+                Some(value) if value.trim().eq_ignore_ascii_case("auto") => {
+                    child.style.get("height").and_then(literal_nonnegative_px)
+                }
+                Some(value) => literal_nonnegative_px(value),
+            };
+            let Some(basis) = basis else {
+                return false;
+            };
+            height += f64::from(basis);
+        }
+        if height > 1_000_000.0 {
+            return false;
+        }
+        column.style.set("height", format!("{height}px"));
+    }
+    let Some(mut row) = transpose(&column) else {
         return false;
     };
     row.style.set(
@@ -751,6 +788,23 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     parent_style.remove("column-gap");
     parent_style.remove("justify-content");
     parent_style.remove("align-items");
+    if style
+        .get("height")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("auto"))
+    {
+        let mut height = 0.0_f32;
+        for node in &element.children {
+            let StyledNode::Element(child) = node else {
+                return false;
+            };
+            let Some(child_height) = child.style.get("height").and_then(literal_nonnegative_px)
+            else {
+                return false;
+            };
+            height = height.max(child_height);
+        }
+        parent_style.set("height", format!("{height}px"));
+    }
     let justify = style.get("justify-content").unwrap_or("flex-start");
     let align = style.get("align-items").unwrap_or("stretch");
     let wrap = safe_wrap_profile(element);
@@ -806,10 +860,10 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         return false;
     }
     let aligned = |n: f32| n <= 1_000_000.0 && (f64::from(n) * 64.0).fract() == 0.0;
-    let Some(parent_width) = style.get("width").and_then(grid_literal_px) else {
+    let Some(parent_width) = style.get("width").and_then(literal_nonnegative_px) else {
         return false;
     };
-    let Some(parent_height) = style.get("height").and_then(grid_literal_px) else {
+    let Some(parent_height) = parent_style.get("height").and_then(literal_nonnegative_px) else {
         return false;
     };
     if !aligned(parent_width) || !aligned(parent_height) {
@@ -1459,6 +1513,20 @@ fn grid_literal_px(value: &str) -> Option<f32> {
     }
     match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
         crate::layout::value::LengthPct::Px(px) if px.is_finite() && px > 0.0 => Some(px),
+        _ => None,
+    }
+}
+
+fn literal_nonnegative_px(value: &str) -> Option<f32> {
+    if !finite_nonnegative_px(value) {
+        return None;
+    }
+    match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+        crate::layout::value::LengthPct::Px(value)
+            if value <= 1_000_000.0 && (f64::from(value) * 64.0).fract() == 0.0 =>
+        {
+            Some(value)
+        }
         _ => None,
     }
 }

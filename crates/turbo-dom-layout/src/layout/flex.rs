@@ -1434,6 +1434,75 @@ fn is_empty_flow_content(item: &LayoutBox) -> bool {
     }
 }
 
+// Empty columns derive their automatic main size from definite flex bases.
+// This internal solver size does not change CSS percentage definiteness in Ctx.
+fn empty_column_main_size(items: &[LayoutBox], root: &Style, fs: f32, cw: f32) -> Option<f32> {
+    let bound = |value: Dimension, auto: f32| -> Option<f32> {
+        if value.is_auto() {
+            Some(auto)
+        } else if value.tag() == taffy::CompactLength::LENGTH_TAG {
+            Some(value.value())
+        } else {
+            None
+        }
+    };
+    let mut height = 0.0_f64;
+    let mut count = 0usize;
+    for item in items {
+        if item.out_of_flow() {
+            continue;
+        }
+        if !is_empty_flow_content(item) && !has_only_out_of_flow_content(item) {
+            return None;
+        }
+        let bs = item.resolved(ResolveCtx {
+            parent_font_size: fs,
+            cb_width: cw,
+        });
+        let border = bs.border.widths();
+        if item.is_replaced()
+            || bs.aspect_ratio.is_some()
+            || !matches!(bs.min_height, LengthPct::Auto | LengthPct::Px(0.0))
+            || bs.max_height != LengthPct::Auto
+            || [
+                bs.margin.top,
+                bs.margin.right,
+                bs.margin.bottom,
+                bs.margin.left,
+                bs.padding.top,
+                bs.padding.right,
+                bs.padding.bottom,
+                bs.padding.left,
+                border.top,
+                border.right,
+                border.bottom,
+                border.left,
+            ]
+            .into_iter()
+            .any(|edge| edge != 0.0)
+        {
+            return None;
+        }
+        let basis = item_basis(&item.style, bs.height, fs);
+        if basis.tag() != taffy::CompactLength::LENGTH_TAG
+            || !basis.value().is_finite()
+            || basis.value() < 0.0
+        {
+            return None;
+        }
+        height += f64::from(basis.value());
+        count += 1;
+    }
+    if root.gap.height.into_raw().tag() != taffy::CompactLength::LENGTH_TAG {
+        return None;
+    }
+    height += f64::from(root.gap.height.into_raw().value()) * count.saturating_sub(1) as f64;
+    let height = (height as f32)
+        .min(bound(root.max_size.height, f32::INFINITY)?)
+        .max(bound(root.min_size.height, 0.0)?);
+    (height.is_finite() && (0.0..=1_000_000.0).contains(&height)).then_some(height)
+}
+
 fn has_fixed_out_of_flow_child(item: &LayoutBox) -> bool {
     let fixed = |child: &LayoutBox| {
         child.style.get("-internal-top-layer").is_none()
@@ -2261,10 +2330,13 @@ pub(crate) fn layout_flex(
         ctx.no_generated_content,
         &ctx.auto_min_nodes,
     );
-    let root = tree.new_with_children(
-        container_style(container, cw, fs, ctx.cb_h_known.then_some(ctx.cb_h)),
-        &leaves,
-    );
+    let mut root_style = container_style(container, cw, fs, ctx.cb_h_known.then_some(ctx.cb_h));
+    if column && ctx.no_generated_content && root_style.size.height.is_auto() {
+        if let Some(height) = empty_column_main_size(items, &root_style, fs, cw) {
+            root_style.size.height = Dimension::length(height);
+        }
+    }
+    let root = tree.new_with_children(root_style, &leaves);
     if column && !ctx.cb_h_known {
         tree.resolve_indefinite_column_percentages(root);
     }

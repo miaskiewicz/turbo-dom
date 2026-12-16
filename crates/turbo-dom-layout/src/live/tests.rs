@@ -1296,7 +1296,7 @@ fn literal_flex_factors_match_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 128);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 256);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
