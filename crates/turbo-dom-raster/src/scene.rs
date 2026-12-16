@@ -552,8 +552,10 @@ impl PreparedPaintScene {
         let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
         for (index, (a, b)) in full
             .data()
-            .chunks_exact(4)
-            .zip(without.data().chunks_exact(4))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(without.data().as_chunks::<4>().0.iter())
             .enumerate()
         {
             if a != b {
