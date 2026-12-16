@@ -22,6 +22,19 @@
     "logs/xml-base-regressions-v1.log": "e8dd34001aa8d7a2ab81d5698a1a86c654acff4ba88417168b299b75448fccd4",
     "run-wpt.mjs": "5971cf016b8bf295da723badf8ca0593aaf2f55b16420fb21e64bf1c7e22df00"
   },
-  "normalHook": "pending",
+  "normalHook": {
+    "sourceCommit": "7f6c0cb9b",
+    "log": "normal-commit-v1.log.gz",
+    "logSha256": "7cbf508ffaa81e42e8982ec0452faa3a465feb19343aef7f5af0d4926a58ac0a",
+    "packedSha256": "d808b718cb303a1088d8191cb6e684ad56d9ce758236742f448f93850bca0bba",
+    "tests": 2430,
+    "pass": 2427,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "line": 100,
+    "function": 100,
+    "printedBranch": 97.39
+  },
   "fullBattery": false
 }
