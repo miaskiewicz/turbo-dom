@@ -177,6 +177,135 @@ impl CurveInput {
     }
 }
 
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct NativeLayerScrolledCubicClipPoint {
+    pub point_viewport_css_px: [f64; 2],
+    pub target_contains_point: bool,
+    pub clip_relation: NativeLayerCubicPointRelation,
+    pub first_excluding_clip: Option<usize>,
+    pub first_near_edge_clip: Option<usize>,
+}
+
+/// Actual unscrolled controls and separate guarded native scroll translations.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct NativeLayerScrolledCubicClipPointBatch {
+    pub chain: NativeLayerClipChain,
+    pub target_rect: [f32; 4],
+    pub target_layout_transform: [f32; 6],
+    pub vector_inputs: Vec<NativeLayerCubicClipInput>,
+    pub local_edge_guard_css_px: f64,
+    pub curve_subdivision_depth: u8,
+    pub input_segment_count: usize,
+    pub target_scroll_translation: [f32; 2],
+    pub clip_scroll_translations: Vec<[f32; 2]>,
+    pub scroll_root_source_id: u64,
+    pub viewport_scroll_css_px: [f64; 2],
+    pub element_scroll_offsets: Vec<super::NativeLayerScrollOffset>,
+    pub samples: Vec<NativeLayerScrolledCubicClipPoint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum NativeLayerScrolledCubicClipPointError {
+    #[error(transparent)]
+    Admission(#[from] super::LayerNativeHitError),
+    #[error(transparent)]
+    Cubic(#[from] NativeLayerCubicClipPointError),
+    #[error("native cubic owner scroll projection is unavailable")]
+    ProjectionUnavailable,
+}
+
+struct PreparedCubicInputs {
+    chain: NativeLayerClipChain,
+    target_rect: [f32; 4],
+    target_layout_transform: [f32; 6],
+    target_shape: Shape,
+    shapes: Vec<Shape>,
+    indices: Vec<Option<usize>>,
+    vectors: Vec<CurveInput>,
+    actual_segment_count: usize,
+}
+fn shifted(point: [f64; 2], translation: [f32; 2]) -> [f64; 2] {
+    [
+        point[0] + f64::from(translation[0]),
+        point[1] + f64::from(translation[1]),
+    ]
+}
+impl PreparedCubicInputs {
+    fn observe(
+        &self,
+        points: &[[f64; 2]],
+        target_translation: [f32; 2],
+        clip_translations: &[[f32; 2]],
+    ) -> Result<Vec<NativeLayerCubicClipPoint>, NativeLayerCubicClipPointError> {
+        if clip_translations.len() != self.shapes.len() {
+            return Err(NativeLayerVectorClipPointError::VectorInputUnavailable.into());
+        }
+        let mut samples = Vec::new();
+        for &point in points {
+            let target_contains_point = self
+                .target_shape
+                .contains(shifted(point, target_translation))
+                .map_err(NativeLayerVectorClipPointError::from)?;
+            let mut first_excluding_clip = None;
+            let mut first_near_edge_clip = None;
+            for (index, shape) in self.shapes.iter().enumerate() {
+                let relation = if !shape
+                    .contains(shifted(point, clip_translations[index]))
+                    .map_err(NativeLayerVectorClipPointError::from)?
+                {
+                    NativeLayerCubicPointRelation::Outside
+                } else if let Some(vector) = self.indices[index] {
+                    let p = shape
+                        .local_point(shifted(point, clip_translations[index]))
+                        .map_err(NativeLayerVectorClipPointError::from)?;
+                    let o = self.chain.clips[index].owner_border_origin.map(f64::from);
+                    self.vectors[vector].relation([p[0] - o[0], p[1] - o[1]])
+                } else {
+                    NativeLayerCubicPointRelation::Inside
+                };
+                match relation {
+                    NativeLayerCubicPointRelation::Outside => {
+                        first_excluding_clip.get_or_insert(index);
+                    }
+                    NativeLayerCubicPointRelation::NearVectorEdge => {
+                        first_near_edge_clip.get_or_insert(index);
+                    }
+                    NativeLayerCubicPointRelation::Inside => {}
+                }
+            }
+            let clip_relation = if first_excluding_clip.is_some() {
+                NativeLayerCubicPointRelation::Outside
+            } else if first_near_edge_clip.is_some() {
+                NativeLayerCubicPointRelation::NearVectorEdge
+            } else {
+                NativeLayerCubicPointRelation::Inside
+            };
+            samples.push(NativeLayerCubicClipPoint {
+                point_css_px: point,
+                target_contains_point,
+                clip_relation,
+                first_excluding_clip,
+                first_near_edge_clip,
+            });
+        }
+        Ok(samples)
+    }
+    fn finish(self, samples: Vec<NativeLayerCubicClipPoint>) -> NativeLayerCubicClipPointBatch {
+        NativeLayerCubicClipPointBatch {
+            chain: self.chain,
+            target_rect: self.target_rect,
+            target_layout_transform: self.target_layout_transform,
+            vector_inputs: self.vectors.into_iter().map(|v| v.input).collect(),
+            local_edge_guard_css_px: EDGE_GUARD,
+            curve_subdivision_depth: DEPTH,
+            input_segment_count: self.actual_segment_count,
+            samples,
+        }
+    }
+}
+
 impl LayoutSnapshot {
     /// Observe actual native cubic/linear path fill away from a conservative
     /// edge guard. Cubic winding uses the original controls; subdivision only
@@ -211,8 +340,131 @@ impl LayoutSnapshot {
             )
             .into());
         }
-        let metadata = self.native_vector_paint_metadata()?;
+        self.native_vector_paint_metadata()?;
         let layers = self.capture_layer_stack(identity, 10_000);
+        let prepared = self.prepare_native_cubic_vector_inputs(&layers, target_fragment_id)?;
+        let samples = prepared.observe(points, [0.0; 2], &vec![[0.0; 2]; prepared.shapes.len()])?;
+        Ok(prepared.finish(samples))
+    }
+
+    /// Observe cubic/linear path fill with a complete guarded effective scroll
+    /// map. Static preparation is separate; no false zero-scroll assertion is
+    /// made. Original controls/contours/matrices and per-owner translations are
+    /// retained. The same conservative local edge guard and segment budget apply.
+    /// Existing hit and linear queries stay strict. Arcs, general transform
+    /// lists/3D, fixed/sticky, frames, coverage and host freshness authority remain
+    /// unsupported; source/style/tree checks match the guarded vector profile.
+    #[allow(clippy::too_many_arguments)]
+    pub fn native_scrolled_cubic_vector_clip_point_observations(
+        &self,
+        layers: &super::LayerStackSnapshot,
+        tree: &turbo_dom::Tree,
+        document: u32,
+        styles: &crate::cssom_view::scroll::SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &super::LayerNativeHitScroll,
+        target_fragment_id: usize,
+        points: &[[f64; 2]],
+    ) -> Result<NativeLayerScrolledCubicClipPointBatch, NativeLayerScrolledCubicClipPointError>
+    {
+        if points.len() > 256 {
+            return Err(NativeLayerCubicClipPointError::Vector(
+                NativeLayerVectorClipPointError::Point(NativeLayerClipPointError::PointBudget),
+            )
+            .into());
+        }
+        if points.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(NativeLayerCubicClipPointError::Vector(
+                NativeLayerVectorClipPointError::Point(NativeLayerClipPointError::InvalidPoint),
+            )
+            .into());
+        }
+        let offsets = self.native_layer_vector_clip_scroll_admission(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            scroll,
+        )?;
+        let prepared = self.prepare_native_cubic_vector_inputs(layers, target_fragment_id)?;
+        let owners: BTreeMap<_, _> = layers
+            .items
+            .iter()
+            .map(|item| (item.fragment_id, item))
+            .collect();
+        let project = |id: Option<u64>| {
+            let id = super::SourceId(
+                id.ok_or(NativeLayerScrolledCubicClipPointError::ProjectionUnavailable)?,
+            );
+            let value =
+                crate::cssom_view::scroll::scroll_translation(self, styles, id, &offsets)
+                    .map_err(|_| NativeLayerScrolledCubicClipPointError::ProjectionUnavailable)?;
+            if value.iter().any(|v| !v.is_finite()) {
+                return Err(NativeLayerScrolledCubicClipPointError::ProjectionUnavailable);
+            }
+            Ok(value)
+        };
+        let target_scroll_translation = project(
+            owners
+                .get(&target_fragment_id)
+                .and_then(|item| item.source_id),
+        )?;
+        let clip_scroll_translations = prepared
+            .chain
+            .clips
+            .iter()
+            .map(|clip| {
+                project(
+                    owners
+                        .get(&clip.owner_fragment_id)
+                        .and_then(|item| item.source_id),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let samples = prepared
+            .observe(points, target_scroll_translation, &clip_scroll_translations)?
+            .into_iter()
+            .map(|s| NativeLayerScrolledCubicClipPoint {
+                point_viewport_css_px: s.point_css_px,
+                target_contains_point: s.target_contains_point,
+                clip_relation: s.clip_relation,
+                first_excluding_clip: s.first_excluding_clip,
+                first_near_edge_clip: s.first_near_edge_clip,
+            })
+            .collect();
+        Ok(NativeLayerScrolledCubicClipPointBatch {
+            chain: prepared.chain,
+            target_rect: prepared.target_rect,
+            target_layout_transform: prepared.target_layout_transform,
+            vector_inputs: prepared.vectors.into_iter().map(|v| v.input).collect(),
+            local_edge_guard_css_px: EDGE_GUARD,
+            curve_subdivision_depth: DEPTH,
+            input_segment_count: prepared.actual_segment_count,
+            target_scroll_translation,
+            clip_scroll_translations,
+            scroll_root_source_id: scroll.root.0,
+            viewport_scroll_css_px: scroll.viewport,
+            element_scroll_offsets: scroll
+                .element_offsets
+                .iter()
+                .map(|(id, offset)| super::NativeLayerScrollOffset {
+                    source_id: id.0,
+                    offset_css_px: *offset,
+                })
+                .collect(),
+            samples,
+        })
+    }
+
+    fn prepare_native_cubic_vector_inputs(
+        &self,
+        layers: &super::LayerStackSnapshot,
+        target_fragment_id: usize,
+    ) -> Result<PreparedCubicInputs, NativeLayerCubicClipPointError> {
+        let metadata = self.native_vector_paint_metadata()?;
         let chain = layers
             .native_rect_clip_chain(target_fragment_id)
             .map_err(NativeLayerVectorClipPointError::from)?;
@@ -307,63 +559,16 @@ impl LayoutSnapshot {
         if !has_cubic {
             return Err(NativeLayerCubicClipPointError::NoCubicInputs);
         }
-        let mut samples = Vec::new();
-        for &point in points {
-            let target_contains_point = target_shape
-                .contains(point)
-                .map_err(NativeLayerVectorClipPointError::from)?;
-            let mut first_excluding_clip = None;
-            let mut first_near_edge_clip = None;
-            for (index, shape) in shapes.iter().enumerate() {
-                let relation = if !shape
-                    .contains(point)
-                    .map_err(NativeLayerVectorClipPointError::from)?
-                {
-                    NativeLayerCubicPointRelation::Outside
-                } else if let Some(vector) = indices[index] {
-                    let p = shape
-                        .local_point(point)
-                        .map_err(NativeLayerVectorClipPointError::from)?;
-                    let o = chain.clips[index].owner_border_origin.map(f64::from);
-                    vectors[vector].relation([p[0] - o[0], p[1] - o[1]])
-                } else {
-                    NativeLayerCubicPointRelation::Inside
-                };
-                match relation {
-                    NativeLayerCubicPointRelation::Outside => {
-                        first_excluding_clip.get_or_insert(index);
-                    }
-                    NativeLayerCubicPointRelation::NearVectorEdge => {
-                        first_near_edge_clip.get_or_insert(index);
-                    }
-                    NativeLayerCubicPointRelation::Inside => {}
-                }
-            }
-            let clip_relation = if first_excluding_clip.is_some() {
-                NativeLayerCubicPointRelation::Outside
-            } else if first_near_edge_clip.is_some() {
-                NativeLayerCubicPointRelation::NearVectorEdge
-            } else {
-                NativeLayerCubicPointRelation::Inside
-            };
-            samples.push(NativeLayerCubicClipPoint {
-                point_css_px: point,
-                target_contains_point,
-                clip_relation,
-                first_excluding_clip,
-                first_near_edge_clip,
-            });
-        }
         let actual_segment_count = vectors.iter().map(|v| v.path.segments().count()).sum();
-        Ok(NativeLayerCubicClipPointBatch {
+        Ok(PreparedCubicInputs {
             chain,
             target_rect: target.border_or_fragment_rect,
             target_layout_transform: target.world_transform,
-            vector_inputs: vectors.into_iter().map(|v| v.input).collect(),
-            local_edge_guard_css_px: EDGE_GUARD,
-            curve_subdivision_depth: DEPTH,
-            input_segment_count: actual_segment_count,
-            samples,
+            target_shape,
+            shapes,
+            indices,
+            vectors,
+            actual_segment_count,
         })
     }
 }
@@ -666,3 +871,7 @@ mod tests {
         assert!(positive >= 15 && negative >= 4);
     }
 }
+
+#[cfg(test)]
+#[path = "layer_clip_cubic_scroll_tests.rs"]
+mod scroll_tests;
