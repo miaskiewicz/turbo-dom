@@ -92,6 +92,18 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 transparency = true;
             }
             b"tRNS"
+                if color == Some(2)
+                    && depth == 8
+                    && !saw_data
+                    && !transparency
+                    && length == 6
+                    && chunk[8] == 0
+                    && chunk[10] == 0
+                    && chunk[12] == 0 =>
+            {
+                transparency = true;
+            }
+            b"tRNS"
                 if color == Some(3)
                     && palette
                     && !saw_data
