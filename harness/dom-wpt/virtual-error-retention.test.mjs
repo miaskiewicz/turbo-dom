@@ -21,7 +21,7 @@ test('virtual host excludes abort sentinel rows on error', {skip:!root||!probe},
  assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'real',status:0}]);assert.equal(data.windowHost,undefined);
 });
 test('virtual completion errors keep diagnostic rows', {skip:!root||!probe},()=>{
- for(const [stage,inject] of [['done',`globalThis.done=()=>{throw {get message(){throw Error('read')}}}`],['load',`globalThis.dispatchEvent=()=>{throw Error('load')}`],['serialize',`JSON.stringify=()=>{throw Error('serialize')}`]]){
+ for(const [stage,inject] of [['done',`globalThis.done=()=>{throw {get message(){throw Error('read')}}}`],['load',`globalThis.dispatchEvent=()=>{throw Error('load')}`],['serialize',`Object.defineProperty(__wptResults,'toJSON',{value(){throw Error('serialize')}})`]]){
   const data=partial(execute([harness(),`test(()=>{},'before');${inject}`]));assert.equal(data.reason,'virtual completion failed',stage);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}],stage);
  }
 });
@@ -38,7 +38,7 @@ test('virtual worker forwards script and completion faults without proof', {skip
  const dir=mkdtempSync(join(tmpdir(),'virtual-worker-fault-'));
  try {for(const [stage,source] of [['script',`test(()=>{},'before');throw Error('boom')`],['completion',`test(()=>{},'before');globalThis.done=()=>{throw Error('done')}`],['timer',`test(()=>{},'before');async_test(t=>{setTimeout(()=>{throw Error('timer')},0)},'pending')`],['pending',`test(()=>{},'before');async_test(t=>{},'pending')`]]){
   const wrap=join(dir,stage+'.cjs'),inject=`if(i===1)scripts[i]=${JSON.stringify(source)};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
   const worker=new URL('./browser-env-async.mjs',import.meta.url);const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
   assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,stage==='script'?'virtual script failed':stage==='timer'?'virtual timer task failed':stage==='pending'?'virtual incomplete or task budget exceeded':'virtual completion failed');assert.equal(data.windowHost,undefined);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'before',status:0}]);
  }}finally{rmSync(dir,{recursive:true,force:true})}
@@ -77,7 +77,7 @@ test('virtual worker does not report completion on direct V8 termination', {skip
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'virtual-worker-termination-'));
  try {const wrap=join(dir,'wrap.cjs');const inject=`if(i===1)scripts[i]=${JSON.stringify("test(()=>{},'before');async_test(t=>{setTimeout(()=>__wptTestTerminate(),0)},'pending')")};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
   const worker=new URL('./browser-env-async.mjs',import.meta.url),env={...process.env,TURBO_DOM_WPT_TEST_TERMINATE:'1'};
   const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000,env});assert.notEqual(run.status,0);assert.equal(run.stdout,'');assert.match(run.stderr,/execution terminated/);
  } finally {rmSync(dir,{recursive:true,force:true});}
@@ -125,7 +125,7 @@ test('virtual worker keeps continued timer rows diagnostic', {skip:!root||!probe
   const wrap=join(dir,'wrap.cjs');
   const source=`test(()=>{},'before');const a=async_test('later');setTimeout(()=>{throw Error('timer')},0);setTimeout(()=>a.done(),0);`;
   const inject=`if(i===1)scripts[i]=${JSON.stringify(source)};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='        (0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});
   const worker=new URL('./browser-env-async.mjs',import.meta.url);
   const run=spawnSync(process.execPath,[worker.pathname,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});
   const data=partial(run);assert.equal(data.reason,'virtual timer task failed');assert.equal(data.windowHost,undefined);

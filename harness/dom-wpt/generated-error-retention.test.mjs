@@ -38,7 +38,7 @@ test('title worker forwards partial rows after script error', {skip:!root||!prob
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'generated-title-fault-'));
  try {const wrap=join(dir,'wrap.cjs');const inject=`if(i===1)scripts[i]=${JSON.stringify("test(()=>{},'real');throw Error('boom')")};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2),d=require('path').join(__dirname,'doc.html');fs.writeFileSync(d,'<!doctype html><html><head><title></title></head><body></body></html>');let s=fs.readFileSync(p,'utf8');const needle='      try { (0,eval)(scripts[i]); }';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2),d=require('path').join(__dirname,'doc.html');fs.writeFileSync(d,'<!doctype html><html><head><title></title></head><body></body></html>');let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
   const run=spawnSync(process.execPath,[worker,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});assert.equal(run.status,0,run.stderr);const data=partial(run);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'real',status:0}]);assert.equal(data.windowHost,undefined);
  } finally {rmSync(dir,{recursive:true,force:true});}
 });
@@ -49,7 +49,7 @@ test('document worker forwards partial rows after script error', {skip:!root||!p
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'generated-document-fault-'));
  try {const wrap=join(dir,'wrap.cjs');const inject=`if(i===1)scripts[i]=${JSON.stringify("test(()=>{},'real');throw Error('boom')")};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p,d]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='      try { (0,eval)(scripts[i]); }';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p,d]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
   const docWorker=fileURLToPath(new URL('./browser-env-document.mjs',import.meta.url));
   const run=spawnSync(process.execPath,[docWorker,root,file,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});assert.equal(run.status,0,run.stderr);const data=partial(run);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'real',status:0}]);
  } finally {rmSync(dir,{recursive:true,force:true});}
@@ -67,7 +67,7 @@ test('guarded generated worker does not claim proof after script error', {skip:!
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'generated-guard-fault-'));
  try {const wrap=join(dir,'wrap.cjs');const inject=`if(i===1)scripts[i]=${JSON.stringify("test(()=>{},'real');throw Error('boom')")};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2),d=require('path').join(__dirname,'doc.html');fs.writeFileSync(d,'<!doctype html><html><head><title></title></head><body></body></html>');let s=fs.readFileSync(p,'utf8');const needle='      try { (0,eval)(scripts[i]); }';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p]=process.argv.slice(2),d=require('path').join(__dirname,'doc.html');fs.writeFileSync(d,'<!doctype html><html><head><title></title></head><body></body></html>');let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
   const run=spawnSync(process.execPath,[worker,root,file,variant,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});assert.equal(run.status,0,run.stderr);const data=partial(run);assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'real',status:0}]);assert.equal(data.windowHost,undefined);
  } finally {rmSync(dir,{recursive:true,force:true});}
 });
@@ -77,7 +77,7 @@ test('generated host keeps partial rows when completion stages throw', {skip:!ro
   ['done',`globalThis.done=()=>{throw {get message(){throw Error('message read')}}}`],
   ['load',`globalThis.dispatchEvent=()=>{throw Error('load')}`],
   ['task',`setTimeout(()=>{throw Error('task')},0)`],
-  ['serialization',`JSON.stringify=()=>{throw Error('serialize')}`],
+  ['serialization',`Object.defineProperty(__wptResults,'toJSON',{value(){throw Error('serialize')}})`],
  ]) {
   const data=partial(execute([harness(),`test(()=>{},'before');${inject}`]));
   assert.equal(data.reason,'document completion failed',stage);
@@ -91,7 +91,7 @@ test('document worker forwards completion errors without counting rows', {skip:!
  const resources=Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
  const dir=mkdtempSync(join(tmpdir(),'generated-document-completion-'));
  try {const wrap=join(dir,'wrap.cjs');const inject=`if(i===1)scripts[i]=${JSON.stringify("test(()=>{},'real');globalThis.done=()=>{throw Error('done')}")};`;
-  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p,d]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='      try { (0,eval)(scripts[i]); }';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
+  writeFileSync(wrap,`#!/usr/bin/env node\nconst fs=require('fs'),cp=require('child_process');const [p,d]=process.argv.slice(2);let s=fs.readFileSync(p,'utf8');const needle='(0,eval)(scripts[i]);';if(s.split(needle).length!==2)process.exit(91);s=s.replace(needle,${JSON.stringify(inject)}+'\\n'+needle);fs.writeFileSync(p,s);const r=cp.spawnSync(${JSON.stringify(probe)},[p,d],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??92);`,{mode:0o755});chmodSync(wrap,0o755);
   const docWorker=fileURLToPath(new URL('./browser-env-document.mjs',import.meta.url));
   const run=spawnSync(process.execPath,[docWorker,root,file,wrap,JSON.stringify(resources)],{encoding:'utf8',timeout:15000});assert.equal(run.status,0,run.stderr);const data=partial(run);assert.equal(data.reason,'document completion failed');assert.deepEqual(data.partialResults.map(({name,status})=>({name,status})),[{name:'real',status:0}]);
  } finally {rmSync(dir,{recursive:true,force:true});}

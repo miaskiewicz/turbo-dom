@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import {validNativeAssertionHost} from './native-assertion-delivery.mjs';
 import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
 
 const worker = fileURLToPath(new URL('./events-document-worker.mjs', import.meta.url));
@@ -55,20 +56,14 @@ test('event fixture list keeps host-dependent cases excluded', () => {
   assert.ok(!EVENT_DOCUMENT_CASES.includes('dom/events/Event-stopImmediatePropagation.html'));
 });
 
-test('synthetic event dispatch runs in native authored document', { skip: !process.env.WPT_DOCUMENT_PROBE }, () => {
+test('synthetic event dispatch runs in native authored document', { skip: !process.env.WPT_DOCUMENT_PROBE || !(process.env.WPT_CHECKOUT || process.env.WPT_ROOT) }, () => {
   const root = mkdtempSync(join(tmpdir(), 'wpt-event-native-'));
   try {
     mkdirSync(join(root, 'resources'));
     mkdirSync(join(root, 'dom/events'), { recursive: true });
-    writeFileSync(join(root, 'resources/testharness.js'), `
-      let onResult, onComplete;
-      function setup() {}
-      function add_result_callback(fn) { onResult = fn; }
-      function add_completion_callback(fn) { onComplete = fn; }
-      function test(fn, name) { try { fn(); onResult({name,status:0}); }
-        catch(e) { onResult({name,status:1,message:String(e)}); } }
-      function done() { onComplete([], {status:0}); }
-    `);
+    const harness=readFileSync(join(process.env.WPT_CHECKOUT || process.env.WPT_ROOT,'resources/testharness.js'),'utf8');
+    assert.equal(createHash('sha256').update(harness).digest('hex'),'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa');
+    writeFileSync(join(root,'resources/testharness.js'),harness);
     writeFileSync(join(root, file), `<script src="/resources/testharness.js"></script>
       <div id="parent"><button id="target"></button></div><script>
       test(() => { const parent=document.getElementById('parent'), target=document.getElementById('target');
@@ -80,6 +75,20 @@ test('synthetic event dispatch runs in native authored document', { skip: !proce
     const output = JSON.parse(run.stdout);
     assert.deepEqual(output.results.map(({name, status}) => [name, status]), [['event dispatch', 0]]);
     assert.equal(output.complete.status, 0);
+    assert.equal(validNativeAssertionHost(output.assertionHost),true);
+    writeFileSync(join(root, 'resources/testharness.js'), `
+      let onResult, onComplete;
+      function setup() {}
+      function add_result_callback(fn) { onResult = fn; }
+      function add_completion_callback(fn) { onComplete = fn; }
+      function test(fn, name) { try { fn(); onResult({name,status:0}); }
+        catch(e) { onResult({name,status:1,message:String(e)}); } }
+      function done() { onComplete([], {status:0}); }
+    `);
+    const unpinned=spawnSync(process.execPath,[worker,root,file,process.env.WPT_DOCUMENT_PROBE,expected(root)],{encoding:'utf8',timeout:15000});
+    assert.equal(unpinned.status,0,unpinned.stderr);const rejected=JSON.parse(unpinned.stdout);
+    assert.equal(rejected.outcome,'harness-error');assert.equal(rejected.complete,null);
+    assert.equal(validNativeAssertionHost(rejected.assertionHost),false);
   } finally { rmSync(root, { recursive:true, force:true }); }
 });
 
@@ -158,13 +167,13 @@ test('wheel sentinel fails closed if either inline handler is inert', async () =
 
 test('native CustomEvent sentinel fails when listener or assertion is swallowed', {skip:!process.env.WPT_ROOT || !process.env.WPT_PARITY_PROBE}, async () => {
   const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');const dir=mkdtempSync(join(tmpdir(),'wpt-custom-native-'));
-  try {for(const [mode,inject,success] of [['normal','',true],['no-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false],['setup-throws','document.createEvent=()=>{throw Error("setup failed")}',false]]){const path=join(dir,mode+'.js');writeFileSync(path,makeGeneratedProbe([harness+'\n'+inject,`test(()=>{},"fixture");`],{customEventSentinel:true}));const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});if(success){assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.deepEqual(data.results.map(x=>x.name),['fixture']);assert.equal(data.windowHost.assertion,'captured-wpt-failure');}else assert.notEqual(run.status,0,mode);}} finally {rmSync(dir,{recursive:true,force:true});}
+  try {for(const [mode,inject,success] of [['normal','',true],['no-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false],['setup-throws','document.createEvent=()=>{throw Error("setup failed")}',false]]){const path=join(dir,mode+'.js');let source=makeGeneratedProbe([harness,`test(()=>{},"fixture");`],{customEventSentinel:true});const boundary='      if(i===0){';assert.equal(source.split(boundary).length,2);source=source.replace(boundary,'if(i===0){'+inject+'}\n'+boundary);writeFileSync(path,source);const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});if(success){assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.deepEqual(data.results.map(x=>x.name),['fixture']);assert.equal(data.windowHost.assertion,'captured-wpt-failure');assert.equal(validNativeAssertionHost(data.assertionHost),true);}else assert.notEqual(run.status,0,mode);}} finally {rmSync(dir,{recursive:true,force:true});}
 });
 
 
 test('listener assertion guard rejects missing or altered event errors', {skip:!process.env.WPT_ROOT || !process.env.WPT_PARITY_PROBE}, async () => {
   const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');const {LISTENER_ASSERTION_GUARD,validListenerAssertionEvidence}=await import('./events-document-worker.mjs');const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8'),dir=mkdtempSync(join(tmpdir(),'wpt-listener-guard-'));
-  try {for(const [mode,inject,valid] of [['normal','',true],['no-element-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false]]){const path=join(dir,mode+'.js');writeFileSync(path,makeGeneratedProbe([harness+'\n'+inject,LISTENER_ASSERTION_GUARD],{listenerErrorProbe:true}));const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);assert.equal(validListenerAssertionEvidence(JSON.parse(run.stdout)),valid,mode);}}finally{rmSync(dir,{recursive:true,force:true});}
+  try {for(const [mode,inject,valid] of [['normal','',true],['no-element-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false]]){const path=join(dir,mode+'.js');writeFileSync(path,makeGeneratedProbe([harness,inject,LISTENER_ASSERTION_GUARD],{listenerErrorProbe:true}));const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(validListenerAssertionEvidence(data),valid,mode);if(mode==='normal')assert.equal(validNativeAssertionHost(data.assertionHost),true);}}finally{rmSync(dir,{recursive:true,force:true});}
 });
 
 test('listener assertion source and evidence are exact', async () => {
