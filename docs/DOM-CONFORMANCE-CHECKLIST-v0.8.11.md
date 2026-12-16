@@ -26,7 +26,7 @@ Targeted selector, table and attribute-map fixes are merged; see [selector repla
 
 These variants have at least one paired subtest status different from Chrome. This is a raw comparison; it does not certify the host adapter.
 - [ ] `/dom/collections/HTMLCollection-as-prototype.html` (2 differing subtests)
-- [ ] `/dom/collections/HTMLCollection-delete.html` (1 differing subtest)
+- [x] `/dom/collections/HTMLCollection-delete.html` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests)
 - [ ] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests)
 - [ ] `/dom/collections/HTMLCollection-supported-property-names.html` (1 differing subtest)
@@ -55,8 +55,8 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/nodes/getElementsByClassName-21.htm` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/getElementsByClassName-22.htm` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/getElementsByClassName-25.htm` (1 differing subtest; targeted replay passes both modes)
-- [ ] `/dom/ranges/Range-cloneContents-around-shadow.tentative.html` (1 differing subtest)
-- [ ] `/dom/ranges/Range-extractContents-around-shadow.tentative.html` (1 differing subtest)
+- [x] `/dom/ranges/Range-cloneContents-around-shadow.tentative.html` (1 differing subtest; targeted replay matches Chrome)
+- [x] `/dom/ranges/Range-extractContents-around-shadow.tentative.html` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/window-extends-event-target.html` (2 differing subtests)
 - [ ] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest)
 
@@ -72,8 +72,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/events/Event-dispatch-click.tentative.html`
 
-- [ ] checkbox morphed into another type should not mutate checked state
-- [ ] radio morphed into another type should not steal the existing checked state
+- [x] checkbox morphed into another type should not mutate checked state (expected WPT mismatch with current HTML)
+- [x] radio morphed into another type should not steal the existing checked state (expected WPT mismatch with current HTML)
 
 ### `/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html`
 
@@ -109,6 +109,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 - [ ] Mixed HTML/SVG/MathML tree with various mixed-case attributes
 
+Eight document-name cases below pass a targeted npm strict replay; Chrome mode is unchanged. See [document evidence](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md).
+
 ## npm strict mode: 72 non-PI failures
 
 Each box is one failed WPT subtest in the baseline. Verify its standard and host before changing runtime behavior.
@@ -119,7 +121,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/collections/HTMLCollection-delete.html`
 
-- [ ] Strict name
+- [x] Strict name (targeted replay passes both modes)
 
 ### `/dom/collections/HTMLCollection-own-props.html`
 
@@ -165,14 +167,14 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/DOMImplementation-createDocument.html`
 
-- [ ] createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR"
-- [ ] createDocument test: "http://example.com/","f:o:o",null,null
-- [ ] createDocument test: "http://example.com/","f::oo",null,null
-- [ ] createDocument test: metadata for "http://example.com/","f::oo",null
-- [ ] createDocument test: characterSet aliases for "http://example.com/","f::oo",null
-- [ ] createDocument test: "http://example.com/","prefix::local",null,null
-- [ ] createDocument test: metadata for "http://example.com/","prefix::local",null
-- [ ] createDocument test: characterSet aliases for "http://example.com/","prefix::local",null
+- [x] createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR" (targeted npm strict replay passes)
+- [x] createDocument test: "http://example.com/","f:o:o",null,null (targeted npm strict replay passes)
+- [x] createDocument test: "http://example.com/","f::oo",null,null (targeted npm strict replay passes)
+- [x] createDocument test: metadata for "http://example.com/","f::oo",null (targeted npm strict replay passes)
+- [x] createDocument test: characterSet aliases for "http://example.com/","f::oo",null (targeted npm strict replay passes)
+- [x] createDocument test: "http://example.com/","prefix::local",null,null (targeted npm strict replay passes)
+- [x] createDocument test: metadata for "http://example.com/","prefix::local",null (targeted npm strict replay passes)
+- [x] createDocument test: characterSet aliases for "http://example.com/","prefix::local",null (targeted npm strict replay passes)
 
 ### `/dom/nodes/Document-cloneNode-base-url-xml.window.html`
 
@@ -281,11 +283,11 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/ranges/Range-cloneContents-around-shadow.tentative.html`
 
-- [ ] Range.cloneContents() when "<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>" (the shadow is clonable): range.cloneContents() should clone the host with the shadow
+- [x] Range.cloneContents() when "<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>" (the shadow is clonable): range.cloneContents() should clone the host with the shadow (targeted replay passes both modes)
 
 ### `/dom/ranges/Range-extractContents-around-shadow.tentative.html`
 
-- [ ] Range.extractContents() when "<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>" (the shadow is clonable): range.extractContents() should clone the host with the shadow
+- [x] Range.extractContents() when "<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>" (the shadow is clonable): range.extractContents() should clone the host with the shadow (targeted replay passes both modes)
 
 ### `/dom/window-extends-event-target.html`
 
