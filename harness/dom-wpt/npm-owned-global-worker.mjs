@@ -1,10 +1,9 @@
 // Exact fixtures use the runtime's real, single-use JavaScript global Window.
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
-import {createEnvironment} from './npm-conformance-runtime.mjs';
+import {createEnvironment,Node} from './npm-conformance-runtime.mjs';
 import {withOwnedGlobalWindow} from '../../src/runtime/owned-global-window.mjs';
 import {Event,EventTarget,originalEventTargetOperations,isWindowEventTarget,eventCreationWindow} from '../../src/runtime/events.mjs';
-import {Node} from '../../src/runtime/dom.mjs';
 import {documentConformance} from '../../src/runtime/conformance.mjs';
 import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
 import {snapshotResources} from './resource-snapshot.mjs';
