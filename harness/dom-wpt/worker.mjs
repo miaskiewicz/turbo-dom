@@ -1,3 +1,6 @@
+import {requiresExactVmAssertion,validExactVmAssertionResources,validExactVmAssertionInventory} from './npm-exact-vm-assertion-guard.mjs';
+import {initializeAssertionFactory,executeAssertionHarness} from './npm-assertion-execution.mjs';
+import {assertionDeliveryObservation,validAssertionDelivery} from './assertion-delivery-proof.mjs';
 import {expectsAuthoredVm,measureAuthoredVm} from './npm-authored-host.mjs';
 import {CREATEDOC_GENERATION_SOURCE, CREATEDOC_PROOF_EVIDENCE, validCreatedocResources, guardCreatedocScript, CREATEDOC_SENTINEL, consumeCreatedocSentinel} from './createdocument-generation-proof.mjs';
 import {DOCTYPE_GENERATION_SOURCE, DOCTYPE_PROOF_EVIDENCE, validDoctypeResources, guardDoctypeScript, DOCTYPE_SENTINEL, consumeDoctypeSentinel} from './doctype-generation-proof.mjs';
@@ -73,6 +76,8 @@ if (!same) {
   process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'worker resource mismatch',resourceMismatch:true,observedResources:resources,readErrors,resources,results:[],complete:null}), () => process.exit(0));
   await new Promise(() => {});
 }
+const exactVmAssertion=requiresExactVmAssertion(file);
+if(exactVmAssertion&&!validExactVmAssertionResources(file,resources)){process.stdout.write(JSON.stringify({file,variant:'/'+file,outcome:'unsupported',reason:'unreviewed exact VM assertion source or resource closure',resources,results:[],complete:null}),()=>process.exit(0));await new Promise(()=>{});}
 if (!validRangeResources(file,resources)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'unreviewed Range source or resource closure',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 if(file===TOKENLIST_ITERATION_SOURCE) {
   let valid=false;
@@ -178,13 +183,21 @@ if(file===CLASSLIST_SOURCE && runScript(CLASSLIST_CHECK,context,{timeout:5000})!
 if(file===NPM_TAGNAME && runScript("'DOMParser' in window && typeof DOMParser === 'function'",context)!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 let callbacksAdded = false;
 let documentRealmProof = false;
-function reportFailure(outcome, reason, script) {
-  process.stdout.write(JSON.stringify({file,outcome,reason,...(script?{script}:{}),results,complete,resources}),()=>process.exit(0));
+const exactReportStringify=JSON.stringify;
+function serializeReport(value){return exactVmAssertion?exactReportStringify({__proto__:null,...value}):JSON.stringify(value);}
+function reportFailure(outcome, reason, script, extra = {}) {
+  process.stdout.write(serializeReport({file,outcome,reason,...(script?{script}:{}),results,complete,resources,...(exactVmAssertion?{variant:'/'+file}:{}),...extra}),()=>process.exit(0));
   return new Promise(()=>{});
 }
+let exactAssertionFactory,exactAssertionMeasure;
+if(exactVmAssertion){try{exactAssertionFactory=initializeAssertionFactory(context,context);}catch{await reportFailure('harness-error','exact VM canonical assertion startup failed');}}
 for (const {name, script} of scripts) {
   try {
-    runScript(script, context, { filename: name, timeout: 5000 });
+    if(exactVmAssertion&&name==='resources/testharness.js'){
+      exactAssertionMeasure=executeAssertionHarness(script,context,exactAssertionFactory,{filename:name});
+      const assertionHost=assertionDeliveryObservation(exactAssertionMeasure);
+      if(!validAssertionDelivery(assertionHost))await reportFailure('harness-error','exact VM canonical assertion proof failed before fixture',name,{assertionHost});
+    }else runScript(script, context, { filename: name, timeout: 5000 });
   } catch (error) {
     let timedOut = false;
     try { timedOut = error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT'; } catch {}
@@ -254,5 +267,8 @@ if(file===TOKENLIST_ITERATION_SOURCE) {
 try { env.window.dispatchEvent(new env.window.Event('load')); }
 catch { await reportFailure('harness-error','authored host load dispatch failed'); }
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(authoredHost?{authoredHost}:{}), ...(sameRealmDocument ? {realmHost:{model:'runtime-node-realm',foreignErrorRejected:documentRealmProof}} : {}), ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === CREATEDOC_GENERATION_SOURCE ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === COLLECTION_ITERABLE_SOURCE ? {windowHost:COLLECTION_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([TOKENLIST_ITERATION_SOURCE,NODELIST_ITERABLE_SOURCE,COLLECTION_ITERABLE_SOURCE,FEATURE_GENERATION_SOURCE,DOCTYPE_GENERATION_SOURCE,CREATEDOC_GENERATION_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+const assertionHost=exactVmAssertion?assertionDeliveryObservation(exactAssertionMeasure):undefined;
+if(exactVmAssertion&&!validExactVmAssertionInventory(file,results))await reportFailure('harness-error','exact VM original row inventory changed',undefined,{assertionHost,originalComplete:complete,complete:null});
+if(exactVmAssertion&&!validAssertionDelivery(assertionHost))await reportFailure('harness-error','exact VM canonical assertion proof failed after fixture',undefined,{assertionHost,originalComplete:complete,complete:null});
+process.stdout.write(serializeReport({ file, results, complete, resources, ...(exactVmAssertion?{variant:'/'+file,assertionHost}:{}), ...(authoredHost?{authoredHost}:{}), ...(sameRealmDocument ? {realmHost:{model:'runtime-node-realm',foreignErrorRejected:documentRealmProof}} : {}), ...((complete===null||complete.status===2)?{outcome:'timeout',reason:'WPT harness did not complete'}:{}), ...(expectsRangeLoad('npm',file) ? {loadHost:rangeLoadHost('npm',file)} : {}), ...(file === CREATEDOC_GENERATION_SOURCE ? {windowHost:CREATEDOC_PROOF_EVIDENCE} : file === DOCTYPE_GENERATION_SOURCE ? {windowHost:DOCTYPE_PROOF_EVIDENCE} : file === FEATURE_GENERATION_SOURCE ? {windowHost:FEATURE_PROOF_EVIDENCE} : file === COLLECTION_ITERABLE_SOURCE ? {windowHost:COLLECTION_PROOF_EVIDENCE} : file === TOKENLIST_ITERATION_SOURCE ? {windowHost:TOKENLIST_PROOF_EVIDENCE} : file === NODELIST_ITERABLE_SOURCE ? {windowHost:NODELIST_PROOF_EVIDENCE} : file === DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...([TOKENLIST_ITERATION_SOURCE,NODELIST_ITERABLE_SOURCE,COLLECTION_ITERABLE_SOURCE,FEATURE_GENERATION_SOURCE,DOCTYPE_GENERATION_SOURCE,CREATEDOC_GENERATION_SOURCE,'dom/nodes/name-validation.html'].includes(file) ? {outputSuppressed:true} : {}), ...((variant || file === NPM_TEXTCONTENT || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});

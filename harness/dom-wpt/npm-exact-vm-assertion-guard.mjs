@@ -1,0 +1,16 @@
+import {ASSERTION_HARNESS_SHA256,validAssertionDelivery} from './assertion-delivery-proof.mjs';
+// Reviewed exact sources only. This is assertion proof, not Window certification.
+export const EXACT_VM_ASSERTION_SOURCES=Object.freeze({
+ 'dom/eventPathRemoved.html':Object.freeze({sha256:'653f9ee0649b637ad8ae8cee7530e68ac56eb64be0721b1e856609254373fe8a',names:Object.freeze(["Event.prototype should not have property named 'path'"])}),
+});
+const REPORTER='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
+export const requiresExactVmAssertion=file=>Object.hasOwn(EXACT_VM_ASSERTION_SOURCES,file);
+export function validExactVmAssertionResources(file,resources){
+ return requiresExactVmAssertion(file)&&!!resources&&Object.keys(resources).length===3&&resources[file]===EXACT_VM_ASSERTION_SOURCES[file].sha256&&resources['resources/testharness.js']===ASSERTION_HARNESS_SHA256&&resources['resources/testharnessreport.js']===REPORTER;
+}
+export function validExactVmAssertionInventory(file,results){
+ const names=EXACT_VM_ASSERTION_SOURCES[file]?.names;return !!names&&Array.isArray(results)&&results.length===names.length&&results.every((row,index)=>row?.name===names[index]);
+}
+export function validExactVmAssertionEvidence(row){
+ return !requiresExactVmAssertion(row.file)||row.variant==='/'+row.file&&validExactVmAssertionResources(row.file,row.resources)&&validAssertionDelivery(row.assertionHost)&&validExactVmAssertionInventory(row.file,row.results);
+}
