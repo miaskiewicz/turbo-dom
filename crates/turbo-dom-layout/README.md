@@ -434,6 +434,22 @@ This is layout-space AABB evidence only. Rounded corners, CSS/vector and frame
 clips, raster snapping, effects and pixel visibility are not established;
 intersecting every AABB does not prove that any pixels survive.
 
+`LayerStackSnapshot::native_rect_clip_region` intersects the actual affine target
+rectangle with every captured flat rectangular native clip. It returns an owned
+document-space convex polygon and its geometric area, rather than intersecting
+independent bounding boxes. Reflections and rotated edges are preserved; edge-only
+contact has zero area and returns an empty polygon. The complete native schedule
+and matching host-attested zero-scroll revision are required. Rounded clips,
+singular or invalid geometry, and excessive polygon complexity fail explicitly.
+This intersects captured rectangle inputs only: it does not certify complete CSS,
+vector or frame clip chains, painted coverage, visibility, hits, or occlusion.
+The Chrome 158 control checks interior points across a rotated overflow edge;
+it is not a full pixel-coverage control.
+Recreate that control with the reviewed `scripts/agent/record-chrome-control.sh
+layer-clip-region OUT.json` wrapper, `CHROME_EXECUTABLE` pointing to the pinned
+Chrome 158 binary and `PLAYWRIGHT_CORE` to the local Playwright package. The fixture
+records binary and collector hashes, viewport, DPR, original HTML and raw hits.
+
 `LayerStackSnapshot::native_viewport_aabb_observations` compares captured native
 document-space AABBs with the local frame viewport. The host must supply matching
 identity and certify zero root and nested scroll for that revision; nonzero or
