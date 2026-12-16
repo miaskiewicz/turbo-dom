@@ -541,6 +541,149 @@ function constructXmlInstance(constructor, args, prototype) {
   return instance;
 }
 
+function optionalNativeNode(node) { return node == null || cssNativeNodeBrand(node); }
+function assertNodeInsertionReference(parent,node,ref) {
+  assertNotAncestor(parent,node);
+  if(ref && privateParent(ref)!==parent) throw domError('NotFoundError','The reference is not a child.');
+  assertDoctypeParent(parent,node);
+}
+function assertNodePreInsertion(parent,node,ref) {
+    assertNodeInsertionReference(parent,node,ref);
+    if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(parent,[node])) {
+      assertNodeInsertionReference(parent,node,ref);
+    }
+}
+function updateLiveRemoval(parent,node,i) {
+  if (liveRanges.length !== 0) liveRemove(parent, node, i);
+  if (liveIterators.length !== 0) iteratorRemove(node);
+}
+function removeNodeChild(parent,node,doc) {
+    if(anyPendingDocumentBaseURL()) {
+      if(privateParent(node)!==parent) throw domError('NotFoundError', 'The node is not a child.');
+      prepareDocumentBaseMutation(parent,null,node);
+    }
+    const kids = mutableChildren(parent);
+    const i = treeIndexOf(kids, node);
+    if (i === -1) throw domError('NotFoundError', 'The node is not a child.');
+    const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;
+    opaqueBeforeRemoval(node, true);
+    updateLiveRemoval(parent,node,i);
+    const ce = hasCeConnected(parent);
+    treeRemove(kids, i);
+    invalidatePrivateKids(parent);
+    setPrivateParent(node, null);
+    clearDisconnectedFocus(doc);
+    if (moQuiet === 0) notifyMutation(parent, 'childList', null, node, next, null, null, previous);
+    else cssOriginApply(METHOD.touch, parent, [null, node]);
+    if (ce) removedNode(node);
+    return node;
+}
+function insertBeforeNode(parent, node, ref) {
+    // DOM "pre-insert": check the reference child before touching the tree, and a node
+    // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
+    assertNodePreInsertion(parent,node,ref);
+    if (ref === node) {
+      const kids = mutableChildren(parent), index = treeIndexOf(kids, node);
+      ref = kids[index + 1] ?? null;
+    }
+    if (isRuntimeFragment(node)) { insertBatch(parent, [node], ref, EMPTY_NODES); return node; }
+    const oldParent = privateParent(node);
+    if (oldParent) cssOriginApply(METHOD.removeChild, oldParent, [node]);
+    insertSingle(parent, node, ref, oldParent !== null);
+    return node;
+}
+function equalElementAttributes(attrs, otherAttrs) {
+  if (attrs.length !== otherAttrs.length) return false;
+  for (let i = 0; i < attrs.length; i++) {
+    const attr = attrs[i]; let found = false;
+    for (let j = 0; j < otherAttrs.length; j++) {
+      const otherAttr = otherAttrs[j];
+      if (attributeNamespace(attr) === attributeNamespace(otherAttr) && attr.name === otherAttr.name && attr.value === otherAttr.value) { found = true; break; }
+    }
+    if (!found) return false;
+  }
+  return true;
+}
+function equalElementData(a,b) {
+  if (collectionElementNamespace(a) !== collectionElementNamespace(b) || formControlName(a) !== formControlName(b) || privateElementPrefix(a) !== privateElementPrefix(b)) return false;
+  return equalElementAttributes(readPrivateElementAttributes(a),readPrivateElementAttributes(b));
+}
+function equalAttributeData(a,b) {
+  const attr = attributeState(a), otherAttr = attributeState(b);
+  return attr.namespace === otherAttr.namespace && attr.localName === otherAttr.localName && attr.source.value === otherAttr.source.value;
+}
+function equalDoctypeData(a,b) {
+  const record = privateDoctypeIdentity(a), otherRecord = privateDoctypeIdentity(b);
+  return record.name === otherRecord.name && record.publicId === otherRecord.publicId && record.systemId === otherRecord.systemId;
+}
+function equalNodeData(a,b,kind) {
+  if (kind === 1) return equalElementData(a,b);
+  if (kind === 2) return equalAttributeData(a,b);
+  if (kind === 10) return equalDoctypeData(a,b);
+  if (kind === 3 || kind === 4 || kind === 7 || kind === 8) return equalCharacterData(a,b,kind);
+  return true;
+}
+function equalCharacterData(a,b,kind) {
+  return privateCharacterDataValue(a) === privateCharacterDataValue(b) && (kind !== 7 || privatePiTarget(a) === privatePiTarget(b));
+}
+function equalNodeTrees(first, other) {
+    const left = treePrivateArray(), right = treePrivateArray();
+    treePrivateAppend(left, first); treePrivateAppend(right, other);
+    for (let pair = 0; pair < left.length; pair++) {
+      const a = left[pair], b = right[pair];
+      if (a === b) continue;
+      const kind = equalityNodeKind(a);
+      if (kind !== equalityNodeKind(b)) return false;
+      if (!equalNodeData(a,b,kind)) return false;
+      const children = internalChildren(a), otherChildren = internalChildren(b);
+      if (children.length !== otherChildren.length) return false;
+      for (let i = 0; i < children.length; i++) { treePrivateAppend(left, children[i]); treePrivateAppend(right, otherChildren[i]); }
+    }
+    return true;
+}
+function nodeContains(ancestor, other) {
+    const seen = new namespaceSeenCtor();
+    let n = other;
+    while (n) {
+      if (n === ancestor) return true;
+      if (snapshotApply(namespaceSeenHas, seen, [n])) return false;
+      snapshotApply(namespaceSeenAdd, seen, [n]);
+      n = privateParent(n);
+      if (n != null && !cssNativeNodeBrand(n)) throw new TypeError('Invalid node storage');
+    }
+    return false;
+}
+function parserNodeHasTag(nt) { return nt === ELEMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_FRAGMENT_NODE; }
+function parserNodeHasText(nt) { return nt === TEXT_NODE || nt === COMMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_TYPE_NODE; }
+function validParserNodeType(nt) {
+  return nt === ELEMENT_NODE || nt === TEXT_NODE || nt === COMMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_TYPE_NODE || nt === DOCUMENT_FRAGMENT_NODE;
+}
+function validatedParserNodeType(buf,c) {
+  const nt = cssOriginApply(treeBufferType, buf, [c]);
+  if (!validParserNodeType(nt)) throw new TypeError('Invalid parser node type');
+  if (parserNodeHasTag(nt) && typeof cssOriginApply(treeBufferTag, buf, [c]) !== 'string') throw new TypeError('Invalid parser tag');
+  if (parserNodeHasText(nt) && typeof cssOriginApply(treeBufferText, buf, [c]) !== 'string') throw new TypeError('Invalid parser text');
+  return nt;
+}
+function parserChildEntries(buf, index) {
+  const limit = cssOriginApply(treeBufferLimit, buf, []), entries = treePrivateArray(); let steps = 0;
+  for (let c = cssOriginApply(treeBufferFirst, buf, [index]); c !== -1; c = cssOriginApply(treeBufferNext, buf, [c])) {
+    if (!treeInteger(c) || c < 0 || c >= limit || ++steps > limit) throw new TypeError('Invalid parser child chain');
+    const parentIndex = cssOriginApply(treeBufferParent, buf, [c]);
+    if (parentIndex !== undefined && parentIndex !== index) throw new TypeError('Invalid parser parent edge');
+    const nt = validatedParserNodeType(buf,c);
+    treePrivateAppend(entries, c); treePrivateAppend(entries, nt);
+  }
+  return entries;
+}
+function nodeNativeCertificate(ownerDocument, nativeKind, nativeNamespace) {
+    if (nativeKind === cssNativeElementKind && nativeNamespace !== '') {
+      const record = { document: ownerDocument, namespace: nativeNamespace };
+      cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
+      return record;
+    }
+    return nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
+}
 export class Node extends EventTarget {
   #cssNative;
   #treeParent = null;
@@ -583,11 +726,7 @@ export class Node extends EventTarget {
 
   constructor(ownerDocument, nativeKind = undefined, nativeNamespace = '', creationRealm = undefined) {
     super();
-    if (nativeKind === cssNativeElementKind && nativeNamespace !== '') {
-      const record = { document: ownerDocument, namespace: nativeNamespace };
-      cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
-      this.#cssNative = record;
-    } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
+    this.#cssNative = nodeNativeCertificate(ownerDocument, nativeKind, nativeNamespace);
     this.#treeOwner = ownerDocument || null;
     this.#creationRealm = checkedCreationRealm(creationRealm === undefined ? textDocumentRealm(ownerDocument) : creationRealm);
     const scoped=this.#creationRealm?.scopedPrototype?.(new.target);
@@ -609,20 +748,7 @@ export class Node extends EventTarget {
     const doc = this.#treeOwner;
     if (this.#treeIndex >= 0 && doc && privateBuffer(doc)) {
       const buf = privateBuffer(doc);
-      const limit = cssOriginApply(treeBufferLimit, buf, []), entries = treePrivateArray(); let steps = 0;
-      for (let c = cssOriginApply(treeBufferFirst, buf, [this.#treeIndex]); c !== -1; c = cssOriginApply(treeBufferNext, buf, [c])) {
-        if (!treeInteger(c) || c < 0 || c >= limit || ++steps > limit) throw new TypeError('Invalid parser child chain');
-        const parentIndex = cssOriginApply(treeBufferParent, buf, [c]);
-        if (parentIndex !== undefined && parentIndex !== this.#treeIndex) throw new TypeError('Invalid parser parent edge');
-        const nt = cssOriginApply(treeBufferType, buf, [c]);
-        if (nt !== ELEMENT_NODE && nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== PROCESSING_INSTRUCTION_NODE && nt !== DOCUMENT_TYPE_NODE && nt !== DOCUMENT_FRAGMENT_NODE)
-          throw new TypeError('Invalid parser node type');
-        if ((nt === ELEMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_FRAGMENT_NODE) && typeof cssOriginApply(treeBufferTag, buf, [c]) !== 'string')
-          throw new TypeError('Invalid parser tag');
-        if ((nt === TEXT_NODE || nt === COMMENT_NODE || nt === PROCESSING_INSTRUCTION_NODE || nt === DOCUMENT_TYPE_NODE) && typeof cssOriginApply(treeBufferText, buf, [c]) !== 'string')
-          throw new TypeError('Invalid parser text');
-        treePrivateAppend(entries, c); treePrivateAppend(entries, nt);
-      }
+      const entries = parserChildEntries(buf, this.#treeIndex);
       for (let i=0; i<entries.length; i+=2) {
         const c = entries[i], nt = entries[i+1];
         if (nt === DOCUMENT_FRAGMENT_NODE && cssOriginApply(treeBufferTag, buf, [c]) === 'content') continue;
@@ -679,30 +805,12 @@ export class Node extends EventTarget {
 
   insertBefore(node, ref) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
-    if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
+    if (arguments.length < 2 || !cssNativeNodeBrand(node) || !optionalNativeNode(ref)) throw new TypeError('Expected Node');
     if (ref == null) ref = null;
     assertInsertionParent(this);
     if (this.#cssNative === undefined && isRuntimeDocument(this)) return insertBeforeDocument(this, node, ref);
     if (insertNeedsReactions(this, node)) return withReactions(METHOD.insertBefore, this, [node, ref]);
-    // DOM "pre-insert": check the reference child before touching the tree, and a node
-    // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
-    assertNotAncestor(this, node);
-    if (ref && privateParent(ref) !== this) throw domError('NotFoundError', 'The reference is not a child.');
-    assertDoctypeParent(this, node);
-    if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(this,[node])) {
-      assertNotAncestor(this,node);
-      if(ref && privateParent(ref)!==this) throw domError('NotFoundError','The reference is not a child.');
-      assertDoctypeParent(this,node);
-    }
-    if (ref === node) {
-      const kids = mutableChildren(this), index = treeIndexOf(kids, node);
-      ref = kids[index + 1] ?? null;
-    }
-    if (isRuntimeFragment(node)) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }
-    const oldParent = privateParent(node);
-    if (oldParent) cssOriginApply(METHOD.removeChild, oldParent, [node]);
-    insertSingle(this, node, ref, oldParent !== null);
-    return node;
+    return insertBeforeNode(this, node, ref);
   }
 
   removeChild(node) {
@@ -710,26 +818,7 @@ export class Node extends EventTarget {
     if (arguments.length === 0 || !cssNativeNodeBrand(node)) throw new TypeError('Expected Node');
     const doc = privateOwner(this);
     if (documentCustomRegistry(doc) !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);
-    if(anyPendingDocumentBaseURL()) {
-      if(privateParent(node)!==this) throw domError('NotFoundError', 'The node is not a child.');
-      prepareDocumentBaseMutation(this,null,node);
-    }
-    const kids = mutableChildren(this);
-    const i = treeIndexOf(kids, node);
-    if (i === -1) throw domError('NotFoundError', 'The node is not a child.');
-    const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;
-    opaqueBeforeRemoval(node, true);
-    if (liveRanges.length !== 0) liveRemove(this, node, i);
-    if (liveIterators.length !== 0) iteratorRemove(node);
-    const ce = hasCeConnected(this);
-    treeRemove(kids, i);
-    invalidatePrivateKids(this);
-    setPrivateParent(node, null);
-    clearDisconnectedFocus(doc);
-    if (moQuiet === 0) notifyMutation(this, 'childList', null, node, next, null, null, previous);
-    else cssOriginApply(METHOD.touch, this, [null, node]);
-    if (ce) removedNode(node);
-    return node;
+    return removeNodeChild(this,node,doc);
   }
 
   // DOM "replace": remove the old child, then insert the new one before the old child's
@@ -768,39 +857,7 @@ export class Node extends EventTarget {
     if (arguments.length === 0) throw new TypeError('Node argument required');
     if (other == null) return false;
     if (!cssNativeNodeBrand(other)) throw new TypeError('Expected Node');
-    const left = treePrivateArray(), right = treePrivateArray();
-    treePrivateAppend(left, this); treePrivateAppend(right, other);
-    for (let pair = 0; pair < left.length; pair++) {
-      const a = left[pair], b = right[pair];
-      if (a === b) continue;
-      const kind = equalityNodeKind(a);
-      if (kind !== equalityNodeKind(b)) return false;
-      if (kind === 1) {
-        if (collectionElementNamespace(a) !== collectionElementNamespace(b) || formControlName(a) !== formControlName(b) || privateElementPrefix(a) !== privateElementPrefix(b)) return false;
-        const attrs = readPrivateElementAttributes(a), otherAttrs = readPrivateElementAttributes(b);
-        if (attrs.length !== otherAttrs.length) return false;
-        for (let i = 0; i < attrs.length; i++) {
-          const attr = attrs[i]; let found = false;
-          for (let j = 0; j < otherAttrs.length; j++) {
-            const otherAttr = otherAttrs[j];
-            if (attributeNamespace(attr) === attributeNamespace(otherAttr) && attr.name === otherAttr.name && attr.value === otherAttr.value) { found = true; break; }
-          }
-          if (!found) return false;
-        }
-      } else if (kind === 2) {
-        const attr = attributeState(a), otherAttr = attributeState(b);
-        if (attr.namespace !== otherAttr.namespace || attr.localName !== otherAttr.localName || attr.source.value !== otherAttr.source.value) return false;
-      } else if (kind === 10) {
-        const record = privateDoctypeIdentity(a), otherRecord = privateDoctypeIdentity(b);
-        if (record.name !== otherRecord.name || record.publicId !== otherRecord.publicId || record.systemId !== otherRecord.systemId) return false;
-      } else if (kind === 3 || kind === 4 || kind === 7 || kind === 8) {
-        if (privateCharacterDataValue(a) !== privateCharacterDataValue(b) || (kind === 7 && privatePiTarget(a) !== privatePiTarget(b))) return false;
-      }
-      const children = internalChildren(a), otherChildren = internalChildren(b);
-      if (children.length !== otherChildren.length) return false;
-      for (let i = 0; i < children.length; i++) { treePrivateAppend(left, children[i]); treePrivateAppend(right, otherChildren[i]); }
-    }
-    return true;
+    return equalNodeTrees(this, other);
   }
   isSameNode(other) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
@@ -814,16 +871,7 @@ export class Node extends EventTarget {
     if (arguments.length === 0) throw new TypeError('Node argument required');
     if (other == null) return false;
     if (!cssNativeNodeBrand(other)) throw new TypeError('Expected Node');
-    const seen = new namespaceSeenCtor();
-    let n = other;
-    while (n) {
-      if (n === this) return true;
-      if (snapshotApply(namespaceSeenHas, seen, [n])) return false;
-      snapshotApply(namespaceSeenAdd, seen, [n]);
-      n = privateParent(n);
-      if (n != null && !cssNativeNodeBrand(n)) throw new TypeError('Invalid node storage');
-    }
-    return false;
+    return nodeContains(this, other);
   }
 
   get isConnected() {
@@ -6216,13 +6264,14 @@ function createHtmlArrayNamespaces(ns, html, head, title) {
   const h=cssOriginDescriptor(ns,`${html}`), d=cssOriginDescriptor(ns,`${head}`), t=cssOriginDescriptor(ns,`${title}`);
   return h?.value===0 && d?.value===0 && t?.value===0;
 }
-function createHtmlTypedNamespace(ns, index, length) { return index>=0 && index<length && ns[index]===0; }
+function createHtmlNamespaceBounds(html, head, title, length) { return html>=0 && head>=0 && title>=0 && html<length && head<length && title<length; }
 function createHtmlNamespaces(buffer, html, head, title) {
   const soa=cssOriginDescriptor(buffer,'soa')?.value, ns=soa && cssOriginDescriptor(soa,'ns')?.value;
   if (createHtmlIsArray(ns)) return createHtmlArrayNamespaces(ns, html, head, title);
   if (cssOriginApply(createHtmlTypedTag,ns,[]) !== 'Uint8Array') return false;
   const length=cssOriginApply(createHtmlTypedLength,ns,[]);
-  return createHtmlTypedNamespace(ns,html,length) && createHtmlTypedNamespace(ns,head,length) && createHtmlTypedNamespace(ns,title,length);
+  if (!createHtmlNamespaceBounds(html,head,title,length)) return false;
+  return ns[html]===0 && ns[head]===0 && ns[title]===0;
 }
 export class DOMImplementation {
   #document;
