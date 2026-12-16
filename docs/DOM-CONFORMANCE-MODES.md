@@ -147,7 +147,7 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |
 | `foreign-attribute-selector-case` | Foreign attribute names exact | ASCII-insensitive in HTML documents; XML exact |
 | `legacy-document-xml-properties` (native only) | Omit xmlEncoding, xmlStandalone, xmlVersion | Retain measured legacy properties |
-| `dom-selector-sensitive-flag` (native only in this milestone) | Admit s/S in DOM attribute selectors | Reject direct s/S syntax |
+| `dom-selector-sensitive-flag` (native and npm) | Admit s/S in DOM attribute selectors | Reject direct s/S syntax |
 | `create-document-qualified-name` (native and npm) | Keep full remainder after first colon | Truncate after second name part |
 | `xml-document-clone-base` (native only) | Retain effective XML clone base override | Drop shallow XHTML clone override |
 

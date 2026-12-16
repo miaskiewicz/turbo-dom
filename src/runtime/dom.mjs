@@ -64,16 +64,18 @@ function cssStateKey(doc, sel) {
   if (!doc || !selNeedsCssState(sel)) return null;
   return ensureCssState(doc);
 }
+const queryDocumentKeys=new WeakMap(),queryDocGet=WeakMap.prototype.get,queryDocSet=WeakMap.prototype.set;
+function queryDocumentKey(doc){let key=cssOriginApply(queryDocGet,queryDocumentKeys,[doc]);if(!key){key={};cssOriginApply(queryDocSet,queryDocumentKeys,[doc,key]);}return key;}
 function cachedQSA(node, sel) {
-  const doc = node.ownerDocument || node;
+  const doc = privateOwner(node)||node, documentKey=queryDocumentKey(doc);
   const v = doc.__version || 0;
   const st = cssStateKey(doc, sel);
   let cache = node.__qaCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v && c.s === st) return staticNodeList(c.r); }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st) return staticNodeList(c.r); }
   else cache = node.__qaCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qselAll(node, sel);
-  cache.set(sel, { v, r, s: st });
+  cache.set(sel, { d:documentKey, v, r, s: st });
   return staticNodeList(r);
 }
 // memoize the className → class-list split (pure; the regex split showed up per
@@ -99,15 +101,15 @@ function splitClasses(cls) {
   return tokens;
 }
 function cachedQS(node, sel) {
-  const doc = node.ownerDocument || node;
+  const doc = privateOwner(node)||node, documentKey=queryDocumentKey(doc);
   const v = doc.__version || 0;
   const st = cssStateKey(doc, sel);
   let cache = node.__qsCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v && c.s === st) return c.r; }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st) return c.r; }
   else cache = node.__qsCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qsel(node, sel);
-  cache.set(sel, { v, r, s: st });
+  cache.set(sel, { d:documentKey, v, r, s: st });
   return r;
 }
 import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
@@ -4154,6 +4156,7 @@ function tagMatchesForeign(c, raw, colon) {
   if (c.localName === raw) return c.__prefix === undefined;
   return colon && c.__prefix !== undefined && `${c.__prefix}:${c.localName}` === raw;
 }
+export function selectorSupportsSensitiveFlag(node){return documentUsesStandard(privateOwner(node),'dom-selector-sensitive-flag');}
 export function selectorDocumentIsHtml(element){return isHtmlDocument(collectionElementDocument(element));}
 export function selectorQueryShadowRoot(node){let root=node;while(privateParent(root))root=privateParent(root);return isRuntimeShadowRoot(root)?root:null;}
 function collectByTag(root, raw, tag = raw) {

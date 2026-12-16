@@ -1,6 +1,6 @@
 import { constraintState } from './form-validity.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
-import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot} from './dom.mjs';
+import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot,selectorSupportsSensitiveFlag} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -289,11 +289,12 @@ function scanAttrOp(s, i, src) {
   if (s[i] === '=') return { op: 'equals', end: i + 1 };
   throw syntax(src, 'attribute operator');
 }
-// The optional modifier at `i` (only `i`), then the end of the selector.
-function parseAttrModifier(attr, s, i, src) {
+// Attribute modifiers; DOM spec profiles also accept explicit sensitivity.
+function parseAttrModifier(attr, s, i, src, options) {
   if (i >= s.length) return;
   const m = s[i];
   if (m === 'i' || m === 'I') attr.ci = true;
+  else if(options?.sensitiveFlag && (m==='s'||m==='S'))attr.cs=true; // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome158 rejects explicit sensitivity.
   else throw syntax(src, 'attribute modifier');
   if (skipWsAt(s, i + 1) < s.length) throw syntax(src, 'attribute selector');
 }
@@ -302,7 +303,7 @@ function parseAttrNsPrefix(s, i) {
   if (s[i] === '|' && s[i + 1] !== '=') return { ns: null, end: i + 1 };
   return { ns: null, end: i };
 }
-function parseAttr(raw, src) {
+function parseAttr(raw, src, options) {
   const s = raw;
   const prefix = parseAttrNsPrefix(s, skipWsAt(s, 0));
   let i = prefix.end;
@@ -318,7 +319,7 @@ function parseAttr(raw, src) {
   const op = scanAttrOp(s, i, src);
   const v = scanAttrValue(s, skipWsAt(s, op.end), src);
   attr.match = { op: op.op, value: v.value };
-  parseAttrModifier(attr, s, skipWsAt(s, v.end), src);
+  parseAttrModifier(attr, s, skipWsAt(s, v.end), src, options);
   return attr;
 }
 
@@ -537,10 +538,10 @@ function pseudoArgumentEnd(src, end, options) {
   return end < src.length ? end + 1 : src.length;
 }
 // The attribute selector at `i` (src[i] is `[`): pushes its token, returns the next index.
-function scanAttrToken(src, i, tokens) {
+function scanAttrToken(src, i, tokens, options) {
   const { inner, end } = scanBalanced(src, i + 1, '[', ']');
   if (end >= src.length) throw new SelectorSyntaxError(`unterminated attribute selector: ${src.slice(i)}`);
-  tokens.push({ k: 'attr', attr: parseAttr(inner, src) });
+  tokens.push({ k: 'attr', attr: parseAttr(inner, src, options) });
   return end + 1;
 }
 // The id / class selector at `i` (src[i] is `#` / `.`): pushes its token, returns the next
@@ -564,7 +565,7 @@ function tokenizeStep(src, i, tokens, options) {
 function tokenizeSimple(src, i, c, tokens, options) {
   if (c === '*' || c === '|' || startsIdent(src, i)) return scanTypeToken(src, i, tokens);
   if (c === '#' || c === '.') return scanHashOrClassToken(src, i, tokens);
-  if (c === '[') return scanAttrToken(src, i, tokens);
+  if (c === '[') return scanAttrToken(src, i, tokens, options);
   if (c === ':') return scanPseudoToken(src, i, tokens, options);
   return tokenizeScopeReference(src, i, c, tokens, options);
 }
@@ -609,7 +610,7 @@ function parsePlainPseudo(name, src) {
 const NTH = new Set(['nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type']);
 // A nested selector-list pseudo (`:not` / `:is` / `:where` / `:-webkit-any`): its `parsed`.
 function cssParseOptions(options) {
-  return { allowScopeReference: options?.allowScopeReference, stylesheet: options?.stylesheet, shadow: options?.shadow };
+  return { allowScopeReference: options?.allowScopeReference, stylesheet: options?.stylesheet, shadow: options?.shadow, sensitiveFlag:options?.sensitiveFlag };
 }
 function parseListPseudo(name, arg, inHas, inCompound, options) {
   if (name === 'not') return { list: parseList(arg, { ...cssParseOptions(options), nested: true, forgiving: false, inHas, compound: inCompound, inCompound }) };
@@ -864,22 +865,23 @@ function parseComplex(src) {
 // constantly; parsing once and reusing is a large win on query-heavy suites. Bounded so a
 // pathological generator can't grow it without limit. Invalid selectors are not cached
 // (they throw every time, like the browser).
-const __selectorCache = new Map();
-export function parseSelectorList(selector, dom = false) {
-  const hit = __selectorCache.get(selector);
+const __selectorCache = new Map(), __sensitiveSelectorCache=new Map();
+export function parseSelectorList(selector, dom = false, sensitiveFlag=false) {
+  const cache=sensitiveFlag?__sensitiveSelectorCache:__selectorCache;
+  const hit = cache.get(selector);
   if (hit !== undefined) return hit;
   let parsed;
   if (dom) {
     const text = String(selector);
-    try { parsed = parseSource(text, true); }
+    try { parsed = parseSource(text, true, {sensitiveFlag}); }
     catch (error) {
       if (!SelectorSyntaxError.has(error)) throw error;
       if (typeof SelectorDOMException === 'function') throw new SelectorDOMException(error.message, 'SyntaxError');
       const fallback = new Error(error.message); fallback.name = 'SyntaxError'; throw fallback;
     }
   } else parsed = parseSource(selector, true);
-  if (__selectorCache.size > 10000) __selectorCache.clear();
-  __selectorCache.set(selector, parsed);
+  if (cache.size > 10000) cache.clear();
+  cache.set(selector, parsed);
   return parsed;
 }
 // `closeAtEof`: a DOM-API selector string (a stylesheet prelude never ends inside a block).
@@ -1204,7 +1206,7 @@ function matchAttr(el, a) {
   const raw = plainAttr(el, name,fold);
   if (raw === null) return false;
   if (a.match.op === 'present') return true;
-  return matchValue(a.match, raw, a.ci === true || (html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el))));
+  return matchValue(a.match, raw, a.ci === true || (!a.cs && html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el))));
 }
 
 // The element `:scope` matches during the current match (null = stylesheet: `:root`).
@@ -1591,7 +1593,7 @@ function cssLivePseudo(el, name) {
 // `el.matches(selector)`; `scope` is the `:scope` element (`el` by default; null in a
 // stylesheet, where `:scope` is `:root`). Throws SyntaxError on an invalid selector.
 export function matchesSelector(el, selector, scope = el) {
-  const list = parseSelectorList(selector, true);
+  const list = parseSelectorList(selector, true, selectorSupportsSensitiveFlag(el));
   const saved = currentScope;
   const savedCss = currentCssContext;
   currentScope = scope;
@@ -1675,7 +1677,7 @@ function queryWalk(root, selector, first) {
     visit(root);
     return out;
   }
-  const list = parseSelectorList(selector, true);
+  const list = parseSelectorList(selector, true, selectorSupportsSensitiveFlag(root));
   const single = list.length === 1 ? list[0] : null;
   const saved = currentScope;
   const savedCss = currentCssContext;
