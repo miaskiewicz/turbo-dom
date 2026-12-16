@@ -707,7 +707,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...observableGlobals, ...(legacyDomError ? ['DOMError'] : []), ...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: [...observableGlobals, ...(legacyDomError ? ['DOMError'] : []), ...Object.keys(base), ...(observable ? ['DocumentFragment'] : []), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);
