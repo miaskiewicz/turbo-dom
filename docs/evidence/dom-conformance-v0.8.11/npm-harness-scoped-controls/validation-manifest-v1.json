@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "sourceCommit": "a7b32c869",
+  "baseRelease": "cd2418cff",
+  "reviewedIntegratedNativeAndConsumerRepair": "e0da3a75e",
+  "reviewedIntegratedPassiveGuard": "ae6ca8ade",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sources": {
+    "harness/dom-wpt/collection-iteration-proof.test.mjs": "3d0c4dd4acf402237138ab73acd96a15111ef4063657b98af1cf18837cb7d2ea",
+    "harness/dom-wpt/generated-title-proof.test.mjs": "ded4fc78cdaa9881159b0f1f6bcb37f6457b9bfd69c50a08a7b5070908b794a0",
+    "harness/dom-wpt/named-selector-host.test.mjs": "3daa38faed5b86c708bd9d265d9d6800539b74e4ee67b62b2c0eba76ced78985",
+    "harness/dom-wpt/nodelist-iteration-proof.test.mjs": "c5747970a1c8989561e1a79292c729aa533e870d4a9f5897c6b4fc6e89f573fb",
+    "harness/dom-wpt/npm-authored-host.test.mjs": "df797cd317ece187911ac3aa14862b058a9c4c193d8d90d67e7b6977dce998db",
+    "harness/dom-wpt/npm-classic-assertion-proof.test.mjs": "004fad41ded465fa36a21bfaa6b7269d4f5065bf43db43ef807288126f2e600c",
+    "harness/dom-wpt/npm-event-same-realm.test.mjs": "0d1998282928bc232249d7cbbd7acbb52822d65bee13401b682edaeda6d15a92",
+    "harness/dom-wpt/npm-scoped-fault.test.mjs": "b720a1a1817557c22c1ab3ba4f5e117ab817b6b42437a283681d0c476e3d8a87",
+    "harness/dom-wpt/npm-treewalker-same-realm.test.mjs": "3328fe9fafd89b1a9021c344bab0f28ac39abeb04823f75bdc88c562ed9af96c",
+    "harness/dom-wpt/test-support/npm-scoped-fault.mjs": "980304d5209310c731a788b45923c7d05f98348d72059e6a8fc4c465b5493486",
+    "harness/dom-wpt/tokenlist-iteration-proof.test.mjs": "3c0d21357b04d1f72535b9ed643e6f26bc6573cff280b72637c70d9d00f93677"
+  },
+  "archiveSha256": "f179cea3ca15444a43685664d1380e277ae5010f9aa8f6de39077c7babef5de1",
+  "entries": {
+    "logs/original-full-36-failures.log": "f3c92f838fd85d32c616d142946de9093147a30f1185fa6971454d5517c09f26",
+    "logs/assigned-focused-pass.log": "ae8badd6c29d45af612259b6e06bafd5d0eb6fee593df5c89f358fb714290606",
+    "logs/normal-commit-pass.log": "6b77089fc3a82c0f770f688c0dbd3b6cd283a3a9afe13fe219c0b93f748a258c",
+    "logs/witness-selftest-pass.log": "2b509c8df3e2dad3907672ac3702ae9841b79875aeb8b18217afc91df5f120c4",
+    "logs/combined-full-sleep-interrupted.log": "591ee9bfeaee3f6ec56bbfd379e7d0f3089eec8063f654b6f7f267527110c664",
+    "logs/sleep-transitions-only.log": "e703730083b6afec4ba9962bb1de19a6859a2d5b11a98eaea4050327f469ad99",
+    "logs/four-unchanged-caffeinated-pass.log": "f7ab0f407b7e59e530ee5527e2b09309693aee2b8cfa25026371393816379b0a",
+    "controls/actual-method-witnesses.jsonl": "489bd635b88c83024a1ba8420e9b66bbbe802000e3612a718ecdb0e42e667342",
+    "controls/independent-review.json": "710bb227c749cc39a85d069269ca80a684b72d2522055fa12e8a185ac7d6bb37",
+    "scripts/enabled-full-run.py": "5e5a18dceb1264020e98c636cbf07a101514101a20cc3c4951d36aa7dae49659",
+    "scripts/four-unchanged-replay.py": "86edcdd0d9335d06fc123a008485c3587761c89acbe5d78659a14ccf974f9bd5",
+    "controls/classic-inventory-summary.json": "96e96a9572e27afc46e50cd13ae962fb09118f1c753323b49202de12b01252e9",
+    "controls/six-retained-isTrusted-title-rows.json": "e2b8168a703213d525297f127f85bc0bd07eef3d7e12ead4319705ccfaf1316a"
+  },
+  "normalHook": {
+    "tests": 2525,
+    "pass": 2522,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.37
+  },
+  "assignedFocused": {
+    "tests": 49,
+    "pass": 41,
+    "fail": 0,
+    "explicitExternalNativeSkips": 8
+  },
+  "enabledFullHarness": {
+    "tests": 1045,
+    "pass": 1029,
+    "fail": 4,
+    "skip": 12,
+    "sleepInterrupted": true,
+    "singleGreenRun": false
+  },
+  "exactFailedTestReplay": {
+    "tests": 4,
+    "pass": 4,
+    "fail": 0,
+    "skip": 0,
+    "processScopedCaffeinate": "-i",
+    "sourceAndBudgetsUnchanged": true
+  },
+  "faultWitnesses": {
+    "records": 19,
+    "actualWptControls": 17,
+    "selftestActive": 1,
+    "deliberatelyInactiveSelftest": 1,
+    "calls": 170
+  },
+  "classic": {
+    "sources": 23,
+    "rows": 42235,
+    "sameBudgets": {
+      "vmMilliseconds": 5000,
+      "childMilliseconds": 15000,
+      "testMilliseconds": 60000
+    }
+  },
+  "runtimeOrWptOrValidatorChanges": false,
+  "full401Battery": false
+}
