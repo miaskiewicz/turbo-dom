@@ -1,0 +1,41 @@
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { parseArgs } from "node:util";
+const { values } = parseArgs({options:{chrome:{type:"string"},out:{type:"string"}}});
+if (!values.chrome || !values.out || !process.env.PLAYWRIGHT_CORE) throw new Error("Pass --chrome, --out, and PLAYWRIGHT_CORE");
+const hash = (data) => createHash("sha256").update(data).digest("hex");
+const executableSha256 = hash(readFileSync(values.chrome));
+if (executableSha256 !== "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97") throw new Error("Chrome pin mismatch");
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
+const browser = await chromium.launch({executablePath:values.chrome,headless:true});
+const configs=[
+ {tracks:[40,60],count:5},
+ {tracks:[20,30,40],rows:[30,50],count:8},
+ {tracks:[40,60],rows:[30],count:5},
+ {tracks:[40,60],count:1},
+ {tracks:[40,60],rows:[30,40,50],count:3},
+ {tracks:[40,60],count:5,gap:"gap:4px 8px",rowGap:4,columnGap:8},
+ {tracks:[40,60],count:5,gap:"row-gap:5px;column-gap:3px;grid-auto-flow:row dense;grid-auto-rows:auto;grid-auto-columns:auto",rowGap:5,columnGap:3},
+ {tracks:[40,60],rows:[30],count:5,gap:"row-gap:0.5px;column-gap:1.25px",rowGap:0.5,columnGap:1.25},
+];
+try {
+ if(browser.version()!=="158.0.8127.88")throw new Error("Chrome version mismatch");
+ const page=await browser.newPage({viewport:{width:240,height:200},deviceScaleFactor:1}),cases=[],inputs=[];
+ for(const config of configs)for(const owner of [...new Set([0,Math.floor(config.count/2),config.count-1])])for(const width of ['auto','50%'])for(const heightMode of ['fixed','auto','percent','auto-owner'])for(const tag of ['div','span'])inputs.push({...config,owner,width,heightMode,tag});
+ inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-rows:20px',unsupported:true});
+ inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-flow:column',unsupported:true});
+ for(const input of inputs) {
+  const {tracks,rows,count,owner,width,heightMode,tag}=input;
+  const items=Array.from({length:count},(_,i)=>{const h=rows?.[Math.min(Math.floor(i/tracks.length),rows.length-1)]??30;const size=heightMode==='auto'||(heightMode==='auto-owner'&&i===owner)?'auto':heightMode==='percent'&&i===owner?'50%':`${h}px`;return `<div ${i===owner?'id=p':''} style="width:${width};height:${size};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`\n <${tag} id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></${tag}>\n `:''}</div>`;}).join('\n ');
+  const html=`<!doctype html><body style="margin:0;height:1000px">\n <div style="position:absolute;left:40px;top:30px">\n <div id=g style="display:grid;width:${tracks.reduce((a,b)=>a+b,0)+(input.columnGap||0)*(tracks.length-1)}px;grid-template-columns:${tracks.map(w=>`${w}px`).join(' ')};${rows?`grid-template-rows:${rows.map(h=>`${h}px`).join(' ')};`:''}${input.gap||''}">\n ${items}\n </div>\n </div>\n </body>`;
+  await page.setContent(html);
+  await page.evaluate(()=>scrollTo(0,0));
+  const sample=()=>{const rects=['g','p','f'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});const r=document.getElementById('f').getBoundingClientRect();return {rects,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||''};};
+  const initial=await page.evaluate(sample);
+  await page.evaluate(()=>scrollTo(0,20));
+  const scrolled=await page.evaluate(sample);
+  cases.push({...input,html,initial,scrolled});
+ }
+ writeFileSync(values.out,JSON.stringify({browser:browser.version(),executableSha256,probeSha256:hash(readFileSync(new URL(import.meta.url))),cases},null,2)+"\n",{flag:"wx"});
+} finally {await browser.close();}
