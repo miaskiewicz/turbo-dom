@@ -6147,7 +6147,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
         }
         // Web IDL converts the repetition argument before checking source state.
-        var rep = repetition === null ? 'repeat' : '' + repetition;
+        var rep = repetition === null ? 'repeat' : `${repetition}`;
         if (hostState) hostState = __hostImageBrand(image);
         if (hostState === 3 || hostState === 5 || hostState === 7) {
           var reason = hostState === 3 ? 'The image source is detached' : hostState === 5 ?
