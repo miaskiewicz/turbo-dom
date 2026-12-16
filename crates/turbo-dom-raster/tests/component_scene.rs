@@ -2778,3 +2778,278 @@ fn group_overwrite_keeps_zero_opacity_and_unsupported_guards() {
         );
     }
 }
+
+#[test]
+fn inner_group_overwrite_keeps_shared_buffer_scope_and_matches_chrome() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_raster::SceneGroupPaintEvent as Event;
+    fn node(value: &serde_json::Value) -> StyledNode {
+        let pairs: Vec<_> = value["style"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (p[0].as_str().unwrap(), p[1].as_str().unwrap()))
+            .collect();
+        box_node(
+            &pairs,
+            value["children"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(node)
+                .collect(),
+        )
+    }
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/component_scene/inner-group-occlusion-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(control["deviceScaleFactor"], 1);
+    assert_eq!(
+        control["viewport"],
+        serde_json::json!({"width":100,"height":100})
+    );
+    assert_eq!(
+        control["sourceSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-inner-group-occlusion-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(control["cases"].as_array().unwrap().len(), 5);
+    for case in control["cases"].as_array().unwrap() {
+        let captured = scene(&[node(&case["tree"])], false);
+        let path: Vec<_> = case["selectedPath"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_u64().unwrap() as usize)
+            .collect();
+        let selection = captured
+            .select(&captured.source_at_path(&path).unwrap())
+            .unwrap();
+        let points: Vec<[u32; 2]> = case["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| [p[0].as_u64().unwrap() as u32, p[1].as_u64().unwrap() as u32])
+            .collect();
+        let receipt = captured
+            .component_inner_group_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .unwrap();
+        let external = captured
+            .component_group_solid_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .unwrap();
+        assert!(external
+            .occlusion
+            .samples
+            .iter()
+            .all(|sample| sample.opaque_later_cover.is_none()));
+        assert_eq!(
+            receipt.selected_own_fragments,
+            selection.own_fragment_indices()
+        );
+        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
+            let png: Vec<u8> = case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_u64().unwrap() as u8)
+                .collect();
+            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
+            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            for sample in &receipt.samples {
+                let c = chrome
+                    .pixel(sample.device_xy[0], sample.device_xy[1])
+                    .unwrap();
+                assert_eq!(
+                    if key == "full" {
+                        sample.full
+                    } else {
+                        sample.without_selected
+                    },
+                    [c.red(), c.green(), c.blue(), c.alpha()],
+                    "{} {key}",
+                    case["name"]
+                );
+            }
+        }
+        let selected_events: Vec<_> = receipt
+            .paint_events
+            .iter()
+            .enumerate()
+            .filter_map(|(position, event)| match event {
+                Event::OwnPaint {
+                    fragment_index,
+                    active_opacity_groups,
+                } if selection.own_fragment_indices().contains(fragment_index) => {
+                    Some((position, active_opacity_groups))
+                }
+                _ => None,
+            })
+            .collect();
+        for (index, sample) in receipt.samples.iter().enumerate() {
+            assert_eq!(
+                sample.inner_group_cover.is_some(),
+                case["covered"][index].as_bool().unwrap(),
+                "{} {index}",
+                case["name"]
+            );
+            if let Some(cover) = &sample.inner_group_cover {
+                assert_eq!(cover.unattenuated_replay_rgba, [0, 0, 0, 255]);
+                assert!(!cover.shared_opacity_groups.is_empty());
+                assert_eq!(sample.full, sample.without_selected);
+                assert_eq!(
+                    captured.layout().fragments()[cover.fragment_index].source_id,
+                    cover.source_id
+                );
+                let position=receipt.paint_events.iter().position(|event|matches!(event,Event::OwnPaint{fragment_index,active_opacity_groups} if *fragment_index==cover.fragment_index && *active_opacity_groups==cover.shared_opacity_groups)).unwrap();
+                for (selected_position, active) in &selected_events {
+                    assert!(*selected_position < position);
+                    assert!(active.starts_with(&cover.shared_opacity_groups));
+                }
+                let groups: std::collections::HashSet<_> = selected_events
+                    .iter()
+                    .flat_map(|(_, active)| active.iter().copied())
+                    .collect();
+                for (composite_position, event) in receipt.paint_events.iter().enumerate() {
+                    if let Event::OpacityGroupComposited { fragment_index } = event {
+                        if groups.contains(fragment_index)
+                            && !cover.shared_opacity_groups.contains(fragment_index)
+                        {
+                            assert!(composite_position < position);
+                        }
+                    }
+                }
+                let original = captured
+                    .select(&captured.source(cover.source_id.unwrap()).unwrap())
+                    .unwrap();
+                let rgba = captured.component_rgba(&original, PAGE, 1.0).unwrap();
+                let at = (sample.device_xy[1] * 100 + sample.device_xy[0]) as usize * 4;
+                assert!(rgba.rgba()[at + 3] < 255);
+                assert!(rgba.rgba()[at + 3] > 0);
+            }
+        }
+        if case["name"] == "different-nearopaque-cover-group" {
+            assert_eq!(receipt.samples[0].full, receipt.samples[0].without_selected);
+            assert!(receipt.samples[0].inner_group_cover.is_none());
+        }
+        let scaled = captured
+            .component_inner_group_opaque_occlusion_samples(
+                &selection,
+                PAGE,
+                2.0,
+                &[[10, 10], [50, 10], [90, 10]],
+            )
+            .unwrap();
+        assert_eq!(
+            scaled
+                .samples
+                .iter()
+                .map(|s| s.inner_group_cover.is_some())
+                .collect::<Vec<_>>(),
+            receipt
+                .samples
+                .iter()
+                .map(|s| s.inner_group_cover.is_some())
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
+fn inner_group_overwrite_keeps_profile_and_budget_guards() {
+    let captured = scene(
+        &[box_node(
+            &[
+                ("width", "30px"),
+                ("height", "30px"),
+                ("opacity", "0.5"),
+                ("background-color", "red"),
+            ],
+            vec![],
+        )],
+        false,
+    );
+    let selected = captured
+        .select(&captured.source(SourceId(1)).unwrap())
+        .unwrap();
+    assert!(matches!(
+        foreign_scene_for_coverage().component_inner_group_opaque_occlusion_samples(
+            &selected,
+            PAGE,
+            1.0,
+            &[]
+        ),
+        Err(SceneSourceError::ForeignScene)
+    ));
+    assert!(captured
+        .component_inner_group_opaque_occlusion_samples(&selected, PAGE, 1.0, &vec![[0, 0]; 129])
+        .is_err());
+    assert!(captured
+        .component_inner_group_opaque_occlusion_samples(
+            &selected,
+            Viewport {
+                width: 257,
+                height: 256
+            },
+            1.0,
+            &[]
+        )
+        .is_err());
+    let mut nested = box_node(
+        &[
+            ("width", "30px"),
+            ("height", "30px"),
+            ("background-color", "red"),
+        ],
+        vec![],
+    );
+    for _ in 0..9 {
+        nested = box_node(
+            &[("width", "30px"), ("height", "30px"), ("opacity", "0.5")],
+            vec![nested],
+        );
+    }
+    let over = scene(&[nested], false);
+    let selected = over.select(&over.source(SourceId(1)).unwrap()).unwrap();
+    assert!(over
+        .component_inner_group_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+        .is_err());
+    for extra in [
+        ("filter", "blur(1px)"),
+        ("border", "1px solid red"),
+        ("box-shadow", "1px 1px red"),
+        ("background-image", "linear-gradient(red,blue)"),
+        ("clip-path", "polygon(0 0,40px 0,0 40px)"),
+    ] {
+        let captured = scene(
+            &[box_node(
+                &[
+                    ("width", "30px"),
+                    ("height", "30px"),
+                    ("opacity", "0.5"),
+                    extra,
+                ],
+                vec![],
+            )],
+            false,
+        );
+        let selected = captured
+            .select(&captured.source(SourceId(1)).unwrap())
+            .unwrap();
+        assert!(
+            captured
+                .component_inner_group_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+                .is_err(),
+            "{extra:?}"
+        );
+    }
+}

@@ -95,6 +95,55 @@ pub struct SceneGroupOpaqueOcclusionEvidence {
     pub paint_events: Vec<SceneGroupPaintEvent>,
 }
 
+/// A later opaque fill within a shared native opacity-buffer context.
+/// Replay keeps original layer allocations but composites them at alpha1.
+/// This is explicitly not the original page alpha or a final-pixel owner.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneInnerGroupCover {
+    pub fragment_index: usize,
+    pub source_id: Option<SourceId>,
+    pub shared_opacity_groups: Vec<usize>,
+    pub unattenuated_replay_rgba: [u8; 4],
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneInnerGroupOcclusionSample {
+    pub device_xy: [u32; 2],
+    pub full: [u8; 4],
+    pub without_selected: [u8; 4],
+    pub selected_alpha: u8,
+    pub inner_group_cover: Option<SceneInnerGroupCover>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SceneInnerGroupOcclusionEvidence {
+    pub device_size: [u32; 2],
+    pub selected_source_id: SourceId,
+    pub selected_own_fragments: Vec<usize>,
+    pub paint_events: Vec<SceneGroupPaintEvent>,
+    pub samples: Vec<SceneInnerGroupOcclusionSample>,
+}
+
+/// One-fill coverage replay only. Original opacity conditions still allocate
+/// every layer; only its final blend alpha is neutralized. No capture is changed.
+struct UnattenuatedPaint<'a> {
+    selected: SelectedPaint<'a>,
+}
+impl PaintInput for UnattenuatedPaint<'_> {
+    fn images(&self) -> &crate::PaintImages {
+        &self.selected.resources.images
+    }
+    fn layers(&self) -> Option<&ShadowLayers> {
+        Some(self.selected.layers)
+    }
+    fn paints_own(&self, fragment: &Fragment) -> bool {
+        self.selected.paints_own(fragment)
+    }
+    fn opacity_group_alpha(&self, _fragment: &Fragment) -> f32 {
+        1.0
+    }
+}
+
 struct NativeOpaqueReceipt {
     occlusion: SceneOpaqueOcclusionEvidence,
     vector_clips: Vec<SceneVectorClipInput>,
@@ -373,6 +422,140 @@ impl PreparedPaintScene {
         .map(|receipt| SceneGroupOpaqueOcclusionEvidence {
             occlusion: receipt.occlusion,
             paint_events: receipt.paint_events,
+        })
+    }
+
+    /// Prove selected paint overwritten inside a shared native opacity buffer.
+    /// All selected dispatches must descend from the witness's actual group stack.
+    /// Waits for deeper selected group composites before admitting the witness.
+    /// Coverage replay preserves original group allocation and neutralizes only
+    /// blend alpha; that replay is separately labelled in the returned witness.
+    /// Original full/counterfactual samples must still agree. Existing group caps
+    /// and solid-only admission apply; different group stacks remain inconclusive.
+    pub fn component_inner_group_opaque_occlusion_samples(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<SceneInnerGroupOcclusionEvidence, SceneSourceError> {
+        let grouped =
+            self.component_group_solid_opaque_occlusion_samples(selection, page, scale, points)?;
+        let mut fragments = Vec::new();
+        if !solid_boxes(self.snapshot.galley(), &mut fragments, true, true, true) {
+            return Err(SceneSourceError::Paint(
+                "inner-group source profile changed".into(),
+            ));
+        }
+        let events = &grouped.paint_events;
+        let selected_events: Vec<_> = events
+            .iter()
+            .enumerate()
+            .filter_map(|(position, event)| match event {
+                SceneGroupPaintEvent::OwnPaint {
+                    fragment_index,
+                    active_opacity_groups,
+                } if selection.own_fragments.contains(fragment_index) => {
+                    Some((position, active_opacity_groups))
+                }
+                _ => None,
+            })
+            .collect();
+        let selected_groups: HashSet<_> = selected_events
+            .iter()
+            .flat_map(|(_, active)| active.iter().copied())
+            .collect();
+        let metadata = self
+            .snapshot
+            .paint_metadata()
+            .expect("validated group metadata");
+        let mut samples: Vec<_> = grouped
+            .occlusion
+            .samples
+            .iter()
+            .map(|sample| SceneInnerGroupOcclusionSample {
+                device_xy: sample.device_xy,
+                full: sample.full,
+                without_selected: sample.without_selected,
+                selected_alpha: sample.selected_alpha,
+                inner_group_cover: None,
+            })
+            .collect();
+        for (position, event) in events.iter().enumerate().rev() {
+            let SceneGroupPaintEvent::OwnPaint {
+                fragment_index,
+                active_opacity_groups: shared,
+            } = event
+            else {
+                continue;
+            };
+            if shared.is_empty()
+                || selected_events.is_empty()
+                || !selected_events
+                    .iter()
+                    .all(|(_, active)| active.starts_with(shared))
+            {
+                continue;
+            }
+            let mut last_effect = selected_events
+                .iter()
+                .map(|(position, _)| *position)
+                .max()
+                .expect("nonempty selected events");
+            for (position, event) in events.iter().enumerate() {
+                if let SceneGroupPaintEvent::OpacityGroupComposited { fragment_index } = event {
+                    if selected_groups.contains(fragment_index) && !shared.contains(fragment_index)
+                    {
+                        last_effect = last_effect.max(position);
+                    }
+                }
+            }
+            if position <= last_effect {
+                continue;
+            }
+            let fragment = fragments[*fragment_index];
+            if !matches!(fragment.content,FragmentContent::Box {background:Some(color),..} if color.a==255)
+            {
+                continue;
+            }
+            let pixels = self.paint_context(
+                &UnattenuatedPaint {
+                    selected: SelectedPaint {
+                        resources: &self.resources,
+                        layers: metadata.shadow_layers(),
+                        polygons: None,
+                        own: HashSet::from([std::ptr::from_ref(fragment) as usize]),
+                    },
+                },
+                page,
+                scale,
+            )?;
+            for sample in samples
+                .iter_mut()
+                .filter(|sample| sample.selected_alpha > 0 && sample.inner_group_cover.is_none())
+            {
+                let color = rgba(&pixels, sample.device_xy);
+                if color[3] == 255 {
+                    if sample.full != sample.without_selected {
+                        return Err(SceneSourceError::Paint(
+                            "inner-group overwrite disagrees with native counterfactual".into(),
+                        ));
+                    }
+                    sample.inner_group_cover = Some(SceneInnerGroupCover {
+                        fragment_index: *fragment_index,
+                        source_id: self.snapshot.fragments()[*fragment_index].source_id,
+                        shared_opacity_groups: shared.clone(),
+                        unattenuated_replay_rgba: color,
+                    });
+                }
+            }
+        }
+        Ok(SceneInnerGroupOcclusionEvidence {
+            device_size: grouped.occlusion.device_size,
+            selected_source_id: grouped.occlusion.selected_source_id,
+            selected_own_fragments: grouped.occlusion.selected_own_fragments,
+            paint_events: grouped.paint_events,
+            samples,
         })
     }
 

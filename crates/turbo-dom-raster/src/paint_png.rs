@@ -288,7 +288,7 @@ fn paint_node(
             images.opacity_group_begin(f);
             pm.paint_layer(
                 tiny_skia::IntRect::from_xywh(x0, y0, w, h).unwrap(),
-                f.opacity,
+                images.opacity_group_alpha(f),
                 tiny_skia::BlendMode::SourceOver,
                 |layer| {
                     paint_opaque_node(layer, node, images, local);
