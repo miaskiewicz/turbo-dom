@@ -237,7 +237,7 @@ mod tests {
         assert_eq!(run.length, 41.125);
         assert_eq!(
             (run.characters[0].start_x, run.characters[0].end_x),
-            (10.0, 24.453125)
+            (10.0, 24.453_125)
         );
         assert_eq!(
             run.characters[0].source.id,
