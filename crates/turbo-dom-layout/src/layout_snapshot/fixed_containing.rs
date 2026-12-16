@@ -1437,6 +1437,85 @@ fn safe_single_grid_parent(element: &crate::style::StyledElement) -> bool {
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
+    let flow = element.style.get("grid-auto-flow").unwrap_or("row");
+    if !flow
+        .split_ascii_whitespace()
+        .any(|token| token.eq_ignore_ascii_case("column"))
+    {
+        return safe_multi_grid_rows(element);
+    }
+    if !css_whitespace_only(flow) {
+        return false;
+    }
+    let mut flags = 0;
+    for token in flow.split_ascii_whitespace() {
+        let flag = if token.eq_ignore_ascii_case("column") {
+            1
+        } else if token.eq_ignore_ascii_case("dense") {
+            2
+        } else {
+            return false;
+        };
+        if flags & flag != 0 {
+            return false;
+        }
+        flags |= flag;
+    }
+    fn transpose(element: &crate::style::StyledElement) -> Option<crate::style::StyledElement> {
+        let mut out = element.clone();
+        for (x, y) in [
+            ("width", "height"),
+            ("min-width", "min-height"),
+            ("max-width", "max-height"),
+            ("left", "top"),
+            ("right", "bottom"),
+            ("column-gap", "row-gap"),
+            ("grid-template-columns", "grid-template-rows"),
+            ("grid-auto-columns", "grid-auto-rows"),
+        ] {
+            let a = element.style.get(x).map(str::to_owned);
+            let b = element.style.get(y).map(str::to_owned);
+            out.style.remove(x);
+            out.style.remove(y);
+            if let Some(value) = b {
+                out.style.set(x, value);
+            }
+            if let Some(value) = a {
+                out.style.set(y, value);
+            }
+        }
+        if let Some(value) = element.style.get("transform") {
+            if !value.eq_ignore_ascii_case("none") {
+                if !safe_column_translate(&element.style) {
+                    return None;
+                }
+                let (_, args, _) = function(value.trim())?;
+                let mut args = args.split(',').map(str::trim);
+                let x = args.next()?;
+                let y = args.next().unwrap_or("0px");
+                out.style.set("transform", format!("translate({y},{x})"));
+            }
+        }
+        out.children = element.children.iter().map(|node| {
+            let StyledNode::Element(child) = node else { return None; };
+            if child.children.iter().any(|node| !matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute") && leaf.children.is_empty())) { return None; }
+            Some(StyledNode::Element(transpose(child)?))
+        }).collect::<Option<_>>()?;
+        Some(out)
+    }
+    let Some(mut rows) = transpose(element) else {
+        return false;
+    };
+    rows.style.set(
+        "grid-auto-flow",
+        if flags & 2 != 0 { "row dense" } else { "row" }.to_owned(),
+    );
+    safe_multi_grid_rows(&rows)
+}
+
+fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
     if !(1..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
         return false;
@@ -1548,6 +1627,7 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     if row_flow {
         parent.remove("grid-auto-flow");
     }
+    parent.remove("height");
     if !safe_grid_parent(&parent) {
         return false;
     }
@@ -1557,6 +1637,15 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         .len()
         .div_ceil(tracks.len())
         .max(explicit_rows);
+    if let Some(height) = style.get("height") {
+        if !height.eq_ignore_ascii_case("auto")
+            && (literal_nonnegative_px(height).is_none()
+                || (explicit_rows..row_count)
+                    .any(|row| auto_rows[(row - explicit_rows) % auto_rows.len()].is_none()))
+        {
+            return false;
+        }
+    }
     let mut row_heights = rows.clone().unwrap_or_default();
     row_heights.resize(row_count, 0.0_f32);
     for row in explicit_rows..row_count {
