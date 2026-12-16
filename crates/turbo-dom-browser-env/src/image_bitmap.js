@@ -76,8 +76,9 @@
         if(alpha){bytes[to]=pixels.rgba[from];bytes[to+1]=pixels.rgba[from+1];bytes[to+2]=pixels.rgba[from+2];bytes[to+3]=alpha;}
       }
       const bitmap=create(proto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,width,height,bytes);
-      const prior=host.colorRecord(source);
-      const format=host.isImageData(source)||host.canvasSourceKind(source)==='canvas'?'BGRA':prior&&prior.bitmapFormat==='BGRA'?'BGRA':null;
+      const prior=host.colorRecord(source),offscreen=host.imageSourceState(source)===4&&host.offscreenState(source);
+      const directOffscreen=offscreen&&offscreen.hasContext()&&!crop&&opts.imageOrientation==='from-image'&&opts.resizeWidth===undefined&&opts.resizeHeight===undefined;
+      const format=host.isImageData(source)||host.canvasSourceKind(source)==='canvas'?'BGRA':directOffscreen?'RGBA':prior&&prior.bitmapFormat==='BGRA'?'BGRA':null;
       if(format)host.colorRecord(bitmap,{__proto__:null,bitmapFormat:format});
       return resolve(bitmap);
     }catch(error){return reject(error);}

@@ -88,9 +88,11 @@
       pixels=new U8(w*h*4);for(let i=0;i<w*h*4;i+=4){pixels[i]=fresh.bytes[i+(format==='BGRA'?2:0)];pixels[i+1]=fresh.bytes[i+1];pixels[i+2]=fresh.bytes[i+(format==='BGRA'?0:2)];pixels[i+3]=fresh.bytes[i+3];}
     }else{
       if(!host.isImageSource(source)||host.isImageData(source))throw new ErrorType('Invalid VideoFrame image source');
-      const current=host.imageSourceState(source);if(current===3||current===7)throw new Exception('VideoFrame source is detached or closed','InvalidStateError');
+      const current=host.imageSourceState(source),offscreen=(current===4||current===5)&&host.offscreenState(source);
+      if(current===5||offscreen&&(!offscreen.hasContext()||!offscreen.width()||!offscreen.height()))throw new Exception('OffscreenCanvas has no usable source state','InvalidStateError');
+      if(current===3||current===7)throw new Exception('VideoFrame source is detached or closed','InvalidStateError');
       const snapshot=host.snapshotImageSource(source);if(!snapshot)fail('VideoFrame source pixels or origin are not proved');w=snapshot.width;h=snapshot.height;if(w>32767||h>32767)throw new ErrorType('Invalid VideoFrame dimensions');
-      const bitmap=sourceState===2&&host.colorRecord(source);format=prior&&prior.format||bitmap&&bitmap.bitmapFormat||(host.canvasSourceKind(source)==='canvas'?'BGRA':null);if(format!=='RGBA'&&format!=='BGRA')fail('VideoFrame source format is not proved');
+      const bitmap=sourceState===2&&host.colorRecord(source);format=prior&&prior.format||bitmap&&bitmap.bitmapFormat||(offscreen?'RGBA':host.canvasSourceKind(source)==='canvas'?'BGRA':null);if(format!=='RGBA'&&format!=='BGRA')fail('VideoFrame source format is not proved');
       pixels=new U8(snapshot.rgba);if(!prior)for(let i=0;i<w*h*4;i+=4){if(pixels[i+3]!==0&&pixels[i+3]!==255)fail('Partial-alpha image-source frame conversion is not supported');if(!pixels[i+3])pixels[i]=pixels[i+1]=pixels[i+2]=0;}
     }
     if(displayWidth!==undefined&&displayWidth!==w||displayHeight!==undefined&&displayHeight!==h)fail('VideoFrame display resize is not supported');

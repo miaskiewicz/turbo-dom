@@ -3817,7 +3817,7 @@ fn video_frame_buffer_offsets_private_metadata_and_invalidations_are_safe() {
           try{Object.getOwnPropertyDescriptor(DOMRectReadOnly.prototype,'width').get.call(Object.create(DOMRectReadOnly.prototype))}catch(e){rectSpoof=e.name}
           const target=new Uint8Array(8);let reentry;try{await clone.copyTo(target,{get format(){clone.close();return 'RGBA'}})}catch(e){reentry=e.name}
           const unsupported=[];
-          for(const make of [()=>new VideoFrame(new Uint8Array(4),{format:'I420',codedWidth:1,codedHeight:1,timestamp:0}),()=>new VideoFrame(new Uint8Array(4),{format:'RGBA',codedWidth:1,codedHeight:1,timestamp:0,visibleRect:{x:0,y:0,width:1,height:1}}),()=>new VideoFrame(new OffscreenCanvas(1,1),{timestamp:0})]){try{make();unsupported.push('ok')}catch(e){unsupported.push(e.name)}}
+          for(const make of [()=>new VideoFrame(new Uint8Array(4),{format:'I420',codedWidth:1,codedHeight:1,timestamp:0}),()=>new VideoFrame(new Uint8Array(4),{format:'RGBA',codedWidth:1,codedHeight:1,timestamp:0,visibleRect:{x:0,y:0,width:1,height:1}}),()=>{const s=new OffscreenCanvas(1,1);s.getContext('2d').fillRect(.5,0,1,1);return new VideoFrame(s,{timestamp:0})}]){try{make();unsupported.push('ok')}catch(e){unsupported.push(e.name)}}
           const canvas=document.createElement('canvas');canvas.width=canvas.height=1;canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),0,0);
           try{new VideoFrame(canvas,{timestamp:0});unsupported.push('ok')}catch(e){unsupported.push(e.name)}
           return JSON.stringify([size,Array.from(output),Array.from(copied),rejects,colorSpoof,rectSpoof,reentry,Array.from(target),unsupported]);
@@ -3875,10 +3875,11 @@ fn video_frame_canvas_sources_require_verified_cross_document_origins() {
             scope,
             r#"(()=>{
           const source=frameOwner.contentDocument.createElement('canvas');source.width=source.height=1;source.getContext('2d').fillStyle='#ff0000';source.getContext('2d').fillRect(0,0,1,1);globalThis.foreignFrameCanvas=source;
-          try{new VideoFrame(source,{timestamp:0});return 'ok'}catch(e){return e.name}
+          const offscreen=new frameOwner.contentWindow.OffscreenCanvas(1,1);const c=offscreen.getContext('2d');c.fillStyle='#00ff00';c.fillRect(0,0,1,1);globalThis.foreignFrameOffscreen=offscreen;
+          const errors=[];for(const image of [source,offscreen]){try{new VideoFrame(image,{timestamp:0});errors.push('ok')}catch(e){errors.push(e.name)}}return errors;
         })()"#,
         );
-        assert_eq!(before, r#""NotSupportedError""#);
+        assert_eq!(before, r#"["NotSupportedError","NotSupportedError"]"#);
         let token = v8::String::new(scope, "https://same.example").unwrap();
         top.set_security_token(token.into());
         child.set_security_token(token.into());
@@ -3888,9 +3889,31 @@ fn video_frame_canvas_sources_require_verified_cross_document_origins() {
             r#"(()=>{
           const frame=new VideoFrame(foreignFrameCanvas,{timestamp:2});foreignFrameCanvas.width=2;
           const canvas=document.createElement('canvas').getContext('2d');canvas.fillStyle=canvas.createPattern(frame,'repeat');frame.close();canvas.fillRect(0,0,1,1);
-          return JSON.parse(__frameTopHost.snapshotJSON(canvas))[0][2].__canvasPattern.rgba;
+          const red=JSON.parse(__frameTopHost.snapshotJSON(canvas))[0][2].__canvasPattern.rgba;
+          const offscreenFrame=new VideoFrame(foreignFrameOffscreen,{timestamp:3});foreignFrameOffscreen.width=2;const other=document.createElement('canvas').getContext('2d');other.fillStyle=other.createPattern(offscreenFrame,'repeat');offscreenFrame.close();other.fillRect(0,0,1,1);
+          return [red,JSON.parse(__frameTopHost.snapshotJSON(other))[0][2].__canvasPattern.rgba];
         })()"#,
         );
-        assert_eq!(after, "[255,0,0,255]");
+        assert_eq!(after, "[[255,0,0,255],[0,255,0,255]]");
+    });
+}
+
+#[test]
+fn video_frame_offscreen_source_histories_match_chrome158() {
+    use sha2::Digest;
+    let probe = include_str!("video_frame_offscreen_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("video_frame_offscreen_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,&format!("globalThis.__frameAnswer=null;({probe}).then(v=>globalThis.__frameAnswer=v,e=>globalThis.__frameAnswer=JSON.stringify(['error',e.name,e.message]));"));
+        scope.perform_microtask_checkpoint();
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__frameAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(actual, control["result"]);
     });
 }
