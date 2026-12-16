@@ -197,6 +197,27 @@ mod tests {
         s.encode_utf16().collect()
     }
     #[test]
+    fn whitespace_and_malformed_references_follow_xml_rules() {
+        assert_eq!(
+            parse(&u("a \t= \n'x\ty\nz\r'")),
+            vec![(u("a"), u("x y z "))]
+        );
+        for source in [
+            "a='&#;'",
+            "a='&#x;'",
+            "a='&#xZZ;'",
+            "a='&#-1;'",
+            "a='unterminated",
+        ] {
+            assert!(parse(&u(source)).is_empty(), "{source}");
+        }
+        assert_eq!(
+            serialize(&[(u("a"), u("one")), (u("b"), u("two"))], false, false),
+            u("a=\"one\" b=\"two\"")
+        );
+    }
+
+    #[test]
     fn parses_complete_xml_grammar_or_nothing() {
         assert_eq!(
             parse(&u("  a='&amp;&#x41;' x=\"&quot;\"  ")),

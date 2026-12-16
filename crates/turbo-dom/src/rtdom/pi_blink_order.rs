@@ -166,6 +166,16 @@ fn order_with_budget(attrs: Attributes, limit: usize) -> Attributes {
 mod tests {
     use super::*;
     #[test]
+    fn rehash_budget_exhaustion_preserves_all_attributes() {
+        let attrs: Attributes = ["a", "b", "c", "d"]
+            .into_iter()
+            .map(|name| (name.encode_utf16().collect(), vec![42]))
+            .collect();
+        assert_eq!(order_with_budget(attrs.clone(), 4), attrs);
+        assert_ne!(hash(&[]), 0);
+    }
+
+    #[test]
     fn exhausted_collision_budget_preserves_source_order() {
         let attrs: Attributes = ["a", "x", "c"]
             .into_iter()

@@ -652,3 +652,60 @@ impl Tree {
             .map(|name| name.encode_utf16().collect())
     }
 }
+
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+
+    #[test]
+    fn detached_inner_html_preserves_context_and_original_units() {
+        let mut tree = Tree::parse("<table id=ctx><caption>keep</caption></table>");
+        let context = tree.query_selector("#ctx").unwrap();
+        let original = tree.children(context);
+        let scalar = tree.parse_inner_html_utf16(
+            context,
+            &"<tr><td>scalar</td></tr>"
+                .encode_utf16()
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(tree.local_name(scalar[0]), Some("tbody"));
+        assert_eq!(tree.parent(scalar[0]), None);
+        tree.set_processing_instructions(true);
+        let mut source = "<?target data?><tr><td>".encode_utf16().collect::<Vec<_>>();
+        source.extend([0xd800, 0xfeff]);
+        source.extend("</td></tr>".encode_utf16());
+        let transported = tree.parse_inner_html_utf16(context, &source);
+        assert_eq!(
+            tree.node_type(transported[0]),
+            NodeType::ProcessingInstruction
+        );
+        assert_eq!(
+            tree.processing_instruction_target_utf16(transported[0]),
+            Some("target".encode_utf16().collect())
+        );
+        assert_eq!(
+            tree.text_content_utf16(transported[1]),
+            vec![0xd800, 0xfeff]
+        );
+        assert_eq!(tree.children(context), original);
+    }
+
+    #[test]
+    fn scalar_pi_parser_keeps_instructions_and_selectedcontent() {
+        let dom = Tree::parse_pi_scalar_document("<?target data?><select><button><selectedcontent></selectedcontent></button><option selected>chosen</option></select>");
+        let tree = Tree::from_units_dom(&dom);
+        let first = tree.first_child(tree.root()).unwrap();
+        assert_eq!(tree.node_type(first), NodeType::ProcessingInstruction);
+        assert_eq!(
+            tree.node_value_utf16(first),
+            Some("data".encode_utf16().collect())
+        );
+        let selected = tree.query_selector("selectedcontent").unwrap();
+        assert_eq!(
+            tree.text_content_utf16(selected),
+            "chosen".encode_utf16().collect::<Vec<_>>()
+        );
+        let plain = Tree::from_units_dom(&Tree::parse_pi_scalar_document("<p>plain</p>"));
+        assert!(plain.query_selector("p").is_some());
+    }
+}

@@ -1124,6 +1124,61 @@ mod tests {
         );
         assert!(tree.query_selector("script").is_none());
     }
+    #[test]
+    fn declarative_stream_roots_keep_flags_and_drain_once() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new_with_declarative(&mut tree, false, true).unwrap();
+        write(&mut parser, &mut tree, "<div id=host><template shadowrootmode=OPEN shadowrootclonable shadowrootserializable shadowrootdelegatesfocus shadowrootslotassignment=MANUAL shadowrootreferencetarget=target><b>inside</b></template>light</div><section id=closed><template shadowrootmode=CLOSED>secret</template></section>");
+        parser.close(&mut tree).unwrap();
+        let roots = parser.take_shadow_roots();
+        assert_eq!(roots.len(), 2);
+        assert_eq!(roots[0].mode, "open");
+        assert!(
+            roots[0].clonable
+                && roots[0].serializable
+                && roots[0].delegates_focus
+                && roots[0].manual
+        );
+        assert_eq!(roots[0].target, Some("target".encode_utf16().collect()));
+        assert_eq!(
+            tree.shadow_root(tree.query_selector("#host").unwrap()),
+            Some(roots[0].root)
+        );
+        assert_eq!(
+            tree.text_content_utf16(roots[0].root),
+            "inside".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(roots[1].mode, "closed");
+        assert!(!roots[1].clonable && !roots[1].serializable && !roots[1].manual);
+        assert_eq!(
+            tree.text_content_utf16(roots[1].root),
+            "secret".encode_utf16().collect::<Vec<_>>()
+        );
+        assert!(parser.take_shadow_roots().is_empty());
+    }
+
+    #[test]
+    fn declarative_stream_rejects_bad_hosts_and_modes() {
+        for html in [
+            "<button><template shadowrootmode=open>",
+            "<div><template shadowrootmode=open></template><template shadowrootmode=closed>",
+            "<div><template shadowrootmode=invalid>",
+        ] {
+            let mut tree = empty();
+            let mut parser = DocumentStream::new_with_declarative(&mut tree, false, true).unwrap();
+            assert!(
+                parser
+                    .write(&mut tree, &html.encode_utf16().collect::<Vec<_>>())
+                    .is_err(),
+                "{html}"
+            );
+            assert_eq!(
+                parser.write(&mut tree, &[]),
+                Err("document stream is closed")
+            );
+        }
+    }
+
     fn empty() -> Tree {
         let mut tree = Tree::parse("");
         for node in tree.children(tree.root()) {
