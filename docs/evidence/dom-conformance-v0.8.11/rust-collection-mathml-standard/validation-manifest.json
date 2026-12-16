@@ -1,0 +1,147 @@
+{
+  "kind": "Bounded local native collection fix and exact MathML IDL dispute",
+  "sourceCommit": "984f6da47c0d858881c61c8986b1433de3b6bfe9",
+  "base": "3dba4463a",
+  "sourceHashes": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "d0b8073b823a544d8ebecd6ac66c11b9bb81b7a7645878f797aec1901ad3b2b6",
+    "crates/turbo-dom-browser-env/src/document_basics.js": "e802ccfea458c817ef7d25c3eb3c10bb2a8b2a1a10d6b3d08941872295896605",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "3aea4c2bc696531b541d3355c856e9de4d98660c09248c27b24935df632882fd",
+    "crates/turbo-dom-browser-env/examples/wpt_document_probe.rs": "b2caccf276504fe60ee08457fbff320641915e7c3a3348ac7fd67702e440e2d2",
+    "crates/turbo-dom-browser-env/examples/wpt_conformance/mod.rs": "d16c1ad28080b4ea7e272eb255abfac2ab8510fe08f5e19e359df2018a3a1cff",
+    "harness/dom-wpt/deviations.json": "213558d407e9454aa680a1064bfab5c2130d9796ca0fd8ad74340a298151ef40",
+    "harness/dom-wpt/strict-expected-failures.json": "49fb02f64a42e03531928da92304c0ad8b4d97070acbccba532796455a0d3fcc",
+    "harness/dom-wpt/strict-expected-failures.mjs": "5452e7f45afc56d6e91caa8295b4da62d401ba214768ea80e9c43e2c5b3ba17b",
+    "harness/dom-wpt/strict-expected-failures.test.mjs": "66c8168b90359fa91e7c58fb4075048da7465ecd7d1b25aad483a0ca6cb3be07",
+    "harness/dom-wpt/browser-env-document.mjs": "7644b4632a5770a6499b096f871a761b29201ce8a2c8d8e3978afea950f1b89b",
+    "harness/dom-wpt/worker-process.mjs": "a02deb8ade77a167ce343c350a52828fa499e51c9a8b9f2a329dd4e3d92ea66d",
+    "harness/dom-wpt/conformance-mode.mjs": "5f74274621f7c456693b7544b3cd55939406502d82827c9459d9e8adb4b59061",
+    "harness/dom-wpt/fixtures/strict-mathml-rel-frozen-report-v1.json.gz": "04921ed3ffd34d522e8cee0b84e42cdd8492c6934ba538b02d6ca3547133c66f"
+  },
+  "packed": {
+    "wpt-chrome-158-HTMLCollection-as-prototype.html.json.gz": "06b92d64829e3fcaa30389e2e745db512bc9bf7121d6a84336213be1b7c7c1bb",
+    "wpt-chrome-158-HTMLCollection-delete.html.json.gz": "d9c4b9a82df14f04f21b3f3b11a2eacdf1a5b308bbd6466ca581cde595fb655a",
+    "wpt-chrome-158-HTMLCollection-own-props.html.json.gz": "a8586d672c210e8d9496c6bca9f1b4f6421d58ca7b53f6d33e4b9cc351a791da",
+    "wpt-chrome-158-HTMLCollection-supported-property-indices.html.json.gz": "2263f9e7e04a0459d49b51ae75150e613d034679c3442bddb95ba9d6de73913c",
+    "wpt-chrome-158-HTMLCollection-supported-property-names.html.json.gz": "f33dbc462fded21d96658f628a17f8ac89c73dd85535f63e543a5085b77e2008",
+    "wpt-spec-HTMLCollection-as-prototype.html.json.gz": "8618ac094a50ea15153ea28d6d1ca714a600a2610013ccee7fa36d032aec1f93",
+    "wpt-spec-HTMLCollection-delete.html.json.gz": "e5ce092ff0a4d233511794e8a6d18cec333df91fdf85fb1ede5719b7bc1d3bf3",
+    "wpt-spec-HTMLCollection-own-props.html.json.gz": "cf590cb1cbebbc094779594160288a980f67f70c2059c8c2126b328ba8c8690d",
+    "wpt-spec-HTMLCollection-supported-property-indices.html.json.gz": "7cdc917014b0042b659890088780edf6280a55366bdb8a7652d1b146adad7fab",
+    "wpt-spec-HTMLCollection-supported-property-names.html.json.gz": "8863f6b85378ec9a30ff8ae03f1ed10b624615849c2e9836db0f5522d6eff73e",
+    "wpt-summary.json.gz": "98ff7c9a6b2ce500953fa92d138e1dfca4fd554cccb6656cbe90a65e2a8a7509",
+    "frozen-chrome-five-variants.json.gz": "cb200518258534cbe8c0ab3bf8c5347f5a5a052c664b67247ab48e1f2a9fb0a9",
+    "rust-collection-native-test-v1.log.gz": "4cc21b0e424758df4a8cbaeadea43cef54014e4b8d754d5c9532a0b8a8967b4a",
+    "rust-collection-native-test-v2.log.gz": "6dda29a30a7f1eac90f4fd9974959921b09b9a04ca85231c309094a249552252",
+    "rust-collection-native-test-v3.log.gz": "4bac4d8e5db80e0787ebb3e5faab13ee3d98c2ef7fab307e094cf8f53e2c2f74",
+    "rust-collection-native-test-v4.log.gz": "484969fee5596df509991905ee4a6d1ed769353d7a1e16c822ecf4ea4144a287",
+    "rust-collection-native-test-v5.log.gz": "c393deb8847cb9ec01f4a7ef3ae1949e72ec98518f7e7329ec747ff96914db23",
+    "rust-collection-native-regressions-v1.log.gz": "57bb41772982a5920bfffd54cd8484797b1e2ae491c201d51599e907dcdf498f",
+    "rust-collection-build-probe-v1.log.gz": "fa2536c840fc3c430e210e15394ded5c7b0af1193a44d8ca27d1c9f7e281ca9b",
+    "rust-collection-normal-commit-v1.log.gz": "21b4b6735436d215f02eb8c7f00b6cecaf8a50801a0292f32bcbc7edc6ca8875",
+    "rust-collection-normal-commit-v2.log.gz": "28f7d4938bf7d742c1d469eeed947fc9cd5571792489c2790e5b5eaa772d9e24",
+    "rust-collection-normal-commit-v3.log.gz": "3b120f7a26c94101b266452dbd28a19981c98e11ac2e861dc59053b19dbc7d6a",
+    "rust-collection-registry-tests-v1.log.gz": "3891e443fbb18dbc61f6a103dc8d141f714b82291d8f5e7a71a2d3d3eb285256",
+    "rust-collection-js-focused-v1.log.gz": "6c3b8c84baf6c373f78202f351a2aa18575c13786425794dbdc251ae378cabb2",
+    "rust-mathml-frozen-classified-counts-v1.json.gz": "0f7054a466d672fbfd3a1b7a141a989373dcebb8ed82505da52618284c7a3d88",
+    "rust-mathml-frozen-browserEnv-check-exit-v1.txt.gz": "f0ee3e1dac3c2235144f28b857fb95e7f5ca9fe7e97f7954c3afdbf59b9da621",
+    "rust-mathml-frozen-npm-check-exit-v1.txt.gz": "f0ee3e1dac3c2235144f28b857fb95e7f5ca9fe7e97f7954c3afdbf59b9da621",
+    "rust-collection-capture-wpt-v1.mjs.gz": "1a026e4d763ed4ce5b2117a340f08967f99fc785a8cbbc03a87ea8016255b257",
+    "rust-collection-build-probe-v1.sh.gz": "905f4a6639a7b53a46897169fbae22a55d76e025d34a8a1136a0fac528924a4e",
+    "rust-collection-native-test-v1.sh.gz": "aaf98a13b9dca5a5646b5b0b2fee7bf45dbfbdc899ba881d9b506be63119b7c4",
+    "rust-collection-native-regressions-v1.sh.gz": "f65b10bebdf94b11983f7dc3a7faa9a76c9f2e4a963d2527c01519d31cbbd397",
+    "rust-mathml-classify-frozen-v1.mjs.gz": "d421ecc3f867a3ede485556579f8cf291acef315a5f206841bfd7a8bf94a2914"
+  },
+  "unpacked": {
+    "wpt-chrome-158-HTMLCollection-as-prototype.html.json.gz": "3e5092277dc637a78de7e9aaf280c8038b0972dadf4e6a100ebadf393ae4e31f",
+    "wpt-chrome-158-HTMLCollection-delete.html.json.gz": "c0baa7debdda181c43120710a223cf3f8c706a17264f726b4eb58e3d73f82b93",
+    "wpt-chrome-158-HTMLCollection-own-props.html.json.gz": "4d5038c0aa1fe3fe1ca174d0f38bf6971b54b89f238013f3a940751f21f525ba",
+    "wpt-chrome-158-HTMLCollection-supported-property-indices.html.json.gz": "03300abe3126fa5ea4468447910c67d7fd216a0b77d30079bb9db70c6aec06a2",
+    "wpt-chrome-158-HTMLCollection-supported-property-names.html.json.gz": "b8c8b7d4ccbbee59b6cba129727cbad78561c72cdf067c9a2db6e5ecee37f7df",
+    "wpt-spec-HTMLCollection-as-prototype.html.json.gz": "e0e1fd3322484f7385e8b6e4796b8a9d7cc159e51abb87a52779fea43ff9b376",
+    "wpt-spec-HTMLCollection-delete.html.json.gz": "a09ada930cedb1bcf7a55ea8be26f09a4d48f7c3ab0b10fffc3b88ffa9aea855",
+    "wpt-spec-HTMLCollection-own-props.html.json.gz": "bf97bd68407ab78670baea1aa9a8b616a5333cf7764437068fe6f629efee4710",
+    "wpt-spec-HTMLCollection-supported-property-indices.html.json.gz": "f83b99145c25154ea161d0249105ca23116c30165a77897b549038612dc03146",
+    "wpt-spec-HTMLCollection-supported-property-names.html.json.gz": "9c6653dd95e35c6345be73e86721ec8d40817e11905d4a905bf914f44cc6d822",
+    "wpt-summary.json.gz": "6a48ae85e25d0d591dd91defab67eac700da4b9aefd5132203ab75dffbc00cac",
+    "frozen-chrome-five-variants.json.gz": "3dfdcefceacbb1eb14645666e8fc34f67998ca9142d49b97b4966d9f933f70c2",
+    "rust-collection-native-test-v1.log.gz": "fb8401d1d3eca8ef8a654ebe85420b8895db0422555664c3f5358245b44dfce5",
+    "rust-collection-native-test-v2.log.gz": "c3991306b10929d0716a955801ed7f11d6d469825e14edb7c2ce7345ddbd72df",
+    "rust-collection-native-test-v3.log.gz": "e04a57b68b1e8919132fb8bd46c33961fb4a9ca27d470d72c43505353f526e6a",
+    "rust-collection-native-test-v4.log.gz": "a286354037ce29aae438f6064c1720d9d24167ef0083ca006bac327b90e6a949",
+    "rust-collection-native-test-v5.log.gz": "0decdaeeddfe2219372c3b51e9b7ebf6911ddd4513f5547b0db69b9080a7a40f",
+    "rust-collection-native-regressions-v1.log.gz": "521cd745625a70cb3cfc7a5639912724abe6be86febf950f8f275a88226d5142",
+    "rust-collection-build-probe-v1.log.gz": "73d936c131ee0983cd0ddc4a140a85944e1c56ab9ef2c3e528fcae8d88526626",
+    "rust-collection-normal-commit-v1.log.gz": "e6408545e75b70346ad175734b92276d46ebe1c8984481e93cd9d617a4211be3",
+    "rust-collection-normal-commit-v2.log.gz": "289ac9849ade85b19de6346a562e6d940a3ba0e0806c9b71c07c966023933540",
+    "rust-collection-normal-commit-v3.log.gz": "dd81782d790a713d8d519f8247e2aa6de409110b45d6d7c0a8119f499912b486",
+    "rust-collection-registry-tests-v1.log.gz": "81dfef4b4c2df08e0ce79148075e2ab7073cd582fd23a9f19be08471443b5ad2",
+    "rust-collection-js-focused-v1.log.gz": "750c458261ddd7bf05e8b841dab8159715df8c988bc509425e7c95fc7098d229",
+    "rust-mathml-frozen-classified-counts-v1.json.gz": "4868245cd5bee3bbf869c84170f4902cf75a9ef324ec8c9d3c5164eb3654c0d6",
+    "rust-mathml-frozen-browserEnv-check-exit-v1.txt.gz": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "rust-mathml-frozen-npm-check-exit-v1.txt.gz": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "rust-collection-capture-wpt-v1.mjs.gz": "a49cdb84a78468363af2489c48e77937a6a26e7caa539534b5c8711578a373e1",
+    "rust-collection-build-probe-v1.sh.gz": "9f4a0ff22cddfc96c9a676aee38ba7f275a26b0e133db2a6974d60cfa0af25b2",
+    "rust-collection-native-test-v1.sh.gz": "a35b2e6910706f56fc18758ff9b9c9772c3ee57877393f0644d728397e18f5de",
+    "rust-collection-native-regressions-v1.sh.gz": "fb0760517f5953894cdfa32c4b183b2954347e56ac310824a1fc5ab975147521",
+    "rust-mathml-classify-frozen-v1.mjs.gz": "f8f779547741b4ed55778e5fb65383f70271abc4f607d752e534c13503fd61b7"
+  },
+  "localProbe": {
+    "sha256": "f1d416a5a8a5d5c7b0d1ab9ecbabe8f5468add61a3ab4aee1853da8235684824",
+    "build": "isolated target, pinned158SDK, offline; dependency archives reused, no new V8 fork"
+  },
+  "selectedWpt": {
+    "variants": 5,
+    "modes": 2,
+    "rawRows": 54,
+    "specPass": 27,
+    "chromePass": 26,
+    "chromeFail": 1,
+    "scope": "unchanged source/resource closures and actual PI mode traces; not full401 or general adapter certification"
+  },
+  "mathml": {
+    "rawVariantRows": 175,
+    "exactExpectedFailures": 1,
+    "rawStatusesUnchanged": true,
+    "frozenFullCountsOnly": {
+      "browserEnv": {
+        "rawFail": 208,
+        "expected": 192,
+        "unexpected": 16
+      },
+      "npm": {
+        "rawFail": 261,
+        "expected": 190,
+        "unexpected": 71,
+        "xpass": 2
+      }
+    },
+    "checkModeBoth": 1,
+    "limits": "Current IDL discrepancy only; frozen native token route remains preparsed/output-suppressed and provisional"
+  },
+  "gates": {
+    "nativeNew": {
+      "pass": 1,
+      "fail": 0
+    },
+    "nativeExisting": {
+      "pass": 220,
+      "fail": 0
+    },
+    "normal": {
+      "total": 2369,
+      "pass": 2366,
+      "fail": 0,
+      "skip": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.53
+    }
+  },
+  "history": "Earlier experimental native/compile failures and ordinary ignored-package restoration failures are retained; only final v5 native and v3 normal logs certify final source. Reused native parser/CSS/WASM and reviewed Mac Promise147 payload, not newly built distribution artifacts.",
+  "limits": [
+    "No new Chrome run; existing pinned controls reused.",
+    "No complete collection exotic-object parity, foreign platform, performance, GC or fresh full-battery claim.",
+    "Historical npm HTMLCollection and strict-failure proof archives unchanged."
+  ]
+}
