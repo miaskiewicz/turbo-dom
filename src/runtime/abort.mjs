@@ -97,10 +97,13 @@ function collectSignals(signals) {
   }
   return list;
 }
+function createNativeController(backing) {
+  return !backing && NativeAbortController ? new NativeAbortController() : null;
+}
 export class AbortSignal extends SignalBase {
   constructor(key = undefined, backing) {
     if (key !== token) throw new TypeError('Illegal constructor');
-    const nativeController = !backing && NativeAbortController ? new NativeAbortController() : null;
+    const nativeController = createNativeController(backing);
     const signal = backing || nativeController?.signal || Object.create(new.target.prototype);
     Object.setPrototypeOf(signal, new.target.prototype);
     initializeEventTarget(signal);

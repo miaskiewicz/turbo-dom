@@ -22,17 +22,19 @@ export function createWindowNamedAccess(document) {
       define(result,result.length,{__proto__:null,value:all[i],writable:true,enumerable:true,configurable:true});
     return result;
   };
+  const childFrame = (element, key) => {
+    if (!frameWindow || customElementTreeNamespace(element) !== '' || customElementTreeLocalName(element) !== 'iframe') return undefined;
+    if (readPrivateElementPlainAttribute(element, 'name') !== key) return undefined;
+    return apply(frameWindow, element, []);
+  };
   return key=>{
     if(typeof key!=='string'||key==='')return undefined;
     const all=elements();
     // A real child browsing context takes priority over named elements.
     for(let i=0;i<all.length;i++) {
       const element=all[i];
-      if(frameWindow && customElementTreeNamespace(element)==='' && customElementTreeLocalName(element)==='iframe' &&
-          readPrivateElementPlainAttribute(element,'name')===key) {
-        const child=apply(frameWindow,element,[]);
-        if(child)return child;
-      }
+      const child=childFrame(element,key);
+      if(child)return child;
     }
     const found=collect(key);
     if(found.length<2)return found[0];

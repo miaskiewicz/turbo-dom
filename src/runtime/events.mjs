@@ -369,12 +369,21 @@ function listenerOptions(options) {
   } else capture = !!options;
   return {capture, once, passive, signal};
 }
+function passiveEventType(type) {
+  return type === 'touchstart' || type === 'touchmove' || type === 'wheel' || type === 'mousewheel';
+}
 function defaultPassiveValue(type, target) {
-  if (type !== 'touchstart' && type !== 'touchmove' && type !== 'wheel' && type !== 'mousewheel') return false;
+  if (!passiveEventType(type)) return false;
   if (isWindowEventTarget(target)) return true;
   if (!nodeBrand?.(target)) return false;
   const document = nodeOwner(target) || target;
   return target === document || target === document.documentElement || target === document.body;
+}
+function listenerList(storage, type) {
+  if (!storage.__listeners) storage.__listeners = new Map();
+  let list = storage.__listeners.get(type);
+  if (!list) { list = []; storage.__listeners.set(type, list); }
+  return list;
 }
 function findListener(list, callback, capture) {
   for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return list[i];
@@ -399,9 +408,7 @@ export class EventTarget {
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
     const {capture, once, passive: passiveOption, signal} = listenerOptions(options);
     if (ignoreListener(callback, signal)) return;
-    if (!storage.__listeners) storage.__listeners = new Map();
-    let list = storage.__listeners.get(type);
-    if (!list) { list = []; storage.__listeners.set(type, list); }
+    const list = listenerList(storage, type);
     if (findListener(list, callback, capture)) return;
     // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
     // snapshot, so a listener the current dispatch removed must be skipped (WHATWG).
@@ -563,6 +570,9 @@ function requireIdleEvent(event) {
     const error = new Error('The event is already being dispatched'); error.name = 'InvalidStateError'; throw error;
   }
 }
+function dispatchDomTarget(target, windowTarget) {
+  return !windowTarget && nodeBrand && nodeBrand(target);
+}
 function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
   requireIdleEvent(event);
@@ -570,7 +580,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   if (!state.initialized) throw new EventDOMException('The event is not initialized', 'InvalidStateError');
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
-  const domTarget = !windowTarget && nodeBrand && nodeBrand(target);
+  const domTarget = dispatchDomTarget(target, windowTarget);
   const clearStops=!!domTarget || targetUsesStandard(target,'eventtarget-dispatch-lifecycle');
   let cleared = false;
   try {
