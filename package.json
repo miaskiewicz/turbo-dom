@@ -163,7 +163,8 @@
     "preprofile:churn": "python3 scripts/prepare-generated.py --download",
     "build:promise-host": "node scripts/build-promise-host.mjs",
     "check:promise-host:artifacts": "python3 scripts/promise-host-artifacts.py check",
-    "check:collection-host:artifacts": "python3 scripts/collection-host-artifacts.py check"
+    "check:collection-host:artifacts": "python3 scripts/collection-host-artifacts.py check",
+    "conformance:webidl": "node harness/webidl/run.mjs"
   },
   "keywords": [
     "dom",
