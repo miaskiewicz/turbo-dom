@@ -9,3 +9,5 @@ The original pinned `dom/nodes/querySelector-mixed-case.html` now passes in npm 
 This is bounded proof, not a new full401 battery. The MathML relList fixture and same-realm host route changes are separate work.
 
 Review follow-up decodes modifier identifiers with the existing CSS identifier scanner, so escaped i/I and s/S obey the same profile rules. It also reads the private document version in query caches. A public __version getter cannot adopt the root during lookup or return a stale profile result. Targeted tests retain the reported warm-cache reentry case.
+
+A second review follow-up separates the existing cascade caller (`scope === null`) from DOM matches/closest calls. Spec DOM support cannot revive an unsupported `s` item inside a forgiving CSS style selector. Both modes keep direct CSS.supports rejection, dropped-only style behavior, and valid forgiving-list fallbacks.

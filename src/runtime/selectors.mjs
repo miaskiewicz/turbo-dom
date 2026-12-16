@@ -1594,7 +1594,7 @@ function cssLivePseudo(el, name) {
 // `el.matches(selector)`; `scope` is the `:scope` element (`el` by default; null in a
 // stylesheet, where `:scope` is `:root`). Throws SyntaxError on an invalid selector.
 export function matchesSelector(el, selector, scope = el) {
-  const list = parseSelectorList(selector, true, selectorSupportsSensitiveFlag(el));
+  const list = parseSelectorList(selector, true, scope!==null && selectorSupportsSensitiveFlag(el));
   const saved = currentScope;
   const savedCss = currentCssContext;
   currentScope = scope;

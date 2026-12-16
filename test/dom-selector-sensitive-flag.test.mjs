@@ -73,3 +73,13 @@ test('query cache reads do not invoke a public document version getter',()=>{
   }finally{a.reset();b.reset()}
  }
 });
+
+for(const mode of ['chrome','spec'])test(`DOM sensitivity does not enable CSS stylesheet syntax (${mode})`,()=>{
+ const env=createEnvironment('<!doctype html><style>input{color:red}:is([data-x="A" s]){color:rgb(1,2,3)}:is([data-x="A" s],[data-x="A"]){background-color:rgb(4,5,6)}</style><input data-x="A">',{domConformance:mode});
+ try{const input=env.document.querySelector('input');
+  assert.equal(input.matches(':is([data-x="A" s])'),mode==='spec');
+  assert.equal(env.window.getComputedStyle(input).color,'rgb(255, 0, 0)');assert.equal(env.window.getComputedStyle(input).backgroundColor,'rgb(4, 5, 6)');
+  assert.equal(env.window.CSS.supports('selector([data-x="A" s])'),false);
+  assert.deepEqual(ruleSelectors('[data-x="A" s]'),[]);
+ }finally{env.reset()}
+});

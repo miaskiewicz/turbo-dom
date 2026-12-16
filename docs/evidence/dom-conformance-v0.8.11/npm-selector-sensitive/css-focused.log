@@ -1,0 +1,46 @@
+✔ DOM explicit-sensitive modifier follows chrome profile (5.878958ms)
+✔ DOM explicit-sensitive modifier follows spec profile (1.169708ms)
+✔ spec ASTs and DOM query caches do not leak across profiles or adoption (2.221542ms)
+✔ empty documents with the same version cannot reuse another profile query (0.608958ms)
+✔ direct Chrome selector controls retain exact native outcomes (1.890709ms)
+✔ escaped attribute modifier identifiers follow chrome policy (0.596ms)
+✔ escaped attribute modifier identifiers follow spec policy (0.40125ms)
+✔ query cache reads do not invoke a public document version getter (0.753333ms)
+✔ DOM sensitivity does not enable CSS stylesheet syntax (chrome) (1.541583ms)
+✔ DOM sensitivity does not enable CSS stylesheet syntax (spec) (0.585042ms)
+✔ selector engine matches the Chrome 156 control (validity, matches, querySelectorAll) (25.141375ms)
+✔ partial cascade applies the sentinel rule exactly where Chrome does (90.611916ms)
+✔ partial cascade picks Chrome's winner in every specificity / validity cascade case (2.6825ms)
+✔ scripted probes: template content traversal and :root (1.588ms)
+✔ CSS escapes decode in identifiers (hex, terminators, invalid code points, end of input) (1.161167ms)
+✔ quoted attribute values: escapes and line continuations (0.392542ms)
+✔ type selectors, namespace prefixes and stray characters (0.210125ms)
+✔ pseudo-class arity, arguments and nesting (0.657ms)
+✔ An+B grammar (0.099375ms)
+✔ ruleSelectors splits a valid list at top-level commas and drops an invalid one (0.082042ms)
+✔ specificity follows Selectors 4 (mirrors the Rust specificity_follows_selectors_4) (0.440458ms)
+✔ :scope is the queried element, the document element for a document, nothing in a fragment (5.85975ms)
+✔ :defined follows upgrades; is= and autonomous names are undefined until defined (1.176958ms)
+✔ :dir() auto directionality and inheritance edges (1.581375ms)
+✔ foreign elements: case-insensitive types, prefixed attributes, SVG links (0.8ms)
+✔ attribute operators, the i modifier and the implicit case-insensitive HTML type (0.468042ms)
+✔ form state, :empty, :link and structural edges (1.301ms)
+✔ pseudo-elements never match; :has() combinators and empty results (0.707917ms)
+✔ parity corpus: compounds, combinators, attrs, pseudos (1.604458ms)
+✔ a type selector must come first in its compound (div[id=x]y is a SyntaxError) (4.023208ms)
+✔ malformed selectors still throw SyntaxError (0.112125ms)
+✔ empty selectors and empty list items are SyntaxErrors (0.102042ms)
+✔ leading/trailing/repeated whitespace is trimmed; all whitespace kinds work (0.065667ms)
+✔ a dangling trailing combinator is a SyntaxError (a >) (0.856417ms)
+✔ attribute parsing: presence, every operator, quote stripping, empty values (0.458333ms)
+✔ pseudo parsing: no-arg, arg, nested + quoted parens, unterminated arg (0.845875ms)
+✔ id/class names, empty names, comma list and parse cache (0.750375ms)
+✔ _internal.parseComplex parses a single complex selector string (0.096208ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 226.494917
