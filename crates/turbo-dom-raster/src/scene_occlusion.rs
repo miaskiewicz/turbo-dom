@@ -34,6 +34,19 @@ pub struct SceneOpaqueOcclusionSample {
 pub enum SceneOpaqueOcclusionProfile {
     PlainSolidBoxes,
     ClippedAffineSolidBoxes,
+    VectorClippedAffineSolidBoxes,
+}
+
+/// Same-snapshot native mask input in its owner's border-box coordinates.
+/// No AABB or flattened-curve substitute; approximate arcs are refused.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SceneVectorClipInput {
+    pub fragment_index: usize,
+    pub source_id: SourceId,
+    pub points: Vec<[f32; 2]>,
+    pub cubic_controls: Vec<Option<[[f32; 2]; 2]>>,
+    pub contour_starts: Vec<usize>,
+    pub even_odd: bool,
 }
 
 /// Actual sampled native opaque overwrite under a declared solid-box profile.
@@ -51,6 +64,13 @@ pub struct SceneOpaqueOcclusionEvidence {
     pub samples: Vec<SceneOpaqueOcclusionSample>,
 }
 
+/// Native vector-mask inputs joined to the sampled overwrite evidence.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SceneVectorOpaqueOcclusionEvidence {
+    pub occlusion: SceneOpaqueOcclusionEvidence,
+    pub vector_clips: Vec<SceneVectorClipInput>,
+}
+
 struct TracePaint<'a> {
     context: PaintContext<'a>,
     addresses: &'a HashMap<usize, usize>,
@@ -63,6 +83,14 @@ impl PaintInput for TracePaint<'_> {
     }
     fn layers(&self) -> Option<&ShadowLayers> {
         Some(self.context.layers)
+    }
+    fn polygon_style(
+        &self,
+        fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.context
+            .polygons
+            .and_then(|styles| styles.get(&fragment.node_id))
     }
     fn own_paint(&self, fragment: &Fragment) {
         let mut order = self.order.borrow_mut();
@@ -156,6 +184,7 @@ impl PreparedPaintScene {
             points,
             SceneOpaqueOcclusionProfile::PlainSolidBoxes,
         )
+        .map(|receipt| receipt.occlusion)
     }
 
     /// Native sampled opaque overwrites with retained rectangular/rounded clips,
@@ -177,6 +206,27 @@ impl PreparedPaintScene {
             points,
             SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes,
         )
+        .map(|receipt| receipt.occlusion)
+    }
+
+    /// Sampled opaque overwrites through exact retained polygon/cubic masks.
+    /// Adds at most 64 total path knots and 16 contours. Approximate arcs,
+    /// ambiguous reference boxes, missing native source proof and other effects
+    /// fail closed. Existing plain and clipped-affine entries are unchanged.
+    pub fn component_vector_opaque_occlusion_samples(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<SceneVectorOpaqueOcclusionEvidence, SceneSourceError> {
+        self.opaque_occlusion_profile(
+            selection,
+            page,
+            scale,
+            points,
+            SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes,
+        )
     }
 
     fn opaque_occlusion_profile(
@@ -186,8 +236,31 @@ impl PreparedPaintScene {
         scale: f64,
         points: &[[u32; 2]],
         profile: SceneOpaqueOcclusionProfile,
-    ) -> Result<SceneOpaqueOcclusionEvidence, SceneSourceError> {
-        self.validate_component(selection)?;
+    ) -> Result<SceneVectorOpaqueOcclusionEvidence, SceneSourceError> {
+        let vector = profile == SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes;
+        if vector {
+            self.validate(&selection.source)?;
+            if let Some(source) = self.snapshot.sources().iter().find(|source| {
+                self.snapshot
+                    .unsupported_inline_geometry(source.id)
+                    .is_some()
+                    || self.snapshot.unsupported_svg_source_geometry(source.id)
+            }) {
+                return Err(SceneSourceError::UnsupportedNativeGeometry(source.id));
+            }
+            let valid = self.snapshot.paint_metadata().is_some_and(|metadata| {
+                metadata.supports_vector_clip_paint()
+                    && metadata.unsupported_effects().len() <= 32
+                    && metadata.unsupported_effects().iter().all(|effect| {
+                        effect.property == "clip-path" && effect.value.len() <= 65_536
+                    })
+            });
+            if !valid {
+                return Err(SceneSourceError::UnknownPaintCapabilities);
+            }
+        } else {
+            self.validate_component(selection)?;
+        }
         let fail = || {
             SceneSourceError::Paint(
                 "opaque overwrite profile is unsupported or exceeds bounds".into(),
@@ -206,7 +279,7 @@ impl PreparedPaintScene {
         if !solid_boxes(
             self.snapshot.galley(),
             &mut fragments,
-            profile == SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes,
+            profile != SceneOpaqueOcclusionProfile::PlainSolidBoxes,
         ) || fragments.len() != self.snapshot.fragments().len()
         {
             return Err(fail());
@@ -219,7 +292,7 @@ impl PreparedPaintScene {
             .any(|(index, (fragment, record))| {
                 let m = record.world_transform;
                 record.index != index
-                    || (profile == SceneOpaqueOcclusionProfile::ClippedAffineSolidBoxes
+                    || (profile != SceneOpaqueOcclusionProfile::PlainSolidBoxes
                         && (!m.iter().all(|v| v.is_finite())
                             || m[..4].iter().any(|v| v.abs() > 16.0)
                             || m[4..].iter().any(|v| v.abs() > 131_072.0)
@@ -242,6 +315,57 @@ impl PreparedPaintScene {
         if !metadata.shadow_layers().is_empty() {
             return Err(fail());
         }
+        let mut vector_clips = Vec::new();
+        if vector {
+            let (mut knots, mut contours) = (0usize, 0usize);
+            for (index, fragment) in fragments.iter().enumerate() {
+                let Some(spec) = metadata.polygon_styles().get(&fragment.node_id) else {
+                    continue;
+                };
+                knots = knots.checked_add(spec.point_count()).ok_or_else(fail)?;
+                contours = contours
+                    .checked_add(spec.contour_count())
+                    .ok_or_else(fail)?;
+                if knots > 64
+                    || contours > 16
+                    || spec.curve_slot_count() != spec.point_count()
+                    || spec.has_approximate_arc()
+                {
+                    return Err(fail());
+                }
+                let clip = fragment.clip.ok_or_else(fail)?;
+                if !spec.matches_clip_bounds(clip, fragment.width, fragment.height) {
+                    return Err(fail());
+                }
+                let input = spec
+                    .resolve(fragment.width, fragment.height, 1.0)
+                    .ok_or_else(fail)?;
+                if input.approximate_arc
+                    || !input
+                        .points
+                        .iter()
+                        .flatten()
+                        .chain(input.curves.iter().flatten().flatten().flatten())
+                        .all(|v| v.is_finite() && v.abs() <= 131_072.0)
+                {
+                    return Err(fail());
+                }
+                vector_clips.push(SceneVectorClipInput {
+                    fragment_index: index,
+                    source_id: self.snapshot.fragments()[index]
+                        .source_id
+                        .ok_or_else(fail)?,
+                    points: input.points,
+                    cubic_controls: input.curves,
+                    contour_starts: input.contour_starts,
+                    even_odd: input.even_odd,
+                });
+            }
+            if vector_clips.is_empty() || vector_clips.len() != metadata.polygon_styles().len() {
+                return Err(fail());
+            }
+        }
+        let polygons = vector.then_some(metadata.polygon_styles());
         let addresses: HashMap<_, _> = fragments
             .iter()
             .enumerate()
@@ -251,7 +375,7 @@ impl PreparedPaintScene {
             context: PaintContext {
                 images: &self.resources.images,
                 layers: metadata.shadow_layers(),
-                polygons: None,
+                polygons,
             },
             addresses: &addresses,
             order: RefCell::new(Vec::new()),
@@ -265,18 +389,27 @@ impl PreparedPaintScene {
         let last_selected = order
             .iter()
             .rposition(|index| selection.own_fragments.contains(index));
-        let selected = self.component_pixmap(selection, page, scale)?;
         let own: HashSet<_> = selection
             .own_fragments
             .iter()
             .map(|&index| std::ptr::from_ref(fragments[index]) as usize)
             .collect();
+        let selected = self.paint_context(
+            &SelectedPaint {
+                resources: &self.resources,
+                layers: metadata.shadow_layers(),
+                polygons,
+                own: own.clone(),
+            },
+            page,
+            scale,
+        )?;
         let without = self.paint_context(
             &ExcludedPaint {
                 selected: SelectedPaint {
                     resources: &self.resources,
                     layers: metadata.shadow_layers(),
-                    polygons: None,
+                    polygons,
                     own,
                 },
             },
@@ -304,7 +437,7 @@ impl PreparedPaintScene {
                     &SelectedPaint {
                         resources: &self.resources,
                         layers: metadata.shadow_layers(),
-                        polygons: None,
+                        polygons,
                         own: HashSet::from([std::ptr::from_ref(fragment) as usize]),
                     },
                     page,
@@ -327,13 +460,16 @@ impl PreparedPaintScene {
                 }
             }
         }
-        Ok(SceneOpaqueOcclusionEvidence {
-            profile,
-            device_size: [width, height],
-            selected_source_id: selection.source.id,
-            selected_own_fragments: selection.own_fragments.clone(),
-            own_paint_order: order,
-            samples,
+        Ok(SceneVectorOpaqueOcclusionEvidence {
+            vector_clips,
+            occlusion: SceneOpaqueOcclusionEvidence {
+                profile,
+                device_size: [width, height],
+                selected_source_id: selection.source.id,
+                selected_own_fragments: selection.own_fragments.clone(),
+                own_paint_order: order,
+                samples,
+            },
         })
     }
 }
