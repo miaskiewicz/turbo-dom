@@ -42,6 +42,8 @@
   const now = g.performance && g.performance.now ? Function.prototype.call.bind(g.performance.now, g.performance) : () => 0;
   const P = g.HTMLMediaElement.prototype, V = g.HTMLVideoElement.prototype;
   const mediaBrand = accessorOf('nodeType', false, 'HTML:audio|video'), videoBrand = accessorOf('nodeType', false, 'HTML:video');
+  const resetCanvasSource = ns.resetCanvasVideoSource;
+  delete ns.resetCanvasVideoSource;
   const canPlayType = P.canPlayType;
   const required = (operation, owner, count, needed) => {
     if (count < needed) throw new ErrorType("Failed to execute '" + operation + "' on '" + owner + "': " + needed + ' argument required, but only ' + count + ' present.');
@@ -401,6 +403,7 @@
   // synchronous steps, then the rest from a task. `live` is false for the
   // catch-up of a parsed element (its events were never observable).
   function selectResource(state, live, skip) {
+    if (live) resetCanvasSource(state.element);
     const generation = ++state.selection;
     state.networkState = 3;
     state.waiting = true;

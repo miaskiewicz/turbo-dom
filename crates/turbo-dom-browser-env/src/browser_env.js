@@ -5868,6 +5868,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __canvasCaptureOrigin=g.__nativeCanvasCaptureOrigin,__canvasSameOrigin=g.__nativeCanvasSameOrigin;
     delete g.__nativeCanvasCaptureOrigin;delete g.__nativeCanvasSameOrigin;
     __ns.clearCanvasImagePixels = function(source){__hostPixelRecord(source,null);};
+    __ns.resetCanvasVideoSource = function(source){
+      var state=__hostImageBrand(source);
+      if(state===11||state===12)__hostSetImageState(source,'empty-video');
+    };
     var __imageReadiness = g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageSourceBrand;
@@ -6169,6 +6173,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         // The media binding has no decoded video frames; Chrome paints its
         // HAVE_NOTHING video pattern transparent.
         var pixels=kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null;
+        if(hostState===12)pixels={width:1,height:1,rgba:[0,0,0,0]};
         // A record is scoped to the document that published it. This remains
         // valid after adoption and does not rely on document.domain relaxation.
         if (pixels && pixels.owner && !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,destination,[]))) pixels=null;
@@ -6592,7 +6597,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var setImageSourcePixels = function(source,width,height,bytes){
         var state=__hostImageBrand(source);
         var sourceKind=isImageSource(source);
-        if (!$c.includes([2,4,6,8],state) && !(sourceKind==='img' && __imageReadiness(source)===1)) return false;
+        if (!$c.includes([2,4,6,8,11],state) && !(sourceKind==='img' && __imageReadiness(source)===1)) return false;
         if (sourceKind && !__canvasSameOrigin($apply($N.ownerDocument,source,[]),d)) return false;
         if (typeof width!=='number' || typeof height!=='number' || !__idFinite(width) || !__idFinite(height) || width<=0 || height<=0 || width!==__idFloor(width) || height!==__idFloor(height)) throw new __cvTypeError('Invalid canvas source dimensions');
         var length=width*height*4;
@@ -6620,7 +6625,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var kind=isImageSource(source),state=__hostImageBrand(source),record;
         if (kind==='canvas') record=__capturePatternSource(source);
         else if (kind==='img' && __imageReadiness(source)!==1) return null;
-        else if (kind==='img' || $c.includes([2,4,6,8],state)) record=__hostPixelRecord(source);
+        else if (kind==='img' || $c.includes([2,4,6,8,11],state)) record=__hostPixelRecord(source);
         if (record&&__canvasSameOrigin(record.owner,d)&&state===4&&record.canvas) record=__capturePatternSource(record.canvas);
         return record&&__canvasSameOrigin(record.owner,d)?record:null;
       };
