@@ -28,12 +28,13 @@ try {
 		deviceScaleFactor: 1,
 	});
 	const cases = [];
-	for (const {tracks, rows, columnGap, rowGap} of [
+	for (const {tracks, rows, columnGap, rowGap, allOwners=false} of [
         {tracks:[40,40,40], rows:[80], columnGap:0, rowGap:0},
         {tracks:[30,40,50], rows:[80], columnGap:0, rowGap:0},
         {tracks:[20,30,40,50], rows:[80], columnGap:0, rowGap:0},
         {tracks:[10,20,30,40,50,10,20,30], rows:[80], columnGap:0, rowGap:0},
         {tracks:[40,60], rows:[30,50], columnGap:0, rowGap:0},
+        {tracks:[40,60], rows:[30,50], columnGap:3, rowGap:5, allOwners:true},
         {tracks:[30,40,50], rows:[20,40], columnGap:5, rowGap:7},
         {tracks:[30,40], rows:[20,30,40], columnGap:0.5, rowGap:1.25},
     ])
@@ -43,7 +44,7 @@ try {
 					items = Array.from({length:tracks.length*rows.length},(_,i)=>tracks[i%tracks.length])
 						.map(
 							(w, i) =>
-								`<div id="${i === ownerIndex ? "p" : `s${i}`}" style="width:${w}px;height:${rows[Math.floor(i/tracks.length)]}px;${i === ownerIndex ? "overflow:hidden;transform:translate(1px,0)" : ""}">${i === ownerIndex ? '<div id="f" style="position:fixed;left:' + left + ';top:7px;width:20px;height:10px"></div>' : ""}</div>`,
+								`<div id="${i === ownerIndex ? "p" : `s${i}`}" style="width:${w}px;height:${rows[Math.floor(i/tracks.length)]}px;${(i === ownerIndex || allOwners) ? "overflow:hidden;transform:translate(1px,0)" : ""}">${(i === ownerIndex || allOwners) ? '<div id="' + (i===ownerIndex ? 'f' : `f${i}`) + '" style="position:fixed;left:' + left + ';top:7px;width:20px;height:10px"></div>' : ""}</div>`,
 						)
 						.join("");
 				await page.setContent(
@@ -64,7 +65,7 @@ try {
 					scrollTo(0, 20);
 					return { initial, scrolled: read(), hit };
 				});
-				cases.push({ tracks, rows, columnGap, rowGap, ownerIndex, left, ...result });
+				cases.push({ tracks, rows, columnGap, rowGap, allOwners, ownerIndex, left, ...result });
 			}
 	writeFileSync(
 		values.out,

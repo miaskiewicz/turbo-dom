@@ -924,7 +924,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
             owners += 1;
         }
     }
-    if owners != 1 {
+    if owners == 0 {
         return false;
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
@@ -1243,7 +1243,7 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
             }
         }
     }
-    owners == 1
+    owners > 0
 }
 
 // The enclosing guard proves frame-free, definite block leaves. Their

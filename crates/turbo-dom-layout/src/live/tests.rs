@@ -5036,7 +5036,7 @@ fn host_evidence_many_grid_tracks_matches_chrome() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 68);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 76);
     for case in oracle["cases"].as_array().unwrap() {
         let tracks = case["tracks"].as_array().unwrap();
         let widths: Vec<_> = tracks.iter().map(|w| w.as_u64().unwrap()).collect();
@@ -5052,7 +5052,11 @@ fn host_evidence_many_grid_tracks_matches_chrome() {
             .collect();
         let items: String = item_widths.iter().enumerate().map(|(i,w)| {
             let h = rows[i/widths.len()];
-            if i==owner {format!("<div id=p style='width:{w}px;height:{h}px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s{i} style='width:{w}px;height:{h}px'></div>")}
+            if i==owner || case["allOwners"] == true {
+                let id = if i==owner { "p".to_owned() } else { format!("s{i}") };
+                let fixed = if i==owner { "f".to_owned() } else { format!("f{i}") };
+                format!("<div id={id} style='width:{w}px;height:{h}px;overflow:hidden;transform:translate(1px,0)'><div id={fixed} style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())
+            } else { format!("<div id=s{i} style='width:{w}px;height:{h}px'></div>") }
         }).collect();
         let columns = widths
             .iter()
