@@ -69,6 +69,28 @@
             }
           }
         }
+        // Check the whole graph without recursive JS/native clone frames first.
+        // Validation cannot detach buffers or change source port queues.
+        const work=[],visited=new SetValue();setPrototype(work,null);let nodes=0,messages=0;
+        function push(source,target,depth){
+          if(nodes+work.length>=4096)throw new Exception('Port transfer graph is repeated or too large','NotSupportedError');
+          work[work.length]={__proto__:null,source,target,depth};
+        }
+        for(let i=before.length-1;i>=0;i--)push(before[i],after[i],0);
+        while(work.length){
+          const entry=work[work.length-1];work.length--;
+          if(entry.depth>32)throw new Exception('Port transfer graph exceeds depth budget','NotSupportedError');
+          const old=record(entry.source);
+          if(!old||old.kind!=='port'||old.moved)throw new Exception('Invalid transferred port','DataCloneError');
+          if(apply(setHas,visited,[old.port]))throw new Exception('Port transfer graph is repeated or too large','NotSupportedError');
+          apply(setAdd,visited,[old.port]);nodes++;
+          if(old.head&&!sameRealm(entry.source,entry.target)){
+            for(let item=old.head;item;item=item.next){
+              if(++messages>4096)throw new RangeErrorValue('Queued transfer exceeds the message budget');
+              for(let i=item.ports.length-1;i>=0;i--)push(item.ports[i],entry.target,entry.depth+1);
+            }
+          }
+        }
         prepare(before,after,0);
         for(let i=0;i<plans.length;i++){
           const entry=plans[i],old=entry.old,next=entry.next,queue=entry.queue;old.cancel();
