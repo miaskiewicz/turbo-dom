@@ -1,0 +1,11 @@
+# Bounded passive assertion guard
+
+Source `8002944ff` guards only `dom/events/AddEventListenerOptions-passive.any.js` and its exact Window variant. The original source, helper, and reporter hashes are mandatory before execution. The original helper gets the shared private factory hooks; the WPT body and assertions stay unchanged. Exact source admission excludes promise registrations, so the former adapter replacements of genuine promise registrations are removed. This does not admit other async sources.
+
+The clean capture has ten actual worker runs, with a real PI mode receipt in each. Both baseline modes keep all five original PASS rows. A no-op `assert_equals` is exercised 36 times and rejected; dropped `test` runs four times and is rejected. Their raw rows and original completion stay in the report. A real `preventDefault` fault runs three times and keeps genuine raw FAIL rows with valid assertion evidence. Losing the actual async test's `done` runs once and exits unsuccessfully as incomplete. A changed helper is rejected even if a caller would supply its new hash. Consumer tests reject missing or forged receipts without discarding raw rows.
+
+The required normal hook passed 2,525 tests: 2,522 pass, zero fail, one skip, two existing TODO; coverage 100% lines/functions and 97.38% printed branches. The full harness has 943 tests: 608 pass, four fail, 331 explicit skips. All four strict PI unit failures reproduce on clean base `cd2418cff`; both logs are retained. The first focused run's one incorrect trusted-variant test expectation is retained too; its corrected clean run passes six tests with zero skips.
+
+Native addons are reused by hash. No native build is claimed. Historical sweep bytes and old twelve npm records remain unchanged. The prior XML patch checked two slots; this patch checks two passive slots. Eight other old slots are outside this patch. This is final-state identity plus sampled real throws, not continuous detection of a mutation restored before measurement, a genuine Window host, sandbox proof, or all-401 certification.
+
+Run `python3 verify.py --source /path/to/checkout` to check packet bytes, source hashes and saved observations without executing saved programs.
