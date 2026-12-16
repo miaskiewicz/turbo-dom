@@ -356,7 +356,7 @@ fn input_capabilities_matches_chrome158() {
 #[test]
 fn host_input_capabilities_is_preserved_and_brands_composition_values() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -392,7 +392,7 @@ fn shared_ui_constructors_preserve_capability_and_read_order() {
 #[test]
 fn fallback_realm_accepts_genuine_foreign_host_capability() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);

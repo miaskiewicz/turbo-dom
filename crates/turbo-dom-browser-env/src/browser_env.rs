@@ -13451,7 +13451,7 @@ fn install_independent_html_checked(scope: &mut v8::PinScope, html: &str) {
 #[test]
 fn checked_bootstrap_rejects_an_injected_install_error() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -13468,7 +13468,7 @@ fn checked_bootstrap_rejects_an_injected_install_error() {
 #[test]
 fn checked_bootstrap_rejects_unexpected_termination() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);

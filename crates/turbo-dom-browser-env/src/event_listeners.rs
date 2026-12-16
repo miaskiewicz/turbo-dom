@@ -1150,7 +1150,7 @@ mod tests {
     #[test]
     fn event_install_preserves_a_nonconfigurable_host_property() {
         super::super::tests::init_v8();
-        let isolate = &mut crate::browser_env::tests::new_isolate();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
@@ -1163,7 +1163,7 @@ mod tests {
     #[test]
     fn event_install_preserves_a_configurable_host_setter() {
         super::super::tests::init_v8();
-        let isolate = &mut crate::browser_env::tests::new_isolate();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
