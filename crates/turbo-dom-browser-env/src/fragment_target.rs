@@ -142,8 +142,16 @@ mod tests {
         tree.append_child(body, anchor);
         tree.set_attribute_ns(anchor, Some("urn:foreign"), "name", "foreign-name");
         assert_eq!(indicated(&tree, "foreign-name"), None);
-        tree.set_attribute(anchor, "name", "real-name");
-        assert_eq!(indicated(&tree, "real-name"), Some(anchor));
+        tree.set_attribute(anchor, "name", "updated-foreign-name");
+        assert_eq!(
+            tree.get_attribute_ns_borrowed(anchor, Some("urn:foreign"), "name"),
+            Some("updated-foreign-name")
+        );
+        assert_eq!(indicated(&tree, "updated-foreign-name"), None);
+        let plain_anchor = tree.create_element("a");
+        tree.set_attribute(plain_anchor, "name", "real-name");
+        tree.append_child(body, plain_anchor);
+        assert_eq!(indicated(&tree, "real-name"), Some(plain_anchor));
         assert_eq!(fragment("http://example.test/#a+b"), Some("a+b".into()));
         assert_eq!(fragment("http://example.test/#%6fne"), Some("one".into()));
         assert!(!applies("[data-value=':target']"));
