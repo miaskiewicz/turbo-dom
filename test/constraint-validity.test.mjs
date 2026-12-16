@@ -167,3 +167,16 @@ test('native invalid events stay protected during dispatch and lose trust on JS 
     assert.equal(saved.isTrusted,false);
   } finally {env.reset()}
 });
+
+
+test('range keeps its bound when no step falls inside the interval', () => {
+  const env=createEnvironment('<!doctype html><body><input type="range" value="0.5" max="0" step="1"></body>');
+  try {
+    const input=env.document.querySelector('input');
+    assert.equal(input.value,'0');
+    input.value='-5';
+    assert.equal(input.value,'0');
+    input.value='5';
+    assert.equal(input.value,'0');
+  } finally {env.reset()}
+});

@@ -59,9 +59,7 @@ export function registerOpaqueValueRange(control, range, start, end) {
   let record = get(controls, control);
   if (!record) {
     record = object(); record.control = new WeakRefCtor(control); record.head = null; record.count = 0; record.sweepAt = 256;
-    record.previous = null; record.next = controlHead; record.linked = true;
-    if (controlHead) controlHead.previous = record;
-    controlHead = record; set(controls, control, record);
+    relinkRecord(record,control);
   } else if (!finalizer && record.count >= record.sweepAt) sweep(record);
   // A sweep may remove an empty record; re-register it before adding a range.
   if (!record.linked) relinkRecord(record,control);
