@@ -29,3 +29,9 @@ python3 verify.py packet.json.gz
 The archive also retains the live identity verifier and raw-pair reproduction code. Their original absolute paths document the run; replaying the live checks requires remapping those paths to equivalent retained inputs.
 
 Host proof remains bounded and provisional where stated. Assertion checks cover selected helper failures, registration identities and sampled/final-state observations. They are not exhaustive sandbox or continuous whole-body integrity proof. Prior failed freezes and mutation sweep counts remain separate historical evidence.
+
+## Later takeRecords guard
+
+Release guard `f745bda034c0717cb86d85b5f71fa9cb9ca494be` landed after the five-run freeze. The five original reports and main packet remain exact `5dc` evidence and do not include this new guard. No full `f745` battery was run.
+
+The separate `followup-takerecords-f745` packet replays the original three-row takeRecords fixture in both modes on clean `f745` adapter source. Both baselines complete with three PASS rows. Four guard faults per mode reject; a real broken observer remains a WPT failure; a pending callback remains a timeout. The test file passes three checks with no skip; it runs fourteen actual workers total. Read-only binaries are reused from the `5dc` build after comparing 2,644 runtime/native/Cargo files unchanged; they are not called new `f745` builds. The exact commands, controls, source bytes, raw results, mode traces and limitations are retained. Run its separate verifier with `python3 followup-takerecords-f745/verify.py followup-takerecords-f745/packet.json.gz`.
