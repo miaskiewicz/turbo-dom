@@ -92,3 +92,28 @@ fn presentation_context_metadata_is_native_and_part_of_style_identity() {
     anonymous.clear_stacking_context();
     assert!(original.same_storage(&anonymous));
 }
+
+#[test]
+fn initial_dimensions_keep_override_provenance_without_inheriting_it() {
+    let style = inherit(
+        BTreeMap::from([
+            ("width".to_owned(), "unset".to_owned()),
+            ("height".to_owned(), "initial".to_owned()),
+        ]),
+        &ComputedStyle::default(),
+    );
+    assert_eq!(style.get("width"), None);
+    assert_eq!(style.get("height"), None);
+    assert!(style.has_initial_dimension("width"));
+    assert!(style.has_initial_dimension("height"));
+    let child = inherit(BTreeMap::new(), &style);
+    assert!(!child.has_initial_dimension("width"));
+    assert!(!child.has_initial_dimension("height"));
+    let mut changed = style.clone();
+    changed.remove("width");
+    assert!(!changed.has_initial_dimension("width"));
+    assert!(!changed.same_storage(&style));
+    changed.set("height", "auto".to_owned());
+    assert!(!changed.has_initial_dimension("height"));
+    assert!(style.has_initial_dimension("height"));
+}

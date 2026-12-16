@@ -252,3 +252,44 @@ fn dom_implementation_collector_labels_its_control_like_the_committed_one() {
         at += found;
     }
 }
+
+#[test]
+fn webidl_required_nullable_node_arguments_and_interface_shapes() {
+    tests::init_v8();
+    for mode in [DomConformance::Spec, DomConformance::Chrome158] {
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_with_html_checked(
+            scope,
+            "<!doctype html><html><head></head><body></body></html>",
+        );
+        let source = v8::String::new(scope, r#"(()=>{
+          const throws=(operation)=>{try{operation()}catch(error){if(error instanceof TypeError)return;throw error}throw Error('missing TypeError')};
+          for(const node of [document,document.createElement('div'),document.createTextNode('x'),document.createComment('x'),document.createAttribute('x'),document.createDocumentFragment()]){
+            for(const name of ['isEqualNode','isSameNode']){
+              throws(()=>node[name]());
+              throws(()=>node[name]({}));throws(()=>node[name](new Proxy(node,{})));
+              if(node[name](null)!==false||node[name](undefined)!==false||node[name](node)!==true)throw Error('nullable node argument');
+              throws(()=>Reflect.apply(Node.prototype[name],{},[]));
+            }
+          }
+          throws(()=>document.createTextNode());throws(()=>document.getElementById());
+          if(document.createTextNode(undefined).data!=='undefined'||document.getElementById(undefined)!==null)throw Error('explicit undefined');
+          const xml=document.implementation.createDocument(null,'root',null),cdata=xml.createCDATASection('cdata');
+          if(Object.getPrototypeOf(CDATASection)!==Text||Object.getPrototypeOf(CDATASection.prototype)!==Text.prototype||!(cdata instanceof Text)||!(cdata instanceof CDATASection))throw Error('CDATA inheritance');
+          if(Object.getOwnPropertyDescriptor(Event,'prototype').writable)throw Error('Event prototype writable');
+          for(const name of ['timeout','any']){const d=Object.getOwnPropertyDescriptor(AbortSignal,name);if(!d.enumerable||!d.configurable||!d.writable||typeof d.value!=='function')throw Error('AbortSignal descriptor');}
+          const event=new Event('test');if(!(event instanceof Event)||event.type!=='test')throw Error('Event construction');
+          return true;
+        })()"#).unwrap();
+        v8::tc_scope!(let scope, scope);
+        let result = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope));
+        assert!(result
+            .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)))
+            .is_true());
+        reset();
+    }
+}

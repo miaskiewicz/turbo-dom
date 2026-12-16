@@ -4795,7 +4795,7 @@ mod tests {
         assert_eq!(tree.parent(html), Some(tree.root()));
         assert!(tree.parent(el).is_none());
         assert!(tree.parent(text).is_none());
-        assert!(tree.take_mutation_events().is_empty());
+        assert_eq!(tree.take_mutation_events(), []);
     }
 
     #[test]
@@ -4818,9 +4818,9 @@ mod tests {
         tree.insert_adjacent_html_utf16(document_element, "beforebegin", &units);
         tree.insert_adjacent_html_utf16(document_element, "afterend", &units);
         assert_eq!(tree.allocated_handle_limit(), watermark);
-        assert!(tree.children(x).is_empty());
-        assert!(tree.children(detached).is_empty());
-        assert!(tree.take_mutation_events().is_empty());
+        assert_eq!(tree.children(x), []);
+        assert_eq!(tree.children(detached), []);
+        assert_eq!(tree.take_mutation_events(), []);
     }
 
     #[test]
@@ -4918,7 +4918,7 @@ mod tests {
         assert_eq!(events[3].old_value, Some(vec![68]));
         assert_eq!(events[4].event.record.removed(), [b]);
         assert_eq!(tree.try_normalize_bounded(root, 20, 6), Ok(()));
-        assert!(tree.take_mutation_events().is_empty());
+        assert_eq!(tree.take_mutation_events(), []);
     }
 
     #[test]
@@ -4930,7 +4930,7 @@ mod tests {
         let b = tree.create_text_node("B");
         let c = tree.create_text_node("C");
         for n in [a, empty, b, c] {
-            tree.append_child(root, n)
+            tree.append_child(root, n);
         }
         tree.start_recording();
         assert_eq!(tree.try_normalize_bounded(root, 10, 3), Ok(()));
@@ -4970,7 +4970,7 @@ mod tests {
         assert_eq!(tree.children(root).len(), 3);
         assert_eq!(tree.node_value_utf16(a), Some(vec![65]));
         assert_eq!(tree.node_value_utf16(b), Some(vec![66]));
-        assert!(tree.take_mutation_events().is_empty());
+        assert_eq!(tree.take_mutation_events(), []);
     }
 
     #[test]

@@ -21,8 +21,10 @@ impl SvgViewport {
             width: attribute(element, "width").map(str::to_owned),
             height: attribute(element, "height").map(str::to_owned),
             ratio: viewbox_ratio(element),
-            width_from_attribute: !css_dimension_overrides(element.style.get("width")),
-            height_from_attribute: !css_dimension_overrides(element.style.get("height")),
+            width_from_attribute: !element.style.has_initial_dimension("width")
+                && !css_dimension_overrides(element.style.get("width")),
+            height_from_attribute: !element.style.has_initial_dimension("height")
+                && !css_dimension_overrides(element.style.get("height")),
             turned: false,
         }
     }
@@ -92,8 +94,8 @@ fn css_dimension_overrides(value: Option<&str>) -> bool {
     let Some(value) = value else {
         return false;
     };
-    // The cascade retains an empty winning value after failed var substitution;
-    // it is initial/auto, not a discarded declaration that revives a hint.
+    // A retained empty value after failed var substitution is initial/auto;
+    // it does not revive a presentation attribute.
     if value.is_empty() {
         return true;
     }
