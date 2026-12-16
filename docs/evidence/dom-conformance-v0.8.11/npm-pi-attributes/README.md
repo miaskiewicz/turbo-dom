@@ -1,9 +1,0 @@
-# npm processing instruction attributes
-
-Chrome for Testing 158.0.8127.88 executable SHA-256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97` produced `npm-pi-direct-chrome.json` (SHA-256 `37dc4d7d80b8297f6c7d4176ac47189e1a24aea97216bef27600dbc420935fac`). Collector SHA-256 `7e7cd2b1b34d9c007e364738b978ced74909417e7f6620cacc5e90842cfbe24c`; it records the local Playwright and executable paths used. The direct control checks conversion reentry, cross-document adoption, Range offset, same-value data assignment, clone and receiver brands.
-
-The npm tests also cover the XML pseudo-attribute grammar, escaping, mutation records and cache invalidation. Chrome's toggle return, invalid value acceptance and HTML NBSP serialization differ from assertions in the current WPT; these differences must be attributed using pinned direct controls rather than counted as npm regressions. Chrome reparses the live order `a,x,c` as `c,a,x` in the clone control. npm now follows that observed order within the bounded [PI ordering candidate](../npm-pi-order/README.md).
-
-The frozen provisional `processing-instruction-attributes.html` host matches 755 Chrome subtest names. On the first run, 546 npm failures matched Chrome passes; the local partial change reduces this to 273. Of those, 270 relate to the npm HTML/XML parser paths, which still do not create the required processing instruction nodes. Chrome has 209 failures against this WPT, so a raw npm failure count is not a parity measure. Local host outcomes remain provisional. Rerun the exact host and pinned Chrome against final release source; do not claim parser support from this change.
-
-The PI method descriptor control uses collector SHA-256 `1d07f735e669324011bf087ca53ded8945ebc9c3638dfcb1c05ba5f5c6dc7bd7` and JSON SHA-256 `b8017080db3d35720a2cedf9cd327538794dc7901148f2ec45eff0e11852c4f3`.

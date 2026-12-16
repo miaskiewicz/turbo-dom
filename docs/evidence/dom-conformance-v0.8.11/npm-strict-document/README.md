@@ -1,9 +1,0 @@
-# npm strict document names
-
-Current DOM [validates and extracts](https://dom.spec.whatwg.org/#validate-and-extract) the complete local name after the first colon. Chrome 158 truncates after the second name part. For `f:o:o`, strict mode creates local name `o:o`; Chrome mode retains `o`. This matches the separately recorded [Chrome control and Rust evidence](../rust-document-strict/README.md). The decision follows the DOMImplementation's private owner document. It does not change `createElementNS` or other namespace APIs.
-
-The original pinned `DOMImplementation-createDocument.html` source and resources were run in each npm mode. Strict mode fixes eight baseline failures, with no changed Chrome-mode statuses. Each run has 434 subtests and a valid mode receipt. The original XML clone-base variant was also replayed in both modes; its existing source-base failure remains open. See `summary.json` for named changes and `raw-proof.json.gz` for worker output, resource hashes, mode receipts, baseline identity and build logs. `manifest.json` hashes the archived files. These are targeted local results, not a new full battery or adapter certification.
-
-The first parser-build attempt failed before compilation because an ignored generated crate directory contained a self-referential symlink. After backing up the directory and removing that symlink, the normal build helper succeeded in debug mode with the existing verified SDK. Generated npm loader files were restored; no V8 source change or new fork was made.
-
-To repeat the targeted original-source replay, use `run-targeted.mjs REPO WPT NEW_OUTPUT_DIR`. It checks the baseline resource hashes, unchanged subtest inventory, actual mode receipts and status regressions. The Chrome comparison uses the retained pinned Chrome 158 full-run report.

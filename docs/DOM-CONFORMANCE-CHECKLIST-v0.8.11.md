@@ -131,7 +131,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 - [x] Mixed HTML/SVG/MathML tree with various mixed-case attributes (targeted Rust strict replay passes)
 
-Eight document-name cases below pass a targeted npm strict replay; Chrome mode is unchanged. See [document evidence](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md).
+Eight document-name cases below pass a targeted npm strict replay; Chrome mode is unchanged. See [document evidence](evidence/dom-conformance-v0.8.11/npm-strict-document/manifest.json).
 
 ## Historical npm strict baseline: 72 non-PI failures
 

@@ -1,7 +1,0 @@
-# Scoped virtual event-loop control
-
-`harness/dom-wpt/virtual-event-loop-control.js` runs the same trace in pinned Chrome 158 and the native virtual worker. It covers an initial Promise microtask, timer cancellation, ordered zero-delay tasks, MutationObserver delivery, Promise work queued by the task and observer, and nested tasks. A guarded callback deliberately fails to check WPT assertion delivery. The Chrome oracle, collector, source and harness hashes are pinned by `virtual-event-loop-proof.test.mjs`.
-
-The local native worker run used the frozen 9a5 probe (SHA-256 `71cdc8cdd57f06b6a903b7723056cf6bbe40131be5992a758a84a52b883cabd8`); its local provenance is `/private/tmp/dom-final-9a5-build-provenance.json` with toolchain and dependency caveats. It matched the Chrome control's two result rows. Injected broken observer delivery, timer cancellation, delayed task microtask, and swallowed callback assertion each changed the expected result. The microtask fault modifies the control script in memory; it is a negative test, not a claim about a browser implementation. The fixture and helper bytes in the real worker remain pinned.
-
-The frozen probe does not provide `queueMicrotask`; a direct control using it threw `ReferenceError`. This evidence does not establish wall-clock timing, uncaught timer error events, rendering, navigation, or other realms. One trace does not certify the virtual host or the selected WPT battery. Results stay provisional.

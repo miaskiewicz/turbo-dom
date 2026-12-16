@@ -103,7 +103,7 @@ Those counts do not validate the current source, other mutation families or all
 controls are separate evidence.
 
 The older [bc12 archive](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md)
-and [f5 archive](evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/README.md)
+and [f5 archive](evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/manifest.json)
 remain unchanged as historical evidence. Old reports cannot be upgraded by copying
 new proof metadata into them. Host checks remain bounded and provisional: sampled
 assertion/helper checks are not exhaustive sandbox or continuous whole-body proof.
@@ -121,7 +121,7 @@ The [versioned Chrome profile API](DOM-CONFORMANCE-MODES.md) defaults to
 supported profile in this build: major 158, pinned to 158.0.8127.88. It does not
 query the network or inspect an installed browser. The registry and resolved profile facts
 cover recorded differences, not whole-browser parity.
-Local profile controls are retained in the [profile proof](evidence/dom-conformance-v0.8.11/versioned-chrome-profiles/README.md).
+Local profile controls are retained in the [profile proof](evidence/dom-conformance-v0.8.11/versioned-chrome-profiles/manifest.json).
 Other platform behavior remains unverified. Observable now has a
 [source-bound default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md)
 for all14 targeted variants in both profiles on local Node26/macOS. Its optional
@@ -136,10 +136,10 @@ Historical stock snapshots do not validate the current default path.
 | Signals | Abort algorithms before events; private/native reasons and dependent state; timeout coercion; Request reason bridge; idle-composite GC | [Conversion checks](../test/abort-any-conversion.test.mjs), [host interop](../test/abort-host-interop.test.mjs) and [GC controls](../test/abort-gc.test.mjs). These do not close host validation. |
 | Moves and form owners | State-preserving `moveBefore`, disconnected moves, and option/label/form owner fixes | [Move regressions](../test/move-before.test.mjs). Historical failing move reports stay historical; `1b6451543` raw matching does not certify the host. |
 | OpaqueRange | npm control interfaces, private brands, value offsets, edit/lifecycle tracking and disconnected geometry | [Exact bounded controls](../harness/dom-wpt/oracles/opaque-npm-chrome158.md). Active connected geometry, highlights, hit-testing and user interaction remain unsupported. |
-| Text realms | Genuine local constructor/prototype identity and private creation origin across factories, adoption, clone/import and shadow/template paths | [Reviewed source, controls and costs](evidence/dom-conformance-v0.8.11/npm-text-realm/README.md). This is the original Text-only milestone. Later scoped/default Observable hosts have their own bounds; fallback paths, method functions and host builtins still need broader realm validation. |
-| Document and FormData | Real anchor interface, bounded form-entry order/ownership, private trusted `formdata` events and construction reentry guard | [FormData proof and limits](evidence/dom-conformance-v0.8.11/npm-document-formdata/README.md). Later [strict document](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md) and [XML clone base](evidence/dom-conformance-v0.8.11/npm-xml-baseline/README.md) checks remain bounded. |
-| Private backing and interfaces | Private npm tree/attribute state, genuine legacy/token/table types, namespace-aware clone/import and constructor guards | [Backing proof and retained cost](evidence/dom-conformance-v0.8.11/npm-private-tree-v15/README.md), [legacy clone proof](evidence/dom-conformance-v0.8.11/npm-legacy-clone/README.md) and [token interfaces](evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md). These do not establish complete Window realm isolation. |
-| Collections and exact Node realm routes | Qualified native HTMLCollection platform objects and original fixed-fixture execution in the genuine Node realm | [Native collection scope](evidence/dom-conformance-v0.8.11/npm-native-collections/README.md), [exact XML host](evidence/dom-conformance-v0.8.11/npm-xml-node-main/README.md) and [Node routes](evidence/dom-conformance-v0.8.11/npm-nodes-more/README.md). Matching payloads and private proofs are required; split Window and fallback limits remain explicit. |
+| Text realms | Genuine local constructor/prototype identity and private creation origin across factories, adoption, clone/import and shadow/template paths | [Reviewed source, controls and costs](DOM-CONFORMANCE-EVIDENCE.md#retired-interim-summaries). This is the original Text-only milestone. Later scoped/default Observable hosts have their own bounds; fallback paths, method functions and host builtins still need broader realm validation. |
+| Document and FormData | Real anchor interface, bounded form-entry order/ownership, private trusted `formdata` events and construction reentry guard | [FormData proof and limits](evidence/dom-conformance-v0.8.11/npm-document-formdata/README.md). Later [strict document](evidence/dom-conformance-v0.8.11/npm-strict-document/manifest.json) and [XML clone base](DOM-CONFORMANCE-EVIDENCE.md#retired-interim-summaries) checks remain bounded. |
+| Private backing and interfaces | Private npm tree/attribute state, genuine legacy/token/table types, namespace-aware clone/import and constructor guards | [Backing proof and retained cost](evidence/dom-conformance-v0.8.11/npm-private-tree-v15/README.md), [legacy clone proof](DOM-CONFORMANCE-EVIDENCE.md#retired-interim-summaries) and [token interfaces](evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md). These do not establish complete Window realm isolation. |
+| Collections and exact Node realm routes | Qualified native HTMLCollection platform objects and original fixed-fixture execution in the genuine Node realm | [Native collection scope](evidence/dom-conformance-v0.8.11/npm-native-collections/README.md), [exact XML host](DOM-CONFORMANCE-EVIDENCE.md#retired-interim-summaries) and [Node routes](DOM-CONFORMANCE-EVIDENCE.md#retired-interim-summaries). Matching payloads and private proofs are required; split Window and fallback limits remain explicit. |
 
 The [paired Text realm measurement](evidence/dom-conformance-v0.8.11/npm-text-realm/bench-paired-rebased.json)
 records warm environment create/reset at 7.875 → 28.579 µs: **+20.704 µs** (3.63×).

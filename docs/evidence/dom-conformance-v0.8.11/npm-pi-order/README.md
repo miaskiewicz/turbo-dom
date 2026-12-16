@@ -1,7 +1,0 @@
-# npm processing instruction reparse order
-
-The shared [Chrome controls](../pi-attributes/README.md) include 524 cases for Chrome for Testing 158.0.8127.88. They cover HTML and XML documents, insertion and reverse order, collisions and resizes, long names and length boundaries, Latin-1, BMP and astral names, and clone after removal. Each collector was repeated in an independent Chrome launch with identical JSON results. npm tests construct PIs and compare every ordered result to the captured Chrome rows. Live mutation retains insertion order until data is reparsed, including via clone. Matching these controls does not prove that the experimental hash matches every Chrome input.
-
-The candidate follows the published Chromium rapidhash implementation and WTF hash-table probing. The original BSD-2-Clause license is retained in `src/runtime/pi-order.LICENSE` and included in the npm package. On more than 1,000,000 total examined bucket slots, npm preserves original source order. This bounded fallback is an explicit remaining Chrome parity gap. The Node-only XML parser exploration and HTML PI parser gap remain separate, unresolved work.
-
-A local alternating microbenchmark reparsing eight PI attributes 1,000 times measured a median of 2.58 ms before the ordering change and 4.44 ms after. This is a PI-only sample, not an end-to-end benchmark. A bounded cache retains at most 256 names of at most 64 UTF-16 units each; longer names are hashed without retention.

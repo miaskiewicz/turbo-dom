@@ -1,7 +1,0 @@
-# SVG and MathML PI fragment controls
-
-Chrome for Testing 158.0.8127.88, binary SHA-256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`, produced the checked-in controls. The `.cjs` files are collectors and matching `.json` files are output. Native and WASM tests match six SVG and MathML rows in `chrome-control.json` and all six name, integration-point and adoption rows in `edges-control.json`. The three annotation-xml rows are recorded but excluded from the test and feature: its encoding attribute must be read through a trusted host seam first. PI fragments with unpaired UTF-16 also retain the existing fallback.
-
-Foreign element records now retain their exact namespace privately. The PI bridge checks it against the public field on the context and every ancestor; a mismatch falls back. No-marker fragments skip the new context checks. Node identity and owner changes on adoption are covered by the edge controls.
-
-The local artifacts were built from commit `ca830178cb4b91cd19baa286c02281d01b190e74` plus this branch's uncommitted Rust changes. SHA-256: native addon `75ebf1dac01fca9cd65d2c9ff040ba215a5f53ba2d652b46a00e6d826dc2be10`; combined addon `76853947441d686de609b3f5fb8a8b08f6c63e1a093cb36f7d84d9e9b72469f0`; WASM `59e63514a678b202668e0ba99f474188525dc4ac3059918a489733937d2ffb6e`. Commands: `cargo build --offline --release -p turbo-dom-parser`, the same command with `--features css-backend`, and `wasm-pack build --target nodejs --no-default-features --features wasm-bind`. Final release needs a fresh source-identified build.

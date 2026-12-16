@@ -1,7 +1,0 @@
-# insertAdjacentText authored-host fault control
-
-This control exercises the pinned `dom/nodes/Element-insertAdjacentText.html` fixture through the real npm, native document, and Chrome workers. `control.mjs` has SHA-256 `d98caefbddda3db0e4cf5cc428acca07fe4b507e0d66b6ee29f80473247e5384`. It checks the WPT revision and resource hashes, worker source commit and hashes, Chrome executable hash, and the saved npm/native artifact hashes before running. It requires the local paths in the script and an unmodified tracked source checkout at `bbbf7c88ece0ea20e80ccb49ae71bc6a95d23aaf`.
-
-Each baseline produced the same six passing WPT rows. Each fault run replaces `Element.prototype.insertAdjacentText` with a no-op before the authored tests run, without changing fixture bytes. The npm and native injections run after harness setup; Chrome injects before page scripts. All three workers reported the same six rows as failures. The full rows and messages are in `result.json`. This shows that this specific fault reaches the assertions on these runs; it does not certify every fixture dependency, timing behavior, exception realm, or host adaptation. All three host entries remain unproven.
-
-The native probe and npm addons were built at the older source revision in `native-provenance.json`, while the workers and npm runtime came from the recorded source commit. The npm parser and CSS addon hashes match that older build, not a build from the worker commit. The result is not evidence for the final release build. Chrome is pinned by executable SHA-256; no remote CI was run.
