@@ -7,6 +7,8 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {dispatch} from './dispatch.mjs';
+import {createEnvironment} from '../../src/runtime/index.mjs';
+import {isNativeHTMLCollection} from '../../src/runtime/collections.mjs';
 import {ASSERTION_DELIVERY_MODEL,ASSERTION_CAPTURE_SHA256,ASSERTION_FAILURES} from './assertion-delivery-proof.mjs';
 import {prepareBatteryReport,summarizeBatteryReports} from './battery-run.mjs';
 import {provisionalHost} from './battery-plan.mjs';
@@ -18,16 +20,40 @@ const root=process.env.WPT_TEST_ROOT,files=Object.keys(SAME_REALM_COLLECTION_SOU
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const resources=file=>({[file]:SAME_REALM_COLLECTION_SOURCES[file].sha256,'resources/testharness.js':SAME_REALM_HARNESS,'resources/testharnessreport.js':SAME_REALM_REPORTER});
 after(()=>{if(process.env.WPT_HOST_CONTROL_OUTPUT){mkdirSync(process.env.WPT_HOST_CONTROL_OUTPUT,{recursive:true});writeFileSync(join(process.env.WPT_HOST_CONTROL_OUTPUT,'collection-node-main.json'),JSON.stringify(captured,null,2));}});
-function execute(file,mode='chrome-158',preload,base=root,expected=resources(file)) {
+const defaultNative=isNativeHTMLCollection(createEnvironment('<!doctype html>').document.children);
+function expectedReceipts(mode,backend='auto',native=defaultNative) {
+ return [...(backend==='native'||(backend==='auto'&&native)?[{stage:'collection-backend',engine:'npm',backend,interface:'HTMLCollection',control:'genuine-native-wrapper',accepted:true}]:[]),{stage:'dom-conformance',engine:'npm',mode,control:'pi-replacement-character',accepted:mode==='spec'}];
+}
+function assertReceipts(receipts,mode,backend='auto',native=defaultNative) {
+ assert.deepEqual(receipts,expectedReceipts(mode,backend,native));
+}
+function execute(file,mode='chrome-158',preload,base=root,expected=resources(file),backend='auto') {
  const args=[new URL('./npm-event-same-realm-worker.mjs',import.meta.url).pathname,base,file,JSON.stringify(expected)];
  const env={...process.env,TURBO_DOM_WPT_CONFORMANCE:mode,...(preload?{NODE_OPTIONS:'--import='+pathToFileURL(preload).href}:{})};
+ if(backend==='auto')delete env.TURBO_DOM_WPT_COLLECTION_BACKEND;else env.TURBO_DOM_WPT_COLLECTION_BACKEND=backend;
  const child=spawnSync(process.execPath,args,{env,encoding:'utf8',timeout:12000,stdio:['ignore','pipe','pipe','pipe']});
  assert.equal(child.status,0,child.stderr);const report=JSON.parse(child.stdout);
- captured.push({mode,args,env:{TURBO_DOM_WPT_CONFORMANCE:mode,...(preload?{NODE_OPTIONS:env.NODE_OPTIONS}:{})},preload:preload?readFileSync(preload,'utf8'):null,stdout:child.stdout,stderr:child.stderr,modeAttestation:child.output[3],report});
+ captured.push({mode,backend,args,env:{TURBO_DOM_WPT_CONFORMANCE:mode,...(backend==='auto'?{}:{TURBO_DOM_WPT_COLLECTION_BACKEND:backend}),...(preload?{NODE_OPTIONS:env.NODE_OPTIONS}:{})},preload:preload?readFileSync(preload,'utf8'):null,stdout:child.stdout,stderr:child.stderr,modeAttestation:child.output[3],report});
  const receipts=child.output[3].trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));
- if(report.resources && !['resource snapshot','same-realm fixture'].some(reason=>report.reason?.startsWith(reason)))assert.deepEqual(receipts,[{stage:'dom-conformance',engine:'npm',mode,control:'pi-replacement-character',accepted:mode==='spec'}]);
+ if(report.resources && !['resource snapshot','same-realm fixture'].some(reason=>report.reason?.startsWith(reason)))assertReceipts(receipts,mode,backend);
  return report;
 }
+test('collection receipts require exact mode and genuine backend sequence',()=>{
+ for(const mode of ['spec','chrome-158'])for(const backend of ['js','auto','native'])for(const native of [false,true]) {
+  const expected=expectedReceipts(mode,backend,native),pi={stage:'dom-conformance',engine:'npm',mode,control:'pi-replacement-character',accepted:mode==='spec'};
+  const observedNative=backend==='native'||(backend==='auto'&&native);
+  assertReceipts(observedNative?[{stage:'collection-backend',engine:'npm',backend,interface:'HTMLCollection',control:'genuine-native-wrapper',accepted:true},pi]:[pi],mode,backend,native);
+  const wrongMode=structuredClone(expected);wrongMode.at(-1).mode=mode==='spec'?'chrome-158':'spec';
+  const wrongAcceptance=structuredClone(expected);wrongAcceptance.at(-1).accepted=!pi.accepted;
+  for(const bad of [[],[...expected,pi],expected.slice(0,-1),wrongMode,wrongAcceptance])assert.throws(()=>assertReceipts(bad,mode,backend,native));
+  if(observedNative) {
+   const wrongBackend=structuredClone(expected);wrongBackend[0].backend='js';
+   const forged=structuredClone(expected);forged[0].accepted=false;
+   const wrongControl=structuredClone(expected);wrongControl[0].control='prototype-lookalike';
+   for(const bad of [[pi],[...expected].reverse(),wrongBackend,forged,wrongControl])assert.throws(()=>assertReceipts(bad,mode,backend,native));
+  } else assert.throws(()=>assertReceipts([{stage:'collection-backend',engine:'npm',backend,interface:'HTMLCollection',control:'genuine-native-wrapper',accepted:true},pi],mode,backend,native));
+ }
+});
 test('two exact collection routes require all private realm evidence',()=>{
  for(const file of files) {
   const row={source:file,url:'/'+file,support:{npm:'reviewed',browserEnv:'reviewed'}};
@@ -45,8 +71,8 @@ test('two exact collection routes require all private realm evidence',()=>{
  }
 });
 test('original collection scripts run unchanged in both real modes',{skip:!root},()=>{
- for(const mode of ['spec','chrome-158'])for(const file of files) {
-  const report=execute(file,mode);assert.equal(report.complete.status,0);assert.equal(validWindowHost('npm',report),true);
+ for(const backend of ['js','auto',...(defaultNative?['native']:[])])for(const mode of ['spec','chrome-158'])for(const file of files) {
+  const report=execute(file,mode,undefined,root,resources(file),backend);assert.equal(report.complete.status,0);assert.equal(validWindowHost('npm',report),true);
   assert.deepEqual(report.resources,resources(file));assert.equal(report.executedSourceSha256,SAME_REALM_COLLECTION_SOURCES[file].scriptSha256);
   assert.equal(sha(JSON.stringify(report.results.map(row=>row.name).sort())),SAME_REALM_COLLECTION_SOURCES[file].namesSha256);
   assert.deepEqual(report.results.map(row=>row.status),file===files[0]?[0,0,0,0,0,0]:mode==='spec'?[0,0]:[0,1]);
