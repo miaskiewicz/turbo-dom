@@ -500,14 +500,28 @@ function observableAliasConstructor(original,prototype) {
   if(check)windowDefine(Constructor,Symbol.hasInstance,{value:function(value){return this===Constructor?eventWindowApply(check,original,[value]):eventWindowApply(interfaceHasInstance,this,[value]);}});
   return Constructor;
 }
-function conformanceAbortConstructors(document,scope=null) {
-  class Signal extends AbortSignal {}
+function conformanceAbortConstructors(document,scope=null,Target=EventTarget) {
+  class Signal extends AbortSignal {
+    constructor(){throw new windowTypeError('Illegal constructor');}
+  }
+  // Preserve native cancellation branding after setting the interface parent.
+  for(let source=AbortSignal;source&&source!==Function.prototype;source=windowGetPrototype(source)) {
+    for(const key of Object.getOwnPropertySymbols(source)) {
+      if(key===Symbol.hasInstance||windowHasOwn(Signal,key))continue;
+      windowDefine(Signal,key,windowReflectDescriptor(source,key));
+    }
+  }
+  windowSetPrototype(Signal,Target);
   const bind = signal => { windowSetPrototype(signal,Signal.prototype); return scope?registerScopedEventTarget(signal,scope,true):registerEventTargetConformance(signal,document); };
   for(const name of ['abort','timeout','any'])windowDefine(Signal,name,{__proto__:null,value:new Proxy(windowSignalFactories[name],{
     apply(target,receiver,args){return bind(eventWindowApply(target,receiver,args));},
-  }),writable:true,configurable:true});
-  class Controller extends AbortController {
-    constructor(...args){super(...args);bind(readControllerSignal(this));}
+  }),writable:true,enumerable:true,configurable:true});
+  class Controller {
+    constructor(...args){
+      const controller=windowReflectConstruct(AbortController,args,new.target);
+      bind(readControllerSignal(controller));
+      return controller;
+    }
   }
   copyConformanceInterface(Signal,AbortSignal);copyConformanceInterface(Controller,AbortController);
   return {Signal,Controller};
@@ -531,8 +545,8 @@ function windowSetup(cssBackend,cssResultProtocol,cssRequestProtocol,observable)
   if(ownedRequest&&observable){const error=new windowError('Observable scopes cannot replace owned-global Node interfaces');error.name='NotSupportedError';throw error;}
   return {nativeStateMode,requestState,ownedRequest,observable};
 }
-function windowAbortConstructors(document,observable,scope,scopedProfile) {
-  return observable ? conformanceAbortConstructors(null,scope) : scopedProfile ? conformanceAbortConstructors(document) : null;
+function windowAbortConstructors(document,observable,scope,scopedProfile,Target) {
+  return observable ? conformanceAbortConstructors(null,scope,Target) : scopedProfile ? conformanceAbortConstructors(document,null,Target) : null;
 }
 function windowTargetConstructor(document,observable,scope,scopedProfile,ownedRequest) {
   return observable ? createScopedEventTargetConstructor(scope) : scopedProfile&&!ownedRequest ? conformanceEventTargetConstructor(document) : EventTarget;
@@ -547,8 +561,8 @@ function windowRealms(document,observable,ownedRequest) {
   const scopedProfile = profile.id !== resolveDomConformance().id || profile.chromeVersion !== profile.baselineVersion;
   const legacyDomError = !documentUsesStandard(document,'legacy-domerror');
   const observableScope=observable?createEventTargetScope(profile.id):null;
-  const abortConstructors = windowAbortConstructors(document,observable,observableScope,scopedProfile);
   const WindowEventTarget = windowTargetConstructor(document,observable,observableScope,scopedProfile,ownedRequest);
+  const abortConstructors = windowAbortConstructors(document,observable,observableScope,scopedProfile,WindowEventTarget);
   const messageConstructors=observable?observableMessageConstructors(observableScope,WindowEventTarget):null;
   const textRealm=createWindowTextRealm(document,observable?WindowEventTarget:null);
   return {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm};
