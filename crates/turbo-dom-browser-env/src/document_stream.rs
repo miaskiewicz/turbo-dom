@@ -764,7 +764,10 @@ mod frame_loader_policy_tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         install_independent_html_checked(scope, "<!doctype html><head><base href='https://foreign.test/assets/'></head><body><iframe src='child.html'></iframe></body>");
-        let document = wrap(scope, with_tree(Tree::root).unwrap());
+        let key = v8::String::new(scope, "document").unwrap();
+        let document = context.global(scope).get(scope, key.into()).unwrap();
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        let _owner = DomScope::for_object(scope, document);
         assert!(seed_host_location(
             scope,
             document,
