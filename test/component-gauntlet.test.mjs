@@ -18,8 +18,8 @@ vitestEnv.setup(globalThis, { turboDom: { html: '<!doctype html><html><body></bo
 // cross-contaminate. Restore the pristine focus/blur descriptors + clear any
 // library patch markers before each test to mimic per-file isolation.
 const HTMLElementCtor = globalThis.HTMLElement;
-const ORIG_FOCUS = Object.getOwnPropertyDescriptor(globalThis.Element.prototype, 'focus');
-const ORIG_BLUR = Object.getOwnPropertyDescriptor(globalThis.Element.prototype, 'blur');
+const ORIG_FOCUS = Object.getOwnPropertyDescriptor(HTMLElementCtor.prototype, 'focus');
+const ORIG_BLUR = Object.getOwnPropertyDescriptor(HTMLElementCtor.prototype, 'blur');
 beforeEach(() => {
   Object.defineProperty(HTMLElementCtor.prototype, 'focus', ORIG_FOCUS);
   Object.defineProperty(HTMLElementCtor.prototype, 'blur', ORIG_BLUR);

@@ -7003,6 +7003,12 @@ function realmConstructor(constructor, parent, prototypeParent, handler, directC
   const bound=directConstruction ? new realmProxy(callable,{__proto__:null,construct(_target,args,newTarget){return handler(args,newTarget);}}) : callable;
   let template=templateOverride??captureRealmTemplate(constructor);
   if(omitLegacyXml) template=realmTemplateWithoutLegacyXml(template);
+  const unscopables=template.descriptors[Symbol.unscopables];
+  if(unscopables) {
+    const descriptors={__proto__:null,...template.descriptors};
+    descriptors[Symbol.unscopables]={__proto__:null,...unscopables,value:realmCreate(null,realmDescriptors(unscopables.value))};
+    template={__proto__:null,...template,descriptors};
+  }
   const prototype = realmCreate(prototypeParent, template.descriptors);
   const constructorDescriptor={__proto__:null,value:bound,writable:true,enumerable:false,configurable:true};
   cssOriginDefine(prototype, 'constructor', constructorDescriptor);
@@ -7080,7 +7086,8 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     const parent=getScoped(parentType);
     bound=makeConstructor(Type,parent,parent.prototype,(args,target)=>{
       if(Type===DocumentFragment)return realmConstruct(Type,[document],target);
-      if(Type===ProcessingInstruction && documentConformance(document)==='spec') {
+      // DOM-DEVIATION:pi-constructor: Chrome 158 has not exposed the DOM ProcessingInstruction constructor.
+      if(Type===ProcessingInstruction && documentUsesStandard(document,'pi-constructor')) {
         if(args.length===0)throw new realmTypeError('Target required');
         const node=Document.prototype.createProcessingInstruction.call(document,args[0],args[1]===undefined?'':args[1]);
         realmSetPrototype(node,target.prototype);return node;
@@ -7089,7 +7096,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
       // Preserve the original interface's validation and custom-element path.
       return realmConstruct(Type,args,target);
     });
-    if(Type===ProcessingInstruction && documentConformance(document)==='spec') cssOriginDefine(bound,'length',{value:1,configurable:true});
+    if(Type===ProcessingInstruction && documentUsesStandard(document,'pi-constructor')) cssOriginDefine(bound,'length',{value:1,configurable:true});
     copyRealmConstructorProperties(Type,bound);
     cssOriginApply(realmSet,scopedConstructors,[Type,bound]);return bound;
   };
@@ -7296,6 +7303,7 @@ installXPathReaders({
 
 for(const key of ['evaluate','createExpression','createNSResolver'])cssOriginDefine(Document.prototype,key,{__proto__:null,...cssOriginDescriptor(Document.prototype,key),enumerable:true});
 
+for(const name of ['focus','blur','inert']) cssOriginDefine(HTMLElement.prototype,name,cssOriginDescriptor(Element.prototype,name));
 for(const name of ['START_TO_START','START_TO_END','END_TO_END','END_TO_START']) cssOriginDefine(Range.prototype,name,{value:Range[name],enumerable:true});
 for (const Type of [Node, CharacterData, DocumentType, Element, Attr, ShadowRoot, Range, NodeIterator]) cssOriginDefine(Type,'length',{value:0,configurable:true});
 for (const Type of [...nodeRealmTypes, DOMImplementation, DOMParser, XMLSerializer, MutationObserver, MutationRecord, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, NodeIterator, TreeWalker, DOMTokenList]) {

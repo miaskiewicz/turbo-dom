@@ -21,6 +21,8 @@ for(const domConformance of ['spec','chrome-158'])test(`Web IDL state and constr
   assert.equal(Object.getPrototypeOf(d.createComment('x')),w.Comment.prototype);
   assert.equal(Object.getPrototypeOf(d.createDocumentFragment()),w.DocumentFragment.prototype);
   assert.equal(d.createRange().constructor,w.Range);assert.equal(w.Range.START_TO_END,1);
+  const hidden=Symbol.unscopables;assert.notEqual(w.Document.prototype[hidden],b.window.Document.prototype[hidden]);
+  w.Document.prototype[hidden].append=false;assert.equal(b.window.Document.prototype[hidden].append,true);
   const current=Object.getOwnPropertyDescriptor(w,'event');
   assert.equal(current.get.call(undefined),undefined);assert.equal(current.get.call(null),undefined);
   assert.equal(current.get.name,'get event');assert.equal(current.set.name,'set event');

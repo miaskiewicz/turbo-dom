@@ -127,7 +127,7 @@ export class Event {
 
   stopPropagation() { eventState(this).stop = true; }
   stopImmediatePropagation() { const state = eventState(this); state.stop = true; state.immediate = true; }
-  preventDefault() { eventState(this); if (this.cancelable && !eventState(this).passive) eventState(this).defaultPrevented = true; }
+  preventDefault() { const state=eventState(this); if (state.cancelable && !state.passive) state.defaultPrevented = true; }
   get cancelBubble() {
     if (!eventApply(eventHas, eventBrand, [this])) throw new TypeError('Illegal invocation');
     return eventState(this).stop;
@@ -392,10 +392,10 @@ export class EventTarget {
   }
 
   addEventListener(type, callback, options = undefined) {
-    if (arguments.length < 2) throw new TypeError('Two arguments required');
-    type = `${type}`;
     const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    type = `${type}`;
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
     const {capture, once, passive: passiveOption, signal} = listenerOptions(options);
     if (ignoreListener(callback, signal)) return;
@@ -414,10 +414,10 @@ export class EventTarget {
   }
 
   removeEventListener(type, callback, options = undefined) {
-    if (arguments.length < 2) throw new TypeError('Two arguments required');
-    type = `${type}`;
     const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    type = `${type}`;
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
     const capture = listenerCapture(options);
     if (!storage.__listeners) return;
