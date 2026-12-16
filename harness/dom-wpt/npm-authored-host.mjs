@@ -1,14 +1,14 @@
 import {NODE_SAME_REALM_SOURCES} from './node-same-realm-program.mjs';
 import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
 import {SAME_REALM_TREEWALKER_SOURCES} from './npm-treewalker-same-realm.mjs';
-import {Node as RuntimeNode} from './npm-conformance-runtime.mjs';
+import {Node as RuntimeNode,readDocumentNodeConstructor,readNodeCreationWindow,nativeCssTextRealmPrototype} from './npm-conformance-runtime.mjs';
 import {isWindowEventTarget} from '../../src/runtime/events.mjs';
 import {runtimeEventBrandError} from './runtime-event-error-proof.mjs';
 // Exact frozen authored routes with no earlier host receipt. This is a topology
 // receipt, not parser timing, complete Window semantics or error-realm parity.
 import vm from 'node:vm';
-const prototypeOf=Object.getPrototypeOf,own=Object.getOwnPropertyDescriptor,toSource=Function.prototype.toString,apply=Reflect.apply;
-export const AUTHORED_VM_MODEL='npm-authored-split-vm-topology-v3';
+const hasOwn=Object.hasOwn,prototypeOf=Object.getPrototypeOf,own=Object.getOwnPropertyDescriptor,toSource=Function.prototype.toString,apply=Reflect.apply;
+export const AUTHORED_VM_MODEL='npm-authored-split-vm-topology-v4';
 export const AUTHORED_VM_SOURCES=Object.freeze({
   "dom/collections/HTMLCollection-as-prototype.html": "a7d839cd7d1f912b9544ba61e16351fbd1d9318bc723d8f247ba65a4196c1a02",
   "dom/collections/HTMLCollection-delete.html": "cba1c51ff331a744d8b012b3595290f01f606c8fc62f0d1eaba6e595d2bdb63a",
@@ -215,10 +215,24 @@ export function validAuthoredVm(row) {
     row.resources?.[row.file]===AUTHORED_VM_SOURCES[row.file] && proof.sourceSha256===AUTHORED_VM_SOURCES[row.file] && proof.measurementBoundary==='before-first-script' &&
     (row.variant===undefined || row.variant==='/'+row.file) && proof.windowIsGlobal===true && proof.globalThisIsGlobal===true &&
     proof.documentDefaultViewIsGlobal===false && proof.runtimeDocumentMatches===true &&
-    proof.nodeConstructorMatches===true && proof.runtimeErrorRealm==='foreign-to-vm' && proof.vmTypeErrorIntrinsic==='engine-prototype-checked';
+    proof.nodeConstructorMatches===true && proof.nodeConstructorBinding==='private-creation-realm-certified-chain' && ['canonical','window-scoped'].includes(proof.nodeConstructorFamily) && proof.runtimeErrorRealm==='foreign-to-vm' && proof.vmTypeErrorIntrinsic==='engine-prototype-checked';
+}
+function genuineNodeConstructor(env,Constructor) {
+  if(typeof Constructor!=='function' || Constructor!==readDocumentNodeConstructor(env.document) || readNodeCreationWindow(env.document)!==env.window)return false;
+  const prototypeDescriptor=own(Constructor,'prototype');
+  const prototype=prototypeDescriptor&&hasOwn(prototypeDescriptor,'value')?prototypeDescriptor.value:null;
+  const constructorDescriptor=prototype&&own(prototype,'constructor');
+  if(!prototype || !constructorDescriptor || !hasOwn(constructorDescriptor,'value') || constructorDescriptor.value!==Constructor ||
+    !(Constructor===RuntimeNode ? prototype===RuntimeNode.prototype : nativeCssTextRealmPrototype(prototype)===RuntimeNode.prototype))return false;
+  let current=prototypeOf(env.document);
+  while(current!==prototype){if(!nativeCssTextRealmPrototype(current))return false;current=prototypeOf(current);}
+  return true;
 }
 export function measureAuthoredVm(env,context,file,resources) {
-  if(env.window.Node!==RuntimeNode || !isWindowEventTarget(env.window) || context.document!==env.document || env.document.defaultView!==env.window)throw Error('authored runtime document binding unverified');
+  const nodeDescriptor=own(env.window,'Node');
+  const runtimeNodeConstructor=nodeDescriptor&&hasOwn(nodeDescriptor,'value')?nodeDescriptor.value:null;
+  const contextNode=own(context,'Node');
+  if(!contextNode || !hasOwn(contextNode,'value') || contextNode.value!==runtimeNodeConstructor || !genuineNodeConstructor(env,runtimeNodeConstructor) || !isWindowEventTarget(env.window) || context.document!==env.document || env.document.defaultView!==env.window)throw Error('authored runtime document binding unverified');
   const foreign=runtimeEventBrandError(env.window);
   const measured=vm.runInContext(`(()=>{let intrinsicError;try{null.authoredVmIntrinsic}catch(error){intrinsicError=error}return {
     vmError:intrinsicError,vmTypeError:TypeError,runtimeDocument:document,runtimeDefaultView:document.defaultView,runtimeNode:Node,windowIsGlobal:window===this,globalThisIsGlobal:globalThis===this,
@@ -226,9 +240,10 @@ export function measureAuthoredVm(env,context,file,resources) {
     runtimeDocumentMatches:document.defaultView.document===document,
     nodeConstructorMatches:Node===document.defaultView.Node};})()`,context,{filename:'npm-authored-topology.js',timeout:5000});
   const {vmError,vmTypeError,runtimeDocument,runtimeDefaultView,runtimeNode,...topology}=measured,vmPrototype=prototypeOf(vmError),vmConstructor=own(vmPrototype,'constructor')?.value;
-  if(runtimeNode!==RuntimeNode || runtimeDocument!==env.document || runtimeDefaultView!==env.window || context.document!==env.document)throw Error('authored runtime document binding unverified');
+  if(runtimeNode!==runtimeNodeConstructor || !genuineNodeConstructor(env,runtimeNode) || runtimeDocument!==env.document || runtimeDefaultView!==env.window || context.document!==env.document)throw Error('authored runtime document binding unverified');
   if(typeof vmConstructor!=='function' || vmConstructor!==vmTypeError || vmConstructor.prototype!==vmPrototype || apply(toSource,vmConstructor,[])!=='function TypeError() { [native code] }')throw Error('authored VM TypeError intrinsic unverified');
   const proof={model:AUTHORED_VM_MODEL,measurementBoundary:'before-first-script',sourceSha256:resources[file],...topology,
+    nodeConstructorBinding:'private-creation-realm-certified-chain',nodeConstructorFamily:runtimeNodeConstructor===RuntimeNode?'canonical':'window-scoped',
     vmTypeErrorIntrinsic:'engine-prototype-checked',runtimeErrorRealm:prototypeOf(foreign)===vmPrototype?'vm':'foreign-to-vm'};
   if(!validAuthoredVm({file,resources,authoredHost:proof}))throw Error('authored VM topology unverified');
   return proof;

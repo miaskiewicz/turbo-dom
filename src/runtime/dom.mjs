@@ -6467,6 +6467,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   const nodeTypes=nodeRealmTypes;
   const nodeTypeSet=scopedTarget?new WeakSet():null,nodePrototypeTypes=scopedTarget?new WeakMap():null;
   if(scopedTarget)for(let i=0;i<nodeTypes.length;i++){const Type=nodeTypes[i];cssOriginApply(cssOriginAdd,nodeTypeSet,[Type]);cssOriginApply(realmSet,nodePrototypeTypes,[Type.prototype,Type]);}
+  realm.nodeConstructor=()=>getScoped(Node);
   const getScoped=Type=>{
     if(!scopedTarget)return Type;
     if(Type===EventTarget)return scopedTarget;
@@ -6585,6 +6586,8 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
 }
 export function readNodeCreationWindow(node) { return nodeCreationRealm(node)?.window ?? null; }
+// The document's private realm owns this exact Node constructor.
+export function readDocumentNodeConstructor(document) { return isRuntimeDocument(document) ? nodeCreationRealm(document)?.nodeConstructor() ?? null : null; }
 // Runtime imports use native brands even when a window owns the visible prototype.
 for (const [constructor, brand] of [[Text,isRuntimeText], [CDATASection,runtimeCdataBrand],
   [Document,isRuntimeDocument], [XMLDocument,runtimeXmlBrand]]) {

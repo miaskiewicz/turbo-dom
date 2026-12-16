@@ -1,5 +1,5 @@
 import {isNativeHTMLCollection} from '../../src/runtime/collections.mjs';
-export {Node,MutationObserver} from '../../src/runtime/dom.mjs';
+export {Node,MutationObserver,readDocumentNodeConstructor,readNodeCreationWindow,nativeCssTextRealmPrototype} from '../../src/runtime/dom.mjs';
 // Each harness environment gets an explicit trusted mode.
 import {createEnvironment as createRuntimeEnvironment} from '../../src/runtime/index.mjs';
 import {writeSync} from 'node:fs';

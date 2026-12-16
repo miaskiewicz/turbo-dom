@@ -1,3 +1,4 @@
+import {getObservableSupport} from '../../src/runtime/observable.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -35,6 +36,57 @@ test('authored receipt measures actual VM/native Window split without Error alia
     const falseDocument=context(env),fakeDocument={};fakeDocument.defaultView={document:fakeDocument,Node:env.window.Node};falseDocument.document=fakeDocument;assert.throws(()=>measureAuthoredVm(env,falseDocument,file,resources),/document binding unverified/);
     ctx.TypeError=TypeError;assert.throws(()=>measureAuthoredVm(env,ctx,file,resources),/(?:topology|TypeError intrinsic) unverified/);
   }finally{env.reset();}
+});
+test('canonical and default scoped Nodes bind to the private document realm',()=>{
+ for(const observable of getObservableSupport().available?[false,true]:[false]){
+  const env=createEnvironment('',{observable});try{
+   const proof=measureAuthoredVm(env,context(env),file,resources);
+   assert.equal(proof.nodeConstructorFamily,observable?'window-scoped':'canonical');
+   assert.equal(proof.nodeConstructorBinding,'private-creation-realm-certified-chain');
+   assert.equal(validAuthoredVm({file,resources,authoredHost:proof}),true);
+   assert.equal(validAuthoredVm({file,resources,authoredHost:{...proof,model:'npm-authored-split-vm-topology-v3'}}),false);
+  }finally{env.reset();}
+ }
+});
+test('scoped Node proof rejects borrowed constructors, aliases, dirty chains and getters',{skip:!getObservableSupport().available},()=>{
+ const env=createEnvironment('',{observable:true}),other=createEnvironment('',{observable:true});
+ const Constructor=env.window.Node,NodePrototype=Constructor.prototype,DocumentPrototype=Object.getPrototypeOf(env.document),nodeBinding=Object.getOwnPropertyDescriptor(env.window,'Node');
+ try{
+  const reject=()=>assert.throws(()=>measureAuthoredVm(env,context(env),file,resources),/document binding unverified/);
+  const Fake=function Node(){};Fake.prototype=NodePrototype;env.window.Node=Fake;reject();
+  let proxyHits=0;env.window.Node=new Proxy(Constructor,{getOwnPropertyDescriptor(){proxyHits++;throw Error('guest proxy');}});reject();assert.equal(proxyHits,0);
+  env.window.Node=other.window.Node;reject();
+  const foreign=other.window.Node,foreignParent=Object.getPrototypeOf(foreign),documentParent=Object.getPrototypeOf(DocumentPrototype);
+  try{Object.setPrototypeOf(foreign,env.window.EventTarget);Object.setPrototypeOf(DocumentPrototype,foreign.prototype);reject();}
+  finally{Object.setPrototypeOf(foreign,foreignParent);Object.setPrototypeOf(DocumentPrototype,documentParent);}
+  Object.defineProperty(env.window,'Node',nodeBinding);
+  for(const prototype of [NodePrototype,DocumentPrototype]){
+   try{Object.defineProperty(prototype,'__authoredTamper',{value:true,configurable:true});reject();}
+   finally{delete prototype.__authoredTamper;}
+  }
+  const ctx=context(env);let getterHits=0;
+  try{Object.defineProperty(env.window,'Node',{configurable:true,get(){getterHits++;return Constructor;}});assert.throws(()=>measureAuthoredVm(env,ctx,file,resources),/document binding unverified/);assert.equal(getterHits,0);}
+  finally{Object.defineProperty(env.window,'Node',nodeBinding);}
+  Object.defineProperty(ctx,'Node',{configurable:true,get(){getterHits++;return Constructor;}});assert.throws(()=>measureAuthoredVm(env,ctx,file,resources),/document binding unverified/);assert.equal(getterHits,0);
+  const realDocumentBinding=Object.getOwnPropertyDescriptor(env.window,'document'),element=env.document.createElement('main');let documentGetterHits=0;
+  try{
+   Object.defineProperty(element,'defaultView',{configurable:true,get(){documentGetterHits++;return env.window;}});
+   env.window.document=element;
+   const impostor={...env,document:element};
+   assert.throws(()=>measureAuthoredVm(impostor,context(impostor),file,resources),/document binding unverified/);
+   assert.equal(documentGetterHits,0);
+  }finally{Object.defineProperty(env.window,'document',realDocumentBinding);}
+  for(const slot of ['context','constructor']){
+   const poisonedContext=context(env),constructorDescriptor=Object.getOwnPropertyDescriptor(NodePrototype,'constructor');let poisonHits=0;
+   try{
+    Object.defineProperty(slot==='context'?poisonedContext:NodePrototype,slot==='context'?'Node':'constructor',{configurable:true,get(){throw Error('guest getter ran');}});
+    Object.defineProperty(Object.prototype,'value',{configurable:true,get(){poisonHits++;return Constructor;}});
+    assert.throws(()=>measureAuthoredVm(env,poisonedContext,file,resources),/document binding unverified/);
+    assert.equal(poisonHits,0);
+   }finally{delete Object.prototype.value;Object.defineProperty(NodePrototype,'constructor',constructorDescriptor);}
+  }
+  assert.equal(measureAuthoredVm(env,context(env),file,resources).nodeConstructorFamily,'window-scoped');
+ }finally{Object.defineProperty(env.window,'Node',nodeBinding);env.reset();other.reset();}
 });
 test('a same-source foreign private getter fails even before canonical capture',async()=>{
   const env=createEnvironment(''),prototype=env.window.Event.prototype,original=Object.getOwnPropertyDescriptor(prototype,'target');
