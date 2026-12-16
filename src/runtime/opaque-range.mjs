@@ -43,10 +43,19 @@ function state(range) {
   if (!value) throw new TypeError('Illegal invocation');
   return value;
 }
+function rangeObject(value) {return value!==null&&(typeof value==='object'||typeof value==='function');}
+function validateOpaqueRange(control,range,start,end) {
+  if (!rangeObject(control) || !rangeObject(range) || get(states, range)) throw new TypeError('Invalid opaque range');
+  if (!isInteger(start) || !isInteger(end) || start < 0 || end < start) throw new TypeError('Invalid opaque offsets');
+}
+function relinkRecord(record,control) {
+  record.previous = null; record.next = controlHead; record.linked = true;
+  if (controlHead) controlHead.previous = record;
+  controlHead = record; set(controls, control, record);
+}
 export function registerOpaqueValueRange(control, range, start, end) {
   if (!WeakRefCtor) throw new TypeError('WeakRef is unavailable');
-  if ((typeof control !== 'object' && typeof control !== 'function') || control === null || (typeof range !== 'object' && typeof range !== 'function') || range === null || get(states, range)) throw new TypeError('Invalid opaque range');
-  if (!isInteger(start) || !isInteger(end) || start < 0 || end < start) throw new TypeError('Invalid opaque offsets');
+  validateOpaqueRange(control,range,start,end);
   let record = get(controls, control);
   if (!record) {
     record = object(); record.control = new WeakRefCtor(control); record.head = null; record.count = 0; record.sweepAt = 256;
@@ -55,7 +64,7 @@ export function registerOpaqueValueRange(control, range, start, end) {
     controlHead = record; set(controls, control, record);
   } else if (!finalizer && record.count >= record.sweepAt) sweep(record);
   // A sweep may remove an empty record; re-register it before adding a range.
-  if (!record.linked) { record.previous = null; record.next = controlHead; record.linked = true; if (controlHead) controlHead.previous = record; controlHead = record; set(controls, control, record); }
+  if (!record.linked) relinkRecord(record,control);
   const entry = object(); entry.range = new WeakRefCtor(range); entry.record = record; entry.previous = null; entry.next = record.head; entry.active = true;
   if (record.head) record.head.previous = entry;
   record.head = entry; record.count++; activeCount++;
@@ -100,8 +109,18 @@ function shifted(point, start, end, added) {
   if (point < end) return start;
   return point + added - (end - start);
 }
-export function replaceOpaqueValueRanges(control, start, end, oldValue, newValue) {
+function validateOpaqueEdit(start,end,oldValue,newValue) {
   if (typeof oldValue !== 'string' || typeof newValue !== 'string' || !isInteger(start) || !isInteger(end) || start < 0 || end < start || end > oldValue.length) throw new TypeError('Invalid opaque edit');
+}
+function shiftOpaqueRange(range,start,end,added,newValue) {
+      const value = state(range), originalEnd = value.end;
+      value.start = shifted(value.start, start, end, added);
+      value.end = start === 0 && end > 0 && originalEnd === end ? 0 : shifted(originalEnd, start, end, added);
+      if (value.start > newValue.length) value.start = value.end = newValue.length;
+      if (value.start > value.end) value.start = value.end;
+}
+export function replaceOpaqueValueRanges(control, start, end, oldValue, newValue) {
+  validateOpaqueEdit(start,end,oldValue,newValue);
   if (oldValue === newValue) return;
   const added = newValue.length - (oldValue.length - (end - start));
   if (added < 0 || apply(slice, oldValue, [0, start]) !== apply(slice, newValue, [0, start]) || apply(slice, oldValue, [end]) !== apply(slice, newValue, [start + added])) throw new TypeError('Opaque edit changed outside replacement');
@@ -112,11 +131,7 @@ export function replaceOpaqueValueRanges(control, start, end, oldValue, newValue
     const next = entry.next, range = deref(entry.range);
     if (!range) removeEntry(entry, true);
     else {
-      const value = state(range), originalEnd = value.end;
-      value.start = shifted(value.start, start, end, added);
-      value.end = start === 0 && end > 0 && originalEnd === end ? 0 : shifted(originalEnd, start, end, added);
-      if (value.start > newValue.length) value.start = value.end = newValue.length;
-      if (value.start > value.end) value.start = value.end;
+      shiftOpaqueRange(range,start,end,added,newValue);
     }
     entry = next;
   }

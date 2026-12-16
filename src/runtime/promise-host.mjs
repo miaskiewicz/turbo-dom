@@ -18,6 +18,12 @@ function isNodeHost(platform) {
   return platform && platform.process && typeof platform.createRequire === 'function' &&
     typeof platform.fileURLToPath === 'function' && typeof platform.URLValue === 'function';
 }
+function supportedNativeBuild(process) {
+  try {
+    const variables=process.config.variables;
+    return variables.v8_enable_pointer_compression===0 && variables.v8_enable_sandbox===0;
+  } catch { return false; }
+}
 function nativeLocation(process) {
   let target;
   try { target = processTarget(process); }
@@ -25,12 +31,7 @@ function nativeLocation(process) {
   if (!target) return unavailable('unsupported-native-target');
   const nodeAbi = process.versions?.modules;
   if (typeof nodeAbi !== 'string' || !/^[0-9]+$/.test(nodeAbi)) return unavailable('unknown-node-abi');
-  if(nodeAbi==='147') {
-    try {
-      const variables=process.config.variables;
-      if(variables.v8_enable_pointer_compression!==0||variables.v8_enable_sandbox!==0)return unavailable('unsupported-native-build',{nodeAbi,target});
-    } catch {return unavailable('unsupported-native-build',{nodeAbi,target});}
-  }
+  if(nodeAbi==='147' && !supportedNativeBuild(process)) return unavailable('unsupported-native-build',{nodeAbi,target});
   return {__proto__:null,nodeAbi,target};
 }
 function errorCode(error) {

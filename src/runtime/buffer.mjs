@@ -127,15 +127,73 @@ const STR_DECODER = stringDecoder();
 const bufferInvalidCell = Symbol('invalid parser cell');
 const maxBaseSummaryNodes = 1_000_000;
 function privateColumnLength(column) { return bufferView(column) ? cssApply(bufferTypedLength, column, []) : column.length; }
+function unpackedBufferTable(table) {
+  const result = [];
+  bufferSetPrototype(result, null);
+  for (let i=0; i<table.length; i++) result[i] = typeof table[i] === 'string' ? table[i] : bufferInvalidCell;
+  return result;
+}
+function validBaseKind(kind) {return kind===3||kind===4||kind===7||kind===8||kind===9||kind===10||kind===11;}
+function invalidBaseNames(names,kinds,ids,count) {
+  if(!ids||privateColumnLength(ids)<count)return true;
+  for(let i=0;i<count;i++) {
+    const kind=kinds[i];
+    if(kind===1) {const id=ids[i];if(!bufferInteger(id)||id<0||id>=names.length)return true;}
+    else if(!validBaseKind(kind))return true;
+  }
+  return false;
+}
+function missingBaseEdges(parents,first,next,count) {
+  return !parents||!first||!next||privateColumnLength(parents)<count||privateColumnLength(first)<count||privateColumnLength(next)<count;
+}
+function invalidBaseIndex(index,count) {return !bufferInteger(index)||index < -1||index>=count;}
+function baseLeafKind(kind) {return kind===3||kind===4||kind===7||kind===8||kind===10;}
+function invalidBaseChildren(index,child,parents,next,seen,count) {
+  while(child!==-1) {
+    if(!bufferInteger(child)||child<0||child>=count||seen[child]||parents[child]!==index)return true;
+    seen[child]=1;child=next[child];
+  }
+  return false;
+}
+function invalidBaseEdges(kinds,parents,first,next,seen,count) {
+  for(let i=0;i<count;i++) {
+    const parent=parents[i],sibling=next[i];
+    if(invalidBaseIndex(parent,count)||invalidBaseIndex(sibling,count)||(parent===-1&&sibling!==-1))return true;
+    const child=first[i],kind=kinds[i];
+    if(baseLeafKind(kind)&&child!==-1)return true;
+    if(invalidBaseChildren(i,child,parents,next,seen,count))return true;
+  }
+  return false;
+}
+function cyclicBaseParents(parents,seen,count) {
+  for(let i=0;i<count;i++)seen[i]=0;
+  for(let i=0;i<count;i++) {
+    let node=i;
+    while(node!==-1&&seen[node]===0){seen[node]=1;node=parents[node];}
+    if(node!==-1&&seen[node]===1)return true;
+    node=i;
+    while(node!==-1&&seen[node]===1){seen[node]=2;node=parents[node];}
+  }
+  return false;
+}
+function invalidBaseSummary(columns,count) {
+  const names=columns.tagNames,kinds=columns.nodeType,ids=columns.tagId;
+  if(count>maxBaseSummaryNodes)return true;
+  if(invalidBaseNames(names,kinds,ids,count))return true;
+  const parents=columns.parent,first=columns.firstChild,next=columns.nextSib;
+  if(missingBaseEdges(parents,first,next,count))return true;
+  let seen;
+  try {seen=new bufferU8(count);}catch{return true;}
+  if(invalidBaseEdges(kinds,parents,first,next,seen,count))return true;
+  for(let i=0;i<count;i++)if(parents[i]!==-1&&!seen[i])return true;
+  return cyclicBaseParents(parents,seen,count);
+}
 function privateBufferTable(table, freshlyUnpacked) {
   if (!bufferArray(table)) return null;
   if (freshlyUnpacked) {
     // These arrays were created inside unpack and cannot have escaped: their
     // indices were written with a null prototype before being returned here.
-    const result = [];
-    bufferSetPrototype(result, null);
-    for (let i=0; i<table.length; i++) result[i] = typeof table[i] === 'string' ? table[i] : bufferInvalidCell;
-    return result;
+    return unpackedBufferTable(table);
   }
   const length = cssDescriptor(table, 'length');
   if (!length || !cssOwn(length, 'value')) return null;
@@ -147,8 +205,8 @@ function privateBufferTable(table, freshlyUnpacked) {
   }
   return result;
 }
-function privateBufferColumn(column, Constructor) {
-  let length, typed = bufferView(column);
+function parserColumnLength(column,typed) {
+  let length;
   if (typed) {
     try { length = cssApply(bufferTypedLength, column, []); } catch { throw new TypeError('Invalid parser column length'); }
   } else {
@@ -157,20 +215,27 @@ function privateBufferColumn(column, Constructor) {
     if (!descriptor || !cssOwn(descriptor, 'value')) return null;
     length = descriptor.value;
   }
-  let result = typed ? new Constructor(length) : [];
-  if (typed) {
-    const expected = Constructor === bufferU8 ? 'Uint8Array' : Constructor === bufferU32 ? 'Uint32Array' : 'Int32Array';
-    // Same-kind typed arrays copy through captured intrinsics without coercion.
-    // A detached or out-of-bounds zero-length input needs no read.
-    if (cssApply(bufferTypedTag, column, []) === expected) {
-      if (length !== 0) cssApply(bufferTypedSet, result, [column]);
-      return result;
-    }
-  } else bufferSetPrototype(result, null);
+  return length;
+}
+function copyTypedColumn(column,Constructor,result,length) {
+  const expected = Constructor === bufferU8 ? 'Uint8Array' : Constructor === bufferU32 ? 'Uint32Array' : 'Int32Array';
+  // Same-kind typed arrays copy through captured intrinsics without coercion.
+  // A detached or out-of-bounds zero-length input needs no read.
+  if (cssApply(bufferTypedTag, column, []) === expected) {
+    if (length !== 0) cssApply(bufferTypedSet, result, [column]);
+    return true;
+  }
+  return false;
+}
+function fitsTypedColumn(result,index,value) {return bufferInteger(value)&&(result[index]=value)===value&&result[index]===value;}
+function columnCell(column,index,typed) {
+  const field=typed?null:cssDescriptor(column,index);
+  return typed?column[index]:field&&cssOwn(field,'value')?field.value:bufferInvalidCell;
+}
+function copyColumnCells(column,result,typed,length) {
   for (let i=0; i<length; i++) {
-    const field = typed ? null : cssDescriptor(column, i);
-    const value = typed ? column[i] : field && cssOwn(field, 'value') ? field.value : bufferInvalidCell;
-    if (typed && (!bufferInteger(value) || (result[i] = value) !== value || result[i] !== value)) {
+    const value=columnCell(column,i,typed);
+    if (typed && !fitsTypedColumn(result,i,value)) {
       const fallback = []; bufferSetPrototype(fallback, null);
       for (let j=0; j<i; j++) fallback[j] = result[j];
       result = fallback; typed = false;
@@ -179,6 +244,16 @@ function privateBufferColumn(column, Constructor) {
   }
   return result;
 }
+function privateBufferColumn(column, Constructor) {
+  let typed=bufferView(column);
+  const length=parserColumnLength(column,typed);
+  if(length===null)return null;
+  let result = typed ? new Constructor(length) : [];
+  if(typed) {if(copyTypedColumn(column,Constructor,result,length))return result;}
+  else bufferSetPrototype(result,null);
+  return copyColumnCells(column,result,typed,length);
+}
+
 function bufferTableValue(table, index) {
   if (!table) throw new TypeError('Invalid parser table');
   if (!bufferInteger(index) || index < 0 || index >= table.length) return undefined;
@@ -254,42 +329,7 @@ export class Buffer {
   mayHaveBaseTag() {
     if (this.#mayHaveBase !== undefined) return this.#mayHaveBase;
     if (this.#baseNamesMayContainBase()) return (this.#mayHaveBase = true);
-    const names = this.#columns.tagNames, kinds = this.#columns.nodeType, ids = this.#columns.tagId;
-    const count = this.#nodeCount;
-    if (count > maxBaseSummaryNodes) return (this.#mayHaveBase = true);
-    if (!ids || privateColumnLength(ids) < count) return (this.#mayHaveBase = true);
-    for (let i = 0; i < count; i++) {
-      const kind = kinds[i];
-      if (kind === 1) {
-        const id = ids[i];
-        if (!bufferInteger(id) || id < 0 || id >= names.length) return (this.#mayHaveBase = true);
-      } else if (kind !== 3 && kind !== 4 && kind !== 7 && kind !== 8 && kind !== 9 && kind !== 10 && kind !== 11) return (this.#mayHaveBase = true);
-    }
-    const parents = this.#columns.parent, first = this.#columns.firstChild, next = this.#columns.nextSib;
-    if (!parents || !first || !next || privateColumnLength(parents) < count || privateColumnLength(first) < count || privateColumnLength(next) < count) return (this.#mayHaveBase = true);
-    let seen;
-    try { seen = new bufferU8(count); } catch { return (this.#mayHaveBase = true); }
-    for (let i = 0; i < count; i++) {
-      const parent = parents[i], sibling = next[i];
-      if (!bufferInteger(parent) || parent < -1 || parent >= count || !bufferInteger(sibling) || sibling < -1 || sibling >= count || (parent === -1 && sibling !== -1)) return (this.#mayHaveBase = true);
-      let child = first[i];
-      const kind = kinds[i];
-      if ((kind === 3 || kind === 4 || kind === 7 || kind === 8 || kind === 10) && child !== -1) return (this.#mayHaveBase = true);
-      while (child !== -1) {
-        if (!bufferInteger(child) || child < 0 || child >= count || seen[child] || parents[child] !== i) return (this.#mayHaveBase = true);
-        seen[child] = 1; child = next[child];
-      }
-    }
-    for (let i = 0; i < count; i++) if (parents[i] !== -1 && !seen[i]) return (this.#mayHaveBase = true);
-    for (let i = 0; i < count; i++) seen[i] = 0;
-    for (let i = 0; i < count; i++) {
-      let node = i;
-      while (node !== -1 && seen[node] === 0) { seen[node] = 1; node = parents[node]; }
-      if (node !== -1 && seen[node] === 1) return (this.#mayHaveBase = true);
-      node = i;
-      while (node !== -1 && seen[node] === 1) { seen[node] = 2; node = parents[node]; }
-    }
-    return (this.#mayHaveBase = false);
+    return (this.#mayHaveBase = invalidBaseSummary(this.#columns,this.#nodeCount));
   }
   nodeLimit() { return this.#nodeCount; }
   parent(i) { return this.#columns.parent === null ? undefined : this.#columns.parent[i]; }

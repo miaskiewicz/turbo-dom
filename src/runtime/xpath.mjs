@@ -40,30 +40,44 @@ function checked(node,stamp){if(readers.stamp(node)!==stamp)throw xpathError('In
 const codeAt=String.prototype.charCodeAt;
 function utf8Bytes(value){let bytes=0;for(let i=0;i<value.length;i++){const ch=apply(codeAt,value,[i]);if(ch<128)bytes++;else if(ch<2048)bytes+=2;else if(ch>=0xd800&&ch<=0xdbff&&i+1<value.length){const next=apply(codeAt,value,[i+1]);if(next>=0xdc00&&next<=0xdfff){bytes+=4;i++;}else bytes+=3;}else bytes+=3;}return bytes;}
 function list(...values){setPrototype(values,null);return values;}
-function snapshot(node){
- const doc=readers.owner(node),anchor=readers.anchor(node);let root=anchor,depth=0;
+function snapshotRoot(node){
+ let root=readers.anchor(node),depth=0;
  while(readers.parent(root)){if(++depth>128)throw xpathError('NotSupportedError','XPath context depth exceeds its budget');root=readers.parent(root);}
+ return root;
+}
+function snapshotAttributes(current,index,nodes,rows){
+ let bytes=0;
+  const attrs=readers.attributes(current),ids=list();
+  for(let i=0;i<attrs.length;i++){
+  if(nodes.length>=4096)throw xpathError('NotSupportedError','XPath attributes exceed the node budget');
+  const ticket=attrs[i],attribute=readers.info(ticket);bytes+=utf8Bytes(attribute[1])+utf8Bytes(attribute[2])+utf8Bytes(attribute[3]??'');
+  apply(push,ids,[nodes.length]);apply(push,nodes,[ticket]);apply(push,rows,[list(attribute[0],attribute[1],attribute[2],attribute[3],attribute[4],null,null,list(),index,false)]);
+  }
+ return {ids,bytes};
+}
+function snapshotContext(nodes,node){
+ let context=-1;for(let i=0;i<nodes.length;i++)if(readers.same(nodes[i],node)){context=i;break;}
+ if(context<0)throw xpathError('NotSupportedError','XPath context is outside the supported tree');
+ return context;
+}
+function snapshotNodeOverBudget(seen,current,level,nodes){return apply(setHas,seen,[current])||level>128||nodes.length>=4096;}
+function snapshot(node){
+ const doc=readers.owner(node),root=snapshotRoot(node);
  const stack=list(list(doc,null,0)),nodes=list(),rows=list(),seen=new SafeSet();let bytes=0;
  if(root!==doc)apply(push,stack,[list(root,null,0)]);
  while(stack.length){
   const frame=apply(pop,stack,[]),current=frame[0],parent=frame[1],level=frame[2];
-  if(apply(setHas,seen,[current])||level>128||nodes.length>=4096)throw xpathError('NotSupportedError','XPath tree exceeds its node/depth budget');
+  if(snapshotNodeOverBudget(seen,current,level,nodes))throw xpathError('NotSupportedError','XPath tree exceeds its node/depth budget');
   apply(setAdd,seen,[current]);const index=nodes.length,info=readers.info(current);apply(push,nodes,[current]);apply(push,rows,[null]);
   bytes+=utf8Bytes(info[1])+utf8Bytes(info[2])+utf8Bytes(info[3]??'');
-  const attrs=readers.attributes(current),ids=list();
-  for(let i=0;i<attrs.length;i++){
-   if(nodes.length>=4096)throw xpathError('NotSupportedError','XPath attributes exceed the node budget');
-   const ticket=attrs[i],attribute=readers.info(ticket);bytes+=utf8Bytes(attribute[1])+utf8Bytes(attribute[2])+utf8Bytes(attribute[3]??'');
-   apply(push,ids,[nodes.length]);apply(push,nodes,[ticket]);apply(push,rows,[list(attribute[0],attribute[1],attribute[2],attribute[3],attribute[4],null,null,list(),index,false)]);
-  }
+  const {ids,bytes:attributeBytes}=snapshotAttributes(current,index,nodes,rows);bytes+=attributeBytes;
   if(bytes>1048576)throw xpathError('NotSupportedError','XPath metadata exceeds its byte budget');
   rows[index]=list(info[0],info[1],info[2],info[3],info[4],null,parent,ids,null,readers.shadow(current));
   const children=readers.children(current);
   if(nodes.length+stack.length+children.length>4096)throw xpathError('NotSupportedError','XPath tree exceeds its node budget');
   for(let i=children.length-1;i>=0;i--)apply(push,stack,[list(children[i],index,level+1)]);
  }
- let context=-1;for(let i=0;i<nodes.length;i++)if(readers.same(nodes[i],node)){context=i;break;}
- if(context<0)throw xpathError('NotSupportedError','XPath context is outside the supported tree');
+ const context=snapshotContext(nodes,node);
  return {__proto__:null,nodes,rows:apply(stringify,undefined,[rows]),context,stamp:readers.stamp(node),remaining:1048576-bytes};
 }
 function backend(doc){

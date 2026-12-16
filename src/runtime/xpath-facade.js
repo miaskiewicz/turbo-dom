@@ -94,6 +94,8 @@
     for(let current=anchor.parentNode;current;current=current.parentNode)ancestors.add(current);
     return {root,ancestors};
   }
+  function skipFollowingAnchor(attribute,step) {return !attribute&&step.axis===provider.Step.FOLLOWING;}
+  function precedingComplete(step,after) {return step.axis===provider.Step.PRECEDING&&after;}
   function documentOrderAxis(step,context,node){
     context.contextNode=node;
     const attribute=node.nodeType===2,anchor=attribute?node.ownerElement:node;
@@ -101,9 +103,9 @@
     const nodes=[],stack=[root];let after=false;
     while(stack.length){
       const current=stack.pop();
-      if(current===anchor){after=true;if(!attribute&&step.axis===provider.Step.FOLLOWING)continue;}
+      if(current===anchor){after=true;if(skipFollowingAnchor(attribute,step))continue;}
       else if(includesInAxis(step,after,ancestors,current)&&step.nodeTest.matches(current,context))nodes.push(current);
-      if(step.axis===provider.Step.PRECEDING&&after)break;
+      if(precedingComplete(step,after))break;
       for(let child=current.lastChild;child;child=child.previousSibling)stack.push(child);
     }
     return nodes;
@@ -127,36 +129,40 @@
     const descendants=index=>{const values=[],stack=children[index].slice().reverse();while(stack.length){spend();const current=stack.pop();values.push(current);for(let i=children[current].length-1;i>=0;i--)stack.push(children[current][i]);}return values;};
     const list=indices=>new ProxyValue(indices.map(index=>proxies[index]),{get(target,key){spend();return key==='item'?index=>{spend();return target[index]||null;}:Reflect.get(target,key);}});
     const attribute=(index,namespace,name)=>{spend();return rows[index][7].find(id=>{spend();return (rows[id][3]||null)===(namespace||null)&&rows[id][2]===name;});};
+    const comparePosition=(index,other)=>{spend();const id=proxies.indexOf(other);if(id===index)return 0;if(id<0)return 1;if(ancestor(index,id))return 20;if(ancestor(id,index))return 10;return id>index?4:2;};
     rows.forEach((row,index)=>{
       // The proxy's members, split by kind: node fields, tree links, siblings, then methods.
       const methodMember=key=>{
         switch(key){
           case 'getAttributeNS':return (namespace,name)=>{const id=attribute(index,namespace,name);return id==null?null:readNodeValue(id);};
           case 'getElementById':return value=>{const id=descendants(index).find(id=>rows[id][0]===1&&rows[id][7].some(attr=>{spend();return rows[attr][1]==='id'&&readNodeValue(attr)===value;}));return proxies[id]||null;};
-          case 'compareDocumentPosition':return other=>{spend();const id=proxies.indexOf(other);if(id===index)return 0;if(id<0)return 1;if(ancestor(index,id))return 20;if(ancestor(id,index))return 10;return id>index?4:2;};
+          case 'compareDocumentPosition':return other=>comparePosition(index,other);
           default:return undefined;
         }
       };
+      const nextSibling=(siblings,position)=>position>=0?proxies[siblings[position+1]]||null:null;
       const siblingMember=(key,siblings,position)=>{
         switch(key){
           case 'firstChild':return proxies[children[index][0]]||null;case 'lastChild':return proxies[children[index].at(-1)]||null;
-          case 'previousSibling':return position>0?proxies[siblings[position-1]]:null;case 'nextSibling':return position>=0?proxies[siblings[position+1]]||null:null;
+          case 'previousSibling':return position>0?proxies[siblings[position-1]]:null;case 'nextSibling':return nextSibling(siblings,position);
           default:return methodMember(key);
         }
       };
+      const attributeList=()=>row[0]===1?list(row[7]):null;
+      const ownerDocument=()=>row[0]===9?null:proxies[scope(index)];
       const treeMember=(key,siblings,position)=>{
         switch(key){
           case 'parentNode':return row[6]==null?null:proxies[row[6]];case 'ownerElement':return row[8]==null?null:proxies[row[8]];
-          case 'ownerDocument':return row[0]===9?null:proxies[scope(index)];case 'childNodes':return list(children[index]);case 'attributes':return row[0]===1?list(row[7]):null;
+          case 'ownerDocument':return ownerDocument();case 'childNodes':return list(children[index]);case 'attributes':return attributeList();
           default:return siblingMember(key,siblings,position);
         }
       };
       const nodeNameOf=()=>row[0]===1&&row[3]===html?row[1].toUpperCase():row[1];
+      const valueMember=key=>{switch(key){case 'nodeValue':case 'value':case 'data':return readNodeValue(index);default:return undefined;}};
       const fieldMember=key=>{
         switch(key){
           case 'nodeType':return row[0];case 'nodeName':return nodeNameOf();
-          case 'tagName':return row[1];case 'localName':return row[2];case 'namespaceURI':return row[3];case 'prefix':return row[4];case 'nodeValue':case 'value':case 'data':return readNodeValue(index);
-          default:return undefined;
+          case 'tagName':return row[1];case 'localName':return row[2];case 'namespaceURI':return row[3];case 'prefix':return row[4];default:return valueMember(key);
         }
       };
       const target={};proxies.push(new ProxyValue(target,{get(_target,key){

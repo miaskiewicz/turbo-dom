@@ -17,6 +17,11 @@ function chromeProfile(version) {
   if (version===158) return chrome158;
   throw new TypeError(`turbo-dom: unsupported Chrome DOM profile ${version}; supported versions: 158`);
 }
+function selectedChromeVersion(chromeVersion) {
+  const version=chromeVersion===undefined||chromeVersion==='latest' ? LATEST_SUPPORTED_CHROME_VERSION : chromeVersion;
+  if (typeof version!=='number'||!safeInteger(version)||version<=0) throw new TypeError('turbo-dom: chromeVersion must be a positive integer major version or "latest"');
+  return version;
+}
 export function resolveDomConformance(mode='chrome', chromeVersion) {
   if (mode==='spec') {
     if (chromeVersion!==undefined) throw new TypeError('turbo-dom: chromeVersion cannot be used with spec');
@@ -30,9 +35,7 @@ export function resolveDomConformance(mode='chrome', chromeVersion) {
     return chromeProfile(version).metadata;
   }
   if (mode!=='chrome') throw new TypeError('turbo-dom: domConformance must be "chrome", "chrome-158" or "spec"');
-  const version=chromeVersion===undefined||chromeVersion==='latest' ? LATEST_SUPPORTED_CHROME_VERSION : chromeVersion;
-  if (typeof version!=='number'||!safeInteger(version)||version<=0) throw new TypeError('turbo-dom: chromeVersion must be a positive integer major version or "latest"');
-  return chromeProfile(version).metadata;
+  return chromeProfile(selectedChromeVersion(chromeVersion)).metadata;
 }
 export function validateDomConformance(mode, chromeVersion) { return resolveDomConformance(mode,chromeVersion).id; }
 function definition(id) { return id==='spec' ? spec : chromeProfile(resolveDomConformance(id).chromeVersion); }

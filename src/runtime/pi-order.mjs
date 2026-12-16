@@ -9,7 +9,7 @@ const nameHashes = new Map(), mapGet = Map.prototype.get, mapSet = Map.prototype
 let nameHashCount = 0;
 const code = (name, i) => apply(charCodeAt, name, [i]);
 const mix = (a, b) => { const p = a * b; return (p & mask) ^ ((p >> 64n) & mask); };
-function hashName(name) {
+function nameBytes(name) {
   let latin = true;
   for (let i = 0; i < name.length; i++) if (code(name, i) > 255) { latin = false; break; }
   const n = name.length * (latin ? 1 : 2);
@@ -19,13 +19,23 @@ function hashName(name) {
     for (let i = 0; i < length; i++) value |= toBig(byte(offset + i)) << toBig(i * 8);
     return value;
   };
+  return {n,byte,read};
+}
+function shortHashWords(n,byte,read) {
+  let a=0n,b=0n;
+  if (n >= 4) {
+    const delta = n >= 8 ? 4 : 0;
+    a = (read(0, 4) << 32n) | read(n - 4, 4);
+    b = (read(delta, 4) << 32n) | read(n - 4 - delta, 4);
+  } else if (n) a = (toBig(byte(0)) << 56n) | (toBig(byte(n >> 1)) << 32n) | toBig(byte(n - 1));
+
+  return {a,b};
+}
+function hashName(name) {
+  const {n,byte,read}=nameBytes(name);
   let state = seed ^ mix(seed ^ secret[0], secret[1]) ^ toBig(n), a = 0n, b = 0n;
   if (n <= 16) {
-    if (n >= 4) {
-      const delta = n >= 8 ? 4 : 0;
-      a = (read(0, 4) << 32n) | read(n - 4, 4);
-      b = (read(delta, 4) << 32n) | read(n - 4 - delta, 4);
-    } else if (n) a = (toBig(byte(0)) << 56n) | (toBig(byte(n >> 1)) << 32n) | toBig(byte(n - 1));
+    ({a,b}=shortHashWords(n,byte,read));
   } else {
     let offset = 0, remain = n;
     if (remain > 48) {
@@ -59,6 +69,11 @@ function cachedHash(name) {
 function append(array, value) { define(array, array.length, { value, writable: true, enumerable: true, configurable: true }); }
 function table(size) { const result = create(null); result.length = size; return result; }
 
+function orderedAttributes(attrs,buckets) {
+  const ordered = [];
+  for (let i = 0; i < buckets.length; i++) if (buckets[i] !== undefined) append(ordered, attrs[buckets[i]]);
+  return ordered;
+}
 // A bounded fallback avoids pathological collision work; see the PI evidence.
 export function orderPiAttributes(attrs) {
   if (attrs.length < 2) return attrs;
@@ -80,7 +95,5 @@ export function orderPiAttributes(attrs) {
       for (let j = 0; j < previous.length; j++) if (previous[j] !== undefined && !insert(buckets, previous[j])) return attrs;
     }
   }
-  const ordered = [];
-  for (let i = 0; i < buckets.length; i++) if (buckets[i] !== undefined) append(ordered, attrs[buckets[i]]);
-  return ordered;
+  return orderedAttributes(attrs,buckets);
 }

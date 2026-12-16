@@ -82,6 +82,13 @@ function loadCssBuiltin(spec,wasm=false) {
   return rememberCssBuiltin(binding,before&&parserDecoderSafe()&&(!wasm||originalWasmAvailability()===true));
 }
 const cssDefine = Object.defineProperty;
+function copyOptionalParserMethods(binding,facade) {
+  const names=['parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseHtmlPiDocumentUnits','parseXml'];
+  for(let index=0;index<names.length;index++) {
+    const name=names[index],field=cssDescriptor(binding,name);
+    if(field&&cssOwn(field,'value')&&typeof field.value==='function') cssDefine(facade,name,{__proto__:null,value:field.value,writable:true,enumerable:true,configurable:true});
+  }
+}
 function parserFacade(binding) {
   const facade = {};
   const names = ['parse', 'parseRaw', 'parseBuffer', 'parseFragment'];
@@ -92,14 +99,7 @@ function parserFacade(binding) {
       throw new TypeError(`turbo-dom: combined native parser missing ${name}`);
     cssDefine(facade, name, {__proto__:null, value:field.value, writable:true, enumerable:true, configurable:true});
   }
-  const htmlPi = cssDescriptor(binding, 'parseHtmlPiFragment');
-  if (htmlPi && cssOwn(htmlPi, 'value') && typeof htmlPi.value === 'function') cssDefine(facade, 'parseHtmlPiFragment', {__proto__:null, value:htmlPi.value, writable:true, enumerable:true, configurable:true});
-  const htmlPiUnits = cssDescriptor(binding, 'parseHtmlPiFragmentUnits');
-  if (htmlPiUnits && cssOwn(htmlPiUnits, 'value') && typeof htmlPiUnits.value === 'function') cssDefine(facade, 'parseHtmlPiFragmentUnits', {__proto__:null, value:htmlPiUnits.value, writable:true, enumerable:true, configurable:true});
-  const htmlPiDocumentUnits = cssDescriptor(binding, 'parseHtmlPiDocumentUnits');
-  if (htmlPiDocumentUnits && cssOwn(htmlPiDocumentUnits, 'value') && typeof htmlPiDocumentUnits.value === 'function') cssDefine(facade, 'parseHtmlPiDocumentUnits', {__proto__:null, value:htmlPiDocumentUnits.value, writable:true, enumerable:true, configurable:true});
-  const xml = cssDescriptor(binding, 'parseXml');
-  if (xml && cssOwn(xml, 'value') && typeof xml.value === 'function') cssDefine(facade, 'parseXml', {__proto__:null, value:xml.value, writable:true, enumerable:true, configurable:true});
+  copyOptionalParserMethods(binding,facade);
   return facade;
 }
 function loadCombinedNative() {

@@ -130,19 +130,41 @@ export class CssDomSnapshotLimitError extends Error {
 function unsupported(reason) {
   throw new CssDomSnapshotCapabilityError(reason);
 }
-function data(value, key, optional = false) {
-  if ((key === '__cache' || key === '__buf' || key === '__inert' || key === '__version') && isNativeCssNode(value)) {
-    try { const field = key === '__cache' ? readNativeCssCache(value) : key === '__buf' ? readNativeCssDocumentBuffer(value) : key === '__inert' ? readNativeCssInert(value) : readNativeCssVersion(value); if (key === '__version' && field === undefined) unsupported('unknown __version'); return field; } catch { unsupported(`unknown ${key}`); }
+function nativeDocumentReader(key) {
+  switch(key) {
+    case '__cache':return readNativeCssCache;
+    case '__buf':return readNativeCssDocumentBuffer;
+    case '__inert':return readNativeCssInert;
+    case '__version':return readNativeCssVersion;
+    default:return null;
   }
-  if ((key === 'parentNode' || key === 'ownerDocument' || key === '__kids' || key === '__idx') && isNativeCssNode(value)) {
-    try { return key === 'parentNode' ? readNativeCssParent(value) : key === 'ownerDocument' ? readNativeCssOwner(value) : key === '__kids' ? readNativeCssKids(value) : readNativeCssIndex(value); } catch { unsupported(`unknown ${key}`); }
+}
+function nativeDataReader(key) {
+  switch(key) {
+    case 'parentNode':return readNativeCssParent;
+    case 'ownerDocument':return readNativeCssOwner;
+    case '__kids':return readNativeCssKids;
+    case '__idx':return readNativeCssIndex;
+    default:return nativeDocumentReader(key);
   }
+}
+function missingVersion(key,property) {return key==='__version'&&property.value===undefined;}
+function descriptorData(value,key,optional) {
   const property = descriptor(value, key);
   if (key === '_data' && property && property.writable !== true) unsupported('non-writable text storage');
   if (!property && optional) return undefined;
-  if (!property || !hasOwn(property,'value') || (key === '__version' && property.value === undefined)) unsupported(`unknown ${key}`);
+  if (!property || !hasOwn(property,'value') || missingVersion(key,property)) unsupported(`unknown ${key}`);
   return property.value;
 }
+function data(value, key, optional = false) {
+  const read=nativeDataReader(key);
+  if(read&&isNativeCssNode(value)) {
+    try {const field=read(value);if(key==='__version'&&field===undefined)unsupported('unknown __version');return field;}
+    catch {unsupported(`unknown ${key}`);}
+  }
+  return descriptorData(value,key,optional);
+}
+
 function ancestor(value, target) {
   for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target || nativeCssTextRealmPrototype(current) === target) return true; }
   return false;
@@ -226,16 +248,19 @@ function guardBuffer(state) {
   for (const [name, method] of objectEntries(bufferMethods)) originalMethod(state.buffer, name, method);
   // Original column provenance is checked through the private borrowed input.
 }
+function validateBufferText(state,index,type) {
+  for (const key of type === 10 ? ['textId', 'pubId', 'sysId'] : ['textId']) {
+    const textIndex = number(state, key, index);
+    if (textIndex >= 0) table(state, 'strings', textIndex);
+  }
+}
 function validateBufferNode(state, index) {
   const type = number(state, 'nodeType', index);
   if (![1, 3, 7, 8, 10, 11].includes(type)) unsupported('unknown buffered node type');
   if (type === 1 || type === 7 || type === 11) table(state, 'tagNames', number(state, 'tagId', index));
   if (type === 1) number(state, 'ns', index);
   if ([3, 7, 8, 10].includes(type)) {
-    for (const key of type === 10 ? ['textId', 'pubId', 'sysId'] : ['textId']) {
-      const textIndex = number(state, key, index);
-      if (textIndex >= 0) table(state, 'strings', textIndex);
-    }
+    validateBufferText(state,index,type);
   }
   return type;
 }
@@ -534,6 +559,14 @@ function guardNativeElementType(node){
   if(ownType){if(!hasOwn(ownType,'value')||ownType.value!==1)unsupported('changed native nodeType');}
   else {const type=descriptor(Element.prototype,'nodeType');if(!type||!hasOwn(type,'get')||type.get!==nativeNodeTypeGetter)unsupported('changed native nodeType getter');}
 }
+function guardStateGetter(name) {
+  for (const Type of [HTMLInputElement, HTMLTextAreaElement]) {
+    const field=descriptor(Type.prototype,name);
+    if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+  }
+  const field=descriptor(Element.prototype,name);
+  if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+}
 function selectorState(node) {
   originalMethod(node,'hasAttribute',nativeHasAttribute);
   guardNativeElementType(node);
@@ -541,12 +574,7 @@ function selectorState(node) {
   const result=nativeCreate(null);
   for(const name of ownNames(nativeStateGetters)){
     // CSS uses the native control state, not an author/React IDL accessor.
-    for (const Type of [HTMLInputElement, HTMLTextAreaElement]) {
-      const field=descriptor(Type.prototype,name);
-      if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
-    }
-    const field=descriptor(Element.prototype,name);
-    if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+    guardStateGetter(name);
     result[name]=apply(nativeStateGetters[name],node,[]);
   }
   result.customElementState=customElementState(node);

@@ -41,9 +41,19 @@ const CONNECTED = Symbol('connected CSS ownership');
 const DETACHED = Symbol('detached CSS ownership');
 const descriptorOf = Object.getOwnPropertyDescriptor;
 
+function ownershipReader(name) {
+  switch (name) {
+    case 'parentNode': return readParent;
+    case 'ownerDocument': return readOwner;
+    case '__kids': return readKids;
+    case '__idx': return readIndex;
+    default: return null;
+  }
+}
 function ownValue(object, name, missing = UNKNOWN) {
-  if ((name === 'parentNode' && readParent) || (name === 'ownerDocument' && readOwner) || (name === '__kids' && readKids) || (name === '__idx' && readIndex)) {
-    try { return name === 'parentNode' ? readParent(object) : name === 'ownerDocument' ? readOwner(object) : name === '__kids' ? readKids(object) : readIndex(object); } catch { return UNKNOWN; }
+  const read = ownershipReader(name);
+  if (read) {
+    try { return read(object); } catch { return UNKNOWN; }
   }
   // Exotic reflection cannot certify a cache proof. No public connection getter
   // is invoked, and an optional proof failure must not change DOM mutator errors.

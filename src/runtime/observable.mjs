@@ -32,6 +32,11 @@ function scopedWhen(window) {
   return {when(type,options=undefined){return Reflect.apply(whenDispatcher,this??fallback.deref(),arguments);}}.when;
 }
 
+function installScopedWhen(window,scope,method) {
+  if(window.EventTarget!==RuntimeEventTarget)installWhen(window.EventTarget.prototype,method);
+  if(scope)setEventTargetScopeWhen(scope,method);
+  if(window.AbortSignal!==RuntimeAbortSignal)installWhen(window.AbortSignal.prototype,method);
+}
 export function installObservable(window,scope=null) {
   if (Object.getOwnPropertyDescriptor(window, 'Observable') || Object.getOwnPropertyDescriptor(window, 'Subscriber')) return;
   if(typeof window.AbortController!=='function')return;
@@ -46,9 +51,7 @@ export function installObservable(window,scope=null) {
   if(scope)setEventTargetScopeTypes(scope,types);
   const method=scopedWhen(window);
   // Only private scoped prototypes can gain methods without changing defaults.
-  if(window.EventTarget!==RuntimeEventTarget)installWhen(window.EventTarget.prototype,method);
-  if(scope)setEventTargetScopeWhen(scope,method);
-  if(window.AbortSignal!==RuntimeAbortSignal)installWhen(window.AbortSignal.prototype,method);
+  installScopedWhen(window,scope,method);
   for (const name of ['Observable', 'Subscriber']) Object.defineProperty(window, name, {value:types[name],writable:true,configurable:true});
   return method;
 }

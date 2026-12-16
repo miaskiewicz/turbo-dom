@@ -60,6 +60,43 @@ function abortSignal(signal, reason) {
   runAbortSteps(signal);
   for (const dependent of dependents) runAbortSteps(dependent);
 }
+function signalObject(value) { return value!==null && (typeof value==='object'||typeof value==='function'); }
+function retainSources(state,result,needed) {
+  for (const source of state.sources) {
+    let active = signalStates.get(source)?.activeDependents;
+    if (!active) {
+      active = nativeActiveDependents.get(source);
+      if (!active) { active = new Set(); nativeActiveDependents.set(source, active); }
+    }
+    if (needed) active.add(result);
+    else active.delete(result);
+  }
+}
+function collectSources(list,state) {
+  for (const signal of list) {
+    if (!signalStates.has(signal)) {
+      state.sources.add(signal);
+      continue;
+    }
+    for (const source of sourcesOf(signal)) state.sources.add(source);
+  }
+}
+function collectSignals(signals) {
+  if (!signalObject(signals)) throw new TypeError('Expected iterable signals');
+  const method = signals[Symbol.iterator];
+  if (typeof method !== 'function') throw new TypeError('Expected iterable signals');
+  const iterator = Reflect.apply(method, signals, []);
+  if (!signalObject(iterator)) throw new TypeError('Expected iterator');
+  const next = iterator.next, list = [];
+  for (;;) {
+    const step = Reflect.apply(next, iterator, []);
+    if (!signalObject(step)) throw new TypeError('Expected iterator result');
+    if (step.done) break;
+    const signal = step.value;
+    signalAborted(signal); list.push(signal);
+  }
+  return list;
+}
 export class AbortSignal extends SignalBase {
   constructor(key, backing) {
     if (key !== token) throw new TypeError('Illegal constructor');
@@ -137,19 +174,7 @@ export class AbortSignal extends SignalBase {
     tick(); return signal;
   }
   static any(signals) {
-    if (signals === null || (typeof signals !== 'object' && typeof signals !== 'function')) throw new TypeError('Expected iterable signals');
-    const method = signals[Symbol.iterator];
-    if (typeof method !== 'function') throw new TypeError('Expected iterable signals');
-    const iterator = Reflect.apply(method, signals, []);
-    if (iterator === null || (typeof iterator !== 'object' && typeof iterator !== 'function')) throw new TypeError('Expected iterator');
-    const next = iterator.next, list = [];
-    for (;;) {
-      const step = Reflect.apply(next, iterator, []);
-      if (step === null || (typeof step !== 'object' && typeof step !== 'function')) throw new TypeError('Expected iterator result');
-      if (step.done) break;
-      const signal = step.value;
-      signalAborted(signal); list.push(signal);
-    }
+    const list=collectSignals(signals);
     const backing = nativeAny ? Reflect.apply(nativeAny, NativeAbortSignal, [list]) : undefined;
     const result = makeSignal(backing), state = stateOf(result);
     state.sources = new Set();
@@ -158,28 +183,14 @@ export class AbortSignal extends SignalBase {
         state.aborted = true; state.reason = signalReason(signal); syncNative(state); return result;
       }
     }
-    for (const signal of list) {
-      if (!signalStates.has(signal)) {
-        state.sources.add(signal);
-        continue;
-      }
-      for (const source of sourcesOf(signal)) state.sources.add(source);
-    }
+    collectSources(list,state);
     state.retain = () => {
       const needed = !state.aborted && (state.listenerCount > 0 || state.algorithms.size > 0);
       if (state.nativeComposite && !!state.nativeRetained !== needed) {
         state.nativeRetained = needed;
         Reflect.apply(needed ? nativeAdd : nativeRemove, result, ['abort', nativeKeepAlive]);
       }
-      for (const source of state.sources) {
-        let active = signalStates.get(source)?.activeDependents;
-        if (!active) {
-          active = nativeActiveDependents.get(source);
-          if (!active) { active = new Set(); nativeActiveDependents.set(source, active); }
-        }
-        if (needed) active.add(result);
-        else active.delete(result);
-      }
+      retainSources(state,result,needed);
     };
     for (const source of state.sources) {
       if (signalStates.has(source)) stateOf(source).dependents.add(new WeakRef(result));

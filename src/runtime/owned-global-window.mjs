@@ -1,8 +1,11 @@
 // One owned JavaScript global per module realm. Never exposed on Window.
 const realmGlobal=globalThis,OwnedTypeError=TypeError;
 let pending=null, used=false,ordinary=false;
-export function withOwnedGlobalWindow(create) {
+function requireAvailable(create) {
   if(typeof create!=='function'||pending||used||ordinary)throw new OwnedTypeError('Owned global Window unavailable');
+}
+export function withOwnedGlobalWindow(create) {
+  requireAvailable(create);
   const request={target:realmGlobal,creating:false,claimed:false,close:null};
   pending=request;
   try {

@@ -80,6 +80,9 @@ function connectedBaseMutation(node) {
   }
   return true;
 }
+function baseLeaf(node) {
+  return isNativeCssNode(node) ? privateBaseLeaf(node) : !treeIntrinsics && node.__kids === null && node.__idx < 0;
+}
 function containsChangedBase(node) {
   const stack = {__proto__: null, length: 1, 0: node};
   while (stack.length) {
@@ -87,7 +90,7 @@ function containsChangedBase(node) {
     if (baseElement(current)) return true;
     const shadow = shadowRootOf(current);
     if (shadow) stack[stack.length++] = shadow;
-    if (isNativeCssNode(current) ? privateBaseLeaf(current) : !treeIntrinsics && current.__kids === null && current.__idx < 0) continue;
+    if (baseLeaf(current)) continue;
     if (!shadowDocumentOf(baseOwner(current)) && baseChildrenEmpty(current)) continue;
     const kids = children(current);
     for (let i = kids.length - 1; i >= 0; i--) stack[stack.length++] = kids[i];
@@ -96,7 +99,7 @@ function containsChangedBase(node) {
 }
 
 function changedBaseChildren(node) {
-  if (isNativeCssNode(node) ? privateBaseLeaf(node) : !treeIntrinsics && node.__kids === null && node.__idx < 0) return false;
+  if (baseLeaf(node)) return false;
   if (!shadowDocumentOf(baseOwner(node)) && baseChildrenEmpty(node)) return false;
   const kids = children(node);
   for (let i = 0; i < kids.length; i++) if (containsChangedBase(kids[i])) return true;

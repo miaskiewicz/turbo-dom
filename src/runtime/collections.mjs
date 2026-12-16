@@ -5,8 +5,11 @@ import {getCollectionHostSupport,collectionHost} from './collection-host.mjs';
 
 let collectionAttribute, collectionIsHtml, collectionIsSpec, collectionOwner;
 const collectionBackends=new WeakMap();
-export function setDocumentCollectionBackend(document,backend,allowNative=true) {
+function requireCollectionBackend(backend) {
  if(backend!=='auto'&&backend!=='js'&&backend!=='native')throw new TypeError('collectionBackend must be "auto", "js" or "native"');
+}
+export function setDocumentCollectionBackend(document,backend,allowNative=true) {
+ requireCollectionBackend(backend);
  if(backend==='auto')backend=allowNative&&getCollectionHostSupport().available?'native':'js';
  if(backend==='native'&&!getCollectionHostSupport().available)throw new Error('Native collection backend unavailable');
  collectionApply(collectionSet,collectionBackends,[document,backend]);
@@ -17,8 +20,9 @@ export function installCollectionAccessors(attribute, isHtml, isSpec, owner) {
 function attr(element, name) { return collectionAttribute(element, name); }
 function htmlElement(element) { return collectionIsHtml(element); }
 const collectionStringCharCode = String.prototype.charCodeAt;
+function leadingIndexZero(key) { return key.length>1&&key[0]==='0'; }
 function collectionIndex(key) {
-  if (typeof key !== 'string' || !key.length || key.length > 10 || (key.length > 1 && key[0] === '0')) return null;
+  if (typeof key !== 'string' || !key.length || key.length > 10 || leadingIndexZero(key)) return null;
   let value=0;
   for(let i=0;i<key.length;i++) {const code=collectionApply(collectionStringCharCode,key,[i]);if(code<48||code>57)return null;value=value*10+code-48;}
   return value < 4294967295 ? value : null;
@@ -35,11 +39,14 @@ function collectionNames(elements) {
   }
   return names;
 }
+function firstNamedElement(elements,name) {
+  for (let i=0;i<elements.length;i++) if (attr(elements[i],'id')===name || (htmlElement(elements[i]) && attr(elements[i],'name')===name)) return elements[i];
+  return null;
+}
 function collectionNamedItem(elements, name) {
   if (!name) return null;
   if (elements.length && collectionIsSpec(elements[0])) {
-    for (let i=0;i<elements.length;i++) if (attr(elements[i],'id')===name || (htmlElement(elements[i]) && attr(elements[i],'name')===name)) return elements[i];
-    return null;
+    return firstNamedElement(elements,name);
   }
   // DOM-DEVIATION:htmlcollection-id-priority: Chrome 158 prefers a matching ID; see npm-htmlcollection-names evidence.
   for(let i=0;i<elements.length;i++) if(attr(elements[i],'id')===name) return elements[i];
@@ -242,10 +249,17 @@ function platformCollection(getArray,kind,native=false,owner) {
   let proxy, fastLength=true;
   // DOM-DEVIATION:htmlcollection-native-mutation-quirks: JS can reject standard readonly writes; Chrome quiet/throwing divergence needs the native backend.
   const standard=()=>named&&owner!==undefined&&documentUsesStandard(collectionOwner(owner),'htmlcollection-native-mutation-quirks');
+  function fastCollectionLength(key,receiver) {return key==='length' && fastLength && !watched.state.dirty && receiver===proxy;}
+  function inheritedCollectionWrite(target,key,value,receiver) {
+    const inherited=receiver!==proxy && typeof key==='string' ? visibleCollectionElement(target,key,getArray,named) : null;
+    // Chrome blocks a derived receiver's named write.
+    if(inherited && !collectionIsSpec(inherited,'htmlcollection-inherited-name-write')) return false;
+    return collectionReflectSet(target,key,value,receiver);
+  }
   const handler={__proto__:null,
     get(target,key,receiver) {
       if (typeof key==='string') {
-        if (key==='length' && fastLength && !watched.state.dirty && receiver===proxy) return getArray().length;
+        if (fastCollectionLength(key,receiver)) return getArray().length;
         const index=collectionIndex(key);
         if (index!==null) {const items=getArray();return index<items.length?items[index]:undefined;}
         if (collectionReflectHas(target,key)) return collectionReflectGet(target,key,receiver);
@@ -286,10 +300,7 @@ function platformCollection(getArray,kind,native=false,owner) {
           return receiver!==proxy&&index>=getArray().length?collectionReflectSet(target,key,value,receiver):false;
         }
       }
-      const inherited=receiver!==proxy && typeof key==='string' ? visibleCollectionElement(target,key,getArray,named) : null;
-      // DOM-DEVIATION:htmlcollection-inherited-name-write: Chrome blocks a derived receiver's named write; Web IDL ignores named properties here.
-      if(inherited && !collectionIsSpec(inherited,'htmlcollection-inherited-name-write')) return false;
-      return collectionReflectSet(target,key,value,receiver);
+      return inheritedCollectionWrite(target,key,value,receiver);
     },
     defineProperty(target,key,descriptor) {
       if(key==='length') fastLength=false;

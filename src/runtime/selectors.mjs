@@ -290,12 +290,13 @@ function scanAttrOp(s, i, src) {
   throw syntax(src, 'attribute operator');
 }
 // Attribute modifiers; DOM spec profiles also accept explicit sensitivity.
+function sensitiveModifier(options,modifier) { return options?.sensitiveFlag && (modifier==='s'||modifier==='S'); }
 function parseAttrModifier(attr, s, i, src, options) {
   if (i >= s.length) return;
   if(!startsIdent(s,i))throw syntax(src,'attribute modifier');
   const modifier=scanIdent(s,i),m=modifier.value;
   if (m === 'i' || m === 'I') attr.ci = true;
-  else if(options?.sensitiveFlag && (m==='s'||m==='S'))attr.cs=true; // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome158 rejects explicit sensitivity.
+  else if(sensitiveModifier(options,m))attr.cs=true; // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome158 rejects explicit sensitivity.
   else throw syntax(src, 'attribute modifier');
   if (skipWsAt(s, modifier.end) < s.length) throw syntax(src, 'attribute selector');
 }
@@ -756,13 +757,16 @@ function addAfterPseudoElement(compound, p, src, opts) {
   compound.pseudos.push({ name: p.name, arg: p.arg });
 }
 // Add simple-selector token `p` (the `parts`-th of its compound) to `compound`.
+function addTypeSelector(compound,p,parts,src) {
+  if (parts) throw syntax(src, 'type selector after another simple selector');
+  compound.tag = p.name === null ? '*' : p.name;
+  Object.defineProperty(compound,'rawTag',{value:p.rawName === null ? '*' : p.rawName});
+  compound.ns = p.ns;
+}
 function addSimple(compound, p, parts, src, opts) {
   if (compound.pe !== null) { addAfterPseudoElement(compound, p, src, opts); return; }
   if (p.k === 'type') {
-    if (parts) throw syntax(src, 'type selector after another simple selector');
-    compound.tag = p.name === null ? '*' : p.name;
-    Object.defineProperty(compound,'rawTag',{value:p.rawName === null ? '*' : p.rawName});
-    compound.ns = p.ns;
+    addTypeSelector(compound,p,parts,src);
   } else if (p.k === 'id') compound.id = p.v;
   else if (p.k === 'class') compound.classes.push(p.v);
   else if (p.k === 'attr') compound.attrs.push(p.attr);
@@ -867,19 +871,22 @@ function parseComplex(src) {
 // pathological generator can't grow it without limit. Invalid selectors are not cached
 // (they throw every time, like the browser).
 const __selectorCache = new Map(), __sensitiveSelectorCache=new Map();
+function parseDomSelector(selector,sensitiveFlag) {
+    const text = String(selector);
+    try { return parseSource(text, true, {sensitiveFlag}); }
+    catch (error) {
+      if (!SelectorSyntaxError.has(error)) throw error;
+      if (typeof SelectorDOMException === 'function') throw new SelectorDOMException(error.message, 'SyntaxError');
+      const fallback = new Error(error.message); fallback.name = 'SyntaxError'; throw fallback;
+    }
+}
 export function parseSelectorList(selector, dom = false, sensitiveFlag=false) {
   const cache=sensitiveFlag?__sensitiveSelectorCache:__selectorCache;
   const hit = cache.get(selector);
   if (hit !== undefined) return hit;
   let parsed;
   if (dom) {
-    const text = String(selector);
-    try { parsed = parseSource(text, true, {sensitiveFlag}); }
-    catch (error) {
-      if (!SelectorSyntaxError.has(error)) throw error;
-      if (typeof SelectorDOMException === 'function') throw new SelectorDOMException(error.message, 'SyntaxError');
-      const fallback = new Error(error.message); fallback.name = 'SyntaxError'; throw fallback;
-    }
+    parsed=parseDomSelector(selector,sensitiveFlag);
   } else parsed = parseSource(selector, true);
   if (cache.size > 10000) cache.clear();
   cache.set(selector, parsed);
@@ -1199,6 +1206,9 @@ function matchAttrAnyNs(el, name, match, ci, fold=false) {
   return false;
 }
 const IMPLICIT_CI_TYPE = new Set(['input', 'button', 'ol']);
+function attributeCaseInsensitive(el,a,html,name) {
+  return a.ci === true || (!a.cs && html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el)));
+}
 function matchAttr(el, a) {
   const html = isHtml(el);
   const name = html ? a.lname : a.name;
@@ -1207,7 +1217,7 @@ function matchAttr(el, a) {
   const raw = plainAttr(el, name,fold);
   if (raw === null) return false;
   if (a.match.op === 'present') return true;
-  return matchValue(a.match, raw, a.ci === true || (!a.cs && html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el))));
+  return matchValue(a.match, raw, attributeCaseInsensitive(el,a,html,name));
 }
 
 // The element `:scope` matches during the current match (null = stylesheet: `:root`).

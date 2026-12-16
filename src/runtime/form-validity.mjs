@@ -91,26 +91,37 @@ const flags = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'to
 const textTypes = new Set(['text', 'search', 'tel', 'url', 'email', 'password']);
 const readonlyTypes = new Set([...textTypes, 'number', 'date', 'month', 'week', 'time', 'datetime-local']);
 // A legacy engine can evaluate the common u/v subset after checking v classes.
+function unsupportedClassPattern(char,next) {return char==='['||char==='&'&&next==='&'||char==='-'&&next==='-';}
+function classPatternKind(char,next,first,previous) {
+  if(unsupportedClassPattern(char,next))return 'unsupported';
+  if(formString('includes','(){}/|',char)||char==='-'&&(first||next===']'))return 'invalid';
+  if(char===previous&&formString('includes','!#$%*+,.:;<=>?@^`~',char))return 'invalid';
+  return null;
+}
 function legacyPattern(pattern) {
   let inClass=false, first=false, previous='', source='', copyFrom=0;
-  for(let i=0;i<pattern.length;i++) {
-    const char=pattern[i];
-    if(char==='\\') {
+  function escapedPattern(i) {
       const start=i, escaped=pattern[++i];
-      if(escaped==='p'||escaped==='P'||escaped==='q') return {kind:'unsupported'};
+      if(escaped==='p'||escaped==='P'||escaped==='q') return {index:i,kind:'unsupported'};
       if(inClass&&formString('includes','&-!#%,:;<=>@`~',escaped)) {
         source+=formString('slice',pattern,copyFrom,start)+'\\x'+formString('padStart',numberString(formString('charCodeAt',escaped,0),16),2,'0');copyFrom=i+1;
       }
-      if(escaped==='u'&&pattern[i+1]==='{') { const end=formString('indexOf',pattern,'}',i+2);if(end<0)return {kind:'invalid'};i=end; }
-      first=false;previous='escape';continue;
-    }
-    if(!inClass) { if(char==='[') {inClass=true;first=true;previous='';}continue; }
-    if(char===']') {inClass=false;continue;}
-    if(first&&char==='^'&&previous!=='negation') {previous='negation';continue;}
-    if(char==='['||char==='&'&&pattern[i+1]==='&'||char==='-'&&pattern[i+1]==='-') return {kind:'unsupported'};
-    if(formString('includes','(){}/|',char)||char==='-'&&(first||pattern[i+1]===']')) return {kind:'invalid'};
-    if(char===previous&&formString('includes','!#$%*+,.:;<=>?@^`~',char)) return {kind:'invalid'};
+      if(escaped==='u'&&pattern[i+1]==='{') { const end=formString('indexOf',pattern,'}',i+2);if(end<0)return {index:i,kind:'invalid'};i=end; }
+      first=false;previous='escape';return {index:i,kind:null};
+  }
+  function classCharacter(char,next) {
+    if(!inClass) { if(char==='[') {inClass=true;first=true;previous='';}return null; }
+    if(char===']') {inClass=false;return null;}
+    if(first&&char==='^'&&previous!=='negation') {previous='negation';return null;}
+    const kind=classPatternKind(char,next,first,previous);
+    if(kind)return kind;
     first=false;previous=char;
+    return null;
+  }
+  for(let i=0;i<pattern.length;i++) {
+    const char=pattern[i];
+    if(char==='\\') {const result=escapedPattern(i);if(result.kind)return {kind:result.kind};i=result.index;continue;}
+    const kind=classCharacter(char,pattern[i+1]);if(kind)return {kind};
   }
   return {kind:'common',source:source+formString('slice',pattern,copyFrom)};
 }
@@ -129,55 +140,66 @@ const URLParser=globalThis.URL;
 const emailSyntax = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/;
 function type(el) { const t = formString('lower',attribute(el,'type')||'text'); return formSetHas(textTypes,t) || formSetHas(readonlyTypes,t) || formRegexMatch(/^(hidden|checkbox|radio|file|submit|image|reset|button|range|color)$/,t) ? t : 'text'; }
 function control(el) { return formRegexMatch(/^(input|select|textarea|button|fieldset|output|object)$/,name(el)); }
+function readonlyControl(el,t) {
+  return has(el,'readonly') && (name(el)==='textarea'||name(el)==='input'&&formSetHas(readonlyTypes,t===undefined?type(el):t));
+}
+function barredControl(el) {
+  if (!control(el) || formRegexMatch(/^(fieldset|output|object)$/,name(el)) || disabled(el)) return true;
+  if (name(el) === 'button' && formRegexMatch(/^(reset|button)$/,formString('lower',attribute(el,'type')||'submit'))) return true;
+  return name(el) === 'input' && !!formRegexMatch(/^(hidden|reset|button|image)$/,type(el));
+}
 export function willValidate(el) {
   requireElement(el);
-  if (!control(el) || formRegexMatch(/^(fieldset|output|object)$/,name(el)) || disabled(el)) return false;
-  if (name(el) === 'button' && formRegexMatch(/^(reset|button)$/,formString('lower',attribute(el,'type')||'submit'))) return false;
-  if (name(el) === 'input' && formRegexMatch(/^(hidden|reset|button|image)$/,type(el))) return false;
-  if (has(el,'readonly') && (name(el) === 'textarea' || name(el) === 'input' && formSetHas(readonlyTypes,type(el)))) return false;
+  if(barredControl(el))return false;
+  if (readonlyControl(el)) return false;
   for (let p = read.parent(el); p; p = read.parent(p)) if (name(p) === 'datalist') return false;
   return true;
 }
-function missing(el, t, value) {
-  if (disabled(el) || has(el,'readonly') && (name(el) === 'textarea' || name(el) === 'input' && formSetHas(readonlyTypes,t))) return false;
-  if (name(el) === 'input' && t === 'radio') {
-    const group = radioGroup(el);
-    return formSome(group,r => has(r,'required')) && !formSome(group,r => read.checked(r));
-  }
-  if (!has(el,'required')) return false;
-  if (name(el) === 'select') {
-    const choices = options(el), selected = selectedOptions(el,choices);
-    const size = selectSize(el);
-    return !selected.length || !has(el,'multiple') && size === 1 && selected.length === 1 && selected[0] === choices[0] && read.parent(choices[0]) === el && optionValue(choices[0]) === '';
-  }
+function missingSelect(el) {
+  const choices = options(el), selected = selectedOptions(el,choices);
+  const size = selectSize(el);
+  return !selected.length || !has(el,'multiple') && size === 1 && selected.length === 1 && selected[0] === choices[0] && read.parent(choices[0]) === el && optionValue(choices[0]) === '';
+}
+function missingInputValue(el,t,value) {
   if (name(el) === 'textarea') return value === '';
   if (name(el) !== 'input') return false;
   if (t === 'checkbox') return !read.checked(el);
   if (t === 'file') return true;
   return (formSetHas(textTypes,t) || formSetHas(readonlyTypes,t)) && value === '';
 }
+function missing(el, t, value) {
+  if (disabled(el) || readonlyControl(el,t)) return false;
+  if (name(el) === 'input' && t === 'radio') {
+    const group = radioGroup(el);
+    return formSome(group,r => has(r,'required')) && !formSome(group,r => read.checked(r));
+  }
+  if (!has(el,'required')) return false;
+  if (name(el) === 'select') {
+    return missingSelect(el);
+  }
+  return missingInputValue(el,t,value);
+}
 function invalidFlags(result) { for(let i=0;i<flags.length;i++)if(result[flags[i]])return true;return false; }
-function snapshot(el) {
-  const out = {valueMissing:false,typeMismatch:false,patternMismatch:false,tooLong:false,tooShort:false,rangeUnderflow:false,rangeOverflow:false,stepMismatch:false,badInput:false,customError:false};
-  out.customError = !!get(messages,el);
-  if (!control(el)) return out;
-  const t = name(el) === 'input' ? type(el) : '', raw = name(el)==='input'||name(el)==='textarea'?read.value(el):'';
-  const value = raw;
-  out.valueMissing = missing(el, t, value);
+function typeMismatch(el,t,value,out) {
   if (value !== '' && t === 'email') out.typeMismatch = formSome(has(el,'multiple') ? formCommas(value) : [value],s => !formRegexMatch(emailSyntax,s));
   if (value !== '' && t === 'url') {
     if (!URLParser) {const error=new Error('URL constraint validation needs a host URL parser.');error.name='NotSupportedError';throw error;}
     try { new URLParser(value); } catch { out.typeMismatch = true; }
   }
+}
+function patternMismatch(el,t,value,out) {
   if (value !== '' && formSetHas(textTypes,t) && has(el,'pattern')) {
     const re = compilePattern(attribute(el,'pattern'));
     if (re) out.patternMismatch = formSome(t==='email' && has(el,'multiple') ? formCommas(value) : [value],part=>!formRegexMatch(re,part));
   }
+}
+function reversedTimeRange(t,min,max) {return t==='time'&&min>max;}
+function numericMismatch(el,t,value,out) {
   if (value !== '' && formRegexMatch(/^(number|range|date|month|week|time|datetime-local)$/,t)) {
     const n=controlNumber(t,value), min=controlNumber(t,attribute(el,'min')??''), max=controlNumber(t,attribute(el,'max')??'');
     if (t==='range') {
       // Range values are clamped to their effective minimum and maximum.
-    } else if (t==='time' && min>max) {
+    } else if (reversedTimeRange(t,min,max)) {
       out.rangeUnderflow = out.rangeOverflow = n>max && n<min;
     } else {
       out.rangeUnderflow=n<min; out.rangeOverflow=n>max;
@@ -188,6 +210,17 @@ function snapshot(el) {
       out.stepMismatch=abs(q-round(q))>1e-8;
     }
   }
+}
+function snapshot(el) {
+  const out = {valueMissing:false,typeMismatch:false,patternMismatch:false,tooLong:false,tooShort:false,rangeUnderflow:false,rangeOverflow:false,stepMismatch:false,badInput:false,customError:false};
+  out.customError = !!get(messages,el);
+  if (!control(el)) return out;
+  const t = name(el) === 'input' ? type(el) : '', raw = name(el)==='input'||name(el)==='textarea'?read.value(el):'';
+  const value = raw;
+  out.valueMissing = missing(el, t, value);
+  typeMismatch(el,t,value,out);
+  patternMismatch(el,t,value,out);
+  numericMismatch(el,t,value,out);
   // Programmatic values do not set the user-edit flag needed by length limits.
   return out;
 }

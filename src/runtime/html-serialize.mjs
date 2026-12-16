@@ -44,39 +44,102 @@ function generatedNamespacePrefix(namespaces) {
   do { prefix = `ns${namespaces.counter.value++}`; } while (namespaces.bindings[prefix] !== undefined);
   return prefix;
 }
-function serializeAttrs(attrs, out, xml, namespaces, skipDefault) {
-  if(!xml){
-    for(let i=0;i<attrs.length;i++){const a=attrs[i],name=a.prefix?`${a.prefix}:${a.name}`:a.name;out.push(` ${name}="${escapeAttr(a.value,false)}"`);}
-    return;
+function boundNamespacePrefix(namespace,namespaces) {
+  let found='';
+  for(const candidate in namespaces.bindings) if(candidate&&namespaces.bindings[candidate]===namespace) found=candidate;
+  return found;
+}
+function attributeNamespacePrefix(namespace,prefix,namespaces,out) {
+  if (namespace === XML_NS) return 'xml';
+  else if (!prefix || namespaces.bindings[prefix] !== namespace) {
+    const found=boundNamespacePrefix(namespace,namespaces);
+    if (found) prefix = found;
+    else {
+      if (!prefix || namespaces.bindings[prefix] !== undefined) {
+        prefix = generatedNamespacePrefix(namespaces);
+      }
+      namespaces.bindings[prefix] = namespace;
+      out.push(` xmlns:${prefix}="${escapeAttr(namespace, true)}"`);
+    }
   }
-  for (let i=0;i<attrs.length;i++) {
-    const a=attrs[i];
-    if (skipDefault && a.namespace === XMLNS_NS && !a.prefix) continue;
+  return prefix;
+}
+function serializeHtmlAttrs(attrs,out) {
+  for(let i=0;i<attrs.length;i++){const a=attrs[i],name=a.prefix?`${a.prefix}:${a.name}`:a.name;out.push(` ${name}="${escapeAttr(a.value,false)}"`);}
+}
+function serializeXmlAttr(a,out,xml,namespaces) {
     let prefix = a.prefix;
     const namespace = a.namespace ?? (prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null);
     if (namespace && namespace !== XMLNS_NS) {
-      if (namespace === XML_NS) prefix = 'xml';
-      else if (!prefix || namespaces.bindings[prefix] !== namespace) {
-        let found = '';
-        for (const candidate in namespaces.bindings) {
-          if (candidate && namespaces.bindings[candidate] === namespace) found = candidate;
-        }
-        if (found) prefix = found;
-        else {
-          if (!prefix || namespaces.bindings[prefix] !== undefined) {
-            prefix = generatedNamespacePrefix(namespaces);
-          }
-          namespaces.bindings[prefix] = namespace;
-          out.push(` xmlns:${prefix}="${escapeAttr(namespace, true)}"`);
-        }
-      }
+      prefix=attributeNamespacePrefix(namespace,prefix,namespaces,out);
     }
     const name = prefix ? `${prefix}:${a.name}` : a.name;
     out.push(` ${name}="${escapeAttr(a.value, xml)}"`);
+}
+function serializeAttrs(attrs, out, xml, namespaces, skipDefault) {
+  if(!xml){serializeHtmlAttrs(attrs,out);return;}
+  for (let i=0;i<attrs.length;i++) {
+    const a=attrs[i];
+    if (skipDefault && a.namespace === XMLNS_NS && !a.prefix) continue;
+    serializeXmlAttr(a,out,xml,namespaces);
   }
 }
 // An element: its tag, attributes and children. Only HTML elements can be void or
 // <template>, keyed on the local name.
+function defaultNamespace(namespace,inheritedDefault,explicit,namespaces) {
+  let declaration='',skipDefault=false;
+  const desiredDefault = namespace || '';
+  if (desiredDefault === inheritedDefault) {
+    skipDefault = explicit[''] !== undefined && explicit[''] !== desiredDefault;
+    namespaces.bindings[''] = desiredDefault;
+  } else if (namespaces.bindings[''] !== desiredDefault) {
+    namespaces.bindings[''] = desiredDefault;
+    skipDefault = explicit[''] !== undefined;
+    declaration = ` xmlns="${escapeAttr(desiredDefault, true)}"`;
+  }
+  return {declaration,skipDefault};
+}
+function bindExplicitNamespaces(attrs,namespaces,explicit) {
+    for (let i=0;i<attrs.length;i++) {const a=attrs[i];if (a.namespace !== XMLNS_NS)continue;
+      const prefix = a.prefix ? a.name : '';
+      explicit[prefix] = namespaces.bindings[prefix] = a.value;
+    }
+}
+function elementNamespaces(node,attrs,namespaces,tag,local) {
+  let declaration='',skipDefault=false;
+  const inheritedDefault = namespaces.bindings[''] || '';
+  const explicit = createNamespaceBindings(null);
+  bindExplicitNamespaces(attrs,namespaces,explicit);
+  const namespace = readPrivateElementNamespace(node), colon = tag.indexOf(':');
+  if (colon >= 0 && namespace) {
+    let prefix = tag.slice(0, colon);
+    if (namespaces.bindings[prefix] !== namespace) {
+      if (explicit[prefix] !== undefined) { prefix = generatedNamespacePrefix(namespaces); tag = `${prefix}:${local}`; }
+      namespaces.bindings[prefix] = namespace;
+      declaration = ` xmlns:${prefix}="${escapeAttr(namespace, true)}"`;
+    }
+  } else if (namespace !== 'http://www.w3.org/1999/xhtml' || namespaces.bindings[''] !== undefined) {
+    ({declaration,skipDefault}=defaultNamespace(namespace,inheritedDefault,explicit,namespaces));
+  }
+  return {tag,declaration,skipDefault};
+}
+function serializationChildHost(node,html,local) {
+  return html && local === 'template' && node.content ? node.content : node;
+}
+function serializeEmptyElement(out,xml,html,local,children) {
+  if (xml && html && VOID.has(local) && children.length === 0) { out.push(' />'); return true; }
+  if (xml && !html && children.length === 0) { out.push('/>'); return true; }
+  return false;
+}
+function serializeElementChildren(node,out,xml,namespaces,html,local,tag) {
+  if (!xml && html && VOID.has(local)) { out.push('>'); return; }
+  const kidsHost = serializationChildHost(node,html,local);
+  const children = kidsHost.childNodes;
+  if (serializeEmptyElement(out,xml,html,local,children)) return;
+  out.push('>');
+  for (const child of children) serializeNode(child, out, xml, namespaces);
+  out.push(`</${tag}>`);
+}
 function serializeElement(node, out, xml, parentNamespaces) {
   const html = node.__ns === '';
   const local = node.localName;
@@ -84,44 +147,17 @@ function serializeElement(node, out, xml, parentNamespaces) {
   const attrs = readPrivateElementAttributes(node);
   const namespaces = xml ? serializationNamespaces(parentNamespaces) : null;
   if (xml) {
-    const inheritedDefault = namespaces.bindings[''] || '';
-    const explicit = createNamespaceBindings(null);
-    for (let i=0;i<attrs.length;i++) {const a=attrs[i];if (a.namespace !== XMLNS_NS)continue;
-      const prefix = a.prefix ? a.name : '';
-      explicit[prefix] = namespaces.bindings[prefix] = a.value;
-    }
-    const namespace = readPrivateElementNamespace(node), colon = tag.indexOf(':');
-    if (colon >= 0 && namespace) {
-      let prefix = tag.slice(0, colon);
-      if (namespaces.bindings[prefix] !== namespace) {
-        if (explicit[prefix] !== undefined) { prefix = generatedNamespacePrefix(namespaces); tag = `${prefix}:${local}`; }
-        namespaces.bindings[prefix] = namespace;
-        declaration = ` xmlns:${prefix}="${escapeAttr(namespace, true)}"`;
-      }
-    } else if (namespace !== 'http://www.w3.org/1999/xhtml' || namespaces.bindings[''] !== undefined) {
-      const desiredDefault = namespace || '';
-      if (desiredDefault === inheritedDefault) {
-        skipDefault = explicit[''] !== undefined && explicit[''] !== desiredDefault;
-        namespaces.bindings[''] = desiredDefault;
-      } else if (namespaces.bindings[''] !== desiredDefault) {
-        namespaces.bindings[''] = desiredDefault;
-        skipDefault = explicit[''] !== undefined;
-        declaration = ` xmlns="${escapeAttr(desiredDefault, true)}"`;
-      }
-    }
+    ({tag,declaration,skipDefault}=elementNamespaces(node,attrs,namespaces,tag,local));
   }
   out.push('<' + tag + declaration);
   serializeAttrs(attrs, out, xml, namespaces, skipDefault);
-  if (!xml && html && VOID.has(local)) { out.push('>'); return; }
-  const kidsHost = html && local === 'template' && node.content ? node.content : node;
-  const children = kidsHost.childNodes;
-  if (xml && html && VOID.has(local) && children.length === 0) { out.push(' />'); return; }
-  if (xml && !html && children.length === 0) { out.push('/>'); return; }
-  out.push('>');
-  for (const child of children) serializeNode(child, out, xml, namespaces);
-  out.push(`</${tag}>`);
+  serializeElementChildren(node,out,xml,namespaces,html,local,tag);
 }
 
+function serializeText(node,out,xml) {
+  const parent = node.parentNode, parentTag = parent && parent.__prefix === undefined && parent.localName;
+  out.push(!xml && RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data, xml));
+}
 function serializeNode(node, out, xml, namespaces) {
   switch (node.nodeType) {
     case 1: // element
@@ -132,8 +168,7 @@ function serializeNode(node, out, xml, namespaces) {
       // HTML serializes CDATA as text.
     case 3: { // text
       // raw text keys on the parent's prefix-free local name (Chrome 156: <h:script> escapes)
-      const parent = node.parentNode, parentTag = parent && parent.__prefix === undefined && parent.localName;
-      out.push(!xml && RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data, xml));
+      serializeText(node,out,xml);
       break;
     }
     case 7: // processing instruction
