@@ -2801,6 +2801,7 @@
     };
     Object.keys(methods).forEach(function(name){eventMember(name,{value:methods[name]});});
     Object.defineProperty(Event.prototype,Symbol.toStringTag,{value:'Event',configurable:true});
+    Object.defineProperty(Event,'prototype',{writable:false});
     ['NONE','CAPTURING_PHASE','AT_TARGET','BUBBLING_PHASE'].forEach(function(name,value){
       // Configurable until key_order.js has arranged and frozen the interface (all constants below).
       [Event,Event.prototype].forEach(function(object){Object.defineProperty(object,name,{value:value,enumerable:true,configurable:true});});
@@ -5241,8 +5242,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         }
         return __nodeChildrenEq(a, b);
       };
-      baseProto.isEqualNode = function(other){ return __nodeEq(this, other); };
-      if (!baseProto.isSameNode) baseProto.isSameNode = function(other){ return this === other; };
+      baseProto.isEqualNode = function(other){ if (!arguments.length) throw new TypeError('isEqualNode requires 1 argument'); if(other!=null)$call($N.nodeType,other); return __nodeEq(this, other); };
+      if (!baseProto.isSameNode) baseProto.isSameNode = function(other){ if (!arguments.length) throw new TypeError('isSameNode requires 1 argument'); if(other!=null)$call($N.nodeType,other); return this === other; };
     }
     // getElementsByTagName / getElementsByClassName / getElementsByName over querySelectorAll. The
     // native binding ships querySelector(All) only; libs (jQuery's load-time support probe does

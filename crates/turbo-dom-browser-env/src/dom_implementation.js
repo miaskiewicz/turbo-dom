@@ -105,7 +105,8 @@
     define(g,name,{__proto__:null,value:Constructor,writable:true,configurable:true,enumerable:false});
     return Constructor;
   }
-  nodeConstructor('Text',CharacterData,createText);
+  const OldText=Text,TextConstructor=nodeConstructor('Text',CharacterData,createText);
+  if(getPrototype(CDATASection)===OldText)setPrototype(CDATASection,TextConstructor);
   const OldFragment=DocumentFragment,Fragment=nodeConstructor('DocumentFragment',Node,createFragment);
   if(getPrototype(ShadowRoot)===OldFragment)setPrototype(ShadowRoot,Fragment);
 

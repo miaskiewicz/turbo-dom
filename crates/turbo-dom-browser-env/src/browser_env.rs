@@ -9093,6 +9093,9 @@ fn doc_create_text_node(
     if receiver_handle(scope, &args, &[9]).is_none() {
         return;
     }
+    if !require_arguments(scope, &args, 1) {
+        return;
+    }
     let Some(data) = dom_units(scope, args.get(0)) else {
         return;
     };
@@ -9110,6 +9113,9 @@ fn doc_get_element_by_id<'s>(
 ) {
     let _dom = DomScope::for_object(scope, args.this());
     if receiver_handle(scope, &args, &[9]).is_none() {
+        return;
+    }
+    if !require_arguments(scope, &args, 1) {
         return;
     }
     let Some(id) = dom_units(scope, args.get(0)) else {
