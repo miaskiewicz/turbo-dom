@@ -1995,7 +1995,7 @@ fn expanded_font(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
 /// for a failed `var()` — every longhand set to `wide`.
 fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
     let name = cand.property.as_str();
-    let expand = if matches!(name, "inset-block" | "inset-inline") {
+    let expand = if matches!(name, "inset-block" | "inset-inline" | "gap" | "grid-gap") {
         turbo_dom::rtdom::css_shorthand::expand_css
     } else {
         turbo_dom::rtdom::css_shorthand::expand

@@ -1369,7 +1369,7 @@ fn grid_gap_shorthand_cascade_matches_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 16);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 18);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
@@ -1425,6 +1425,22 @@ fn grid_gap_shorthand_cascade_matches_chrome158() {
                 "{case}: {sample}"
             );
         }
+    }
+}
+
+#[test]
+fn grid_track_proofs_retain_non_css_whitespace() {
+    for (property, value) in [
+        ("grid-template-rows", "20px"),
+        ("grid-auto-rows", "20px"),
+        ("grid-auto-columns", "auto"),
+        ("grid-auto-flow", "row"),
+    ] {
+        let css = format!("{property}:{value}\u{a0}");
+        let declarations = parse_declarations(&css);
+        assert_eq!(declarations[0].value, format!("{value}\u{a0}"));
+        let html = format!("<!doctype html><body><div style='display:grid;width:100px;grid-template-columns:50px 50px;{css}'><div style='width:50px;height:80px'></div><div style='width:50px;transform:translate(1px,0)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{css}");
     }
 }
 

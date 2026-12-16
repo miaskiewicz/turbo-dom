@@ -26,6 +26,8 @@ const inputs=[
  {css:"column-gap:8px;gap:4px 8px 12px",row:0,column:8},
  {css:"grid-gap:4px 8px",row:4,column:8},
  {css:"gap:0.5px 1.25px",row:0.5,column:1.25},
+ {css:"column-gap:8px;gap:4px\u00a0",row:0,column:8},
+ {css:"column-gap:8px;grid-gap:4px\u00a0",row:0,column:8},
 ];
 try {
  if(browser.version()!=="158.0.8127.88")throw new Error("Chrome version mismatch");

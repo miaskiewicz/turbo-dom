@@ -1130,6 +1130,9 @@ mod paragraph_origin_tests {
         ]);
         for (css, row, column) in [
             ("gap:4px", "4px", "4px"),
+            ("column-gap:8px;gap:4px\u{a0}", "normal", "8px"),
+            ("column-gap:8px;grid-gap:4px\u{a0}", "normal", "8px"),
+            ("--g:4px\u{a0};gap:var(--g)", "normal", "normal"),
             ("gap:4px 8px", "4px", "8px"),
             ("column-gap:8px;gap:4px", "4px", "4px"),
             ("gap:4px;column-gap:8px", "4px", "8px"),
