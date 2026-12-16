@@ -24,9 +24,9 @@ Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility wa
 
 The script-tree named-property adapter fix is merged. Its [focused five-lane evidence](evidence/dom-conformance-v0.8.11/script-tree-names-10f04963b/README.md) records 35 original assertions and 10 guard tests; the npm split global still does not model WindowProxy `has` or `delete`.
 
-The auto-height layout increment in `465fffae1` passed 844 layout tests and Chrome 158 controls. General flex, grid, and the remaining auto-height cases are still open.
+The auto-height increment `465fffae1`, explicit grid-row increment `73dea7528`, and bounded flex-column increment `8e26b2eaf` each passed 844 layout tests and Chrome 158 controls. General flex, grid, and the remaining auto-height cases are still open.
 
-Canvas source support now includes proven opaque rectangle draws (`f6a5cd6d8`). Snapshot work adds affine rectangular clip regions (`bd985369b`). Both are bounded increments; the canvas and snapshot items above remain open.
+Canvas source support now includes proven opaque rectangle draws (`f6a5cd6d8`) and a private host-decoded video pixel seam (`dccb430fc`), without a decoder. Snapshot work adds affine rectangular clip regions (`bd985369b`). These are bounded increments; the canvas and snapshot items above remain open.
 
 The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
 
