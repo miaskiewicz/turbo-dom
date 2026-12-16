@@ -155,7 +155,7 @@ export class AbortSignal extends SignalBase {
       Reflect.apply(removeListener, this, ['abort', state.handlerListener]); state.handlerListener = null;
     }
   }
-  static abort(reason) {
+  static abort(reason = undefined) {
     const signal = makeSignal(), state = stateOf(signal);
     state.aborted = true; state.reason = abortReason(reason); syncNative(state);
     return signal;
@@ -203,7 +203,7 @@ export class AbortSignal extends SignalBase {
 export class AbortController {
   constructor() { controllers.set(this, makeSignal()); }
   get signal() { return readControllerSignal(this); }
-  abort(reason) { const signal = controllers.get(this); if (!signal) throw new TypeError('Illegal invocation'); abortSignal(signal, abortReason(reason)); }
+  abort(reason = undefined) { const signal = controllers.get(this); if (!signal) throw new TypeError('Illegal invocation'); abortSignal(signal, abortReason(reason)); }
   get [Symbol.toStringTag]() { return 'AbortController'; }
 }
 
@@ -221,3 +221,15 @@ for (const name of ['abort', 'timeout', 'any']) {
   Object.defineProperty(AbortSignal, name, { enumerable: true });
 }
 
+
+// Node reads symbol flags from signal.constructor during native dispatch.
+// Keep those flags when exposing the Web IDL interface constructor parent.
+if (NativeAbortSignal) {
+  for (let source = NativeAbortSignal; source && source !== Function.prototype; source = Object.getPrototypeOf(source)) {
+    for (const key of Object.getOwnPropertySymbols(source)) {
+      if (key === Symbol.hasInstance || Object.hasOwn(AbortSignal, key)) continue;
+      Object.defineProperty(AbortSignal, key, Object.getOwnPropertyDescriptor(source, key));
+    }
+  }
+}
+Object.setPrototypeOf(AbortSignal, EventTarget);
