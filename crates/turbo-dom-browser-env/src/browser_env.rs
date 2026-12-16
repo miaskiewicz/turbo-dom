@@ -1006,7 +1006,7 @@ pub fn install_independent_xml(
     content_type: &str,
     encoding: &str,
 ) -> Result<bool, XmlWindowError> {
-    if !matches!(content_type, "application/xml" | "application/xhtml+xml") {
+    if !matches!(content_type, "application/xml" | "application/xhtml+xml" | "image/svg+xml") {
         return Err(XmlWindowError::UnsupportedMime);
     }
     let encoding = encoding_rs::Encoding::for_label(encoding.as_bytes())
@@ -5073,9 +5073,28 @@ fn set_outer_html<'s>(
     if xml_documents::set_markup(scope, node, parent, &html, true) {
         return;
     }
+    let parent_object = wrap(scope, parent);
+    if !dom_mutations::disconnect_for_removal(scope, args.holder(), true) {
+        return;
+    }
+    let _parent_owner = DomScope::for_object(scope, parent_object);
+    let Some(parent) = handle_of(scope, parent_object) else {
+        return;
+    };
+    let owner = dom_id_of(scope, parent_object);
+    let node = handle_of(scope, args.holder())
+        .filter(|_| dom_id_of(scope, args.holder()) == owner)
+        .filter(|&node| with_tree(|tree| tree.parent(node) == Some(parent)).unwrap_or(false));
+    let Some(node) = node else {
+        throw_dom_error(
+            scope,
+            "NotFoundError",
+            "The outerHTML target is no longer a child of its parent.",
+        );
+        return;
+    };
     let children = with_tree_mut(|tree| tree.parse_inner_html_utf16(parent, &html))
         .unwrap_or_default();
-    let parent_object = wrap(scope, parent);
     let parsed = children
         .iter()
         .map(|&child| wrap(scope, child))
@@ -6828,7 +6847,20 @@ fn listener_options<'s>(
     }
     let top = with_tree(|tree| {
         handle_of(scope, args.this()).is_some_and(|node| {
-            tree.node_type_id(node) == 9 || tree.local_name(node) == Some("body")
+            if tree.node_type_id(node) == 9 {
+                return true;
+            }
+            let document_element = tree
+                .children(tree.root())
+                .into_iter()
+                .find(|&child| tree.node_type_id(child) == 1);
+            let body = document_element.and_then(|element| {
+                tree.children(element).into_iter().find(|&child| {
+                    tree.namespace_id(child) == 0
+                        && matches!(tree.local_name(child), Some("body" | "frameset"))
+                })
+            });
+            document_element == Some(node) || body == Some(node)
         })
     })
     .unwrap_or(false);

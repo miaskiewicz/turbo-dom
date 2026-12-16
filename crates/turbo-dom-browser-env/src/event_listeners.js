@@ -152,6 +152,45 @@
   function targetRemove(target,state,record){record.removed=true;const index=indexOf(state.listeners,record);if(index>=0)splice(state.listeners,index);if(record.signal&&record.abortHook)native('subscription',record.signal,record.abortHook,false);if(record.type==='abort')abortListenerChanged(target,state);native('targetChanged',target);}
   function targetHandler(target,type,value){const state=targetRecord(target);value=typeof value==='function'?value:null;const previous=state.handlers[type];if(previous){if(value===null){targetRemove(target,state,previous);delete state.handlers[type];}else previous.callback=value;}else if(value){const record={__proto__:null,type,callback:value,capture:false,once:false,passive:false,signal:null,removed:false,handler:true};state.handlers[type]=record;push(state.listeners,record);if(type==='abort')abortListenerChanged(target,state);native('targetChanged',target);}}
   ns.messagePortHandler=(target,type,value,set)=>{if(set)targetHandler(target,type,value);return targetRecord(target).handlers[type]?.callback??null;};
+  if(typeof g.performance==='undefined'){
+    const PerformanceType=make(function Performance(){throw new ErrorType('Illegal constructor');},'Performance',0,true,true);
+    setPrototype(PerformanceType.prototype,NativeTarget.prototype);setPrototype(PerformanceType,NativeTarget);
+    define(PerformanceType.prototype,Symbol.toStringTag,{value:'Performance',configurable:true});
+    const performanceObject=new NativeTarget();setPrototype(performanceObject,PerformanceType.prototype);
+    const check=receiver=>{if(receiver!==performanceObject)throw new ErrorType('Illegal invocation');};
+    const origin=native('performanceTimeOrigin');
+    method(PerformanceType.prototype,'now',function(){check(this);return native('performanceNow');},0);
+    getter(PerformanceType.prototype,'timeOrigin',function(){check(this);return origin;});
+    define(g,'Performance',{value:PerformanceType,writable:true,configurable:true});
+    define(g,'performance',{value:performanceObject,writable:false,enumerable:true,configurable:true});
+  }
+  for(const name of ['FileReader','XMLHttpRequest'])if(typeof g[name]==='undefined'){
+    const Implementation=class extends NativeTarget{};
+    const Constructor=make(Implementation,name,0,true,true);Constructor.prototype=Implementation.prototype;
+    define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});
+    define(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});
+    for(const type of ['loadstart','progress','abort','error','load','timeout','loadend','readystatechange'])define(Constructor.prototype,'on'+type,{enumerable:true,configurable:true,get:make(function(){return targetRecord(this).handlers[type]?.callback??null},'get on'+type,0),set:make(function(value){targetHandler(this,type,value)},'set on'+type,1)});
+    define(g,name,{value:Constructor,writable:true,configurable:true});
+  }
+  if(typeof g.BeforeUnloadEvent!=='function'||!EventType.prototype.isPrototypeOf(g.BeforeUnloadEvent.prototype)){
+    const values=new WeakMap();
+    class BeforeUnloadImplementation extends EventType{constructor(type){super(type);values.set(this,'');}}
+    const Constructor=make(function BeforeUnloadEvent(){throw new ErrorType('Illegal constructor');},'BeforeUnloadEvent',0,true,true);
+    Constructor.prototype=BeforeUnloadImplementation.prototype;setPrototype(Constructor,EventType);
+    define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});
+    define(Constructor.prototype,Symbol.toStringTag,{value:'BeforeUnloadEvent',configurable:true});
+    define(Constructor.prototype,'returnValue',{enumerable:true,configurable:true,get:make(function(){if(!values.has(this))throw new ErrorType('Illegal invocation');return values.get(this);},'get returnValue',0),set:make(function(value){if(!values.has(this))throw new ErrorType('Illegal invocation');values.set(this,string(value));},'set returnValue',1)});
+    define(g,'BeforeUnloadEvent',{value:Constructor,writable:true,configurable:true});
+    ns.constructLegacyEvent=name=>name==='BeforeUnloadEvent'?new BeforeUnloadImplementation(''):null;
+  }
+  for(const name of ['DeviceMotionEvent','DeviceOrientationEvent'])if(typeof g[name]!=='function'||!EventType.prototype.isPrototypeOf(g[name].prototype)){
+    const values=new WeakMap(),fields=name==='DeviceMotionEvent'?['acceleration','accelerationIncludingGravity','rotationRate','interval']:['alpha','beta','gamma','absolute'];
+    const Implementation=class extends EventType{constructor(type,init={}){if(!arguments.length)throw new ErrorType('Event type required');super(type,init);init??={};const record=create(null);for(const field of fields){const value=init[field];record[field]=field==='absolute'?!!value:field==='interval'?Number(value??0):value??null;}values.set(this,record);}};
+    const Constructor=make(Implementation,name,1,true,true);Constructor.prototype=Implementation.prototype;setPrototype(Constructor,EventType);
+    define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});define(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});
+    for(const field of fields)getter(Constructor.prototype,field,function(){const record=values.get(this);if(!record)throw new ErrorType('Illegal invocation');return record[field];});
+    define(g,name,{value:Constructor,writable:true,configurable:true});
+  }
   function targetListen(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('addEventListener requires 2 arguments');const record=flatten(type,callback,options);if(record.callback===null||record.signal&&aborted(record.signal))return;if(record.type==='unload'&&!native('windowUnloadAllowed',this))return;if(some(state.listeners,item=>!item.handler&&!item.removed&&item.type===record.type&&item.callback===record.callback&&item.capture===record.capture))return;record.removed=false;push(state.listeners,record);if(record.type==='abort')abortListenerChanged(this,state);if(record.signal){const target=this;record.abortHook=()=>targetRemove(target,state,record);native('subscription',record.signal,record.abortHook,true);}native('targetChanged',this);}
   function targetUnlisten(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('removeEventListener requires 2 arguments');const wanted=flatten(type,callback,options,true);for(let index=0,list=slice(state.listeners);index<list.length;index++){const record=list[index];if(!record.handler&&!record.removed&&record.type===wanted.type&&record.callback===wanted.callback&&record.capture===wanted.capture)targetRemove(this,state,record);}}
   // turbo-dom#381: build the dispatch path by walking the embedder-set parent hook up the chain

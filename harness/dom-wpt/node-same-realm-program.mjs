@@ -1,9 +1,11 @@
 import {createHash} from 'node:crypto';
 import {NEXT50_CORE_MAIN_SOURCES} from './cohorts/next50-core.mjs';
+import {NEXT50_RANGE_DOCUMENT_SOURCES} from './next50-range-document-program.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const frozenGet=Map.prototype.get,apply=Reflect.apply;
 const nodeSources=Object.freeze({
   ...NEXT50_CORE_MAIN_SOURCES,
+  ...NEXT50_RANGE_DOCUMENT_SOURCES,
   "dom/nodes/Element-classlist.html": {
     "sha256": "66b3e27f92b05079e662a4cbb5b1d0b2949824f8efa7c807cf72e30a57d569c4",
     "count": 1420,

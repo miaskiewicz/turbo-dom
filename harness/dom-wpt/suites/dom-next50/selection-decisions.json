@@ -85,6 +85,33 @@
       "removed": "dom/nodes/namespaced-attribute-mutations.html",
       "added": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
       "reason": "Original uses promise/frame/shadow cross-document namespace mutation setup. Replacement checks ID mutation after moving across a shadow boundary and live document/Window lookup isolation."
+    },
+    {
+      "removed": "dom/nodes/moveBefore/nonce.html",
+      "added": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "reason": "Pinned Chrome158 fails the authored nonce-after-insertBefore assertion; do not distort Chrome profile to force a raw pass. Replacement checks a distinct SVG live child count after removal.",
+      "chromeControl": {
+        "outcome": "raw WPT FAIL",
+        "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-chrome158-nonce.html.json"
+      }
+    },
+    {
+      "removed": "dom/nodes/Comment-in-doctype.xhtml",
+      "added": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "reason": "Pinned Chrome158 exposes the internal-subset comment as a document sibling and fails the authored assertion. Replacement checks namespace-aware firstElementChild in SVG with mixed namespace children.",
+      "chromeControl": {
+        "outcome": "raw WPT FAIL",
+        "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-chrome158-Comment-in-doctype.xhtml.json"
+      }
+    },
+    {
+      "removed": "dom/nodes/ParentNode-replaceChildren.html",
+      "added": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "reason": "Pinned Chrome158 returns three raw Document replace-all validity failures in 31 rows, matching the Chrome profile. Retain the spec-only validity fix separately. Replacement checks saved DOMImplementation ownership after its browsing context is removed using a genuine blank-frame realm.",
+      "chromeControl": {
+        "outcome": "raw WPT FAIL: 3 of 31",
+        "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-core-ParentNode-replaceChildren-chrome158.json"
+      }
     }
   ]
 }

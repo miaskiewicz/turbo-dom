@@ -3,6 +3,7 @@
 // execution hosts and unreviewed async behavior are reported rather than approximated.
 import { posix } from 'node:path';
 import { createHash } from 'node:crypto';
+import { next50EventPreflightSource } from './next50-events.mjs';
 
 export class UnsupportedGeneratedTest extends Error {}
 
@@ -69,7 +70,7 @@ export function generatedWindow(file, variant, source, asyncBlobs = REVIEWED_ASY
     }
   }
   const allowAsync = Object.hasOwn(asyncBlobs, file) && gitBlobHash(source) === asyncBlobs[file];
-  assertSynchronousSource(source, { allowAsync, allowInterval });
+  assertSynchronousSource(next50EventPreflightSource(file, variant, Buffer.from(source)), { allowAsync, allowInterval });
   const resources = ['/resources/testharness.js', '/resources/testharnessreport.js', ...scripts, `/${file}`];
   const global = file.endsWith('.any.js')
     ? '<script>self.GLOBAL={isWindow:function(){return true},isWorker:function(){return false},isShadowRealm:function(){return false}};</script>'

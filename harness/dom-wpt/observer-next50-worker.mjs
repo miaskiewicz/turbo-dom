@@ -14,7 +14,9 @@ import {makeAsyncProbe} from './browser-env-async.mjs';
 import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import {isObserverNext50,isObserverNext50Helper} from './cohorts/observer-next50.mjs';
 export function observerNext50Plan(root,file,variant,expected) {
- const {frozen,observed:resources}=snapshotResources(root,file,expected),bytes=frozen.get('/'+file);
+ let snapshot;
+ try{snapshot=snapshotResources(root,file,expected)}catch(error){error.observerResourceMismatch=true;throw error}
+ const {frozen,observed:resources}=snapshot,bytes=frozen.get('/'+file);
  if(!isObserverNext50(file,variant,bytes))throw Error('unreviewed observer fixture');
  const source=bytes.toString('utf8'),scripts=[];
  for(const block of documentScripts(source)){
@@ -63,7 +65,7 @@ export async function executeObserverNext50(plan) {
 }
 async function main(){
  const [root,file,variant,engine,...rest]=process.argv.slice(2),expected=rest.pop();let plan;
- try{plan=observerNext50Plan(root,file,variant,JSON.parse(expected));}catch(error){return {file,variant,outcome:'unsupported',reason:error.message,results:[],complete:null};}
+ try{plan=observerNext50Plan(root,file,variant,JSON.parse(expected));}catch(error){return {file,variant,outcome:error.observerResourceMismatch?'harness-error':'unsupported',reason:error.message,...(error.observerResourceMismatch?{resourceMismatch:true,observedResources:error.observedResources??{},resources:error.observedResources??{}}:{}),results:[],complete:null};}
  if(engine==='npm')return {file,variant,resources:plan.resources,...await executeObserverNext50(plan),observerHost:{scriptCheckpoints:'real-node-microtasks',realm:'node-main'}};
  if(engine!=='browserEnv'||rest.length!==1)throw Error('invalid observer engine');
  const dir=mkdtempSync(join(tmpdir(),'observer-next50-'));

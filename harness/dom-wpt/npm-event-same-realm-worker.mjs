@@ -83,6 +83,14 @@ for(const key of env.globalKeys) if(typeof key==='string' && !excluded.has(key))
   try {Object.defineProperty(host,key,{value:env.window[key],writable:true,configurable:true,enumerable:true});} catch {}
 }
 host.window=env.window;host.self=env.window;host.parent=env.window;host.top=env.window;
+const namedGlobals=reviewedSources[file].namedGlobals??[];
+const namedBindings=[];
+for(const name of namedGlobals){
+  if(typeof name!=='string' || name in host)throw Error('reviewed Window named binding conflict');
+  const getter=()=>env.window[name];
+  Object.defineProperty(host,name,{configurable:true,enumerable:true,get:getter});
+  namedBindings.push([name,getter]);
+}
 let collectionAssertionFactory,collectionAssertionMeasure;
 if(collection || nodeRoute) {
   try {collectionAssertionFactory=initializeAssertionFactory(host,env.window,{main:true});}
@@ -250,10 +258,11 @@ if(collection || nodeRoute) {
 }
 if(nodeRoute && nodeObserver && !nodeClassListObserverBindings(env,host)){write({file,outcome:'unsupported',reason:'Node classList observer bindings changed during fixture',resources,results,complete});await new Promise(()=>{});}
 const assertionHost=(collection || nodeRoute) ? assertionDeliveryObservation(collectionAssertionMeasure) : undefined;
+if(namedBindings.some(([name,getter])=>Object.getOwnPropertyDescriptor(host,name)?.get!==getter || host[name]!==env.window[name])){write({file,outcome:'unsupported',reason:'runtime Window named bindings changed',resources,results,complete});await new Promise(()=>{});}
 if((collection || nodeRoute) && !validAssertionDelivery(assertionHost)) {write({file,outcome:'unsupported',reason:'Collection canonical assertion proof failed after fixture',resources,results,complete,assertionHost});await new Promise(()=>{});}
 const namesHash=createHash('sha256').update(JSON.stringify(results.map(row=>row.name).sort())).digest('hex');
 const expected=reviewedSources[file];
 if(results.length!==expected.count || namesHash!==expected.namesSha256) {write({file,outcome:'harness-error',reason:'same-realm subtest inventory mismatch',resources,results,complete});await new Promise(()=>{});}
-const windowHost=nodeRoute ? NODE_MAIN_EVIDENCE : collection ? COLLECTION_NODE_EVIDENCE : treewalker ? treeWalkerNodeEvidence(file) : tokenlist ? TOKENLIST_NODE_EVIDENCE : observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
+const windowHost=nodeRoute ? {...NODE_MAIN_EVIDENCE,...(namedGlobals.length?{namedGlobals,namedProvider:'runtime-window'}:{})} : collection ? COLLECTION_NODE_EVIDENCE : treewalker ? treeWalkerNodeEvidence(file) : tokenlist ? TOKENLIST_NODE_EVIDENCE : observable ? observableEvidence(file) : file===SIGNAL_GUARD_SOURCE ? {...SAME_REALM_EVENT_EVIDENCE,abortProvider:HOST_ABORT_PROVIDER,listenerGuard:SIGNAL_GUARD} : reviewedSources[file].customSentinel ? {...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF} : SAME_REALM_EVENT_EVIDENCE;
 write({file,resources,results,complete,windowHost,...(nodeRoute ? {variant:'/'+file,classicHost:{model:'preparsed-document-output-suppressed'},outputSuppressed:true,assertionHost,executedProgram:nodeProgram.map(({kind,path,sha256})=>({kind,path,sha256})),...(nodeObserver?{nodeObserver}:{})}:{}),...(collection ? {outputSuppressed:true,executedSourceSha256,assertionHost,...(file==='dom/nodes/Node-childNodes.html'?{classicHost:{model:'preparsed-document-output-suppressed'}}:{})} : {}),...(treewalker ? {outputSuppressed:true,executedSourceSha256,executedHelpers,...(file===NPM_TREEWALKER ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {})} : {}),...(tokenlist ? {outputSuppressed:true,executedSourceSha256} : {}),...(observable ? {clock:'node-real',outputSuppressed:true,executedSourceSha256} : {})});
 await new Promise(()=>{});

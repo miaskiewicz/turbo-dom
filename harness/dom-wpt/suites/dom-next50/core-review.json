@@ -1,6 +1,6 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
-  "note": "Source and helper review only. Not a passing-suite claim. Embedded template scripts require parser-aware extraction.",
+  "note": "Initial source and helper dependency review of the twenty original core candidates, before replacements and host work. This is not a current admission or passing-suite claim. Embedded template scripts require parser-aware extraction.",
   "cases": [
     {
       "source": "dom/nodes/attributes.html",
@@ -38,7 +38,7 @@
         }
       ],
       "review": "Appends a loaded iframe and runs async attribute tests in its document.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Comment-constructor.html",
@@ -70,7 +70,7 @@
         }
       ],
       "review": "Shared constructor helper appends an iframe and checks a foreign constructor ownerDocument.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Text-constructor.html",
@@ -102,7 +102,7 @@
         }
       ],
       "review": "Shared constructor helper appends an iframe and checks a foreign constructor ownerDocument.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Document-createElement.html",
@@ -128,7 +128,7 @@
         }
       ],
       "review": "Async iframe documents and cross-document element-name behavior.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Document-createElementNS.html",
@@ -160,7 +160,7 @@
         }
       ],
       "review": "Async iframe documents with XML namespace/name helper matrix.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Document-createElement-namespace.html",
@@ -186,7 +186,7 @@
         }
       ],
       "review": "Iframe onload and browsing-context namespace defaults.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Node-appendChild.html",
@@ -212,7 +212,7 @@
         }
       ],
       "review": "Parser iframe src=about:blank and frames[0] document adoption plus intrinsic TypeError.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Node-removeChild.html",
@@ -244,7 +244,7 @@
         }
       ],
       "review": "Parser blank iframe document and original creators helper plus intrinsic TypeError.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Node-parentNode.html",
@@ -270,7 +270,7 @@
         }
       ],
       "review": "Dynamic iframe onload checks document parent relationship.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Node-isConnected.html",
@@ -296,7 +296,7 @@
         }
       ],
       "review": "Nested dynamic frame documents and removal must preserve independent document connectivity.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Node-normalize.html",
@@ -328,7 +328,7 @@
         }
       ],
       "review": "Shared mutation observer helper schedules async callback assertions.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/ParentNode-replaceChildren.html",
@@ -360,7 +360,7 @@
         }
       ],
       "review": "Async observer callbacks and pre-insertion hierarchy validation helper.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/ParentNode-querySelector-All.html",
@@ -398,7 +398,7 @@
         }
       ],
       "review": "Async HTML/XML iframe selector matrix and two large shared helpers.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Element-matches.html",
@@ -448,7 +448,7 @@
         }
       ],
       "review": "Async HTML/XML iframe selector matrix and original shared matches helper program.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Element-webkitMatchesSelector.html",
@@ -498,7 +498,7 @@
         }
       ],
       "review": "Async HTML/XML iframe selector matrix and original shared matches helper program.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/insert-adjacent.html",
@@ -524,7 +524,7 @@
         }
       ],
       "review": "Synchronous; exact main-realm npm program and existing native document route pass 14 subtests in both profiles.",
-      "status": "local-smoke-pass-both-profiles"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/namespaced-attribute-mutations.html",
@@ -550,7 +550,7 @@
         }
       ],
       "review": "Promise tests with iframe srcdoc and attached shadow roots; lifecycle and CSS assertions.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
@@ -581,7 +581,7 @@
         }
       ],
       "review": "Inserted template script runs while replaceWith mutates siblings; pre-executing template script invalidates test.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/remove-unscopable.html",
@@ -607,7 +607,7 @@
         }
       ],
       "review": "HTML event handler compilation must resolve unscopable member names in Window scope.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     },
     {
       "source": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
@@ -633,7 +633,7 @@
         }
       ],
       "review": "Dynamic iframe onload/adoption checks live collection HTMLness changes.",
-      "status": "needs-host-work"
+      "status": "source-reviewed"
     }
   ]
 }

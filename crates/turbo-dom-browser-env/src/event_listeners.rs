@@ -5,6 +5,10 @@ use super::*;
 /// Return false only when this document's policy denies unload.
 pub type WindowUnloadAllowed = for<'s, 'i> fn(&mut v8::PinScope<'s, 'i>) -> bool;
 struct UnloadAllowed(WindowUnloadAllowed);
+struct PerformanceClock {
+    start: std::time::Instant,
+    origin: f64,
+}
 
 /// Set the trusted registration policy for this Window; absent permits unload.
 pub fn set_window_unload_allowed(
@@ -60,6 +64,26 @@ fn_slots!(
 );
 fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
     let operation = args.get(0).to_rust_string_lossy(scope);
+    if operation == "performanceNow" || operation == "performanceTimeOrigin" {
+        let context = scope.get_current_context();
+        if context.get_slot::<PerformanceClock>().is_none() {
+            let origin = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |time| time.as_secs_f64() * 1000.0);
+            context.set_slot(std::rc::Rc::new(PerformanceClock {
+                start: std::time::Instant::now(),
+                origin,
+            }));
+        }
+        let clock = context.get_slot::<PerformanceClock>().unwrap();
+        let value = if operation == "performanceTimeOrigin" {
+            clock.origin
+        } else {
+            clock.start.elapsed().as_secs_f64() * 1000.0
+        };
+        rv.set(v8::Number::new(scope, value).into());
+        return;
+    }
     if operation == "windowUnloadAllowed" {
         let Some(context) = v8::Local::<v8::Object>::try_from(args.get(1))
             .ok()

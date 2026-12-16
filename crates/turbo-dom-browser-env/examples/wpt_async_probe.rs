@@ -34,6 +34,29 @@ fn terminate_test_task(
 
 mod wpt_conformance;
 
+#[cfg(feature = "host-internals")]
+fn javascript_url_activation(scope: &mut v8::PinScope, anchor: v8::Local<v8::Object>) -> bool {
+    let key = v8::String::new(scope, "href").unwrap();
+    let Some(value) = anchor.get(scope, key.into()) else {
+        return false;
+    };
+    let href = value.to_rust_string_lossy(scope);
+    if !href
+        .get(..11)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("javascript:"))
+    {
+        return false;
+    }
+    let encoded = serde_json::to_string(&href[11..]).unwrap();
+    let script = format!("setTimeout(()=>{{(0,eval)(decodeURIComponent({encoded}));}},0)");
+    let Some(source) = v8::String::new(scope, &script) else {
+        return false;
+    };
+    v8::Script::compile(scope, source, None)
+        .and_then(|code| code.run(scope))
+        .is_some()
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let conformance = wpt_conformance::selected()?;
     let path = std::env::args()
@@ -60,6 +83,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::set_dom_conformance(scope, conformance);
         browser_env::install_independent_html(scope, &html);
+        if std::env::var_os("TURBO_DOM_WPT_JAVASCRIPT_URL_HOST").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            #[cfg(feature = "host-internals")]
+            turbo_dom_browser_env::host_internals::set_hyperlink_activation_handler(
+                context,
+                Some(javascript_url_activation),
+            );
+            #[cfg(not(feature = "host-internals"))]
+            return Err("JavaScript URL host requires host-internals".into());
+        }
         // Explicit test-only fault; ordinary WPT probes never install it.
         if std::env::var_os("TURBO_DOM_WPT_TEST_TERMINATE").as_deref()
             == Some(std::ffi::OsStr::new("1"))

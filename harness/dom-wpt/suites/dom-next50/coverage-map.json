@@ -216,12 +216,18 @@
       "source": "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
       "url": "/dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
       "standard": "DOM Living Standard",
-      "section": "Node mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "moveBefore-shadow-host-id-map",
+      "section": "Node tree, shadow trees and getElementById",
+      "reference": "https://dom.spec.whatwg.org/#dom-nonelementparentnode-getelementbyid",
+      "capability": "Document ID visibility after moving a shadow host",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
-      "dependencies": [],
+      "dependencies": [
+        {
+          "standard": "HTML Living Standard",
+          "capability": "Dynamic Window named access",
+          "reference": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object"
+        }
+      ],
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
@@ -390,12 +396,18 @@
       "source": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
       "url": "/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
       "standard": "DOM Living Standard",
-      "section": "Node mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "moveBefore-shadow-boundary-id-change",
+      "section": "Node tree, shadow trees and getElementById",
+      "reference": "https://dom.spec.whatwg.org/#dom-nonelementparentnode-getelementbyid",
+      "capability": "Document ID visibility after ID change across a shadow boundary",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
-      "dependencies": [],
+      "dependencies": [
+        {
+          "standard": "HTML Living Standard",
+          "capability": "Dynamic Window named access",
+          "reference": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object"
+        }
+      ],
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
@@ -414,12 +426,18 @@
       "source": "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
       "url": "/dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
       "standard": "DOM Living Standard",
-      "section": "Node mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "moveBefore-disconnected-id-map",
+      "section": "Node tree, shadow trees and getElementById",
+      "reference": "https://dom.spec.whatwg.org/#dom-nonelementparentnode-getelementbyid",
+      "capability": "Document ID visibility after disconnected move",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
-      "dependencies": [],
+      "dependencies": [
+        {
+          "standard": "HTML Living Standard",
+          "capability": "Dynamic Window named access",
+          "reference": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object"
+        }
+      ],
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
@@ -471,12 +489,12 @@
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
-      "source": "dom/nodes/ParentNode-replaceChildren.html",
-      "url": "/dom/nodes/ParentNode-replaceChildren.html",
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
+      "section": "Node, Document and collection interfaces",
       "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "capability": "DOMImplementation-createHTMLDocument-with-saved-implementation",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
       "dependencies": [],
@@ -543,12 +561,12 @@
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
-      "source": "dom/nodes/Comment-in-doctype.xhtml",
-      "url": "/dom/nodes/Comment-in-doctype.xhtml",
+      "source": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-svg.svg",
       "standard": "DOM Living Standard",
-      "section": "Node tree",
-      "reference": "https://dom.spec.whatwg.org/#concept-tree",
-      "capability": "Comment placement in XML document with internal subset",
+      "section": "Node, Document and collection interfaces",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Element-firstElementChild-namespace-svg.svg",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
       "dependencies": [
@@ -625,12 +643,12 @@
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
-      "source": "dom/nodes/moveBefore/nonce.html",
-      "url": "/dom/nodes/moveBefore/nonce.html",
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
       "standard": "DOM Living Standard",
-      "section": "Node mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#dom-parentnode-movebefore",
-      "capability": "State-preserving move and nonce retention",
+      "section": "Node, Document and collection interfaces",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Element-childElementCount-dynamic-remove-svg.svg",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
       "dependencies": [

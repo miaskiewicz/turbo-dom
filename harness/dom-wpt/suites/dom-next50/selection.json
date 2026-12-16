@@ -1,7 +1,7 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 50,
-  "selectionSha256": "32ff61c7a74969d008ce9d76c0d10354874b09a27c90570cab52cd4e354cfaf2",
+  "selectionSha256": "8f9add452543dccba2fbc9aeef9ad6e3cd341547252bb02d265cab16bae11148",
   "variants": [
     {
       "source": "dom/events/Event-dispatch-click.html",
@@ -48,10 +48,6 @@
       "url": "/dom/nodes/Comment-constructor.html"
     },
     {
-      "source": "dom/nodes/Comment-in-doctype.xhtml",
-      "url": "/dom/nodes/Comment-in-doctype.xhtml"
-    },
-    {
       "source": "dom/nodes/Document-createElement-namespace.html",
       "url": "/dom/nodes/Document-createElement-namespace.html"
     },
@@ -68,8 +64,20 @@
       "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
     },
     {
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+    },
+    {
       "source": "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
       "url": "/dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-svg.svg"
     },
     {
       "source": "dom/nodes/Element-matches.html",
@@ -106,10 +114,6 @@
     {
       "source": "dom/nodes/moveBefore/mutation-observer.html",
       "url": "/dom/nodes/moveBefore/mutation-observer.html"
-    },
-    {
-      "source": "dom/nodes/moveBefore/nonce.html",
-      "url": "/dom/nodes/moveBefore/nonce.html"
     },
     {
       "source": "dom/nodes/MutationObserver-attributes.html",
@@ -166,10 +170,6 @@
     {
       "source": "dom/nodes/ParentNode-querySelector-All.html",
       "url": "/dom/nodes/ParentNode-querySelector-All.html"
-    },
-    {
-      "source": "dom/nodes/ParentNode-replaceChildren.html",
-      "url": "/dom/nodes/ParentNode-replaceChildren.html"
     },
     {
       "source": "dom/nodes/remove-next-sibling-during-replace-with.html",

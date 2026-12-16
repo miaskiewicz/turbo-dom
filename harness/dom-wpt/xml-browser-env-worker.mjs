@@ -93,8 +93,10 @@ function cli([rootArg,file,executable,expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(),'turbo-dom-wpt-xml-'));
   try {
     const probe = join(dir,'probe.js'), document = join(dir,'fixture.xml');
-    writeFileSync(probe,makeDocumentProbe(scripts, file !== XML_CONTAINS_SOURCE, 0, file === XML_CONTAINS_SOURCE)); writeFileSync(document,bytes);
     const mime = file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.xml') ? 'application/xml' : 'application/xhtml+xml';
+    const body=makeDocumentProbe(scripts, file !== XML_CONTAINS_SOURCE, 0, file === XML_CONTAINS_SOURCE);
+    const script=`(async()=>{const stringify=JSON.stringify,parse=JSON.parse,mime=${JSON.stringify(mime)},type=document.contentType,root=document.documentElement?.namespaceURI;if(type!==mime || (mime==='image/svg+xml' && root!=='http://www.w3.org/2000/svg'))return stringify({outcome:'unsupported',reason:'native XML document type mismatch',results:[],complete:null});const result=parse(await ${body});result.xmlHost={mime:type,rootNamespace:root,input:'original-xml-bytes'};return stringify(result)})()`;
+    writeFileSync(probe,script); writeFileSync(document,bytes);
     const run = spawnSync(executable,[probe,document,mime],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',results:[]})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);

@@ -330,50 +330,58 @@ pub(super) fn merging_text(scope: &mut v8::PinScope, into: Handle, from: Handle,
 }
 
 pub(super) fn normalize(scope: &mut v8::PinScope, root: Handle) {
-    let mut parents = vec![root];
-    while let Some(parent) = parents.pop() {
-        let mut node = with_tree(|tree| tree.first_child(parent)).flatten();
-        while let Some(current) = node {
+    let mut pending = Vec::new();
+    if let Some(first) = with_tree(|tree| tree.first_child(root)).flatten() {
+        pending.push((root, first));
+    }
+    while let Some((parent, current)) = pending.pop() {
+        if scope.is_execution_terminating() {
+            return;
+        }
+        if with_tree(|tree| tree.node_type_id(current)) != Some(3) {
+            if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+                pending.push((parent, next));
+            }
+            if let Some(first) = with_tree(|tree| tree.first_child(current)).flatten() {
+                pending.push((current, first));
+            }
+            continue;
+        }
+        let mut text = with_tree(|tree| tree.node_value_utf16(current))
+            .flatten()
+            .unwrap_or_default();
+        if text.is_empty() {
+            if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+                pending.push((parent, next));
+            }
+            removing(scope, current);
+            with_tree_mut(|tree| tree.remove_child(parent, current));
+            continue;
+        }
+        while let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
             if scope.is_execution_terminating() {
                 return;
             }
-            if with_tree(|tree| tree.node_type_id(current)) != Some(3) {
-                parents.push(current);
-                node = with_tree(|tree| tree.next_sibling(current)).flatten();
-                continue;
+            if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
+                break;
             }
-            let mut text = with_tree(|tree| tree.node_value_utf16(current))
+            let next_text = with_tree(|tree| tree.node_value_utf16(next))
                 .flatten()
                 .unwrap_or_default();
-            if text.is_empty() {
-                node = with_tree(|tree| tree.next_sibling(current)).flatten();
-                removing(scope, current);
-                with_tree_mut(|tree| tree.remove_child(parent, current));
-                continue;
-            }
-            while let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
-                if scope.is_execution_terminating() {
-                    return;
-                }
-                if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
-                    break;
-                }
-                let next_text = with_tree(|tree| tree.node_value_utf16(next))
-                    .flatten()
-                    .unwrap_or_default();
-                if next_text.is_empty() {
-                    removing(scope, next);
-                    with_tree_mut(|tree| tree.remove_child(parent, next));
-                    continue;
-                }
-                let length = text.len();
-                text.extend(next_text);
-                merging_text(scope, current, next, length);
-                with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
+            if next_text.is_empty() {
                 removing(scope, next);
                 with_tree_mut(|tree| tree.remove_child(parent, next));
+                continue;
             }
-            node = with_tree(|tree| tree.next_sibling(current)).flatten();
+            let length = text.len();
+            text.extend(next_text);
+            merging_text(scope, current, next, length);
+            with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
+            removing(scope, next);
+            with_tree_mut(|tree| tree.remove_child(parent, next));
+        }
+        if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+            pending.push((parent, next));
         }
     }
 }

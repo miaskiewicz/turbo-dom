@@ -76,6 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if !matches!(
             url.as_str(),
             "http://wpt.test/dom/ranges/Range-set.html"
+                | "http://wpt.test/dom/ranges/Range-selectNode.html"
                 | "http://wpt.test/dom/ranges/Range-compareBoundaryPoints.html"
                 | "http://wpt.test/dom/ranges/Range-isPointInRange.html"
                 | "http://wpt.test/dom/ranges/Range-comparePoint.html"

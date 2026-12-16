@@ -53,7 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mode = std::env::args().nth(3);
     let xml = mode
         .as_deref()
-        .is_some_and(|mode| mode == "application/xml" || mode == "application/xhtml+xml");
+        .is_some_and(|mode| matches!(mode,"application/xml" | "application/xhtml+xml" | "image/svg+xml"));
     let (document, encoding) = if xml {
         decode_xml(&bytes)?
     } else {

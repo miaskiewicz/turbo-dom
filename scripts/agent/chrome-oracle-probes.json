@@ -115,5 +115,6 @@
   "scripts/document-xml-setter-kind-chrome-control.mjs": "f19ad8dcef72c06e9fd10d1d782b1b5d522b1b113e1e6e4f5ac97a26066e37ee",
   "scripts/document-xml-setter-sequence-chrome-control.mjs": "ae43868a71c5ed1cdbb3a443e8046410d720d4edf35c1c034ef7fa612f3f1e1a",
   "scripts/native-collection-platform-chrome-control.mjs": "de715ad86dad18dd97bcb08c750e5fc1f87f95049c5d233ecdb6a9c05dd09faf",
-  "scripts/native-collection-platform-v2-chrome-control.mjs": "f1211881d62d5b00b27459f0a274bc84c2469bcff90f77c3b87f96467e907ee3"
+  "scripts/native-collection-platform-v2-chrome-control.mjs": "f1211881d62d5b00b27459f0a274bc84c2469bcff90f77c3b87f96467e907ee3",
+  "scripts/document-replace-all-chrome-control.mjs": "5b2e74f871f630f94a0934db75bb64ed27b589af68c6c20fb580a922c4c696e6"
 }

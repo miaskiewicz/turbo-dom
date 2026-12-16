@@ -1,7 +1,7 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 451,
-  "selectionSha256": "b45a07523d49d2b595b6cac46173bbf48b173ee1bb82116648bf4b6909cf8cc9",
+  "selectionSha256": "3eed39f1b68550bf04ee4e68c2b5a4335f548ae51f6182f29c107b790aab0d45",
   "variants": [
     {
       "source": "dom/abort/abort-signal-any.any.js",
@@ -452,10 +452,6 @@
       "url": "/dom/nodes/Comment-constructor.html"
     },
     {
-      "source": "dom/nodes/Comment-in-doctype.xhtml",
-      "url": "/dom/nodes/Comment-in-doctype.xhtml"
-    },
-    {
       "source": "dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js",
       "url": "/dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.html"
     },
@@ -596,6 +592,10 @@
       "url": "/dom/nodes/DOMImplementation-createDocumentType.html"
     },
     {
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+    },
+    {
       "source": "dom/nodes/DOMImplementation-createHTMLDocument.html",
       "url": "/dom/nodes/DOMImplementation-createHTMLDocument.html"
     },
@@ -622,6 +622,10 @@
     {
       "source": "dom/nodes/Element-childElementCount-dynamic-add.html",
       "url": "/dom/nodes/Element-childElementCount-dynamic-add.html"
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
     },
     {
       "source": "dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml",
@@ -662,6 +666,10 @@
     {
       "source": "dom/nodes/Element-closest.html",
       "url": "/dom/nodes/Element-closest.html"
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-svg.svg"
     },
     {
       "source": "dom/nodes/Element-firstElementChild-namespace-xhtml.xhtml",
@@ -986,10 +994,6 @@
     {
       "source": "dom/nodes/moveBefore/mutation-observer.html",
       "url": "/dom/nodes/moveBefore/mutation-observer.html"
-    },
-    {
-      "source": "dom/nodes/moveBefore/nonce.html",
-      "url": "/dom/nodes/moveBefore/nonce.html"
     },
     {
       "source": "dom/nodes/moveBefore/select-option-optgroup.html",
@@ -1398,10 +1402,6 @@
     {
       "source": "dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html",
       "url": "/dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html"
-    },
-    {
-      "source": "dom/nodes/ParentNode-replaceChildren.html",
-      "url": "/dom/nodes/ParentNode-replaceChildren.html"
     },
     {
       "source": "dom/nodes/prepend-on-Document.html",

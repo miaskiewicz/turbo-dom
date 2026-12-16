@@ -1,7 +1,7 @@
 import next50 from './suites/dom-next50/selection.json' with {type:'json'};
 import {OBSERVER_NEXT50_BLOBS} from './cohorts/observer-next50.mjs';
 import {validNativeAssertionHost,NATIVE_SETUP_SOURCE,NATIVE_SETUP_RESOURCE_SHA256} from './native-assertion-delivery.mjs';
-// Required receipts for the reviewed frozen native scope. This is not certification.
+// Required receipts for the release scope and exact candidate list. No certification.
 export const NATIVE_ASSERTION_SOURCES=Object.freeze([
   "dom/abort/AbortSignal.any.js",
   "dom/abort/abort-signal-any.any.js",

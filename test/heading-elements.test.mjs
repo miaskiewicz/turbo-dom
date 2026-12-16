@@ -18,6 +18,13 @@ for (const mode of ['chrome-158','spec']) {
       assert.equal(String(document.querySelector('h3')),'[object HTMLHeadingElement]');
       const svg=document.createElementNS('http://www.w3.org/2000/svg','h3');
       assert.equal(svg instanceof window.HTMLHeadingElement,false);
+      for(const [tag,name] of [['html','HTMLHtmlElement'],['body','HTMLBodyElement'],['div','HTMLDivElement']]) {
+        const node=document.createElement(tag);
+        assert.equal(node.constructor,window[name]);
+        assert.equal(String(node),`[object ${name}]`);
+        assert.throws(()=>new window[name](),TypeError);
+        assert.equal(document.createElementNS('urn:test',tag) instanceof window[name],false);
+      }
     } finally {env.reset();}
   });
 }

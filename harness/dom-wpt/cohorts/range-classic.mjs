@@ -92,6 +92,7 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
 
 export const NATIVE_DEFERRED_TAIL_MODEL = 'staged-range-origin-v4';
 export const NATIVE_DEFERRED_TAIL_CASES = Object.freeze([
+  'dom/ranges/Range-selectNode.html',
   'dom/ranges/Range-set.html',
   'dom/ranges/Range-compareBoundaryPoints.html',
   'dom/ranges/Range-isPointInRange.html',
@@ -102,11 +103,13 @@ export const NATIVE_DEFERRED_TAIL_CASES = Object.freeze([
 // Native suppresses harness output and parses the full fixture before scripts.
 // common.js includes document-rooted ranges and nodes, so host DOM matters.
 export const CLASSIC_ADAPTED_CASES = RANGE_CLASSIC_CASES;
+export const NPM_RANGE_TAIL_SOURCE='dom/ranges/Range-selectNode.html';
+export const NPM_RANGE_TAIL_MODEL='staged-range-final-lf-v1';
 export function validClassicEvidence(host, source, engine) {
   // Old npm takeRecords runs skipped parser-script microtask checkpoints.
   if (engine === 'npm' && source === TAKE_RECORDS) return host?.model === 'preparsed-document-output-suppressed' && host?.scriptCheckpoint === 'node-drained-between-classic-scripts' && host?.brokenObserver === 'detected';
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
-  if(engine==='npm' && Object.hasOwn(CLASSIC_NPM_BLOBS,source)) return host.assertion===CLASSIC_ASSERTION_MODEL && validClassicAssertionRows(host.assertionResults);
+  if(engine==='npm' && Object.hasOwn(CLASSIC_NPM_BLOBS,source)) return host.assertion===CLASSIC_ASSERTION_MODEL && validClassicAssertionRows(host.assertionResults) && (source!==NPM_RANGE_TAIL_SOURCE || host.parserTail===NPM_RANGE_TAIL_MODEL);
   if (engine === 'browserEnv' && NATIVE_DEFERRED_TAIL_CASES.includes(source) && (host.parserTail !== NATIVE_DEFERRED_TAIL_MODEL || host.origin !== 'http://wpt.test/'+source)) return false;
   if(engine==='browserEnv' && RANGE_CLASSIC_CASES.includes(source))return validNativeClassicAssertion(host);
   if (engine === 'browserEnv' && source === TOKEN_COVERAGE_SOURCE) return host.assertion === TOKEN_COVERAGE_MODEL;

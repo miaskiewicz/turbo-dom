@@ -16,11 +16,6 @@ test('XML host preserves a bare doctype',()=>{
  const env=createXmlEnvironment('<!DOCTYPE html><html/>','application/xml','http://localhost/x.xml',SaxesParser);
  assert.equal(env.document.doctype.name,'html');assert.deepEqual(Array.from(env.document.childNodes,n=>n.nodeType),[10,1]);env.reset();
 });
-test('XML internal subset comments stay inside the doctype',()=>{
- const env=createXmlEnvironment('<!DOCTYPE html [<!--inside-->]><html/>','application/xml','http://localhost/x.xml',SaxesParser);
- assert.deepEqual(Array.from(env.document.childNodes,n=>n.nodeType),[10,1]);
- assert.equal(env.document.documentElement.previousSibling,env.document.doctype);env.reset();
-});
 test('XML host keeps SVG MIME and child namespace through mutation',()=>{
  const env=createXmlEnvironment('<svg xmlns="http://www.w3.org/2000/svg"><text/></svg>','image/svg+xml','http://localhost/x.svg',SaxesParser);
  assert.equal(env.document.contentType,'image/svg+xml');

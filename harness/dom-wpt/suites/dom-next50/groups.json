@@ -11,7 +11,7 @@
     "dom/nodes/Node-parentNode.html",
     "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
     "dom/nodes/Node-normalize.html",
-    "dom/nodes/ParentNode-replaceChildren.html",
+    "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
     "dom/nodes/ParentNode-querySelector-All.html",
     "dom/nodes/Element-matches.html",
     "dom/nodes/Element-webkitMatchesSelector.html",
@@ -36,13 +36,13 @@
   "range": [
     "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
     "dom/nodes/getElementsByClassName-30.htm",
-    "dom/nodes/Comment-in-doctype.xhtml",
+    "dom/nodes/Element-firstElementChild-namespace-svg.svg",
     "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
     "dom/nodes/moveBefore/live-range-updates.html",
     "dom/ranges/Range-mutations-dataChange.html",
     "dom/ranges/Range-mutations-replaceData.html",
     "dom/ranges/Range-selectNode.html",
-    "dom/nodes/moveBefore/nonce.html"
+    "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
   ],
   "event": [
     "dom/events/Event-timestamp-high-resolution.html",

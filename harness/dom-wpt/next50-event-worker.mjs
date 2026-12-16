@@ -9,6 +9,8 @@ import { documentScripts } from './browser-env-document.mjs';
 import { makeAsyncProbe } from './browser-env-async.mjs';
 import { nativeAssertionData } from './native-assertion-delivery.mjs';
 import { createEnvironment } from './npm-conformance-runtime.mjs';
+import { setHyperlinkActivationHost } from '../../src/runtime/dom.mjs';
+import { dispatchTrustedEvent } from '../../src/runtime/events.mjs';
 import { initializeAssertionFactory, executeAssertionHarness } from './npm-assertion-execution.mjs';
 import { assertionDeliveryObservation, validAssertionDelivery } from './assertion-delivery-proof.mjs';
 import { validNext50EventResources } from './next50-events.mjs';
@@ -39,7 +41,7 @@ if (engine === 'browserEnv') {
     const scripts = [harness, 'setup({output:false});', ...program.map(step => step.script)];
     writeFileSync(probe, makeAsyncProbe(scripts));
     writeFileSync(document, generated ? '<!doctype html>' : source);
-    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024});
+    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
     if (run.error?.code === 'ETIMEDOUT') write({file, outcome:'timeout', resources, results:[], complete:null});
     else if (run.error || run.status !== 0) write({file, outcome:'harness-error', reason:run.error?.message || run.stderr, resources, results:[], complete:null});
     else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, clock:'virtual', host:run.stderr.trim(), ...nativeAssertionData(JSON.parse(run.stdout))});
@@ -53,6 +55,19 @@ if (engine === 'browserEnv') {
     try { Object.defineProperty(host, key, {value:env.window[key], writable:true, configurable:true, enumerable:true}); } catch {}
   }
   host.window = host.self = host.parent = host.top = env.window;
+  if (file === 'dom/events/Event-dispatch-click.html') setHyperlinkActivationHost(env.document, element => {
+    const href = element.href;
+    if (!/^javascript:/i.test(href)) return;
+    nativeTimeout(() => vm.compileFunction('with (window) { return eval(source); }', ['window', 'source'])(env.window, decodeURIComponent(href.slice(11))), 0);
+  });
+  const rejections = [];
+  const onRejection = (reason, promise) => {
+    rejections.push({message:String(reason)});
+    const event = new env.window.Event('unhandledrejection', {cancelable:true});
+    Object.assign(event, {reason, promise});
+    dispatchTrustedEvent(env.window, event);
+  };
+  process.on('unhandledRejection', onRejection);
   const factory = initializeAssertionFactory(host, env.window, {main:true});
   const measure = executeAssertionHarness(harness, host, factory, {main:true, filename:'resources/testharness.js'});
   for (const key of Object.getOwnPropertyNames(env.window)) if (!(key in host)) {
@@ -64,15 +79,17 @@ if (engine === 'browserEnv') {
   host.setup({explicit_done:true, output:false});
   host.add_result_callback(t => results.push({name:t.name, status:t.status, message:t.message}));
   host.add_completion_callback((_, status) => { complete = {status:status.status, message:status.message}; finish(); });
-  vm.runInThisContext(`(() => { const t=async_test('__next50_listener_assertion');const target=document.createElement('p');target.addEventListener('proof',t.step_func(()=>assert_unreached('next50 listener proof')));target.dispatchEvent(new Event('proof'));t.done(); })();`, {filename:'next50-listener-proof.js', timeout:5000});
-  if (results.length !== 1 || results[0].status !== 1 || !results[0].message?.includes('next50 listener proof')) throw Error('listener assertion proof failed');
-  results = [];
   try { for (const step of program) vm.runInThisContext(step.script, {filename:step.name, timeout:5000}); }
   catch (error) { write({file, outcome:'harness-error', reason:String(error?.stack || error), resources, results, complete:null}); await new Promise(() => {}); }
+  vm.runInThisContext(`(() => { const t=async_test('__next50_listener_assertion');const target=document.createElement('p');target.addEventListener('proof',t.step_func(()=>assert_unreached('next50 listener proof')));target.dispatchEvent(new Event('proof'));t.done(); })();`, {filename:'next50-listener-proof.js', timeout:5000});
+  const proofRows = results.filter(row => row.name === '__next50_listener_assertion');
+  if (proofRows.length !== 1 || proofRows[0].status !== 1 || !proofRows[0].message?.includes('next50 listener proof')) throw Error('listener assertion proof failed');
+  results = results.filter(row => row.name !== '__next50_listener_assertion');
   host.done();
   env.window.dispatchEvent(new env.window.Event('load'));
   await Promise.race([completion, new Promise(resolve => nativeTimeout(resolve, 10000))]);
   await new Promise(resolve => nativeImmediate(resolve));
+  process.removeListener('unhandledRejection', onRejection);
   const assertionHost = assertionDeliveryObservation(measure);
   if (!validAssertionDelivery(assertionHost)) write({file, outcome:'harness-error', reason:'canonical assertion proof changed', resources, results, complete:null});
   else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, results, complete, assertionHost, clock:'node-real', executedProgram:program.map(step => ({name:step.name, sha256:createHash('sha256').update(step.script).digest('hex')})), windowHost:{model:'npm-next50-native-node-realm', windowIsGlobal:false, listenerAssertion:'captured-wpt-failure'}});

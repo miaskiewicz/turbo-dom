@@ -95,7 +95,7 @@ export class Event {
     if (init == null) init = {};
     else if (typeof init !== 'object' && typeof init !== 'function') throw new TypeError('Event init must be a dictionary');
     eventApply(eventAdd, eventBrand, [this]);
-    eventApply(trustSet, eventStates, [this, {__proto__: null, stop: false, immediate: false, passive: false, path: null}]);
+    eventApply(trustSet, eventStates, [this, {__proto__: null, initialized: true, stop: false, immediate: false, passive: false, path: null}]);
     const getter = eventApply(trustGet, trustTokens, [token]) || eventApply(trustGet, trustTokens, [eventTrust]);
     eventDefine(this, 'isTrusted', {__proto__: null, get: getter, enumerable: true, configurable: false});
     this.type = type;
@@ -139,7 +139,7 @@ export class Event {
     if (arguments.length === 0 || typeof type === 'symbol') throw new TypeError('initEvent requires a type');
     const eventType = `${type}`;
     if (eventApply(eventHas, dispatchingEvents, [this])) return;
-    const state = eventState(this); state.stop = false; state.immediate = false; state.trusted = false;
+    const state = eventState(this); state.initialized = true; state.stop = false; state.immediate = false; state.trusted = false;
     this.defaultPrevented = false;
     this.type = eventType;
     this.bubbles = !!bubbles;
@@ -153,6 +153,7 @@ for (const name of ['target','srcElement','cancelBubble','timeStamp']) {
 }
 
 const eventInitEvent = Event.prototype.initEvent;
+export function markEventUninitialized(event) { eventState(event).initialized = false; return event; }
 export class MessageEvent extends Event {
   #message;
   constructor(type, init = {}) {
@@ -566,6 +567,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
   requireIdleEvent(event);
   const state = eventState(event);
+  if (!state.initialized) throw new EventDOMException('The event is not initialized', 'InvalidStateError');
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
   const domTarget = !windowTarget && nodeBrand && nodeBrand(target);

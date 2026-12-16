@@ -244,8 +244,12 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
     }
   } else if (/\.(?:html?|xml|xhtml|xht|svg)$/.test(row.source)) {
     let source = readFileSync(resolve(root, row.source), 'utf8');
-    if (row.source === 'dom/nodes/Element-childElementCount-dynamic-add-svg.svg' &&
-        gitBlobHash(authored) === 'd149f1ea3f157845126cc7b9a67fa28518996b11')
+    const svgScriptBlobs={
+      'dom/nodes/Element-childElementCount-dynamic-add-svg.svg':'d149f1ea3f157845126cc7b9a67fa28518996b11',
+      'dom/nodes/Element-childElementCount-dynamic-remove-svg.svg':'bf99de65aa96d827e77ad0f89ffd1cecaa9ebfca',
+      'dom/nodes/Element-firstElementChild-namespace-svg.svg':'d42c08777c895d4fee24d7dd5b1ce0251f8c97f4',
+    };
+    if (Object.hasOwn(svgScriptBlobs,row.source) && gitBlobHash(authored) === svgScriptBlobs[row.source])
       source = source.replace(/(<\/?)(h:script)(?=[\s/>])/g, '$1script');
     for (const [, attrs] of source.matchAll(/<script\b([^>]*?)(?:\/\s*>|>[\s\S]*?<\/script\s*>)/gi)) {
       const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);

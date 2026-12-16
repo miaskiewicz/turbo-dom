@@ -59,6 +59,7 @@ fn plan(
             reference,
             remove,
             replace_all,
+            tree.uses_standard(DomDecision::DocumentReplaceAllValidity),
         )?;
     } else if nodes.iter().any(|&node| tree.node_type_id(node) == 10) {
         return Err("HierarchyRequestError");
@@ -110,7 +111,9 @@ fn expand_incoming(
 
 /// DOM "ensure pre-insert validity" (and replace validity) for a Document parent, as Blink's
 /// `Document::CanAcceptChild`: the parent's **current** children count, so a single node that
-/// is already a child counts twice and replaceChildren keeps the children it will remove.
+/// is already a child counts twice. Chrome 158 replaceChildren keeps the children it
+/// will remove; the spec profile validates only the incoming replacement sequence.
+/// DOM-DEVIATION:document-replace-all-validity: Chrome 158 retains old children during validation; spec excludes them.
 /// Only the child being replaced (replaceWith / replaceChild: `remove` without `replace_all`)
 /// is left out. `incoming` lands before `reference` (or last); the resulting sequence must hold
 /// at most one doctype, before at most one element, and otherwise only comments and PIs.
@@ -120,6 +123,7 @@ fn document_validity(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    standard_replace_all: bool,
 ) -> Result<(), &'static str> {
     let mut children = Vec::new();
     let mut placed = false;
@@ -128,7 +132,12 @@ fn document_validity(
             children.extend(incoming.iter().map(|(_, kind)| *kind));
             placed = true;
         }
-        if replace_all || node.is_none_or(|node| !remove.contains(&node)) {
+        let retain = if replace_all {
+            !standard_replace_all
+        } else {
+            node.is_none_or(|node| !remove.contains(&node))
+        };
+        if retain {
             children.push(kind);
         }
     }
@@ -1105,7 +1114,14 @@ fn incoming_plan<'s>(
             .iter()
             .map(|node| (None, node.kind()))
             .collect::<Vec<_>>();
-        document_validity(original, &incoming, reference, remove, replace_all)?;
+        document_validity(
+            original,
+            &incoming,
+            reference,
+            remove,
+            replace_all,
+            tree.uses_standard(DomDecision::DocumentReplaceAllValidity),
+        )?;
     } else if result.iter().any(|node| node.kind() == 10) {
         return Err("HierarchyRequestError");
     }
