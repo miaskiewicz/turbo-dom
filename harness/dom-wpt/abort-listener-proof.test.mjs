@@ -26,17 +26,27 @@ test('native generated and virtual hosts reject dropped callbacks and swallowed 
  }
 });
 
-test('npm host proof rejects dropped fresh and static signal callbacks',{skip:!process.env.WPT_ROOT,timeout:15000},async()=>{
- const {spawnSync}=await import('node:child_process');const worker=new URL('./nodes-generated-worker.mjs',import.meta.url).href,index=new URL('../../src/runtime/index.mjs',import.meta.url).href;
- for(const mode of ['good','drop-handler','drop-static']){
-  const script=`import{readFileSync}from'node:fs';import{executeGenerated}from${JSON.stringify(worker)};import{createEnvironment}from${JSON.stringify(index)};
-   const mode=${JSON.stringify(mode)},proto=AbortSignal.prototype,old=Object.getOwnPropertyDescriptor(proto,'onabort'),abort=AbortSignal.abort;
-   if(mode==='drop-handler')Object.defineProperty(proto,'onabort',{...old,set(){}});
-   if(mode==='drop-static')AbortSignal.abort=function(...a){const s=Reflect.apply(abort,this,a);s.dispatchEvent=()=>true;return s};
-   try{const r=await executeGenerated({file:'dom/abort/event.any.js',harness:readFileSync(process.env.WPT_ROOT+'/resources/testharness.js','utf8'),source:"test(()=>assert_true(true),'fixture')",scripts:[],resources:{}},()=>createEnvironment('<!doctype html><body></body>'));console.log(JSON.stringify({ok:true,results:r.results,proof:r.windowHost.abortSentinel}));}
-   catch(e){console.log(JSON.stringify({ok:false,error:e.message}))}finally{Object.defineProperty(proto,'onabort',old);AbortSignal.abort=abort;process.exit(0)}`;
+test('npm host proof rejects live fresh and static signal mutations in both policies',{skip:!process.env.WPT_ROOT,timeout:30000},async()=>{
+ const {spawnSync}=await import('node:child_process'),worker=new URL('./nodes-generated-worker.mjs',import.meta.url).href,index=new URL('../../src/runtime/index.mjs',import.meta.url).href,conformance=new URL('../../src/runtime/conformance.mjs',import.meta.url).href;
+ for(const profile of ['chrome-158','spec'])for(const mode of ['good','drop-handler','drop-static']){
+  const script=`import{readFileSync}from'node:fs';import{executeGenerated}from${JSON.stringify(worker)};import{createEnvironment}from${JSON.stringify(index)};import{documentConformance}from${JSON.stringify(conformance)};
+   const mode=${JSON.stringify(mode)},profile=${JSON.stringify(profile)},env=createEnvironment('<!doctype html><body>',{domConformance:profile}),S=env.window.AbortSignal,C=env.window.AbortController;
+   const proto=S.prototype,old=Object.getOwnPropertyDescriptor(proto,'onabort'),abort=Object.getOwnPropertyDescriptor(S,'abort'),witness={profile:documentConformance(env.document),runtimeConstructor:S!==globalThis.AbortSignal,handlerSets:0,staticFactories:0,staticDispatches:0,freshCalls:0,staticCalls:0,freshAborted:false,staticAborted:false};
+   if(!old||typeof old.set!=='function'||typeof abort?.value!=='function')throw Error('Live provider shape changed');
+   if(mode==='drop-handler')Object.defineProperty(proto,'onabort',{...old,set(){witness.handlerSets++}});
+   if(mode==='drop-static')Object.defineProperty(S,'abort',{...abort,value:function(...args){witness.staticFactories++;const signal=Reflect.apply(abort.value,this,args);signal.dispatchEvent=()=>{witness.staticDispatches++;return true};return signal}});
+   try{
+    const fresh=new C();fresh.signal.onabort=()=>witness.freshCalls++;fresh.abort();witness.freshAborted=fresh.signal.aborted;
+    const signal=S.abort();signal.addEventListener('abort',()=>witness.staticCalls++);signal.dispatchEvent(new env.window.Event('abort'));witness.staticAborted=signal.aborted;
+    try{const result=await executeGenerated({file:'dom/abort/event.any.js',harness:readFileSync(process.env.WPT_ROOT+'/resources/testharness.js','utf8'),source:"test(()=>assert_true(true),'fixture')",scripts:[],resources:{}},()=>env);console.log(JSON.stringify({ok:true,results:result.results,proof:result.windowHost.abortSentinel,witness}));}
+    catch(error){console.log(JSON.stringify({ok:false,error:error.message,witness}))}
+   }finally{Object.defineProperty(proto,'onabort',old);Object.defineProperty(S,'abort',abort);env.reset();process.exit(0)}`;
   const run=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8',timeout:8000,env:process.env});assert.equal(run.status,0,run.stderr);
-  const result=JSON.parse(run.stdout);if(mode==='good'){assert.equal(result.ok,true);assert.deepEqual(result.results.map(x=>x.name),['fixture']);assert.equal(result.proof,'captured-fresh-and-static-abort-assertions')}else{assert.equal(result.ok,false);assert.match(result.error,/abort listener assertion proof failed/)}
+  const result=JSON.parse(run.stdout),witness=result.witness;assert.equal(witness.profile,profile);assert.equal(witness.runtimeConstructor,true);assert.equal(witness.freshAborted,true);assert.equal(witness.staticAborted,true);
+  if(mode==='good'){assert.equal(witness.freshCalls,1);assert.equal(witness.staticCalls,1);assert.equal(result.ok,true);assert.deepEqual(result.results.map(row=>row.name),['fixture']);assert.equal(result.proof,'captured-fresh-and-static-abort-assertions');}
+  if(mode==='drop-handler'){assert.ok(witness.handlerSets>0);assert.equal(witness.freshCalls,0);assert.equal(witness.staticCalls,1);assert.equal(result.ok,false);assert.equal(result.error,'abort listener assertion proof failed');}
+  if(mode==='drop-static'){assert.ok(witness.staticFactories>0);assert.ok(witness.staticDispatches>0);assert.equal(witness.freshCalls,1);assert.equal(witness.staticCalls,0);assert.equal(result.ok,false);assert.equal(result.error,'host abort provider unavailable');}
+  console.log('live-abort-control',JSON.stringify({profile,mode,...result}));
  }
 });
 

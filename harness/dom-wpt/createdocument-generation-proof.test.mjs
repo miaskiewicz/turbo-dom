@@ -37,14 +37,36 @@ test('old reports fail closed; guarded proof remains provisional',()=>{
  }
  assert.equal(validWindowHost('chrome',chrome.reports[0]),true);
 });
-test('npm route catches skipped generation and swallowed assertions',{skip:!process.env.WPT_ROOT,timeout:30000},()=>{
- const root=process.env.WPT_ROOT,dir=mkdtempSync(join(tmpdir(),'wpt-doctype-npm-')),worker=fileURLToPath(new URL('./nodes-npm-authored-worker.mjs',import.meta.url));const resources=Object.fromEntries(names.map(name=>[name,hash(readFileSync(join(root,name)))]));assert.equal(validCreatedocResources(resources),true);
- try {for(const [mode,patch] of [
- ['healthy',''],
- ['skip',`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['{const old=Array.prototype.forEach;Array.prototype.forEach=function(cb){if(this.length===214)return;return Reflect.apply(old,this,arguments)}}',ctx]);return value};`],
- ['swallow',`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['assert_equals=()=>{}',ctx]);return value};`],
- ]){const preload=join(dir,mode+'.mjs');writeFileSync(preload,patch);const run=spawnSync(process.execPath,['--import',preload,worker,root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);if(mode==='healthy'){assert.equal(result.complete.status,0);assert.equal(result.windowHost.model,CREATEDOC_PROOF_MODEL);assert.equal(result.results.length,434);}else if(mode==='skip'){assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'createDocument generated subtest count mismatch');assert.equal(result.results.length,2);assert.ok(result.results.some(row=>row.status===1&&/createDocument generation count guard/.test(row.message)));}else{assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'createDocument assertion sentinel failed');assert.equal(result.results.length,434);}}
- }finally{rmSync(dir,{recursive:true,force:true})}
+test('npm Node-main route catches live skipped generation and swallowed assertions in both policies',{skip:!process.env.WPT_ROOT,timeout:30000},()=>{
+ const root=process.env.WPT_ROOT,dir=mkdtempSync(join(tmpdir(),'wpt-createdoc-live-')),worker=fileURLToPath(new URL('./nodes-npm-authored-worker.mjs',import.meta.url));
+ const resources=Object.fromEntries(names.map(name=>[name,hash(readFileSync(join(root,name)))]));assert.equal(validCreatedocResources(resources),true);
+ try {for(const profile of ['chrome-158','spec'])for(const mode of ['healthy','wrong-vm-hook','skip','swallow']){
+  const receipt=join(dir,profile+'-'+mode+'.json'),preload=join(dir,profile+'-'+mode+'.mjs');
+  const patch=`import vm from 'node:vm';import{writeFileSync}from'node:fs';import{createHash}from'node:crypto';
+   const mode=${JSON.stringify(mode)},facts={nodeHarness:0,vmHarness:0,mutations:0,skippedArrays:0,swallowedAssertions:0,piReplacement:null,executed:[]};
+   for(const name of ['runInThisContext','runInContext']){
+    const original=vm[name];vm[name]=function(code,...args){
+     const options=name==='runInContext'?args[1]:args[0],harness=options?.filename==='resources/testharness.js';
+     if(harness)facts[name==='runInThisContext'?'nodeHarness':'vmHarness']++;
+     if(options?.filename===${JSON.stringify(file)})facts.executed.push(createHash('sha256').update(code).digest('hex'));
+     const value=Reflect.apply(original,this,[code,...args]);
+     if(harness&&name==='runInThisContext'){try{document.createProcessingInstruction('\\ufffd','');facts.piReplacement=true}catch{facts.piReplacement=false}}
+     if(harness&&name===(mode==='wrong-vm-hook'?'runInContext':'runInThisContext')&&mode!=='healthy'){
+      facts.mutations++;
+      if(mode==='swallow')globalThis.assert_equals=()=>{facts.swallowedAssertions++};
+      else{const each=Array.prototype.forEach;Array.prototype.forEach=function(callback,...values){if(this.length===214){facts.skippedArrays++;return;}return Reflect.apply(each,this,[callback,...values]);};}
+     }
+     return value;
+    };
+   }
+   process.once('exit',()=>writeFileSync(${JSON.stringify(receipt)},JSON.stringify(facts)));`;
+  writeFileSync(preload,patch);const run=spawnSync(process.execPath,['--import',preload,worker,root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:8000,env:{...process.env,TURBO_DOM_WPT_CONFORMANCE:profile}});assert.equal(run.status,0,run.stderr);
+  const result=JSON.parse(run.stdout),facts=JSON.parse(readFileSync(receipt,'utf8'));assert.equal(facts.nodeHarness,1);assert.equal(facts.vmHarness,0);assert.equal(facts.piReplacement,profile==='spec');assert.deepEqual(facts.executed,['53d0a169221b59087b65c44ed3df9229a387046a739a842fd7f279bf09da00c7']);assert.deepEqual(result.resources,resources);
+  if(mode==='healthy'||mode==='wrong-vm-hook'){assert.equal(facts.mutations,0);assert.equal(result.complete.status,0);assert.equal(result.windowHost.model,CREATEDOC_PROOF_MODEL);assert.equal(result.results.length,434);}
+  if(mode==='skip'){assert.equal(facts.mutations,1);assert.ok(facts.skippedArrays>0);assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'createDocument generated subtest count mismatch');assert.equal(result.results.length,2);assert.ok(result.results.some(row=>row.status===1&&/createDocument generation count guard/.test(row.message)));}
+  if(mode==='swallow'){assert.equal(facts.mutations,1);assert.ok(facts.swallowedAssertions>0);assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'createDocument assertion sentinel failed');assert.equal(result.results.length,434);}
+  console.log('live-createdoc-control',JSON.stringify({profile,mode,facts,outcome:result.outcome??'complete',rows:result.results.length,reason:result.reason??null}));
+ }}finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('native real harness catches skipped generation and swallowed assertions',{skip:!process.env.WPT_ROOT || !process.env.WPT_NATIVE_DOCUMENT_PROBE,timeout:30000},()=>{
  const root=process.env.WPT_ROOT,html=readFileSync(join(root,file),'utf8'),harness=readFileSync(join(root,names[2]),'utf8'),helper=readFileSync(join(root,names[1]),'utf8'),dir=mkdtempSync(join(tmpdir(),'wpt-doctype-native-'));const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(x=>!x[1].includes('src')).map(x=>guardCreatedocScript(x[2]));assert.equal(scripts.length,1);
