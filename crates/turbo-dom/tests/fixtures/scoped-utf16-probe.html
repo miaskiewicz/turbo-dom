@@ -1,0 +1,8 @@
+<!doctype html><section id=scope><div class=target><span id=nested></span></div></section><aside id=other><div></div></aside><script>
+const scope=document.querySelector('#scope'),other=document.querySelector('#other'),target=document.querySelector('.target'),nested=document.querySelector('#nested');
+const has=(scope,selector,node)=>Array.from(scope.querySelectorAll(selector)).includes(node);
+target.setAttribute('data-value','\ud800');
+const result={browser:navigator.userAgent,results:[has(scope,':scope > .target',target),has(other,':scope > .target',target),has(scope,':scope > span',nested),has(scope,':scope span',nested),scope.matches(':scope'),has(target,':scope',scope),has(scope,'missing, :scope > .target',target),has(scope,":scope > [data-value='\ud800']",target),has(scope,":scope > [data-value='�']",target),has(other,":scope > [data-value='\ud800']",target)]};
+target.removeAttribute('data-value');
+document.write('<pre>'+JSON.stringify(result)+'</pre>');
+</script>
