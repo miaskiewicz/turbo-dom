@@ -699,7 +699,7 @@
       "rationale": "The HTML Standard requires case-sensitive attribute-name matching for non-HTML elements. Pinned Chrome 158 instead matches an SVG viewBox attribute with a lowercase viewbox selector in an HTML document; Turbo DOM deliberately follows Chrome for this scoped behavior.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/query.rs",
-        "line": 2011
+        "line": 2012
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/foreign-attribute-selector-case/README.md"
@@ -774,7 +774,7 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 5951
+        "line": 5970
       },
       "additionalCode": [
         {
@@ -897,7 +897,7 @@
       "rationale": "Selectors Level4 requires s and S to force case-sensitive attribute-value matching independent of HTML defaults. Pinned Chrome158 rejects the direct syntax. The selected private policy preserves this Chrome admission behavior and admits the standard flag in spec DOM queries.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 4404
+        "line": 4415
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-legacy-selector/README.md"
@@ -924,7 +924,7 @@
       "rationale": "Current Web IDL requires a TypeError when a callback interface operation is not callable. Pinned Chrome158 silently skips a non-callable EventListener.handleEvent. Native private context policy and npm private creation-owner policy preserve this measured Chrome default. Spec mode reports a genuine TypeError; npm exact WPT executes on the genuine owned Node global so callback and error share a realm.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.rs",
-        "line": 286
+        "line": 293
       },
       "additionalCode": [{"path":"src/runtime/events.mjs","line":587}],
       "documentation": {
