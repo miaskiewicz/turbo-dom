@@ -844,8 +844,9 @@ export class Node extends EventTarget {
   // cloneNode = DOM "clone a node" into the node's own document; importNode clones into
   // another one. Every node type implements `__clone(document, deep)`.
   cloneNode(deep = false) {
-    if (ceScope(this.ownerDocument)) return withReactions(METHOD.cloneNode, this, [deep]);
-    return this.__clone(this.ownerDocument, !!deep);
+    const owner = this.#treeOwner;
+    if (ceScope(owner)) return withReactions(METHOD.cloneNode, this, [deep]);
+    return this.__clone(owner, !!deep);
   }
 
   get textContent() {

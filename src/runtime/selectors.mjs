@@ -1538,7 +1538,7 @@ export function matchesCssProgram(el, program, context) {
 function cssProgramRoot(el, record, context) {
   const root = context?.scopeRoot ?? null;
   if (record.implicitScopeAnchor && !selectorPresent(root)) throw new TypeError('CSS scope root is required');
-  if (selectorPresent(root) && selectorOwner(root) !== selectorOwner(el)) return undefined;
+  if (selectorPresent(root) && (selectorType(root) === 9 ? root : selectorOwner(root)) !== selectorOwner(el)) return undefined;
   return root;
 }
 function checkedCssFocusTarget(el, target) {
