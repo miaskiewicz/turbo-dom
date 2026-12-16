@@ -27,18 +27,18 @@ Targeted selector, table and attribute-map fixes are merged; see [selector repla
 These variants have at least one paired subtest status different from Chrome. This is a raw comparison; it does not certify the host adapter.
 - [x] `/dom/collections/HTMLCollection-as-prototype.html` (2 differing subtests; targeted real-realm replay matches Chrome)
 - [x] `/dom/collections/HTMLCollection-delete.html` (1 differing subtest; targeted replay matches Chrome)
-- [ ] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests)
-- [ ] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests)
-- [ ] `/dom/collections/HTMLCollection-supported-property-names.html` (1 differing subtest)
+- [x] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests; tested native default matches Chrome; JS/WASM fallback remains open)
+- [x] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests; tested native default matches Chrome; JS/WASM fallback remains open)
+- [x] `/dom/collections/HTMLCollection-supported-property-names.html` (1 differing subtest; tested native default matches Chrome; JS/WASM fallback remains open)
 - [x] `/dom/collections/namednodemap-supported-property-names.html` (3 differing subtests; targeted replay passes both modes)
 - [x] `/dom/events/Event-dispatch-click.tentative.html` (2 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/events/Event-dispatch-throwing.html` (2 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/events/event-global-set-before-handleEvent-lookup.window.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/historical.html` (3 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/nodes/Attr-prefix.html` (1 differing subtest; targeted replay matches Chrome)
-- [ ] `/dom/nodes/Document-getElementsByTagName.html` (1 differing subtest)
+- [x] `/dom/nodes/Document-getElementsByTagName.html` (1 differing subtest; tested native default matches Chrome; JS/WASM fallback remains open)
 - [x] `/dom/nodes/Element-classlist.html` (5 differing subtests; targeted real-realm replay matches Chrome)
-- [ ] `/dom/nodes/Element-getElementsByTagName.html` (1 differing subtest)
+- [x] `/dom/nodes/Element-getElementsByTagName.html` (1 differing subtest; tested native default matches Chrome; JS/WASM fallback remains open)
 - [x] `/dom/nodes/Node-childNodes.html` (1 differing subtest; targeted real-realm replay matches Chrome)
 - [x] `/dom/nodes/Node-cloneNode-svg.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/nodes/Node-cloneNode.html` (7 differing subtests; targeted replay matches Chrome)
@@ -125,17 +125,17 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/collections/HTMLCollection-own-props.html`
 
-- [ ] Setting array index while indexed property exists (strict)
-- [ ] Setting array index while indexed property doesn't exist (strict)
+- [x] Setting array index while indexed property exists (strict) (tested native default passes; JS/WASM fallback remains open)
+- [x] Setting array index while indexed property doesn't exist (strict) (tested native default passes; JS/WASM fallback remains open)
 
 ### `/dom/collections/HTMLCollection-supported-property-indices.html`
 
-- [ ] Trying to set an expando that would shadow an already-existing indexed property
-- [ ] Trying to set an expando with an indexed property name past the end of the list
+- [x] Trying to set an expando that would shadow an already-existing indexed property (tested native default passes; JS/WASM fallback remains open)
+- [x] Trying to set an expando with an indexed property name past the end of the list (tested native default passes; JS/WASM fallback remains open)
 
 ### `/dom/collections/HTMLCollection-supported-property-names.html`
 
-- [ ] Trying to set an expando that would shadow an already-existing named property
+- [x] Trying to set an expando that would shadow an already-existing named property (tested native default passes; JS/WASM fallback remains open)
 
 ### `/dom/collections/namednodemap-supported-property-names.html`
 
@@ -182,7 +182,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Document-getElementsByTagName.html`
 
-- [ ] Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)
+- [x] Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode) (tested native default passes; JS/WASM fallback remains open)
 
 ### `/dom/nodes/Element-classlist.html`
 
@@ -194,7 +194,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Element-getElementsByTagName.html`
 
-- [ ] Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)
+- [x] Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode) (tested native default passes; JS/WASM fallback remains open)
 
 ### `/dom/nodes/Node-childNodes.html`
 
@@ -297,6 +297,10 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 ### `/dom/xpath-result-single-node-value-nullable.html`
 
 - [x] singleNodeValue should be nullable (targeted strict replay passes)
+
+## Native collection portability
+
+- [ ] Resolve the seven collection cases in JS/WASM fallback and verify native payloads on other supported platforms and Node versions. The current native result is Node 26 on macOS arm64 with a matching optional payload; the payload is local and ignored by Git.
 
 ## Reporting and validation
 
