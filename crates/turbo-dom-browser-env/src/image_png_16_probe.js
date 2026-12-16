@@ -1,0 +1,11 @@
+(async()=>{
+const u32=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255],u16=n=>[n>>>8,n&255];
+const crc=bytes=>{let c=0xffffffff;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0};
+const chunk=(t,p)=>{const a=[...Array.from(t,c=>c.charCodeAt(0)),...p];return [...u32(p.length),...a,...u32(crc(a))]};
+const png=(color,srgb,mode)=>{
+let raw=[];for(let y=0;y<256;y++){raw.push(0);for(let x=0;x<256;x++){let v=y*256+x;raw.push(...u16(v));if(color===2||color===6)raw.push(...u16(65535-v),...u16((v*17)&65535));if(color===4||color===6)raw.push(...u16(mode==='transparent'?0:mode==='binary'?(v&1?65535:0):65535))}}
+let a=1,b=0;for(const x of raw){a=(a+x)%65521;b=(b+a)%65521}let z=[120,1];for(let i=0;i<raw.length;i+=65535){let row=raw.slice(i,i+65535),n=row.length;z.push(i+n===raw.length?1:0,n&255,n>>>8,(~n)&255,((~n)>>>8)&255,...row)}z.push(...u32((b<<16)|a));
+let bytes=[137,80,78,71,13,10,26,10,...chunk('IHDR',[...u32(256),...u32(256),16,color,0,0,0]),...(srgb?chunk('sRGB',[0]):[]),...chunk('IDAT',z),...chunk('IEND',[])];return 'data:image/png,'+bytes.map(b=>'%'+b.toString(16).padStart(2,'0')).join('')};
+const sample=source=>{let c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d');ctx.fillStyle=ctx.createPattern(source,'repeat');ctx.fillRect(0,0,256,256);if(typeof __canvasPngTest!=='undefined')return {snapshot:__canvasPngTest.snapshotJSON(ctx)};let hash=2166136261;for(const byte of ctx.getImageData(0,0,256,256).data)hash=Math.imul(hash^byte,16777619)>>>0;return hash};
+let out=[];for(let [color,srgb,mode] of [[0,false,'opaque'],[2,false,'opaque'],[4,false,'opaque'],[6,false,'opaque'],[0,true,'opaque'],[2,true,'opaque'],[4,true,'opaque'],[6,true,'opaque'],[4,false,'transparent'],[6,false,'transparent'],[4,false,'binary'],[6,false,'binary']]){let img=new Image();img.src=png(color,srgb,mode);let failure=null;try{await img.decode()}catch(e){failure=e.name}let label=[color,srgb,mode].join('-');out.push([label,'image',failure||sample(img)]);try{let bitmap=await createImageBitmap(img);out.push([label,'bitmap',sample(bitmap)]);bitmap.close()}catch(e){out.push([label,'bitmap',e.name])}}return JSON.stringify(out)
+})()

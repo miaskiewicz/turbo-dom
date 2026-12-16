@@ -1954,6 +1954,61 @@ fn data_png_gray_sources_match_dense_chrome158_control() {
 }
 
 #[test]
+fn data_png_16_bit_gray_paths_match_chrome_and_rgb_stays_explicit() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__canvasPngTest").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), host);
+        install_png_task_driver(scope);
+        let actual = run_png_async(scope, include_str!("image_png_16_probe.js"));
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("image_png_16_chrome158.json")).unwrap();
+        assert_eq!(actual.as_array().unwrap().len(), 24);
+        assert_ne!(control["result"][2][2], control["result"][3][2]);
+        for (index, row) in actual.as_array().unwrap().iter().enumerate() {
+            assert_eq!(row[0], control["result"][index][0]);
+            assert_eq!(row[1], control["result"][index][1]);
+            let label = row[0].as_str().unwrap();
+            if label.starts_with("2-") || label.starts_with("6-") {
+                assert_eq!(row[2], "NotSupportedError");
+                continue;
+            }
+            let rgba =
+                turbo_dom_raster::canvas_ops_rgba(256, 256, row[2]["snapshot"].as_str().unwrap())
+                    .unwrap();
+            let hash = rgba.iter().fold(2166136261u32, |hash, byte| {
+                (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+            });
+            assert_eq!(
+                serde_json::json!(hash),
+                control["result"][index][2],
+                "alpha {} source {}",
+                row[0],
+                row[1]
+            );
+        }
+        use sha2::Digest;
+        assert_eq!(control["browser"], "158.0.8127.88");
+        assert_eq!(
+            control["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_str!("image_png_16_probe.js").as_bytes())
+            )
+        );
+    });
+}
+
+#[test]
 fn data_png_palette_and_low_bit_sources_match_chrome158_control() {
     with_page("<!doctype html><body></body>", |scope| {
         let document = object(scope, "document");
@@ -2074,6 +2129,28 @@ fn data_png_requests_keep_origin_tokens_and_host_override() {
                 "host:override",
                 [99, 98, 97, 255],
                 true
+            ])
+        );
+    });
+}
+
+#[test]
+fn data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels() {
+    with_page("<!doctype html><body></body>", |scope| {
+        install_png_task_driver(scope);
+        let actual = run_png_async(
+            scope,
+            r#"(async()=>{
+          const result=[];
+          for(const url of ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAQAAADljNBBAAAADUlEQVR4nGMQMmlgAAAB6QDHehebJwAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAAAAABq7kcWAAAAAnRSTlMBAG+I/HkAAAALSURBVHicY2BkAAAABQAC0WYzeAAAAABJRU5ErkJggg=="]){const image=new Image();image.src=url;const error=await image.decode().then(()=>'resolved',e=>e.name);let bitmap;try{await createImageBitmap(image);bitmap='ready'}catch(e){bitmap=e.name}result.push([error,image.naturalWidth,bitmap]);}
+          return JSON.stringify(result);
+        })()"#,
+        );
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                ["NotSupportedError", 0, "NotSupportedError"],
+                ["NotSupportedError", 0, "NotSupportedError"]
             ])
         );
     });

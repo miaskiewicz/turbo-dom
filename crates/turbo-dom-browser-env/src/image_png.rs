@@ -1,6 +1,6 @@
 //! Bounded data-PNG source bytes. No network, color transforms or animation.
 use super::*;
-use turbo_dom_layout::image::{decode_data_url, PngBudget, PngFrame};
+use turbo_dom_layout::image::{decode_data_url, PngBudget, PngColor, PngFrame};
 
 fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if url.len() > 8 * 1024 * 1024 {
@@ -61,8 +61,10 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                     return Err("unsupported");
                 }
                 let valid = match chunk[17] {
-                    0 | 3 => matches!(chunk[16], 1 | 2 | 4 | 8),
-                    2 | 4 | 6 => chunk[16] == 8,
+                    0 => matches!(chunk[16], 1 | 2 | 4 | 8 | 16),
+                    3 => matches!(chunk[16], 1 | 2 | 4 | 8),
+                    4 => matches!(chunk[16], 8 | 16),
+                    2 | 6 => chunk[16] == 8,
                     _ => false,
                 };
                 if !valid || chunk[18..21] != [0, 0, 0] {
@@ -80,6 +82,7 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
             }
             b"tRNS"
                 if color == Some(0)
+                    && depth <= 8
                     && !saw_data
                     && !transparency
                     && length == 2
@@ -114,7 +117,28 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if frame.width != width || frame.height != height {
         return Err("broken");
     }
-    let mut rgba = frame.to_rgba8();
+    let mut rgba = if frame.sixteen_bit {
+        let mut pixels = Vec::with_capacity(width as usize * height as usize * 4);
+        for sample in frame.samples.chunks_exact(frame.color.channels() * 2) {
+            let alpha = match frame.color {
+                PngColor::GrayAlpha => u16::from_be_bytes([sample[2], sample[3]]),
+                PngColor::Gray => u16::MAX,
+                _ => return Err("unsupported"),
+            };
+            if alpha == 0 {
+                pixels.extend_from_slice(&[0, 0, 0, 0]);
+                continue;
+            }
+            if alpha != u16::MAX {
+                return Err("unsupported");
+            }
+            // Chrome strips the low byte of gray samples.
+            pixels.extend_from_slice(&[sample[0], sample[0], sample[0], 255]);
+        }
+        pixels
+    } else {
+        frame.to_rgba8()
+    };
     for px in rgba.chunks_exact_mut(4) {
         if px[3] == 0 {
             px[..3].fill(0);

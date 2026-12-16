@@ -507,13 +507,16 @@ lifecycle hook does not fabricate image bytes. Chrome 158 controls are in
 
 HTML images also load a bounded `data:image/png` profile from real native-decoded
 bytes: noninterlaced RGB8/RGBA8/gray-alpha8, gray1/2/4/8 and indexed1/2/4/8,
-including partial alpha. Supported chunks are IHDR/PLTE/IDAT/IEND/sRGB/tRNS.
+including partial alpha. Gray16 and gray-alpha16 also work when the 16-bit alpha
+is exactly 0 or 65535; gray samples use Chrome's high-byte stripping. Supported
+chunks are IHDR/PLTE/IDAT/IEND/sRGB/tRNS.
 Indexed images require a full 2^bit-depth palette, so every index is defined;
 short alpha tables leave the other palette entries opaque. Gray transparency
 keys are checked against the source bit depth.
 Limits are 8 MiB serialized URL, 6 MiB PNG payload, 8192 per axis and 1,048,576 pixels
-(4 MiB RGBA). CRCs are checked before decoding. Short palettes, RGB transparency keys, 16-bit,
-interlace, animation and other color/metadata chunks reject with `NotSupportedError`;
+(4 MiB RGBA). CRCs are checked before decoding. Short palettes, RGB transparency keys,
+RGB16/RGBA16, partial 16-bit alpha, 16-bit transparency keys, interlace, animation and
+other color/metadata chunks reject with `NotSupportedError`;
 malformed admitted PNGs reject with `EncodingError`. Rejected sources publish no pixels.
 Percent/base64 data URLs and URL fragments are supported. Data source pixels inherit the
 owner document's origin; adoption or a changed source cancels the old request before
@@ -533,7 +536,10 @@ rejects unproved large-readback half ties; enabling alpha source bytes does not 
 that raster contract. Grayscale alpha/channel pairs, transparency keys and sRGB
 markers have separate controls in `src/image_png_gray_chrome158.json`. Full palettes,
 all palette alpha/channel pairs, packed rows/padding and every low-bit gray
-transparency key are covered in `src/image_png_palette_chrome158.json`.
+transparency key are covered in `src/image_png_palette_chrome158.json`. Exhaustive
+16-bit gray channels and binary alpha are covered in `src/image_png_16_chrome158.json`.
+That control also records unsupported RGB16 paths: direct image and ImageBitmap
+conversion differ, so those sources remain blocked.
 
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
