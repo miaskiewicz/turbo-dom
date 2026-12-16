@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "diagnostic": "independent-native-vs-runtime-abort-gc",
+  "conformanceClaim": "none; existing tests are unchanged",
+  "node": "v22.23.3",
+  "executable": "/opt/homebrew/Cellar/node@22/22.23.3_3/bin/node",
+  "probeSha256": "e1130d2b3e3520e93c00fb6628a8c3da3be16f1b24a55357bbb3e2ef25df7874",
+  "runtimeSourceSha256": {
+    "abort.mjs": "7733feee0d68cb84ca149904916c928b8aacde155934e5208bbcca64e3b0ea64",
+    "abort-signal-state.mjs": "5f161ce82ec80fdecef5e2155ebf6baa0089da9eeba047ae753423bc5a0693f8",
+    "events.mjs": "770b6ff0098d4c3293c3673713c1525651f919d51b8cea8b5c59b0f5dfdec5b0"
+  },
+  "native": {
+    "family": "native",
+    "runtimeImported": false,
+    "probeSha256": "e1130d2b3e3520e93c00fb6628a8c3da3be16f1b24a55357bbb3e2ef25df7874",
+    "result": {
+      "before": {
+        "idle": false,
+        "listener": true,
+        "request": true
+      },
+      "after": {
+        "idle": false,
+        "listener": true,
+        "request": false
+      },
+      "released": {
+        "idle": false,
+        "listener": true,
+        "request": false
+      },
+      "counts": {
+        "listener": 1,
+        "request": 1
+      },
+      "requestReasons": [
+        true
+      ]
+    }
+  },
+  "runtime": {
+    "family": "runtime",
+    "runtimeImported": true,
+    "probeSha256": "e1130d2b3e3520e93c00fb6628a8c3da3be16f1b24a55357bbb3e2ef25df7874",
+    "result": {
+      "before": {
+        "idle": false,
+        "listener": true,
+        "request": true
+      },
+      "after": {
+        "idle": false,
+        "listener": false,
+        "request": false
+      },
+      "released": {
+        "idle": false,
+        "listener": false,
+        "request": false
+      },
+      "counts": {
+        "listener": 1,
+        "request": 1
+      },
+      "requestReasons": [
+        true
+      ]
+    }
+  }
+}
