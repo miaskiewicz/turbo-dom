@@ -21,7 +21,7 @@
     apply(width.set,backing,[w]);apply(height.set,backing,[h]);let context=null;
     const internal={__proto__:null};
     const bind=()=>{host.setImageSourceState(source,apply(width.get,backing,[])&&apply(height.get,backing,[])?'offscreen-canvas':'empty-offscreen-canvas');host.bindOffscreen(source,backing,internal);};
-    internal.width=()=>apply(width.get,backing,[]);internal.height=()=>apply(height.get,backing,[]);
+    internal.width=()=>apply(width.get,backing,[]);internal.height=()=>apply(height.get,backing,[]);internal.hasContext=()=>!!context;
     internal.resize=(name,value)=>{apply(name==='width'?width.set:height.set,backing,[value]);bind();};
     internal.context=(options)=>{
       if(options!=null&&typeof options!=='object'&&typeof options!=='function')throw new TypeErrorType('Canvas settings must be a dictionary');
