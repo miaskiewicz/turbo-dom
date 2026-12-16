@@ -450,6 +450,7 @@ const KNOWN: &[&str] = &[
     "children",
     "parentElement",
     "firstElementChild",
+    "nextElementSibling",
     "namespaceURI",
     "value",
     "append",
@@ -5180,6 +5181,28 @@ fn get_first_element_child(
     rv.set(v);
 }
 
+// Keep sibling walks native when a snapshot rebuilds the raw template.
+fn get_next_element_sibling(
+    scope: &mut v8::PinScope,
+    _name: v8::Local<v8::Name>,
+    args: v8::PropertyCallbackArguments,
+    mut rv: v8::ReturnValue<v8::Value>,
+) {
+    let (_dom, h) = enter_holder(scope, &args);
+    let sibling = with_tree(|tree| {
+        let mut node = NodeRef::new(tree, h).next_sibling();
+        while let Some(current) = node {
+            if tree.node_type_id(current.handle()) == 1 {
+                return Some(current.handle());
+            }
+            node = current.next_sibling();
+        }
+        None
+    })
+    .flatten();
+    rv.set(wrap_opt(scope, sibling));
+}
+
 fn get_namespace_uri(
     scope: &mut v8::PinScope,
     _name: v8::Local<v8::Name>,
@@ -9641,6 +9664,7 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_getter(scope, tmpl, "children", get_children);
     tmpl_getter(scope, tmpl, "parentElement", get_parent_element);
     tmpl_getter(scope, tmpl, "firstElementChild", get_first_element_child);
+    tmpl_getter(scope, tmpl, "nextElementSibling", get_next_element_sibling);
     tmpl_getter(scope, tmpl, "namespaceURI", get_namespace_uri);
     tmpl_getter(scope, tmpl, "prefix", get_prefix);
     tmpl_getter(scope, tmpl, "isConnected", get_is_connected);

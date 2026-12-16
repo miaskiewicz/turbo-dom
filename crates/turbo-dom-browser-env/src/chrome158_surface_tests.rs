@@ -2575,6 +2575,20 @@ fn svg_group_affine_branch_bounds_nested_depth() {
 }
 
 #[test]
+fn svg_group_affine_branch_bounds_nested_depth_from_snapshot() {
+    super::tests::init_v8();
+    super::snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            super::SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let _restore = Restore(super::SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true)));
+    svg_group_affine_branch_bounds_nested_depth();
+}
+
+#[test]
 fn svg_group_singular_match_pinned_chrome() {
     use sha2::Digest;
     let control: serde_json::Value =
