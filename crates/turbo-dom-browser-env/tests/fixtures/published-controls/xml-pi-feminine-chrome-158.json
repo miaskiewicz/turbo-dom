@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/xml-pi-feminine-chrome-control.mjs",
+    "sha256": "976f775fa1610aae26d867d44d63fbdbec4a40706bb13c1d0a2cf2b7d99b35ba"
+  },
+  "platform": "darwin",
+  "architecture": "arm64",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "controls": [
+    {
+      "id": "feminine-target",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      },
+      "chromeObserved": {
+        "result": "accepted",
+        "nodeName": "ª"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        65
+      ],
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        65533
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        55296
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        170
+      ],
+      "result": "accepted",
+      "nodeName": "ª"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        65
+      ],
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        65533
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        55296
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        170
+      ],
+      "result": "accepted",
+      "nodeName": "ª"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        65
+      ],
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        65533
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        55296
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        170
+      ],
+      "result": "accepted",
+      "nodeName": "ª"
+    }
+  ]
+}

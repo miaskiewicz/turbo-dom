@@ -54,9 +54,12 @@ fn tests_read_no_file_outside_the_crate() {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|ext| ext == "rs") {
                 let text = std::fs::read_to_string(&path).unwrap();
-                for macro_name in ["include_str!(\"", "include_bytes!(\""] {
+                for macro_name in ["include_str!(", "include_bytes!("] {
                     for (at, _) in text.match_indices(macro_name) {
-                        let rest = &text[at + macro_name.len()..];
+                        let rest = text[at + macro_name.len()..].trim_start();
+                        let Some(rest) = rest.strip_prefix('"') else {
+                            continue;
+                        };
                         let file = &rest[..rest.find('"').unwrap()];
                         let target = path.parent().unwrap().join(file);
                         let resolved = std::fs::canonicalize(&target).unwrap_or(target);

@@ -746,7 +746,7 @@ fn xml_window_keeps_nested_template_owners() {
 #[test]
 fn tag_name_collections_keep_their_creation_mode_after_adoption() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../docs/evidence/dom-conformance-v0.8.11/tag-collection-adoption/chrome-158.json"
+        "../tests/fixtures/published-controls/chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["browser"], "158.0.8127.88");
@@ -755,7 +755,7 @@ fn tag_name_collections_keep_their_creation_mode_after_adoption() {
         format!(
             "{:x}",
             sha2::Sha256::digest(include_bytes!(
-                "../../../scripts/tag-collection-adoption-chrome-control.mjs"
+                "../tests/fixtures/published-controls/tag-collection-adoption-chrome-control.mjs"
             ))
         )
     );
@@ -819,7 +819,7 @@ fn processing_instruction_replacement_character_matches_chrome() {
 #[test]
 fn processing_instruction_replacement_character_matches_recorded_chrome_control() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/xml-pi-name-chrome-158.json"
+        "../tests/fixtures/published-controls/xml-pi-name-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -838,7 +838,7 @@ fn processing_instruction_replacement_character_matches_recorded_chrome_control(
 #[test]
 fn processing_instruction_emoji_target_matches_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/xml-pi-emoji-chrome-158.json"
+        "../tests/fixtures/published-controls/xml-pi-emoji-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -861,7 +861,7 @@ fn processing_instruction_emoji_target_matches_recorded_chrome() {
 #[test]
 fn processing_instruction_upper_plane_target_matches_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/xml-pi-upper-plane-chrome-158.json"
+        "../tests/fixtures/published-controls/xml-pi-upper-plane-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -884,7 +884,7 @@ fn processing_instruction_upper_plane_target_matches_recorded_chrome() {
 #[test]
 fn processing_instruction_feminine_target_matches_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/xml-pi-feminine-chrome-158.json"
+        "../tests/fixtures/published-controls/xml-pi-feminine-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -924,7 +924,7 @@ fn create_document_undefined_name_matches_chrome() {
 #[test]
 fn legacy_dom_error_surface_matches_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/dom-error-chrome-158.json"
+        "../tests/fixtures/published-controls/dom-error-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -951,7 +951,7 @@ fn legacy_dom_error_preserves_host_and_captured_weakmap_methods() {
 #[test]
 fn attribute_node_prefix_replacement_matches_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/attr-prefix-chrome-158.json"
+        "../tests/fixtures/published-controls/attr-prefix-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -963,7 +963,7 @@ fn attribute_node_prefix_replacement_matches_chrome() {
 #[test]
 fn processing_instruction_ordinal_ascii_names_match_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json"
+        "../tests/fixtures/published-controls/xml-pi-ordinal-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -1001,7 +1001,7 @@ fn processing_instruction_ordinal_ascii_names_match_recorded_chrome() {
 #[test]
 fn processing_instruction_legacy_points_match_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json"
+        "../tests/fixtures/published-controls/xml-pi-legacy-points-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");

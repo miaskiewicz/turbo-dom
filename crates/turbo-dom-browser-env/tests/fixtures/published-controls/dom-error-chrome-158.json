@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/dom-error-chrome-control.mjs",
+    "sha256": "b342a99f87b5faa1d9586e3180ef4c31a0b6b808a8c1885cee79880df71955a8"
+  },
+  "probe": {
+    "path": "crates/turbo-dom-browser-env/src/dom_error_probe.js",
+    "sha256": "31962af3441fa7b23b91501dcaf199513b9dc6b03b9aa2484c8823dbbb0ed510"
+  },
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "controls": [
+    {
+      "id": "legacy-domerror",
+      "test": {
+        "source": "dom/historical.html",
+        "variant": "/dom/historical.html",
+        "subtest": "Historical DOM features must be removed: DOMError",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "2f7a68508cbe641d5241fae0901a26dd4bdc6be1a4f94f0324f235e5e18d2f69"
+      },
+      "standardExpected": {
+        "present": false
+      },
+      "chromeObserved": {
+        "present": true
+      }
+    }
+  ],
+  "surface": {
+    "descriptor": [
+      "function",
+      true,
+      false,
+      true
+    ],
+    "name": "DOMError",
+    "length": 1,
+    "prototype": [
+      "name",
+      "message",
+      "constructor"
+    ],
+    "zero": [
+      "throw",
+      "TypeError"
+    ],
+    "call": [
+      "throw",
+      "TypeError"
+    ],
+    "values": [
+      "Bad",
+      "detail",
+      "undefined",
+      "null"
+    ],
+    "tag": "[object DOMError]",
+    "own": [],
+    "prototypeDescriptors": [
+      [
+        true,
+        true,
+        "function",
+        "undefined",
+        [
+          "throw",
+          "TypeError"
+        ]
+      ],
+      [
+        true,
+        true,
+        "function",
+        "undefined",
+        [
+          "throw",
+          "TypeError"
+        ]
+      ]
+    ],
+    "symbol": [
+      "throw",
+      "TypeError"
+    ],
+    "nulls": [
+      "ok",
+      [
+        "null",
+        ""
+      ]
+    ],
+    "extra": [
+      "ok",
+      [
+        "x",
+        "y"
+      ]
+    ],
+    "error": false,
+    "instance": true
+  }
+}

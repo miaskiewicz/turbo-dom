@@ -24,7 +24,7 @@ fn probe(scope: &mut v8::PinScope) -> String {
 #[test]
 fn dom_conformance_modes_are_context_local_and_survive_reinstall() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/event-target-order-chrome-158.json"
+        "../tests/fixtures/published-controls/event-target-order-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
@@ -70,7 +70,7 @@ fn probe_records(scope: &mut v8::PinScope) -> serde_json::Value {
         scope,
         &format!(
             "({})(globalThis)",
-            include_str!("../../../test/fixtures/dom-conformance-records.js")
+            include_str!("../tests/fixtures/published-controls/dom-conformance-records.js")
         ),
     )
 }
@@ -104,7 +104,7 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
         let fixtures: [(serde_json::Value, &str, Option<&str>); 6] = [
             (
                 serde_json::from_str(include_str!(
-                    "../../../harness/dom-wpt/oracles/htmlcollection-priority-chrome-158.json"
+                    "../tests/fixtures/published-controls/htmlcollection-priority-chrome-158.json"
                 ))
                 .unwrap(),
                 "collection",
@@ -112,7 +112,7 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
             ),
             (
                 serde_json::from_str(include_str!(
-                    "../../../harness/dom-wpt/oracles/event-target-order-chrome-158.json"
+                    "../tests/fixtures/published-controls/event-target-order-chrome-158.json"
                 ))
                 .unwrap(),
                 "events",
@@ -120,7 +120,7 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
             ),
             (
                 serde_json::from_str(include_str!(
-                    "../../../harness/dom-wpt/oracles/pi-toggle-chrome-158.json"
+                    "../tests/fixtures/published-controls/pi-toggle-chrome-158.json"
                 ))
                 .unwrap(),
                 "toggle",
@@ -128,7 +128,7 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
             ),
             (
                 serde_json::from_str(include_str!(
-                    "../../../harness/dom-wpt/oracles/pi-attribute-range-chrome-158.json"
+                    "../tests/fixtures/published-controls/pi-attribute-range-chrome-158.json"
                 ))
                 .unwrap(),
                 "range",
@@ -136,7 +136,7 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
             ),
             (
                 serde_json::from_str(include_str!(
-                    "../../../harness/dom-wpt/oracles/pi-attribute-terminator-chrome-158.json"
+                    "../tests/fixtures/published-controls/pi-attribute-terminator-chrome-158.json"
                 ))
                 .unwrap(),
                 "trailing",
@@ -144,7 +144,7 @@ fn dom_conformance_all_registered_record_families_use_pinned_results() {
             ),
             (
                 serde_json::from_str(include_str!(
-                    "../../../harness/dom-wpt/oracles/pi-attribute-reparse-order-chrome-158.json"
+                    "../tests/fixtures/published-controls/pi-attribute-reparse-order-chrome-158.json"
                 ))
                 .unwrap(),
                 "reparse",
@@ -263,12 +263,13 @@ fn dom_conformance_scope_includes_window_signals_ports_and_template_adoption() {
     let isolate = &mut tests::new_isolate();
     v8::scope!(let scope, isolate);
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../test/fixtures/dom-conformance-scope-chrome158.json"
+        "../tests/fixtures/published-controls/dom-conformance-scope-chrome158.json"
     ))
     .unwrap();
-    let source = include_str!("../../../test/fixtures/dom-conformance-scope-probe.js")
-        .trim()
-        .trim_end_matches(';');
+    let source =
+        include_str!("../tests/fixtures/published-controls/dom-conformance-scope-probe.js")
+            .trim()
+            .trim_end_matches(';');
     for mode in [DomConformance::Chrome158, DomConformance::Spec] {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
@@ -310,7 +311,7 @@ fn pi_current_standard_whitespace_and_serialization_are_mode_local() {
             scope,
             &format!(
                 "({})(globalThis,{spec})",
-                include_str!("../../../test/fixtures/pi-current-standard.js")
+                include_str!("../tests/fixtures/published-controls/pi-current-standard.js")
             ),
         );
         assert_eq!(actual, serde_json::json!(if spec { 24 } else { 20 }));
@@ -495,7 +496,7 @@ fn create_document_name_modes_and_xml_clone_base() {
         install_independent_html_checked(scope, "<!doctype html><body>");
         let source = format!(
             "JSON.stringify({})",
-            include_str!("../../../scripts/rust-document-strict-probe.js")
+            include_str!("../tests/fixtures/published-controls/rust-document-strict-probe.js")
                 .trim()
                 .trim_end_matches(';')
         );
@@ -507,7 +508,7 @@ fn create_document_name_modes_and_xml_clone_base() {
             .to_rust_string_lossy(scope);
         let result: serde_json::Value = serde_json::from_str(&result).unwrap();
         let oracle: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../test/fixtures/rust-document-strict-chrome158.json"
+            "../tests/fixtures/published-controls/rust-document-strict-chrome158.json"
         ))
         .unwrap();
         let mut expected = oracle["result"].clone();
@@ -546,12 +547,12 @@ fn legacy_xml_fields_and_sensitive_selectors_follow_private_context_policy() {
     v8::scope!(let scope, isolate);
     let source = format!(
         "JSON.stringify({})",
-        include_str!("../../../scripts/rust-legacy-selector-probe.js")
+        include_str!("../tests/fixtures/published-controls/rust-legacy-selector-probe.js")
             .trim()
             .trim_end_matches(';')
     );
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../test/fixtures/rust-legacy-selector-chrome158.json"
+        "../tests/fixtures/published-controls/rust-legacy-selector-chrome158.json"
     ))
     .unwrap();
     let chrome = v8::Context::new(scope, Default::default());
@@ -648,12 +649,12 @@ fn noncallable_listener_operation_follows_private_policy() {
     v8::scope!(let scope, isolate);
     let source = format!(
         "JSON.stringify({})",
-        include_str!("../../../scripts/rust-listener-errors-probe.js")
+        include_str!("../tests/fixtures/published-controls/rust-listener-errors-probe.js")
             .trim()
             .trim_end_matches(';')
     );
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../test/fixtures/rust-listener-errors-chrome158.json"
+        "../tests/fixtures/published-controls/rust-listener-errors-chrome158.json"
     ))
     .unwrap();
     for mode in [DomConformance::Chrome158, DomConformance::Spec] {

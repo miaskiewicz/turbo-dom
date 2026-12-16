@@ -2219,7 +2219,7 @@ fn standalone_target_order_matches_pinned_chrome_control() {
         .to_rust_string_lossy(scope);
     let actual: serde_json::Value = serde_json::from_str(&result).unwrap();
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/event-target-order-chrome-158.json"
+        "../tests/fixtures/published-controls/event-target-order-chrome-158.json"
     ))
     .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");

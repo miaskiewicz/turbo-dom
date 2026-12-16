@@ -1,0 +1,124 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "rust-legacy-selector-probe.js",
+  "probeSha256": "9fe918dfc6d035e31838f4c4349bc21965d0dc9033905a90a6972b10329ac08e",
+  "collector": "rust-legacy-selector-chrome-control.mjs",
+  "collectorSha256": "c545d124caadf681ba5d00c635b0c5f56b7d97eb7930ef6dde57afef2c45de81",
+  "capturedAtUtc": "2026-12-16T00:08:06.948Z",
+  "result": [
+    {
+      "legacy": [
+        [
+          "xmlEncoding",
+          true,
+          true,
+          null
+        ],
+        [
+          "xmlStandalone",
+          true,
+          true,
+          false
+        ],
+        [
+          "xmlVersion",
+          true,
+          true,
+          null
+        ]
+      ]
+    },
+    {
+      "legacy": [
+        [
+          "xmlEncoding",
+          true,
+          true,
+          null
+        ],
+        [
+          "xmlStandalone",
+          true,
+          true,
+          false
+        ],
+        [
+          "xmlVersion",
+          true,
+          true,
+          "1.0"
+        ]
+      ]
+    },
+    [
+      "[data-v=\"MiXeD\"]",
+      true,
+      1,
+      true
+    ],
+    [
+      "[data-v=\"mixed\"]",
+      false,
+      0,
+      false
+    ],
+    [
+      "[data-v=\"mixed\" i]",
+      true,
+      1,
+      true
+    ],
+    [
+      "[data-v=\"MiXeD\" s]",
+      "SyntaxError"
+    ],
+    [
+      "[data-v=\"mixed\" s]",
+      "SyntaxError"
+    ],
+    [
+      "[data-v=\"MiXeD\" S]",
+      "SyntaxError"
+    ],
+    [
+      "[type=\"TEXT\"]",
+      true,
+      1,
+      true
+    ],
+    [
+      "[type=\"TeXt\" s]",
+      "SyntaxError"
+    ],
+    [
+      "[type=\"TEXT\" s]",
+      "SyntaxError"
+    ],
+    [
+      ":is([data-v=\"MiXeD\" s])",
+      false,
+      0,
+      false
+    ],
+    [
+      ":not([data-v=\"mixed\" s])",
+      "SyntaxError"
+    ],
+    [
+      "[data-v=\"MiXeD\" s i]",
+      "SyntaxError"
+    ]
+  ]
+}

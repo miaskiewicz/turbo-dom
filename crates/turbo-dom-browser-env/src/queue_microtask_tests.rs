@@ -199,12 +199,36 @@ fn queue_microtask_termination_does_not_report_error() {
 fn queue_microtask_chrome_controls_are_pinned() {
     use sha2::{Digest, Sha256};
     let rows: &[(&[u8], &str)] = &[
-        (include_bytes!("../../../docs/evidence/dom-conformance-v0.8.11/queue-microtask/queue-microtask-chrome-control.cjs"), "c77fd3363a3d79762241d4b778477fab828e03c3b068269d21e81542d45d2d2e"),
-        (include_bytes!("../../../docs/evidence/dom-conformance-v0.8.11/queue-microtask/queue-microtask-chrome-158.json"), "c2636ea433bb83a5d94e8d5b99b17fb1872127c884478f16f82e4490acf5e2f5"),
-        (include_bytes!("../../../docs/evidence/dom-conformance-v0.8.11/queue-microtask/queue-microtask-chrome-shape.cjs"), "bc73b72284d04fc80f4453f101154337702d639ed2969e2ea79bd7b9d5568a12"),
-        (include_bytes!("../../../docs/evidence/dom-conformance-v0.8.11/queue-microtask/queue-microtask-chrome-shape-158.json"), "45302500b816483006f4f8b902b6fbc2f441b7cbc9d4a0d6f1bcc1396500d527"),
-        (include_bytes!("../../../docs/evidence/dom-conformance-v0.8.11/queue-microtask/queue-microtask-chrome-proxy.cjs"), "c45d31d372ea999422522de3d2dfd10591b0055a5cee5ebccf2993519f19d3ec"),
-        (include_bytes!("../../../docs/evidence/dom-conformance-v0.8.11/queue-microtask/queue-microtask-chrome-proxy-158.json"), "fed84ebbf5d204be90dc0022875c8f041c71bccf03a12951b2d45875feb993fc"),
+        (
+            include_bytes!(
+                "../tests/fixtures/published-controls/queue-microtask-chrome-control.cjs"
+            ),
+            "c77fd3363a3d79762241d4b778477fab828e03c3b068269d21e81542d45d2d2e",
+        ),
+        (
+            include_bytes!("../tests/fixtures/published-controls/queue-microtask-chrome-158.json"),
+            "c2636ea433bb83a5d94e8d5b99b17fb1872127c884478f16f82e4490acf5e2f5",
+        ),
+        (
+            include_bytes!("../tests/fixtures/published-controls/queue-microtask-chrome-shape.cjs"),
+            "bc73b72284d04fc80f4453f101154337702d639ed2969e2ea79bd7b9d5568a12",
+        ),
+        (
+            include_bytes!(
+                "../tests/fixtures/published-controls/queue-microtask-chrome-shape-158.json"
+            ),
+            "45302500b816483006f4f8b902b6fbc2f441b7cbc9d4a0d6f1bcc1396500d527",
+        ),
+        (
+            include_bytes!("../tests/fixtures/published-controls/queue-microtask-chrome-proxy.cjs"),
+            "c45d31d372ea999422522de3d2dfd10591b0055a5cee5ebccf2993519f19d3ec",
+        ),
+        (
+            include_bytes!(
+                "../tests/fixtures/published-controls/queue-microtask-chrome-proxy-158.json"
+            ),
+            "fed84ebbf5d204be90dc0022875c8f041c71bccf03a12951b2d45875feb993fc",
+        ),
     ];
     for (bytes, hash) in rows {
         assert_eq!(format!("{:x}", Sha256::digest(bytes)), *hash);
