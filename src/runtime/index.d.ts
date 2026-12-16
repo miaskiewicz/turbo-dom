@@ -145,6 +145,11 @@ export declare class Element extends Node {
   /** Throws when automatic skipped-content state is required but unavailable. */
   checkVisibility(options?: CheckVisibilityOptions): boolean;
 }
+export declare class HTMLElement extends Element { private constructor(); }
+export declare class HTMLHeadingElement extends HTMLElement { private constructor(); }
+export declare class HTMLHtmlElement extends HTMLElement { private constructor(); }
+export declare class HTMLBodyElement extends HTMLElement { private constructor(); }
+export declare class HTMLDivElement extends HTMLElement { private constructor(); }
 export declare class DOMTokenList implements Iterable<string> {
   private constructor(); readonly length: number; value: string; readonly [index: number]: string;
   item(index: number): string | null; contains(token: string): boolean; add(...tokens: string[]): void; remove(...tokens: string[]): void;
@@ -225,11 +230,24 @@ export declare class DOMParser {
 export declare class XMLSerializer {
   serializeToString(node: Node): string;
 }
+interface NodeListOf<T extends Node> extends Iterable<T> { readonly length: number; readonly [index: number]: T; item(index: number): T | null; }
+export declare class MutationRecord {
+  private constructor();
+  readonly type: 'attributes' | 'characterData' | 'childList';
+  readonly target: Node;
+  readonly addedNodes: NodeListOf<Node>;
+  readonly removedNodes: NodeListOf<Node>;
+  readonly previousSibling: Node | null;
+  readonly nextSibling: Node | null;
+  readonly attributeName: string | null;
+  readonly attributeNamespace: string | null;
+  readonly oldValue: string | null;
+}
 export declare class MutationObserver {
-  constructor(callback: (records: any[], observer: MutationObserver) => void);
+  constructor(callback: (records: MutationRecord[], observer: MutationObserver) => void);
   observe(target: Node, options?: Record<string, unknown>): void;
   disconnect(): void;
-  takeRecords(): any[];
+  takeRecords(): MutationRecord[];
 }
 
 /** Callback-interface constants; not constructible and has no prototype. */

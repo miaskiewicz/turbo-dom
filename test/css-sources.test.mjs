@@ -209,7 +209,7 @@ test('exposes exact source-store tokens separately from scan-required document p
 test('corrupt parser graph with a shared child cannot certify CSS sources', () => {
   const source=createEnvironment('<body><div><i></i></div><div></div></body>').document, soa=source.__buf.soa;
   const html=soa.firstChild[0],body=soa.nextSib[soa.firstChild[html]],first=soa.firstChild[body],second=soa.nextSib[first];
-  const child=soa.firstChild[first],saved=soa.firstChild[second],document=new source.constructor();
+  const child=soa.firstChild[first],saved=soa.firstChild[second],document=new source.defaultView.Document();
   try {soa.firstChild[second]=child;document.__load(soa);} finally {soa.firstChild[second]=saved;}
   assert.throws(()=>captureCssSources(document),/Invalid parser parent edge/);
 });

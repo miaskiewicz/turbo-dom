@@ -29,7 +29,7 @@ export function validRuntimeAbortProvider(window) {
     const genuineWindow=isWindowEventTarget(window);
     const spec=genuineWindow && documentConformance(window.document)==='spec';
     if(spec || eventWindowHasScopedTargets(window)) {
-      if(C===AbortController || S===AbortSignal || proto(C.prototype)!==AbortController.prototype || proto(S.prototype)!==AbortSignal.prototype)return false;
+      if(C===AbortController || S===AbortSignal || proto(C.prototype)!==Object.prototype || proto(S.prototype)!==AbortSignal.prototype)return false;
       if(own(C.prototype,'signal')?.get!==controllerGet || own(C.prototype,'abort')?.value!==AbortController.prototype.abort || own(S.prototype,'aborted')?.get!==signalGet || own(S.prototype,'reason')?.get!==reasonGet)return false;
     } else if(C!==AbortController || S!==AbortSignal)return false;
     const controller=new C(),signal=controller.signal;

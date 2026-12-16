@@ -99,6 +99,6 @@ test('replaceChild: remove first, then insert before the old next sibling (turbo
   mo.observe(ul, { childList: true });
   ul.replaceChild(a, c);
   for (const r of mo.takeRecords()) records.push([r.addedNodes.length, r.removedNodes.length]);
-  assert.deepEqual(records, [[0, 1], [1, 0]]); // removal, then insertion
+  assert.deepEqual(records, [[1, 1]]); // One replace mutation record.
   assert.equal(ids(), 'ba');
 });

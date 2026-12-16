@@ -29,7 +29,7 @@ for(const mode of ['chrome-158','spec']) {
     assert.equal(Object.getPrototypeOf(w.Text.prototype),w.CharacterData.prototype);
     assert.equal(Object.getPrototypeOf(w.CharacterData.prototype),w.Node.prototype);
     assert.equal(Object.getPrototypeOf(w.Document.prototype),w.Node.prototype);
-    assert.equal(w.HTMLElement,w.Element);assert.equal(w.HTMLDivElement.prototype,w.Element.prototype);
+    assert.equal(Object.getPrototypeOf(w.HTMLElement.prototype),w.Element.prototype);assert.equal(Object.getPrototypeOf(w.HTMLDivElement.prototype),w.HTMLElement.prototype);
     assert.equal(w.Node.ELEMENT_NODE,1);assert.equal(w.Element.DOCUMENT_NODE,9);
     assert.equal(Object.getOwnPropertyDescriptor(w.EventTarget,'prototype').writable,false);
     const target=new w.EventTarget();assert.equal(target.constructor,w.EventTarget);assert.equal(Object.getPrototypeOf(target),w.EventTarget.prototype);
@@ -39,9 +39,9 @@ for(const mode of ['chrome-158','spec']) {
   });
   scoped('keeps factory, clone, parse and subclass identity',()=>{
     const w=createEnvironment('<!doctype html><body><input><table><tbody><tr><td>x</td></tr></tbody></table>',{observable:true,domConformance:mode}).window,d=w.document;
-    const rows=[[d,'Document'],[d.body,'Element'],[d.createTextNode('x'),'Text'],[new w.Text('y'),'Text'],[d.createComment('x'),'Comment'],[d.createDocumentFragment(),'DocumentFragment'],[new w.DocumentFragment(),'DocumentFragment'],[d.createAttribute('a'),'Attr'],[d.querySelector('input'),'HTMLInputElement'],[d.querySelector('table'),'HTMLTableElement']];
+    const rows=[[d,'HTMLDocument'],[d.body,'HTMLBodyElement'],[d.createTextNode('x'),'Text'],[new w.Text('y'),'Text'],[d.createComment('x'),'Comment'],[d.createDocumentFragment(),'DocumentFragment'],[new w.DocumentFragment(),'DocumentFragment'],[d.createAttribute('a'),'Attr'],[d.querySelector('input'),'HTMLInputElement'],[d.querySelector('table'),'HTMLTableElement']];
     for(const [node,name] of rows){assert.equal(node.constructor,w[name],name);assert.equal(Object.getPrototypeOf(node),w[name].prototype,name);assert.equal(node instanceof w.Node,true,name);assert.equal(node instanceof w.EventTarget,true,name);assert.equal(typeof node.when,'function');assert.equal(isNativeCssNode(node),true);assert.equal(readNativeCssOwner(node),node===d?d:node.ownerDocument);assert.equal(readNativeCssParent(node),node.parentNode);}
-    const el=d.createElement('i');assert.equal(isRuntimeElement(el),true);assert.equal(el.cloneNode().constructor,w.Element);
+    const el=d.createElement('i');assert.equal(isRuntimeElement(el),true);assert.equal(el.cloneNode().constructor,w.HTMLElement);
     d.body.innerHTML='<b>fresh</b>';assert.equal(d.body.firstChild instanceof w.Node,true);assert.equal(typeof d.body.firstChild.when,'function');
     const template=d.createElement('template');template.innerHTML='<em>x</em>';assert.equal(template.content instanceof w.DocumentFragment,true);assert.equal(template.content.firstChild instanceof w.Element,true);
     class Mine extends w.HTMLElement{constructor(){super();this.ready=true;}}w.customElements.define('observable-element',Mine);
@@ -53,12 +53,12 @@ for(const mode of ['chrome-158','spec']) {
   scoped('keeps creation origin across adoption and hostile constructor shadows',()=>{
     const a=createEnvironment(undefined,{observable:true,domConformance:mode}).window,b=createEnvironment(undefined,{observable:true,domConformance:mode}).window;
     const node=a.document.createElement('i'),prototype=Object.getPrototypeOf(node);b.document.adoptNode(node);
-    assert.equal(Object.getPrototypeOf(node),prototype);assert.equal(node.constructor,a.Element);assert.equal(node instanceof a.Node,true);assert.equal(node instanceof b.Node,false);assert.equal(node.ownerDocument,b.document);
+    assert.equal(Object.getPrototypeOf(node),prototype);assert.equal(node.constructor,a.HTMLElement);assert.equal(node instanceof a.Node,true);assert.equal(node instanceof b.Node,false);assert.equal(node.ownerDocument,b.document);
     const observations=[[],[]],error={origin:'a'};for(const [i,w] of [a,b].entries())w.addEventListener('error',e=>{observations[i].push(e.error);e.preventDefault();});
     Object.defineProperty(node,'ownerDocument',{get(){throw Error('guest owner')}});
     const result=node.when('x');assert.equal(result instanceof a.Observable,true);assert.equal(result instanceof b.Observable,false);result.subscribe(()=>{throw error});node.dispatchEvent(new a.Event('x'));assert.deepEqual(observations,[[error],[]]);
     let reads=0;Object.defineProperty(a.Element.prototype,'constructor',{get(){reads++;throw Error('guest constructor')},configurable:true});
-    assert.equal(Object.getPrototypeOf(node.cloneNode()),a.Element.prototype);assert.equal(reads,0);
+    assert.equal(Object.getPrototypeOf(node.cloneNode()),a.HTMLElement.prototype);assert.equal(reads,0);
     const imported=b.document.importNode(node);assert.equal(imported instanceof b.Node,true);assert.equal(imported instanceof a.Node,false);
   });
   scoped('proves native signal interop and rejects poisoned providers',()=>{
@@ -143,7 +143,7 @@ test('opt-in templates ignore poisoned default constructor metadata',{skip:avail
     Object.defineProperty(prototype,'constructor',{get(){reads++;throw Error('guest constructor')},configurable:true});
     Object.defineProperty(plain.Element,'name',{get(){reads++;throw Error('guest name')},configurable:true});
     const w=createEnvironment(undefined,{observable:true}).window;
-    assert.equal(w.Element.name,'Element');assert.equal(Object.getPrototypeOf(w.Element.prototype),w.Node.prototype);assert.equal(w.document.body.constructor,w.Element);assert.equal(reads,0);
+    assert.equal(w.Element.name,'Element');assert.equal(Object.getPrototypeOf(w.Element.prototype),w.Node.prototype);assert.equal(w.document.body.constructor,w.HTMLBodyElement);assert.equal(reads,0);
   } finally {Object.defineProperty(prototype,'constructor',constructor);Object.defineProperty(plain.Element,'name',name);}
 });
 
