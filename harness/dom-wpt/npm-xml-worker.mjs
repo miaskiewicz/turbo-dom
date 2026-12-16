@@ -1,3 +1,6 @@
+import {initializeAssertionFactory,executeAssertionHarness} from './npm-assertion-execution.mjs';
+import {assertionDeliveryObservation,validAssertionDelivery} from './assertion-delivery-proof.mjs';
+import {requiresXmlAssertion} from './npm-xml-assertion-guard.mjs';
 import {executeXmlNodeMain,XML_NODE_MAIN_MODEL} from './npm-xml-node-main.mjs';
 // Reviewed post-parse XML DOM fixtures in a bounded, adapted npm host.
 import { createHash } from 'node:crypto';
@@ -75,8 +78,12 @@ export async function executeXml({root,file,variant,expected}) {
     const context=vm.createContext(sandbox);
     context.window=env.window;context.self=env.window;context.top=env.window;context.parent=env.window;context.globalThis=env.window;
     Object.assign(context,{setTimeout,clearTimeout,setInterval,clearInterval,console});
-    vm.runInContext(frozen.get('/resources/testharness.js').toString('utf8'),context,{filename:'testharness.js',timeout:5000});
+    const guarded=requiresXmlAssertion(file),harness=frozen.get('/resources/testharness.js').toString('utf8');
+    let assertionMeasure;
+    if(guarded){const factory=initializeAssertionFactory(context,env.window);assertionMeasure=executeAssertionHarness(harness,context,factory);}
+    else vm.runInContext(harness,context,{filename:'testharness.js',timeout:5000});
     for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in context))try{context[key]=env.window[key]}catch{}
+    if(guarded&&!validAssertionDelivery(assertionDeliveryObservation(assertionMeasure)))throw Error('XML canonical assertion proof failed before fixture');
     context.setup({explicit_done:true,output:false});
     let finish;const done=new Promise(resolve=>{finish=resolve});
     context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
@@ -88,7 +95,10 @@ export async function executeXml({root,file,variant,expected}) {
     context.done();env.window.dispatchEvent(new env.window.Event('load'));
     const completed=await waitCompletion(done,10000);
     if(!validParserHashes(parserHashes(files))) throw Error('XML parser changed during execution');
-    return completionResult({file,variant,resources,results,complete,windowHost},completed);
+    const assertionHost=guarded?assertionDeliveryObservation(assertionMeasure):undefined;
+    const result=completionResult({file,variant,resources,results,complete,windowHost},completed);
+    if(guarded&&!validAssertionDelivery(assertionHost))return {...result,outcome:'harness-error',reason:'XML canonical assertion proof failed after fixture',originalComplete:complete,complete:null,assertionHost};
+    return {...result,...(guarded?{assertionHost}:{})};
   } catch(error) {
     return {file,variant,outcome:error.code==='ERR_SCRIPT_EXECUTION_TIMEOUT'?'timeout':'harness-error',reason:String(error.message||error),resources,results,complete:null,windowHost};
   } finally {env?.reset()}

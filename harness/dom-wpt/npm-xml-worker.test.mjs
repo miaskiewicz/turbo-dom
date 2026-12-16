@@ -1,3 +1,6 @@
+// This captured receipt supplies consumer mocks only, never live proof.
+import captured from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
+import {XML_ASSERTION_SOURCE,XML_ASSERTION_SOURCE_SHA256} from './npm-xml-assertion-guard.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,11 +23,13 @@ test('all XML parser dependency bytes are pinned',()=>{
 test('XML host evidence gates and quarantines passes and failures',()=>{
  for(const file of NPM_XML_CASES.filter(file=>file!==XML_CONTAINS_SOURCE)){
   const row={source:file,url:'/'+file,type:'testharness'},results=[{name:'pass',status:0},{name:'fail',status:1}];
+  const resources=file===XML_ASSERTION_SOURCE?{[file]:XML_ASSERTION_SOURCE_SHA256,'resources/testharness.js':captured.harnessSha256,'resources/testharnessreport.js':'3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae'}:{};
+  const guard=file===XML_ASSERTION_SOURCE?{variant:'/'+file,resources,assertionHost:structuredClone(captured.receipt)}:{};
   const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml',...(file===XML_CONTAINS_SOURCE?{contextualFragment:'present'}:{})};
-  assert.equal(expectsWindowHost('npm',file),true);assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
-  for(const name of Object.keys(XML_DEPENDENCY_SHA256)) assert.equal(validWindowHost('npm',{file,windowHost:{...host,parserDependencies:{...host.parserDependencies,[name]:'0'.repeat(64)}}}),false);
-  for(const field of ['inputEncoding','mime','namespaceAttributes']) { const missing={...host};delete missing[field];assert.equal(validWindowHost('npm',{file,windowHost:missing}),false);assert.equal(validWindowHost('npm',{file,windowHost:{...host,[field]:'wrong'}}),false); }
-  const report=prepareBatteryReport({file,results,complete:{status:0},windowHost:host},'npm',row,{});
+  assert.equal(expectsWindowHost('npm',file),true);assert.equal(validWindowHost('npm',{...guard,file,windowHost:host}),true);
+  for(const name of Object.keys(XML_DEPENDENCY_SHA256)) assert.equal(validWindowHost('npm',{...guard,file,windowHost:{...host,parserDependencies:{...host.parserDependencies,[name]:'0'.repeat(64)}}}),false);
+  for(const field of ['inputEncoding','mime','namespaceAttributes']) { const missing={...host};delete missing[field];assert.equal(validWindowHost('npm',{...guard,file,windowHost:missing}),false);assert.equal(validWindowHost('npm',{...guard,file,windowHost:{...host,[field]:'wrong'}}),false); }
+  const report=prepareBatteryReport({...guard,file,results,complete:{status:0},windowHost:host},'npm',row,resources);
   const totals=summarizeBatteryReports([row],[report],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
   const missing=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:host.model}},'npm',row,{});assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,results);
   const prior=prepareBatteryReport({file,results,complete:null,outcome:'harness-error',reason:'original failure'},'npm',row,{});assert.equal(prior.reason,'original failure');assert.deepEqual(prior.results,results);
