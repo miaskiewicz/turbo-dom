@@ -105,5 +105,6 @@
   "scripts/htmlcollection-named-properties-chrome-control.mjs": "66ed3d923fba0d286bedbbc861696d1194b48e7a417c5007a910d7e8aaa4bce7",
   "scripts/npm-xpath-chrome-control.mjs": "26872f00cdf816850575f8ef73a8dac64a60457bf5b73b94a5148ed7d23f1b3c",
   "scripts/legacy-clone-node-chrome-control.mjs": "0ffe2c4d213872720f221e443d906baf986344e290f363127ee1d9f55fc1bd8a",
-  "scripts/legacy-clone-prefix-chrome-control.mjs": "3cec632c114ea3404d828591dc29299833b47bcf88a792988a42b35982df128f"
+  "scripts/legacy-clone-prefix-chrome-control.mjs": "3cec632c114ea3404d828591dc29299833b47bcf88a792988a42b35982df128f",
+  "scripts/legacy-element-constructor-chrome-control.mjs": "5a6664340350b7b5a34363f7fdb189679217579485ba9e024c9840d5c8a25219"
 }

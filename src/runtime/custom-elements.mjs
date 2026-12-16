@@ -1,3 +1,4 @@
+import {documentUsesStandard} from './conformance.mjs';
 // HTML custom elements for the JS runtime (miaskiewicz/turbo-dom#26 item 2): each element's
 // custom element state (what `:defined` reads), the window's CustomElementRegistry, element
 // upgrade / construction, and the lifecycle callbacks. Kept in lockstep with the Rust engine,
@@ -31,9 +32,10 @@ export const UNCUSTOMIZED = 'uncustomized';
 export const PRECUSTOMIZED = 'precustomized';
 export const CUSTOM = 'custom';
 import {isCssHostProxy} from './css-host-identity.mjs';
-import {customElementTreeAttribute, customElementTreeLocalName, readPrivateElementAttributes, customElementTreeIsElement, customElementTreeIsFragment, customElementTreeChildren, customElementTreeShadow, customElementTreeNamespace, customElementTreeOwner, customElementTreeConnected, customElementTreeStateChanged, customElementTreeParsedIs} from './dom.mjs';
+import {nativeCssTextRealmPrototype, customElementTreeAttribute, customElementTreeNewHtmlElement, customElementTreeLocalName, readPrivateElementAttributes, customElementTreeIsElement, customElementTreeIsFragment, customElementTreeChildren, customElementTreeShadow, customElementTreeNamespace, customElementTreeOwner, customElementTreeConnected, customElementTreeStateChanged, customElementTreeParsedIs} from './dom.mjs';
 const cssPrototypeSet=new WeakSet(),cssPrototypeAdd=WeakSet.prototype.add,cssPrototypeHas=WeakSet.prototype.has;
 const cssApply=Reflect.apply,cssPrototypeOf=Object.getPrototypeOf,cssDefine=Object.defineProperty,ceConstruct=Reflect.construct,ceSetPrototype=Object.setPrototypeOf;
+const ceWeakMap=WeakMap;
 const ceWeakGet=WeakMap.prototype.get,ceWeakSet=WeakMap.prototype.set,ceWeakDelete=WeakMap.prototype.delete;
 const ceReactionQueues=new WeakMap(),ceDefinitions=new WeakMap(),ceRegistries=new WeakMap();
 const ceExplicitStates=new WeakMap(),ceExplicitIsValues=new WeakMap();
@@ -64,7 +66,7 @@ function recordCssPrototype(value){
   // a proxy identity capability. Never reflect an unproved prototype there.
   try{
     const values=[];let current=value;
-    while(current!==null){if(isCssHostProxy(current))return;cssDefine(values,values.length,{value:current,enumerable:true,writable:true,configurable:true});current=cssPrototypeOf(current);}
+    while(current!==null){const canonical=nativeCssTextRealmPrototype(current);if(canonical)current=canonical;else if(isCssHostProxy(current))return;cssDefine(values,values.length,{__proto__:null,value:current,enumerable:true,writable:true,configurable:true});current=cssPrototypeOf(current);}
     for(let index=0;index<values.length;index++)cssApply(cssPrototypeAdd,cssPrototypeSet,[values[index]]);
   }catch{}
 }
@@ -188,7 +190,7 @@ export function copyCustomElementState(source, copy) {
 
 // ---------------------------------------------------------------- registry ----
 
-const definitions = new WeakMap(); // constructor -> definition (its registry's)
+const definitions = new WeakMap(), activeConstructorDefinitions = new ceWeakMap(); // constructor -> definition (its registry's)
 const ALREADY_CONSTRUCTED = {};
 
 function report(doc, error) {
@@ -290,10 +292,15 @@ function enqueueOwn(el, def, name, args) {
 }
 
 function runConstruct(el, def) {
+  const previous=ceGet(activeConstructorDefinitions,def.ctor);
+  ceSet(activeConstructorDefinitions,def.ctor,def);
   cePush(def.stack, el);
   let result, error, threw = false;
   try { result = ceConstruct(def.ctor, []); } catch (e) { threw = true; error = e; }
-  cePop(def.stack);
+  finally {
+    cePop(def.stack);
+    if(previous===undefined)cssApply(ceWeakDelete,activeConstructorDefinitions,[def.ctor]);else ceSet(activeConstructorDefinitions,def.ctor,previous);
+  }
   if (!threw && result !== el) {
     threw = true;
     error = new TypeError('Custom element constructors must call super() first and must not return a different object');
@@ -344,13 +351,20 @@ function eachElement(root, visit, element = customElementTreeIsElement(root)) {
 // The HTML element constructors (HTMLElement and the tag interfaces): `new C()` for a
 // defined C makes a new custom element; during an upgrade it returns the element being
 // upgraded. Returns null for a constructor that is not defined (the caller's fallback).
-export function constructCustomElement(newTarget) {
-  const def = ceGet(definitions, newTarget);
+export function customElementConstructorUsesStandard(target,document,decision) {
+  const active=ceGet(activeConstructorDefinitions,target);
+  return documentUsesStandard(active?.registry.document ?? document,decision);
+}
+export function constructCustomElement(newTarget,expectedLocalName,expectedDocument,prototypeRead=false,prototypeValue=undefined) {
+  const registry=expectedDocument===undefined?undefined:documentCustomRegistry(expectedDocument);
+  const useActive=expectedDocument!==undefined && customElementConstructorUsesStandard(newTarget,expectedDocument,'htmlconstructor-active-registry'); // DOM-DEVIATION:htmlconstructor-active-registry: Chrome158 selects the constructor realm registry even during a foreign upgrade.
+  const def = expectedDocument===undefined ? ceGet(definitions,newTarget) : (useActive ? ceGet(activeConstructorDefinitions,newTarget) : undefined) ?? (registry && ceGet(registry.constructors,newTarget));
   if (def === undefined || documentCustomRegistry(def.registry.document) !== def.registry) return null;
-  const proto = newTarget.prototype;
+  if(expectedLocalName!==undefined && def.localName!==expectedLocalName)throw new TypeError('Illegal constructor');
+  const proto = prototypeRead ? prototypeValue : newTarget.prototype;
   const stack = def.stack;
   if (stack.length === 0) {
-    const el = def.registry.document.__newHtmlElement(def.localName);
+    const el = expectedLocalName===undefined ? def.registry.document.__newHtmlElement(def.localName) : customElementTreeNewHtmlElement(def.registry.document,def.localName);
     if (def.localName !== def.name) ceSet(ceExplicitIsValues, el, def.name);
     ceSetPrototype(el, proto);
     ceSet(ceDefinitions, el, def);
@@ -484,7 +498,7 @@ function upgradeExistingCandidates(document, reg, localName, def) {
 
 // The window's registry over `document`: define / get / getName / whenDefined / upgrade.
 export function makeCustomElements(document) {
-  const reg = { __proto__:null, document, defs: new ceMap(), defList: ceList() };
+  const reg = { __proto__:null, document, defs: new ceMap(), defList: ceList(), constructors:new ceWeakMap() };
   const waiters = new ceMap();
   if (document) setDocumentCustomRegistry(document, reg);
   return {
@@ -496,6 +510,7 @@ export function makeCustomElements(document) {
       cssApply(ceMapSet, reg.defs, [name, def]);
       cePush(reg.defList, def);
       ceSet(definitions, ctor, def);
+      ceSet(reg.constructors,ctor,def);
       upgradeExistingCandidates(document, reg, localName, def);
       const w = cssApply(ceMapGet, waiters, [name]);
       if (w) { for (let i=0;i<w.length;i++) w[i](ctor); cssApply(ceMapDelete, waiters, [name]); }

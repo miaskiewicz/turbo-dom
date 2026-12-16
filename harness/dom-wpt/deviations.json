@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5831
+          "line": 5832
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5832
+          "line": 5833
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5833
+          "line": 5834
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5834
+          "line": 5835
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5835
+          "line": 5836
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5836
+          "line": 5837
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5837
+          "line": 5838
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5838
+          "line": 5839
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5839
+          "line": 5840
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5840
+          "line": 5841
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5841
+          "line": 5842
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5842
+          "line": 5843
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5843
+          "line": 5844
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5844
+          "line": 5845
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6172
+          "line": 6173
         }
       ]
     },
@@ -811,6 +811,48 @@
         "controlId": "derived-named-property"
       },
       "rationale": "Current Web IDL [[Set]] ignores named properties while obtaining the ordinary descriptor, so an object inheriting an HTMLCollection may create its own named property. Pinned Chrome 158 instead rejects a write to a visible supported name through that derived receiver. The npm and native browser-env private owner policies select the exact recorded difference."
+    },
+    {
+      "id": "htmlconstructor-active-registry",
+      "test": {
+        "kind": "direct",
+        "id": "htmlconstructor-active-registry"
+      },
+      "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
+      "code": {
+        "path": "src/runtime/custom-elements.mjs",
+        "line": 360
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/legacy-htmlconstructor-chrome-158.json",
+        "sha256": "6eaa30901b860d59b809ec4eda0500487bbc76902e8bdbdaa83675bfb0c1b351",
+        "controlId": "active-registry"
+      },
+      "rationale": "Current HTML selects the surrounding agent active custom-element constructor map during an upgrade. Pinned Chrome158 instead uses the constructor realm registry, so a foreign-only registration fails and shared constructors do not upgrade in the other registry. This exact npm-only difference uses the private construction owner policy; no native implementation is claimed."
+    },
+    {
+      "id": "htmlconstructor-prototype-order",
+      "test": {
+        "kind": "direct",
+        "id": "htmlconstructor-prototype-order"
+      },
+      "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
+      "code": {
+        "path": "src/runtime/dom.mjs",
+        "line": 6399
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/legacy-htmlconstructor-chrome-158.json",
+        "sha256": "6eaa30901b860d59b809ec4eda0500487bbc76902e8bdbdaa83675bfb0c1b351",
+        "controlId": "prototype-order"
+      },
+      "rationale": "Current HTML rejects an incompatible customized built-in interface before reading NewTarget.prototype. Pinned Chrome158 reads that prototype once before the same TypeError. The npm legacy HTMLConstructor path preserves this recorded observable order in Chrome mode and uses the current standard order in spec mode; no native implementation is claimed."
     }
   ]
 }

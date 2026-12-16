@@ -1,0 +1,20 @@
+# Scoped legacy HTMLConstructor contract
+
+The five new legacy HTML interfaces follow the [current HTML constructor algorithm](https://html.spec.whatwg.org/commit-snapshots/36250a2a85b308a1bf165497ef180b3047814198/#html-element-constructors): reject the active interface as NewTarget, require the matching customized-built-in local name, and reject autonomous definitions for these interfaces before allocating an element. HTMLUnknownElement remains an illegal constructor. Direct construction and valid derived customized built-ins remain distinct.
+
+The runtime stores a private constructor-definition map per registry and a private active-constructor definition during an upgrade. The previous active definition is restored in a finally block, including nested upgrades and exceptions. No global last-definition shortcut selects the wrong registry. The scoped constructor uses a construct trap so a JavaScript wrapper does not allocate a dummy instance or read a prototype before the chosen algorithm permits it. The new interface path calls a captured private element factory after validation; standard custom-element callbacks and upgrade stacks remain intact. Existing unrelated constructor callers retain their old path.
+
+Fresh pinned Chrome158 controls show two differences from the retrieved current HTML algorithm, so this feature records two npm-only profile decisions:
+
+| Decision | Current HTML / spec | Chrome158 |
+| --- | --- | --- |
+| `htmlconstructor-active-registry` | During upgrades, choose the registry in the active constructor map | Use the constructor realm registry; foreign-only and other-registry upgrades fail |
+| `htmlconstructor-prototype-order` | Reject the wrong built-in interface before reading NewTarget.prototype | Read the prototype once before rejection |
+
+Both decisions use the private active construction owner's policy, falling back to the constructor window's document for direct construction. The result is not inferred from window globals or a public ownerDocument getter. The first decision does not permit mismatched interfaces or direct use of a registered base constructor in either mode.
+
+The exact independently source-reviewed offline two-window probe is `scripts/legacy-element-constructor-probe.js`; its new immutable recording is `test/fixtures/legacy-element-constructor-chrome158-v1.json`. It includes five matched, mismatched, autonomous and registered-base cases; foreign direct/create/parsed construction; a constructor shared by two registries; nested active-map restoration; and a wrong-interface proxy prototype getter. The direct oracles are derived from that recording. The native browser failure is retained, not relabeled as the current standard.
+
+Current HTML was retrieved through its snapshot link and checked against the exact algorithm. This is a bounded npm repair and observed profile split, not a broader Web IDL audit, native Rust implementation, or full401 run.
+
+The exact registry standard anchor is [HTML element constructors](https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors). Direct identities `htmlconstructor-active-registry` and `htmlconstructor-prototype-order` use the pinned oracle `harness/dom-wpt/oracles/legacy-htmlconstructor-chrome-158.json` and the raw control above.

@@ -119,7 +119,7 @@ const treeBufferAttributeCount = Buffer.prototype.attributeCount, treeBufferAttr
 const treeInteger = Number.isSafeInteger;
 import { makeCanvasStub } from './stubs.mjs';
 import {
-  constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode, queueMovedCustomElement,
+  customElementConstructorUsesStandard, constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode, queueMovedCustomElement,
   attributeChanged, adoptedNode, freezeParsedIs, parsedIsAttribute, reactionDepth, withReactions, isNativeCssCustomPrototype,
   documentCustomRegistry, setDocumentCustomRegistry, explicitCustomElementState, explicitCustomElementIs,
 } from './custom-elements.mjs';
@@ -2747,14 +2747,14 @@ export class HTMLAnchorElement extends Element {
 }
 
 
-const legacyElementToken = {}, legacyElementTypes = new WeakMap();
+const legacyElementToken = {}, legacyElementTypes = new WeakMap(), legacyInterfaceNames = new WeakMap();
 const legacyNameExec=RegExp.prototype.exec;
 const legacyReservedNames=new Set(['annotation-xml','color-profile','font-face','font-face-src','font-face-uri','font-face-format','font-face-name','missing-glyph']);
 function legacyCustomName(name) {
   const first=piCall(classCodeAt,name,0);
   return first>=97 && first<=122 && piCall(piIndexOf,name,'-')>=0 && !cssOriginApply(legacyNameExec,/[\x00\t\n\f\r \/>A-Z]/,[name]) && !cssOriginApply(classListSetHas,legacyReservedNames,[name]);
 }
-function legacyElementClass(name) {
+function legacyElementClass(name,localName) {
   const Type = class extends Element {
     constructor(token, document, tag) {
       if (token !== legacyElementToken) throw new TypeError('Illegal constructor');
@@ -2767,13 +2767,14 @@ function legacyElementClass(name) {
   cssOriginDefine(Type,Symbol.hasInstance,{__proto__:null,configurable:true,value:function(value){return this===Type ? cssOriginApply(realmGet,legacyElementTypes,[value])===Type : cssOriginApply(realmHasInstance,this,[value]);}});
   cssOriginDefine(Type.prototype, Symbol.toStringTag, {value:name, configurable:true});
   cssOriginApply(cssOriginAdd, tokenElementConstructors, [Type]);
+  cssOriginApply(realmSet,legacyInterfaceNames,[Type,localName]);
   return Type;
 }
-export const HTMLDirectoryElement = legacyElementClass('HTMLDirectoryElement');
-export const HTMLFontElement = legacyElementClass('HTMLFontElement');
-export const HTMLFrameElement = legacyElementClass('HTMLFrameElement');
-export const HTMLFrameSetElement = legacyElementClass('HTMLFrameSetElement');
-export const HTMLParamElement = legacyElementClass('HTMLParamElement');
+export const HTMLDirectoryElement = legacyElementClass('HTMLDirectoryElement','dir');
+export const HTMLFontElement = legacyElementClass('HTMLFontElement','font');
+export const HTMLFrameElement = legacyElementClass('HTMLFrameElement','frame');
+export const HTMLFrameSetElement = legacyElementClass('HTMLFrameSetElement','frameset');
+export const HTMLParamElement = legacyElementClass('HTMLParamElement','param');
 export const HTMLUnknownElement = legacyElementClass('HTMLUnknownElement');
 const knownHtmlNames = new Set(('a abbr acronym address area article aside audio b base basefont bdi bdo big blockquote body br button canvas caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em embed fencedframe fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link listing main map mark marquee menu meta meter nav nobr noembed noframes noscript object ol optgroup option output p param picture plaintext pre progress q rb rp rt rtc ruby s samp script search section select selectedcontent slot small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr xmp').split(' '));
 function legacyElementType(tag, ns) {
@@ -6217,6 +6218,7 @@ function parseDocumentInRealm(html, realm) {
 export function customElementTreeAttribute(node, name, namespace) { return namespace===undefined ? snapshotApply(snapshotGetAttribute,node,[name]) : snapshotApply(snapshotGetAttributeNS,node,[namespace,name]); }
 export function customElementTreeIsElement(node) { return cssNativeElementBrand(node); }
 export function customElementTreeIsFragment(node) { return isRuntimeFragment(node); }
+export function customElementTreeNewHtmlElement(document,localName) { return newElement(document,localName,''); }
 export function customElementTreeLocalName(node) { return formControlName(node); }
 export function customElementTreeNamespace(node) { return collectionElementNamespace(node); }
 export function privateBaseInitialNoBase(doc) { const buffer = privateBuffer(doc); return !!buffer && !cssOriginApply(treeBufferMayHaveBaseName, buffer, []); }
@@ -6350,11 +6352,12 @@ function assignDocumentTextRealm(document, realm, keepPrototype = false) {
   if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : realm.documentPrototype);
   return document;
 }
-function realmConstructor(constructor, parent, prototypeParent, handler) {
-  const bound = function (...args) {
+function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false) {
+  const callable = function (...args) {
     if (!new.target) throw new TypeError('Illegal constructor');
     return handler(args, new.target);
   };
+  const bound=directConstruction ? new realmProxy(callable,{__proto__:null,construct(_target,args,newTarget){return handler(args,newTarget);}}) : callable;
   let template=cssOriginApply(realmGet,realmTemplates,[constructor]);
   if(!template) {
     const raw=realmDescriptors(constructor.prototype), keys=realmKeys(raw), descriptors={__proto__:null};
@@ -6392,9 +6395,13 @@ export function createWindowTextRealm(document) {
     let constructor=cssOriginApply(realmGet,legacyConstructors,[Type]);
     if(!constructor) {
       constructor=realmConstructor(Type,Element,Element.prototype,(_args,target)=>{
-        if(Type!==HTMLUnknownElement) { const custom=constructCustomElement(target); if(custom!==null)return custom; }
+        if(Type===HTMLUnknownElement)return illegal();
+        const readPrototype=!customElementConstructorUsesStandard(target,document,'htmlconstructor-prototype-order'); // DOM-DEVIATION:htmlconstructor-prototype-order: Chrome158 reads NewTarget.prototype before rejecting a wrong built-in interface.
+        const prototype=readPrototype ? target.prototype : undefined;
+        if(target===constructor)return illegal();
+        const custom=constructCustomElement(target,cssOriginApply(realmGet,legacyInterfaceNames,[Type]),document,readPrototype,prototype);if(custom!==null)return custom;
         return illegal();
-      });
+      },true);
       cssOriginApply(realmSet,legacyConstructors,[Type,constructor]);
     }
     return constructor;

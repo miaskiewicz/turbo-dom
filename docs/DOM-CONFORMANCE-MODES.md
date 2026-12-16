@@ -183,3 +183,10 @@ before guest setup, and receipts always contain the canonical `chrome-158` or
 clears the redundant version environment option. Unknown versions fail before
 execution. Chrome comparison still requires the matching pinned Chrome 158 oracle;
 no 159 score can be produced from 158 evidence.
+
+The npm legacy HTML constructor path also records two direct differences:
+`htmlconstructor-active-registry` chooses the current HTML active constructor
+registry in spec mode; `htmlconstructor-prototype-order` rejects a wrong built-in
+interface before reading its prototype. Chrome158 keeps its recorded registry
+and prototype-read behavior. These are npm-only; no native Rust implementation
+is claimed. See the [exact constructor controls](evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md).
