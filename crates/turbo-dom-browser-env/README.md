@@ -506,10 +506,13 @@ lifecycle hook does not fabricate image bytes. Chrome 158 controls are in
 `src/image_source_lifecycle_chrome158.json`.
 
 HTML images also load a bounded `data:image/png` profile from real native-decoded
-bytes: noninterlaced RGB8/RGBA8/gray8/gray-alpha8, including partial alpha, with
-IHDR/IDAT/IEND, optional sRGB chunks and grayscale transparency keys.
+bytes: noninterlaced RGB8/RGBA8/gray-alpha8, gray1/2/4/8 and indexed1/2/4/8,
+including partial alpha. Supported chunks are IHDR/PLTE/IDAT/IEND/sRGB/tRNS.
+Indexed images require a full 2^bit-depth palette, so every index is defined;
+short alpha tables leave the other palette entries opaque. Gray transparency
+keys are checked against the source bit depth.
 Limits are 8 MiB serialized URL, 6 MiB PNG payload, 8192 per axis and 1,048,576 pixels
-(4 MiB RGBA). CRCs are checked before decoding. Palette, low-bit, 16-bit,
+(4 MiB RGBA). CRCs are checked before decoding. Short palettes, RGB transparency keys, 16-bit,
 interlace, animation and other color/metadata chunks reject with `NotSupportedError`;
 malformed admitted PNGs reject with `EncodingError`. Rejected sources publish no pixels.
 Percent/base64 data URLs and URL fragments are supported. Data source pixels inherit the
@@ -528,7 +531,9 @@ Chrome 158 load order, pattern/ImageBitmap pixels and source-cancel controls are
 8-bit alpha/channel pair in `src/image_png_alpha_chrome158.json`. Raster replay still
 rejects unproved large-readback half ties; enabling alpha source bytes does not widen
 that raster contract. Grayscale alpha/channel pairs, transparency keys and sRGB
-markers have separate controls in `src/image_png_gray_chrome158.json`.
+markers have separate controls in `src/image_png_gray_chrome158.json`. Full palettes,
+all palette alpha/channel pairs, packed rows/padding and every low-bit gray
+transparency key are covered in `src/image_png_palette_chrome158.json`.
 
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path

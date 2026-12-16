@@ -30,6 +30,8 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     let mut color = None;
     let mut saw_data = false;
     let mut transparency = false;
+    let mut depth = 0;
+    let mut palette = false;
     while at < bytes.len() {
         let header = bytes.get(at..at + 8).ok_or("broken")?;
         let length = u32::from_be_bytes(header[..4].try_into().unwrap()) as usize;
@@ -58,16 +60,22 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 if w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 1_048_576 {
                     return Err("unsupported");
                 }
-                if chunk[16] != 8
-                    || !matches!(chunk[17], 0 | 2 | 4 | 6)
-                    || chunk[18..21] != [0, 0, 0]
-                {
+                let valid = match chunk[17] {
+                    0 | 3 => matches!(chunk[16], 1 | 2 | 4 | 8),
+                    2 | 4 | 6 => chunk[16] == 8,
+                    _ => false,
+                };
+                if !valid || chunk[18..21] != [0, 0, 0] {
                     return Err("unsupported");
                 }
+                depth = chunk[16];
                 dimensions = Some((w, h));
                 color = Some(chunk[17]);
             }
-            b"IDAT" if dimensions.is_some() => {
+            b"PLTE" if color == Some(3) && !saw_data && !palette && length == 3usize << depth => {
+                palette = true;
+            }
+            b"IDAT" if dimensions.is_some() && (color != Some(3) || palette) => {
                 saw_data = true;
             }
             b"tRNS"
@@ -75,7 +83,18 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                     && !saw_data
                     && !transparency
                     && length == 2
-                    && chunk[8] == 0 =>
+                    && chunk[8] == 0
+                    && usize::from(chunk[9]) < 1usize << depth =>
+            {
+                transparency = true;
+            }
+            b"tRNS"
+                if color == Some(3)
+                    && palette
+                    && !saw_data
+                    && !transparency
+                    && length > 0
+                    && length <= 1usize << depth =>
             {
                 transparency = true;
             }
