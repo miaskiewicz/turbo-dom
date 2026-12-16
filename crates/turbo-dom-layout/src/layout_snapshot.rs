@@ -26,6 +26,11 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_content;
+pub use layer_content::{
+    LayerFragmentContent, LayerNativeGlyph, LayerNativeText, LayerPaintContent,
+    LayerPaintContentKind, LayerSourceText, LayerSourceTextContent,
+};
 mod layer_clip_region;
 pub use layer_clip_region::{NativeLayerClipRegion, NativeLayerClipRegionError};
 mod layer_clip_aabb;

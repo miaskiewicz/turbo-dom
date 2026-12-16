@@ -380,6 +380,36 @@ clips affect the box and subtree. These shapes are native paint inputs, not a
 complete clip chain or proof of clipped pixels; the capability remains marked
 unavailable for full clip geometry and visibility.
 
+`LayoutSnapshot::capture_layer_paint_content(identity, max_items, max_units,
+max_glyphs)` produces one layer stack and owned content records joined by actual
+fragment IDs. Text records retain the native shaped UTF-8 string and positioned
+glyphs with shaped-byte ranges; text-enabled snapshots additionally provide actual
+original-source UTF-16 ranges, whitespace-collapse, advance and bidi metadata.
+`glyph_text` uses those actual glyph clusters in native order, omitting only
+CSS-collapsed whitespace whose captured advance is zero. The shaped input stays
+unchanged, including its collapsed source characters. Without source provenance,
+`glyph_text` is unavailable; no string-only whitespace normalization is applied.
+Source ranges on anonymous generated runs do not acquire a DOM source identity;
+join the layer's source ID before treating ranges as DOM text offsets. Native font
+size, color and orientation come from the same paint fragments. Glyph IDs are
+native face-local evidence; font bytes and a replay certificate are not exported.
+A deduplicated source-text table distinguishes native source input from original UTF-16 supplied
+to capture, preserving those original units when present. Generated `::marker`
+fragments retain their proven list-item owner; anonymous fragments acquire no
+invented DOM or `::before`/`::after` identity. Solid box background colors are
+included separately from text paint.
+
+The shared source/shaped/glyph-text budget is at most 65,536 UTF-16 units, with at most
+65,536 glyphs and the existing 10,000 layer-item bound. Text fragments are atomic:
+insufficient space returns a typed omission rather than partial glyph clusters.
+Missing source metadata, other paint kinds and unavailable text geometry remain
+explicit. The result owns its data and survives the layout snapshot. Shaped text
+is per native fragment in paint order, not DOM `innerText`, logical reading order,
+complete computed CSS, visible text, or a browser text-layout parity claim. The
+pinned Chrome 158 control covers ASCII case transformation, whitespace collapse,
+font size, color and exclusion of `display:none` text; glyph metrics and complete
+Unicode/bidi text behavior remain separate.
+
 `LayerStackSnapshot::native_rect_clip_chain(fragment_id)` returns native
 rounded-rectangle clip inputs in paint application order, including clip-only
 ancestors replayed for promoted items. It requires a complete native schedule
