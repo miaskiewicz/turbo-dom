@@ -205,13 +205,11 @@ export class AbortSignal extends SignalBase {
     }
     return result;
   }
-  get [Symbol.toStringTag]() { return 'AbortSignal'; }
 }
 export class AbortController {
   constructor() { controllers.set(this, makeSignal()); }
   get signal() { return readControllerSignal(this); }
   abort(reason = undefined) { const signal = controllers.get(this); if (!signal) throw new TypeError('Illegal invocation'); abortSignal(signal, abortReason(reason)); }
-  get [Symbol.toStringTag]() { return 'AbortController'; }
 }
 
 // Web IDL exposes interface members as enumerable own properties.

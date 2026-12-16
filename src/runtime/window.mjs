@@ -641,11 +641,8 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     Range: textRealm.Range,
     HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
     Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
-    DocumentFragment: new Proxy(DocumentFragment, {
-      construct(target, _args, newTarget) {
-        return Reflect.construct(target, [document], newTarget);
-      },
-    }),
+    // Installed from the document's text realm below.
+    DocumentFragment: undefined,
     name: '',
     closed: false,
     // origin is lazy (per-env, captures url) — window.origin is rarely read, so the
