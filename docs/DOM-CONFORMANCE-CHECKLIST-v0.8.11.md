@@ -25,7 +25,7 @@ Targeted selector, table and attribute-map fixes are merged; see [selector repla
 ## npm Chrome mode: 34 differing variants
 
 These variants have at least one paired subtest status different from Chrome. This is a raw comparison; it does not certify the host adapter.
-- [ ] `/dom/collections/HTMLCollection-as-prototype.html` (2 differing subtests)
+- [x] `/dom/collections/HTMLCollection-as-prototype.html` (2 differing subtests; targeted real-realm replay matches Chrome)
 - [x] `/dom/collections/HTMLCollection-delete.html` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests)
 - [ ] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests)
@@ -37,15 +37,15 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/historical.html` (3 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/nodes/Attr-prefix.html` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/nodes/Document-getElementsByTagName.html` (1 differing subtest)
-- [ ] `/dom/nodes/Element-classlist.html` (5 differing subtests)
+- [x] `/dom/nodes/Element-classlist.html` (5 differing subtests; targeted real-realm replay matches Chrome)
 - [ ] `/dom/nodes/Element-getElementsByTagName.html` (1 differing subtest)
-- [ ] `/dom/nodes/Node-childNodes.html` (1 differing subtest)
+- [x] `/dom/nodes/Node-childNodes.html` (1 differing subtest; targeted real-realm replay matches Chrome)
 - [x] `/dom/nodes/Node-cloneNode-svg.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/nodes/Node-cloneNode.html` (7 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/nodes/Node-contains-xml.xml` (1 differing subtest; targeted replay matches Chrome)
-- [ ] `/dom/nodes/Node-insertBefore.html` (6 differing subtests)
+- [x] `/dom/nodes/Node-insertBefore.html` (6 differing subtests; targeted real-realm replay matches Chrome)
 - [x] `/dom/nodes/Node-properties.html` (3 differing subtests; targeted replay matches Chrome)
-- [ ] `/dom/nodes/Node-replaceChild.html` (1 differing subtest)
+- [x] `/dom/nodes/Node-replaceChild.html` (1 differing subtest; targeted real-realm replay matches Chrome)
 - [x] `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/ParentNode-querySelectorAll-scope-change.html` (1 differing subtest; targeted replay passes both modes)
@@ -117,7 +117,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/collections/HTMLCollection-as-prototype.html`
 
-- [ ] HTMLCollection as a prototype should not allow getting .length on the base object
+- [x] HTMLCollection as a prototype should not allow getting .length on the base object (targeted strict replay passes)
 
 ### `/dom/collections/HTMLCollection-delete.html`
 
@@ -159,7 +159,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/lists/DOMTokenList-coverage-for-attributes.html`
 
-- [ ] a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.
+- [x] a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList. (expected WPT mismatch with current IDL)
 
 ### `/dom/nodes/Attr-prefix.html`
 
@@ -186,11 +186,11 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Element-classlist.html`
 
-- [ ] .supports() must throw TypeError (HTML node)
-- [ ] .supports() must throw TypeError (XHTML node)
-- [ ] .supports() must throw TypeError (MathML node)
-- [ ] .supports() must throw TypeError (XML node with null namespace)
-- [ ] .supports() must throw TypeError (foo node)
+- [x] .supports() must throw TypeError (HTML node) (targeted strict replay passes)
+- [x] .supports() must throw TypeError (XHTML node) (targeted strict replay passes)
+- [x] .supports() must throw TypeError (MathML node) (targeted strict replay passes)
+- [x] .supports() must throw TypeError (XML node with null namespace) (targeted strict replay passes)
+- [x] .supports() must throw TypeError (foo node) (targeted strict replay passes)
 
 ### `/dom/nodes/Element-getElementsByTagName.html`
 
@@ -198,7 +198,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Node-childNodes.html`
 
-- [ ] Iterator behavior of Node.childNodes
+- [x] Iterator behavior of Node.childNodes (targeted strict replay passes)
 
 ### `/dom/nodes/Node-cloneNode-svg.html`
 
@@ -220,12 +220,12 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Node-insertBefore.html`
 
-- [ ] Calling insertBefore with a non-Node first argument must throw TypeError.
-- [ ] Calling insertBefore with second argument missing, or other than Node, null, or undefined, must throw TypeError.
-- [ ] Calling insertBefore with a non-Node first argument on a leaf node DocumentType must throw TypeError.
-- [ ] Calling insertBefore with a non-Node first argument on a leaf node Text must throw TypeError.
-- [ ] Calling insertBefore with a non-Node first argument on a leaf node Comment must throw TypeError.
-- [ ] Calling insertBefore with a non-Node first argument on a leaf node ProcessingInstruction must throw TypeError.
+- [x] Calling insertBefore with a non-Node first argument must throw TypeError. (targeted strict replay passes)
+- [x] Calling insertBefore with second argument missing, or other than Node, null, or undefined, must throw TypeError. (targeted strict replay passes)
+- [x] Calling insertBefore with a non-Node first argument on a leaf node DocumentType must throw TypeError. (targeted strict replay passes)
+- [x] Calling insertBefore with a non-Node first argument on a leaf node Text must throw TypeError. (targeted strict replay passes)
+- [x] Calling insertBefore with a non-Node first argument on a leaf node Comment must throw TypeError. (targeted strict replay passes)
+- [x] Calling insertBefore with a non-Node first argument on a leaf node ProcessingInstruction must throw TypeError. (targeted strict replay passes)
 
 ### `/dom/nodes/Node-properties.html`
 
@@ -235,7 +235,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Node-replaceChild.html`
 
-- [ ] Passing null to replaceChild should throw a TypeError.
+- [x] Passing null to replaceChild should throw a TypeError. (targeted strict replay passes)
 
 ### `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html`
 
