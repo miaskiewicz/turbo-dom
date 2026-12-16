@@ -6,6 +6,7 @@
 - [x] Preserve the five 451-variant reports: npm and Rust against Chrome and strict WPT, plus Chrome against strict WPT. Keep raw failures, expected failures, unsupported cases, and provisional hosts distinct. [Verified archive](evidence/dom-conformance-v0.8.11/next50-02b4cee6b/README.md) records source `02b4cee6b`; rerun on final release source is still needed.
 - [ ] Fix the npm Web IDL failures, rerun both modes against Chrome 158 and the pinned IDL, and record remaining gaps honestly.
 - [ ] Finish and verify the already in-flight flex shorthand, inner-group occlusion and image insertion changes. Do not start further v0.9.0 follow-up scope for v0.8.11.
+- [ ] Audit and update GitHub issues #674, #670, #672 and #673 with every remaining gap after the in-flight changes.
 - [x] Deliver the revised bounded #661, #640 and #656 issue scopes. General remaining work stays tracked in #674, #668, #670, #669, #672 and #673; frame ownership integration remains Surf work. Final-source release validation is still required.
 - [ ] Finish the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
