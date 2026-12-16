@@ -136,6 +136,8 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
             #[cfg(feature = "host-internals")]
             hyperlink_activation::set_hyperlink_activation_handler(context, None);
             #[cfg(feature = "host-internals")]
+            document_stream::set_frame_document_loader(context, None);
+            #[cfg(feature = "host-internals")]
             frame_removal::set_frame_removal_handler(context, None);
             #[cfg(feature = "host-internals")]
             frame_removal::set_frame_removal_interest(context, None);
@@ -5105,7 +5107,7 @@ fn set_outer_html<'s>(
     }
     let mark = custom_elements::event_mark(scope);
     let prepared = custom_elements::prepare_parser_inserted(scope, parent_object, &parsed);
-    if !dom_mutations::insert(scope, parent, &children, Some(node), &[node]) {
+    if !dom_mutations::replace_disconnected(scope, parent, &children, node) {
         return;
     }
     let _parent_owner = DomScope::for_object(scope, parent_object);

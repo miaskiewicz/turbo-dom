@@ -24,6 +24,7 @@ const resources = snapshot.observed;
 if (!validNext50EventResources(file, resources)) { write({file, outcome:'unsupported', reason:'unreviewed next50 event resource closure', resources, results:[], complete:null}); await new Promise(() => {}); }
 const source = snapshot.frozen.get('/' + file).toString('utf8');
 const generated = file.endsWith('.js');
+const fixturePath = '/' + file.replace(/\.js$/, '.html'), fixtureUrl = 'http://wpt.invalid' + fixturePath;
 const blocks = generated ? [{inline:source}] : documentScripts(source);
 const program = [];
 for (const block of blocks) {
@@ -38,21 +39,22 @@ if (engine === 'browserEnv') {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-next50-event-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    const scripts = [harness, 'setup({output:false});', ...program.map(step => step.script), NEXT50_EVENT_LISTENER_SENTINEL];
+    const scripts = [harness, `setup({output:false});if(location.pathname!==${JSON.stringify(fixturePath)})throw Error('fixture URL host mismatch');`, ...program.map(step => step.script), NEXT50_EVENT_LISTENER_SENTINEL];
     writeFileSync(probe, makeAsyncProbe(scripts));
     writeFileSync(document, generated ? '<!doctype html>' : source);
-    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
+    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,TURBO_DOM_WPT_DOCUMENT_URL:fixtureUrl,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
     if (run.error?.code === 'ETIMEDOUT') write({file, outcome:'timeout', resources, results:[], complete:null});
     else if (run.error || run.status !== 0) write({file, outcome:'harness-error', reason:run.error?.message || run.stderr, resources, results:[], complete:null});
     else {
       const data = nativeAssertionData(JSON.parse(run.stdout));
-      if (!consumeNext50EventSentinel(data.results)) write({file, outcome:'harness-error', reason:'native listener assertion proof failed', resources, partialResults:data.results, results:[], complete:null});
+      if (!consumeNext50EventSentinel(data.results)) write({file, outcome:data.outcome === 'timeout' ? 'timeout' : 'harness-error', reason:data.reason || 'native listener assertion proof failed', resources, partialResults:data.partialResults ?? data.results ?? [], nativeFailure:data, results:[], complete:null});
       else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, clock:'virtual', host:run.stderr.trim(), ...data, listenerAssertion:'captured-wpt-failure', ...(file==='dom/events/Event-dispatch-click.html'?{navigationHost:{model:'same-document-javascript-url-eval',authority:'probe-host-internals'}}:{})});
     }
   } finally { rmSync(dir, {recursive:true, force:true}); }
 } else if (engine === 'npm') {
   const nativeTimeout = setTimeout, nativeImmediate = setImmediate;
-  const env = createEnvironment(generated ? '<!doctype html>' : source);
+  const env = createEnvironment(generated ? '<!doctype html>' : source, {url:fixtureUrl});
+  if (env.window.location.pathname !== fixturePath) throw Error('fixture URL host mismatch');
   const host = globalThis;
   const excluded = new Set(['globalThis', 'TypeError', 'Error', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError', 'AggregateError', 'Object', 'Array', 'Function', 'Promise', 'Symbol', 'Reflect']);
   for (const key of env.globalKeys) if (typeof key === 'string' && !excluded.has(key)) {
@@ -64,9 +66,7 @@ if (engine === 'browserEnv') {
     if (!/^javascript:/i.test(href)) return;
     nativeTimeout(() => vm.compileFunction('with (window) { return eval(source); }', ['window', 'source'])(env.window, decodeURIComponent(href.slice(11))), 0);
   });
-  const rejections = [];
   const onRejection = (reason, promise) => {
-    rejections.push({message:String(reason)});
     const event = new env.window.Event('unhandledrejection', {cancelable:true});
     Object.assign(event, {reason, promise});
     dispatchTrustedEvent(env.window, event);
@@ -86,7 +86,10 @@ if (engine === 'browserEnv') {
   try { for (const step of program) vm.runInThisContext(step.script, {filename:step.name, timeout:5000}); }
   catch (error) { write({file, outcome:'harness-error', reason:String(error?.stack || error), resources, results, complete:null}); await new Promise(() => {}); }
   vm.runInThisContext(NEXT50_EVENT_LISTENER_SENTINEL, {filename:'next50-listener-proof.js', timeout:5000});
-  if (!consumeNext50EventSentinel(results)) throw Error('listener assertion proof failed');
+  if (!consumeNext50EventSentinel(results)) {
+    write({file, outcome:'harness-error', reason:'listener assertion proof failed', resources, partialResults:results, results:[], complete:null});
+    await new Promise(() => {});
+  }
   host.done();
   env.window.dispatchEvent(new env.window.Event('load'));
   await Promise.race([completion, new Promise(resolve => nativeTimeout(resolve, 10000))]);

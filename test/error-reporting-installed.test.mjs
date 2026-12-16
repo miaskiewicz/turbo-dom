@@ -25,6 +25,8 @@ test('reported engine errors carry real source positions without calling guest s
     Object.defineProperty(error,'stack',{get(){reads++;throw Error('guest stack');}});
     env.window.reportError(error);
     assert.equal(reads,0);assert.equal(events[1].lineno,0);assert.equal(events[1].colno,0);
+    const proxy=new Proxy(error,{getOwnPropertyDescriptor(){reads++;throw Error('guest descriptor');}});
+    env.window.reportError(proxy);assert.equal(reads,0);assert.equal(events[2].error,proxy);assert.equal(events[2].lineno,0);
   }finally{env.reset();}
 });
 

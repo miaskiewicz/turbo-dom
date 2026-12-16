@@ -24,6 +24,16 @@ test('body window handlers follow the current document browsing context',()=>{
     env.document.body.onafterprint=null;
     env.window.dispatchEvent(new env.window.Event('afterprint'));
     assert.equal(seen.length,1);
+    const order=[];
+    env.document.body.onafterprint=()=>order.push('old');
+    env.window.addEventListener('afterprint',()=>order.push('listener'));
+    const replacement=()=>order.push('replacement');
+    env.document.body.onafterprint=replacement;
+    env.window.removeEventListener('afterprint',replacement);
+    env.window.dispatchEvent(new env.window.Event('afterprint'));
+    assert.deepEqual(order,['replacement','listener']);
+    env.document.body.onafterprint=()=>false;
+    assert.equal(env.window.dispatchEvent(new env.window.Event('afterprint',{cancelable:true})),false);
     const getter=Object.getOwnPropertyDescriptor(env.window.HTMLBodyElement.prototype,'onmessage').get;
     assert.throws(()=>getter.call(env.document.createElement('div')),TypeError);
   }finally{env.reset?.();}

@@ -71,6 +71,8 @@
     define(Document.prototype,name,{__proto__:null,get:make(function(){return native(operation,this);},'get '+name,0),enumerable:true,configurable:true});
     if(Object.hasOwn(g.document,name))delete g.document[name];
   }
+  __tsNs.setNamedMapDocumentTypeReader(document=>native('contentType',document));
+  delete __tsNs.setNamedMapDocumentTypeReader;
   define(Node.prototype,'baseURI',{__proto__:null,get:make(function(){return native('baseURI',this);},'get baseURI',0),enumerable:true,configurable:true});
   const viewGetter=Object.getOwnPropertyDescriptor(Document.prototype,'defaultView').get;
   const locationGet=make(function(){const view=apply(viewGetter,this,[]);return view===null?null:view.location;},'get location',0);

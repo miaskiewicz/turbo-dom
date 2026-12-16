@@ -397,6 +397,57 @@ fn capture_file_frame_and_terminate<'s>(
     scope.terminate_execution();
 }
 
+/// A decoded response for a same-origin frame navigation owned by the embedder.
+#[cfg(feature = "host-internals")]
+pub struct FrameDocument {
+    pub source: String,
+    pub mime_type: String,
+    pub encoding: String,
+}
+/// The host must authorize the request and return the actual response bytes and MIME.
+#[cfg(feature = "host-internals")]
+pub type FrameDocumentLoader = fn(&str) -> Option<FrameDocument>;
+#[cfg(feature = "host-internals")]
+struct FrameLoader(FrameDocumentLoader);
+#[cfg(feature = "host-internals")]
+pub fn set_frame_document_loader(
+    context: v8::Local<v8::Context>,
+    loader: Option<FrameDocumentLoader>,
+) {
+    if let Some(loader) = loader {
+        context.set_slot(std::rc::Rc::new(FrameLoader(loader)));
+    } else {
+        context.remove_slot::<FrameLoader>();
+    }
+}
+#[cfg(feature = "host-internals")]
+fn frame_response(
+    parent: v8::Local<v8::Context>,
+    handle: Handle,
+) -> Result<Option<(FrameDocument, String)>, ()> {
+    let Some(loader) = parent.get_slot::<FrameLoader>() else {
+        return Ok(None);
+    };
+    let source = with_tree(|tree| tree.get_attribute(handle, "src").map(str::to_owned))
+        .flatten()
+        .unwrap_or_default();
+    if source.is_empty() || source == "about:blank" {
+        return Ok(None);
+    }
+    let base = url::Url::parse(&document_base::url()).map_err(|_| ())?;
+    let url = base.join(&source).map_err(|_| ())?;
+    if !matches!(url.scheme(), "http" | "https") || url.origin() != base.origin() {
+        return Err(());
+    }
+    let response = (loader.0)(url.as_str()).ok_or(())?;
+    if !matches!(
+        response.mime_type.as_str(),
+        "text/html" | "application/xml" | "application/xhtml+xml" | "image/svg+xml"
+    ) {
+        return Err(());
+    }
+    Ok(Some((response, url.to_string())))
+}
 fn frame<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     value: v8::Local<'s, v8::Value>,
@@ -418,6 +469,8 @@ fn frame<'s>(
             .get(&owner_id)
             .and_then(|context| context.to_local(scope))
     })?;
+    #[cfg(feature = "host-internals")]
+    let response = frame_response(parent, handle).ok()?;
     let inherit_file_host = parent
         .get_slot::<blob_file_host::StandaloneFileHost>()
         .is_some();
@@ -427,13 +480,34 @@ fn frame<'s>(
     inherit_dom_conformance(parent, context);
     {
         let scope = &mut v8::ContextScope::new(scope, context);
-        if inherit_file_host {
+        #[cfg(feature = "host-internals")]
+        if let Some((response, _)) = &response {
+            if inherit_file_host {
+                return None;
+            }
+            if response.mime_type == "text/html" {
+                install_independent_html(scope, &response.source);
+            } else {
+                install_independent_xml(
+                    scope,
+                    &response.source,
+                    &response.mime_type,
+                    &response.encoding,
+                )
+                .ok()?;
+            }
+        }
+        #[cfg(feature = "host-internals")]
+        let loaded = response.is_some();
+        #[cfg(not(feature = "host-internals"))]
+        let loaded = false;
+        if !loaded && inherit_file_host {
             install_independent_tree_mode(
                 scope,
                 Tree::parse_with_processing_instructions("<html><head></head><body></body></html>"),
                 false,
             );
-        } else {
+        } else if !loaded {
             install_independent_html(scope, "<html><head></head><body></body></html>");
         }
         let child_id = context.get_slot::<DomContextId>()?.0;
@@ -473,6 +547,16 @@ fn frame<'s>(
         );
         let child_window = context.global(scope);
         frame_identity::bind_child(scope, frame, document, child_window)?;
+        #[cfg(feature = "host-internals")]
+        if let Some((_, url)) = &response {
+            if !seed_host_location(scope, document, url) {
+                return None;
+            }
+        }
+        #[cfg(feature = "host-internals")]
+        if let Some(loader) = parent.get_slot::<FrameLoader>() {
+            set_frame_document_loader(context, Some(loader.0));
+        }
     }
     if scope.is_execution_terminating() {
         return None;

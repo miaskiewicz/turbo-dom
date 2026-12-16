@@ -7522,6 +7522,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var getLocalTag=Object.getOwnPropertyDescriptor(elementProto,'localName').get;
     var nativeAttributes=Object.getOwnPropertyDescriptor(elementProto,'attributes').get;$N.nativeAttributes=nativeAttributes;
     var mapRecords=new WeakMap(),mapsByElement=new WeakMap(),namedFactory=__ns.makeNamedObject;
+    var namedMapDocumentType=null,namedMapUppercase=/[A-Z]/,namedMapRegexTest=RegExp.prototype.test;
+    __ns.setNamedMapDocumentTypeReader=function(read){namedMapDocumentType=read;};
+    function namedMapNameVisible(owner,name){
+      return !namedMapDocumentType || $call(getNamespace,owner)!=='http://www.w3.org/1999/xhtml' || namedMapDocumentType($call(computedStyleNativeOwner,owner))!=='text/html' || !$call(namedMapRegexTest,namedMapUppercase,name);
+    }
     var namedMapCtor=defineInterface('NamedNodeMap',Object.prototype),namedMapProto=namedMapCtor;
     function mapOwner(map){var record=collectionGet?collectionGet(map):null,owner=record&&record.kind==='NamedNodeMap'?record.owner:collectionGet?null:mapRecords.get(map);if(!owner)throw new TypeError('Illegal invocation');return owner;}
     function mapEntries(map){return nativeAttributes.call(mapOwner(map));}
@@ -7540,10 +7545,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.defineProperty(namedMapProto,Symbol.iterator,{value:__ns.makeNativeFunction(function(){var map=this;mapOwner(map);var index=0;return {next(){var entries=mapEntries(map);return index<entries.length?{value:entries[index++],done:false}:{value:undefined,done:true};},[Symbol.iterator](){return this;}};},'values',0),writable:true,configurable:true});
     // Operation dispatcher for the NamedNodeMap proxy. A `switch` lets the many kinds share
     // one helper; without it the proxy callback blew the cc <= 12 ceiling.
-    function namedAttrsOp(operation, attribute, entries, index){
+    function namedAttrsOp(operation, attribute, entries, index, owner){
       switch (operation) {
         case 'indices': return Array.from(entries, function(_, i){ return i; });
-        case 'keys': return Array.from(new Set(Array.from(entries, function(entry){ return entry.name; })));
+        case 'keys': return Array.from(new Set(Array.from(entries, function(entry){ return entry.name; }).filter(function(name){return namedMapNameVisible(owner,name);})));
         case 'get': return attribute;
         case 'has': return !!attribute;
         case 'descriptor': return attribute ? { value: attribute, writable: false, enumerable: index !== null, configurable: true } : undefined;
@@ -7551,7 +7556,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         case 'delete': return attribute ? false : undefined;
       }
     }
-    Object.defineProperty(elementProto,'attributes',{get:__ns.makeNativeFunction(function(){getTag.call(this);var owner=this,map=$call($wmGet,mapsByElement,owner);if(map)return map;map=namedFactory(namedMapProto,function(operation,key,value){var entries=nativeAttributes.call(owner),index=/^(0|[1-9]\d*)$/.test(key)?Number(key):null,attribute=index===null?Array.from(entries).find(function(entry){return entry.name===key;}):entries[index];return namedAttrsOp(operation,attribute,entries,index);},true);$c.set(mapRecords,map,owner);if(collectionSet)collectionSet(map,{kind:'NamedNodeMap',owner:owner});$c.set(mapsByElement,owner,map);return map;},'get attributes',0),enumerable:true,configurable:true});
+    Object.defineProperty(elementProto,'attributes',{get:__ns.makeNativeFunction(function(){getTag.call(this);var owner=this,map=$call($wmGet,mapsByElement,owner);if(map)return map;map=namedFactory(namedMapProto,function(operation,key,value){var entries=nativeAttributes.call(owner),index=/^(0|[1-9]\d*)$/.test(key)?Number(key):null,attribute=index===null?Array.from(entries).find(function(entry){return entry.name===key;}):entries[index];if(index===null&&!namedMapNameVisible(owner,key))attribute=undefined;return namedAttrsOp(operation,attribute,entries,index,owner);},true);$c.set(mapRecords,map,owner);if(collectionSet)collectionSet(map,{kind:'NamedNodeMap',owner:owner});$c.set(mapsByElement,owner,map);return map;},'get attributes',0),enumerable:true,configurable:true});
     var isShadowRoot=__ns.domAccessor('__isShadowRoot',false,'Node');
     var probe=d.createElement('div');
     var fragmentQuery=Object.getOwnPropertyDescriptor(probe,'__fragmentQuerySelector').value;

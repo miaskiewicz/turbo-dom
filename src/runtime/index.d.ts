@@ -209,6 +209,7 @@ export declare class Document extends Node {
   createNSResolver(node: Node): Node;
 }
 
+export declare class HTMLDocument extends Document { private constructor(); }
 export declare class XMLDocument extends Document { private constructor(); }
 export declare class DOMImplementation {
   private constructor();

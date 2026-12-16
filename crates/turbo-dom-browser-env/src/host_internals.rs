@@ -100,6 +100,9 @@ pub use crate::browser_env::frame_removal::{
     frame_host_still_in_removal, frame_hosts_in_removal_order, set_frame_removal_handler,
     set_frame_removal_interest, FrameRemovalHandler, FrameRemovalInterest, FrameRemovalScanError,
 };
+pub use crate::browser_env::document_stream::{
+    set_frame_document_loader, FrameDocument, FrameDocumentLoader,
+};
 pub use crate::browser_env::hyperlink_activation::{
     hyperlink_activation_handled, set_hyperlink_activation_handler, HyperlinkActivationHandler,
 };

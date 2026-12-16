@@ -32,7 +32,7 @@ const server = createServer((request, response) => {
     let body=frozen.get(path);
     if(!body) throw Error('resource was not declared');
     body=instrumentChromeResource(path,body);
-    response.setHeader('content-type', extname(path)==='.js' ? 'text/javascript' : 'text/html');
+    response.setHeader('content-type', ({'.js':'text/javascript','.xml':'application/xml','.xhtml':'application/xhtml+xml','.svg':'image/svg+xml'}[extname(path)] ?? 'text/html'));
     response.end(body);
   } catch { response.statusCode=404; response.end('missing WPT resource'); }
 });

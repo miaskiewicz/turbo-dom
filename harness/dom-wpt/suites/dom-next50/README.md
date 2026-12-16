@@ -32,7 +32,8 @@ node harness/dom-wpt/next50-run.mjs --out /path/to/fresh-results \
 ```
 
 Pass the battery's pinned Chrome/Playwright or Rust probe flags for those hosts.
-Each case retains raw stdout/stderr and source/binary identity. A runner error,
+Each case retains raw stdout/stderr and source/binary identity. The runner also
+rejects a changed source or binary identity between cases. A runner error,
 unsupported route, timeout or harness error remains visible; the runner exits
 nonzero unless every raw assertion passes. Chrome-profile expected deviations
 are not converted into raw passes by this runner.

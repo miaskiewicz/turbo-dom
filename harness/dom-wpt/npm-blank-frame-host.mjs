@@ -1,9 +1,13 @@
 import vm from 'node:vm';
 import {createEnvironment} from './npm-conformance-runtime.mjs';
+import {DOMParser,bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
+import {createWindow} from '../../src/runtime/window.mjs';
+import {setDocumentConformance} from '../../src/runtime/conformance.mjs';
+import {initializeDocumentBase} from '../../src/runtime/url-reflection.mjs';
 import {registerDocumentFrameHost} from '../../src/runtime/frame-host.mjs';
 
 // Blank same-origin browsing contexts only. Resource navigation fails closed.
-export function installBlankFrameHost(env, parent, options = {}) {
+export function installBlankFrameHost(env, parent, options = {}, loadResource = null) {
   const records = new Map(), retired = new Set(), pending = new Set();
   let indexedCount = 0;
   let disposed = false;
@@ -11,16 +15,25 @@ export function installBlankFrameHost(env, parent, options = {}) {
   function read(frame, property) {
     if (!frame || !frame.isConnected || disposed) return null;
     const source = frame.getAttribute('src');
-    if (frame.hasAttribute('srcdoc') || source && source !== 'about:blank') {
+    if (frame.hasAttribute('srcdoc') || source && source !== 'about:blank' && !loadResource) {
       throw new Error('Blank frame host cannot load resource navigation');
     }
     let record = records.get(frame);
     if (!record) {
-      const child = createEnvironment('<!doctype html><html><head></head><body></body></html>', {...options, observable:true});
+      const response=source&&source!=='about:blank'?loadResource(frame):null;
+      let child;
+      if(response&&response.mimeType!=='text/html'){
+        const document=new DOMParser().parseFromString(response.source,response.mimeType);
+        setDocumentConformance(document,env.conformance.id);
+        const realm=createWindow(document,{...options,observable:true,url:response.url});
+        initializeDocumentBase(document);
+        child={document,window:realm.window,globalKeys:realm.globalKeys,reset:()=>realm.resetGlobals()};
+      }else child = createEnvironment(response?.source??'<html><head></head><body></body></html>', {...options,observable:true,...(response?{url:response.url}:{})});
       const sandbox = {};
       for (const key of child.globalKeys) if (typeof key === 'string') sandbox[key] = child.window[key];
       const context = vm.createContext(sandbox);
       const window = vm.runInContext('globalThis', context);
+      bindDocumentRealmTypeError(child.document,vm.runInContext('TypeError',context));
       context.window = context.self = context.frames = window;
       context.parent = parent;
       context.top = parent.top ?? parent;
@@ -28,7 +41,9 @@ export function installBlankFrameHost(env, parent, options = {}) {
       context.eval = source => vm.runInContext(String(source), context);
       child.document.defaultView = window;
       context.length = 0;
-      record = {child, context, window};
+      record = {child, context, window,response};
+      const inline=frame.getAttribute('onload');
+      if(inline!==null&&frame.onload===null)frame.onload=vm.compileFunction('with(this.ownerDocument){with(this){'+inline+'\n}}',['event'],{filename:response?.url??'frame-onload.js'});
       records.set(frame, record);
       const index=frameList().indexOf(frame);
       if(index>=0){Object.defineProperty(parent,String(index),{get:()=>read(frameList()[index],'contentWindow'),configurable:true,enumerable:true});indexedCount=Math.max(indexedCount,index+1);}
@@ -65,7 +80,8 @@ export function installBlankFrameHost(env, parent, options = {}) {
   Object.defineProperty(parent, 'length', {get:() => frameList().length, configurable:true});
   scan();
   return {
-    model:'vm-same-origin-blank-frame',
+    model:loadResource?'vm-same-origin-resource-frame':'vm-same-origin-blank-frame',
+    responses:()=>[...records.values(),...retired].filter(record=>record.response).map(record=>({url:record.response.url,mimeType:record.child.document.contentType,sha256:record.response.sha256,documentURL:record.child.document.URL,compatMode:record.child.document.compatMode,doctype:record.child.document.doctype?.name??null})),
     scan,
     dispose() {
       disposed = true;

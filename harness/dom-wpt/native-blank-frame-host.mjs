@@ -34,3 +34,20 @@ export const NATIVE_BLANK_FRAME_HOST_SOURCE = `(() => {
   scan();
   globalThis.__wptBlankFrameHost={model:'native-same-origin-blank-frame-lifecycle'};
 })();`;
+
+export function nativeResourceFrameHostSource(resources) {
+  const table=JSON.stringify(resources);
+  return NATIVE_BLANK_FRAME_HOST_SOURCE
+    .replace('const known=new WeakMap();',`const resources=${table},requests=[];const known=new WeakMap();`)
+    .replace("if(frame.hasAttribute('srcdoc')||(src&&src!=='about:blank'))throw Error('Blank frame host cannot load resource navigation');",`if(frame.hasAttribute('srcdoc'))throw Error('srcdoc is outside the frozen response host');
+    const requested=src&&src!=='about:blank'?new URL(src,document.URL).href:null;
+    const path=requested?new URL(requested).pathname:null;
+    const response=path?resources[path]:null;
+    if(path&&!response)throw Error('Frame response absent from frozen resources');`)
+    .replace('known.set(frame,child);',`known.set(frame,child);
+      if(response){
+        if(child.document.URL!==requested||child.document.contentType!==response.mimeType)throw Error('Native frame response document metadata mismatch');
+        requests.push({url:requested,sha256:response.sha256,mimeType:child.document.contentType,documentURL:child.document.URL,compatMode:child.document.compatMode,doctype:child.document.doctype?.name??null});
+      }`)
+    .replace("globalThis.__wptBlankFrameHost={model:'native-same-origin-blank-frame-lifecycle'};", "globalThis.__wptBlankFrameHost={model:'native-same-origin-resource-frame',responses:requests};");
+}

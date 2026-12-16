@@ -33,6 +33,8 @@ fn terminate_test_task(
 }
 
 mod wpt_conformance;
+mod wpt_frame_resources;
+mod wpt_script_host;
 
 #[cfg(feature = "host-internals")]
 fn javascript_url_activation(scope: &mut v8::PinScope, anchor: v8::Local<v8::Object>) -> bool {
@@ -83,6 +85,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::set_dom_conformance(scope, conformance);
         browser_env::install_independent_html(scope, &html);
+        wpt_frame_resources::install(context)?;
+        if std::env::var_os("TURBO_DOM_WPT_INLINE_SCRIPT_HOST").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            wpt_script_host::install(scope)?;
+        }
+        if let Ok(url) = std::env::var("TURBO_DOM_WPT_DOCUMENT_URL") {
+            #[cfg(feature = "host-internals")]
+            {
+                let key = v8::String::new(scope, "document").unwrap();
+                let document = context
+                    .global(scope)
+                    .get(scope, key.into())
+                    .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                    .ok_or("document URL host has no document")?;
+                if !turbo_dom_browser_env::host_internals::seed_primary_document_location(
+                    scope, document, &url,
+                ) {
+                    return Err("document URL host failed".into());
+                }
+            }
+            #[cfg(not(feature = "host-internals"))]
+            return Err("document URL host requires host-internals".into());
+        }
         if std::env::var_os("TURBO_DOM_WPT_JAVASCRIPT_URL_HOST").as_deref()
             == Some(std::ffi::OsStr::new("1"))
         {

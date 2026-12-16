@@ -37,7 +37,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -603,7 +603,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
-      windowDefine(target,key,{__proto__:null,value:key==='HTMLDocument' ? textRealm.Document : textRealm[key],writable:true,configurable:true,enumerable:false});
+      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
   const base = {
@@ -638,6 +638,10 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
+  class Window extends WindowEventTarget { constructor() { throw new OwnedWindowTypeError('Illegal constructor'); } }
+  windowDefine(Window.prototype, Symbol.toStringTag, {value:'Window', configurable:true});
+  windowSetPrototype(base, Window.prototype);
+  windowDefine(base, 'Window', {value:Window, writable:true, configurable:true, enumerable:false});
 
   installObservableWindowAliases(observable,base,textRealm);
   windowDefine(base,'event',{__proto__:null,enumerable:true,configurable:true,get(){return readWindowCurrentEvent(this===base?windowProxy:this);},set(value){readWindowCurrentEvent(this===base?windowProxy:this);windowDefine(this,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});}});
@@ -736,10 +740,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   function prepareOwnedGlobals() {
     let installOwnedGlobals=null;
     if(ownedRequest) {
-      class Window extends EventTarget {constructor(){throw new OwnedWindowTypeError('Illegal constructor');}}
-      windowSetPrototype(base,Window.prototype);
       delete base.addEventListener;delete base.removeEventListener;delete base.dispatchEvent;
-      base.Window=Window;
       const target=ownedRequest.target, originals=new Map();
       const prototype=windowGetPrototype(target), keys=windowReflectOwnKeys(target);
       for(let index=0;index<keys.length;index++)eventWindowApply(ownedMapSet,originals,[keys[index],ownedDescriptor(windowReflectDescriptor(target,keys[index]))]);
@@ -756,7 +757,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
         if(failed)throw new OwnedWindowTypeError('Owned global Window cleanup failed');
       };
       installOwnedGlobals=()=>{
-      const names=[...new Set(['window','self','parent','top','frames',...observableGlobals,...Object.keys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
+      const names=[...new Set(['window','self','parent','top','frames','Window',...observableGlobals,...Object.keys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
       for(const key of names){const descriptor=windowReflectDescriptor(target,key);if(descriptor&&!descriptor.configurable)throw new OwnedWindowTypeError('Owned global property is not configurable: '+key);}
       windowSetPrototype(target,Window.prototype);
       for(const key of names) {
@@ -793,7 +794,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), ...optionalWindowKeys(observable,'DocumentFragment'), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: ['Window', ...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), ...optionalWindowKeys(observable,'DocumentFragment'), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);
@@ -1055,7 +1056,7 @@ function cssSupports(a, b) {
 const STATIC_BASE = {
   NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, NamedNodeMap, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList, ValidityState,
   // DOM + event constructors (cheap class refs)
-  Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
+  Node, Attr, Element, HTMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
   Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
@@ -1063,7 +1064,7 @@ const STATIC_BASE = {
   DataTransfer,
   // every element is a plain Element → `el instanceof HTMLElement` is true.
   // Tag-specific interfaces match by localName via Symbol.hasInstance.
-  HTMLElement: Element, DOMTokenList, SVGElement, SVGAElement, MathMLElement,
+  HTMLElement, DOMTokenList, SVGElement, SVGAElement, MathMLElement,
   // SVG interface globals. Libs (and test setup mocks) do
   // `Object.defineProperty(SVGSVGElement.prototype, 'viewBox', …)` and
   // `el instanceof SVGSVGElement`; an undefined global is a hard ReferenceError.
@@ -1115,7 +1116,7 @@ const STATIC_BASE = {
   HTMLHeadElement: tagClass('head'), HTMLHtmlElement,
   HTMLDataElement: tagClass('data'), HTMLTimeElement: tagClass('time'),
   HTMLSlotElement: tagClass('slot'), HTMLMenuElement: tagClass('menu'),
-  HTMLDocument: Document,
+  HTMLDocument,
   MutationObserver, MutationRecord, DOMParser, XMLSerializer, CSSStyleSheet,
   URL: TURBO_URL, URLSearchParams: typeof URLSearchParams !== 'undefined' ? URLSearchParams : undefined,
   Blob: BlobBase, File: TURBO_FILE,

@@ -24,7 +24,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { plan, readCohorts } from './battery-plan.mjs';
+import { plan, readCohorts, provisionalHost } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { inertImageSource, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
@@ -158,6 +158,7 @@ export function summarizeBatteryReports(variants, reports, engine) {
     else totals.harnessError++;
     for (const result of report.results) {
       if ((result.status === 0 || result.status === 1) && !countable) continue;
+      if(engine==='npm'&&['node-main-realm-observer','node-main-realm-events','node-main-realm-vm-blank-frames'].includes(report.provisionalHost)&&(result.status===0||result.status===1)){const key=result.status===0?'provisionalHostPass':'provisionalHostFail';totals[key]=(totals[key]??0)+1;continue;}
       if (result.status === 0) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostPass++; else if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (expectsClassicHost(engine, report.file)) totals.classicHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
       else if (result.status === 1) { if (expectsPrecreatedLoad(engine, report.file)) totals.loadHostFail++; else if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (expectsClassicHost(engine, report.file)) totals.classicHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
       else if (result.status === 2) totals.timeoutSubtests++;
@@ -399,6 +400,8 @@ async function cli(args) {
       report.outcome = 'harness-error';
       report.reason = 'missing or conflicting runtime conformance control';
     }
+    const adaptation=provisionalHost(engine,worker);
+    if(adaptation)report.provisionalHost=adaptation;
     report.domConformance = engine === 'chrome' ? null : domConformance;
     report.execution = {...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code ?? null};
     save(report);

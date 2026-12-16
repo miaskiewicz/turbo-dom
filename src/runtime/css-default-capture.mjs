@@ -9,8 +9,8 @@ import { nativeCssNodeKind, nativeCssTextRealmPrototype, readPrivateElementAttri
 // Bounded transient DOM facts. Only stable weak IDs survive capture; no CSS or
 // layout policy is evaluated here and native models receive primitive DTOs only.
 import {
-  Document,
-  Element,
+  Document, HTMLDocument,
+  Element, HTMLElement,
   Text,
   Comment,
   ProcessingInstruction,
@@ -61,7 +61,7 @@ const bufferMethods = objectFromEntries(
     .filter((name) => name !== 'constructor' && name !== 'soa')
     .map((name) => [name, descriptor(Buffer.prototype, name).value]),
 );
-const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement, Document];
+const constructors = [Element, HTMLElement, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement, Document, HTMLDocument];
 const originalPrototypes = new NativeWeakSet();
 const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.prototype.add;
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
@@ -84,13 +84,13 @@ function originalValue(object,name,value) { const field=descriptor(object,name);
 
 const nodeFields = '__listeners';
 function constructionFields(Constructor) {
-  if ([Element, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
+  if ([Element, HTMLElement, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
     return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );
   if ([Text, Comment, ProcessingInstruction].includes(Constructor)) return `${nodeFields} _data`.split(' ');
   if (Constructor === DocumentType) return `${nodeFields} name publicId systemId`.split(' ');
-  if (Constructor === Document)
+  if (Constructor === Document || Constructor === HTMLDocument)
     return `${nodeFields} __active defaultView __mo __moPending __ceRegistry`.split(' ');
   return nodeFields.split(' ');
 }

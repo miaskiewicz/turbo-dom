@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6339
+          "line": 6351
         }
       ]
     },
@@ -79,7 +79,7 @@
       "rationale": "The DOM dispatch algorithm invokes capture listeners before non-capture listeners at target. Pinned Chrome 158 instead invokes standalone EventTarget listeners in registration order; the fallback intentionally preserves this observed behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.js",
-        "line": 371
+        "line": 411
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/event-target-order/README.md"
@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 689
+          "line": 674
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1511
+          "line": 1512
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1462
+          "line": 1463
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1366
+          "line": 1367
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1375
+          "line": 1376
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6340
+          "line": 6352
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6341
+          "line": 6353
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6342
+          "line": 6354
         }
       ]
     },
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 658
+          "line": 651
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1904
+          "line": 1905
         }
       ]
     },
@@ -369,23 +369,23 @@
         "kind": "direct",
         "id": "attribute-null-namespace-priority"
       },
-      "rationale": "The DOM lookup algorithm chooses the first matching qualified name in the attribute list. Pinned Chrome 158 instead selects a null-namespace match before an earlier namespaced match; Turbo DOM follows this observed priority.",
+      "rationale": "The DOM lookup algorithm chooses the first matching qualified name in the attribute list. Pinned Chrome 158 instead prefers an unprefixed local-name match over an earlier prefixed qualified-name match. Unprefixed namespaced and plain attributes still obey list order. A fresh sixteen-row control covers both insertion orders and getAttribute, getAttributeNode, setAttribute and removeAttribute; the Chrome profile preserves only this scoped prefixed-name exception.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/native_attributes.rs",
         "line": 11
       },
       "documentation": {
-        "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"
+        "path": "docs/dom-conformance/attribute-qualified-lookup.md"
       },
       "oracle": {
-        "path": "harness/dom-wpt/oracles/attr-prefix-chrome-158.json",
-        "sha256": "08895a229a42c397261e4b40534398c67380bd0c2f595dff47cf321a8bab7052",
+        "path": "harness/dom-wpt/oracles/attribute-qualified-lookup-chrome-158.json",
+        "sha256": "0b418848db6707a17ea300de4f6d4986a2b2f5946c9766ef6656be90c95bbc39",
         "controlId": "attribute-null-namespace-priority"
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1931
+          "line": 1932
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6343
+          "line": 6355
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6344
+          "line": 6356
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6345
+          "line": 6357
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6346
+          "line": 6358
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6347
+          "line": 6359
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6348
+          "line": 6360
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6349
+          "line": 6361
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6350
+          "line": 6362
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6351
+          "line": 6363
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6352
+          "line": 6364
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1948
+          "line": 1949
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1634
+        "line": 1635
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6623
+          "line": 6638
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6213
+          "line": 6223
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 6995
+        "line": 7010
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -883,7 +883,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 166
+          "line": 167
         }
       ]
     },
@@ -929,7 +929,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 746
+          "line": 731
         }
       ],
       "documentation": {
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3654
+        "line": 3660
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -991,7 +991,7 @@
       "additionalCode": [
         {
           "path": "crates/turbo-dom-browser-env/src/dom_mutations.rs",
-          "line": 116
+          "line": 125
         }
       ]
     }

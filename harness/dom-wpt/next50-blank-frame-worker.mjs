@@ -8,6 +8,7 @@ import { snapshotResources } from './resource-snapshot.mjs';
 import { documentScripts } from './browser-env-document.mjs';
 import { makeAsyncProbe } from './browser-env-async.mjs';
 import { nativeAssertionData } from './native-assertion-delivery.mjs';
+import {bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
 import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { setHyperlinkActivationHost } from '../../src/runtime/dom.mjs';
 import { dispatchTrustedEvent } from '../../src/runtime/events.mjs';
@@ -54,6 +55,8 @@ if (engine === 'browserEnv') {
   const nativeTimeout = setTimeout, nativeImmediate = setImmediate;
   const env = createEnvironment(source, {observable:true});
   const host = globalThis;
+  for(const key of ['Object','Array','Function','Promise','Symbol','TypeError','Error','RangeError','SyntaxError','ReferenceError','EvalError','URIError','AggregateError','Reflect'])env.window[key]=host[key];
+  bindDocumentRealmTypeError(env.document,host.TypeError);
   const excluded = new Set(['globalThis', 'TypeError', 'Error', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError', 'AggregateError', 'Object', 'Array', 'Function', 'Promise', 'Symbol', 'Reflect']);
   for (const key of env.globalKeys) if (typeof key === 'string' && !excluded.has(key)) {
     try { Object.defineProperty(host, key, {value:env.window[key], writable:true, configurable:true, enumerable:true}); } catch {}

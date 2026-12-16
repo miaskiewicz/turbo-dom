@@ -46,3 +46,37 @@ test('Comment constructor binds each document in scoped and plain windows',()=>{
     }finally{a.reset();b.reset();}
   }
 });
+
+test('selector validation uses the operation realm and preserves guest exceptions',()=>{
+  const env=createEnvironment(undefined,{observable:true});
+  const host=installBlankFrameHost(env,env.window);
+  try{
+    const frame=env.document.createElement('iframe');env.document.body.appendChild(frame);
+    const child=frame.contentWindow,ChildTypeError=child.TypeError;
+    const childElement=child.document.createElement('p');
+    const rootElement=env.document.createElement('p');
+    const childMethod=child.Element.prototype.matches;
+    const rootMethod=env.window.Element.prototype.matches;
+    assert.throws(()=>child.document.querySelector(),error=>error instanceof ChildTypeError&&!(error instanceof TypeError));
+    assert.throws(()=>childMethod.call(rootElement),error=>error instanceof ChildTypeError);
+    assert.throws(()=>rootMethod.call(childElement),error=>error instanceof TypeError&&!(error instanceof ChildTypeError));
+    const guestError=new TypeError('guest');
+    assert.throws(()=>child.document.querySelector({toString(){throw guestError;}}),error=>error===guestError);
+    assert.throws(()=>child.document.querySelector({toString(){return rootMethod.call(childElement);}}),error=>error instanceof TypeError&&!(error instanceof ChildTypeError));
+    child.TypeError=function PageReplacement(){};
+    assert.throws(()=>child.document.querySelector(),error=>error instanceof ChildTypeError);
+  }finally{host.dispose();env.reset();}
+});
+
+test('target selector tracks the real document fragment and first connected target',()=>{
+  const env=createEnvironment('<!doctype html><body><p id="one"></p><p id="two"></p>',{url:'http://wpt.invalid/page#one'});
+  try{
+    const one=env.document.getElementById('one'),two=env.document.getElementById('two');
+    assert.equal(env.document.querySelector(':target'),one);
+    assert.equal(one.cloneNode().matches(':target'),false);
+    env.window.location.hash='#two';
+    assert.equal(env.document.querySelector(':target'),two);
+    assert.deepEqual([...env.document.querySelectorAll(':target')],[two]);
+    assert.equal(one.matches(':target'),false);
+  }finally{env.reset();}
+});

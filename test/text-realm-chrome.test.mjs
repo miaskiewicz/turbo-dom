@@ -103,8 +103,8 @@ test('native CSS accepts genuine realm text and refuses prototype edits until ex
 test('lazy realm globals expose real data descriptors through edits and deletion', () => {
   const a=createEnvironment(),b=createEnvironment(),c=createEnvironment();
   try {
-    assert.equal(a.document.constructor,a.window.Document);
-    for(const name of ['Text','CDATASection','Document','XMLDocument','DOMParser']) {
+    assert.equal(a.document.constructor,a.window.HTMLDocument);
+    for(const name of ['Text','CDATASection','Document','HTMLDocument','XMLDocument','DOMParser']) {
       const descriptor=Object.getOwnPropertyDescriptor(a.window,name);
       assert.equal(descriptor.value,a.window[name]);
       assert.equal(descriptor.get,undefined);

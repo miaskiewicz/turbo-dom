@@ -1,0 +1,36 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "fcedce8154a2f61088763d3e6b085f5166c8ac2caf7e38ebf79f2f918139beb7",
+  "result": {
+    "rootName": "HTMLDocument",
+    "distinct": true,
+    "constructorName": "HTMLDocument",
+    "plainDocumentName": "Document",
+    "rootPrototype": true,
+    "parentPrototype": true,
+    "constructorParent": true,
+    "prototypeKeys": [
+      "constructor",
+      "Symbol(Symbol.toStringTag)"
+    ],
+    "illegal": true,
+    "createdName": "HTMLDocument",
+    "parsedName": "HTMLDocument",
+    "cloneName": "HTMLDocument",
+    "templateName": "HTMLDocument",
+    "xmlName": "XMLDocument",
+    "rootInstance": true,
+    "plainNotHtml": true,
+    "xmlNotHtml": true
+  },
+  "windowShape": {
+    "windowEnumerable": false,
+    "tag": {
+      "value": "Window",
+      "writable": false,
+      "enumerable": false,
+      "configurable": true
+    }
+  }
+}
