@@ -423,7 +423,7 @@ fn validate_nodes(
         );
         let complex_context = scope.complex_context
             || complex_layout(&element.style, display)
-            || (flex_here && scope.transformed)
+            || (flex_here && scope.transformed && !establishes_transform(&element.style))
             || (other_owner && !contained);
         if is_transformed_fixed(&element.style, scope.transformed)
             && (scope.unsupported || complex_context)
