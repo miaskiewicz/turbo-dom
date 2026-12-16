@@ -1,0 +1,26 @@
+[
+  {
+    "engine": "rust",
+    "mode": "strict",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1488,
+      "fail": 16,
+      "other": 0
+    },
+    "different": []
+  },
+  {
+    "engine": "rust",
+    "mode": "chrome",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1488,
+      "fail": 16,
+      "other": 0
+    },
+    "different": []
+  }
+]

@@ -66,3 +66,13 @@ All five final runs complete with status zero and verified controls. Rust differ
 from Chrome on 18 rows; npm differs on 358 spec / 356 Chrome-profile rows.
 `failure-groups.json` retains cause buckets plus every raw failure and Chrome
 status. Buckets are triage labels, not proof that each row has one root cause.
+
+A later Rust binding fix is recorded separately in `results/rust-fixed/`.
+Both Rust modes now pass1488/fail16 of1504; every named status matches the recorded
+Chrome158 reference. The18 differing rows were14 required argument checks,
+AbortSignal.timeout/any enumerability, Event.prototype writability and
+CDATASection's constructor inheritance after Text is replaced. This establishes
+status agreement for this sample only; the16 shared failures and untested object
+interfaces prevent a claim of full Web IDL conformance. Original reports above
+remain unchanged. The hardened driver also verifies native process exit and the
+Rust mode's PI attestation, with negative transport tests in `transport.test.mjs`.
