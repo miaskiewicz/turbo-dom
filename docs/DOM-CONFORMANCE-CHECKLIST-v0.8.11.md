@@ -5,9 +5,8 @@
 - [x] Review and merge the new 50 WPT variants and their adapters into the local release branch (`07cd50708`). Adapter limits remain open for validation.
 - [x] Preserve the five 451-variant reports: npm and Rust against Chrome and strict WPT, plus Chrome against strict WPT. Keep raw failures, expected failures, unsupported cases, and provisional hosts distinct. [Verified archive](evidence/dom-conformance-v0.8.11/next50-02b4cee6b/README.md) records source `02b4cee6b`; rerun on final release source is still needed.
 - [ ] Fix the npm Web IDL failures, rerun both modes against Chrome 158 and the pinned IDL, and record remaining gaps honestly.
-- [ ] Finish general flex, grid and auto-height for transformed fixed owners (#661). Follow-up #674 currently defers work that was requested for this release. Vertical writing, 3D and mixed transforms remain deferred in #668.
-- [ ] Resolve remaining #640 local snapshot scope. The audit found bounded clip and overlap evidence, incomplete rendered content and style joins, and no production frame host inside turbo-dom. Frame ownership integration needs separate Surf work, which is deferred by request.
-- [ ] Audit #656 CanvasImageSource scope and complete any remaining work owned by turbo-dom.
+- [ ] Finish and verify the already in-flight flex shorthand, inner-group occlusion and image insertion changes. Do not start further v0.9.0 follow-up scope for v0.8.11.
+- [x] Deliver the revised bounded #661, #640 and #656 issue scopes. General remaining work stays tracked in #674, #668, #670, #669, #672 and #673; frame ownership integration remains Surf work. Final-source release validation is still required.
 - [ ] Finish the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
@@ -23,7 +22,7 @@ The interim mutation sweep at `6c0f9a1e0` stopped before mutants because its bro
 
 XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-case XPath IDL sample passed in npm strict mode, npm Chrome mode and Chrome 158. The full IDL battery still needs a post-merge run.
 
-GitHub reports all twelve requested original issues closed. Closure alone does not establish that the requested scope is complete: #674 needs the work noted above. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
+GitHub reports all twelve requested original issues closed under their revised scopes. Broader follow-ups remain open. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
 
 Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility was tested. The scoped AbortSignal prototype parent still differs from Web IDL. By user decision, v0.8.11 keeps Node compatibility and [issue #683](https://github.com/miaskiewicz/turbo-dom/issues/683) tracks reconciling both behaviors in v0.9.0.
 
@@ -35,9 +34,9 @@ The [five-lane diagnostic](evidence/dom-conformance-v0.8.11/post-webidl-11316ef8
 
 The [post-guard five-lane run](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md) completed at `08859b401`: both Chrome-mode runtimes match Chrome on all 451 named-result inventories and statuses; both strict runtimes have 52,345 passes, 192 expected failures, and zero unexpected failures or XPASS. All lanes report zero unsupported variants, host errors, or timeouts. This is interim evidence, not a final-source run.
 
-The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The column-flow increment `10303c440` passed 852 layout tests and 764 Chrome 158 controls. General flex, grid, and remaining auto-height cases are still open.
+The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The column-flow increment `10303c440` passed 852 layout tests and 764 Chrome 158 controls. General flex, grid, and remaining auto-height cases stay open in #674.
 
-Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, bounded ImageBitmap and OffscreenCanvas paths, and bounded VideoFrame sources and conversions. No decoder is claimed. Snapshot work adds paint content joins and bounded rectangle, rounded, linear and cubic clip point evidence, including scroll cases. These are bounded increments; the canvas and snapshot items above remain open.
+Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, bounded ImageBitmap and OffscreenCanvas paths, bounded VideoFrame sources and conversions, and bounded data-PNG decoding. Snapshot work adds paint content joins and bounded rectangle, rounded, linear and cubic clip point evidence, including scroll cases. These are bounded increments; broader canvas and snapshot follow-ups remain open.
 
 Surf, Test and HTML2PDF work belongs in the requested sibling session after the local release candidate build exists. Performance work stays deferred to a later agent. Do not file tickets for these tasks.
 
