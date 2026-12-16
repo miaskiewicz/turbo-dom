@@ -1655,10 +1655,8 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         };
         tracks
     };
-    if f64::from(width)
-        != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
-            + f64::from(column_gap) * (tracks.len() - 1) as f64
-    {
+    // Fixed tracks and sub-unit fr sums may leave space or overflow the root.
+    if width > 32768.0 || (f64::from(width) * 64.0).fract() != 0.0 {
         return false;
     }
     let mut parent = style.clone();
@@ -1727,7 +1725,8 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         .max(explicit_rows);
     if let Some(height) = style.get("height") {
         if !height.eq_ignore_ascii_case("auto")
-            && (literal_nonnegative_px(height).is_none()
+            && (literal_nonnegative_px(height)
+                .is_none_or(|v| v > 32768.0 || (f64::from(v) * 64.0).fract() != 0.0)
                 || (explicit_rows..row_count)
                     .any(|row| auto_rows[(row - explicit_rows) % auto_rows.len()].is_none()))
         {
