@@ -40,8 +40,8 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [ ] `/dom/nodes/Element-classlist.html` (5 differing subtests)
 - [ ] `/dom/nodes/Element-getElementsByTagName.html` (1 differing subtest)
 - [ ] `/dom/nodes/Node-childNodes.html` (1 differing subtest)
-- [ ] `/dom/nodes/Node-cloneNode-svg.html` (1 differing subtest)
-- [ ] `/dom/nodes/Node-cloneNode.html` (7 differing subtests)
+- [x] `/dom/nodes/Node-cloneNode-svg.html` (1 differing subtest; targeted replay matches Chrome)
+- [x] `/dom/nodes/Node-cloneNode.html` (7 differing subtests; targeted replay matches Chrome)
 - [ ] `/dom/nodes/Node-contains-xml.xml` (1 differing subtest)
 - [ ] `/dom/nodes/Node-insertBefore.html` (6 differing subtests)
 - [x] `/dom/nodes/Node-properties.html` (3 differing subtests; targeted replay matches Chrome)
@@ -68,7 +68,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/collections/HTMLCollection-as-prototype.html`
 
-- [ ] HTMLCollection as a prototype and setting own properties
+- [x] HTMLCollection as a prototype and setting own properties (targeted Rust strict replay passes)
 
 ### `/dom/events/Event-dispatch-click.tentative.html`
 
@@ -82,13 +82,13 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/historical.html`
 
-- [ ] Historical DOM features must be removed: xmlEncoding
-- [ ] Historical DOM features must be removed: xmlStandalone
-- [ ] Historical DOM features must be removed: xmlVersion
+- [x] Historical DOM features must be removed: xmlEncoding (targeted Rust strict replay passes)
+- [x] Historical DOM features must be removed: xmlStandalone (targeted Rust strict replay passes)
+- [x] Historical DOM features must be removed: xmlVersion (targeted Rust strict replay passes)
 
 ### `/dom/lists/DOMTokenList-coverage-for-attributes.html`
 
-- [ ] a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.
+- [x] a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList. (expected WPT mismatch with current IDL)
 
 ### `/dom/nodes/DOMImplementation-createDocument.html`
 
@@ -107,7 +107,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/querySelector-mixed-case.html`
 
-- [ ] Mixed HTML/SVG/MathML tree with various mixed-case attributes
+- [x] Mixed HTML/SVG/MathML tree with various mixed-case attributes (targeted Rust strict replay passes)
 
 Eight document-name cases below pass a targeted npm strict replay; Chrome mode is unchanged. See [document evidence](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md).
 
@@ -202,17 +202,17 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Node-cloneNode-svg.html`
 
-- [ ] cloned <svg>'s xmlns:xlink attribute should have the right properties
+- [x] cloned <svg>'s xmlns:xlink attribute should have the right properties (targeted strict replay passes)
 
 ### `/dom/nodes/Node-cloneNode.html`
 
-- [ ] createElement(dir)
-- [ ] createElement(font)
-- [ ] createElement(frame)
-- [ ] createElement(frameset)
-- [ ] createElement(param)
-- [ ] createElement(unknown)
-- [ ] Node with custom prototype
+- [x] createElement(dir) (targeted strict replay passes)
+- [x] createElement(font) (targeted strict replay passes)
+- [x] createElement(frame) (targeted strict replay passes)
+- [x] createElement(frameset) (targeted strict replay passes)
+- [x] createElement(param) (targeted strict replay passes)
+- [x] createElement(unknown) (targeted strict replay passes)
+- [x] Node with custom prototype (targeted strict replay passes)
 
 ### `/dom/nodes/Node-contains-xml.xml`
 
@@ -279,7 +279,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/querySelector-mixed-case.html`
 
-- [ ] Mixed HTML/SVG/MathML tree with various mixed-case attributes
+- [x] Mixed HTML/SVG/MathML tree with various mixed-case attributes (targeted strict replay passes)
 
 ### `/dom/ranges/Range-cloneContents-around-shadow.tentative.html`
 
@@ -307,4 +307,4 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 - [ ] Document any intentional Chrome-versus-standard behavior in code and in the repository deviation records.
 - [ ] Merge verified fixes locally into the release branch and update this checklist with evidence. Do not open a PR or run remote CI.
 
-The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. Two click failures in the original 19 Rust cases are also classified as expected WPT mismatches against current HTML; the original npm run instead has two unexpected passes for those cases. The original 19 and 72 lists remain as baseline history. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
+The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. Two click failures and one MathML relList failure in the original 19 Rust cases are also classified as expected WPT mismatches against current standards; the original npm run instead has two unexpected passes for those cases. The original 19 and 72 lists remain as baseline history. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
