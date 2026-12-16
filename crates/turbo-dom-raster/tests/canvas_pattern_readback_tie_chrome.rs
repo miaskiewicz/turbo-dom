@@ -2,7 +2,7 @@
 use sha2::{Digest, Sha256};
 
 #[test]
-fn chrome_readback_half_ties_are_guarded() {
+fn chrome_small_readback_ties_match_and_large_ties_are_guarded() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
         "fixtures/canvas_pattern_readback_tie_chrome158.json"
     ))
@@ -32,8 +32,14 @@ fn chrome_readback_half_ties_are_guarded() {
         let size = case["size"].as_u64().unwrap() as u32;
         let paint = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[24,24,24,6],"repetition":"repeat","transform":[1,0,0,1,0,0],"smoothing":false}});
         let ops = serde_json::json!([["fillRect", [0, 0, size, size], paint]]).to_string();
-        assert!(turbo_dom_raster::canvas_ops_rgba(size, size, &ops)
-            .unwrap_err()
-            .contains("readback half tie"));
+        if size < 64 {
+            let expected: Vec<u8> = serde_json::from_value(case["rgba"].clone()).unwrap();
+            let pixels = turbo_dom_raster::canvas_ops_rgba(size, size, &ops).unwrap();
+            assert!(pixels.chunks_exact(4).all(|pixel| pixel == expected));
+        } else {
+            assert!(turbo_dom_raster::canvas_ops_rgba(size, size, &ops)
+                .unwrap_err()
+                .contains("readback half tie"));
+        }
     }
 }
