@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cpSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {cpSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -64,4 +64,24 @@ test('historical test fixtures stay byte-exact without reading docs',()=>{
  for(const [name,pin] of Object.entries(manifest.files)) {
   const bytes=readFileSync(new URL(name,base));assert.equal(bytes.length,pin.bytes,name);assert.equal(sha(bytes),pin.sha256,name);
  }
+});
+
+test('CLI runs through a symlink entry instead of silently returning success',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'dom-suite-entry-'));
+ try {
+  const entry=join(directory,'entry.mjs');symlinkSync(new URL('./release-suite.mjs',import.meta.url),entry);
+  const run=spawnSync(process.execPath,[entry,'--help'],{encoding:'utf8'});
+  assert.equal(run.status,0,run.stderr);assert.match(run.stdout,/Usage: npm run conformance:dom:check/);
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
+test('standalone suite check needs no docs, old proof or npm dependencies',{skip:!process.env.WPT_ROOT},()=>{
+ const directory=mkdtempSync(join(tmpdir(),'dom-suite-standalone-'));
+ try {
+  for(const name of ['release-suite.mjs','common-selection.mjs','official-manifest.mjs','official-dom-manifest.json'])
+   cpSync(new URL(name,import.meta.url),join(directory,name));
+  cpSync(new URL('./suites',import.meta.url),join(directory,'suites'),{recursive:true});
+  const run=spawnSync(process.execPath,[join(directory,'release-suite.mjs'),'--wpt',process.env.WPT_ROOT],{encoding:'utf8'});
+  assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);
+  assert.equal(result.variants,401);assert.equal(result.resources,455);assert.match(result.scope,/no tests executed/);
+ } finally {rmSync(directory,{recursive:true,force:true});}
 });

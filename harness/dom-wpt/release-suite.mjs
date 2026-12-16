@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {readFileSync,realpathSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {WPT_REVISION,MANIFEST_SHA256,parseOfficialManifest} from './official-manifest.mjs';
@@ -61,7 +61,7 @@ export function verifyReleaseWpt(root,suite=loadReleaseSuite()) {
  return {suite:suite.metadata.id,wptRevision:WPT_REVISION,variants:suite.selection.count,officialDomVariants:suite.metadata.officialDomVariants,resources:Object.keys(suite.resources).length,selectionSha256:suite.selection.selectionSha256,scope:'input integrity only; no tests executed, host certification or conformance score'};
 }
 
-if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
+if(process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url) {
  const args=process.argv.slice(2);
  if(args.includes('--help')) console.log('Usage: npm run conformance:dom:check -- --wpt /path/to/web-platform-tests\nChecks the pinned 401-variant input suite. No tests run.');
  else {
