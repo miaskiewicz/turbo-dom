@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6411
+          "line": 6412
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1534
+          "line": 1535
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1485
+          "line": 1486
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1389
+          "line": 1390
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1398
+          "line": 1399
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6412
+          "line": 6413
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6413
+          "line": 6414
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6414
+          "line": 6415
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1928
+          "line": 1929
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1955
+          "line": 1956
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6415
+          "line": 6416
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6416
+          "line": 6417
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6417
+          "line": 6418
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6418
+          "line": 6419
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6419
+          "line": 6420
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6420
+          "line": 6421
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6421
+          "line": 6422
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6422
+          "line": 6423
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6423
+          "line": 6424
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6424
+          "line": 6425
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1989
+          "line": 1990
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1658
+        "line": 1659
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6698
+          "line": 6699
         }
       ]
     },
@@ -774,12 +774,12 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 5980
+        "line": 5992
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6283
+          "line": 6284
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7077
+        "line": 7078
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -883,7 +883,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 194
+          "line": 195
         }
       ]
     },
@@ -897,7 +897,7 @@
       "rationale": "Selectors Level4 requires s and S to force case-sensitive attribute-value matching independent of HTML defaults. Pinned Chrome158 rejects the direct syntax. The selected private policy preserves this Chrome admission behavior and admits the standard flag in spec DOM queries.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 4418
+        "line": 4420
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-legacy-selector/README.md"
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3717
+        "line": 3718
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"

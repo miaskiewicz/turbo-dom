@@ -17,7 +17,7 @@ import {runWorker} from './worker-process.mjs';
 import {addonHashes,validateBuildClaim} from './build-provenance.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
-import { selectCommonPlan, selectedListDigest, validateFrozenSelection } from './common-selection.mjs';
+import { selectCommonPlan, selectedListDigest, validateFrozenSelection, selectFrozenSubset } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
@@ -322,6 +322,8 @@ async function cli(args) {
   const frozenPath = get('--frozen-selection');
   if (args.includes('--frozen-selection') && (!frozenPath || frozenPath.startsWith('--'))) throw new Error('frozen selection requires a path');
   if (frozenPath && !selectionPath) throw new Error('frozen selection requires --common-selection');
+  const frozenSubset=args.includes('--frozen-subset');
+  if(frozenSubset&&!frozenPath)throw Error('--frozen-subset requires --frozen-selection');
   if (selectionPath && (scope !== 'dom' || only || engine === 'native')) throw new Error('common selection requires DOM WPT and cannot be combined with --only or native core');
   if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
@@ -370,7 +372,7 @@ async function cli(args) {
       const route = dispatch(row, host, available, nodesDocuments);
       return route && existsSync(join(local, route.script)) ? route : null;
     }, {revision:WPT_REVISION, implementation, trackedDiffSha256:sourceState.trackedDiffSha256});
-    if (frozenPath) validateFrozenSelection(JSON.parse(readFileSync(frozenPath,'utf8')), variants, WPT_REVISION);
+    if (frozenPath){const frozen=JSON.parse(readFileSync(frozenPath,'utf8'));if(frozenSubset)variants=selectFrozenSubset(frozen,variants,WPT_REVISION);validateFrozenSelection(frozen,variants,WPT_REVISION);}
     selectionEvidence = {sha256:selectedListDigest(variants), planSha256:createHash('sha256').update(bytes).digest('hex'), variants:variants.length};
   }
   const journalPath=get('--journal');
@@ -396,10 +398,11 @@ async function cli(args) {
       const result = JSON.parse(run.stdout);
       if(engine==='npm'&&result.windowHost?.cleanup==='terminal-process-disposal')result.execution={...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code??null};
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameModeEvidence(result.frameHost, framePlan(root, row.source, row.url),domConformance)) throw new Error('missing or invalid staged-frame evidence');
-      if(!['unsupported','timeout'].includes(result.outcome)&&!validNext50ResourceFrameHost(engine,{...result,file:row.source},domConformance))throw Error('missing or invalid resource frame proof');
-      if(!['unsupported','timeout'].includes(result.outcome)&&!validScriptTreeHost(engine,{...result,file:row.source}))throw Error('missing or invalid script execution proof');
-      if(!['unsupported','timeout'].includes(result.outcome)&&!validNext50EventHost(engine,{...result,file:row.source}))throw Error('missing or invalid event host proof');
-      if(!['unsupported','timeout'].includes(result.outcome)&&!validNext50BlankFrameHost(engine,{...result,file:row.source},domConformance))throw Error('missing or invalid blank frame realm proof');
+      if(!['unsupported','timeout'].includes(result.outcome)){
+        const evidence={...result,file:row.source};
+        const missingProof=!validNext50ResourceFrameHost(engine,evidence,domConformance)?'resource frame':!validScriptTreeHost(engine,evidence)?'script execution':!validNext50EventHost(engine,evidence)?'event host':!validNext50BlankFrameHost(engine,evidence,domConformance)?'blank frame realm':null;
+        if(missingProof){result.outcome='harness-error';result.reason??='missing or invalid '+missingProof+' proof';result.originalComplete??=result.complete;result.complete=null;}
+      }
       report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {
       report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [], workerOutput:{stdout:run.stdout,stderr:run.stderr} };

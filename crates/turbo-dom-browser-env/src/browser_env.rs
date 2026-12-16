@@ -191,6 +191,7 @@ pub use document_legacy::{
 };
 #[path = "document_stream.rs"]
 mod document_stream;
+#[path = "fragment_target.rs"]
 mod fragment_target;
 pub use document_stream::{
     advance_host_parser, begin_host_parser, host_parser_is_current, HostParserToken,
@@ -5009,6 +5010,10 @@ fn set_inner_html<'s>(
         custom_elements::parsed_with_context(scope, object, node);
         template_contents::realize(scope, object);
     }
+    // Fragment scripts are inert before post-connection consumers see the nodes.
+    for &child in &children {
+        script_state::parsed(child, true);
+    }
     let mark = custom_elements::event_mark(scope);
     let prepared = custom_elements::prepare_parser_inserted(scope, node, &parsed);
     if !dom_mutations::replace_children_snapshot(scope, h, &children) {
@@ -5108,6 +5113,10 @@ fn set_outer_html<'s>(
     for &object in &parsed {
         custom_elements::parsed_with_context(scope, object, parent_object);
         template_contents::realize(scope, object);
+    }
+    // Fragment scripts are inert before post-connection consumers see the nodes.
+    for &child in &children {
+        script_state::parsed(child, true);
     }
     let mark = custom_elements::event_mark(scope);
     let prepared = custom_elements::prepare_parser_inserted(scope, parent_object, &parsed);

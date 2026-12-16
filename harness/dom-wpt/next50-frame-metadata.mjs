@@ -1,4 +1,7 @@
 // Fresh pinned Chrome capture runs before authored iframe load handlers.
+export const FRAME_METADATA_WPT_REVISION='e4262470e942d456c363f674c6b5eec749845aca';
+export const FRAME_METADATA_COLLECTOR='scripts/next50-frame-metadata-chrome-control.mjs';
+export const FRAME_METADATA_COLLECTOR_SHA256='7eacd53b2ff1b76a2485c2c17093665a629f7dcfe835374bbc825155b4473687';
 export const FRAME_METADATA_CHROME_VERSION='158.0.8127.88';
 export const FRAME_METADATA_CHROME_SHA256='61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
 export const NEXT50_FRAME_METADATA=Object.freeze({

@@ -8,7 +8,7 @@ test('document host runs newly inserted template script once and keeps parser fr
   const host=attach(env),fragment=env.document.querySelector('template').content.cloneNode(true);
   env.document.body.append(fragment);assert.equal(env.document.querySelector('b'),null);assert.equal(host.counts.scripts,1);
   const script=env.document.body.lastChild;script.remove();env.document.body.append(script);assert.equal(host.counts.scripts,1);
-  const box=env.document.createElement('div');env.document.body.append(box);box.innerHTML='<script>throw Error("innerHTML script ran")</script>';assert.equal(host.counts.scripts,1);
+  const box=env.document.createElement('div');env.document.body.append(box);box.innerHTML='<script>throw Error("innerHTML script ran")</script>';assert.equal(host.counts.scripts,1);const parsedScript=box.firstChild;env.document.body.append(parsedScript);assert.equal(host.counts.scripts,1);
   const clone=script.cloneNode(true);env.document.body.append(clone);assert.equal(host.counts.scripts,1);
   host.dispose();
  }finally{env.reset();}

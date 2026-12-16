@@ -28,5 +28,5 @@ test('next50 has exact capability mapping without coverage percentages',()=>{
  const mapping=read('./suites/dom-next50/coverage-map.json');
  const key=x=>`${x.source}\0${x.url}`;
  assert.deepEqual(new Set(mapping.cases.map(key)),new Set(selected.variants.map(key)));
- for(const row of mapping.cases){assert.ok(row.capability);assert.match(row.reference,/^https:\/\/(?:dom\.spec\.whatwg\.org\/#|wicg\.github\.io\/observable\/)/);assert.equal(row.validation,'pending');}
+ for(const row of mapping.cases){assert.ok(row.capability);assert.match(row.reference,/^https:\/\/(?:dom\.spec\.whatwg\.org\/#|wicg\.github\.io\/observable\/)/);assert.equal(row.executionEvidence,'External fresh reports; no expected result embedded');assert.equal(row.expectedStatus,undefined);}
 });

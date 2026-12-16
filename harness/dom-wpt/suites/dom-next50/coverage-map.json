@@ -6,37 +6,27 @@
       "source": "dom/events/event-global.html",
       "url": "/dom/events/event-global.html",
       "standard": "DOM Living Standard",
-      "section": "Events",
-      "reference": "https://dom.spec.whatwg.org/#events",
+      "section": "Legacy Window current event and listener invocation",
+      "reference": "https://dom.spec.whatwg.org/#interface-window-extensions",
       "capability": "Current event restoration and EventTarget dispatch",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [
-        {
-          "standard": "HTML Living Standard",
-          "capability": "Window current event",
-          "reference": "https://html.spec.whatwg.org/multipage/webappapis.html#dom-window-event"
-        }
-      ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/event-global-event-targets.html",
       "url": "/dom/events/event-global-event-targets.html",
       "standard": "DOM Living Standard",
-      "section": "Events",
-      "reference": "https://dom.spec.whatwg.org/#events",
+      "section": "Legacy Window current event and listener invocation",
+      "reference": "https://dom.spec.whatwg.org/#interface-window-extensions",
       "capability": "Current event restoration and EventTarget dispatch",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [
-        {
-          "standard": "HTML Living Standard",
-          "capability": "Window current event",
-          "reference": "https://html.spec.whatwg.org/multipage/webappapis.html#dom-window-event"
-        }
-      ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/Event-dispatch-click.html",
@@ -46,7 +36,6 @@
       "reference": "https://dom.spec.whatwg.org/#events",
       "capability": "Event dispatch, propagation and activation",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "HTML Living Standard",
@@ -54,19 +43,22 @@
           "reference": "https://html.spec.whatwg.org/multipage/interaction.html#activation-behavior"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/Event-timestamp-high-resolution.html",
       "url": "/dom/events/Event-timestamp-high-resolution.html",
       "standard": "DOM Living Standard",
-      "section": "Events",
-      "reference": "https://dom.spec.whatwg.org/#events",
+      "section": "Event.timeStamp",
+      "reference": "https://dom.spec.whatwg.org/#dom-event-timestamp",
       "capability": "Event creation timestamp relative to time origin",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/observable/tentative/observable-toArray.any.js",
@@ -76,9 +68,10 @@
       "reference": "https://wicg.github.io/observable/",
       "capability": "Observable value collection and completion",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/element-click.html",
@@ -88,9 +81,10 @@
       "reference": "https://dom.spec.whatwg.org/#nodes",
       "capability": "element-click",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/event-disabled-dynamic.html",
@@ -100,9 +94,10 @@
       "reference": "https://dom.spec.whatwg.org/#nodes",
       "capability": "event-disabled-dynamic",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/observable/tentative/observable-some.any.js",
@@ -112,9 +107,10 @@
       "reference": "https://wicg.github.io/observable/",
       "capability": "Observable predicate, early unsubscribe and abort",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/EventTarget-dispatchEvent.html",
@@ -124,9 +120,10 @@
       "reference": "https://dom.spec.whatwg.org/#events",
       "capability": "Event dispatch, propagation and activation",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/passive-by-default-non-node.html",
@@ -136,9 +133,10 @@
       "reference": "https://dom.spec.whatwg.org/#events",
       "capability": "Default passive listener value and cancellation",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/events/passive-by-default.html",
@@ -148,79 +146,90 @@
       "reference": "https://dom.spec.whatwg.org/#events",
       "capability": "Default passive listener value and cancellation",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/attributes.html",
       "url": "/dom/nodes/attributes.html",
       "standard": "DOM Living Standard",
-      "section": "Attributes",
-      "reference": "https://dom.spec.whatwg.org/#attributes",
-      "capability": "Attribute identity, namespace and mutation",
+      "section": "Element and NamedNodeMap attributes",
+      "reference": "https://dom.spec.whatwg.org/#concept-element-attributes",
+      "capability": "Attribute identity, qualified lookup, ordering and mutation",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [
+        {
+          "standard": "CSSOM",
+          "capability": "ElementCSSInlineStyle.style PutForwards assignment",
+          "reference": "https://drafts.csswg.org/cssom/#the-elementcssinlinestyle-mixin"
+        }
+      ],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Comment-constructor.html",
       "url": "/dom/nodes/Comment-constructor.html",
       "standard": "DOM Living Standard",
-      "section": "CharacterData and Text",
-      "reference": "https://dom.spec.whatwg.org/#interface-characterdata",
-      "capability": "Node constructor and data initialization",
+      "section": "Comment constructor",
+      "reference": "https://dom.spec.whatwg.org/#dom-comment-comment",
+      "capability": "Comment construction, conversion, subclassing and owner document",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Document-createElement-namespace.html",
       "url": "/dom/nodes/Document-createElement-namespace.html",
       "standard": "DOM Living Standard",
-      "section": "Interface Document",
-      "reference": "https://dom.spec.whatwg.org/#interface-document",
-      "capability": "Element creation, name validation and namespace",
+      "section": "Document.createElement",
+      "reference": "https://dom.spec.whatwg.org/#dom-document-createelement",
+      "capability": "Default namespace determined by document type and MIME",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Document-createElement.html",
       "url": "/dom/nodes/Document-createElement.html",
       "standard": "DOM Living Standard",
-      "section": "Interface Document",
-      "reference": "https://dom.spec.whatwg.org/#interface-document",
-      "capability": "Element creation, name validation and namespace",
+      "section": "Document.createElement",
+      "reference": "https://dom.spec.whatwg.org/#dom-document-createelement",
+      "capability": "Element names and construction across HTML/XML documents",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
       "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml",
       "standard": "DOM Living Standard",
-      "section": "Node, Document and collection interfaces",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node-isEqualNode-xhtml.xhtml",
+      "section": "Node.isEqualNode",
+      "reference": "https://dom.spec.whatwg.org/#dom-node-isequalnode",
+      "capability": "Structural equality across XHTML/XML nodes and distinct internal subsets",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
       "url": "/dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree, shadow trees and getElementById",
-      "reference": "https://dom.spec.whatwg.org/#dom-nonelementparentnode-getelementbyid",
+      "section": "Node move algorithm",
+      "reference": "https://dom.spec.whatwg.org/#concept-node-move",
       "capability": "Document ID visibility after moving a shadow host",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "HTML Living Standard",
@@ -228,179 +237,209 @@
           "reference": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Element-matches.html",
       "url": "/dom/nodes/Element-matches.html",
       "standard": "DOM Living Standard",
-      "section": "Interface Element and ParentNode",
-      "reference": "https://dom.spec.whatwg.org/#interface-element",
-      "capability": "Selector matching and scoped matching",
+      "section": "Element.matches",
+      "reference": "https://dom.spec.whatwg.org/#dom-element-matches",
+      "capability": "Selector matching, errors, document modes and detached contexts",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [
+        {
+          "standard": "Selectors Level 4",
+          "capability": "Selector parsing and matching, including target state",
+          "reference": "https://drafts.csswg.org/selectors/"
+        },
+        {
+          "standard": "Web IDL",
+          "capability": "DOMString conversion and operation-realm errors",
+          "reference": "https://webidl.spec.whatwg.org/"
+        }
+      ],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Element-webkitMatchesSelector.html",
       "url": "/dom/nodes/Element-webkitMatchesSelector.html",
       "standard": "DOM Living Standard",
-      "section": "Interface Element and ParentNode",
-      "reference": "https://dom.spec.whatwg.org/#interface-element",
-      "capability": "Selector matching and scoped matching",
+      "section": "Element.webkitMatchesSelector",
+      "reference": "https://dom.spec.whatwg.org/#dom-element-webkitmatchesselector",
+      "capability": "Legacy alias matching with the same selector semantics",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [
+        {
+          "standard": "Selectors Level 4",
+          "capability": "Selector parsing and matching, including target state",
+          "reference": "https://drafts.csswg.org/selectors/"
+        },
+        {
+          "standard": "Web IDL",
+          "capability": "DOMString conversion and operation-realm errors",
+          "reference": "https://webidl.spec.whatwg.org/"
+        }
+      ],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/insert-adjacent.html",
       "url": "/dom/nodes/insert-adjacent.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "Adjacent element and text insertion",
+      "reference": "https://dom.spec.whatwg.org/#interface-element",
+      "capability": "Placement, validation and conversion in adjacent node/text insertion",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [
-        {
-          "standard": "HTML Living Standard",
-          "capability": "HTML fragment parsing",
-          "reference": "https://html.spec.whatwg.org/multipage/parsing.html#html-fragment-parsing-algorithm"
-        }
-      ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-attributes.html",
       "url": "/dom/nodes/MutationObserver-attributes.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer attributes behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-callback-arguments.html",
       "url": "/dom/nodes/MutationObserver-callback-arguments.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer callback-arguments behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-callback-tricky.html",
       "url": "/dom/nodes/MutationObserver-callback-tricky.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer callback-tricky behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-characterData.html",
       "url": "/dom/nodes/MutationObserver-characterData.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer characterData behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-childList.html",
       "url": "/dom/nodes/MutationObserver-childList.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer childList behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-disconnect.html",
       "url": "/dom/nodes/MutationObserver-disconnect.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
-      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "section": "Mutation observer notification and records",
+      "reference": "https://dom.spec.whatwg.org/#dom-mutationobserver-disconnect",
       "capability": "Mutation observer disconnect behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/moveBefore/mutation-observer.html",
       "url": "/dom/nodes/moveBefore/mutation-observer.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
-      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "section": "Node move algorithm",
+      "reference": "https://dom.spec.whatwg.org/#concept-node-move",
       "capability": "Mutation records for state-preserving moveBefore across parents",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-inner-outer.html",
       "url": "/dom/nodes/MutationObserver-inner-outer.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer inner-outer behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-sanity.html",
       "url": "/dom/nodes/MutationObserver-sanity.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer sanity behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/MutationObserver-textContent.html",
       "url": "/dom/nodes/MutationObserver-textContent.html",
       "standard": "DOM Living Standard",
-      "section": "Mutation observers",
+      "section": "Mutation observer notification and records",
       "reference": "https://dom.spec.whatwg.org/#mutation-observers",
       "capability": "Mutation observer textContent behavior",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
       "url": "/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree, shadow trees and getElementById",
-      "reference": "https://dom.spec.whatwg.org/#dom-nonelementparentnode-getelementbyid",
+      "section": "Node move algorithm",
+      "reference": "https://dom.spec.whatwg.org/#concept-node-move",
       "capability": "Document ID visibility after ID change across a shadow boundary",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "HTML Living Standard",
@@ -408,29 +447,31 @@
           "reference": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Node-appendChild.html",
       "url": "/dom/nodes/Node-appendChild.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "Node.appendChild",
+      "reference": "https://dom.spec.whatwg.org/#dom-node-appendchild",
+      "capability": "Tree insertion, ownership and adoption",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
       "url": "/dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree, shadow trees and getElementById",
-      "reference": "https://dom.spec.whatwg.org/#dom-nonelementparentnode-getelementbyid",
+      "section": "Node move algorithm",
+      "reference": "https://dom.spec.whatwg.org/#concept-node-move",
       "capability": "Document ID visibility after disconnected move",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "HTML Living Standard",
@@ -438,219 +479,264 @@
           "reference": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Node-normalize.html",
       "url": "/dom/nodes/Node-normalize.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "Node.normalize",
+      "reference": "https://dom.spec.whatwg.org/#dom-node-normalize",
+      "capability": "Text merging, removal order and live node traversal",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Node-parentNode.html",
       "url": "/dom/nodes/Node-parentNode.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "Node.parentNode",
+      "reference": "https://dom.spec.whatwg.org/#dom-node-parentnode",
+      "capability": "Parent relationships including a retained removed-frame document",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Node-removeChild.html",
       "url": "/dom/nodes/Node-removeChild.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "Node.removeChild",
+      "reference": "https://dom.spec.whatwg.org/#dom-node-removechild",
+      "capability": "Removal validation, tree state and return value",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/ParentNode-querySelector-All.html",
       "url": "/dom/nodes/ParentNode-querySelector-All.html",
       "standard": "DOM Living Standard",
-      "section": "Interface Element and ParentNode",
-      "reference": "https://dom.spec.whatwg.org/#interface-element",
-      "capability": "Selector matching and scoped matching",
+      "section": "ParentNode query methods",
+      "reference": "https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",
+      "capability": "Scoped query results, static lists, validation and document contexts",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [
+        {
+          "standard": "Selectors Level 4",
+          "capability": "Selector parsing and matching, including target state",
+          "reference": "https://drafts.csswg.org/selectors/"
+        },
+        {
+          "standard": "Web IDL",
+          "capability": "DOMString conversion and operation-realm errors",
+          "reference": "https://webidl.spec.whatwg.org/"
+        }
+      ],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
       "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
       "standard": "DOM Living Standard",
-      "section": "Node, Document and collection interfaces",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "DOMImplementation-createHTMLDocument-with-saved-implementation",
+      "section": "DOMImplementation.createHTMLDocument",
+      "reference": "https://dom.spec.whatwg.org/#dom-domimplementation-createhtmldocument",
+      "capability": "Saved implementation remains usable after its frame is removed",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
       "url": "/dom/nodes/remove-next-sibling-during-replace-with.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "ChildNode.replaceWith",
+      "reference": "https://dom.spec.whatwg.org/#dom-childnode-replacewith",
+      "capability": "Synchronous insertion script reentry removes a prospective sibling",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [
+        {
+          "standard": "HTML Living Standard",
+          "capability": "Inline script preparation and post-connection execution",
+          "reference": "https://html.spec.whatwg.org/multipage/scripting.html#the-script-element"
+        }
+      ],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/remove-unscopable.html",
       "url": "/dom/nodes/remove-unscopable.html",
       "standard": "DOM Living Standard",
-      "section": "Node tree and mutation algorithms",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Node ownership, insertion, removal and tree state",
+      "section": "ChildNode.remove",
+      "reference": "https://dom.spec.whatwg.org/#dom-childnode-remove",
+      "capability": "ChildNode removal is excluded from a with-scope by Web IDL unscopables",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
-      "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "dependencies": [
+        {
+          "standard": "Web IDL",
+          "capability": "Unscopable extended attribute",
+          "reference": "https://webidl.spec.whatwg.org/#Unscopable"
+        },
+        {
+          "standard": "HTML Living Standard",
+          "capability": "Event-handler scope chain",
+          "reference": "https://html.spec.whatwg.org/multipage/webappapis.html#event-handler-content-attributes"
+        }
+      ],
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Text-constructor.html",
       "url": "/dom/nodes/Text-constructor.html",
       "standard": "DOM Living Standard",
-      "section": "CharacterData and Text",
-      "reference": "https://dom.spec.whatwg.org/#interface-characterdata",
-      "capability": "Node constructor and data initialization",
+      "section": "Text constructor",
+      "reference": "https://dom.spec.whatwg.org/#dom-text-text",
+      "capability": "Text construction, conversion, subclassing and owner document",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
       "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
       "standard": "DOM Living Standard",
-      "section": "DOMImplementation",
+      "section": "DOMImplementation.createDocument",
       "reference": "https://dom.spec.whatwg.org/#dom-domimplementation-createdocument",
-      "capability": "Created document owner, defaultView and inactive document behavior",
+      "capability": "Created document ownership and inactive browsing context",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/getElementsByClassName-30.htm",
       "url": "/dom/nodes/getElementsByClassName-30.htm",
       "standard": "DOM Living Standard",
-      "section": "Document and Element",
+      "section": "Document and Element class collections",
       "reference": "https://dom.spec.whatwg.org/#dom-document-getelementsbyclassname",
-      "capability": "Live element collection matching class tokens",
+      "capability": "Live class-token collection membership across element types",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
       "url": "/dom/nodes/Element-firstElementChild-namespace-svg.svg",
       "standard": "DOM Living Standard",
-      "section": "Node, Document and collection interfaces",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Element-firstElementChild-namespace-svg.svg",
+      "section": "ParentNode.firstElementChild",
+      "reference": "https://dom.spec.whatwg.org/#dom-parentnode-firstelementchild",
+      "capability": "First element child across mixed SVG/HTML namespaces",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "XML",
           "capability": "Authored XML parsing and namespaces"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
       "url": "/dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
       "standard": "DOM Living Standard",
-      "section": "ParentNode",
-      "reference": "https://dom.spec.whatwg.org/#interface-parentnode",
-      "capability": "Live SVG childElementCount after element insertion",
+      "section": "ParentNode.childElementCount",
+      "reference": "https://dom.spec.whatwg.org/#dom-parentnode-childelementcount",
+      "capability": "Live child-element count after SVG insertion",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "XML",
           "capability": "Authored XML parsing and namespaces"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/moveBefore/live-range-updates.html",
       "url": "/dom/nodes/moveBefore/live-range-updates.html",
       "standard": "DOM Living Standard",
-      "section": "Node mutation algorithms and ranges",
+      "section": "Node move algorithm",
       "reference": "https://dom.spec.whatwg.org/#concept-node-move",
       "capability": "Live range boundary updates when moving nodes",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/ranges/Range-mutations-dataChange.html",
       "url": "/dom/ranges/Range-mutations-dataChange.html",
       "standard": "DOM Living Standard",
-      "section": "Ranges",
-      "reference": "https://dom.spec.whatwg.org/#ranges",
-      "capability": "Live range boundary updates during CharacterData changes",
+      "section": "CharacterData replacement and live ranges",
+      "reference": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "capability": "Boundary adjustment when node data is assigned",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/ranges/Range-mutations-replaceData.html",
       "url": "/dom/ranges/Range-mutations-replaceData.html",
       "standard": "DOM Living Standard",
-      "section": "Ranges",
-      "reference": "https://dom.spec.whatwg.org/#ranges",
-      "capability": "Live range boundary updates during CharacterData changes",
+      "section": "CharacterData replacement and live ranges",
+      "reference": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "capability": "Boundary adjustment for partial replacement ranges",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/ranges/Range-selectNode.html",
       "url": "/dom/ranges/Range-selectNode.html",
       "standard": "DOM Living Standard",
-      "section": "Ranges",
-      "reference": "https://dom.spec.whatwg.org/#ranges",
-      "capability": "Range selectNode algorithm",
+      "section": "Range.selectNode",
+      "reference": "https://dom.spec.whatwg.org/#dom-range-selectnode",
+      "capability": "Boundary points, validation and selected-node context",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
       "source": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
       "url": "/dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
       "standard": "DOM Living Standard",
-      "section": "Node, Document and collection interfaces",
-      "reference": "https://dom.spec.whatwg.org/#nodes",
-      "capability": "Element-childElementCount-dynamic-remove-svg.svg",
+      "section": "ParentNode.childElementCount",
+      "reference": "https://dom.spec.whatwg.org/#dom-parentnode-childelementcount",
+      "capability": "Live child-element count after SVG removal",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "validation": "pending",
       "dependencies": [
         {
           "standard": "HTML Living Standard",
@@ -658,7 +744,16 @@
           "reference": "https://html.spec.whatwg.org/multipage/urls-and-fetching.html#nonce-attributes"
         }
       ],
-      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
+      "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
+      "executionEvidence": "External fresh reports; no expected result embedded",
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     }
-  ]
+  ],
+  "observedDomStandard": {
+    "primary": "https://dom.spec.whatwg.org/",
+    "reviewDate": "2026-12-16",
+    "lastUpdated": "2026-12-15",
+    "historicalReviewSnapshot": "https://dom.spec.whatwg.org/commit-snapshots/dcd2afda27250eb3e76b1c1b0a80d4ab4625bf56/",
+    "note": "Snapshot records review context only. The living standard remains authoritative; this map is not an exhaustive requirements denominator."
+  }
 }

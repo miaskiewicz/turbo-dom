@@ -3687,8 +3687,8 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
   }
   for (let i=0;i<nodes.length;i++) retargetMaterializedRealm(nodes[i], realm);
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
-  upgradeParsedFragment(doc,nodes);
   documentExecutionParsed(doc,nodes);
+  upgradeParsedFragment(doc,nodes);
   return nodes;
 }
 

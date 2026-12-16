@@ -86,7 +86,8 @@ fn indicated(tree: &Tree, id: &str) -> Option<Handle> {
         tree.get_elements_by_tag_name("a")
             .into_iter()
             .find(|&node| {
-                tree.namespace_id(node) == 0 && tree.get_attribute(node, "name") == Some(id)
+                tree.namespace_id(node) == 0
+                    && tree.get_attribute_ns_borrowed(node, None, "name") == Some(id)
             })
     })
 }
@@ -133,6 +134,16 @@ mod tests {
         tree.set_attribute(detached, "id", "one");
         let none = project(&tree, detached, ":target", "http://example.test/#one");
         assert!(!tree.matches(detached, &none));
+        let foreign = tree.get_elements_by_tag_name("p")[0];
+        tree.set_attribute_ns(foreign, Some("urn:foreign"), "id", "foreign-id");
+        assert_eq!(indicated(&tree, "foreign-id"), None);
+        let anchor = tree.create_element("a");
+        let body = tree.get_elements_by_tag_name("body")[0];
+        tree.append_child(body, anchor);
+        tree.set_attribute_ns(anchor, Some("urn:foreign"), "name", "foreign-name");
+        assert_eq!(indicated(&tree, "foreign-name"), None);
+        tree.set_attribute(anchor, "name", "real-name");
+        assert_eq!(indicated(&tree, "real-name"), Some(anchor));
         assert_eq!(fragment("http://example.test/#a+b"), Some("a+b".into()));
         assert_eq!(fragment("http://example.test/#%6fne"), Some("one".into()));
         assert!(!applies("[data-value=':target']"));
