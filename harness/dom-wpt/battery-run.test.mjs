@@ -1,3 +1,4 @@
+import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
 import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import { SAME_REALM_SIGNAL_EVIDENCE } from './npm-event-same-realm.mjs';
@@ -389,7 +390,8 @@ test('signal listener results require host evidence', async () => {
 test('handleEvent lookup results need host evidence', async () => {
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-global-set-before-handleEvent-lookup.window.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
-  assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'}},'npm',file),'complete');
+  assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'}},'npm',file),'harness-error');
+  assert.equal(checkedBatteryOutcome({...result,...ownedGlobalReceipt(file)},'npm',file),'complete');
 });
 
 

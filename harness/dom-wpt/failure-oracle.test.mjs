@@ -1,3 +1,4 @@
+import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
 import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
@@ -149,6 +150,8 @@ test('handleEvent lookup failure needs host evidence', () => {
   const [a,b]=pair(),file='dom/events/event-global-set-before-handleEvent-lookup.window.js';a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
   a.reports[0].windowHost={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+  const receipt=ownedGlobalReceipt(file);a.domConformance='chrome-158';Object.assign(a.reports[0],receipt);b.reports[0].resources=structuredClone(receipt.resources);
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
 

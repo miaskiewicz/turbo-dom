@@ -1,3 +1,4 @@
+import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
 import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { comparatorDeliveryFixtures,removedImageResources } from './test-support/chrome-delivery-fixture.mjs';
@@ -400,6 +401,8 @@ test('handleEvent lookup results need host evidence', () => {
   for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/dom/events/event-global-set-before-handleEvent-lookup.window.html';}
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
   candidate.reports[0].windowHost={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  const receipt=ownedGlobalReceipt(file);candidate.domConformance='chrome-158';Object.assign(candidate.reports[0],receipt);chrome.reports[0].resources=structuredClone(receipt.resources);
   for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
 
