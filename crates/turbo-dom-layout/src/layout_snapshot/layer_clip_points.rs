@@ -49,14 +49,14 @@ pub enum NativeLayerClipPointError {
     ClipChain(#[from] NativeLayerClipChainError),
 }
 
-struct Shape {
+pub(super) struct Shape {
     rect: [f64; 4],
     radii: [[f64; 2]; 4],
     matrix: [f64; 6],
     determinant: f64,
 }
 impl Shape {
-    fn new(
+    pub(super) fn new(
         rect: [f64; 4],
         mut radii: [[f64; 2]; 4],
         matrix: [f32; 6],
@@ -96,7 +96,7 @@ impl Shape {
             determinant,
         })
     }
-    fn contains(&self, point: [f64; 2]) -> Result<bool, NativeLayerClipPointError> {
+    pub(super) fn contains(&self, point: [f64; 2]) -> Result<bool, NativeLayerClipPointError> {
         let [a, b, c, d, e, f] = self.matrix;
         let dx = point[0] - e;
         let dy = point[1] - f;

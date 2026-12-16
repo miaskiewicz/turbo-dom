@@ -26,6 +26,11 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_clip_scroll;
+pub use layer_clip_scroll::{
+    NativeLayerScrollOffset, NativeLayerScrolledClipPoint, NativeLayerScrolledClipPointBatch,
+    NativeLayerScrolledClipPointError,
+};
 mod layer_clip_points;
 pub use layer_clip_points::{
     NativeLayerClipPoint, NativeLayerClipPointBatch, NativeLayerClipPointError,
