@@ -16,6 +16,8 @@
 
 After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 353 failures out of 1,504 checks. An in-progress targeted run has 1,382 passes and 122 failures; it is not a final release result. The npm fixes and both-mode reruns are in progress.
 
+The [npm Web IDL fixes and evidence](evidence/dom-conformance-v0.8.11/npm-webidl/README.md) are merged. At the recorded source, strict mode has 1,489 passes and 15 raw failures; Chrome mode has 1,488 passes and 16 raw failures. One npm Signal prototype mismatch remains. The other raw failures include shared Chrome failures and a fullscreen API sample difference. Final-source reruns remain open.
+
 XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-case XPath IDL sample passed in npm strict mode, npm Chrome mode and Chrome 158. The full IDL battery still needs a post-merge run.
 
 GitHub reports all twelve requested original issues closed. Closure alone does not establish that the requested scope is complete: #674 needs the work noted above. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
@@ -24,7 +26,7 @@ Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility wa
 
 The script-tree named-property adapter fix is merged. Its [focused five-lane evidence](evidence/dom-conformance-v0.8.11/script-tree-names-10f04963b/README.md) records 35 original assertions and 10 guard tests; the npm split global still does not model WindowProxy `has` or `delete`.
 
-The auto-height increment `465fffae1`, explicit grid-row increment `73dea7528`, and bounded flex-column increment `8e26b2eaf` each passed 844 layout tests and Chrome 158 controls. General flex, grid, and the remaining auto-height cases are still open.
+The auto-height increment `465fffae1`, explicit grid-row increment `73dea7528`, bounded flex-column increment `8e26b2eaf`, and multiple fixed-owner increment `5593545a9` each passed 844 layout tests and Chrome 158 controls. General flex, grid, and the remaining auto-height cases are still open.
 
 Canvas source support now includes proven opaque rectangle draws (`f6a5cd6d8`) and a private host-decoded video pixel seam (`dccb430fc`), without a decoder. Snapshot work adds affine rectangular clip regions (`bd985369b`). These are bounded increments; the canvas and snapshot items above remain open.
 
