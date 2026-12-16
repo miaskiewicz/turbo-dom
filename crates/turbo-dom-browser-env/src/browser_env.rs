@@ -13292,6 +13292,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     run_js(scope, include_str!("platform_globals.js"));
     capture_dom_error_constructor(scope);
     html_media::install(scope);
+    run_js(scope, include_str!("offscreen_canvas.js"));
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
     run_js(scope, include_str!("window_interface.js"));

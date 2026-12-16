@@ -3665,3 +3665,96 @@ fn image_bitmap_alpha_source_keeps_unsupported_raster_ties_explicit() {
         );
     });
 }
+
+#[test]
+fn offscreen_canvas_source_transfer_and_reset_match_chrome158() {
+    use sha2::Digest;
+    let probe = include_str!("offscreen_canvas_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("offscreen_canvas_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    let answer = canvas_host_probe(probe);
+    let encoded: String = serde_json::from_str(&answer).unwrap();
+    let mut actual: serde_json::Value = serde_json::from_str(&encoded).unwrap();
+    for row in actual.as_array_mut().unwrap() {
+        if row[0] == "retainedPattern" {
+            let pixels = turbo_dom_raster::canvas_ops_rgba(4, 1, row[1].as_str().unwrap()).unwrap();
+            row[1] = serde_json::json!(pixels);
+        }
+    }
+    assert_eq!(actual, control["result"]);
+}
+
+#[test]
+fn offscreen_canvas_transfer_is_private_atomic_and_fail_closed() {
+    let answer = canvas_host_probe(
+        r#"(()=>{
+      const host=__canvasRestoreHost,s=new OffscreenCanvas(1,1),ctx=s.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,1,1);
+      Object.freeze(ctx._ops);let locked;try{s.transferToImageBitmap()}catch(e){locked=e.name}
+      const kept=host.snapshotImageSource(s).rgba;
+      const unknown=new OffscreenCanvas(1,1),u=unknown.getContext('2d');u.fillRect(.5,0,1,1);const before=u._ops.length;let unproved;try{unknown.transferToImageBitmap()}catch(e){unproved=e.name}
+      const refused=[];for(const value of [{},Object.create(OffscreenCanvas.prototype),new Proxy(s,{})]){try{OffscreenCanvas.prototype.getContext.call(value,'2d');refused.push(false)}catch(e){refused.push(e.name==='TypeError')}}
+      const safe=new OffscreenCanvas(1,1),c=safe.getContext('2d');c.fillRect(0,0,1,1);const old=Object.getOwnPropertyDescriptor(Array.prototype,'0');let calls=0,bitmap;
+      try{Object.defineProperty(Array.prototype,'0',{set(){calls++;throw Error('guest')},configurable:true});bitmap=safe.transferToImageBitmap();}
+      finally{if(old)Object.defineProperty(Array.prototype,'0',old);else delete Array.prototype[0]}
+      let settings;try{new OffscreenCanvas(1,1).getContext('2d',{alpha:false})}catch(e){settings=e.name}
+      let readback;try{c.getImageData(0,0,1,1)}catch(e){readback=e.name}
+      return [locked,kept,unproved,before===u._ops.length,refused,calls,host.snapshotImageSource(bitmap).rgba,host.snapshotImageSource(safe).rgba,settings,readback];
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"["NotSupportedError",[255,0,0,255],"NotSupportedError",true,[true,true,true],0,[0,0,0,255],[0,0,0,0],"NotSupportedError","NotSupportedError"]"#
+    );
+}
+
+#[test]
+fn offscreen_canvas_foreign_pixels_keep_verified_origin_gates() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"globalThis.offscreenFrame=document.createElement('iframe');document.body.append(offscreenFrame)");
+        let global = scope.get_current_context().global(scope);
+        let top = scope.get_current_context();
+        let child_doc = object(scope, "offscreenFrame.contentDocument");
+        let child = child_doc.get_creation_context(scope).unwrap();
+        for (expr, alias) in [
+            ("document", "__offscreenTop"),
+            ("offscreenFrame.contentDocument", "__offscreenForeign"),
+        ] {
+            let document = object(scope, expr);
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, "canvasHost").unwrap();
+            let host = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), host);
+        }
+        let answer = json(
+            scope,
+            r#"(()=>{
+          const source=new offscreenFrame.contentWindow.OffscreenCanvas(1,1);const ctx=OffscreenCanvas.prototype.getContext.call(source,'2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,1,1);
+          const bitmap=OffscreenCanvas.prototype.transferToImageBitmap.call(source);globalThis.offscreenSavedBitmap=bitmap;
+          const target=document.createElement('canvas').getContext('2d');target.fillStyle=target.createPattern(bitmap,'repeat');target.fillRect(0,0,1,1);
+          let blocked=false;try{__offscreenTop.snapshotJSON(target)}catch(e){blocked=e.name==='NotSupportedError'}
+          return [blocked,bitmap instanceof offscreenFrame.contentWindow.ImageBitmap,ctx.canvas===source];
+        })()"#,
+        );
+        assert_eq!(answer, "[true,true,true]");
+        let token = v8::String::new(scope, "https://same.example").unwrap();
+        top.set_security_token(token.into());
+        child.set_security_token(token.into());
+        eval(scope,"__offscreenTop.setDocumentOrigin('https://same.example');__offscreenForeign.setDocumentOrigin('https://same.example')");
+        let actual = json(
+            scope,
+            r#"(()=>{
+          const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(offscreenSavedBitmap,'repeat');ctx.fillRect(0,0,1,1);
+          return JSON.parse(__offscreenTop.snapshotJSON(ctx))[0][2].__canvasPattern.rgba;
+        })()"#,
+        );
+        assert_eq!(actual, "[255,0,0,255]");
+    });
+}

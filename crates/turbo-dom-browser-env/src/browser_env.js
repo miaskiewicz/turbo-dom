@@ -6643,7 +6643,23 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         isImageData:function(source){return !!imageDataRecordNative(source);},
         imageSourceState:function(source){return __hostImageBrand(source);},
         bitmapSize:function(source){var state=__hostImageBrand(source);if(state===3)return [0,0];if(state!==2)return null;var record=__hostPixelRecord(source);return record?[record.width,record.height]:null;},
-        bindOffscreen:function(source,canvas){var state=__hostImageBrand(source);if((state!==4&&state!==5)||isImageSource(canvas)!=='canvas'||$apply($N.ownerDocument,canvas,[])!==d)return false;__hostPixelRecord(source,{canvas:canvas,owner:d});return true;},
+        bindOffscreen:function(source,canvas,internal){var state=__hostImageBrand(source);if((state!==4&&state!==5)||isImageSource(canvas)!=='canvas'||$apply($N.ownerDocument,canvas,[])!==d)return false;__hostPixelRecord(source,{canvas:canvas,owner:d,internal:internal});return true;},
+        offscreenState:function(source){var state=__hostImageBrand(source);if(state!==4&&state!==5)return null;var record=__hostPixelRecord(source);return record&&record.internal||null;},
+        bindOffscreenContext:function(source,context){var record=__hostPixelRecord(source),contextRecord=__canvasContextOwner(context);if(!record||!record.canvas||!contextRecord||contextRecord.owner!==record.canvas)return false;contextRecord.offscreen=source;return true;},
+        offscreenContextSource:function(context){var record=__canvasContextOwner(context);return record&&record.offscreen||null;},
+        clearPatternSource:function(canvas){
+          if(!ownsCanvas(canvas))return false;
+          var width=__cvDimension(canvas,'width'),height=__cvDimension(canvas,'height'),length=width*height*4;
+          if(!width||!height||length>4194304)return false;
+          var record=$apply($wmGet,__cvContexts,[canvas]),context=record&&record.two,state=context&&$apply($wmGet,__idContexts,[context]);if(!state)return false;
+          var pixels=new __idU8(length),written=new __idU8(width*height),data=[];__cvSetProto(data,null);
+          for(var i=0;i<length;i++)$c.push(data,0);for(i=0;i<width*height;i++)written[i]=1;
+          var snapshot={__proto__:null,width:width,height:height,data:data,colorSpace:'srgb',pixelFormat:'rgba-unorm8'},args=[snapshot,0,0,0,0,width,height],op=['putImageData',args];__cvSetProto(args,null);__cvSetProto(op,null);
+          var log=$apply($wmGet,__cvLogs,[context]),descriptor=$gopd(log,'length');if(!descriptor||!descriptor.writable)return false;
+          try{$def(log,''+descriptor.value,{__proto__:null,value:op,writable:true,enumerable:true,configurable:true});}catch(_){return false;}
+          state.pixels=pixels;state.written=written;state.exact=true;state.size=width+'x'+height;
+          var proof=$apply($wmGet,__cvProofs,[context]);if(proof)proof.ops.length=0;return true;
+        },
         offscreenBacking:function(source){var state=__hostImageBrand(source);if(state!==4&&state!==5)return null;var record=__hostPixelRecord(source);return record&&record.canvas?record.canvas:null;},
         frameRecord:function(source,record){var state=__hostImageBrand(source);if(state!==6&&state!==7)return null;if(arguments.length>1){__hostFrameRecord(source,record);return record;}return __hostFrameRecord(source)||null;},
         colorRecord:function(source,record){if(arguments.length>1){__hostColorRecord(source,record);return record;}return __hostColorRecord(source)||null;},
