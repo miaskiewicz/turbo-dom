@@ -25,6 +25,19 @@
     "independent-before/xml-base-empty-aboutblank-independent.json": "0309d37f463e536f472c2433a45c0493b4ec483c6e918a393659d320e66a5afd",
     "independent-before/xml-base-empty-aboutblank-independent.mjs": "d3c85920a5ff8b9fc205132c706b2d4c7903b971fbd82246063004fba5ba64cf"
   },
-  "normalHook": "pending",
+  "normalHook": {
+    "sourceCommit": "0259cb8ea",
+    "log": "base-priority-normal-commit-v1.log.gz",
+    "logSha256": "c951571a46a635ae488f07125385657dda42ffdbb6cd0ddad8caf6fd3b769886",
+    "packedSha256": "9edbcefc9162447e6775895b902b0680aa3fda2162ce809412be28194afd30ab",
+    "tests": 2432,
+    "pass": 2429,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "line": 100,
+    "function": 100,
+    "printedBranch": 97.4
+  },
   "fullBattery": false
 }
