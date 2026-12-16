@@ -522,6 +522,20 @@ structured transfer/detach and complete
 offscreen 2D surface parity remain unsupported. Dimensions above 2,147,483,647
 reject explicitly; source/transfer pixels retain the 4 MiB limit.
 
+`VideoFrame` supports copied full-frame packed RGBA/BGRA buffers, existing owned
+frames, opaque/transparent canvas pixels and ImageBitmaps with proved storage
+formats (including transferred Offscreen bitmaps). It exposes timestamp/duration,
+readonly bounds and default RGB `VideoColorSpace` metadata. `clone()`, `close()`,
+`allocationSize()` and contiguous RGBA/BGRA `copyTo()` use private records; closing
+invalidates current pixels while old patterns and clones retain their snapshots.
+Buffer offsets, source changes during coercion and cross-document origins are
+checked before publication. Raw frames preserve partial alpha; image-source
+frames currently reject partial-alpha conversion. The 4 MiB pixel cap remains.
+YUV/other packed formats, custom planes/rectangles, display resize, rotation,
+non-default color conversion, shared buffers, structured transfer, direct
+Offscreen-to-frame conversion and decode-backed image/video sources remain
+unsupported. Those paths reject explicitly rather than infer bytes or format.
+
 `canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
 It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
 `empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,

@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const g=globalThis,ns=__tsNs,make=ns.makeNativeFunction,host=ns.canvasBitmapHost;delete ns.canvasBitmapHost;
+  const g=globalThis,ns=__tsNs,make=ns.makeNativeFunction,host=ns.canvasBitmapHost;delete ns.canvasBitmapHost;ns.canvasFrameHost=host;
   const define=Object.defineProperty,create=Object.create,setProto=Object.setPrototypeOf,apply=Reflect.apply,construct=Reflect.construct;
   const TypeErrorType=TypeError,Exception=DOMException,U8=Uint8Array,Target=EventTarget,BitmapProto=ImageBitmap.prototype;
   const finite=Number.isFinite,trunc=Math.trunc,reject=Promise.reject.bind(Promise);
@@ -32,7 +32,7 @@
       if(!context)throw new Exception('OffscreenCanvas has no rendering context','InvalidStateError');
       if(!internal.width()||!internal.height())throw new Exception('OffscreenCanvas has zero area','UnknownError');
       const pixels=host.snapshotImageSource(source);if(!pixels)throw new Exception('OffscreenCanvas pixels or origin are not proved','NotSupportedError');
-      const bitmap=create(BitmapProto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,pixels.width,pixels.height,new U8(pixels.rgba));
+      const bitmap=create(BitmapProto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,pixels.width,pixels.height,new U8(pixels.rgba));host.colorRecord(bitmap,{__proto__:null,bitmapFormat:'RGBA'});
       if(!host.clearPatternSource(backing))throw new Exception('OffscreenCanvas bitmap could not be cleared','NotSupportedError');return bitmap;
     };
     bind();return source;
