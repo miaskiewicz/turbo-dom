@@ -1223,7 +1223,7 @@ fn transformed_flex_and_grid_containers_match_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 160);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 320);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);

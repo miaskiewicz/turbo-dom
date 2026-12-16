@@ -13,6 +13,7 @@ try {
     if (browser.version() !== "158.0.8127.88") throw new Error("Chrome version mismatch");
     const page = await browser.newPage({viewport:{width:240,height:200},deviceScaleFactor:1});
     const cases = [];
+    for (const ancestor of [false,true])
     for (const height of ["80px", "auto"])
     for (const frame of ["", "padding:10px;border:2px solid black"])
     for (const display of ["flex","inline-flex","grid","inline-grid"])
@@ -24,7 +25,9 @@ try {
                 "width:20px;height:10px",
             ]) {
                 const owner = `display:${display};width:100px;height:${height};${frame};transform:translate(1px,2px);flex-direction:${direction};align-items:center;justify-content:center;${display.includes("grid") ? "grid-template-columns:40px 40px;grid-template-rows:30px" : ""}`;
-                const html = `<!doctype html><body style="margin:0;height:1000px"><div id=p style="position:absolute;left:40px;top:30px;${owner}"><div style="width:40px;height:30px"></div><div style="width:40px;height:30px"></div><div id=f style="position:fixed;${fixed}"></div></div></body>`;
+                const outerStart = ancestor ? '<div style="position:absolute;left:10px;top:15px;width:180px;height:160px;transform:translate(3px,4px)">' : "";
+                const outerEnd = ancestor ? "</div>" : "";
+                const html = `<!doctype html><body style="margin:0;height:1000px">${outerStart}<div id=p style="position:absolute;left:40px;top:30px;${owner}"><div style="width:40px;height:30px"></div><div style="width:40px;height:30px"></div><div id=f style="position:fixed;${fixed}"></div></div>${outerEnd}</body>`;
                 await page.setContent(html);
                 await page.evaluate(()=>scrollTo(0,0));
                 const sample = () => {
@@ -35,7 +38,7 @@ try {
                 const initial = await page.evaluate(sample);
                 await page.evaluate(()=>scrollTo(0,20));
                 const scrolled = await page.evaluate(sample);
-                cases.push({display,direction,fixed,frame,height,html,initial,scrolled});
+                cases.push({display,direction,fixed,frame,height,ancestor,html,initial,scrolled});
             }
     writeFileSync(values.out,JSON.stringify({browser:browser.version(),executableSha256,probeSha256:hash(readFileSync(new URL(import.meta.url))),cases},null,2)+"\n",{flag:"wx"});
 } finally { await browser.close(); }
