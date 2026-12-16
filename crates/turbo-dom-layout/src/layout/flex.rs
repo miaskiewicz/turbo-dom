@@ -2183,12 +2183,13 @@ pub(crate) fn layout_grid(
     cx: f32,
     cy: f32,
     cw: f32,
-    fs: f32,
+    bs: &BoxStyle,
     ctx: &mut Ctx,
 ) -> (Vec<Fragment>, f32) {
     if items.is_empty() {
         return (Vec::new(), 0.0);
     }
+    let fs = bs.font_size;
     let areas = container
         .style
         .get("grid-template-areas")
@@ -2198,12 +2199,15 @@ pub(crate) fn layout_grid(
     let mut tree: TaffyTree<usize> = TaffyTree::new();
     let leaves = build_grid_leaves(&mut tree, items, fs, &areas, &container.style);
     let root = tree.new_with_children(
-        grid_container_style(
-            container,
-            cw,
-            &areas,
-            fs,
-            ctx.cb_h_known.then_some(ctx.cb_h),
+        frames::container(
+            grid_container_style(
+                container,
+                cw,
+                &areas,
+                fs,
+                ctx.cb_h_known.then_some(ctx.cb_h),
+            ),
+            bs,
         ),
         &leaves,
     );
@@ -2213,8 +2217,17 @@ pub(crate) fn layout_grid(
         column_height: None,
     };
     grid_tracks::solve_grid(&mut tree, root, &leaves, items, (fs, cw), fill, ctx);
-    let frags = place_items(&tree, &leaves, items, (cx, cy, fs), None, ctx);
-    let height = tree.layout(root).expect("root layout").size.height;
+    let border = bs.border.widths();
+    let origin = (
+        cx - bs.padding.left - border.left,
+        cy - bs.padding.top - border.top,
+        fs,
+    );
+    let frags = place_items(&tree, &leaves, items, origin, None, ctx);
+    let height = (tree.layout(root).expect("root layout").size.height
+        - bs.padding.vertical()
+        - border.vertical())
+    .max(0.0);
     (frags, height)
 }
 
