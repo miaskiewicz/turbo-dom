@@ -55,7 +55,7 @@ internal, changing no public runtime surface. It is **not at parity** on a norma
 total wall is roughly a wash (~3–5%, dominated by vite transform/env) but the DOM/CSS execution
 is still ~1.7× the js backend, so **`cssBackend` stays `'js'` by default** and rust is opt-in.
 On a pathological gCS-assertion-only microbench the rust backend is ~5× the js cascade / ~1.4×
-wall (a known, non-representative worst case — see `docs/benchmarks/experiments-0.8.9.md`).
+wall (a known, non-representative worst case — see the [historical experiment archive](RETIRED-NOTES.md)).
 
 **`toHaveStyle` gotcha when flipping a suite from the js to the rust CSS backend:** computed
 values come back canonicalized by the rust backend (e.g. `font-weight: 700` vs the js

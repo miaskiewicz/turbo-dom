@@ -117,7 +117,7 @@ See the [archived release record](tools/parity/README.md#historical-checkpoint-n
 ## [0.8.9] - 2026-12-05
 
 See the [migration note](docs/MIGRATION-v0.8.9.md) and the
-[source-bound performance experiments](docs/benchmarks/experiments-0.8.9.md).
+[archived source-bound performance experiments](docs/RETIRED-NOTES.md).
 
 - CSS backend: the `cssBackend: 'rust'` path was substantially sped up (it was ~+14% wall /
   +18% cpu slower than js at v0.8.8) — certified-invalidation warm cache, batch
@@ -363,7 +363,7 @@ an exact 0.8.8 artifact version; older binaries are rejected rather than reused.
   fell 11.81% across seven ABBA blocks; packed Vitest wall time fell 0.59% and CPU
   0.87% (six wins). Allocation calls fell 65.04% and cumulatively requested bytes
   61.55% for six identical metadata outputs. No CSS backend default or cache
-  invalidation changed. See [the experiment report](docs/benchmarks/css-architecture-experiments-2026-11-28.md).
+  invalidation changed. See [the archived experiment report](docs/RETIRED-NOTES.md).
 
 - Serialize native request-template envelopes directly into a bounded initially
   reserved buffer, preserving exact JSON bytes and using checked UTF-8 conversion.
