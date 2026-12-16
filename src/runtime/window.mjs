@@ -1,4 +1,4 @@
-import {registerXPathWindow,xpathConstructor} from './xpath.mjs';
+import {registerXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
 import { ValidityState } from './form-validity.mjs';
 import { ErrorEvent, installErrorReporting } from './error-reporting.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
@@ -503,9 +503,6 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     }, 0);
   }
   const lazy = {
-    XPathResult:()=>xpathConstructor(document,'XPathResult'),
-    XPathExpression:()=>xpathConstructor(document,'XPathExpression'),
-    XPathEvaluator:()=>xpathConstructor(document,'XPathEvaluator'),
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
     origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
@@ -518,6 +515,12 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     // the document's custom element registry (custom-elements.mjs), built on first access
     customElements: () => makeCustomElements(document),
   };
+
+  if(getXPathSupport().available){
+    lazy.XPathResult=()=>xpathConstructor(document,'XPathResult');
+    lazy.XPathExpression=()=>xpathConstructor(document,'XPathExpression');
+    lazy.XPathEvaluator=()=>xpathConstructor(document,'XPathEvaluator');
+  }
 
   const windowHandler = {
     __proto__:windowHandlerPrototype,

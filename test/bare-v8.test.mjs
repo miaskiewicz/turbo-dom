@@ -176,7 +176,7 @@ test('bare host keeps parsing and reports XPath private-context capability absen
   const {getXPathSupport}=await import(${JSON.stringify(runtime)});
   const {document,window}=createEnvironment('<body><span>x</span>');
   let error;try{document.evaluate('//span',document,null,9)}catch(value){error={name:value.name,message:value.message}}
-  return {support:getXPathSupport(),constructor:typeof window.XPathResult,error,html:document.body.innerHTML};
+  return {support:getXPathSupport(),constructor:typeof window.XPathResult,hasConstructor:'XPathResult' in window,listed:Object.getOwnPropertyNames(window).includes('XPathResult'),error,html:document.body.innerHTML};
  `);
- assert.equal(result.support.available,false);assert.equal(result.support.backend,null);assert.equal(result.constructor,'undefined');assert.equal(result.error.name,'NotSupportedError');assert.match(result.error.message,/Node private-context/);assert.equal(result.html,'<span>x</span>');
+ assert.equal(result.support.available,false);assert.equal(result.support.backend,null);assert.equal(result.constructor,'undefined');assert.equal(result.hasConstructor,false);assert.equal(result.listed,false);assert.equal(result.error.name,'NotSupportedError');assert.match(result.error.message,/Node private-context/);assert.equal(result.html,'<span>x</span>');
 });
