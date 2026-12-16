@@ -64,6 +64,7 @@ const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortControll
   return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
 }));
 const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, NamedNodeMap:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
+const ownedWindowInterfaceGlobals = {__proto__:null, ...windowInterfaceGlobals, Window:1, MutationObserver:1, XMLDocument:1, DocumentFragment:1, ShadowRoot:1, CDATASection:1, Range:1, DOMTokenList:1, XPathResult:1, XPathExpression:1, XPathEvaluator:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
 function materializeStatic(target, key, deleted) {
@@ -570,6 +571,7 @@ function ownedWindowSelfKey(key) { return key==='window'||key==='self'||key==='p
 function installOwnedWindowProperty(target,base,facade,key) {
   const descriptor=windowReflectDescriptor(base,key);
   if(ownedWindowSelfKey(key))windowDefine(target,key,{__proto__:null,value:target,writable:true,configurable:true,enumerable:true});
+  else if(ownedWindowInterfaceGlobals[key]===1)windowDefine(target,key,{__proto__:null,value:facade[key],writable:true,configurable:true,enumerable:false});
   else if(descriptor&&(descriptor.get||descriptor.set))windowDefine(target,key,descriptor);
   else windowDefine(target,key,{__proto__:null,configurable:true,enumerable:descriptor?.enumerable??true,get(){return facade[key];},set(value){facade[key]=value;}});
 }
