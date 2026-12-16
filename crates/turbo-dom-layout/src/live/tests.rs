@@ -1369,7 +1369,7 @@ fn relative_grid_item_widths_match_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 129);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 645);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
@@ -1558,7 +1558,6 @@ fn grid_fixed_owner_rejects_unproven_profiles_even_with_host_proof() {
         check(&format!("{parent};{suffix}"), item, fixed);
     }
     for suffix in [
-        "height:auto",
         "margin:1px",
         "padding:1px",
         "border:1px solid red",
@@ -5040,20 +5039,10 @@ fn multi_grid_rejects_unproven_profiles() {
     ] {
         check(&format!("{parent};{suffix}"), sibling, owner, fixed);
     }
-    for suffix in [
-        "height:80.5px",
-        "height:70px",
-        "grid-column:2",
-        "margin:1px",
-    ] {
+    for suffix in ["grid-column:2", "margin:1px"] {
         check(parent, &format!("{sibling};{suffix}"), owner, fixed);
     }
-    for suffix in [
-        "height:auto",
-        "transform:rotate(10deg)",
-        "grid-column:2",
-        "width:40px",
-    ] {
+    for suffix in ["transform:rotate(10deg)", "grid-column:2", "width:40px"] {
         check(parent, sibling, &format!("{owner};{suffix}"), fixed);
     }
     check(parent, sibling, owner, &format!("{fixed};left:33.333%"));
