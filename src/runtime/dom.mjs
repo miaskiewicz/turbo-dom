@@ -308,17 +308,24 @@ function rememberAttributeName(name, flags) {
   attributeNameSecond = attributeNameLast; attributeNameSecondFlags = attributeNameLastFlags;
   attributeNameLast = name; attributeNameLastFlags = flags;
 }
+function forbiddenAttributeCharacter(ch) {
+  return ch === '\0' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r' || ch === ' ' || ch === '/' || ch === '>' || ch === '=';
+}
+function scanAttributeNameFlags(name) {
+  let flags = 1;
+  for (let i = 0; i < name.length; i++) {
+    const ch = name[i];
+    if (forbiddenAttributeCharacter(ch)) return 0;
+    if (ch >= 'A' && ch <= 'Z') flags = 2;
+  }
+  return flags;
+}
 function attributeNameFlags(name) {
   if (name.length === 0) return 0;
   if (name === attributeNameLast) return attributeNameLastFlags;
   const cached = name.length <= 128 ? attributeNameCache[name] : undefined;
   if (cached !== undefined) { rememberAttributeName(name, cached); return cached; }
-  let flags = 1;
-  for (let i = 0; i < name.length; i++) {
-    const ch = name[i];
-    if (ch === '\0' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r' || ch === ' ' || ch === '/' || ch === '>' || ch === '=') { flags = 0; break; }
-    if (ch >= 'A' && ch <= 'Z') flags = 2;
-  }
+  const flags = scanAttributeNameFlags(name);
   if (name.length <= 128) {
     if (attributeNameCacheSize >= 256) { attributeNameCache = attributeNameCacheCreate(null); attributeNameCacheSize = 0; }
     attributeNameCache[name] = flags;
@@ -328,11 +335,17 @@ function attributeNameFlags(name) {
   return flags;
 }
 function validAttributeName(name) { return attributeNameFlags(name) !== 0; }
+function cachedAttributeNameFlags(name) {
+  return name === attributeNameLast ? attributeNameLastFlags : name === attributeNameSecond ? attributeNameSecondFlags : name === attributeNameThird ? attributeNameThirdFlags : name === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(name);
+}
+function attributeNameHasUppercase(name, flags) {
+  if (flags !== 0) return flags === 2;
+  for (let i=0; i<name.length; i++) if (name[i] >= 'A' && name[i] <= 'Z') return true;
+  return false;
+}
 function attributeReadName(element, name) {
   if (name === 'id' || name === 'class') return name;
-  const flags = name === attributeNameLast ? attributeNameLastFlags : name === attributeNameSecond ? attributeNameSecondFlags : name === attributeNameThird ? attributeNameThirdFlags : name === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(name);
-  let upper = flags === 2;
-  if (flags === 0) for (let i=0; i<name.length; i++) if (name[i] >= 'A' && name[i] <= 'Z') { upper = true; break; }
+  const upper = attributeNameHasUppercase(name, cachedAttributeNameFlags(name));
   return upper && collectionElementIsHtml(element) && isHtmlDocument(collectionElementDocument(element)) ? asciiLowerAttributeName(name) : name;
 }
 function asciiLowerAttributeName(name) {
@@ -1225,57 +1238,86 @@ let rehomeProcessingInstruction;
 // Parse the entire XML PseudoAtts production, or return no attributes.
 const pseudoName = new RegExp(processingInstructionName.source.slice(1, -1), 'uy');
 const pseudoSpace = c => c === ' ' || c === '\t' || c === '\n' || c === '\r';
+function pseudoXmlCharacter(cp) {
+  return cp === 9 || cp === 10 || cp === 13 || (cp >= 32 && cp <= 0xd7ff) || (cp >= 0xe000 && cp <= 0xfffd) || (cp >= 0x10000 && cp <= 0x10ffff);
+}
+function pseudoReference(ref) {
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  if (piHasOwn(entities, ref)) return entities[ref];
+  const digits = piCall(piExec, /^#([0-9]+)$/, ref) || piCall(piExec, /^#x([0-9a-fA-F]+)$/, ref);
+  if (!digits) return null;
+  const n = piParseInt(digits[1], ref[1] === 'x' ? 16 : 10);
+  return pseudoXmlCharacter(n) ? piFromCodePoint(n) : null;
+}
+function pseudoLiteral(cp, spec) {
+  return !spec && (cp === 9 || cp === 10 || cp === 13) ? ' ' : piFromCodePoint(cp);
+}
 function pseudoValue(raw, spec) {
   let value = '';
   for (let i = 0; i < raw.length;) {
     const cp = piCall(piCodePointAt, raw, i);
-    if (!(cp === 9 || cp === 10 || cp === 13 || (cp >= 32 && cp <= 0xd7ff) || (cp >= 0xe000 && cp <= 0xfffd) || (cp >= 0x10000 && cp <= 0x10ffff)) || cp === 60) return null;
-    if (cp !== 38) { value += !spec && (cp === 9 || cp === 10 || cp === 13) ? ' ' : piFromCodePoint(cp); i += cp > 0xffff ? 2 : 1; continue; }
+    if (!pseudoXmlCharacter(cp) || cp === 60) return null;
+    if (cp !== 38) { value += pseudoLiteral(cp, spec); i += cp > 0xffff ? 2 : 1; continue; }
     const end = piCall(piIndexOf, raw, ';', i + 1);
     if (end < 0) return null;
-    const ref = piCall(piSlice, raw, i + 1, end);
-    const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-    if (piHasOwn(entities, ref)) value += entities[ref];
-    else {
-      const digits = piCall(piExec, /^#([0-9]+)$/, ref) || piCall(piExec, /^#x([0-9a-fA-F]+)$/, ref);
-      if (!digits) return null;
-      const n = piParseInt(digits[1], ref[1] === 'x' ? 16 : 10);
-      if (!(n === 9 || n === 10 || n === 13 || (n >= 32 && n <= 0xd7ff) || (n >= 0xe000 && n <= 0xfffd) || (n >= 0x10000 && n <= 0x10ffff))) return null;
-      value += piFromCodePoint(n);
-    }
+    const decoded = pseudoReference(piCall(piSlice, raw, i + 1, end));
+    if (decoded === null) return null;
+    value += decoded;
     i = end + 1;
   }
   return value;
 }
 function finishPseudoAttributes(attrs,standardOrder) { return standardOrder ? attrs : orderPiAttributes(attrs); }
+function skipPseudoSpace(data, i) { while (pseudoSpace(data[i])) i++; return i; }
+function pseudoTerminator(data, i) { return data[i] === '>' || (data[i] === '/' && data[i + 1] === '>'); }
+function parsePseudoAttribute(data, i, spec, names) {
+  pseudoName.lastIndex = i;
+  const match = piCall(piExec, pseudoName, data);
+  if (!match || piCall(piSetHas, names, match[0])) return null;
+  const name = match[0]; piCall(piSetAdd, names, name);
+  i = skipPseudoSpace(data, pseudoName.lastIndex);
+  if (data[i++] !== '=') return null;
+  i = skipPseudoSpace(data, i);
+  const quote = data[i++];
+  if (quote !== '"' && quote !== "'") return null;
+  const end = piCall(piIndexOf, data, quote, i);
+  if (end < 0) return null;
+  const value = pseudoValue(piCall(piSlice, data, i, end), spec);
+  if (value === null) return null;
+  return [name, value, end + 1];
+}
+function finishTerminatedPseudoAttributes(attrs, standardOrder, strictTerminator) { return strictTerminator ? [] : finishPseudoAttributes(attrs,standardOrder); }
 function parsePseudoAttributes(data, spec, standardOrder, strictTerminator) {
   if (piCall(piExec, /[\ud800-\udfff]/u, data) !== null) return [];
   const attrs = [], names = new piSet();
-  let i = 0;
-  while (pseudoSpace(data[i])) i++;
+  let i = skipPseudoSpace(data, 0);
   while (i < data.length) {
     // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome accepts a terminating > or />.
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return strictTerminator ? [] : finishPseudoAttributes(attrs,standardOrder);
-    pseudoName.lastIndex = i;
-    const match = piCall(piExec, pseudoName, data);
-    if (!match || piCall(piSetHas, names, match[0])) return [];
-    const name = match[0]; piCall(piSetAdd, names, name); i = pseudoName.lastIndex;
-    while (pseudoSpace(data[i])) i++;
-    if (data[i++] !== '=') return [];
-    while (pseudoSpace(data[i])) i++;
-    const quote = data[i++];
-    if (quote !== '"' && quote !== "'") return [];
-    const end = piCall(piIndexOf, data, quote, i);
-    if (end < 0) return [];
-    const value = pseudoValue(piCall(piSlice, data, i, end), spec);
-    if (value === null) return [];
-    piAppend(attrs, [name, value]); i = end + 1;
-    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return strictTerminator ? [] : finishPseudoAttributes(attrs,standardOrder);
+    if (pseudoTerminator(data, i)) return finishTerminatedPseudoAttributes(attrs,standardOrder,strictTerminator);
+    const parsed = parsePseudoAttribute(data, i, spec, names);
+    if (parsed === null) return [];
+    piAppend(attrs, [parsed[0], parsed[1]]); i = parsed[2];
+    if (pseudoTerminator(data, i)) return strictTerminator ? [] : finishPseudoAttributes(attrs,standardOrder);
     if (i < data.length && !pseudoSpace(data[i])) return [];
-    while (pseudoSpace(data[i])) i++;
+    i = skipPseudoSpace(data, i);
   }
   // DOM-DEVIATION:pi-attribute-reparse-order: Chrome enumerates hash buckets.
   return finishPseudoAttributes(attrs,standardOrder);
+}
+function pseudoSpecialSpace(c, xml) {
+  if (xml) {
+    if (c === '\t') return '&#9;';
+    if (c === '\n') return '&#10;';
+    if (c === '\r') return '&#13;';
+  } else if (c === '\u00a0') return '&nbsp;';
+  return c;
+}
+function pseudoEscapedCharacter(c, xml, spec) {
+  if (c === '&') return '&amp;';
+  if (c === '<') return '&lt;';
+  if (c === '>') return '&gt;';
+  if (c === '"') return '&quot;';
+  return spec ? c : pseudoSpecialSpace(c, xml);
 }
 function serializePseudoAttributes(attrs, xml, spec) {
   let out = '';
@@ -1283,18 +1325,7 @@ function serializePseudoAttributes(attrs, xml, spec) {
     if (i) out += ' ';
     out += `${attrs[i][0]}="`;
     const value = attrs[i][1];
-    for (let j = 0; j < value.length; j++) {
-      const c = value[j];
-      if (c === '&') out += '&amp;';
-      else if (c === '<') out += '&lt;';
-      else if (c === '>') out += '&gt;';
-      else if (c === '"') out += '&quot;';
-      else if (!spec && xml && c === '\t') out += '&#9;';
-      else if (!spec && xml && c === '\n') out += '&#10;';
-      else if (!spec && xml && c === '\r') out += '&#13;';
-      else if (!spec && !xml && c === '\u00a0') out += '&nbsp;';
-      else out += c;
-    }
+    for (let j = 0; j < value.length; j++) out += pseudoEscapedCharacter(value[j], xml, spec);
     out += '"';
   }
   return out;
@@ -1465,8 +1496,9 @@ const tokenListFromCharCode=String.fromCharCode;
 function tokenListLower(value) {
   let result='';for(let i=0;i<value.length;i++){const code=cssOriginApply(classListCharCode,value,[i]);result+=code>=65&&code<=90?tokenListFromCharCode(code+32):value[i];}return result;
 }
+function classListIndexKey(key) { return typeof key === 'string' && key.length > 0 && key.length <= 10; }
 function classListIndex(key) {
-  if (typeof key !== 'string' || !key.length || key.length > 10) return -1;
+  if (!classListIndexKey(key)) return -1;
   if (key.length > 1 && key[0] === '0') return -1;
   let value = 0;
   for (let i=0;i<key.length;i++) {
@@ -2869,14 +2901,17 @@ function tableDirectChildren(root,tags) {
   for(let i=0;i<children.length;i++)if(cssOriginApply(tableIncludes,tags,[tableTag(children[i])]))piAppend(result,children[i]);
   return result;
 }
+function appendTableSectionRows(child, tag, head, body, foot) {
+  const rows=tableDirectChildren(child,['tr']),target=tag==='thead'?head:tag==='tfoot'?foot:body;
+  for(let j=0;j<rows.length;j++)piAppend(target,rows[j]);
+}
 function tableRows(root) {
   const children=internalChildren(root),head=[],body=[],foot=[];
   for(let i=0;i<children.length;i++) {
     const child=children[i],tag=tableTag(child);
     if(tag==='tr')piAppend(body,child);
     else if(tag==='thead'||tag==='tbody'||tag==='tfoot') {
-      const rows=tableDirectChildren(child,['tr']),target=tag==='thead'?head:tag==='tfoot'?foot:body;
-      for(let j=0;j<rows.length;j++)piAppend(target,rows[j]);
+      appendTableSectionRows(child,tag,head,body,foot);
     }
   }
   for(let i=0;i<body.length;i++)piAppend(head,body[i]);
@@ -2929,10 +2964,16 @@ for(const [Type,tag] of [[HTMLLabelElement,'label'],[HTMLScriptElement,'script']
  get(){tokenListInterface(this,'',tag);return cssOriginApply(classListGetAttribute,this,[null,'for'])||'';},
  set(value){tokenListInterface(this,'',tag);const text=`${value}`;cssOriginApply(classListSetAttribute,this,[null,'for',text]);}});
 }
+const tokenElementTypes = {__proto__:null,
+ table:HTMLTableElement, thead:HTMLTableSectionElement, tbody:HTMLTableSectionElement, tfoot:HTMLTableSectionElement,
+ tr:HTMLTableRowElement, td:HTMLTableCellElement, th:HTMLTableCellElement, area:HTMLAreaElement, link:HTMLLinkElement,
+ iframe:HTMLIFrameElement, output:HTMLOutputElement, label:HTMLLabelElement, script:HTMLScriptElement,
+ template:HTMLTemplateElement, form:HTMLFormElement,
+};
 function tokenElementType(tag,ns) {
  if(ns==='svg'&&tag==='a')return SVGAElement;
  if(ns!=='')return null;
- switch(tag){case'table':return HTMLTableElement;case'thead':case'tbody':case'tfoot':return HTMLTableSectionElement;case'tr':return HTMLTableRowElement;case'td':case'th':return HTMLTableCellElement;case'area':return HTMLAreaElement;case'link':return HTMLLinkElement;case'iframe':return HTMLIFrameElement;case'output':return HTMLOutputElement;case'label':return HTMLLabelElement;case'script':return HTMLScriptElement;case'template':return HTMLTemplateElement;case'form':return HTMLFormElement;default:return null;}
+ return tokenElementTypes[tag] ?? null;
 }
 
 // createElement's ElementCreationOptions `is` (a string options argument is ignored, as Chrome).
@@ -2944,6 +2985,9 @@ function newElement(doc, tag, ns) {
   const Legacy=legacyElementType(tag,ns);
   if(Legacy) { const node=new Legacy(legacyElementToken,doc,tag); applyLegacyElementRealm(node,nodeCreationRealm(node)); return node; }
   const Type=tokenElementType(tag,ns);if(Type)return new Type(Type===SVGAElement?svgAnchorToken:tokenElementToken,doc,tag);
+  return newBasicElement(doc, tag, ns);
+}
+function newBasicElement(doc, tag, ns) {
   return ns === 'svg' ? new SVGElement(doc, tag, ns) : ns === 'math' ? new MathMLElement(doc, tag, ns) : ns === '' && tag === 'input' ? new HTMLInputElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'textarea' ? new HTMLTextAreaElement(doc, tag, ns, textControlInterfaceToken) : ns === '' && tag === 'a' ? new HTMLAnchorElement(htmlAnchorToken, doc, tag) : new Element(doc, tag, ns);
 }
 
@@ -3123,7 +3167,7 @@ function inflateOwnedKids(doc, buf, idx, node) {
   }
   return kids;
 }
-function inflateOwnedFromBuffer(doc, buf, idx, nt) {
+function constructOwnedFromBuffer(doc, buf, idx, nt) {
   let node;
   switch (nt) {
     case ELEMENT_NODE: node = inflateOwnedElement(doc, buf, idx); break;
@@ -3134,6 +3178,10 @@ function inflateOwnedFromBuffer(doc, buf, idx, nt) {
     case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
     default: node = new Comment(doc, ''); break;
   }
+  return node;
+}
+function inflateOwnedFromBuffer(doc, buf, idx, nt) {
+  const node = constructOwnedFromBuffer(doc, buf, idx, nt);
   if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== PROCESSING_INSTRUCTION_NODE && nt !== DOCUMENT_TYPE_NODE) setPrivateKids(node, cssNativeArray(inflateOwnedKids(doc, buf, idx, node)));
   return node;
 }
@@ -3164,10 +3212,12 @@ function htmlPiOnlyScript(source) {
   return piCall(htmlPiStartsWith, source, '<script>') && piCall(htmlPiEndsWith, source, '</script>')
     && piCall(piIndexOf, source, '</', 8) === source.length - 9;
 }
+function htmlPiRawTextName(name) {
+  return name === 'title' || name === 'textarea' || name === 'script' || name === 'style'
+      || name === 'xmp' || name === 'iframe' || name === 'noembed' || name === 'noframes';
+}
 function htmlPiRawTextWithoutEndTag(name, source) {
-  return (name === 'title' || name === 'textarea' || name === 'script' || name === 'style'
-      || name === 'xmp' || name === 'iframe' || name === 'noembed' || name === 'noframes' || name === 'plaintext')
-    && piCall(piIndexOf, source, '</') < 0;
+  return (htmlPiRawTextName(name) || name === 'plaintext') && piCall(piIndexOf, source, '</') < 0;
 }
 function htmlPiWellFormed(source) {
   if (typeof htmlPiNativeWellFormed === 'function') return piCall(htmlPiNativeWellFormed, source);
@@ -3185,13 +3235,16 @@ function htmlPiOwnValue(object, name) {
   return field && piHasOwn(field, 'value') ? field.value : undefined;
 }
 const htmlPiSafeInteger = Number.isSafeInteger;
+function htmlPiBufferedContext(owner, buffer, context, index) {
+  if (!buffer || !htmlPiSafeInteger(index) || index < 0 || privateIndex(context) !== index) return false;
+  const cached = privateCacheEntry(owner, index);
+  return !!cached && piHasOwn(cached, 'value') && cached.value === context;
+}
 function htmlPiBufferedEncoding(context, index) {
   let value;
   try {
     const owner = collectionElementDocument(context), buffer = owner && privateBuffer(owner);
-    if (!buffer || !htmlPiSafeInteger(index) || index < 0 || privateIndex(context) !== index) return undefined;
-    const cached = privateCacheEntry(owner, index);
-    if (!cached || !piHasOwn(cached, 'value') || cached.value !== context) return undefined;
+    if (!htmlPiBufferedContext(owner, buffer, context, index)) return undefined;
     if (cssOriginApply(treeBufferType, buffer, [index]) !== 1 || cssOriginApply(treeBufferNamespace, buffer, [index]) !== 'math'
       || cssOriginApply(treeBufferTag, buffer, [index]) !== 'annotation-xml') return undefined;
     const count = cssOriginApply(treeBufferAttributeCount, buffer, [index]);
@@ -3208,17 +3261,21 @@ function htmlPiEncoding(context) {
   return null;
 }
 
+function htmlPiFormElement(node) {
+  const name = cssOriginDescriptor(node, 'localName');
+  const ns = cssOriginDescriptor(node, '__ns');
+  if (!name || !ns || !piHasOwn(name, 'value') || !piHasOwn(ns, 'value')) return undefined;
+  const namespace = collectionElementNamespace(node);
+  if (ns.value !== namespace) return undefined;
+  return name.value === 'form' && namespace === '';
+}
 function htmlPiFormAncestor(context) {
   let node = context;
   for (let count = 0; node !== null && count < 1024; count++) {
     if (!cssNativeNodeBrand(node)) return undefined;
     if (cssNativeElementBrand(node)) {
-      const name = cssOriginDescriptor(node, 'localName');
-      const ns = cssOriginDescriptor(node, '__ns');
-      if (!name || !ns || !piHasOwn(name, 'value') || !piHasOwn(ns, 'value')) return undefined;
-      const namespace = collectionElementNamespace(node);
-      if (ns.value !== namespace) return undefined;
-      if (name.value === 'form' && namespace === '') return true;
+      const form = htmlPiFormElement(node);
+      if (form !== false) return form;
     }
     node = privateParent(node);
   }
@@ -6155,15 +6212,17 @@ const createHtmlIsArray = Array.isArray;
 const createHtmlTypedPrototype = Object.getPrototypeOf(Uint8Array.prototype);
 const createHtmlTypedTag = Object.getOwnPropertyDescriptor(createHtmlTypedPrototype, Symbol.toStringTag).get;
 const createHtmlTypedLength = Object.getOwnPropertyDescriptor(createHtmlTypedPrototype, 'length').get;
+function createHtmlArrayNamespaces(ns, html, head, title) {
+  const h=cssOriginDescriptor(ns,`${html}`), d=cssOriginDescriptor(ns,`${head}`), t=cssOriginDescriptor(ns,`${title}`);
+  return h?.value===0 && d?.value===0 && t?.value===0;
+}
+function createHtmlTypedNamespace(ns, index, length) { return index>=0 && index<length && ns[index]===0; }
 function createHtmlNamespaces(buffer, html, head, title) {
   const soa=cssOriginDescriptor(buffer,'soa')?.value, ns=soa && cssOriginDescriptor(soa,'ns')?.value;
-  if (createHtmlIsArray(ns)) {
-    const h=cssOriginDescriptor(ns,`${html}`), d=cssOriginDescriptor(ns,`${head}`), t=cssOriginDescriptor(ns,`${title}`);
-    return h?.value===0 && d?.value===0 && t?.value===0;
-  }
+  if (createHtmlIsArray(ns)) return createHtmlArrayNamespaces(ns, html, head, title);
   if (cssOriginApply(createHtmlTypedTag,ns,[]) !== 'Uint8Array') return false;
   const length=cssOriginApply(createHtmlTypedLength,ns,[]);
-  return html>=0 && head>=0 && title>=0 && html<length && head<length && title<length && ns[html]===0 && ns[head]===0 && ns[title]===0;
+  return createHtmlTypedNamespace(ns,html,length) && createHtmlTypedNamespace(ns,head,length) && createHtmlTypedNamespace(ns,title,length);
 }
 export class DOMImplementation {
   #document;
@@ -6632,11 +6691,22 @@ function xpathAttributeInfo(row){
   if(typeof name!=='string'||typeof prefix!=='string'||namespace!=null&&typeof namespace!=='string')throw xpathError('TypeError','Invalid attribute storage');
   return [2,prefix?prefix+':'+name:name,name,namespace,prefix||null];
 }
+function xpathElementNamespace(short) {
+ return short===''?HTML_NS:short==='svg'?SVG_NS:short==='math'?MATHML_NS:short.length>3?cssOriginApply(xpathSlice,short,[3]):null;
+}
+function xpathElementInfo(node) {
+ const name=formControlName(node),prefix=privateElementPrefix(node),short=collectionElementNamespace(node);
+ if(typeof name!=='string'||typeof short!=='string'||prefix!==null&&typeof prefix!=='string')throw xpathError('TypeError','Invalid element metadata');
+ return [1,prefix?prefix+':'+name:name,name,xpathElementNamespace(short),prefix];
+}
 function xpathNodeInfo(node){
   const ticket=xpathTicket(node);if(ticket)return xpathAttributeInfo(ticket.row);
   if(!cssNativeNodeBrand(node))throw xpathError('TypeError','Expected Node');
-  if(cssNativeElementBrand(node)){const name=formControlName(node),prefix=privateElementPrefix(node),short=collectionElementNamespace(node);if(typeof name!=='string'||typeof short!=='string'||prefix!==null&&typeof prefix!=='string')throw xpathError('TypeError','Invalid element metadata');const namespace=short===''?HTML_NS:short==='svg'?SVG_NS:short==='math'?MATHML_NS:short.length>3?cssOriginApply(xpathSlice,short,[3]):null;return [1,prefix?prefix+':'+name:name,name,namespace,prefix];}
+  if(cssNativeElementBrand(node))return xpathElementInfo(node);
   if(cssOriginApply(namespaceAttrHas,attrState,[node])){const state=attributeState(node);return [2,attributeStateName(state),state.localName,state.namespace,state.prefix||null];}
+  return xpathOtherNodeInfo(node);
+}
+function xpathOtherNodeInfo(node) {
   if(isRuntimeDocument(node))return [9,'#document','',null,null];
   if(isRuntimeFragment(node))return [11,'#document-fragment','',null,null];
   if(isDocumentType(node))return [10,privateDoctypeIdentity(node).name,'',null,null];
