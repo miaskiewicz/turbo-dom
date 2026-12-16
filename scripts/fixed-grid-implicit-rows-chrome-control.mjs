@@ -19,6 +19,8 @@ const configs=[
  {tracks:[40,60],count:5,gap:"row-gap:5px;column-gap:3px;grid-auto-flow:row dense;grid-auto-rows:auto;grid-auto-columns:auto",rowGap:5,columnGap:3},
  {tracks:[40,60],rows:[30],count:5,gap:"row-gap:0.5px;column-gap:1.25px",rowGap:0.5,columnGap:1.25},
  {tracks:[40,60],count:5,gap:"grid-auto-rows:20px"},
+ {tracks:[40,60],rows:[30,50,20],count:5,rootHeight:120,gap:"gap:2px 4px",rowGap:2,columnGap:4},
+ {tracks:[40,60],count:5,rootHeight:100,gap:"grid-auto-rows:20px 30px"},
  {tracks:[40,60],count:5,gap:"grid-auto-rows:20px 30px;gap:4px 8px",rowGap:4,columnGap:8},
  {tracks:[40,60],rows:[10],count:7,gap:"grid-auto-rows:20px 30px;gap:2px 4px",rowGap:2,columnGap:4},
  {tracks:[40,60],count:5,gap:"grid-auto-rows:0px 20px;gap:4px 0px",rowGap:4},
@@ -30,11 +32,17 @@ try {
  for(const config of configs)for(const owner of [...new Set([0,Math.floor(config.count/2),config.count-1])])for(const width of ['auto','50%'])for(const heightMode of ['fixed','auto','percent','auto-owner'])for(const tag of ['div','span'])inputs.push({...config,owner,width,heightMode,tag});
  inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-rows:minmax(10px,20px)',unsupported:true});
  inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-flow:column',unsupported:true});
+ inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',rootHeight:100,unsupported:true});
  inputs.push({tracks:[20,30],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-flow:column;grid-auto-columns:20px 30px',targetPosition:'absolute'});
+ for(const config of [{columnSizes:'20px 30px'},{columnSizes:'20px 30px',columns:[40]},{columnSizes:'20px 30px',columnGap:4,rowGap:2}])for(const owner of [0,2,4])for(const width of ['auto','50%'])for(const heightMode of ['auto','percent'])for(const tag of ['div','span'])inputs.push({...config,column:true,tracks:[20,30],count:5,owner,width,heightMode,tag});
  for(const input of inputs) {
   const {tracks,rows,count,owner,width,heightMode,tag}=input;
   const items=Array.from({length:count},(_,i)=>{const h=rows?.[Math.min(Math.floor(i/tracks.length),rows.length-1)]??30;const size=heightMode==='auto'||(heightMode==='auto-owner'&&i===owner)?'auto':heightMode==='percent'&&i===owner?'50%':`${h}px`;return `<div ${i===owner?'id=p':''} style="width:${width};height:${size};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`\n <${tag} id=f style="position:${input.targetPosition||'fixed'};left:50%;top:50%;width:25%;height:50%"></${tag}>\n `:''}</div>`;}).join('\n ');
-  const html=`<!doctype html><body style="margin:0;height:1000px">\n <div style="position:absolute;left:40px;top:30px">\n <div id=g style="display:grid;width:${tracks.reduce((a,b)=>a+b,0)+(input.columnGap||0)*(tracks.length-1)}px;grid-template-columns:${tracks.map(w=>`${w}px`).join(' ')};${rows?`grid-template-rows:${rows.map(h=>`${h}px`).join(' ')};`:''}${input.gap||''}">\n ${items}\n </div>\n </div>\n </body>`;
+  let html=`<!doctype html><body style="margin:0;height:1000px">\n <div style="position:absolute;left:40px;top:30px">\n <div id=g style="display:grid;${input.rootHeight?`height:${input.rootHeight}px;`:''}width:${tracks.reduce((a,b)=>a+b,0)+(input.columnGap||0)*(tracks.length-1)}px;grid-template-columns:${tracks.map(w=>`${w}px`).join(' ')};${rows?`grid-template-rows:${rows.map(h=>`${h}px`).join(' ')};`:''}${input.gap||''}">\n ${items}\n </div>\n </div>\n </body>`;
+  if(input.column) {
+   const columnItems=Array.from({length:count},(_,i)=>`<div ${i===owner?'id=p':''} style="width:${width};height:${heightMode==='percent'?'50%':'auto'};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`<${tag} id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></${tag}>`:''}</div>`).join('\n ');
+   html=`<!doctype html><body style="margin:0;height:1000px"><div style="position:absolute;left:40px;top:30px"><div id=g style="display:grid;width:120px;height:${50+(input.rowGap||0)}px;grid-template-rows:20px 30px;grid-auto-flow:column dense;grid-auto-columns:${input.columnSizes};${input.columns?`grid-template-columns:${input.columns.map(v=>v+'px').join(' ')};`:''}gap:${input.rowGap||0}px ${input.columnGap||0}px">${columnItems}</div></div></body>`;
+  }
   await page.setContent(html);
   await page.evaluate(()=>scrollTo(0,0));
   const sample=()=>{const rects=['g','p','f'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});const r=document.getElementById('f').getBoundingClientRect();return {rects,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||''};};

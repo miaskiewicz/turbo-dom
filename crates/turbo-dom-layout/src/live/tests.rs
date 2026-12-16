@@ -1544,7 +1544,7 @@ fn implicit_grid_rows_preserve_fixed_item_frames() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 595);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 764);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
