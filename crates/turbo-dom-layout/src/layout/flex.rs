@@ -158,15 +158,10 @@ fn align_self(s: &ComputedStyle) -> Option<AlignItems> {
 /// One gap axis of the `gap` shorthand (`gap: <row> <column>`, CSS Box Alignment 3
 /// §8.3): `column` picks the second value, defaulting to the first.
 fn gap_shorthand(s: &ComputedStyle, column: bool) -> Option<f32> {
-    let v = s.get("gap")?;
-    let mut parts = v.split_whitespace();
-    let row = parts.next()?;
-    let tok = if column {
-        parts.next().unwrap_or(row)
-    } else {
-        row
-    };
-    parse_px(tok, DEFAULT_FONT_SIZE)
+    let name = if column { "column-gap" } else { "row-gap" };
+    let values = turbo_dom::rtdom::css_shorthand::expand("gap", s.get("gap")?)?;
+    let value = values.into_iter().find(|value| value.name == name)?;
+    parse_px(&value.value, DEFAULT_FONT_SIZE)
 }
 
 fn container_style(container: &LayoutBox, cw: f32, fs: f32, known_height: Option<f32>) -> Style {

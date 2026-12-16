@@ -1123,6 +1123,72 @@ mod paragraph_origin_tests {
         }
     }
     #[test]
+    fn gap_longhands_keep_cascade_order_importance_variables_and_rollback() {
+        let parent = ComputedStyle::from_pairs([
+            ("row-gap".to_owned(), "12px".to_owned()),
+            ("column-gap".to_owned(), "16px".to_owned()),
+        ]);
+        for (css, row, column) in [
+            ("gap:4px", "4px", "4px"),
+            ("gap:4px 8px", "4px", "8px"),
+            ("column-gap:8px;gap:4px", "4px", "4px"),
+            ("gap:4px;column-gap:8px", "4px", "8px"),
+            ("row-gap:6px;gap:4px 8px", "4px", "8px"),
+            ("gap:4px 8px;row-gap:6px", "6px", "8px"),
+            ("column-gap:8px!important;gap:4px", "4px", "8px"),
+            ("gap:4px!important;column-gap:8px", "4px", "4px"),
+            ("gap:inherit", "12px", "16px"),
+            ("gap:initial", "normal", "normal"),
+            ("gap:unset", "normal", "normal"),
+            ("column-gap:8px;row-gap:6px;gap:revert", "normal", "normal"),
+            ("column-gap:8px;gap:4px 8px 12px", "normal", "8px"),
+            ("grid-gap:4px 8px", "4px", "8px"),
+            ("--g:4px 8px;gap:var(--g)", "4px", "8px"),
+            ("gap:var(--missing,4px 8px)", "4px", "8px"),
+            ("--g:4px 8px 12px;gap:var(--g)", "normal", "normal"),
+        ] {
+            let raw = declarations(CascadeOrigin::Author, css);
+            let layered: Vec<_> = raw
+                .iter()
+                .cloned()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(0),
+                })
+                .collect();
+            for style in [
+                resolve_matched_style(&parent, &raw),
+                resolve_layered_matched_style(&parent, &layered),
+            ] {
+                assert_eq!(style.get("row-gap").unwrap_or("normal"), row, "{css}");
+                assert_eq!(style.get("column-gap").unwrap_or("normal"), column, "{css}");
+                assert!(
+                    style.get("gap").is_none() && style.get("grid-gap").is_none(),
+                    "{css}"
+                );
+            }
+        }
+        let raw = declarations(
+            CascadeOrigin::Author,
+            "column-gap:10px;gap:4px;gap:revert-layer",
+        );
+        let layered: Vec<_> = raw
+            .into_iter()
+            .enumerate()
+            .map(|(index, mut matched)| {
+                matched.inline = false;
+                LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(if index == 0 { 0 } else { 1 }),
+                }
+            })
+            .collect();
+        let style = resolve_layered_matched_style(&parent, &layered);
+        assert_eq!(style.get("row-gap").unwrap_or("normal"), "normal");
+        assert_eq!(style.get("column-gap"), Some("10px"));
+    }
+
+    #[test]
     fn flex_gap_uncertainty_does_not_inherit_implicitly() {
         let parent = resolve_matched_style(
             &ComputedStyle::default(),

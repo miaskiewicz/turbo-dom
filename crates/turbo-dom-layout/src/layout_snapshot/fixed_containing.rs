@@ -1468,6 +1468,7 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     let gap = |name| -> Option<f32> {
         match style.get(name) {
             None => Some(0.0),
+            Some(_) if initial_or(style, name, &["normal"]) => Some(0.0),
             Some(value) if rows.is_some() && finite_nonnegative_px(value) => {
                 match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
                     crate::layout::value::LengthPct::Px(v)

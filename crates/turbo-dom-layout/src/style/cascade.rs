@@ -1653,6 +1653,7 @@ const INITIAL: &[(&str, &str)] = &[
     ("column-count", "auto"),
     ("column-width", "auto"),
     ("column-gap", "normal"),
+    ("row-gap", "normal"),
     ("column-rule-width", "medium"),
     ("column-rule-style", "none"),
     ("column-rule-color", "currentcolor"),
@@ -1861,7 +1862,9 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
                     | "background"
                     | "columns"
                     | "flex-flow"
-                    | "-webkit-flex-flow",
+                    | "-webkit-flex-flow"
+                    | "gap"
+                    | "grid-gap",
             )
     }) {
         return cands;
@@ -1875,7 +1878,9 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
             continue;
         }
         expanded.extend(expanded_font(&cand, &variables));
-        expanded.push(cand);
+        if !matches!(cand.property.as_str(), "gap" | "grid-gap") {
+            expanded.push(cand);
+        }
     }
     expanded
 }
@@ -1972,6 +1977,8 @@ fn expanded_font(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
             | "column-rule"
             | "flex-flow"
             | "-webkit-flex-flow"
+            | "gap"
+            | "grid-gap"
     ) {
         return Vec::new();
     }
@@ -2124,7 +2131,7 @@ fn has_uncertain_flex_gap(cands: &[Cand], parent: &ComputedStyle) -> bool {
                 && css_trim(&cand.value).eq_ignore_ascii_case("inherit")
         }))
         || cands.iter().any(|cand| {
-            cand.property == "gap"
+            matches!(cand.property.as_str(), "gap" | "grid-gap")
                 || (matches!(cand.property.as_str(), "column-gap" | "row-gap")
                     && (may_reference_vars(&cand.value)
                         || cand.value.chars().any(|c| {
