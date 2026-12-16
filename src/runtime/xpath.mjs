@@ -1,6 +1,6 @@
 // Native XPath provider over private npm snapshots. No page code runs in its realm.
 import {createParserRequire} from './parser.mjs';
-const apply=Reflect.apply,construct=Reflect.construct,define=Object.defineProperty,create=Object.create,descriptor=Object.getOwnPropertyDescriptor,prototypeOf=Object.getPrototypeOf,setPrototype=Object.setPrototypeOf;
+const apply=Reflect.apply,construct=Reflect.construct,define=Object.defineProperty,create=Object.create,descriptor=Object.getOwnPropertyDescriptor,prototypeOf=Object.getPrototypeOf,setPrototype=Object.setPrototypeOf,own=Object.hasOwn;
 const get=WeakMap.prototype.get,set=WeakMap.prototype.set,has=WeakMap.prototype.has;
 const weakHas=WeakSet.prototype.has,weakAdd=WeakSet.prototype.add,xpathExceptions=new WeakSet(),privateTypeErrors=new WeakSet();
 const push=Array.prototype.push,pop=Array.prototype.pop,stringify=JSON.stringify;
@@ -18,7 +18,8 @@ try {
 }catch{/* A non-Node target has an explicit unsupported XPath capability. */}
 export function registerXPathWindow(doc,window){if(!readers.document(doc)||readers.window(doc)!==window)throw new HostTypeError('Invalid XPath window');apply(set,windows,[window,doc]);}
 function rootDocument(doc){const window=readers.window(doc);return window?apply(get,windows,[window])??doc:doc;}
-function errorMessage(error){if(!host.isNativeError(error))return '';const value=descriptor(error,'message')?.value;return typeof value==='string'?value:'';}
+function ownValue(object,key){const field=descriptor(object,key);return field&&own(field,'value')?field.value:undefined;}
+function errorMessage(error){if(!host.isNativeError(error))return '';const value=ownValue(error,'message');return typeof value==='string'?value:'';}
 const handlers={__proto__:null,
  failure:(name,args)=>xpathError(name,args[0]),
  isException:error=>apply(weakHas,xpathExceptions,[error]),
@@ -76,9 +77,9 @@ function backend(doc){
  const invoke=new host.Script('__xpathInvoke()', {__proto__:null,filename:'turbo-dom.xpath-entry.js'});
  const enter=(fn,self,args,newTarget)=>{
   apply(push,calls,[{__proto__:null,fn,self,args,newTarget}]);
-  try{return apply(host.run,invoke,[context,{__proto__:null,timeout:1000}]);}catch(error){
+  try{return apply(host.run,invoke,[context,{__proto__:null,timeout:1000,displayErrors:false}]);}catch(error){
    if(host.isNativeError(error)&&apply(setHas,privateErrors,[prototypeOf(error)])){
-    const code=descriptor(error,'code')?.value;
+    const code=ownValue(error,'code');
     throw xpathError('NotSupportedError',code==='ERR_SCRIPT_EXECUTION_TIMEOUT'?'XPath evaluation exceeded its 1000ms deadline':'XPath private backend failed');
    }
    throw error;
@@ -93,8 +94,8 @@ function backend(doc){
  record={__proto__:null,target,interfaces:null,context};apply(set,contexts,[doc,record]);
  try {
   const provider=apply(host.read,undefined,[host.provider,'utf8']);
-  apply(host.run,new host.Script('(function(){const exports={};const document=undefined;'+provider+';globalThis.__xpathProvider=exports;})();',{__proto__:null,filename:host.provider}),[context,{__proto__:null,timeout:1000}]);
-  apply(host.run,new host.Script(apply(host.read,undefined,[host.facade,'utf8']),{__proto__:null,filename:host.facade}),[context,{__proto__:null,timeout:1000}]);
+  apply(host.run,new host.Script('(function(){const exports={};const document=undefined;'+provider+';globalThis.__xpathProvider=exports;})();',{__proto__:null,filename:host.provider}),[context,{__proto__:null,timeout:1000,displayErrors:false}]);
+  apply(host.run,new host.Script(apply(host.read,undefined,[host.facade,'utf8']),{__proto__:null,filename:host.facade}),[context,{__proto__:null,timeout:1000,displayErrors:false}]);
  }catch(error){apply(remove,contexts,[doc]);throw error;}
  return record;
 }

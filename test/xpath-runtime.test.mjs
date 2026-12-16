@@ -155,3 +155,15 @@ test('provider initialization is lazy and reused across reset and derived docume
  const program=`import {createRequire} from 'node:module';const require=createRequire(import.meta.url),vm=require('node:vm'),fs=require('node:fs'),create=vm.createContext,read=fs.readFileSync;let contexts=0,providers=0;vm.createContext=(...args)=>{contexts++;return Reflect.apply(create,vm,args)};fs.readFileSync=(...args)=>{if(String(args[0]).endsWith('/src/vendor/xpath.cjs'))providers++;return Reflect.apply(read,fs,args)};const {createEnvironment,getXPathSupport}=await import(${JSON.stringify(runtime)});const a=createEnvironment('<body>'),b=createEnvironment('<body>');getXPathSupport();const cold=[contexts,providers];a.document.evaluate('1',a.document);const first=[contexts,providers];a.document.evaluate('2',a.document);const derived=a.document.implementation.createHTMLDocument();derived.evaluate('3',derived);a.reset('<body><i/>');a.document.evaluate('4',a.document);const reused=[contexts,providers];b.document.evaluate('5',b.document);console.log(JSON.stringify({cold,first,reused,other:[contexts,providers]}));`;
  const run=spawnSync(process.execPath,['--input-type=module','-e',program],{encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr);assert.deepEqual(JSON.parse(run.stdout),{cold:[0,0],first:[1,1],reused:[1,1],other:[2,2]});
 });
+
+test('error data reads ignore inherited value and accessor message fields',()=>{
+ const {document:d}=createEnvironment('<body>'),marker=new Error();let calls=0,provider,converted,original;
+ Object.defineProperty(marker,'message',{__proto__:null,configurable:true,get(){calls++;throw Error('message hook')}});
+ Object.defineProperty(Object.prototype,'value',{__proto__:null,configurable:true,get(){calls++;throw Error('inherited descriptor value')}});
+ try{
+  try{d.evaluate("sum('x')",d,null,1)}catch(error){provider=error}
+  try{d.evaluate('.',d,null,Symbol())}catch(error){converted=error}
+  try{d.evaluate('.',d,null,{valueOf(){throw marker}})}catch(error){original=error}
+ }finally{delete Object.prototype.value;}
+ assert.equal(calls,0);assert.equal(provider.name,'NotSupportedError');assert.ok(converted instanceof TypeError);assert.equal(original,marker);
+});
