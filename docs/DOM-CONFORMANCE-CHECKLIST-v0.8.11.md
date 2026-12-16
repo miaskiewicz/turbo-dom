@@ -18,6 +18,8 @@ After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 35
 
 The [npm Web IDL fixes and evidence](evidence/dom-conformance-v0.8.11/npm-webidl/README.md) are merged. At the recorded source, strict mode has 1,489 passes and 15 raw failures; Chrome mode has 1,488 passes and 16 raw failures. One npm Signal prototype mismatch remains. The other raw failures include shared Chrome failures and a fullscreen API sample difference. Final-source reruns remain open.
 
+A fresh interim mutation sweep started at `6c0f9a1e0`: 1,703 mutants across 31 shards. It is not complete and does not cover later release changes. The final source needs its own validated inventory and sweep.
+
 XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-case XPath IDL sample passed in npm strict mode, npm Chrome mode and Chrome 158. The full IDL battery still needs a post-merge run.
 
 GitHub reports all twelve requested original issues closed. Closure alone does not establish that the requested scope is complete: #674 needs the work noted above. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
