@@ -146,11 +146,19 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `attribute-node-prefix` | Replacement Attr name becomes element slot name | Preserve element slot name independently of Attr name |
 | `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |
 | `foreign-attribute-selector-case` | Foreign attribute names exact | ASCII-insensitive in HTML documents; XML exact |
-| `event-listener-noncallable-operation` (native only) | Report callback-realm TypeError | Skip non-callable handleEvent |
+| `event-listener-noncallable-operation` (native and npm) | Report callback-realm TypeError | Skip non-callable handleEvent |
 | `legacy-document-xml-properties` (native and npm) | Omit xmlEncoding, xmlStandalone, xmlVersion | Retain measured legacy properties |
 | `dom-selector-sensitive-flag` (native and npm) | Admit s/S in DOM attribute selectors | Reject direct s/S syntax |
 | `create-document-qualified-name` (native and npm) | Keep full remainder after first colon | Truncate after second name part |
 | `xml-document-clone-base` (native and npm) | Retain effective XML clone base override | Drop shallow XHTML clone override |
+
+The [bounded npm listener proof](evidence/dom-conformance-v0.8.11/npm-handleevent-errors/README.md)
+adds private creation-owner policy and an exact owned-global WPT route. Its
+non-configurable declaration requires terminal dedicated-process disposal with
+parent-observed successful exit; it is not reported as restored. The earlier
+[hash-bound Rust proof](evidence/dom-conformance-v0.8.11/rust-listener-errors/README.md)
+is a historical native-only milestone and remains unchanged. This follow-up does
+not retroactively expand that packet or certify general cross-realm callbacks.
 
 ## Limits and release validation
 
