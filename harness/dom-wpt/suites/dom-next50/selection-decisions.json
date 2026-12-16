@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "replacements": [
+    {
+      "removed": "dom/nodes/MutationObserver-document.html",
+      "added": "dom/nodes/moveBefore/mutation-observer.html",
+      "reason": "Original requires incremental HTML parser records and dynamic parser script execution. Replacement checks core move semantics through observer records without a parser timing host."
+    },
+    {
+      "removed": "dom/ranges/Range-cloneContents.html",
+      "added": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-deleteContents.html",
+      "added": "dom/nodes/getElementsByClassName-30.htm",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-extractContents-dynamic-end.html",
+      "added": "dom/nodes/NodeList-static-length-getter-tampered-1.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-extractContents.html",
+      "added": "dom/xpath-evaluation-detached-nodes.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-insertNode.html",
+      "added": "dom/nodes/moveBefore/live-range-updates.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-surroundContents.html",
+      "added": "dom/nodes/moveBefore/nonce.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/events/Event-dispatch-redispatch.html",
+      "added": "dom/events/Event-timestamp-high-resolution.html",
+      "reason": "Original requires trusted input, navigation or CSS animation infrastructure. Replacement checks event clock origin or subscription completion/cancellation without device or render infrastructure."
+    },
+    {
+      "removed": "dom/events/Event-dispatch-single-activation-behavior.html",
+      "added": "dom/observable/tentative/observable-toArray.any.js",
+      "reason": "Original requires trusted input, navigation or CSS animation infrastructure. Replacement checks event clock origin or subscription completion/cancellation without device or render infrastructure."
+    },
+    {
+      "removed": "dom/events/EventListener-invoke-legacy.html",
+      "added": "dom/observable/tentative/observable-some.any.js",
+      "reason": "Original requires trusted input, navigation or CSS animation infrastructure. Replacement checks event clock origin or subscription completion/cancellation without device or render infrastructure."
+    }
+  ]
+}

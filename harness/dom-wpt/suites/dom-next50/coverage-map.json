@@ -1,0 +1,506 @@
+{
+  "schema": 1,
+  "note": "Mapping scopes each case to a relevant DOM Standard area. It is not a complete normative requirement inventory or a specification coverage percentage.",
+  "cases": [
+    {
+      "source": "dom/abort/abort-signal-timeout.html",
+      "url": "/dom/abort/abort-signal-timeout.html",
+      "standard": "DOM Living Standard",
+      "section": "AbortController and AbortSignal",
+      "reference": "https://dom.spec.whatwg.org/#abortsignal",
+      "capability": "Timeout signal and abort delivery",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/abort/reason-constructor.html",
+      "url": "/dom/abort/reason-constructor.html",
+      "standard": "DOM Living Standard",
+      "section": "AbortController and AbortSignal",
+      "reference": "https://dom.spec.whatwg.org/#abortsignal",
+      "capability": "Constructor abort reason",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/Event-dispatch-click.html",
+      "url": "/dom/events/Event-dispatch-click.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#events",
+      "capability": "Event dispatch and listener invocation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/Event-timestamp-high-resolution.html",
+      "url": "/dom/events/Event-timestamp-high-resolution.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Event-timestamp-high-resolution",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/observable/tentative/observable-toArray.any.js",
+      "url": "/dom/observable/tentative/observable-toArray.any.html",
+      "standard": "Observable proposal",
+      "section": "Observable proposal",
+      "reference": "https://wicg.github.io/observable/",
+      "capability": "observable-toArray",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+      "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#events",
+      "capability": "Event dispatch and listener invocation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/EventListener-handleEvent.html",
+      "url": "/dom/events/EventListener-handleEvent.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#events",
+      "capability": "Event dispatch and listener invocation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/observable/tentative/observable-some.any.js",
+      "url": "/dom/observable/tentative/observable-some.any.html",
+      "standard": "Observable proposal",
+      "section": "Observable proposal",
+      "reference": "https://wicg.github.io/observable/",
+      "capability": "observable-some",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/EventTarget-dispatchEvent.html",
+      "url": "/dom/events/EventTarget-dispatchEvent.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#events",
+      "capability": "Event dispatch and listener invocation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/passive-by-default-non-node.html",
+      "url": "/dom/events/passive-by-default-non-node.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#events",
+      "capability": "Default passive value and cancellation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/events/passive-by-default.html",
+      "url": "/dom/events/passive-by-default.html",
+      "standard": "DOM Living Standard",
+      "section": "Events",
+      "reference": "https://dom.spec.whatwg.org/#events",
+      "capability": "Default passive value and cancellation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/attributes.html",
+      "url": "/dom/nodes/attributes.html",
+      "standard": "DOM Living Standard",
+      "section": "Attributes",
+      "reference": "https://dom.spec.whatwg.org/#attributes",
+      "capability": "Attribute identity, namespace and mutation",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Comment-constructor.html",
+      "url": "/dom/nodes/Comment-constructor.html",
+      "standard": "DOM Living Standard",
+      "section": "CharacterData and Text",
+      "reference": "https://dom.spec.whatwg.org/#interface-characterdata",
+      "capability": "Node constructor and data initialization",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Document-createElement-namespace.html",
+      "url": "/dom/nodes/Document-createElement-namespace.html",
+      "standard": "DOM Living Standard",
+      "section": "Interface Document",
+      "reference": "https://dom.spec.whatwg.org/#interface-document",
+      "capability": "Element creation, name validation and namespace",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Document-createElement.html",
+      "url": "/dom/nodes/Document-createElement.html",
+      "standard": "DOM Living Standard",
+      "section": "Interface Document",
+      "reference": "https://dom.spec.whatwg.org/#interface-document",
+      "capability": "Element creation, name validation and namespace",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Document-createElementNS.html",
+      "url": "/dom/nodes/Document-createElementNS.html",
+      "standard": "DOM Living Standard",
+      "section": "Interface Document",
+      "reference": "https://dom.spec.whatwg.org/#interface-document",
+      "capability": "Element creation, name validation and namespace",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "url": "/dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Element-matches.html",
+      "url": "/dom/nodes/Element-matches.html",
+      "standard": "DOM Living Standard",
+      "section": "Interface Element and ParentNode",
+      "reference": "https://dom.spec.whatwg.org/#interface-element",
+      "capability": "Selector matching and scoped matching",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Element-webkitMatchesSelector.html",
+      "url": "/dom/nodes/Element-webkitMatchesSelector.html",
+      "standard": "DOM Living Standard",
+      "section": "Interface Element and ParentNode",
+      "reference": "https://dom.spec.whatwg.org/#interface-element",
+      "capability": "Selector matching and scoped matching",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/insert-adjacent.html",
+      "url": "/dom/nodes/insert-adjacent.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-attributes.html",
+      "url": "/dom/nodes/MutationObserver-attributes.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer attributes behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-arguments.html",
+      "url": "/dom/nodes/MutationObserver-callback-arguments.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer callback-arguments behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-tricky.html",
+      "url": "/dom/nodes/MutationObserver-callback-tricky.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer callback-tricky behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-characterData.html",
+      "url": "/dom/nodes/MutationObserver-characterData.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer characterData behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-childList.html",
+      "url": "/dom/nodes/MutationObserver-childList.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer childList behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-disconnect.html",
+      "url": "/dom/nodes/MutationObserver-disconnect.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer disconnect behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/moveBefore/mutation-observer.html",
+      "url": "/dom/nodes/moveBefore/mutation-observer.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation records for state-preserving moveBefore across parents",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-inner-outer.html",
+      "url": "/dom/nodes/MutationObserver-inner-outer.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer inner-outer behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-sanity.html",
+      "url": "/dom/nodes/MutationObserver-sanity.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer sanity behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-textContent.html",
+      "url": "/dom/nodes/MutationObserver-textContent.html",
+      "standard": "DOM Living Standard",
+      "section": "Mutation observers",
+      "reference": "https://dom.spec.whatwg.org/#mutation-observers",
+      "capability": "Mutation observer textContent behavior",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/namespaced-attribute-mutations.html",
+      "url": "/dom/nodes/namespaced-attribute-mutations.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Node-appendChild.html",
+      "url": "/dom/nodes/Node-appendChild.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Node-normalize.html",
+      "url": "/dom/nodes/Node-normalize.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Node-parentNode.html",
+      "url": "/dom/nodes/Node-parentNode.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Node-removeChild.html",
+      "url": "/dom/nodes/Node-removeChild.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All.html",
+      "standard": "DOM Living Standard",
+      "section": "Interface Element and ParentNode",
+      "reference": "https://dom.spec.whatwg.org/#interface-element",
+      "capability": "Selector matching and scoped matching",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/ParentNode-replaceChildren.html",
+      "url": "/dom/nodes/ParentNode-replaceChildren.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
+      "url": "/dom/nodes/remove-next-sibling-during-replace-with.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/remove-unscopable.html",
+      "url": "/dom/nodes/remove-unscopable.html",
+      "standard": "DOM Living Standard",
+      "section": "Node tree and mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node ownership, insertion, removal and tree state",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/Text-constructor.html",
+      "url": "/dom/nodes/Text-constructor.html",
+      "standard": "DOM Living Standard",
+      "section": "CharacterData and Text",
+      "reference": "https://dom.spec.whatwg.org/#interface-characterdata",
+      "capability": "Node constructor and data initialization",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "standard": "DOM Living Standard",
+      "section": "Node, Document and collection interfaces",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "DOMImplementation-createDocument-no-browsing-context",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-30.htm",
+      "url": "/dom/nodes/getElementsByClassName-30.htm",
+      "standard": "DOM Living Standard",
+      "section": "Node, Document and collection interfaces",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "getElementsByClassName-30",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/NodeList-static-length-getter-tampered-1.html",
+      "url": "/dom/nodes/NodeList-static-length-getter-tampered-1.html",
+      "standard": "DOM Living Standard",
+      "section": "Node, Document and collection interfaces",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "NodeList-static-length-getter-tampered-1",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/xpath-evaluation-detached-nodes.html",
+      "url": "/dom/xpath-evaluation-detached-nodes.html",
+      "standard": "DOM XPath",
+      "section": "DOM XPath",
+      "reference": "https://dom.spec.whatwg.org/#xpath",
+      "capability": "xpath-evaluation-detached-nodes",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/moveBefore/live-range-updates.html",
+      "url": "/dom/nodes/moveBefore/live-range-updates.html",
+      "standard": "DOM Living Standard",
+      "section": "Node mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "live-range-updates",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-dataChange.html",
+      "url": "/dom/ranges/Range-mutations-dataChange.html",
+      "standard": "DOM Living Standard",
+      "section": "Ranges",
+      "reference": "https://dom.spec.whatwg.org/#ranges",
+      "capability": "Live range boundary updates during CharacterData changes",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-replaceData.html",
+      "url": "/dom/ranges/Range-mutations-replaceData.html",
+      "standard": "DOM Living Standard",
+      "section": "Ranges",
+      "reference": "https://dom.spec.whatwg.org/#ranges",
+      "capability": "Live range boundary updates during CharacterData changes",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/ranges/Range-selectNode.html",
+      "url": "/dom/ranges/Range-selectNode.html",
+      "standard": "DOM Living Standard",
+      "section": "Ranges",
+      "reference": "https://dom.spec.whatwg.org/#ranges",
+      "capability": "Range selectNode algorithm",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    },
+    {
+      "source": "dom/nodes/moveBefore/nonce.html",
+      "url": "/dom/nodes/moveBefore/nonce.html",
+      "standard": "DOM Living Standard",
+      "section": "Node mutation algorithms",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "nonce",
+      "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
+      "validation": "pending"
+    }
+  ]
+}

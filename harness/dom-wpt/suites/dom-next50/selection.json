@@ -1,0 +1,207 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 50,
+  "selectionSha256": "a31a2c429e4448ac7af56fb0819aecfe2f11a8820a0e32977f9ef6ad88670b15",
+  "variants": [
+    {
+      "source": "dom/abort/abort-signal-timeout.html",
+      "url": "/dom/abort/abort-signal-timeout.html"
+    },
+    {
+      "source": "dom/abort/reason-constructor.html",
+      "url": "/dom/abort/reason-constructor.html"
+    },
+    {
+      "source": "dom/events/Event-dispatch-click.html",
+      "url": "/dom/events/Event-dispatch-click.html"
+    },
+    {
+      "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+      "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html"
+    },
+    {
+      "source": "dom/events/Event-timestamp-high-resolution.html",
+      "url": "/dom/events/Event-timestamp-high-resolution.html"
+    },
+    {
+      "source": "dom/events/EventListener-handleEvent.html",
+      "url": "/dom/events/EventListener-handleEvent.html"
+    },
+    {
+      "source": "dom/events/EventTarget-dispatchEvent.html",
+      "url": "/dom/events/EventTarget-dispatchEvent.html"
+    },
+    {
+      "source": "dom/events/passive-by-default-non-node.html",
+      "url": "/dom/events/passive-by-default-non-node.html"
+    },
+    {
+      "source": "dom/events/passive-by-default.html",
+      "url": "/dom/events/passive-by-default.html"
+    },
+    {
+      "source": "dom/nodes/attributes.html",
+      "url": "/dom/nodes/attributes.html"
+    },
+    {
+      "source": "dom/nodes/Comment-constructor.html",
+      "url": "/dom/nodes/Comment-constructor.html"
+    },
+    {
+      "source": "dom/nodes/Document-createElement-namespace.html",
+      "url": "/dom/nodes/Document-createElement-namespace.html"
+    },
+    {
+      "source": "dom/nodes/Document-createElement.html",
+      "url": "/dom/nodes/Document-createElement.html"
+    },
+    {
+      "source": "dom/nodes/Document-createElementNS.html",
+      "url": "/dom/nodes/Document-createElementNS.html"
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "url": "/dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html"
+    },
+    {
+      "source": "dom/nodes/Element-matches.html",
+      "url": "/dom/nodes/Element-matches.html"
+    },
+    {
+      "source": "dom/nodes/Element-webkitMatchesSelector.html",
+      "url": "/dom/nodes/Element-webkitMatchesSelector.html"
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-30.htm",
+      "url": "/dom/nodes/getElementsByClassName-30.htm"
+    },
+    {
+      "source": "dom/nodes/insert-adjacent.html",
+      "url": "/dom/nodes/insert-adjacent.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/live-range-updates.html",
+      "url": "/dom/nodes/moveBefore/live-range-updates.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/mutation-observer.html",
+      "url": "/dom/nodes/moveBefore/mutation-observer.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/nonce.html",
+      "url": "/dom/nodes/moveBefore/nonce.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-attributes.html",
+      "url": "/dom/nodes/MutationObserver-attributes.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-arguments.html",
+      "url": "/dom/nodes/MutationObserver-callback-arguments.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-tricky.html",
+      "url": "/dom/nodes/MutationObserver-callback-tricky.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-characterData.html",
+      "url": "/dom/nodes/MutationObserver-characterData.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-childList.html",
+      "url": "/dom/nodes/MutationObserver-childList.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-disconnect.html",
+      "url": "/dom/nodes/MutationObserver-disconnect.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-inner-outer.html",
+      "url": "/dom/nodes/MutationObserver-inner-outer.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-sanity.html",
+      "url": "/dom/nodes/MutationObserver-sanity.html"
+    },
+    {
+      "source": "dom/nodes/MutationObserver-textContent.html",
+      "url": "/dom/nodes/MutationObserver-textContent.html"
+    },
+    {
+      "source": "dom/nodes/namespaced-attribute-mutations.html",
+      "url": "/dom/nodes/namespaced-attribute-mutations.html"
+    },
+    {
+      "source": "dom/nodes/Node-appendChild.html",
+      "url": "/dom/nodes/Node-appendChild.html"
+    },
+    {
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html"
+    },
+    {
+      "source": "dom/nodes/Node-normalize.html",
+      "url": "/dom/nodes/Node-normalize.html"
+    },
+    {
+      "source": "dom/nodes/Node-parentNode.html",
+      "url": "/dom/nodes/Node-parentNode.html"
+    },
+    {
+      "source": "dom/nodes/Node-removeChild.html",
+      "url": "/dom/nodes/Node-removeChild.html"
+    },
+    {
+      "source": "dom/nodes/NodeList-static-length-getter-tampered-1.html",
+      "url": "/dom/nodes/NodeList-static-length-getter-tampered-1.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All.html"
+    },
+    {
+      "source": "dom/nodes/ParentNode-replaceChildren.html",
+      "url": "/dom/nodes/ParentNode-replaceChildren.html"
+    },
+    {
+      "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
+      "url": "/dom/nodes/remove-next-sibling-during-replace-with.html"
+    },
+    {
+      "source": "dom/nodes/remove-unscopable.html",
+      "url": "/dom/nodes/remove-unscopable.html"
+    },
+    {
+      "source": "dom/nodes/Text-constructor.html",
+      "url": "/dom/nodes/Text-constructor.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-some.any.js",
+      "url": "/dom/observable/tentative/observable-some.any.html"
+    },
+    {
+      "source": "dom/observable/tentative/observable-toArray.any.js",
+      "url": "/dom/observable/tentative/observable-toArray.any.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-dataChange.html",
+      "url": "/dom/ranges/Range-mutations-dataChange.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-replaceData.html",
+      "url": "/dom/ranges/Range-mutations-replaceData.html"
+    },
+    {
+      "source": "dom/ranges/Range-selectNode.html",
+      "url": "/dom/ranges/Range-selectNode.html"
+    },
+    {
+      "source": "dom/xpath-evaluation-detached-nodes.html",
+      "url": "/dom/xpath-evaluation-detached-nodes.html"
+    }
+  ]
+}
