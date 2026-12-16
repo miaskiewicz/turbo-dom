@@ -1,3 +1,4 @@
+import {exposeInterface} from './webidl-descriptors.mjs';
 import {documentExecutionInserted,documentExecutionParsed,documentExecutionCloned,documentExecutionAttribute} from './document-execution-host.mjs';
 import {readHostedFrame} from './frame-host.mjs';
 import {installXPathReaders,evaluateXPath,createXPathExpression,xpathError} from './xpath.mjs';
@@ -210,6 +211,7 @@ const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.o
 const realmHasInstance = Function.prototype[Symbol.hasInstance];
 const realmProxy = Proxy, realmWeakSet = WeakSet, realmReflectSet = Reflect.set, realmReflectDefine = Reflect.defineProperty, realmReflectDelete = Reflect.deleteProperty, realmReflectSetPrototype = Reflect.setPrototypeOf;
 let runtimeCdataBrand, runtimeXmlBrand, nodeCreationRealm, storeNodeCreationRealm;
+let setPrivateShadowRoot;
 let runtimeCommentBrand,runtimePiBrand,privatePiTarget,privateCharacterDataValue,setPrivateCharacterDataValue,privateDoctypeIdentity,privateElementPrefix,setPrivateElementPrefix;
 let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment, isRuntimeShadowRoot;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
@@ -812,6 +814,8 @@ export class Node extends EventTarget {
   get ownerDocument() { return this.#treeOwner === this ? null : this.#treeOwner; }
   get __idx() { return this.#treeIndex; }
 
+  get nodeType() { if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation'); return 0; }
+  get nodeName() { if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation'); return ''; }
   get baseURI() { return documentBaseURL(this.ownerDocument || this); }
 
   // Lazy inflation: walk the SoA buffer's firstChild/nextSib for this node, build
@@ -844,7 +848,7 @@ export class Node extends EventTarget {
   get __kids() { return this.#childrenSnapshot(); }
   __children() { this.#ensureChildren(); return this.#childrenSnapshot(); }
 
-  get childNodes() {
+  get childNodes() { if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     // the NodeList reads __children() live, so one cached object per node is
     // always correct — avoids re-allocating a Proxy on every .childNodes access
     // (React/RTL hit this constantly).
@@ -944,7 +948,7 @@ export class Node extends EventTarget {
     const root = privateTreeRoot(this, true);
     return root !== null && isRuntimeDocument(root);
   }
-  getRootNode(options) {
+  getRootNode(options = {}) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (options != null && typeof options !== 'object' && typeof options !== 'function') throw new TypeError('Options must be a dictionary');
     const composed = options == null ? false : !!options.composed;
@@ -1049,7 +1053,7 @@ export class Node extends EventTarget {
   }
 
   // Element/Document/Fragment nodeValue is null per spec (CharacterData overrides).
-  get nodeValue() { return null; }
+  get nodeValue() { if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation'); return null; }
   set nodeValue(_v) { /* no-op for non-CharacterData nodes, per spec */ }
 
   // window/document path for event propagation past the document
@@ -1552,11 +1556,12 @@ for (const name of ['hasAttributes', 'getAttributeNames', 'getAttribute', 'hasAt
 export class DocumentType extends Node {
   #documentTypeBrand;
   #identity;
-  name; publicId; systemId;
+  get name() { return this.#identity.name; }
+  get publicId() { return this.#identity.publicId; }
+  get systemId() { return this.#identity.systemId; }
   static { privateDoctypeIdentity = node => node.#identity; isDocumentType = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #documentTypeBrand in value; }
   constructor(ownerDocument, name, publicId, systemId) {
     super(ownerDocument);
-    this.name = name; this.publicId = publicId || ''; this.systemId = systemId || '';
     this.#identity = {__proto__:null,name,publicId:publicId || '',systemId:systemId || ''};
   }
   get nodeType() { return DOCUMENT_TYPE_NODE; }
@@ -2059,9 +2064,13 @@ export class Element extends Node {
   #attributeSnapshot;
   #attributesMap;
   #prefix = null;
-  localName; __ns; __attrIdx; __content; shadowRoot;
+  #localName; #shadowRoot = null;
+  get localName() { return this.#localName; }
+  get shadowRoot() { return this.#shadowRoot; }
+  __ns; __attrIdx; __content;
   __childNodesList; __childrenList; __qaCache; __qsCache; __computedStyle; __shadow; __sheet;
   static {
+    setPrivateShadowRoot = (element,root) => { element.#shadowRoot = root; };
     privateElementPrefix = element => element.#prefix;
     setPrivateElementPrefix = (element, prefix) => { element.#prefix = prefix; };
     privateAttributeRows = element => element.#attributeRows;
@@ -2106,12 +2115,12 @@ export class Element extends Node {
     registerLabelKind(this, localName, namespace);
     this.#formName = localName;
     if(namespace===''&&localName==='template')cssOriginApply(cssOriginAdd,templateElements,[this]);
-    this.localName = localName;
+    this.#localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     cssOriginDefine(this, '__attrs', {__proto__:null, get:attributeProjection, set:ignoreAttributeProjection, enumerable:true, configurable:true});
     this.__attrIdx = -1;              // buffer index for lazy attr inflation
     this.__content = undefined;       // <template> contents (a fragment in the inert document), lazy
-    this.shadowRoot = null;           // open shadow root, if attached
+    this.#shadowRoot = null;           // open shadow root, if attached
     // Predeclare the hot lazy fields (left at their "absent" sentinel) so every
     // Element shares ONE hidden class. Without this, fields added on demand in
     // varying order across elements make the shared query/match/style/event code
@@ -2132,14 +2141,14 @@ export class Element extends Node {
   get content() {
     if (this.__ns === '') {
       if (cssOriginApply(cssOriginHas,templateElements,[this])) return this.__content ?? (this.__content = applyNodeCreationRealm(new DocumentFragment(privateTemplateDocument(privateOwner(this))), nodeCreationRealm(this)));
-      if (this.localName === 'meta') return this.getAttribute('content') ?? '';
+      if (this.#localName === 'meta') return this.getAttribute('content') ?? '';
     }
     return undefined;
   }
   set content(value) {
     if (this.__ns === '') {
-      if (this.localName === 'meta') { this.setAttribute('content', value); return; }
-      if (this.localName === 'template') return; // read-only
+      if (this.#localName === 'meta') { this.setAttribute('content', value); return; }
+      if (this.#localName === 'template') return; // read-only
     }
     Object.defineProperty(this, 'content', { value, writable: true, enumerable: true, configurable: true });
   }
@@ -2151,7 +2160,7 @@ export class Element extends Node {
   get nodeName() { return this.tagName; }
   get namespaceURI() { return nsUri(this.__ns); }
   // createElementNS's prefix (`__prefix`, set only on the elements that have one)
-  get prefix() { return this.__prefix ?? null; }
+  get prefix() { if (!isRuntimeElement(this)) throw new TypeError('Illegal invocation'); return this.__prefix ?? null; }
 
   // ---- attributes ----
   // attrs inflate lazily: a buffer-backed element leaves __attrs undefined and
@@ -2202,7 +2211,7 @@ export class Element extends Node {
       notifyMutation(this, 'attributes', null, null, null, a.name, a.value, null, attributeNamespace(a));
     }
   }
-  toggleAttribute(name, force) {
+  toggleAttribute(name, force = undefined) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0) throw new TypeError('One argument required');
     name = `${name}`;
@@ -2338,7 +2347,7 @@ export class Element extends Node {
 
   get type() {
     if (isInputControl(this)) return inputControlType(this);
-    if (this.localName === 'button') return (this.getAttribute('type') || 'submit').toLowerCase();
+    if (this.#localName === 'button') return (this.getAttribute('type') || 'submit').toLowerCase();
     return this.getAttribute('type') || undefined;
   }
   set type(x) { this.setAttributeNS(null, 'type', x); }
@@ -2401,7 +2410,7 @@ export class Element extends Node {
     // every option regardless of a stale false selection an exclusive select
     // left behind. `undefined` = regime not applicable (multiple select, no <select>
     // parent, or some option explicitly selected) → honor the option's own state.
-    if (this.localName === 'option') {
+    if (this.#localName === 'option') {
       const auto = autoSelectedOption(this);
       if (auto !== undefined) return auto === this;
     }
@@ -2413,7 +2422,7 @@ export class Element extends Node {
     // explicit selectedness changed: invalidate the parent <select>'s auto-default
     // memo (these state writes don't bump Document.__version). Single-select also
     // deselects the others (exclusive).
-    if (this.localName === 'option') {
+    if (this.#localName === 'option') {
       let sel = this.parentNode;
       while (sel && sel.localName !== 'select') sel = sel.parentNode;
       if (sel) {
@@ -2429,7 +2438,7 @@ export class Element extends Node {
   set text(v) { this.textContent = v; }
 
   // select
-  get options() { return this.localName === 'select' ? this.getElementsByTagName('option') : undefined; }
+  get options() { return this.#localName === 'select' ? this.getElementsByTagName('option') : undefined; }
   get multiple() { return this.hasAttribute('multiple'); }
   set multiple(x) { if (x) this.setAttribute('multiple', ''); else this.removeAttribute('multiple'); }
   get selectedOptions() { return Array.from(this.getElementsByTagName('option')).filter((o) => o.selected); }
@@ -2506,7 +2515,7 @@ export class Element extends Node {
   closest(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } let n = this; while (n && n.nodeType === ELEMENT_NODE) { if (matchesSelector(n, sel, this)) return n; n = n.parentNode; } return null; }
   querySelector(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQS(this, sel); }
   querySelectorAll(sel) { if(!cssNativeElementBrand(this))throw selectorTypeError('Illegal invocation'); if (typeof sel !== 'string') { if (arguments.length === 0) throw selectorTypeError('Selector required'); if(typeof sel==='symbol')throw selectorTypeError('Cannot convert a Symbol value to a string');sel = `${sel}`; } return cachedQSA(this, sel); }
-  getElementsByTagName(tag) {
+  getElementsByTagName(tag) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const self = this, raw = String(tag), t = isHtmlDocument(collectionElementDocument(this)) ? asciiLowerTagName(raw) : raw;
     let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); }, self);
@@ -2529,7 +2538,7 @@ export class Element extends Node {
   set innerHTML(html) {
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setInnerHTML, this, [html]); return; }
     // a <template>'s markup replaces its contents (in the inert document), not its children
-    const target = this.__ns === '' && this.localName === 'template' ? this.content : this;
+    const target = this.__ns === '' && this.#localName === 'template' ? this.content : this;
     replaceAllWithMarkup(target, this, html);
   }
   get outerHTML() { return serializeOuter(this, !isHtmlDocument(this.ownerDocument)); }
@@ -2719,7 +2728,7 @@ export class Element extends Node {
   // shrinks the map each pass and terminates — not a snapshot that loops forever.
   setAttributeNode(attr) { return setAttributeNodeInternal(this,attr); }
   setAttributeNodeNS(attr) { return setAttributeNodeInternal(this,attr); }
-  removeAttributeNode(attr) {
+  removeAttributeNode(attr) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     const state = attributeState(attr);
     if (!state || attributeOwner(state) !== this) throw domError('NotFoundError', 'Attribute is not owned by this element');
@@ -2769,13 +2778,13 @@ export class Element extends Node {
   requestFullscreen() { return Promise.resolve(); }
 
   // canvas (no raster backend — honest no-op context)
-  getContext(type) { return this.localName === 'canvas' ? (this.__ctx ||= makeCanvasStub()) : null; }
+  getContext(type) { return this.#localName === 'canvas' ? (this.__ctx ||= makeCanvasStub()) : null; }
   toDataURL() { return 'data:,'; }
 
   // shadow DOM. Flipping doc.__hasShadow arms the gated slow paths (event
   // retargeting in events.mjs, scoped cascade in cascade.mjs); before the first
   // attachShadow every benchmarked path runs exactly as it did with no shadow code.
-  attachShadow(init = {}) {
+  attachShadow(init) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const clonable = !!init.clonable, delegatesFocus = !!init.delegatesFocus, mode = init.mode || 'open';
     if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [this])) throw domError('NotSupportedError', 'Shadow root already attached');
     const root = attachElementShadow(this, mode, delegatesFocus, clonable);
@@ -2785,6 +2794,9 @@ export class Element extends Node {
   // ---- <slot> projection (all on-demand; never touched by parse/query/events) ----
   // A light-DOM child's assigned slot: the matching <slot> in its parent host's
   // shadow tree, or null when the parent isn't a shadow host / no slot matches.
+  get slot() { return this.getAttribute('slot') ?? ''; }
+  set slot(value) { this.setAttribute('slot', `${value}`); }
+  get customElementRegistry() { return documentCustomRegistry(this.ownerDocument) ?? null; }
   get assignedSlot() {
     const host = this.parentNode;
     if (!host || !host.__shadow) return null;
@@ -2818,8 +2830,8 @@ export class Element extends Node {
 
   // forms
   get form() {
-    if (this.localName === 'label') return associatedLabelControl(this)?.form ?? null;
-    if (this.localName === 'option') return this.closest('select')?.form ?? null;
+    if (this.#localName === 'label') return associatedLabelControl(this)?.form ?? null;
+    if (this.#localName === 'option') return this.closest('select')?.form ?? null;
     if (!/^(input|select|textarea|button|fieldset|output|object)$/.test(this.localName)) return null;
     if (this.hasAttribute('form')) {
       return explicitControlForm(this);
@@ -2830,7 +2842,7 @@ export class Element extends Node {
     if (this.localName !== 'form') return undefined;
     return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && !(e.localName === 'input' && e.type === 'image') && e.form === this), this);
   }
-  submit() { if (this.localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
+  submit() { if (this.#localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
   requestSubmit() { this.submit(); }
   reset() {
     if (this.localName !== 'form') return;
@@ -3224,14 +3236,23 @@ export class DocumentFragment extends Node {
 // getElementsBy* / matching never reach in.
 export class ShadowRoot extends DocumentFragment {
   #shadowBrand;
+  #host; #mode; #delegatesFocus;
+  get host() { return this.#host; }
+  get mode() { return this.#mode; }
+  get delegatesFocus() { return this.#delegatesFocus; }
+  get serializable() { void this.#shadowBrand; return false; }
+  get slotAssignment() { void this.#shadowBrand; return 'named'; }
+  get customElementRegistry() { return documentCustomRegistry(this.ownerDocument) ?? null; }
+  get onslotchange() { void this.#shadowBrand; return this.__onslotchange ?? null; }
+  set onslotchange(value) { void this.#shadowBrand; const old=this.__onslotchange; if(old)this.removeEventListener('slotchange',old); this.__onslotchange=typeof value==='function'?value:null; if(this.__onslotchange)this.addEventListener('slotchange',this.__onslotchange); }
   static { isRuntimeShadowRoot = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #shadowBrand in value; }
   constructor(host, mode = 'open', delegatesFocus = false, clonable = false) {
     super(host.ownerDocument);
     applyNodeCreationRealm(this, nodeCreationRealm(host));
     cssOriginApply(documentBaseMapSet, shadowCloneOptions, [this, {__proto__:null, mode, delegatesFocus:!!delegatesFocus, clonable:!!clonable}]);
-    this.host = host;
-    this.mode = mode;
-    this.delegatesFocus = !!delegatesFocus;
+    this.#host = host;
+    this.#mode = mode;
+    this.#delegatesFocus = !!delegatesFocus;
     this.__isShadowRoot = true;
   }
   get clonable() {
@@ -3260,7 +3281,7 @@ export class ShadowRoot extends DocumentFragment {
     visit(this);
     return found;
   }
-  getElementsByTagName(tag) {
+  getElementsByTagName(tag) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const self = this, raw = String(tag), t = isHtmlDocument(namespaceOwnData(this, 'ownerDocument')) ? asciiLowerTagName(raw) : raw;
     let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
     return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); }, self);
@@ -4204,7 +4225,7 @@ function attachElementShadow(host, mode, delegatesFocus, clonable) {
   host.__shadow = root;
   cssOriginApply(documentBaseMapSet, documentBaseShadowRoots, [host, root]);
   cssOriginApply(documentBaseMapSet, documentBaseShadowHosts, [root, host]);
-  if (mode === 'open') host.shadowRoot = root;
+  if (mode === 'open') setPrivateShadowRoot(host,root);
   const doc = privateOwner(host);
   if (doc) { cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]); doc.__hasShadow = true; touchCssState(doc); }
   return root;
@@ -4617,7 +4638,7 @@ function collectByTag(root, raw, tag = raw) {
     const kids = internalChildren(node);
     for (let i = 0; i < kids.length; i++) {
       const c = kids[i];
-      if (c.nodeType !== ELEMENT_NODE) continue;
+      if (!cssNativeElementBrand(c)) continue;
       if (all || (c.__ns === '' ? tagMatchesHtml(c, tag, colon) : tagMatchesForeign(c, raw, colon))) out.push(c);
       visit(c);
     }
@@ -4892,6 +4913,7 @@ for (const [proto, name] of [[AbstractRange.prototype,'AbstractRange'],[NodeRang
 function invalidSurroundNodeType(type) { return type === DOCUMENT_NODE || type === DOCUMENT_TYPE_NODE || type === DOCUMENT_FRAGMENT_NODE; }
 export class Range {
   constructor(doc) {
+    if(new.target===Range) { const realm=textDocumentRealm(doc); if(realm?.rangePrototype)realmSetPrototype(this,realm.rangePrototype); }
     const state = {__proto__: null, doc, startContainer: doc, endContainer: doc, startOffset: 0, endOffset: 0};
     cssOriginApply(rangeWeakSet, rangeStates, [this, state]);
     cssOriginApply(rangeArrayPush, liveRanges, [new rangeWeakRef(this)]);
@@ -4911,8 +4933,8 @@ export class Range {
       rangeState(this).endContainer = node; rangeState(this).endOffset = offset;
     }
   }
-  setStart(node, offset) { cssOriginApply(rangeMethods.set, this, [true, node, offset]); }
-  setEnd(node, offset) { cssOriginApply(rangeMethods.set, this, [false, node, offset]); }
+  setStart(node, offset) { if (arguments.length < 2) throw new TypeError('Required arguments missing'); cssOriginApply(rangeMethods.set, this, [true, node, offset]); }
+  setEnd(node, offset) { if (arguments.length < 2) throw new TypeError('Required arguments missing'); cssOriginApply(rangeMethods.set, this, [false, node, offset]); }
   setStartBefore(node) { cssOriginApply(rangeMethods.setStart, this, [parentOrThrow(node), nodeIndex(node)]); }
   setStartAfter(node) { cssOriginApply(rangeMethods.setStart, this, [parentOrThrow(node), nodeIndex(node) + 1]); }
   setEndBefore(node) { cssOriginApply(rangeMethods.setEnd, this, [parentOrThrow(node), nodeIndex(node)]); }
@@ -4923,7 +4945,7 @@ export class Range {
     if (node.nodeType === DOCUMENT_TYPE_NODE) throw domError('InvalidNodeTypeError', 'The node is a doctype.');
     rangeState(this).startContainer = rangeState(this).endContainer = node; rangeState(this).startOffset = 0; rangeState(this).endOffset = nodeLength(node);
   }
-  collapse(toStart) { if (toStart) { rangeState(this).endContainer = rangeState(this).startContainer; rangeState(this).endOffset = rangeState(this).startOffset; } else { rangeState(this).startContainer = rangeState(this).endContainer; rangeState(this).startOffset = rangeState(this).endOffset; } }
+  collapse(toStart = false) { if (toStart) { rangeState(this).endContainer = rangeState(this).startContainer; rangeState(this).endOffset = rangeState(this).startOffset; } else { rangeState(this).startContainer = rangeState(this).endContainer; rangeState(this).startOffset = rangeState(this).endOffset; } }
   // common ancestor: walk up from start until it contains end (per spec).
   get commonAncestorContainer() {
     let container = rangeState(this).startContainer;
@@ -4931,13 +4953,13 @@ export class Range {
     return container;
   }
   cloneRange() { const r = new Range(rangeState(this).doc); rangeState(r).startContainer = rangeState(this).startContainer; rangeState(r).endContainer = rangeState(this).endContainer; rangeState(r).startOffset = rangeState(this).startOffset; rangeState(r).endOffset = rangeState(this).endOffset; return r; }
-  compareBoundaryPoints(how, source) {
+  compareBoundaryPoints(how, source) { if (arguments.length < 2) throw new TypeError('Required arguments missing');
     how = (+how >>> 0) & 0xffff;
     if (!(how >= 0 && how <= 3)) throw domError('NotSupportedError', 'The comparison method is not supported.');
     if (rootOf(rangeState(this).startContainer) !== rootOf(rangeState(source).startContainer)) throw domError('WrongDocumentError', 'The two ranges are in different trees.');
     return compareBoundaryByHow(this, source, how);
   }
-  comparePoint(node, offset) {
+  comparePoint(node, offset) { if (arguments.length < 2) throw new TypeError('Required arguments missing');
     if (rootOf(node) !== rootOf(rangeState(this).startContainer)) throw domError('WrongDocumentError', 'The node is in a different tree.');
     offset >>>= 0;
     checkPoint(node, offset);
@@ -4945,7 +4967,7 @@ export class Range {
     if (compareBoundary(node, offset, rangeState(this).endContainer, rangeState(this).endOffset) > 0) return 1;
     return 0;
   }
-  isPointInRange(node, offset) {
+  isPointInRange(node, offset) { if (arguments.length < 2) throw new TypeError('Required arguments missing');
     if (rootOf(node) !== rootOf(rangeState(this).startContainer)) return false;
     return cssOriginApply(rangeMethods.comparePoint, this, [node, offset]) === 0;
   }
@@ -6369,7 +6391,7 @@ export class Document extends Node {
   }
 
   // ---- factories (owned nodes, no buffer) ----
-  createElement(tag, options) {
+  createElement(tag, options = undefined) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const raw = String(tag);
     if (!validLocalName(raw)) throw invalidName(raw);
     if (!this.#htmlDocument) return newElement(this, raw, nsShort(this.#contentType === 'application/xhtml+xml' ? HTML_NS : null));
@@ -6382,7 +6404,7 @@ export class Document extends Node {
   // the local name up to a second colon: 'a:b:c' -> prefix 'a', local name 'b'), then an
   // element in that namespace — HTML (custom elements), SVG, MathML, or any other / null
   // namespace (a plain, case-preserving Element).
-  createElementNS(namespace, qualifiedName, options) {
+  createElementNS(namespace, qualifiedName, options = undefined) { if (arguments.length < 2) throw new TypeError('Required arguments missing');
     const ns = namespace === null || namespace === undefined || namespace === '' ? null : String(namespace);
     const qualified = String(qualifiedName);
     const { prefix, local } = splitQualifiedName(qualified);
@@ -6396,7 +6418,7 @@ export class Document extends Node {
     return el;
   }
   __newHtmlElement(localName) { return newElement(this, localName, ''); }
-  createTextNode(data) { return new Text(this, String(data)); }
+  createTextNode(data) { if (arguments.length < 1) throw new TypeError('Required arguments missing'); return new Text(this, String(data)); }
   createCDATASection(data) {
     if (typeof this !== 'object' || this === null || !(#htmlDocument in this)) throw new TypeError('Illegal invocation');
     if (arguments.length === 0 || typeof data === 'symbol') throw new TypeError('CDATA data required');
@@ -6427,9 +6449,9 @@ export class Document extends Node {
     assertProcessingInstructionData(valid,target,data);
     return new ProcessingInstruction(processingInstructionToken, this, target, data);
   }
-  createComment(data) { return new Comment(this, String(data)); }
+  createComment(data) { if (arguments.length < 1) throw new TypeError('Required arguments missing'); return new Comment(this, String(data)); }
   createDocumentFragment() { return new DocumentFragment(this); }
-  createEvent(type = 'Event') {
+  createEvent(type) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const Ctor = EVENT_CTORS[String(type)];
     return markEventUninitialized(new (Ctor || Event)(''));
   }
@@ -6456,7 +6478,7 @@ export class Document extends Node {
   }
   getSelection() { if (!this.__selection) this.__selection = makeSelection(this); return this.__selection; }
   // a clone created in THIS document (custom elements upgrade here, not in the source's)
-  importNode(node, deep) {
+  importNode(node, deep = false) {
     if (ceScope(this)) return withReactions(METHOD.importNode, this, [node, deep]);
     return cloneNodeInternal(node,this,!!deep,textDocumentRealm(this));
   }
@@ -6542,7 +6564,7 @@ export class Document extends Node {
   // Memoize the live HTMLCollection Proxy per key. Its getArray closure re-reads
   // the version-cached __byTag/__byClass on every access, so a memoized Proxy still
   // reflects mutations — only the per-call Proxy allocation is saved.
-  getElementsByTagName(tag) {
+  getElementsByTagName(tag) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const raw = String(tag);
     const m = this.__tagColl || (this.__tagColl = new Map());
     let coll = m.get(raw);
@@ -6596,6 +6618,7 @@ export class Document extends Node {
   get hidden() { return false; }
   get readyState() { return 'complete'; }
   get contentType() { return this.#contentType; }
+  get customElementRegistry() { return documentCustomRegistry(this) ?? null; }
   get characterSet() { return 'UTF-8'; }
   get charset() { return this.characterSet; }
   get inputEncoding() { return this.characterSet; }
@@ -6731,7 +6754,7 @@ export class DOMImplementation {
     if (token !== domImplementationToken) throw new TypeError('Illegal constructor');
     this.#document = document;
   }
-  createHTMLDocument(title) {
+  createHTMLDocument(title = undefined) {
     if (!(#document in this)) throw new TypeError('Illegal invocation');
     const hasTitle = title !== undefined, text = hasTitle ? `${title}` : '';
     const plain = hasTitle && createHtmlPlainTitle(text);
@@ -7025,7 +7048,7 @@ function registerScopedNodeTypes(nodeTypes,nodeTypeSet,nodePrototypeTypes) {
   for(let i=0;i<nodeTypes.length;i++){const Type=nodeTypes[i];cssOriginApply(cssOriginAdd,nodeTypeSet,[Type]);cssOriginApply(realmSet,nodePrototypeTypes,[Type.prototype,Type]);}
 }
 function scopedRealmStores(scopedTarget) {
-  return {scopedConstructors:scopedTarget?new WeakMap():null,nodeTypeSet:scopedTarget?new WeakSet():null,nodePrototypeTypes:scopedTarget?new WeakMap():null};
+  return {scopedConstructors:new WeakMap(),nodeTypeSet:new WeakSet(),nodePrototypeTypes:new WeakMap()};
 }
 export function createWindowTextRealm(document, scopedTarget = null) {
   if (!isRuntimeDocument(document) || scopedTarget!==null&&!isScopedEventTargetConstructor(scopedTarget)) throw new realmTypeError('Illegal invocation');
@@ -7037,7 +7060,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   const legacyConstructors = new WeakMap();
   const {scopedConstructors,nodeTypeSet,nodePrototypeTypes}=scopedRealmStores(scopedTarget);
   const nodeTypes=nodeRealmTypes;
-  if(scopedTarget)registerScopedNodeTypes(nodeTypes,nodeTypeSet,nodePrototypeTypes);
+  registerScopedNodeTypes(nodeTypes,nodeTypeSet,nodePrototypeTypes);
   realm.nodeConstructor=()=>getScoped(Node);
   const getSpecialScoped=Type=>{
     if(Type===Text)return getText();if(Type===Comment)return getComment();if(Type===CDATASection)return getCdata();
@@ -7045,8 +7068,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     return null;
   };
   const getScoped=Type=>{
-    if(!scopedTarget)return Type;
-    if(Type===EventTarget)return scopedTarget;
+    if(Type===EventTarget)return scopedTarget ?? EventTarget;
     const special=getSpecialScoped(Type);if(special)return special;
     if(cssOriginApply(realmHas,legacyInterfaceNames,[Type]))return getLegacy(Type);
     let bound=cssOriginApply(realmGet,scopedConstructors,[Type]);if(bound)return bound;
@@ -7055,13 +7077,20 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     const parent=getScoped(parentType);
     bound=makeConstructor(Type,parent,parent.prototype,(args,target)=>{
       if(Type===DocumentFragment)return realmConstruct(Type,[document],target);
+      if(Type===ProcessingInstruction && documentConformance(document)==='spec') {
+        if(args.length===0)throw new realmTypeError('Target required');
+        const node=Document.prototype.createProcessingInstruction.call(document,args[0],args[1]===undefined?'':args[1]);
+        realmSetPrototype(node,target.prototype);return node;
+      }
+      if(Type===Node||Type===Element||Type===Attr||Type===CharacterData||Type===DocumentType||Type===ShadowRoot)return illegal();
       // Preserve the original interface's validation and custom-element path.
       return realmConstruct(Type,args,target);
     });
+    if(Type===ProcessingInstruction && documentConformance(document)==='spec') cssOriginDefine(bound,'length',{value:1,configurable:true});
     copyRealmConstructorProperties(Type,bound);
     cssOriginApply(realmSet,scopedConstructors,[Type,bound]);return bound;
   };
-  if(scopedTarget) {
+  {
     realm.scopedPrototype=Type=>cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type).prototype:null;
     realm.scopedCanonicalPrototype=prototype=>{
       const record=cssOriginApply(realmGet,textRealmPrototypes,[prototype]);
@@ -7086,7 +7115,12 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     return constructor;
   };
   realm.legacyPrototype = Type => getLegacy(Type).prototype;
-  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor;
+  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor, RangeConstructor;
+  const getRange = () => {
+    if (!RangeConstructor) { RangeConstructor=makeConstructor(Range,realmPrototypeOf(Range),realmPrototypeOf(Range.prototype),(_args,target)=>realmConstruct(Range,[document],target)); copyRealmConstructorProperties(Range,RangeConstructor); }
+    return RangeConstructor;
+  };
+  cssOriginDefine(realm,'rangePrototype',{get(){return getRange().prototype;}});
   const getComment = () => {
     if (!CommentConstructor) CommentConstructor=makeConstructor(Comment,getScoped(CharacterData),getScoped(CharacterData).prototype,(args,target) => {
       const data=args[0] === undefined ? '' : `${args[0]}`;
@@ -7148,7 +7182,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   }
   assignDocumentTextRealm(document, realm);
   applyExistingNodeRealm(document,realm);
-  return {get Comment(){return getComment();},constructorFor(Type){return scopedTarget&&cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
+  return {get Range(){return getRange();},get Comment(){return getComment();},constructorFor(Type){return cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
     get HTMLFrameElement(){return getLegacy(HTMLFrameElement);},get HTMLFrameSetElement(){return getLegacy(HTMLFrameSetElement);},
     get HTMLParamElement(){return getLegacy(HTMLParamElement);},get HTMLUnknownElement(){return getLegacy(HTMLUnknownElement);},get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
     get HTMLDocument(){return getHtml();},get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
@@ -7259,6 +7293,16 @@ installXPathReaders({
 
 for(const key of ['evaluate','createExpression','createNSResolver'])cssOriginDefine(Document.prototype,key,{__proto__:null,...cssOriginDescriptor(Document.prototype,key),enumerable:true});
 
+for(const name of ['START_TO_START','START_TO_END','END_TO_END','END_TO_START']) cssOriginDefine(Range.prototype,name,{value:Range[name],enumerable:true});
+for (const Type of [Node, CharacterData, DocumentType, Element, Attr, ShadowRoot, Range, NodeIterator]) cssOriginDefine(Type,'length',{value:0,configurable:true});
+for (const Type of [...nodeRealmTypes, DOMImplementation, DOMParser, XMLSerializer, MutationObserver, MutationRecord, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, NodeIterator, TreeWalker, DOMTokenList]) {
+  const brand=Type===Document||Type===HTMLDocument||Type===XMLDocument?isRuntimeDocument:Type===Range?value=>cssOriginApply(rangeWeakGet,rangeStates,[value])!==undefined:nodeRealmTypes.includes(Type)?Type===Element?isRuntimeElement:Type===Text?isRuntimeText:Type===Comment?value=>cssNativeNodeBrand(value)&&runtimeCommentBrand(value):cssNativeNodeBrand:null;
+  exposeInterface(Type,Type.name,brand);
+}
+for(const [Type,names] of [[Document,['prepend','append','replaceChildren']],[DocumentType,['before','after','replaceWith','remove']],[DocumentFragment,['prepend','append','replaceChildren']],[Element,['prepend','append','replaceChildren','before','after','replaceWith','remove','slot']],[CharacterData,['before','after','replaceWith','remove']]]) {
+  const values=Object.create(null); for(const name of names)values[name]=true;
+  cssOriginDefine(Type.prototype,Symbol.unscopables,{value:values,configurable:true});
+}
 // Capture interface templates before any guest can edit shared raw prototypes.
 const selectorDocumentIdLookup=Document.prototype.getElementById,selectorDocumentAnchors=Document.prototype.getElementsByTagName;
 // Canonical operations also enter their own realm when called from a guest callback.

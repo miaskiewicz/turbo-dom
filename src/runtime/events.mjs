@@ -1,3 +1,4 @@
+import {exposeInterface} from './webidl-descriptors.mjs';
 import { signalAborted, signalSubscription, signalListenerChanged, signalStates } from './abort-signal-state.mjs';
 
 import { documentUsesStandard, conformanceUsesStandard } from './conformance.mjs';
@@ -98,16 +99,23 @@ export class Event {
     eventApply(trustSet, eventStates, [this, {__proto__: null, initialized: true, stop: false, immediate: false, passive: false, path: null}]);
     const getter = eventApply(trustGet, trustTokens, [token]) || eventApply(trustGet, trustTokens, [eventTrust]);
     eventDefine(this, 'isTrusted', {__proto__: null, get: getter, enumerable: true, configurable: false});
-    this.type = type;
-    this.bubbles = !!init.bubbles;
-    this.cancelable = !!init.cancelable;
-    this.composed = !!init.composed;
-    this.currentTarget = null;
-    this.eventPhase = PHASE_NONE;
-    this.defaultPrevented = false;
+    eventState(this).type = type;
+    eventState(this).bubbles = !!init.bubbles;
+    eventState(this).cancelable = !!init.cancelable;
+    eventState(this).composed = !!init.composed;
+    eventState(this).currentTarget = null;
+    eventState(this).eventPhase = PHASE_NONE;
+    eventState(this).defaultPrevented = false;
     this.#timeStamp = eventTimestamp();
   }
 
+  get type() { return eventState(this).type; }
+  get bubbles() { return eventState(this).bubbles; }
+  get cancelable() { return eventState(this).cancelable; }
+  get composed() { return eventState(this).composed; }
+  get currentTarget() { return eventState(this).currentTarget; }
+  get eventPhase() { return eventState(this).eventPhase; }
+  get defaultPrevented() { return eventState(this).defaultPrevented; }
   get timeStamp() { return this.#timeStamp; }
   get target() { return this.#target; }
   get srcElement() { return this.#target; }
@@ -119,7 +127,7 @@ export class Event {
 
   stopPropagation() { eventState(this).stop = true; }
   stopImmediatePropagation() { const state = eventState(this); state.stop = true; state.immediate = true; }
-  preventDefault() { if (this.cancelable && !eventState(this).passive) this.defaultPrevented = true; }
+  preventDefault() { eventState(this); if (this.cancelable && !eventState(this).passive) eventState(this).defaultPrevented = true; }
   get cancelBubble() {
     if (!eventApply(eventHas, eventBrand, [this])) throw new TypeError('Illegal invocation');
     return eventState(this).stop;
@@ -128,8 +136,8 @@ export class Event {
     if (!eventApply(eventHas, eventBrand, [this])) throw new TypeError('Illegal invocation');
     if (value) eventState(this).stop = true;
   }
-  get returnValue() { return !this.defaultPrevented; }
-  set returnValue(v) { if (v === false) this.preventDefault(); }
+  get returnValue() { return !eventState(this).defaultPrevented; }
+  set returnValue(v) { eventState(this); if (!v) this.preventDefault(); }
 
   composedPath() { const path = eventState(this).path; return path ? path.slice() : []; }
 
@@ -140,10 +148,10 @@ export class Event {
     const eventType = `${type}`;
     if (eventApply(eventHas, dispatchingEvents, [this])) return;
     const state = eventState(this); state.initialized = true; state.stop = false; state.immediate = false; state.trusted = false;
-    this.defaultPrevented = false;
-    this.type = eventType;
-    this.bubbles = !!bubbles;
-    this.cancelable = !!cancelable;
+    eventState(this).defaultPrevented = false;
+    eventState(this).type = eventType;
+    eventState(this).bubbles = !!bubbles;
+    eventState(this).cancelable = !!cancelable;
   }
 }
 
@@ -383,7 +391,9 @@ export class EventTarget {
     if(ownedGlobalDocument)registerEventTargetConformance(this,ownedGlobalDocument);
   }
 
-  addEventListener(type, callback, options) {
+  addEventListener(type, callback, options = undefined) {
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    type = `${type}`;
     const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
@@ -403,7 +413,9 @@ export class EventTarget {
     if (signal !== undefined) listener.abortCleanup = signalSubscription(signal, () => removeListener(target, type, listener));
   }
 
-  removeEventListener(type, callback, options) {
+  removeEventListener(type, callback, options = undefined) {
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    type = `${type}`;
     const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
@@ -582,8 +594,8 @@ function finishEventDispatch(event, clearStops) {
   if (clearStops) { state.stop = false; state.immediate = false; }
   state.passive = false; state.path = null; state.shadowFlags=null;
   eventApply(eventDelete, dispatchingEvents, [event]);
-  event.currentTarget = null;
-  event.eventPhase = PHASE_NONE;
+  eventState(event).currentTarget = null;
+  eventState(event).eventPhase = PHASE_NONE;
 }
 
 // dispatchEvent helpers (plain functions: no per-dispatch closure).
@@ -762,8 +774,8 @@ function invoke(event, node, phase, shadowTarget, relatedTarget, captureFilter =
   const storage = eventApply(trustGet, windowEventTargets, [node]) || node;
   const list = storage.__listeners && storage.__listeners.get(event.type);
   if (!list || list.length === 0) return;
-  event.currentTarget = node;
-  event.eventPhase = phase;
+  eventState(event).currentTarget = node;
+  eventState(event).eventPhase = phase;
   if (shadowTarget !== null) retargetForListener(event, shadowTarget, relatedTarget, node);
   const snap = listenerSnapshot(list);
   for (let k = 0, len = snap.length; k < len; k++) {
@@ -824,6 +836,11 @@ for (const type of ON_EVENTS) {
   });
 }
 
+for (const Type of [Event, CustomEvent, EventTarget, UIEvent, MouseEvent, KeyboardEvent, FocusEvent]) exposeInterface(Type);
+for (const name of ['NONE','CAPTURING_PHASE','AT_TARGET','BUBBLING_PHASE']) {
+  const value = Event[name];
+  for (const target of [Event,Event.prototype]) Object.defineProperty(target,name,{value,writable:false,enumerable:true,configurable:false});
+}
 // Capture the complete interface after handler accessors are installed.
 const scopedTargetDescriptors=Object.getOwnPropertyDescriptors(EventTarget.prototype);
 const scopedTargetKeys=Reflect.ownKeys(scopedTargetDescriptors);

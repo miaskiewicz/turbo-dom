@@ -1790,7 +1790,7 @@ test('createEvent returns the right event subclass per legacy name', () => {
   assert.ok(document.createEvent('UIEvents') instanceof window.UIEvent);
   assert.ok(document.createEvent('FocusEvent') instanceof window.FocusEvent);
   assert.ok(document.createEvent('Whatever') instanceof window.Event);
-  assert.ok(document.createEvent() instanceof window.Event); // default arg
+  assert.throws(() => document.createEvent(), TypeError);
 });
 
 test('importNode clones; adoptNode re-homes a buffer-backed subtree', () => {

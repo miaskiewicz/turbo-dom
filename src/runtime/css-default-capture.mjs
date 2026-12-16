@@ -85,11 +85,11 @@ function originalValue(object,name,value) { const field=descriptor(object,name);
 const nodeFields = '__listeners';
 function constructionFields(Constructor) {
   if ([Element, HTMLElement, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
-    return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
+    return `${nodeFields} __ns __attrs __attrIdx __content __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );
   if ([Text, Comment, ProcessingInstruction].includes(Constructor)) return `${nodeFields} _data`.split(' ');
-  if (Constructor === DocumentType) return `${nodeFields} name publicId systemId`.split(' ');
+  if (Constructor === DocumentType) return nodeFields.split(' ');
   if (Constructor === Document || Constructor === HTMLDocument)
     return `${nodeFields} __active defaultView __mo __moPending __ceRegistry`.split(' ');
   return nodeFields.split(' ');
@@ -392,8 +392,23 @@ function stableId(allocator, node) {
   }
   return id;
 }
+const localNameAccessor = descriptor(Element.prototype,'localName');
+function privateLocalName(node) {
+  let current=node;
+  for (;;) {
+    const canonical=nativeCssTextRealmPrototype(current)||current;
+    if(canonical===Element.prototype) {
+      if(!sameDescriptor(descriptor(current,'localName'),localNameAccessor)||!sameDescriptor(descriptor(Element.prototype,'localName'),localNameAccessor))unsupported('overridden localName');
+      return apply(localNameAccessor.get,node,[]);
+    }
+    if(descriptor(current,'localName'))unsupported('overridden localName');
+    current=prototype(current);
+    if(!current)unsupported('missing localName');
+    knownPrototype(current);
+  }
+}
 function elementPayload(state, node, record) {
-  record.tag = data(node, 'localName');
+  record.tag = privateLocalName(node);
   record.namespace = namespace(data(node, '__ns'));
   if (typeof record.tag !== 'string') unsupported('unknown tag');
   charge(state, 'maxAttributeUnits', record.tag.length + (record.namespace?.length ?? 0));
