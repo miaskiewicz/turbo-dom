@@ -1499,10 +1499,31 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     for name in ["grid-template-rows", "column-gap", "row-gap"] {
         parent.remove(name);
     }
-    for name in ["grid-auto-rows", "grid-auto-columns"] {
-        if initial_or(style, name, &["auto"]) {
-            parent.remove(name);
+    let auto_rows = match style.get("grid-auto-rows") {
+        None => vec![None],
+        Some(value) if value.len() <= 128 && css_whitespace_only(value) => {
+            let parsed: Option<Vec<_>> = value
+                .split_ascii_whitespace()
+                .map(|token| {
+                    if token.eq_ignore_ascii_case("auto") {
+                        Some(None)
+                    } else {
+                        literal_nonnegative_px(token)
+                            .filter(|v| *v <= 4096.0 && (f64::from(*v) * 64.0).fract() == 0.0)
+                            .map(Some)
+                    }
+                })
+                .collect();
+            match parsed {
+                Some(values) if !values.is_empty() => values,
+                _ => return false,
+            }
         }
+        _ => return false,
+    };
+    parent.remove("grid-auto-rows");
+    if initial_or(style, "grid-auto-columns", &["auto"]) {
+        parent.remove("grid-auto-columns");
     }
     let row_flow = style.get("grid-auto-flow").is_none_or(|value| {
         if !css_whitespace_only(value) {
@@ -1538,9 +1559,12 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         .max(explicit_rows);
     let mut row_heights = rows.clone().unwrap_or_default();
     row_heights.resize(row_count, 0.0_f32);
+    for row in explicit_rows..row_count {
+        row_heights[row] = auto_rows[(row - explicit_rows) % auto_rows.len()].unwrap_or(0.0);
+    }
     for (index, node) in element.children.iter().enumerate() {
         let row = index / tracks.len();
-        if row < explicit_rows {
+        if row < explicit_rows || auto_rows[(row - explicit_rows) % auto_rows.len()].is_some() {
             continue;
         }
         let StyledNode::Element(child) = node else {

@@ -18,16 +18,22 @@ const configs=[
  {tracks:[40,60],count:5,gap:"gap:4px 8px",rowGap:4,columnGap:8},
  {tracks:[40,60],count:5,gap:"row-gap:5px;column-gap:3px;grid-auto-flow:row dense;grid-auto-rows:auto;grid-auto-columns:auto",rowGap:5,columnGap:3},
  {tracks:[40,60],rows:[30],count:5,gap:"row-gap:0.5px;column-gap:1.25px",rowGap:0.5,columnGap:1.25},
+ {tracks:[40,60],count:5,gap:"grid-auto-rows:20px"},
+ {tracks:[40,60],count:5,gap:"grid-auto-rows:20px 30px;gap:4px 8px",rowGap:4,columnGap:8},
+ {tracks:[40,60],rows:[10],count:7,gap:"grid-auto-rows:20px 30px;gap:2px 4px",rowGap:2,columnGap:4},
+ {tracks:[40,60],count:5,gap:"grid-auto-rows:0px 20px;gap:4px 0px",rowGap:4},
+ {tracks:[40,60],count:5,gap:"grid-auto-rows:auto 20px;gap:3px 2px",rowGap:3,columnGap:2},
 ];
 try {
  if(browser.version()!=="158.0.8127.88")throw new Error("Chrome version mismatch");
  const page=await browser.newPage({viewport:{width:240,height:200},deviceScaleFactor:1}),cases=[],inputs=[];
  for(const config of configs)for(const owner of [...new Set([0,Math.floor(config.count/2),config.count-1])])for(const width of ['auto','50%'])for(const heightMode of ['fixed','auto','percent','auto-owner'])for(const tag of ['div','span'])inputs.push({...config,owner,width,heightMode,tag});
- inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-rows:20px',unsupported:true});
+ inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-rows:minmax(10px,20px)',unsupported:true});
  inputs.push({tracks:[40,60],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-flow:column',unsupported:true});
+ inputs.push({tracks:[20,30],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-flow:column;grid-auto-columns:20px 30px',targetPosition:'absolute'});
  for(const input of inputs) {
   const {tracks,rows,count,owner,width,heightMode,tag}=input;
-  const items=Array.from({length:count},(_,i)=>{const h=rows?.[Math.min(Math.floor(i/tracks.length),rows.length-1)]??30;const size=heightMode==='auto'||(heightMode==='auto-owner'&&i===owner)?'auto':heightMode==='percent'&&i===owner?'50%':`${h}px`;return `<div ${i===owner?'id=p':''} style="width:${width};height:${size};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`\n <${tag} id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></${tag}>\n `:''}</div>`;}).join('\n ');
+  const items=Array.from({length:count},(_,i)=>{const h=rows?.[Math.min(Math.floor(i/tracks.length),rows.length-1)]??30;const size=heightMode==='auto'||(heightMode==='auto-owner'&&i===owner)?'auto':heightMode==='percent'&&i===owner?'50%':`${h}px`;return `<div ${i===owner?'id=p':''} style="width:${width};height:${size};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`\n <${tag} id=f style="position:${input.targetPosition||'fixed'};left:50%;top:50%;width:25%;height:50%"></${tag}>\n `:''}</div>`;}).join('\n ');
   const html=`<!doctype html><body style="margin:0;height:1000px">\n <div style="position:absolute;left:40px;top:30px">\n <div id=g style="display:grid;width:${tracks.reduce((a,b)=>a+b,0)+(input.columnGap||0)*(tracks.length-1)}px;grid-template-columns:${tracks.map(w=>`${w}px`).join(' ')};${rows?`grid-template-rows:${rows.map(h=>`${h}px`).join(' ')};`:''}${input.gap||''}">\n ${items}\n </div>\n </div>\n </body>`;
   await page.setContent(html);
   await page.evaluate(()=>scrollTo(0,0));
