@@ -150,8 +150,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html`
 
-- [ ] reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value
-- [ ] reports a TypeError when a previous listener caught an exception
+- [x] reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value (targeted strict replay passes; Chrome mode matches pinned failures)
+- [x] reports a TypeError when a previous listener caught an exception (targeted strict replay passes; Chrome mode matches pinned failures)
 
 ### `/dom/events/event-global-set-before-handleEvent-lookup.window.html`
 
