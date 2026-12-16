@@ -49,7 +49,7 @@ fn create_event_keeps_captured_interfaces_after_constructor_replacement() {
         eval_string(
             scope,
             r#"(() => {
-          const BaseEvent = Event, BaseMouseEvent = MouseEvent;
+          const BaseEvent = Event, BaseMouseEvent = MouseEvent, BaseStorageEvent = StorageEvent;
           globalThis.Event = class EmbedderEvent extends BaseEvent {};
           globalThis.MouseEvent = class EmbedderMouseEvent extends Event {};
           const target = document.getElementById('target'), rows = [];
@@ -66,10 +66,17 @@ fn create_event_keeps_captured_interfaces_after_constructor_replacement() {
           try { Document.prototype.createEvent.call({}, 'Event'); rows.push(false); }
           catch (error) { rows.push(error instanceof TypeError); }
           globalThis.StorageEvent = function FakeStorageEvent() {};
-          try { document.createEvent('StorageEvent'); rows.push(false); }
-          catch (error) { rows.push(error.name === 'NotSupportedError'); }
+          const storage = document.createEvent('StorageEvent');
+          storage.initStorageEvent('storage', true, true, 'key', 'old', 'new', 'https://example.test/');
+          let receivedStorage = false;
+          target.addEventListener('storage', value => { receivedStorage = value === storage; }, { once: true });
+          rows.push(storage.constructor === BaseStorageEvent && storage instanceof BaseEvent &&
+            !(storage instanceof StorageEvent) && storage.key === 'key' && storage.oldValue === 'old' &&
+            storage.newValue === 'new' && target.dispatchEvent(storage) && receivedStorage);
           globalThis.StorageEvent = class StorageEvent extends BaseEvent {};
-          rows.push(document.createEvent('StorageEvent') instanceof StorageEvent);
+          const capturedStorage = document.createEvent('StorageEvent');
+          rows.push(capturedStorage.constructor === BaseStorageEvent && capturedStorage instanceof BaseStorageEvent &&
+            !(capturedStorage instanceof StorageEvent));
           return JSON.stringify(rows);
         })()"#
         ),

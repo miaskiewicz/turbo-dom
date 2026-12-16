@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "version": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/storage-event-capture-chrome-control.mjs",
+    "sha256": "2b2d93ea9e49e93eafd32cd84c7841d5bcb7444b28eba551e7c44ad3220ddcd3"
+  },
+  "observed": {
+    "fakeReplacementKeepsCaptured": true,
+    "subclassReplacementKeepsCaptured": true
+  }
+}
