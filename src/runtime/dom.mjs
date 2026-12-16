@@ -5631,6 +5631,22 @@ const EMPTY_NODES = []; // shared read-only addedNodes/removedNodes for empty re
 // the common case (no MutationObservers — most test files) allocates NOTHING: it
 // only bumps __version and returns. The MutationRecord object + its node arrays
 // are built solely when an observer is actually registered.
+function notifyMutationObservers(doc,target,type,added,removed,nextSibling,attributeName,oldValue,previousSibling,attributeNamespace) {
+  const mo = mutationDocumentState(doc);
+  if (mo && mo.count !== 0) {
+    if (type === 'childList' && removed) registerTransientObservers(doc, target, removed);
+    queueRecords(doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace);
+  }
+}
+function noteDocumentMutation(doc,target,type,attributeName,added,removed,attributeNamespace) {
+  const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? privateVersion(doc) : undefined;
+  setPrivateVersion(doc, ++VERSION);
+  updateDocumentBase(target, type, attributeName, added, removed, attributeNamespace);
+  if (tracked) noteCssMutation(doc, target, previousVersion);
+}
+function notifyCustomAttribute(doc,target,type,attributeName,oldValue,attributeNamespace) {
+  if (type === 'attributes' && documentCustomRegistry(doc) !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
+}
 function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null, attributeNamespace = null, ownerOverride = null) {
   if(type==='attributes' && cssNativeElementBrand(target)) clearPrivateAttributeSnapshot(target);
   const doc = ownerOverride ?? privateOwner(target);
@@ -5638,17 +5654,10 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   // bump the DOM version on every structural/attribute mutation — invalidates
   // the document's getElementsBy* caches. Unconditional (independent of observers).
   syncOpaqueControls(type,removed);
-  const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? privateVersion(doc) : undefined;
-  setPrivateVersion(doc, ++VERSION);
-  updateDocumentBase(target, type, attributeName, added, removed, attributeNamespace);
-  if (tracked) noteCssMutation(doc, target, previousVersion);
-  const mo = mutationDocumentState(doc);
-  if (mo && mo.count !== 0) {
-    if (type === 'childList' && removed) registerTransientObservers(doc, target, removed);
-    queueRecords(doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace);
-  }
+  noteDocumentMutation(doc,target,type,attributeName,added,removed,attributeNamespace);
+  notifyMutationObservers(doc,target,type,added,removed,nextSibling,attributeName,oldValue,previousSibling,attributeNamespace);
   // attributeChangedCallback: queued after the mutation record, like Chrome
-  if (type === 'attributes' && documentCustomRegistry(doc) !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
+  notifyCustomAttribute(doc,target,type,attributeName,oldValue,attributeNamespace);
 }
 function updateDocumentBase(target, type, attributeName, added, removed, namespace=null) {
   if (type === 'childList') documentBaseTreeChanged(target, added, removed);
@@ -5820,15 +5829,12 @@ function takeMutationRecords(observer) {
   const records = cssNativeArray(state.records); state.records = treePrivateArray();
   return records;
 }
-export class MutationObserver {
-  constructor(callback) {
-    if (typeof callback !== 'function') throw new TypeError('MutationObserver callback must be callable');
-    weakSet(moStates, this, {id: nextMutationObserverId++, registrations: new MutationSet(), transients: new MutationSet(), records:treePrivateArray(), callback});
-  }
-  observe(target, options = {}) {
-    if (!observerState(this)) throw new TypeError('Illegal invocation');
-    if (!cssNativeNodeBrand(target)) throw new TypeError('Expected Node');
-    const filterValue = options.attributeFilter;
+function validateMutationOptions(opts,filter) {
+    if ((!opts.childList && !opts.attributes && !opts.characterData) ||
+        (!opts.attributes && (opts.attributeOldValue || filter !== null)) ||
+        (!opts.characterData && opts.characterDataOldValue)) throw new TypeError('Invalid MutationObserver options');
+}
+function mutationAttributeFilter(filterValue) {
     let filter = null;
     if (filterValue !== undefined) {
       if (filterValue === null) throw new TypeError('attributeFilter must be iterable');
@@ -5837,6 +5843,17 @@ export class MutationObserver {
       const iterable = {[moIterator]() { return cssOriginApply(iterator, filterValue, []); }};
       filter = cssOriginApply(moArrayFrom, moArray, [iterable, value => `${value}`]);
     }
+  return filter;
+}
+export class MutationObserver {
+  constructor(callback) {
+    if (typeof callback !== 'function') throw new TypeError('MutationObserver callback must be callable');
+    weakSet(moStates, this, {id: nextMutationObserverId++, registrations: new MutationSet(), transients: new MutationSet(), records:treePrivateArray(), callback});
+  }
+  observe(target, options = {}) {
+    if (!observerState(this)) throw new TypeError('Illegal invocation');
+    if (!cssNativeNodeBrand(target)) throw new TypeError('Expected Node');
+    const filter = mutationAttributeFilter(options.attributeFilter);
     const attributeOldValue = options.attributeOldValue, attributes = options.attributes;
     const characterData = options.characterData, characterDataOldValue = options.characterDataOldValue;
     const childList = options.childList, subtree = options.subtree;
@@ -5849,9 +5866,7 @@ export class MutationObserver {
       characterDataOldValue: !!characterDataOldValue,
       attributeFilter: filter,
     };
-    if ((!opts.childList && !opts.attributes && !opts.characterData) ||
-        (!opts.attributes && (opts.attributeOldValue || filter !== null)) ||
-        (!opts.characterData && opts.characterDataOldValue)) throw new TypeError('Invalid MutationObserver options');
+    validateMutationOptions(opts,filter);
     registerMutationObserver(privateOwner(target) || target, this, target, opts);
   }
   disconnect() {
