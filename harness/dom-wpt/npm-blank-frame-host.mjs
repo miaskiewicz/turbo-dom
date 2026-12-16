@@ -9,16 +9,17 @@ function frameModeControl(document){
   catch(error){if(error.name!=='InvalidCharacterError')throw error;return false;}
 }
 // Resource navigation requires an exact frozen response supplied by the host.
-export function installBlankFrameHost(env, parent, options = {}, loadResource = null) {
+export function installBlankFrameHost(env, parent, options = {}, loadResource = null, active = ()=>true) {
   const records = new Map(), retired = new Set(), pending = new Set(), waiters=new Set();
   const loadOrder={scheduled:0,childLoads:0,discarded:0,parentLoads:0,parentAfterChildren:false};
   const rootLoad=event=>{if(event.target!==parent)return;loadOrder.parentLoads++;loadOrder.parentAfterChildren=pending.size===0&&loadOrder.scheduled===loadOrder.childLoads+loadOrder.discarded;};
   parent.addEventListener('load',rootLoad);
+  const childHosts=new Set();
   let indexedCount = 0;
   let disposed = false;
   const frameList = () => Array.from(env.document.querySelectorAll('iframe'));
   function read(frame, property) {
-    if (!frame || !frame.isConnected || disposed) return null;
+    if (!frame || !frame.isConnected || disposed || !active()) return null;
     const source = frame.getAttribute('src');
     if (frame.hasAttribute('srcdoc') || source && source !== 'about:blank' && !loadResource) {
       throw new Error('Blank frame host cannot load resource navigation');
@@ -37,21 +38,23 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
       context.window = context.self = context.frames = window;
       context.parent = parent;
       context.top = parent.top ?? parent;
-      context.frameElement = frame;
+      Object.defineProperty(context,'frameElement',{get:()=>active()&&frame.isConnected?frame:null,configurable:true});
       context.eval = source => vm.runInContext(String(source), context);
       child.document.defaultView = window;
       context.length = 0;
+
       const responseEvidence=response?{url:response.url,mimeType:child.document.contentType,sha256:response.sha256,documentURL:child.document.URL,conformanceAccepted,compatMode:child.document.compatMode,doctype:child.document.doctype?{name:child.document.doctype.name,publicId:child.document.doctype.publicId,systemId:child.document.doctype.systemId}:null}:null;
       record = {child, context, window,response,responseEvidence};
       const inline=frame.getAttribute('onload');
       if(inline!==null&&frame.onload===null)frame.onload=vm.compileFunction('with(this.ownerDocument){with(this){'+inline+'\n}}',['event'],{filename:response?.url??'frame-onload.js'});
       records.set(frame, record);
+      childHosts.add(installBlankFrameHost(child,window,options,loadResource,()=>active()&&frame.isConnected&&records.get(frame)===record));
       const index=frameList().indexOf(frame);
       if(index>=0){Object.defineProperty(parent,String(index),{get:()=>read(frameList()[index],'contentWindow'),configurable:true,enumerable:true});indexedCount=Math.max(indexedCount,index+1);}
       loadOrder.scheduled++;
       const timer = setTimeout(() => {
         try{
-          if (!disposed && frame.isConnected && records.get(frame) === record) {
+          if (!disposed && active() && frame.isConnected && records.get(frame) === record) {
             child.window.dispatchEvent(new child.window.Event('load'));
             frame.dispatchEvent(new env.window.Event('load'));
             loadOrder.childLoads++;
@@ -92,11 +95,12 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
     scan,
     loadOrder,
     async waitForLoads(){
-      do{scan();if(pending.size)await new Promise(resolve=>waiters.add(resolve));await Promise.resolve();}while(pending.size);
+      do{scan();for(const host of childHosts)await host.waitForLoads();if(pending.size)await new Promise(resolve=>waiters.add(resolve));await Promise.resolve();}while(pending.size);
     },
     dispose() {
       disposed = true;
       observer.disconnect();
+      for(const host of childHosts)host.dispose();
       parent.removeEventListener('load',rootLoad);
       unregister();
       for (const timer of pending) clearTimeout(timer);

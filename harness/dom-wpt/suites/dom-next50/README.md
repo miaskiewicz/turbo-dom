@@ -45,8 +45,8 @@ failures, unsupported routes and harness errors separate. A preflight alone does
 not establish conformance. Diagnostic runs while the source changes do not
 qualify the final suite.
 
-The exact `Range-mutations-dataChange.html` and `Range-mutations-replaceData.html`
-sources declare the upstream `timeout=long` metadata. Their existing script
+The reviewed `Range-mutations-dataChange.html` and `Range-mutations-replaceData.html`
+adapters (including the excluded dataChange diagnostic) declare the upstream `timeout=long` metadata. Their existing script
 limits remain 30 seconds in npm and 60 seconds in the native classic host.
 The outer controller now allows 35 and 65 seconds respectively, so the inner
 worker can report its own result and serialize its evidence. The override also
@@ -56,9 +56,23 @@ hashes. The generic 15-second controller limit had cut these workers off first;
 those earlier timeouts remain diagnostic failures. This change does not alter
 assertion outcomes, inner limits, other fixtures, or the fast selectNode budget.
 
-The three new native classic Range cases retain their original separate strict
+The reviewed native classic Range adapters retain their original separate strict
 scripts and parser staging. Their pinned testharness script also receives the
 canonical assertion instrumentation before authored code runs. The classic
 probe's `--canonical-assertions` mode emits that measured receipt at final
 completion using a captured serializer. Both this receipt and the existing nine
 captured classic assertion failures are required; neither replaces the other.
+
+The final candidate selection replaces `Range-mutations-dataChange.html` with
+`Node-isConnected.html`. The 2,808-row setter grid exceeded its unchanged native
+60-second limit in spec-mode controls. A separate non-qualifying diagnostic
+finished at 62.815 seconds; the original timeouts stay failures. Its adapter is
+retained outside the selected 50 for future performance work. The selected
+replaceData grid still checks partial-replacement boundaries, but does not claim
+complete data-assignment setter coverage.
+
+The replacement checks a distinct core contract: connectivity follows a node's
+document root through ordinary mutation, four nested blank frames, and retained
+nodes after frames are removed. Frame creation and lifetime are explicit HTML
+host dependencies, not added HTML specification coverage. See
+`selection-decisions.json` for the retained diagnostic evidence.

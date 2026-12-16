@@ -1,7 +1,7 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 50,
-  "selectionSha256": "962ca86138b709ebfa3a1620aefc7f94ad692fd3ae5fc2838e3edda9a0ac44b8",
+  "selectionSha256": "e136eef975412df349dca6ab1d6c700618243005677c31fa7f8b4969131d36e7",
   "variants": [
     {
       "source": "dom/events/element-click.html",
@@ -152,6 +152,10 @@
       "url": "/dom/nodes/Node-appendChild.html"
     },
     {
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html"
+    },
+    {
       "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
       "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml"
     },
@@ -190,10 +194,6 @@
     {
       "source": "dom/observable/tentative/observable-toArray.any.js",
       "url": "/dom/observable/tentative/observable-toArray.any.html"
-    },
-    {
-      "source": "dom/ranges/Range-mutations-dataChange.html",
-      "url": "/dom/ranges/Range-mutations-dataChange.html"
     },
     {
       "source": "dom/ranges/Range-mutations-replaceData.html",

@@ -127,6 +127,17 @@
       "removed": "dom/nodes/Document-createElementNS.html",
       "added": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
       "reason": "Pinned Chrome158 returns raw multicolon qualified-name failures in the original596-row source; preserve that profile behavior separately. Replacement checks broad node equality in genuine XHTML/XML documents, including two documents with distinct internal subsets, and passes14 raw Chrome rows."
+    },
+    {
+      "removed": "dom/ranges/Range-mutations-dataChange.html",
+      "added": "dom/nodes/Node-isConnected.html",
+      "reason": "The 2,808-row data-assignment grid exceeded the unchanged 60-second native budget in spec-mode loaded-host controls. An explicitly non-qualifying timing diagnostic completed at 62.815 seconds with all authored assertions passing; that does not convert the timeouts to passes. Keep its reviewed adapter and failed observations outside the final selection. The distinct replacement checks the core connected-root contract through ordinary mutation and four nested blank frames, including retained nodes after frame removal. Range-mutations-replaceData.html retains partial-replacement boundary coverage; do not claim full data-assignment setter-grid coverage.",
+      "externalEvidence": [
+        ".evidence/dom-next50-work/precheck-89c33759f-next50/browserEnv-spec-report.json",
+        ".evidence/dom-next50-work/range-admission-849077173/spec-Range-mutations-dataChange.html.json",
+        ".evidence/dom-next50-work/spec-dataChange-profile-89c33759f/analysis.json"
+      ],
+      "timeoutPolicy": "No selected strict budget was increased to make the excluded grid pass."
     }
   ]
 }

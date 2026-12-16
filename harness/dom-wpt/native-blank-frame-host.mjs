@@ -16,7 +16,7 @@ export const NATIVE_BLANK_FRAME_HOST_SOURCE = `(() => {
       known.set(frame,child);
       const index=list().indexOf(frame);if(index>=0)Object.defineProperty(window,String(index),{get:()=>{const current=list()[index];return current?read(current):undefined;},configurable:true,enumerable:true});
       pendingLoads++;loadOrder.scheduled++;
-      setTimeout(()=>{try{if(frame.isConnected&&frame.contentWindow===child){child.dispatchEvent(new child.Event('load'));frame.dispatchEvent(new Event('load'));loadOrder.childLoads++;}else loadOrder.discarded++;}finally{pendingLoads--;}},0);
+      setTimeout(()=>{try{if(frame.isConnected&&Reflect.apply(rawWindow,frame,[])===child){child.dispatchEvent(new child.Event('load'));frame.dispatchEvent(new Event('load'));loadOrder.childLoads++;}else loadOrder.discarded++;}finally{pendingLoads--;}},0);
     }
     return child;
   };

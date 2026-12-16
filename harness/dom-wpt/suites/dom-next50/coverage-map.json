@@ -691,17 +691,24 @@
       "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
     },
     {
-      "source": "dom/ranges/Range-mutations-dataChange.html",
-      "url": "/dom/ranges/Range-mutations-dataChange.html",
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html",
       "standard": "DOM Living Standard",
-      "section": "CharacterData replacement and live ranges",
-      "reference": "https://dom.spec.whatwg.org/#concept-cd-replace",
-      "capability": "Boundary adjustment when node data is assigned",
+      "section": "Node connection and document roots",
+      "reference": "https://dom.spec.whatwg.org/#dom-node-isconnected",
+      "capability": "isConnected across insertion, removal, nested frame adoption and retained frame documents",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
-      "dependencies": [],
+      "dependencies": [
+        {
+          "standard": "HTML Living Standard",
+          "capability": "Same-origin initial blank iframe documents and their lifetime; separate host dependency",
+          "reference": "https://html.spec.whatwg.org/multipage/iframe-embed-object.html#the-iframe-element"
+        }
+      ],
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case",
       "executionEvidence": "External fresh reports; no expected result embedded",
-      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory"
+      "mappingScope": "Relevant algorithm or feature area; not a complete normative-clause inventory",
+      "reviewedRequirement": "Connectivity follows the document root, including nodes retained in a document after its frame is removed."
     },
     {
       "source": "dom/ranges/Range-mutations-replaceData.html",

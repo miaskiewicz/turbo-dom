@@ -1,3 +1,4 @@
+import {NESTED_FRAME_PROOF_SOURCE} from './nested-frame-proof.mjs';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,9 +43,9 @@ if (engine === 'browserEnv') {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-next50-event-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    const scripts = [harness, 'setup({output:false});', NATIVE_BLANK_FRAME_HOST_SOURCE, BLANK_FRAME_PROOF_SOURCE, ...program.map(step => step.script)];
+    const scripts = [harness, 'setup({output:false});', NATIVE_BLANK_FRAME_HOST_SOURCE, BLANK_FRAME_PROOF_SOURCE,...(file==='dom/nodes/Node-isConnected.html'?[NESTED_FRAME_PROOF_SOURCE]:[]), ...program.map(step => step.script)];
     const made=makeAsyncProbe(scripts,{deferRootLoad:true});
-    writeFileSync(probe, `(async()=>{const result=await ${made};return result.slice(0,-1)+',\"frameHost\":'+JSON.stringify({model:'native-same-origin-blank-frame-lifecycle',proof:globalThis.__wptBlankFrameProof,loadOrder:globalThis.__wptFrameLoadOrder})+'}';})()`);
+    writeFileSync(probe, `(async()=>{const result=await ${made};return result.slice(0,-1)+',\"frameHost\":'+JSON.stringify({model:'native-same-origin-blank-frame-lifecycle',proof:globalThis.__wptBlankFrameProof,loadOrder:globalThis.__wptFrameLoadOrder,...(globalThis.__wptNestedFrameProof?{nested:globalThis.__wptNestedFrameProof}:{})})+'}';})()`);
     writeFileSync(document, generated ? '<!doctype html>' : source);
     const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
     if (run.error?.code === 'ETIMEDOUT') write({file, outcome:'timeout', resources, results:[], complete:null});
@@ -79,6 +80,7 @@ if (engine === 'browserEnv') {
   host.frames = env.window;
   Object.defineProperty(host,'length',{get:()=>env.window.length,configurable:true});
   vm.runInThisContext(BLANK_FRAME_PROOF_SOURCE,{filename:'blank-frame-proof.js',timeout:5000});
+  if(file==='dom/nodes/Node-isConnected.html')vm.runInThisContext(NESTED_FRAME_PROOF_SOURCE,{filename:'nested-frame-proof.js',timeout:5000});
   const factory = initializeAssertionFactory(host, env.window, {main:true});
   const measure = executeAssertionHarness(harness, host, factory, {main:true, filename:'resources/testharness.js'});
   for (const key of Object.getOwnPropertyNames(env.window)) if (!(key in host)) {
@@ -105,6 +107,6 @@ if (engine === 'browserEnv') {
   process.removeListener('unhandledRejection', onRejection);
   const assertionHost = assertionDeliveryObservation(measure);
   if (!validAssertionDelivery(assertionHost)) write({file, outcome:'harness-error', reason:'canonical assertion proof changed', resources, results, complete:null});
-  else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, results, complete, assertionHost, clock:'node-real', executedProgram:program.map(step => ({name:step.name, sha256:createHash('sha256').update(step.script).digest('hex')})), windowHost:{model:'npm-next50-native-node-realm', windowIsGlobal:false, listenerAssertion:'captured-wpt-failure'},frameHost:{model:frames.model,proof:host.__wptBlankFrameProof,loadOrder:frames.loadOrder}});
+  else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, results, complete, assertionHost, clock:'node-real', executedProgram:program.map(step => ({name:step.name, sha256:createHash('sha256').update(step.script).digest('hex')})), windowHost:{model:'npm-next50-native-node-realm', windowIsGlobal:false, listenerAssertion:'captured-wpt-failure'},frameHost:{model:frames.model,proof:host.__wptBlankFrameProof,loadOrder:frames.loadOrder,...(host.__wptNestedFrameProof?{nested:host.__wptNestedFrameProof}:{})}});
 } else throw Error('unsupported next50 event engine');
 await new Promise(() => {});

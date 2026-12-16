@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {expectedPiAcceptance} from './conformance-mode.mjs';
 export const NEXT50_BLANK_FRAME_SOURCES=Object.freeze({
+  "dom/nodes/Node-isConnected.html":"3c2cc946c385d6919af65a9f0613243266f5e15fa12e78a580b2b48838db1d9d",
   "dom/nodes/attributes.html": "ea0e4e4a96887ac0c0790e5530a7e716229f78bf27fe1644f0fbb6ae80ac2edd",
   "dom/nodes/Comment-constructor.html": "a751d73a93177f4b3590be009a5780a7bbde56218cdf61a03fa7158c4357c8ac",
   "dom/nodes/Text-constructor.html": "59897690a993e56b2120b472b8f805a73b50d3ab958a3752aa60241a2eb56795",
@@ -26,11 +27,12 @@ return JSON.stringify(Object.entries(resources).sort())===JSON.stringify(Object.
 }
 
 export function isNext50BlankFrame(file,url,bytes){return url==='/'+file&&Boolean(NEXT50_BLANK_FRAME_SOURCES[file])&&createHash('sha256').update(bytes).digest('hex')===NEXT50_BLANK_FRAME_SOURCES[file];}
-export function isNext50BlankFrameHelper(file,url,source,name,bytes){return isNext50BlankFrame(file,url,source)&&Boolean(NEXT50_BLANK_FRAME_HELPERS[name])&&createHash('sha256').update(bytes).digest('hex')===NEXT50_BLANK_FRAME_HELPERS[name];}
+export function isNext50BlankFrameHelper(file,url,source,name,bytes){return (file!=='dom/nodes/Node-isConnected.html'||['resources/testharness.js','resources/testharnessreport.js'].includes(name))&&isNext50BlankFrame(file,url,source)&&Boolean(NEXT50_BLANK_FRAME_HELPERS[name])&&createHash('sha256').update(bytes).digest('hex')===NEXT50_BLANK_FRAME_HELPERS[name];}
 export function validNext50BlankFrameHost(engine,row,mode){
  if(!['npm','browserEnv'].includes(engine)||!Object.hasOwn(NEXT50_BLANK_FRAME_SOURCES,row.file))return true;
  const host=row.frameHost,proof=host?.proof;
  if(host?.model!==(engine==='npm'?'vm-same-origin-blank-frame':'native-same-origin-blank-frame-lifecycle')||!proof||proof.rootPiAccepted!==expectedPiAcceptance(mode))return false;
+ if(row.file==='dom/nodes/Node-isConnected.html'&&(host.nested?.levels!==4||host.nested.distinctRealms!==true||host.nested.modeInherited!==true||host.nested.retainedConnected!==true||Object.keys(host.nested).length!==4))return false;
  const names=['independentWindow','independentDocument','independentNode','independentObject','independentTypeError','evalRealm','defaultView','frameElement','framesAlias','framesIndex','childConformance','retainedNode','retainedImplementation','detachedContentNull'];
  return Object.keys(proof).length===names.length+1&&names.every(name=>proof[name]===true)&&validNext50FrameLoadOrder(host.loadOrder);
 }

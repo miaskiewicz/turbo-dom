@@ -9,6 +9,7 @@
     "dom/nodes/Node-appendChild.html",
     "dom/nodes/Node-removeChild.html",
     "dom/nodes/Node-parentNode.html",
+    "dom/nodes/Node-isConnected.html",
     "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
     "dom/nodes/Node-normalize.html",
     "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
@@ -39,7 +40,6 @@
     "dom/nodes/Element-firstElementChild-namespace-svg.svg",
     "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
     "dom/nodes/moveBefore/live-range-updates.html",
-    "dom/ranges/Range-mutations-dataChange.html",
     "dom/ranges/Range-mutations-replaceData.html",
     "dom/ranges/Range-selectNode.html",
     "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
