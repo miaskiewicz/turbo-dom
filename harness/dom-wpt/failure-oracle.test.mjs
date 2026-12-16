@@ -1,4 +1,7 @@
 // Synthetic canonical metadata for consumer schema tests, not execution evidence.
+import canceledAssertion from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
+import {CANCELED_SOURCE,CANCELED_RESOURCES} from './canceled-assertion-guard.mjs';
+// Synthetic canonical metadata for consumer schema tests, not execution evidence.
 import takeRecordsAssertion from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
 import {TAKE_RECORDS_RESOURCES} from './takerecords-assertion-guard.mjs';
 import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
@@ -248,7 +251,7 @@ test('capture listener failures require guard evidence',async()=>{
 });
 
 test('pre-stopped event failure needs proof and stays provisional',async()=>{
- const {PRESTOP_SOURCES,PRESTOP_MODEL}=await import('./prestopped-sentinel.mjs');for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:PRESTOP_MODEL};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+ const {PRESTOP_SOURCES,PRESTOP_MODEL}=await import('./prestopped-sentinel.mjs');for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}if(engine==='npm'&&file===CANCELED_SOURCE){for(const report of [a,b]){report.reports[0].variant='/'+file;report.reports[0].resources={...CANCELED_RESOURCES};}a.reports[0].assertionHost=structuredClone(canceledAssertion.receipt);}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:PRESTOP_MODEL};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
 test('guarded signal native failure needs evidence',async()=>{const {SIGNAL_GUARD_SOURCE,SIGNAL_GUARD}=await import('./signal-listener-guard.mjs');const [a,b]=pair();a.engine='browserEnv';for(const report of [a,b]){report.reports[0].file=SIGNAL_GUARD_SOURCE;report.reports[0].resources={[SIGNAL_GUARD_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'signal-listener-guard',assertion:SIGNAL_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');});
 test('guarded window path remains provisional',()=>{const file='dom/events/window-composed-path.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}for(const report of [a,b])report.reports[0].resources={[file]:'a'.repeat(64)};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'window-foo-assertion-v1',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}});

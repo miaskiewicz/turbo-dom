@@ -1,3 +1,6 @@
+import {initializeAssertionFactory,executeAssertionHarness} from './npm-assertion-execution.mjs';
+import {assertionDeliveryObservation,validAssertionDelivery} from './assertion-delivery-proof.mjs';
+import {CANCELED_SOURCE} from './canceled-assertion-guard.mjs';
 import {captureRuntimeChannelBindings,installRuntimeChannelBindings} from './runtime-channel-provider.mjs';
 import { INTERFACE_OBJECTS, INTERFACE_OBJECTS_NPM_MODEL, npmLoadFactory } from './cohorts/interface-objects.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
@@ -16,12 +19,13 @@ import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { HELD_WINDOW_ERROR_SOURCE, CUSTOM_EVENT_SOURCE, CUSTOM_EVENT_SENTINEL, consumeCustomEventSentinel, EVENT_WINDOW_BLOBS, NAMED_SELECTOR_SOURCES, NAMED_SELECTOR_PROOF, WINDOW_HOST_MODEL, stageNamedGlobals, historicalTimeout, HISTORICAL_MUTATION_SOURCE, INIT_EVENT_SOURCE, CHANNEL_SOURCE, CHANNEL_PROVIDER, validRuntimeChannelProvider, SINGLE_ERROR_SOURCE, shouldForwardSingleTestError, singleTestTimeout, WINDOW_PATH_SOURCE, listenerThrowReachesHost } from './cohorts/npm-window-events.mjs';
 const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
+const trustedStringify=JSON.stringify;
 const [rootArg, file, expectedArg] = process.argv.slice(2), root = realpathSync(rootArg);
 if(heldListener('npm',file) || [HELD_WINDOW_ERROR_SOURCE].includes(file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'outer listener delivery unverified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 const digest = value => createHash('sha256').update(value).digest('hex');
 function resource(name) { const path=realpathSync(resolve(root,name)); if(!path.startsWith(root+sep)) throw Error('resource outside WPT root'); return readFileSync(path,'utf8'); }
 let source, harness, reporter, resources;
-if (file===HISTORICAL_MUTATION_SOURCE || Object.hasOwn(NAMED_SELECTOR_SOURCES,file)) {
+if (file===CANCELED_SOURCE || file===HISTORICAL_MUTATION_SOURCE || Object.hasOwn(NAMED_SELECTOR_SOURCES,file)) {
   try {
     const snapshot=snapshotResources(rootArg,file,JSON.parse(expectedArg));
     resources=snapshot.observed;
@@ -52,8 +56,11 @@ const context=vm.createContext(sandbox), results=[];
 context.window=env.window; context.self=env.window; context.parent=env.window; context.top=env.window; context.globalThis=env.window;
 Object.assign(context,{setTimeout,clearTimeout,setInterval,clearInterval,console});
 const namedGlobals=stageNamedGlobals(file,context,env.window,env.document);
-vm.runInContext(harness,context,{filename:'testharness.js',timeout:5000});
+const guarded=file===CANCELED_SOURCE;let assertionMeasure;
+if(guarded){const factory=initializeAssertionFactory(context,env.window);assertionMeasure=executeAssertionHarness(harness,context,factory);}
+else vm.runInContext(harness,context,{filename:'testharness.js',timeout:5000});
 for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in context)) { try { context[key]=env.window[key]; } catch {} }
+if(guarded&&!validAssertionDelivery(assertionDeliveryObservation(assertionMeasure)))throw Error('canceled event canonical assertion proof failed before fixture');
 if (!vm.runInContext('window === document.defaultView && self === window && globalThis === window',context)) throw Error('window identity check failed');
 if (file===INIT_EVENT_SOURCE && vm.runInContext("(()=>{try{document.createNodeIterator(null)}catch(e){return e.name==='TypeError' && !(e instanceof TypeError)}})()",context) !== true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'expected split VM/runtime TypeError realm unavailable',results:[],complete:null}), () => process.exit(0)); await new Promise(() => {}); }
 let complete=null, finish;
@@ -91,7 +98,16 @@ for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 }
 if (file===DOMCONTENT_SOURCE) env.document.dispatchEvent(new env.window.Event('DOMContentLoaded',{bubbles:true}));
 env.window.dispatchEvent(loadEvent());
-await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
+// A broken registry cannot become valid by waiting. Drain already queued
+// completion work briefly, then retain the completion actually observed.
+const completionBudget=guarded&&!validAssertionDelivery(assertionDeliveryObservation(assertionMeasure))?10:10000;
+await Promise.race([done,new Promise(resolve=>setTimeout(resolve,completionBudget))]);
 if(Object.hasOwn(NAMED_SELECTOR_SOURCES,file) && JSON.stringify(results.map(row=>row.name))!==JSON.stringify(NAMED_SELECTOR_SOURCES[file].names)) {process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'named selector subtest inventory mismatch',resources,results,complete}),()=>process.exit(0));await new Promise(()=>{});}
-process.stdout.write(JSON.stringify({file,results,complete,...(resources?{resources}:{}),...(file===INTERFACE_OBJECTS?{loadHost:{model:INTERFACE_OBJECTS_NPM_MODEL}}:{}),...historicalTimeout(file,complete),windowHost:{model:file===WINDOW_PATH_SOURCE?WINDOW_PATH_MODEL:PRESTOP_SOURCES.includes(file)?PRESTOP_MODEL:WINDOW_HOST_MODEL,...(file===WINDOW_PATH_SOURCE?{assertion:'failed-subtest'}:{}),...(file===HISTORICAL_MUTATION_SOURCE ? {historicalMutationProof:HISTORICAL_PROOF_MODEL} : {}),...(INIT_GUARD_SOURCES.includes(file) ? {initAssertions:'captured-wpt-failures'} : {}),...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...(Object.hasOwn(NAMED_SELECTOR_SOURCES,file) ? {namedSelectorProof:NAMED_SELECTOR_PROOF} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}}), () => process.exit(0));
+const result={file,results,complete,...(resources?{resources}:{}),...(file===INTERFACE_OBJECTS?{loadHost:{model:INTERFACE_OBJECTS_NPM_MODEL}}:{}),...historicalTimeout(file,complete),windowHost:{model:file===WINDOW_PATH_SOURCE?WINDOW_PATH_MODEL:PRESTOP_SOURCES.includes(file)?PRESTOP_MODEL:WINDOW_HOST_MODEL,...(file===WINDOW_PATH_SOURCE?{assertion:'failed-subtest'}:{}),...(file===HISTORICAL_MUTATION_SOURCE ? {historicalMutationProof:HISTORICAL_PROOF_MODEL} : {}),...(INIT_GUARD_SOURCES.includes(file) ? {initAssertions:'captured-wpt-failures'} : {}),...(file===CUSTOM_EVENT_SOURCE ? {customSentinel:'captured-wpt-failure'} : {}),...(namedGlobals ? {namedGlobals} : {}),...(Object.hasOwn(NAMED_SELECTOR_SOURCES,file) ? {namedSelectorProof:NAMED_SELECTOR_PROOF} : {}),...([WINDOW_PATH_SOURCE,SINGLE_ERROR_SOURCE].includes(file) ? {listenerThrowProbe:'passed'} : {}),...(file===CHANNEL_SOURCE ? {messageChannelProvider:CHANNEL_PROVIDER} : {}),...(file===INIT_EVENT_SOURCE ? {exceptionRealm:'vm-runtime-split'} : {}),...(file===DOMCONTENT_SOURCE ? {domContentLoaded:'synthetic-after-scripts'} : {}),...(file===SINGLE_ERROR_SOURCE ? {errorForwarding:'synthetic-error-event'} : {})}};
+let output=result;
+if(guarded){
+  const assertionHost=assertionDeliveryObservation(assertionMeasure);
+  output={__proto__:null,...result,variant:'/'+file,assertionHost,...(!validAssertionDelivery(assertionHost)?{outcome:'harness-error',reason:'canceled event canonical assertion proof failed after fixture',originalComplete:complete,complete:null}:{})};
+}
+process.stdout.write(guarded?trustedStringify(output):JSON.stringify(output), () => process.exit(0));
 await new Promise(() => {});

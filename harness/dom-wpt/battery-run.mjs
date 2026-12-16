@@ -1,3 +1,4 @@
+import {CANCELED_SOURCE} from './canceled-assertion-guard.mjs';
 import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import { reviewMissingImageResource } from './removed-image-resource.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
@@ -103,7 +104,7 @@ export function workerBudget(worker, row) {
 }
 
 export function workerRequiresResources(script, row) {
-  if (script === 'npm-window-event-worker.mjs' && (row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
+  if (script === 'npm-window-event-worker.mjs' && (row?.source === CANCELED_SOURCE || row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
   return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 

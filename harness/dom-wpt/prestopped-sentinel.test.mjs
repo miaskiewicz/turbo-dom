@@ -1,3 +1,6 @@
+// Synthetic canonical metadata for consumer schema tests, not execution evidence.
+import canceledAssertion from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
+import {CANCELED_SOURCE,CANCELED_RESOURCES} from './canceled-assertion-guard.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -17,7 +20,8 @@ test('pre-stopped outcomes require exact host proof',async()=>{
  assert.equal(workerBudget({script:'other.mjs'},{source:PRESTOP_SOURCES[0]}),15000);
  for(const file of PRESTOP_SOURCES)for(const engine of ['npm','browserEnv']){
   assert.equal(expectsWindowHost(engine,file),true);assert.equal(validWindowHost(engine,{file}),false);
-  assert.equal(validWindowHost(engine,{file,windowHost:{model:PRESTOP_MODEL}}),true);
+  const proof=engine==='npm'&&file===CANCELED_SOURCE?{variant:'/'+file,resources:{...CANCELED_RESOURCES},assertionHost:structuredClone(canceledAssertion.receipt)}:{};
+  assert.equal(validWindowHost(engine,{file,...proof,windowHost:{model:PRESTOP_MODEL}}),true);
   assert.equal(validWindowHost(engine,{file,windowHost:{model:'other'}}),false);
   assert.equal(provisionalHost(engine,{args:[file]}),'unstopped-foo-path');
  }
