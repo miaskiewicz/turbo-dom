@@ -2349,22 +2349,6 @@ mod tests {
 
     #[test]
     fn cubic_polygon_mask_preserves_contours_and_fragment_offset() {
-        // Both cubics have linear x(t), so their y boundary is analytic.
-        // A fixed child exercises the ancestor mask without an own-box clip.
-        let html = r#"<style>html,body{margin:0}#a{position:absolute;
-            left:17px;top:23px;width:120px;height:70px;
-            clip-path:path("M0 60 C20 0 40 0 60 60 Z
-                            M80 50 C90 10 100 10 110 50 Z")}
-            #b{position:fixed;left:0;top:0;width:160px;height:110px;
-            background:red;z-index:10}</style><div id=a><div id=b></div></div>"#;
-        let tree = turbo_dom_layout::parse_html_tree(html);
-        let mut styled = turbo_dom_layout::style_html_tree(
-            &tree,
-            "",
-            160.0,
-            &turbo_dom_layout::HtmlOptions::default(),
-        );
-        let mut identities = Vec::new();
         fn certify(
             nodes: &mut [turbo_dom_layout::StyledNode],
             path: &mut Vec<usize>,
@@ -2387,6 +2371,23 @@ mod tests {
                 path.pop();
             }
         }
+
+        // Both cubics have linear x(t), so their y boundary is analytic.
+        // A fixed child exercises the ancestor mask without an own-box clip.
+        let html = r#"<style>html,body{margin:0}#a{position:absolute;
+            left:17px;top:23px;width:120px;height:70px;
+            clip-path:path("M0 60 C20 0 40 0 60 60 Z
+                            M80 50 C90 10 100 10 110 50 Z")}
+            #b{position:fixed;left:0;top:0;width:160px;height:110px;
+            background:red;z-index:10}</style><div id=a><div id=b></div></div>"#;
+        let tree = turbo_dom_layout::parse_html_tree(html);
+        let mut styled = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            160.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        let mut identities = Vec::new();
         certify(&mut styled, &mut Vec::new(), &mut identities);
         let fonts = turbo_dom_layout::FontRegistry::new();
         let decoded = crate::PaintImages::default();
@@ -2405,7 +2406,7 @@ mod tests {
             &styled,
             &identities,
             &inputs,
-            Default::default(),
+            std::collections::HashMap::default(),
         )
         .unwrap();
         let png = scene

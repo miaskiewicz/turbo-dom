@@ -786,6 +786,29 @@ fn narrowed_legacy_and_polygon_clip_reports_unavailable() {
 
 #[test]
 fn linear_path_clip_matches_chrome158() {
+    fn certify(
+        nodes: &mut [turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+    ) {
+        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            ids.push(SourceIdentity {
+                id: SourceId(ids.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children, path, ids);
+            }
+            path.pop();
+        }
+    }
+
     use sha2::Digest;
     let html = include_str!("fixtures/clip-path-linear-chrome158.html");
     assert_eq!(
@@ -840,28 +863,6 @@ fn linear_path_clip_matches_chrome158() {
         &turbo_dom_layout::HtmlOptions::default(),
     );
     let mut identities = Vec::new();
-    fn certify(
-        nodes: &mut [turbo_dom_layout::StyledNode],
-        path: &mut Vec<usize>,
-        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
-    ) {
-        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
-        for (index, node) in nodes.iter_mut().enumerate() {
-            path.push(index);
-            ids.push(SourceIdentity {
-                id: SourceId(ids.len() as u64 + 1),
-                path: path.clone(),
-            });
-            if let turbo_dom_layout::StyledNode::Element(element) = node {
-                element.style = element
-                    .style
-                    .clone()
-                    .with_native_clip_context_from(&element.style, 1.0);
-                certify(&mut element.children, path, ids);
-            }
-            path.pop();
-        }
-    }
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -880,7 +881,7 @@ fn linear_path_clip_matches_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -924,24 +925,6 @@ fn linear_path_clip_matches_chrome158() {
 
 #[test]
 fn zoomed_linear_path_clip_matches_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-linear-zoom-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "2cf99822dd63101cc05bad4f06b07b18dddf99ce2800b17d56fb814fd6c1eecb"
-    );
-    let used = html.replace(
-        "left:20px;top:20px;width:130px;height:100px;zoom:1.5",
-        "left:30px;top:30px;width:195px;height:150px",
-    );
-    let tree = turbo_dom_layout::parse_html_tree(&used);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -964,6 +947,25 @@ fn zoomed_linear_path_clip_matches_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-linear-zoom-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "2cf99822dd63101cc05bad4f06b07b18dddf99ce2800b17d56fb814fd6c1eecb"
+    );
+    let used = html.replace(
+        "left:20px;top:20px;width:130px;height:100px;zoom:1.5",
+        "left:30px;top:30px;width:195px;height:150px",
+    );
+    let tree = turbo_dom_layout::parse_html_tree(&used);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -982,7 +984,7 @@ fn zoomed_linear_path_clip_matches_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1028,20 +1030,6 @@ fn zoomed_linear_path_clip_matches_chrome158() {
 
 #[test]
 fn linear_path_holes_match_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-holes-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "ebc7fd8bf780285caa7035532ad3217f0a1d562b8ef85d9b773be88d7a2c0414"
-    );
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1064,6 +1052,21 @@ fn linear_path_holes_match_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-holes-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "ebc7fd8bf780285caa7035532ad3217f0a1d562b8ef85d9b773be88d7a2c0414"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1082,7 +1085,7 @@ fn linear_path_holes_match_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1128,20 +1131,6 @@ fn linear_path_holes_match_chrome158() {
 
 #[test]
 fn cubic_path_clip_matches_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-curve-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "fa6076e6abaa837d224cbc93b71a7a40eadf96819de13dddb52cf9149ba99ee9"
-    );
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1164,6 +1153,21 @@ fn cubic_path_clip_matches_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-curve-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "fa6076e6abaa837d224cbc93b71a7a40eadf96819de13dddb52cf9149ba99ee9"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1182,7 +1186,7 @@ fn cubic_path_clip_matches_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1229,24 +1233,6 @@ fn cubic_path_clip_matches_chrome158() {
 
 #[test]
 fn zoomed_quadratic_path_clip_matches_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-quadratic-zoom-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "6bd3f985e36cb21bc01570ef71b90b5fcc149abd875a24d5296a5f89bca860ed"
-    );
-    let used = html.replace(
-        "left:20px;top:20px;width:130px;height:100px;zoom:1.5",
-        "left:30px;top:30px;width:195px;height:150px",
-    );
-    let tree = turbo_dom_layout::parse_html_tree(&used);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1269,6 +1255,25 @@ fn zoomed_quadratic_path_clip_matches_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-quadratic-zoom-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "6bd3f985e36cb21bc01570ef71b90b5fcc149abd875a24d5296a5f89bca860ed"
+    );
+    let used = html.replace(
+        "left:20px;top:20px;width:130px;height:100px;zoom:1.5",
+        "left:30px;top:30px;width:195px;height:150px",
+    );
+    let tree = turbo_dom_layout::parse_html_tree(&used);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1287,7 +1292,7 @@ fn zoomed_quadratic_path_clip_matches_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1334,20 +1339,6 @@ fn zoomed_quadratic_path_clip_matches_chrome158() {
 
 #[test]
 fn cubic_path_holes_match_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-curve-holes-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "593ea05bf94fe01ab64bc15e030ee30f86ccfe54680dfaeaf7f9c2be0081eb54"
-    );
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1370,6 +1361,21 @@ fn cubic_path_holes_match_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-curve-holes-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "593ea05bf94fe01ab64bc15e030ee30f86ccfe54680dfaeaf7f9c2be0081eb54"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1388,7 +1394,7 @@ fn cubic_path_holes_match_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1434,20 +1440,6 @@ fn cubic_path_holes_match_chrome158() {
 
 #[test]
 fn cubic_promoted_clip_and_retained_match_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-curve-promoted-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "02ba2c10e0c6c69785508c2d83332c6fe88ba1d7dad28cc82d8c732d698e628a"
-    );
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1470,6 +1462,21 @@ fn cubic_promoted_clip_and_retained_match_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-curve-promoted-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "02ba2c10e0c6c69785508c2d83332c6fe88ba1d7dad28cc82d8c732d698e628a"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1488,7 +1495,7 @@ fn cubic_promoted_clip_and_retained_match_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1564,20 +1571,6 @@ fn cubic_promoted_clip_and_retained_match_chrome158() {
 
 #[test]
 fn smooth_paths_match_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-smooth-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "08ea238d2dc8b3ef9fcbb3a2d5a35880a8364f58abcd15bce77245077ca87e56"
-    );
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1600,6 +1593,21 @@ fn smooth_paths_match_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-smooth-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "08ea238d2dc8b3ef9fcbb3a2d5a35880a8364f58abcd15bce77245077ca87e56"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1618,7 +1626,7 @@ fn smooth_paths_match_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1672,20 +1680,6 @@ fn smooth_paths_match_chrome158() {
 
 #[test]
 fn zero_radius_arc_clip_matches_chrome158() {
-    use sha2::Digest;
-    let html = include_str!("fixtures/clip-path-zero-arc-chrome158.html");
-    assert_eq!(
-        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
-        "23c5abe2eb20eff2a84e3ffd3b0338e7f0560c89fdc655ce9481cf734f9cab38"
-    );
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        400.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
-    let mut identities = Vec::new();
     fn certify(
         nodes: &mut [turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1708,6 +1702,21 @@ fn zero_radius_arc_clip_matches_chrome158() {
             path.pop();
         }
     }
+
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-zero-arc-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "23c5abe2eb20eff2a84e3ffd3b0338e7f0560c89fdc655ce9481cf734f9cab38"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
     certify(&mut styled, &mut Vec::new(), &mut identities);
     let fonts = turbo_dom_layout::FontRegistry::new();
     let decoded = turbo_dom_raster::PaintImages::default();
@@ -1726,7 +1735,7 @@ fn zero_radius_arc_clip_matches_chrome158() {
         &styled,
         &identities,
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     let png = scene
@@ -1845,15 +1854,6 @@ fn unsupported_path_clip_reports_unavailable_across_capture_apis() {
 
 #[test]
 fn raw_snapshot_with_path_refuses_paint_without_metadata() {
-    use turbo_dom_layout::layout_snapshot::{SnapshotInputs, SourceId, SourceIdentity};
-    let html = "<body><div style='width:100px;height:80px;clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></div></body>";
-    let tree = turbo_dom_layout::parse_html_tree(html);
-    let mut styled = turbo_dom_layout::style_html_tree(
-        &tree,
-        "",
-        200.0,
-        &turbo_dom_layout::HtmlOptions::default(),
-    );
     fn identities(
         nodes: &[turbo_dom_layout::StyledNode],
         path: &mut Vec<usize>,
@@ -1866,11 +1866,33 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
                 path: path.clone(),
             });
             if let turbo_dom_layout::StyledNode::Element(element) = node {
-                identities(&element.children, path, out)
+                identities(&element.children, path, out);
             }
             path.pop();
         }
     }
+
+    fn certify(nodes: &mut [turbo_dom_layout::StyledNode]) {
+        for node in nodes {
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children);
+            }
+        }
+    }
+
+    use turbo_dom_layout::layout_snapshot::{SnapshotInputs, SourceId, SourceIdentity};
+    let html = "<body><div style='width:100px;height:80px;clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></div></body>";
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        200.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
     let mut ids = Vec::new();
     identities(&styled, &mut Vec::new(), &mut ids);
     let fonts = turbo_dom_layout::FontRegistry::new();
@@ -1907,7 +1929,7 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
         &polygon_styled,
         &[],
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     assert_eq!(
@@ -1918,8 +1940,11 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
             .unwrap_err(),
         "vector clip representation unavailable"
     );
-    let polygon_scene =
-        turbo_dom_raster::PreparedPaintScene::new(polygon_snapshot, Default::default()).unwrap();
+    let polygon_scene = turbo_dom_raster::PreparedPaintScene::new(
+        polygon_snapshot,
+        turbo_dom_raster::PaintSceneResources::default(),
+    )
+    .unwrap();
     assert_eq!(
         polygon_scene
             .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
@@ -1936,7 +1961,11 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
     )
     .unwrap();
     assert!(snapshot.has_unavailable_vector_clips());
-    let scene = turbo_dom_raster::PreparedPaintScene::new(snapshot, Default::default()).unwrap();
+    let scene = turbo_dom_raster::PreparedPaintScene::new(
+        snapshot,
+        turbo_dom_raster::PaintSceneResources::default(),
+    )
+    .unwrap();
     assert_eq!(
         scene
             .screenshot(200, 200, turbo_dom_layout::Rgba::new(0, 0, 0, 0), 1.0)
@@ -1954,23 +1983,12 @@ fn raw_snapshot_with_path_refuses_paint_without_metadata() {
     assert!(
         matches!(turbo_dom_raster::PreparedScene::new(&turbo_dom_raster::SceneOwner::new(),std::rc::Rc::new(scene),canvas),Err(turbo_dom_raster::RenderError::Paint(s)) if s == "vector clip representation unavailable")
     );
-    fn certify(nodes: &mut [turbo_dom_layout::StyledNode]) {
-        for node in nodes {
-            if let turbo_dom_layout::StyledNode::Element(element) = node {
-                element.style = element
-                    .style
-                    .clone()
-                    .with_native_clip_context_from(&element.style, 1.0);
-                certify(&mut element.children);
-            }
-        }
-    }
     certify(&mut styled);
     let incomplete = turbo_dom_raster::PreparedPaintScene::from_styled(
         &styled,
         &[],
         &inputs,
-        Default::default(),
+        std::collections::HashMap::default(),
     )
     .unwrap();
     assert_eq!(

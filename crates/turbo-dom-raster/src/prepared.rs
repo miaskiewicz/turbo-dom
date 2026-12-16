@@ -478,7 +478,6 @@ mod tests {
 
     #[test]
     fn bounded_arc_static_paint_and_rejections() {
-        let html = "<!doctype html><body style='margin:0'><div style='position:absolute;left:10px;top:10px;width:100px;height:100px;background:red;clip-path:path(&quot;M0 50 A50 50 0 0 1 100 50 L100 100 L0 100 Z&quot;)'></div></body>";
         fn make(html: &str, scale: f64) -> PreparedScreenshot {
             PreparedScreenshot::new(
                 html,
@@ -494,6 +493,8 @@ mod tests {
                 },
             )
         }
+
+        let html = "<!doctype html><body style='margin:0'><div style='position:absolute;left:10px;top:10px;width:100px;height:100px;background:red;clip-path:path(&quot;M0 50 A50 50 0 0 1 100 50 L100 100 L0 100 Z&quot;)'></div></body>";
         let scene = make(html, 1.0);
         let image = scene.rgba().unwrap();
         let pixel = |x: usize, y: usize| &image.rgba()[(y * 120 + x) * 4..][..4];
@@ -729,6 +730,13 @@ mod polygon_ownership_tests {
 
     #[test]
     fn split_polygon_source_fails_closed() {
+        fn find_clip(f: &Fragment) -> Option<Fragment> {
+            if f.clip.is_some() {
+                return Some(f.clone());
+            }
+            f.children.iter().find_map(find_clip)
+        }
+
         let mut scene = PreparedScreenshot::new(
             "<div style='width:100px;height:80px;clip-path:polygon(0 0,100% 0,0 100%)'></div>",
             "",
@@ -746,12 +754,6 @@ mod polygon_ownership_tests {
         let mut sources = NodeSources::default();
         sources.elements.insert(NodeId(1), source);
         let mut root = scene.galley.clone();
-        fn find_clip(f: &Fragment) -> Option<Fragment> {
-            if f.clip.is_some() {
-                return Some(f.clone());
-            }
-            f.children.iter().find_map(find_clip)
-        }
         let mut first = find_clip(&root).unwrap();
         first.node_id = NodeId(1);
         first.children.clear();

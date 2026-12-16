@@ -35,7 +35,11 @@ fn chrome_small_readback_ties_match_and_large_ties_are_guarded() {
         if size < 64 {
             let expected: Vec<u8> = serde_json::from_value(case["rgba"].clone()).unwrap();
             let pixels = turbo_dom_raster::canvas_ops_rgba(size, size, &ops).unwrap();
-            assert!(pixels.chunks_exact(4).all(|pixel| pixel == expected));
+            assert!(pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel.as_slice() == expected));
         } else {
             assert!(turbo_dom_raster::canvas_ops_rgba(size, size, &ops)
                 .unwrap_err()
