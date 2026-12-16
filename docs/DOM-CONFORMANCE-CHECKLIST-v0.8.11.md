@@ -16,7 +16,7 @@
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
 - [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
-- [ ] Once a local turbo-dom release candidate build exists, start a sibling session to check that turbo-surf, turbo-test and turbo-html2pdf build against it, in parallel with local release checks. Finish all three build checks before starting mutation.
+- [ ] Sibling session `01a280d7-b9e1-7eb3-87fd-cbc0c97862a2` is checking turbo-surf, turbo-test and turbo-html2pdf builds against local candidate `ed610c890`, in parallel with local release checks. Recheck if the candidate changes. Finish all three build checks before starting mutation.
 
 After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 353 failures out of 1,504 checks. An in-progress targeted run has 1,382 passes and 122 failures; it is not a final release result. The npm fixes and both-mode reruns are in progress.
 
