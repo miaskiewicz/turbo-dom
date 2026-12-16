@@ -539,7 +539,7 @@ export class Node extends EventTarget {
   }
 
   get parentNode() { return this.#treeParent; }
-  get ownerDocument() { return this.#treeOwner; }
+  get ownerDocument() { return this.#treeOwner === this ? null : this.#treeOwner; }
   get __idx() { return this.#treeIndex; }
 
   get baseURI() { return documentBaseURL(this.ownerDocument || this); }
@@ -3640,10 +3640,9 @@ function collectAssociatedLabels(el, out) {
   if (labels !== undefined) for (let i = 0; i < labels.length; i++)
     cssOriginDefine(out, out.length, {__proto__: null, value: labels[i], writable: true, enumerable: true, configurable: true});
 }
-// A shadow root's mutations bump its owner document's shared `__version`, so key on that; a
-// document's own `ownerDocument` is itself, so this reads the right version for either root.
+// Both a document and its shadow roots use the private owner document's version.
 function labelIndexFor(root) {
-  const version = root.ownerDocument.__version;
+  const version = privateOwner(root).__version;
   const cached = root.__labelIndex;
   if (cached !== undefined && cached.__v === version) return cached.map;
   const map = buildLabelIndex(root);

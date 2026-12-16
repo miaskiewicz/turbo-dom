@@ -59,7 +59,7 @@ test('private snapshots cover native node types and reject broken ancestry', asy
     doc.createTextNode('x'), doc.createComment('x'), xml.createCDATASection('x'),
     xml.createProcessingInstruction('x','y'), doc.createDocumentFragment(),
     doc.implementation.createDocumentType('html','',''), doc.createElement('host').attachShadow({mode:'open'})];
-  for (const node of nodes) { assert.equal(readNativeCssParent(node), null); assert.equal(readNativeCssOwner(node), node.ownerDocument); }
+  for (const node of nodes) { assert.equal(readNativeCssParent(node), null); assert.equal(readNativeCssOwner(node), node.nodeType === 9 ? node : node.ownerDocument); }
   const detached=doc.createElement('detached'); Object.setPrototypeOf(detached, null);
   assert.throws(()=>readNativeCssParent(detached), /Invalid node prototype/);
   assert.throws(()=>readNativeCssOwner(detached), /Invalid node prototype/);
