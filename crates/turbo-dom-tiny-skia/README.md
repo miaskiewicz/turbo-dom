@@ -1,5 +1,10 @@
 # tiny-skia canonical-window derivative
 
+The 0.8.11 DOM-family update retains this derivative's independent published
+version. Later family layout, canvas and raster work does not change this
+package's source/ABI or turn historical SDK/decoder receipts into final-family
+validation. See the [family release notes](../../docs/RELEASE-v0.8.11.md).
+
 Status: `turbo-dom-tiny-skia` **0.11.4 is published** and used by the raster
 crate's normal and dev aliases. It retains its independent version in the
 0.8.11 DOM-family release. The registry version is immutable; changes to source,

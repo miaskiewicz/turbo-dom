@@ -22,13 +22,17 @@ positioned flex geometry, scroll/hit-clip and stacking-context fixes. Since
 0.8.10 memoizes repeated space advances within a run. Neither cache removes the
 host's live-state, resource or geometry admission checks.
 
-Version 0.8.11 adds logical sizing and bounded transformed fixed-owner and
-frame/layer evidence. Host-proven paths require the documented evidence and
-invalidation when the live tree changes. `SnapshotError::VariableComputation`
-is a new variant; exhaustive matches must handle it. General fixed-owner and
-frame visibility work remains in [#674](https://github.com/miaskiewicz/turbo-dom/issues/674),
-[#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and
-[#670](https://github.com/miaskiewicz/turbo-dom/issues/670).
+Version 0.8.11 adds logical sizing, bounded CSS variable computation and
+source-proven transformed fixed-owner layout. Admitted profiles include inline
+flex/grid owners, selected wrapping/alignment cases, automatic heights and bounded
+explicit, implicit, repeated and fractional grid tracks. Literal flex shorthands
+cascade through their longhands; automatic-height columns preserve an indefinite
+zero-percent basis rather than treating it as a definite zero length. Unsupported profiles
+still return `SnapshotError::UnsupportedFixedContainingBlock`; these paths require
+host proof and invalidation on live changes. Layer APIs add native text/source
+records, frame coordination/projection and bounded clip, scroll and point evidence.
+Their per-API limits remain in force; none establishes general browser visibility.
+`SnapshotError::VariableComputation` requires an arm in exhaustive Rust matches.
 These bounded APIs do not establish complete frame visibility or incremental
 layout. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
 is a runtime DOM result, not a layout or frame-visibility certification.

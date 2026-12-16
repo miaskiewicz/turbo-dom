@@ -77,9 +77,19 @@ one coherent graph. This crate does not supply page layout, networking or full
 canvas rasterization. The saved controls pin supported cases and known gaps;
 they do not certify every member of each exposed interface.
 
-Version 0.8.11 improves event conversion, Path2D and TextDecoder behavior.
-Canvas source brands and host-published state are checked, while real pixel
-providers remain host work ([#673](https://github.com/miaskiewicz/turbo-dom/issues/673)).
+Version 0.8.11 improves event conversion, Path2D and TextDecoder behavior,
+and captures private event conversion intrinsics against later global replacement.
+It adds genuine bounded OffscreenCanvas and VideoFrame sources with transfer,
+copy and close lifecycle checks, plus source-bound data-URL PNG pixels for admitted
+gray, RGB, palette, transparency and Adam7 profiles. Partial-alpha conversion and
+size/format bounds remain explicit; unproved pixel conversions are refused.
+Image source changes invalidate host-published pixels. Native insertion/adoption
+hooks discover admitted PNG requests across HTML insertion, Range fragments and
+shadow roots without source-property reads. Inert/template owners stay idle until
+activation; stream parsing and pre-insertion detached-clone timing remain outside
+this discovery contract. General network images,
+media decoding and complete canvas source providers remain host work
+([#673](https://github.com/miaskiewicz/turbo-dom/issues/673)).
 Genuine ServiceWorker MessageEvent sources remain unsupported.
 
 The release also adds per-context standard/recorded-Chrome DOM policy, propagates

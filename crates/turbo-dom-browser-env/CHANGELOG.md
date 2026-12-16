@@ -4,6 +4,11 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+- Discover bounded PNG requests through native parser insertion and adoption, including HTML insertion, Range fragments, shadow roots and inert/template activation. Keep incremental streams and detached-clone/cache-hit timing outside this contract.
+
+- Capture private event conversion intrinsics so replacing guest globals cannot redirect native conversion.
+- Add genuine bounded OffscreenCanvas and VideoFrame sources with transfer/copy/close lifetime checks, and admitted data-URL PNG pixel decoding including bounded transparency, alpha and Adam7 cases. Refuse unproved conversions and invalidate host pixels on source changes; general media/network providers remain unsupported.
+
 - Improve event constructor and MessageEvent source conversion, Path2D copy branding, TextDecoder streaming and encoding support, observer margins and counter descriptors.
 - Extend bounded SVG geometry, animated lengths and SMIL sampling. General SVG and animation work remains in [#667](https://github.com/miaskiewicz/turbo-dom/issues/667); remaining counter math is tracked in [#669](https://github.com/miaskiewicz/turbo-dom/issues/669).
 - Validate CanvasImageSource brands and host-published state. Real pixel providers and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673); genuine ServiceWorker MessageEvent sources remain unsupported.

@@ -18,7 +18,9 @@ owned mutable data must clone the map explicitly. In 0.8.10,
 `core::Soa.attr_count` uses `Vec<u32>`; packed native/WASM readers must match the
 parser version. This crate performs no browser layout or script execution.
 
-Version 0.8.11 adds per-Tree DOM policy, namespace-aware attribute and selector
+Version 0.8.11 remains unreleased. The DOM measurement archives at `1b6451543`
+and `08859b401` retain their exact tested sources; neither certifies later code,
+layout/raster output or the final distribution. Version 0.8.11 adds per-Tree DOM policy, namespace-aware attribute and selector
 fixes, current-standard PI pseudo-attribute rules and targeted mutation/clone
 corrections. `Tree::set_dom_conformance(DomConformance::Spec)` selects the
 registered standard behavior; the default retains the recorded Chrome policy.

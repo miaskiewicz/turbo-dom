@@ -1,5 +1,10 @@
 # turbo-dom-v8
 
+The 0.8.11 DOM-family update retains this derivative's independent published
+version. Later family layout, canvas and raster work does not change this
+package's source/ABI or turn historical SDK/decoder receipts into final-family
+validation. See the [family release notes](../../docs/RELEASE-v0.8.11.md).
+
 ## Chrome 158 release
 
 `turbo-dom-v8 158.0.0` is published on crates.io. It is generated from

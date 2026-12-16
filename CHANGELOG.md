@@ -7,6 +7,12 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
+- Preserve flex shorthand/longhand cascade and indefinite zero-percent bases; add separately labelled shared-opacity-buffer overwrite samples and native PNG insertion/adoption discovery. Each path retains explicit unsupported scope.
+
+- Extend bounded fixed-owner flex/grid profiles, native layer/text/frame and clip evidence, and sampled raster alpha/opaque-overwrite receipts. Per-profile host, geometry and paint limits remain explicit.
+- Add genuine bounded OffscreenCanvas/VideoFrame sources and source-bound PNG pixels, with transfer/copy/close, image invalidation and guarded conversion. Capture event conversion intrinsics against guest global replacement.
+- Retain the interim 451-source five-lane WPT packet at `08859b401` separately from the earlier 401-variant `1b6451543` packet. Later code and the final candidate remain unvalidated by either historical run.
+
 - Fix npm DocumentFragment ownership, viewport-height flex layout, color media queries, logical box properties, Path2D construction and TextDecoder streaming (#665, #664, #660, #663, #662, #658, #659).
 - Improve event conversion, DOM behavior, bounded SVG geometry and animation, observer margins, counter descriptors and canvas source handling (#648, #650, #656).
 - Add bounded transformed fixed-owner layout and native frame/layer evidence (#661, #640). These APIs require host evidence and retain explicit unsupported cases.

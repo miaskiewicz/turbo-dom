@@ -5,7 +5,9 @@ is retained at `1b6451543` on Node 26.11.0/macOS arm64. Full host/mutation
 validation, platform/optional-host matrices and consumer checks remain open.
 Before publication, use one reviewed commit for the required DOM-family crates;
 see [dependency setup](CONSOLIDATION.md#how-consumers-depend-on-the-crates).
-This guide supplements the [0.8.10 migration history](MIGRATION-v0.8.10.md).
+The later [451-source interim packet](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
+is tied to `08859b401`. Neither retained packet validates subsequent changes or
+completes final-candidate checks. This guide supplements the [0.8.10 migration history](MIGRATION-v0.8.10.md).
 
 ## DOM policy
 
@@ -64,7 +66,17 @@ Neither optional host changes parser/CSS N-API artifacts or authorizes a new V8 
 `SnapshotError` adds `VariableComputation`. Exhaustive downstream matches must
 handle it; static layout APIs report bounded variable failures through diagnostics.
 Logical sizing and transformed fixed-owner/frame APIs require the stated host
-proof and snapshot invalidation. Broader layout, SVG, visibility and raster work
+proof and snapshot invalidation. Additional bounded flex/grid profiles do not remove
+`UnsupportedFixedContainingBlock`. New layer/text/clip records and raster sampled
+alpha/overwrite receipts retain each API's input, work and freshness limits.
+Canvas consumers can use admitted OffscreenCanvas/VideoFrame and data-URL PNG
+sources; transfer/close or source changes can invalidate pixels. Unsupported
+formats, conversions and providers must retain their documented failure paths.
+Native PNG insertion/adoption discovery requires the captured host task driver;
+inert/template owners activate only on an active owner. Incremental streams and
+pre-insertion clone timing remain outside that contract. Shared-opacity-buffer
+receipts label unattenuated diagnostic replay separately from original page alpha;
+callers must not use that diagnostic value as final pixel ownership. Broader layout, SVG, visibility and raster work
 remains deferred as recorded in the [release notes](RELEASE-v0.8.11.md).
 
 DOM-family manifest versions are 0.8.11. The independently versioned V8 158.0.0,
