@@ -2402,7 +2402,7 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
     in_flow_block
 }
 
-// Measure block and inline flow without competing containing blocks.
+// Measure block and inline flow, including independently proved nested owners.
 // Out-of-flow fixed subtrees cannot alter their owner's in-flow height.
 fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
     fn walk(nodes: &[StyledNode], found: &mut bool) -> bool {
@@ -2414,7 +2414,9 @@ fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
                     return true;
                 }
                 if !matches!(display, Display::Block | Display::Inline)
-                    || establishes_transform(&child.style)
+                    || (establishes_transform(&child.style)
+                        && !supported_containing_block(&child.style)
+                        && !supported_auto_block_tree(child))
                     || has_individual_transform(&child.style)
                     || has_other_fixed_owner(&child.style, display, false)
                     || !valid_dimensions(&child.style)
