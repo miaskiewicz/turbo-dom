@@ -31,19 +31,20 @@ try {
     if (browser.version() !== "158.0.8127.88") throw new Error("Chrome version mismatch");
     const page = await browser.newPage({viewport:{width:240,height:200},deviceScaleFactor:1});
     const cases = [];
+    for (const autoHeight of [false,true])
     for (const direction of ["row","row-reverse","column","column-reverse"])
         for (const scenario of scenarios)
             for (const owner of [0,1]) {
                 const column=direction.startsWith("column");
                 const items=scenario.items.map((style,i)=>`<div ${i===owner?'id=p':''} style="width:${column?80:40}px;height:${column?40:80}px;${style};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?'<div id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></div>':''}</div>`).join("");
-                const html=`<!doctype html><body style="margin:0;height:1000px"><div style="position:absolute;left:40px;top:30px;display:flex;flex-direction:${direction};width:${column?80:scenario.size}px;height:${column?scenario.size:80}px;justify-content:${scenario.justify||'flex-start'}">${items}</div></body>`;
+                const html=`<!doctype html><body style="margin:0;height:1000px"><div style="position:absolute;left:40px;top:30px;display:flex;flex-direction:${direction};width:${column?80:scenario.size}px;height:${autoHeight ? "auto" : `${column?scenario.size:80}px`};justify-content:${scenario.justify||'flex-start'}">${items}</div></body>`;
                 await page.setContent(html);
                 await page.evaluate(()=>scrollTo(0,0));
                 const sample=()=>{const rects=["p","f"].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});const r=document.getElementById("f").getBoundingClientRect();return {rects,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||""};};
                 const initial=await page.evaluate(sample);
                 await page.evaluate(()=>scrollTo(0,20));
                 const scrolled=await page.evaluate(sample);
-                cases.push({direction,scenario,owner,html,initial,scrolled});
+                cases.push({direction,scenario,owner,autoHeight,html,initial,scrolled});
             }
     writeFileSync(values.out,JSON.stringify({browser:browser.version(),executableSha256,probeSha256:hash(readFileSync(new URL(import.meta.url))),cases},null,2)+"\n",{flag:"wx"});
 } finally { await browser.close(); }
