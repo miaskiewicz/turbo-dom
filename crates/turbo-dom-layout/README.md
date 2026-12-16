@@ -464,6 +464,26 @@ This is layout-space AABB evidence only. Rounded corners, CSS/vector and frame
 clips, raster snapping, effects and pixel visibility are not established;
 intersecting every AABB does not prove that any pixels survive.
 
+`LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
+256 document-space points against the actual affine target rectangle and captured
+rounded-rectangle clip chain. It maps each point through the inverse owner
+transform and tests each elliptical corner analytically; no AABB or tessellated
+corner approximation is used. Rotations, reflections, asymmetric radii, nested
+clips and promoted paint participants retain the captured clip ownership/order.
+The owned result includes target geometry, the original chain and the first
+excluding clip index for each sample. Inputs must use matching host-attested
+zero-scroll identity; singular/nonfinite geometry, excessive points and overlapping
+unresolved radii fail explicitly. A corner with one zero radius is square.
+
+Containment uses closed geometric boundaries; zero-area rectangles are empty.
+Boundary antialiasing and raster/hit-test edge conventions are not established.
+The chain still marks complete CSS/vector/frame clips and pixel visibility
+unavailable. This is native shape evidence, not visibility, hit eligibility,
+coverage or occlusion. Pinned Chrome 158 controls compare 25 interior samples
+across rotated elliptical overflow, reflected asymmetric corners, nested overflow
+with a promoted target, and a CSS ellipse represented by a native rounded clip.
+They do not establish arbitrary path or complete browser clipping parity.
+
 `LayerStackSnapshot::native_rect_clip_region` intersects the actual affine target
 rectangle with every captured flat rectangular native clip. It returns an owned
 document-space convex polygon and its geometric area, rather than intersecting
