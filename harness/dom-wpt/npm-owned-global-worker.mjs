@@ -1,7 +1,7 @@
 // Exact fixtures use the runtime's real, single-use JavaScript global Window.
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
-import {createEnvironment,Node} from './npm-conformance-runtime.mjs';
+import {createEnvironment,Node,readDocumentNodeConstructor} from './npm-conformance-runtime.mjs';
 import {withOwnedGlobalWindow} from '../../src/runtime/owned-global-window.mjs';
 import {Event,EventTarget,originalEventTargetOperations,isWindowEventTarget,eventCreationWindow,readWindowCurrentEvent} from '../../src/runtime/events.mjs';
 import {documentConformance} from '../../src/runtime/conformance.mjs';
@@ -22,7 +22,7 @@ function healthy(env) {
   const target=new EventTarget,order=[];
   apply(operations.add,target,['__owned_policy',()=>order.push('bubble')]);apply(operations.add,target,['__owned_policy',()=>order.push('capture'),true]);apply(operations.dispatch,target,[new Event('__owned_policy')]);
   return host.window===host&&host.self===host&&host.parent===host&&host.top===host&&host.globalThis===host&&stringify(order)===stringify(documentConformance(env.document)==='spec'?['capture','bubble']:['bubble','capture'])&&eventCreationWindow(target)===host&&window===host&&run('this')===host&&NativeFunction('return this')()===host&&window.document===env.document&&env.document.defaultView===host&&isWindowEventTarget(host)&&
-    host.EventTarget===EventTarget&&host.Node===Node&&host.Event===Event&&host.Window===canonicalWindow&&own(prototype,'constructor')?.value===canonicalWindow&&prototypeOf(canonicalWindow)===EventTarget&&prototype===host.Window.prototype&&prototypeOf(prototype)===EventTarget.prototype&&
+    host.EventTarget===EventTarget&&host.Node===readDocumentNodeConstructor(env.document)&&host.Event===Event&&host.Window===canonicalWindow&&own(prototype,'constructor')?.value===canonicalWindow&&prototypeOf(canonicalWindow)===EventTarget&&prototype===host.Window.prototype&&prototypeOf(prototype)===EventTarget.prototype&&
     prototypeOf(Node.prototype)===EventTarget.prototype&&own(EventTarget.prototype,'constructor')?.value===EventTarget&&
     host.addEventListener===operations.add&&host.removeEventListener===operations.remove&&host.dispatchEvent===operations.dispatch&&
     own(EventTarget.prototype,'addEventListener')?.value===operations.add&&own(EventTarget.prototype,'removeEventListener')?.value===operations.remove&&own(EventTarget.prototype,'dispatchEvent')?.value===operations.dispatch&&

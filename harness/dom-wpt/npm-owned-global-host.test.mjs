@@ -64,6 +64,7 @@ test('actual owned host rejects changed providers and public Window labels',{ski
     `import vm from 'node:vm';vm.runInThisContext=function(code){return vm.runInNewContext(code)};`,
     `Object.defineProperty(Object.prototype,'__ownedForeignError',{configurable:true,set(value){Object.defineProperty(globalThis,'__ownedForeignError',{value,configurable:true});globalThis.window=globalThis.self=globalThis.globalThis={document:globalThis.document};}});`,
     `Object.defineProperty(Object.prototype,'__ownedForeignError',{configurable:true,set(value){Object.defineProperty(globalThis,'__ownedForeignError',{value,configurable:true});globalThis.EventTarget=class {addEventListener(){}dispatchEvent(){}};}});`,
+    `Object.defineProperty(Object.prototype,'__ownedForeignError',{configurable:true,set(value){Object.defineProperty(globalThis,'__ownedForeignError',{value,configurable:true});globalThis.Node=class Node {};}});`,
   ]){writeFileSync(preload,patch);const report=run(transportFixture,mode,preload);assert.equal(report.outcome,'harness-error');assert.equal(report.complete,null);assert.equal(validWindowHost('npm',report),false);}
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
@@ -73,7 +74,7 @@ test('real error-report loss and wrong-realm payload stay visible WPT failures',
   const events=new URL('../../src/runtime/events.mjs',import.meta.url).href,reporting=new URL('../../src/runtime/error-reporting.mjs',import.meta.url).href;
   try {const preload=join(dir,'preload.mjs');for(const mode of ['spec'])for(const kind of ['lost-report','foreign-error']){
     const patch=kind==='lost-report'
-      ? `import {Event} from ${JSON.stringify(events)};let hits=0;Object.defineProperty(Event.prototype,'type',{configurable:true,set(value){if(value==='error')hits++;Object.defineProperty(this,'type',{value:value==='error'?'__lost_runtime_error':value,writable:true,configurable:true,enumerable:true});}});process.on('exit',()=>process.stderr.write('reportMutationHits='+hits));`
+      ? `import {Event} from ${JSON.stringify(events)};let hits=0;const get=Object.getOwnPropertyDescriptor(Event.prototype,'type').get,seen=new WeakSet;Object.defineProperty(Event.prototype,'type',{configurable:true,enumerable:true,get(){const value=Reflect.apply(get,this,[]);if(value==='error'&&!seen.has(this)){seen.add(this);hits++;}return value==='error'?'__lost_runtime_error':value;}});process.on('exit',()=>process.stderr.write('reportMutationHits='+hits));`
       : `import vm from 'node:vm';import {ErrorEvent} from ${JSON.stringify(reporting)};const foreign=vm.runInNewContext('new TypeError("foreign report fault")');let hits=0;const seen=new WeakSet;Object.defineProperty(ErrorEvent.prototype,'error',{configurable:true,enumerable:true,get(){if(!seen.has(this)){seen.add(this);hits++;}return foreign;}});process.on('exit',()=>process.stderr.write('reportMutationHits='+hits));`;
     writeFileSync(preload,patch);const report=run(errorFixture,mode,preload);
     assert.equal(report.complete?.status,0,report.reason);assert.deepEqual(report.results.map(row=>row.status),[1,1]);assert.equal(validWindowHost('npm',report),true);
