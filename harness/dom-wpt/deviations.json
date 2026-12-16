@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5835
+          "line": 5839
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5836
+          "line": 5840
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5837
+          "line": 5841
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5838
+          "line": 5842
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5839
+          "line": 5843
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5840
+          "line": 5844
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5841
+          "line": 5845
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5842
+          "line": 5846
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5843
+          "line": 5847
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5844
+          "line": 5848
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5845
+          "line": 5849
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5846
+          "line": 5850
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5847
+          "line": 5851
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5848
+          "line": 5852
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6176
+          "line": 6180
         }
       ]
     },
@@ -776,6 +776,12 @@
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
         "line": 5951
       },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 5713
+        }
+      ],
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-document-strict/README.md"
       },
@@ -842,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 6402
+        "line": 6406
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"

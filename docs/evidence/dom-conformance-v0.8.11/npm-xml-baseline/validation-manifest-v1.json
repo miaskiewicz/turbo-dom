@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "baseCommit": "ed21c0bb0",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sources": {
+    "src/runtime/dom.mjs": "4834c2ff34c33451bcb494a9f597320724758183ac093da05cc0a8a6c04c6573",
+    "src/runtime/url-reflection.mjs": "943655ed832f77645c87acf63565ed410ab768efdcb3c133f58a56deea5ae618",
+    "src/runtime/conformance.mjs": "b8a1f7eb64673ffd94237b9f025d78322d7016c1ccd1041c6a06f4293551ddb5",
+    "test/xml-document-base.test.mjs": "1170157a8015b38f63f1074d09006aee7919c5e6971ba6b4937e1c48e5bb5a66",
+    "scripts/rust-document-strict-probe.js": "7e4a6902332d3c0a877065c2b97c882f058379bfc1faf06f2f820ab3b519fcf8",
+    "scripts/rust-document-strict-chrome-control.mjs": "812131d3d633d586a9ee8fcb7c1b00afae994f86d1e78caba47ec70d17d775d8",
+    "test/fixtures/rust-document-strict-chrome158.json": "a9717076044a5cd5720f56c2e1a9b80888d975512fb18e44f14a485978729c92"
+  },
+  "archiveSha256": "2e95b9e43619fa4ebe331da8d6301bcae46c108d9a3b9fd43d3e8b26e98b45ef",
+  "entries": {
+    "wpt/summary.json": "08c7785fa1e11110f25c0ada9ce962851050681d00174bfa746a0e4efb3d53bd",
+    "wpt/chrome-158-Document-cloneNode-base-url-xml.window.js.json": "584cd8dbebf029b4a28883e171f963c3ab61b0deecf643734730d1904b7e9dc5",
+    "wpt/spec-Document-cloneNode-base-url-xml.window.js.json": "103f632c185294aa9439e7883ed4300ca795c6a1002e70dfb784414e7bbb7da4",
+    "wpt/spec-Attr-prefix.html.json": "4bff67f95c9bb4c1890aaee007363c7d2f41f42ca6f7017b9a8848acf4d53d7e",
+    "wpt/chrome-158-Attr-prefix.html.json": "ac868112210b280cae03250bce8dad25a17fc6a13afd59a3e5b108c73df4a452",
+    "logs/xml-baseline-parser-build-v1.log": "5d153ecd0f1209a398eaa69512822cb40d02c086ef686661d7f6da8181ab225b",
+    "logs/xml-base-regressions-v1.log": "e8dd34001aa8d7a2ab81d5698a1a86c654acff4ba88417168b299b75448fccd4",
+    "run-wpt.mjs": "5971cf016b8bf295da723badf8ca0593aaf2f55b16420fb21e64bf1c7e22df00"
+  },
+  "normalHook": "pending",
+  "fullBattery": false
+}

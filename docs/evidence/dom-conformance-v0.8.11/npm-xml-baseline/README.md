@@ -1,0 +1,11 @@
+# npm XML baseline fixes
+
+The parser privately links XML nodes. It now refreshes the private base cache after materialization, so an XHTML base element affects the source document immediately. Non-HTML base elements remain inert. XML clones in strict mode keep a private effective-base override; connected HTML base elements still take priority. Chrome mode retains the recorded shallow XHTML clone gap.
+
+This extends the existing `xml-document-clone-base` decision to npm. Current DOM document cloning copies its effective base URL: https://dom.spec.whatwg.org/#concept-node-clone . Current HTML selects a connected HTML base before the clone override: https://html.spec.whatwg.org/multipage/urls-and-fetching.html#document-base-url . The existing exact control is `xml-document-shallow-clone-base`, in `harness/dom-wpt/oracles/rust-document-strict-chrome158.json`. Its raw Chrome 158.0.8127.88 observation and probe hashes are verified by the new tests; no new browser execution is claimed.
+
+On original WPT e4262470e942d456c363f674c6b5eec749845aca, `Document-cloneNode-base-url-xml.window.js` now passes all three rows in strict mode. Chrome mode keeps two passes and one failure, now at the observed shallow clone instead of the formerly broken source document. The original `Attr-prefix.html` now passes all six rows in both modes, including MathML; that gain comes from the already merged legacy clone namespace fix, not a second attribute patch here. Names, order, resource hashes and raw messages remain in the packet. Baseline is the frozen bc12 report; current source base is ed21c0bb0.
+
+The 31 focused tests cover the recorded clone/base lifecycle, private hostile getters, base removal and URL conversion regressions. `Node-contains-xml.xml` remains separate host work: its old VM route catches a genuine foreign-realm TypeError. This packet does not fix that route or claim a full battery, parser encoding parity, or a full Window realm.
+
+`targeted-proof-v1.json.gz` is a closed map of UTF-8 files. `validation-manifest-v1.json` binds each entry and current source. The required normal parser build is retained; root authored index files were restored after generated code. Normal commit hook result will be retained in a follow-up packet after the hook completes.

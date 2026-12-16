@@ -43,7 +43,10 @@ function parseURL(value, base) {
   try { return new URLParser(value, base); } catch { return null; }
 }
 
-const documentBases = new WeakMap();
+const documentBases = new WeakMap(), documentBaseOverrides = new WeakMap();
+export function cloneXmlDocumentBase(source, target) {
+  apply(baseWeakSet, documentBaseOverrides, [target, documentBaseURL(source)]);
+}
 export function privateDocumentURL(doc) { return readWindowDocumentURL(doc); }
 
 // Walk a private indexed stack: no page-provided Array iterator runs during notification.
@@ -165,7 +168,7 @@ export function documentBaseAttributeChanged(target, name, namespace=null) {
 }
 
 export function documentBaseURL(doc) {
-  return apply(baseWeakGet, documentBases, [doc])?.url ?? documentURL(doc);
+  return apply(baseWeakGet, documentBases, [doc])?.url ?? apply(baseWeakGet, documentBaseOverrides, [doc]) ?? documentURL(doc);
 }
 
 export function reflectedURL(element, attribute) {

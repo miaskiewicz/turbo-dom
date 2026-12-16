@@ -9,7 +9,7 @@ import {matchAttributeValue} from './attribute-match-value.mjs';
 // Mutation promotes the affected node to fully-owned (COW). Reads are transparent
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
-import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, prepareDocumentBaseMutation, prepareDocumentBaseAttribute, unresolvedDocumentBaseURL, anyPendingDocumentBaseURL, installDocumentBaseIntrinsics } from './url-reflection.mjs';
+import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, cloneXmlDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, prepareDocumentBaseMutation, prepareDocumentBaseAttribute, unresolvedDocumentBaseURL, anyPendingDocumentBaseURL, installDocumentBaseIntrinsics } from './url-reflection.mjs';
 import { registerOpaqueValueRange, opaqueValueRangeControl, opaqueValueRangeStart, opaqueValueRangeEnd, disconnectOpaqueValueRange, disconnectOpaqueValueRanges, hasActiveOpaqueRanges, forEachOpaqueControl, replaceOpaqueValueRanges, opaqueValueOffsets, opaqueInputType, opaqueInputTypeSupported } from './opaque-range.mjs';
 import { formValueString, formTextareaValue } from './form-intrinsics.mjs';
 import { sanitizeControlValue } from './form-control-value.mjs';
@@ -4995,6 +4995,8 @@ function parseXmlDocument(source, type, realm) {
   if (declaration) cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
   setPrivateKids(doc, cssNativeArray());
   materializeParserRecords(result, doc, doc, false);
+  documentURL(doc);
+  refreshDocumentBase(doc);
   return doc;
 }
 function materializeParserRecords(result, root, doc, htmlFragment, templateDocument = xmlTemplateDocument) {
@@ -5708,6 +5710,8 @@ export class Document extends Node {
     copy.#contentType = this.#contentType;
     copy.#compatMode = this.#compatMode;
     copy.#htmlDocument = this.#htmlDocument;
+    // DOM-DEVIATION:xml-document-clone-base: Chrome drops the shallow XML base override.
+    if (!this.#htmlDocument && documentUsesStandard(this, 'xml-document-clone-base')) cloneXmlDocumentBase(this, copy);
     if (deep) setPrivateKids(copy, cssNativeArray(cloneKids(this, copy, copy,undefined)));
     refreshDocumentBase(copy);
     return copy;
