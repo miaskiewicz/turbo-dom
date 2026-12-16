@@ -1112,8 +1112,9 @@ function treePrivateArray(source) {
 }
 const treeWeakSet = WeakSet, treeWeakSetHas = WeakSet.prototype.has, treeWeakSetAdd = WeakSet.prototype.add;
 let treeNativePrototypes;
-function knownTreePrototype(value) {
-  value=nativeCssTextRealmPrototype(value) || value;
+// Used only by the two private CSS tree/document field readers below.
+function knownCssTreePrototype(value) {
+  value=nativeCssCaptureRealmPrototype(value) || value;
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
@@ -1134,7 +1135,7 @@ function readNativeCssTreeField(node, name, original, read) {
   if (!cssNativeNodeBrand(node)) throw new TypeError('Invalid native node');
   let current = node;
   while (current !== Node.prototype && nativeCssTextRealmPrototype(current) !== Node.prototype) {
-    if (current !== node && !knownTreePrototype(current)) throw new TypeError('Unknown node prototype');
+    if (current !== node && !knownCssTreePrototype(current)) throw new TypeError('Unknown node prototype');
     if (cssOriginDescriptor(current, name)) throw new TypeError(`Overridden ${name}`);
     current = treeGetPrototype(current);
     if (current === null) throw new TypeError('Invalid node prototype');
@@ -1158,7 +1159,7 @@ function readNativeCssDocumentField(document, name, descriptor, read) {
   if (!isRuntimeDocument(document)) throw new TypeError('Invalid native document');
   let current = document;
   while (current !== Document.prototype && nativeCssTextRealmPrototype(current)!==Document.prototype) {
-    if (current !== document && !knownTreePrototype(current)) throw new TypeError('Unknown document prototype');
+    if (current !== document && !knownCssTreePrototype(current)) throw new TypeError('Unknown document prototype');
     if (cssOriginDescriptor(current, name)) throw new TypeError(`Overridden ${name}`);
     current = treeGetPrototype(current);
     if (current === null) throw new TypeError('Invalid document prototype');
@@ -7277,6 +7278,32 @@ for(const [constructor,brand] of [[Node,cssNativeNodeBrand],[Element,cssNativeEl
 function realmDescriptorMatches(current,original) {
   return !!current && current.value === original.value && current.get === original.get && current.set === original.set &&
     current.writable === original.writable && current.enumerable === original.enumerable && current.configurable === original.configurable;
+}
+// CSS reads private focus state and never calls focus/blur or extra symbol hooks.
+// Keep strict realm certification for all other consumers.
+function cssFocusPrototypeKeys(target,keys) {
+  for(const key of realmKeys(target))if(typeof key==='string'&&treeIndexOf(keys,key)<0)return false;
+  return true;
+}
+function cssFocusPrototypeShape(record) {
+  const keys=record.template.keys, target=record.target;
+  if (realmPrototypeOf(target)!==record.parent) return false;
+  if(!cssFocusPrototypeKeys(target,keys))return false;
+  for (const key of keys) {
+    if (key==='focus' || key==='blur') continue;
+    const current=cssOriginDescriptor(target,key);
+    const original=key==='constructor'?record.constructorDescriptor:record.template.descriptors[key];
+    if(current)realmSetPrototype(current,null);
+    if(!realmDescriptorMatches(current,original))return false;
+  }
+  return true;
+}
+export function nativeCssCaptureRealmPrototype(value) {
+  const strict=nativeCssTextRealmPrototype(value);
+  if(strict)return strict;
+  const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);
+  if(!record || record.canonical!==HTMLElement.prototype || !cssFocusPrototypeShape(record))return null;
+  return record.canonical;
 }
 export function nativeCssTextRealmPrototype(value) {
   const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);
