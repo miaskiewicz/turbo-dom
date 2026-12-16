@@ -34,9 +34,9 @@ The [five-lane diagnostic](evidence/dom-conformance-v0.8.11/post-webidl-11316ef8
 
 The [post-guard five-lane run](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md) completed at `08859b401`: both Chrome-mode runtimes match Chrome on all 451 named-result inventories and statuses; both strict runtimes have 52,345 passes, 192 expected failures, and zero unexpected failures or XPASS. All lanes report zero unsupported variants, host errors, or timeouts. This is interim evidence, not a final-source run.
 
-The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The latest owner increment `07853f752` passed 845 layout tests and 320 Chrome 158 controls. General flex, grid, and remaining auto-height cases are still open.
+The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The column-flow increment `10303c440` passed 852 layout tests and 764 Chrome 158 controls. General flex, grid, and remaining auto-height cases are still open.
 
-Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, and bounded ImageBitmap creation and pixelated resize. No decoder is claimed. Snapshot work adds affine rectangular clip regions, paint content joins, and rounded clip point evidence. These are bounded increments; the canvas and snapshot items above remain open.
+Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, bounded ImageBitmap and OffscreenCanvas paths, and bounded VideoFrame sources and conversions. No decoder is claimed. Snapshot work adds paint content joins and bounded rectangle, rounded, linear and cubic clip point evidence, including scroll cases. These are bounded increments; the canvas and snapshot items above remain open.
 
 The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
 
