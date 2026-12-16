@@ -9996,7 +9996,14 @@ fn dom_accessor_dispatch(
         }
         views.1.pop()
     });
-    let mut kept = pooled.and_then(|weak| weak.to_local(scope).map(|raw| (raw, weak)));
+    let mut kept = pooled.and_then(|weak| {
+        let raw = weak.to_local(scope);
+        #[cfg(test)]
+        if raw.is_none() {
+            RAW_VIEWS_RECLAIMED.with(|reclaimed| reclaimed.set(reclaimed.get() + 1));
+        }
+        raw.map(|raw| (raw, weak))
+    });
     let raw = match &kept {
         Some((raw, _)) => *raw,
         None => {
@@ -10158,6 +10165,8 @@ thread_local! {
     static NODE_TYPE_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Raw views `dom_accessor_dispatch` instantiated (the perf gate in `perf_gates_tests`).
     pub(super) static RAW_VIEWS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Pooled raw views collected by V8 before their next reuse.
+    pub(super) static RAW_VIEWS_RECLAIMED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 thread_local! {
