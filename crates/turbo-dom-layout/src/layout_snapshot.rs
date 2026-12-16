@@ -29,8 +29,9 @@ mod hit_geometry;
 mod layer_clip_cubic;
 pub use layer_clip_cubic::{
     NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
-    NativeLayerCubicClipPointError, NativeLayerCubicPointRelation, NativeLayerScrolledCubicClipPoint,
-    NativeLayerScrolledCubicClipPointBatch, NativeLayerScrolledCubicClipPointError,
+    NativeLayerCubicClipPointError, NativeLayerCubicPointRelation,
+    NativeLayerScrolledCubicClipPoint, NativeLayerScrolledCubicClipPointBatch,
+    NativeLayerScrolledCubicClipPointError,
 };
 mod layer_clip_vector;
 pub use layer_clip_vector::{

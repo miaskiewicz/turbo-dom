@@ -243,13 +243,13 @@ mod html_dialog;
 mod html_invokers;
 #[path = "html_media.rs"]
 mod html_media;
-#[path = "image_png.rs"]
-mod image_png;
 #[path = "html_popover.rs"]
 mod html_popover;
 #[cfg(feature = "host-internals")]
 #[path = "hyperlink_activation.rs"]
 pub(super) mod hyperlink_activation;
+#[path = "image_png.rs"]
+mod image_png;
 #[path = "mutation_result.rs"]
 pub(super) mod mutation_result;
 use mutation_result::NamedMutationResult;
@@ -1015,7 +1015,10 @@ pub fn install_independent_xml(
     content_type: &str,
     encoding: &str,
 ) -> Result<bool, XmlWindowError> {
-    if !matches!(content_type, "application/xml" | "application/xhtml+xml" | "image/svg+xml") {
+    if !matches!(
+        content_type,
+        "application/xml" | "application/xhtml+xml" | "image/svg+xml"
+    ) {
         return Err(XmlWindowError::UnsupportedMime);
     }
     let encoding = encoding_rs::Encoding::for_label(encoding.as_bytes())
@@ -5108,8 +5111,8 @@ fn set_outer_html<'s>(
         );
         return;
     };
-    let children = with_tree_mut(|tree| tree.parse_inner_html_utf16(parent, &html))
-        .unwrap_or_default();
+    let children =
+        with_tree_mut(|tree| tree.parse_inner_html_utf16(parent, &html)).unwrap_or_default();
     let parsed = children
         .iter()
         .map(|&child| wrap(scope, child))
