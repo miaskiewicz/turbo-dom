@@ -40,7 +40,7 @@ def evaluate(node):
     raise ValueError(f"unsupported CI condition grammar: {ast.dump(node)}")
 
 
-def selected(blocks, event, raster=False, arm=False):
+def selected(blocks, event, raster=False, arm=False, darwin=False):
     active = set()
     for name, block in blocks.items():
         match = re.search(r"^    if:\s*\$\{\{\s*(.*?)\s*\}\}\s*$", block, re.M)
@@ -48,6 +48,7 @@ def selected(blocks, event, raster=False, arm=False):
             active.add(name)
             continue
         expression = match[1].replace("github.event_name", repr(event))
+        expression = expression.replace("inputs.darwin", str(darwin))
         expression = expression.replace("inputs.raster_only", str(raster))
         expression = expression.replace("inputs.v8_arm64_only", str(arm))
         expression = expression.replace("&&", " and ").replace("||", " or ")
@@ -88,6 +89,30 @@ class RasterSelectionTests(unittest.TestCase):
         for raster, arm in [(True, False), (False, True), (True, True)]:
             with self.subTest(raster=raster, arm=arm):
                 self.assertNotIn("promise-host", selected(self.jobs, "workflow_dispatch", raster=raster, arm=arm))
+
+    def test_collection_release_job_is_qualified_and_never_part_of_partial_modes(self):
+        block = self.jobs["collection-host"]
+        for event in ("workflow_dispatch", "workflow_call", "pull_request"):
+            self.assertEqual(selected(self.jobs, event, darwin=True), FULL_JOBS | {"collection-host"})
+            self.assertNotIn("collection-host", selected(self.jobs, event))
+        for raster, arm in [(True, False), (False, True), (True, True)]:
+            self.assertNotIn("collection-host", selected(self.jobs, "workflow_dispatch", raster=raster, arm=arm, darwin=True))
+        for requirement in ("needs: [build, promise-host]", "runs-on: macos-15", "node-version: 26.11.0",
+                            "name: bindings-aarch64-apple-darwin", "name: promise-host-node147-darwin-arm64",
+                            "TURBO_DOM_COLLECTION_HOST_REQUIRED: '1'", "TURBO_DOM_PROMISE_HOST_REQUIRED: '1'",
+                            "node --test test/native-collections.test.mjs test/promise-host-native.test.mjs",
+                            "python scripts/collection-host-artifacts.py check", "name: collection-host-node147-darwin-arm64"):
+            self.assertIn(requirement, block)
+        self.assertNotIn("continue-on-error", block)
+        self.assertLess(block.index("Execute actual collection semantics"), block.index("actions/upload-artifact"))
+        plan = json.loads((ROOT / "native-collections/inventory.json").read_text())
+        self.assertEqual(plan["targets"], ["darwin-arm64"])
+        for workflow in ("publish.yml", "publish-resume.yml"):
+            text = (ROOT / ".github/workflows" / workflow).read_text()
+            self.assertLess(text.index("name: collection-host-node147-darwin-arm64"), text.index("collection-host-artifacts.py bundle"))
+            self.assertLess(text.index("collection-host-artifacts.py bundle"), text.index("run: npm run check:artifacts"))
+        scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
+        self.assertIn("collection-host-artifacts.py check", scripts["check:artifacts"])
 
     def test_partial_input_is_manual_boolean_default_false(self):
         dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]

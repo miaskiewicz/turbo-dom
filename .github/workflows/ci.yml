@@ -257,6 +257,62 @@ jobs:
             native-promise/promise-host.node-v147.${{ matrix.target }}.json
           if-no-files-found: error
 
+  # This is the entire qualified collection inventory, not a foreign-platform matrix.
+  collection-host:
+    if: ${{ inputs.darwin && (github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only)) }}
+    needs: [build, promise-host]
+    name: base / HTMLCollection host ABI147 darwin-arm64
+    runs-on: macos-15
+    env:
+      TURBO_DOM_COLLECTION_HOST_REQUIRED: '1'
+      TURBO_DOM_PROMISE_HOST_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.11.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: v0.13.1
+      - run: npm install --ignore-scripts --legacy-peer-deps
+      - name: Download the tested matching native parser and CSS payloads
+        uses: actions/download-artifact@v4
+        with:
+          name: bindings-aarch64-apple-darwin
+          path: .
+      - name: Download the tested matching Promise payload
+        uses: actions/download-artifact@v4
+        with:
+          name: promise-host-node147-darwin-arm64
+          path: native-promise
+      - name: Build current parser WASM for real fallback controls
+        run: npm run build:wasm:pkg
+      - name: Build the only qualified collection target using matching Node headers
+        shell: bash
+        run: |
+          headers="$(node -p "require('node:path').resolve(require('node:path').dirname(process.execPath), '../include/node')")"
+          node scripts/agent/build-collection-host.mjs --headers "$headers" --out native-collections/collection-host.node-v147.darwin-arm64.node
+      - name: Execute actual collection semantics, GC, isolation and Promise coexistence
+        run: node --test test/native-collections.test.mjs test/promise-host-native.test.mjs
+      - name: Require exact collection and Promise source receipts and native machines
+        run: |
+          python scripts/collection-host-artifacts.py check
+          python scripts/promise-host-artifacts.py check --target darwin-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collection-host-node147-darwin-arm64
+          path: |
+            native-collections/collection-host.node-v147.darwin-arm64.node
+            native-collections/collection-host.node-v147.darwin-arm64.node.json
+          if-no-files-found: error
+
   # ---- base: turbo-dom + turbo-dom-parser tests, clippy and the JS suites on Linux ----
   test:
     if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}

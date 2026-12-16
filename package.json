@@ -62,6 +62,7 @@
     "native-collections/collection_host.cc",
     "native-collections/README.md",
     "scripts/agent/build-collection-host.mjs",
+    "scripts/agent/collection-host-toolchain.mjs",
     "scripts/build-promise-host.mjs",
     "pkg-css/package.json",
     "pkg-css/turbo_dom_css.js",
@@ -148,7 +149,7 @@
     "build:css:wasm:web": "python3 scripts/css-artifacts.py web",
     "build:css": "npm run build:css:native && npm run build:css:wasm:pkg && npm run build:css:wasm:web && npm run assemble:css",
     "check:css:host": "node scripts/check-css-host.cjs",
-    "check:artifacts": "python3 scripts/css-artifacts.py check && python3 scripts/promise-host-artifacts.py check",
+    "check:artifacts": "python3 scripts/css-artifacts.py check && python3 scripts/promise-host-artifacts.py check && python3 scripts/collection-host-artifacts.py check",
     "assemble:css": "python3 scripts/css-shared.py assemble",
     "prebuild": "python3 scripts/prepare-generated.py --download",
     "prebuild:debug": "python3 scripts/prepare-generated.py --download",
@@ -161,7 +162,8 @@
     "prebench:compare:all": "python3 scripts/prepare-generated.py --download",
     "preprofile:churn": "python3 scripts/prepare-generated.py --download",
     "build:promise-host": "node scripts/build-promise-host.mjs",
-    "check:promise-host:artifacts": "python3 scripts/promise-host-artifacts.py check"
+    "check:promise-host:artifacts": "python3 scripts/promise-host-artifacts.py check",
+    "check:collection-host:artifacts": "python3 scripts/collection-host-artifacts.py check"
   },
   "keywords": [
     "dom",

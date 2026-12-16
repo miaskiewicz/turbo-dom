@@ -11,8 +11,8 @@
 #      script handles it).
 #   2. Updates package-lock.json (`npm install --package-lock-only`).
 #   3. Prepares generated sources, then updates Cargo.lock (`cargo update -w --workspace`).
-#   4. Rebuilds both WASM packages so pkg/package.json + pkg-web/package.json
-#      carry the new version.
+#   4. Rebuilds all four WASM packages and assembles shared CSS bytes.
+#      Checks every generated package manifest before the source guards.
 #   5. Runs the guards: check-versions.py, check-no-selector-dual.sh.
 #
 # After this, read PUBLISHING.md and run the full gate. Do not tag.
@@ -70,8 +70,20 @@ npm install --package-lock-only --ignore-scripts
 python3 "$REPO/scripts/prepare-generated.py" --download
 cargo update -w
 
-# 4. WASM packages
-npm run build:wasm
+# 4. Actual distributable WASM packages, not just the raw Cargo target.
+npm run build:wasm:pkg
+npm run build:wasm:web
+npm run build:css:wasm:pkg
+npm run build:css:wasm:web
+npm run assemble:css
+python3 - "$v" <<'PY_CHECK_WASM'
+import json, pathlib, sys
+for directory in ("pkg", "pkg-web", "pkg-css", "pkg-css-web"):
+    path = pathlib.Path(directory) / "package.json"
+    actual = json.loads(path.read_text())["version"]
+    if actual != sys.argv[1]:
+        raise SystemExit(f"{path}: version {actual}, expected {sys.argv[1]}")
+PY_CHECK_WASM
 
 # 5. Guards
 python3 scripts/check-versions.py

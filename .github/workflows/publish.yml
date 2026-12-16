@@ -157,6 +157,15 @@ jobs:
       - name: Assemble the complete optional ABI inventory without replacing existing payloads
         if: steps.published.outputs.skip != 'true'
         run: python scripts/promise-host-artifacts.py bundle --artifacts promise-artifacts
+      - name: Download the separately qualified macOS collection payload
+        if: steps.published.outputs.skip != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: collection-host-node147-darwin-arm64
+          path: collection-artifacts
+      - name: Assemble the exact collection inventory without replacing payloads
+        if: steps.published.outputs.skip != 'true'
+        run: python scripts/collection-host-artifacts.py bundle --artifacts collection-artifacts
       # Only the WASM targets are built here. prepublishOnly would also rebuild the host
       # (linux-x64-gnu) addon over the ci one, so it is not run, and publish skips scripts.
       - name: Build parser and lazy CSS WASM targets

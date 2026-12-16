@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "apiVersion": 2,
+  "nodeVersion": "26.11.0",
+  "nodeAbi": "147",
+  "v8Version": "14.6.202.34-node.37",
+  "pointerCompression": 0,
+  "sandbox": 0,
+  "targets": [
+    "darwin-arm64"
+  ],
+  "scope": "Qualified macOS arm64 public-V8 HTMLCollection host only; other hosts retain the JS fallback",
+  "macosDeploymentTarget": "13.5"
+}
