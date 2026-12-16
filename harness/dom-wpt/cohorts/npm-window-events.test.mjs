@@ -1,3 +1,4 @@
+import {OWNED_GLOBAL_SOURCES} from '../npm-owned-global-host.mjs';
 import { SAME_REALM_EVENT_EVIDENCE } from '../npm-event-same-realm.mjs';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -6,14 +7,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EVENT_WINDOW_BLOBS, INIT_EVENT_SOURCE, HISTORICAL_MUTATION_SOURCE, historicalTimeout, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, CHANNEL_PROVIDER, INIT_EVENT_SOURCE, HISTORICAL_MUTATION_SOURCE, historicalTimeout, expectsWindowHost, validWindowHost, validRuntimeChannelProvider, shouldForwardSingleTestError, singleTestTimeout, listenerThrowReachesHost } from './npm-window-events.mjs';
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 import { heldListener } from '../listener-held.mjs';
 import { PRESTOP_SOURCES } from '../prestopped-sentinel.mjs';
 const root=process.env.WPT_TEST_ROOT;
-test('only reviewed variants select the provisional Window host',()=>{
+test('reviewed Window variants require their distinct provisional hosts',()=>{
   const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!=='dom/events/CustomEvent.html' && x.path!=='dom/events/Event-subclasses-constructors.html' && x.path!==HISTORICAL_MUTATION_SOURCE && !PRESTOP_SOURCES.includes(x.path) && x.path!=='dom/events/Event-init-while-dispatching.html' && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
   assert.ok(cases.length>0);
   for(const entry of cases) {
@@ -21,13 +22,17 @@ test('only reviewed variants select the provisional Window host',()=>{
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
     const worker=dispatch(normal,'npm',{});
     assert.ok(worker,entry.path);
-    assert.equal(worker.script,'npm-window-event-worker.mjs');
-    assert.equal(provisionalHost('npm',worker),'split-window');
+    const owned=Object.hasOwn(OWNED_GLOBAL_SOURCES,entry.path);
+    assert.deepEqual(worker,{script:owned?'npm-owned-global-worker.mjs':'npm-window-event-worker.mjs',args:[entry.path]});
+    assert.equal(provisionalHost('npm',worker),owned?'owned-node-global-provisional':'split-window');
     assert.equal(dispatch(query,'npm',{}),null);
     assert.equal(expectsWindowHost('npm',entry.path),true);
     assert.equal(validWindowHost('npm',{file:entry.path}),false);
-    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel',errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed',customSentinel:'captured-wpt-failure'}}),true);
-    if (entry.path.endsWith('Event-dispatch-order-at-target.html')) assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
+    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:CHANNEL_PROVIDER,errorForwarding:'synthetic-error-event',listenerThrowProbe:'passed',customSentinel:'captured-wpt-failure'}}),!owned);
+    if (entry.path.endsWith('Event-dispatch-order-at-target.html')){
+      assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
+      assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel'}}),false);
+    }
   }
 });
 test('worker refuses modified source or harness', {skip:!root},()=>{

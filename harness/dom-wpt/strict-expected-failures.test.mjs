@@ -7,12 +7,19 @@ import {gunzipSync}from'node:zlib';
 import {spawnSync}from'node:child_process';
 import {fileURLToPath}from'node:url';
 import {loadStrictExpectedFailures,classifyStrictExpectedFailures}from'./strict-expected-failures.mjs';
+import {AUTHORED_VM_MODEL} from './npm-authored-host.mjs';
+import {specBatteryReport as actualSpecBatteryReport} from './battery-spec-report.mjs';
 // Add unit-only adapter metadata on a clone; frozen reports stay unchanged.
 import {specNativeAssertionFixture as specBatteryReport}from'./test-support/native-assertion-unit-fixture.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const frozen=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/strict-pi-frozen-report-v1.json.gz',import.meta.url))));
 const clone=value=>structuredClone(value),manifest=loadStrictExpectedFailures();
-function battery(engine='npm'){return clone(frozen.reports[engine]);}
+// Current consumer mock only. Never upgrade the historical report on disk.
+function battery(engine='npm'){
+ const data=clone(frozen.reports[engine]);
+ if(engine==='npm')for(const row of data.reports)row.authoredHost={...row.authoredHost,model:AUTHORED_VM_MODEL,nodeConstructorBinding:'private-creation-realm-certified-chain',nodeConstructorFamily:'canonical'};
+ return data;
+}
 for(const engine of ['npm','browserEnv']) {
  test(`exact189 current-standard conflicts stay raw failures in ${engine}`,()=>{
   const data=battery(engine),before=JSON.stringify(data),result=specBatteryReport(data);
@@ -64,6 +71,10 @@ test('report generation stays readable; --check rejects XPASS and raw unexpected
   const path=join(base,'report.json'),data=battery();writeFileSync(path,JSON.stringify(data));
   const run=args=>spawnSync(process.execPath,[join(root,'harness/dom-wpt/battery-spec-report.mjs'),path,...args],{encoding:'utf8',maxBuffer:4*1024*1024});
   assert.equal(run(['--check']).status,0);
+  writeFileSync(path,JSON.stringify(clone(frozen.reports.npm)));
+  const historical=run(['--check']);assert.equal(historical.status,1);
+  const unverified=JSON.parse(historical.stdout);assert.equal(unverified.observedCounts.fail,189);assert.equal(unverified.counts.fail,0);assert.equal(unverified.expectations.counts.unverifiedCases,189);
+  writeFileSync(path,JSON.stringify(data));
   data.reports[0].results.find(row=>row.status===1).message='unrelated engine failure';writeFileSync(path,JSON.stringify(data));
   assert.equal(run([]).status,0);const checked=run(['--check']);assert.equal(checked.status,1);assert.equal(JSON.parse(checked.stdout).expectations.counts.unexpectedFailures,1);
   data.reports[0].results.find(row=>row.status===1).status=0;writeFileSync(path,JSON.stringify(data));assert.equal(run(['--check']).status,1);
@@ -97,4 +108,22 @@ test('one exact MathML relList IDL dispute keeps all original rows and fails clo
   const unverified=clone(fixture.reports[engine]);unverified.reports[0].execution.trace=[];
   const rejected=specBatteryReport(unverified);assert.equal(rejected.expectations.counts.expectedFailures,0);assert.equal(rejected.expectations.counts.unverifiedCases,1);
  }
+});
+
+
+test('historical npm proof and incomplete current mocks remain unverified',()=>{
+ const old=clone(frozen.reports.npm),before=JSON.stringify(old);
+ for(const data of [old,...[
+  proof=>{proof.model='npm-authored-split-vm-topology-v3';},
+  proof=>{delete proof.nodeConstructorBinding;},
+  proof=>{proof.nodeConstructorBinding='public-prototype-only';},
+  proof=>{delete proof.nodeConstructorFamily;},
+  proof=>{proof.nodeConstructorFamily='forged';},
+ ].map(mutate=>{const data=battery();mutate(data.reports[0].authoredHost);return data;})]){
+  const result=actualSpecBatteryReport(data);
+  assert.equal(result.observedCounts.fail,189);assert.equal(result.counts.fail,0);
+  assert.equal(result.expectations.counts.expectedFailures,0);assert.equal(result.expectations.counts.unverifiedCases,189);
+  assert.equal(result.expectations.counts.unexpectedFailures,189);assert.equal(result.expectations.accepted,false);
+ }
+ assert.equal(JSON.stringify(old),before);
 });
