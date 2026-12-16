@@ -4881,7 +4881,12 @@ mod exact_tests {
 
     #[test]
     fn blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours() {
-        if !rule_probe_child("blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours") {
+        // This finite pixel oracle renders 24 shadows; it is not a timing gate.
+        // Debug runs can exceed three seconds. Keep invalid-input guards at three.
+        if !rule_probe_child_with_timeout(
+            "blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours",
+            std::time::Duration::from_secs(10),
+        ) {
             return;
         }
         for (x, y, width, height) in [(3.0, 7.0, 40.0, 25.0), (-20.0, -10.0, 70.0, 40.0)] {
@@ -5693,6 +5698,10 @@ mod exact_tests {
     // Invalid-size mutations must fail a bounded test, not leave the whole
     // mutation runner waiting on a painter loop in the test process.
     pub(super) fn rule_probe_child(name: &str) -> bool {
+        rule_probe_child_with_timeout(name, std::time::Duration::from_secs(3))
+    }
+
+    fn rule_probe_child_with_timeout(name: &str, timeout: std::time::Duration) -> bool {
         const CHILD: &str = "TURBO_DOM_PNG_INVALID_RULE_CHILD";
         if std::env::var(CHILD).ok().as_deref() == Some(name) {
             return true;
@@ -5708,7 +5717,7 @@ mod exact_tests {
             .stdin(std::process::Stdio::null())
             .spawn()
             .unwrap();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        let deadline = std::time::Instant::now() + timeout;
         loop {
             if let Some(status) = child.try_wait().unwrap() {
                 assert!(
@@ -5720,7 +5729,7 @@ mod exact_tests {
             if std::time::Instant::now() >= deadline {
                 let _ = child.kill();
                 child.wait().unwrap();
-                panic!("invalid-rule helper did not finish within three seconds: {name}");
+                panic!("pixel helper did not finish within {timeout:?}: {name}");
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
