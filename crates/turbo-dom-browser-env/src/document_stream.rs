@@ -436,7 +436,8 @@ fn frame_response(
     }
     let base = url::Url::parse(&document_base::url()).map_err(|_| ())?;
     let url = base.join(&source).map_err(|_| ())?;
-    if !matches!(url.scheme(), "http" | "https") || url.origin() != base.origin() {
+    let document = url::Url::parse(&event_handlers::document_url()).map_err(|_| ())?;
+    if !matches!(url.scheme(), "http" | "https") || url.origin() != document.origin() {
         return Err(());
     }
     let response = (loader.0)(url.as_str()).ok_or(())?;
@@ -741,4 +742,50 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__documentStreamNative", dispatch);
     run_js(scope, include_str!("document_stream.js"));
+}
+
+#[cfg(all(test, feature = "host-internals"))]
+mod frame_loader_policy_tests {
+    use super::*;
+    thread_local! { static REQUESTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+    fn response(_: &str) -> Option<FrameDocument> {
+        REQUESTS.with(|count| count.set(count.get() + 1));
+        Some(FrameDocument {
+            source: "<!doctype html><body>loaded</body>".into(),
+            mime_type: "text/html".into(),
+            encoding: "utf-8".into(),
+        })
+    }
+    #[test]
+    fn cross_origin_base_cannot_delegate_frame_authority() {
+        tests::init_v8();
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><head><base href='https://foreign.test/assets/'></head><body><iframe src='child.html'></iframe></body>");
+        let document = wrap(scope, with_tree(Tree::root).unwrap());
+        assert!(seed_host_location(
+            scope,
+            document,
+            "https://owner.test/page.html"
+        ));
+        REQUESTS.with(|count| count.set(0));
+        set_frame_document_loader(context, Some(response));
+        let frame = with_tree(|tree| tree.query_selector("iframe"))
+            .flatten()
+            .unwrap();
+        assert!(frame_response(context, frame).is_err());
+        assert_eq!(REQUESTS.with(std::cell::Cell::get), 0);
+        let source = v8::String::new(scope, "document.querySelector('iframe').setAttribute('src','https://owner.test/explicit.html')").unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let (_, url) = frame_response(context, frame).unwrap().unwrap();
+        assert_eq!(url, "https://owner.test/explicit.html");
+        assert_eq!(REQUESTS.with(std::cell::Cell::get), 1);
+        set_frame_document_loader(context, None);
+        reset();
+    }
 }
