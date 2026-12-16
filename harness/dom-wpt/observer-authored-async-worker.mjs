@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 // Pinned authored observer fixtures with real V8 microtasks and virtual tasks.
 import { snapshotResources } from './resource-snapshot.mjs';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,7 +40,7 @@ function cli([rootArg,file,variant,executable,expectedArg]) {
     const run=spawnSync(executable,[probe,html],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,variant,outcome:'timeout',reason:'native observer probe timed out',results:[],complete:null})); return; }
     if(run.error||run.status!==0) throw Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,variant,host:run.stderr.trim(),clock:'virtual',resources,...(file===TAKE_RECORDS?{observerHost:{scriptCheckpoints:'virtual-tasks-with-microtask-drain'}}:{}),...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,variant,host:run.stderr.trim(),clock:'virtual',resources,...(file===TAKE_RECORDS?{observerHost:{scriptCheckpoints:'virtual-tasks-with-microtask-drain'}}:{}),...nativeAssertionData(JSON.parse(run.stdout))}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) cli(process.argv.slice(2));

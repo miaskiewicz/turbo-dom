@@ -1,3 +1,4 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import {TOKENLIST_NODE_EVIDENCE,TOKENLIST_NODE_SCRIPT_SHA256} from './npm-tokenlist-same-realm.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
@@ -6,10 +7,10 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {TOKENLIST_ITERATION_SOURCE as file,TOKENLIST_PROOF_EVIDENCE} from './tokenlist-iteration-proof.mjs';
 import {validWindowHost} from './cohorts/npm-window-events.mjs';
-import {prepareBatteryReport,summarizeBatteryReports} from './battery-run.mjs';
-import {compareBattery} from './battery-compare.mjs';
-import {failureOracle} from './failure-oracle.mjs';
-import {applyRuntimeReports} from './uncovered-report.mjs';
+
+
+
+
 import {plan,readCohorts,provisionalHost} from './battery-plan.mjs';
 import {loadOfficialManifest,WPT_REVISION} from './official-manifest.mjs';
 const variant='/'+file,row={source:file,url:variant,type:'testharness'},resources={[file]:'4364ea98b20bfd3e3689c7f958aa2cc11f01d6af90046ab9e9b76a6dbbd45f8f','resources/testharness.js':'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa','resources/testharnessreport.js':'3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae'};

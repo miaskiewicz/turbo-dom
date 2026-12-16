@@ -30,7 +30,7 @@ export function specBatteryReport(candidate) {
     else if (outcome === 'unsupported') counts.unsupported++;
     else if (outcome === 'harness-error') counts.harnessError++;
     else { counts.incomplete++; if (outcome === 'timeout') counts.timeoutVariants++; }
-    variants.push({variant:row.variant, outcome, originalOutcome:row.outcome, complete:row.complete ?? null, reason:row.reason ?? row.error ?? (outcome !== row.outcome ? 'invalid or missing adapter/mode evidence' : null), adapterEvidence:{clock:row.clock ?? null, windowHost:row.windowHost ?? null, classicHost:row.classicHost ?? null, frameHost:row.frameHost ?? null, loadHost:row.loadHost ?? null}});
+    variants.push({variant:row.variant, outcome, originalOutcome:row.outcome, complete:row.complete ?? null, reason:row.reason ?? row.error ?? (outcome !== row.outcome ? 'invalid or missing adapter/mode evidence' : null), adapterEvidence:{assertionHost:row.assertionHost ?? null, clock:row.clock ?? null, windowHost:row.windowHost ?? null, classicHost:row.classicHost ?? null, frameHost:row.frameHost ?? null, loadHost:row.loadHost ?? null}});
     const names = new Set();
     for (const test of row.results ?? []) {
       if (names.has(test.name)) throw Error('duplicate spec subtest');

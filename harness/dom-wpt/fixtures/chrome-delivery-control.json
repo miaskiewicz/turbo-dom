@@ -11,7 +11,7 @@
     "chrome-worker.mjs": "61ae702b9103ed035f0dbad4ee048bce1bc8cf8705214363a84ed598f7455b55",
     "generated-chrome-worker.mjs": "26f346982fdb7c4f0f6776c7a2c1ede97c5346f1448e1de6dbeca03fc16e4f91",
     "xml-chrome-worker.mjs": "9faf75fc9d5664f2445ed005b935a8a17efd98b79ab2e1ff230dce15b4a2358b",
-    "abort-any-window.mjs": "e70e8fb6f9da3bfef22c1835579470b39a8ef3ad29780f57808b0e0a98526a19",
+    "abort-any-window.mjs": "69db7ca4f294eb79f0caf02256a3444c0c55da044aa30d3fa65d1748a6d1fcee",
     "dedicated-worker.mjs": "03cf369250746704db7081e60fc29e3856629cb5043c120a0209c39f98dd2661"
   },
   "reports": [
@@ -30,7 +30,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51889",
+          "fixtureOrigin": "http://127.0.0.1:55100",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -62,7 +62,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51889/dom/nodes/Document-createTreeWalker.html",
+              "url": "http://127.0.0.1:55100/dom/nodes/Document-createTreeWalker.html",
               "path": "/dom/nodes/Document-createTreeWalker.html",
               "status": 200,
               "mainDocument": true,
@@ -74,7 +74,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:29 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:18 GMT"
                 },
                 {
                   "name": "Connection",
@@ -102,7 +102,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51889/resources/testharness.js",
+              "url": "http://127.0.0.1:55100/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -114,7 +114,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:29 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:18 GMT"
                 },
                 {
                   "name": "Connection",
@@ -132,7 +132,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51889/dom/nodes/Document-createTreeWalker.html",
+              "referrer": "http://127.0.0.1:55100/dom/nodes/Document-createTreeWalker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -146,7 +146,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51889/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55100/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -158,7 +158,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:29 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:18 GMT"
                 },
                 {
                   "name": "Connection",
@@ -176,7 +176,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51889/dom/nodes/Document-createTreeWalker.html",
+              "referrer": "http://127.0.0.1:55100/dom/nodes/Document-createTreeWalker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -189,7 +189,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51889/favicon.ico",
+              "url": "http://127.0.0.1:55100/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -197,7 +197,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:29 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:18 GMT"
                 },
                 {
                   "name": "Connection",
@@ -215,7 +215,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51889/dom/nodes/Document-createTreeWalker.html",
+              "referrer": "http://127.0.0.1:55100/dom/nodes/Document-createTreeWalker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -273,7 +273,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "generated-chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51893",
+          "fixtureOrigin": "http://127.0.0.1:55105",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -310,7 +310,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51893/dom/events/EventTarget-constructible.any.html",
+              "url": "http://127.0.0.1:55105/dom/events/EventTarget-constructible.any.html",
               "path": "/dom/events/EventTarget-constructible.any.html",
               "status": 200,
               "mainDocument": true,
@@ -322,7 +322,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -349,7 +349,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51893/resources/testharness.js",
+              "url": "http://127.0.0.1:55105/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -361,7 +361,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -379,7 +379,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51893/dom/events/EventTarget-constructible.any.html",
+              "referrer": "http://127.0.0.1:55105/dom/events/EventTarget-constructible.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -393,7 +393,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51893/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55105/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -405,7 +405,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -423,7 +423,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51893/dom/events/EventTarget-constructible.any.html",
+              "referrer": "http://127.0.0.1:55105/dom/events/EventTarget-constructible.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -433,7 +433,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51893/dom/events/EventTarget-constructible.any.js",
+              "url": "http://127.0.0.1:55105/dom/events/EventTarget-constructible.any.js",
               "path": "/dom/events/EventTarget-constructible.any.js",
               "status": 200,
               "mainDocument": false,
@@ -445,7 +445,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -463,7 +463,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51893/dom/events/EventTarget-constructible.any.html",
+              "referrer": "http://127.0.0.1:55105/dom/events/EventTarget-constructible.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
@@ -476,7 +476,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51893/favicon.ico",
+              "url": "http://127.0.0.1:55105/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -484,7 +484,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -502,7 +502,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51893/dom/events/EventTarget-constructible.any.html",
+              "referrer": "http://127.0.0.1:55105/dom/events/EventTarget-constructible.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-5.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -553,7 +553,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "xml-chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51898",
+          "fixtureOrigin": "http://127.0.0.1:55109",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -585,7 +585,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51898/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "url": "http://127.0.0.1:55109/dom/nodes/Attr-prefix-xhtml.xhtml",
               "path": "/dom/nodes/Attr-prefix-xhtml.xhtml",
               "status": 200,
               "mainDocument": true,
@@ -597,7 +597,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -625,7 +625,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51898/resources/testharness.js",
+              "url": "http://127.0.0.1:55109/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -637,7 +637,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -655,7 +655,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51898/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "referrer": "http://127.0.0.1:55109/dom/nodes/Attr-prefix-xhtml.xhtml",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -669,7 +669,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51898/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55109/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -681,7 +681,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -699,7 +699,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51898/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "referrer": "http://127.0.0.1:55109/dom/nodes/Attr-prefix-xhtml.xhtml",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -709,7 +709,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51898/dom/nodes/attributes.js",
+              "url": "http://127.0.0.1:55109/dom/nodes/attributes.js",
               "path": "/dom/nodes/attributes.js",
               "status": 200,
               "mainDocument": false,
@@ -721,7 +721,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -739,7 +739,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51898/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "referrer": "http://127.0.0.1:55109/dom/nodes/Attr-prefix-xhtml.xhtml",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf",
@@ -752,7 +752,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51898/favicon.ico",
+              "url": "http://127.0.0.1:55109/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -760,7 +760,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:19 GMT"
                 },
                 {
                   "name": "Connection",
@@ -778,7 +778,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51898/dom/nodes/Attr-prefix-xhtml.xhtml",
+              "referrer": "http://127.0.0.1:55109/dom/nodes/Attr-prefix-xhtml.xhtml",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-5.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -823,7 +823,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "abort-any-window.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51901",
+          "fixtureOrigin": "http://127.0.0.1:55112",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -860,7 +860,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.html",
+              "url": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.html",
               "path": "/dom/abort/abort-signal-any.any.html",
               "status": 200,
               "mainDocument": true,
@@ -872,7 +872,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -899,7 +899,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51901/resources/testharness.js",
+              "url": "http://127.0.0.1:55112/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -911,7 +911,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -929,7 +929,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.html",
+              "referrer": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -943,7 +943,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51901/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55112/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -955,7 +955,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -973,7 +973,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.html",
+              "referrer": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -983,7 +983,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51901/dom/abort/resources/abort-signal-any-tests.js",
+              "url": "http://127.0.0.1:55112/dom/abort/resources/abort-signal-any-tests.js",
               "path": "/dom/abort/resources/abort-signal-any-tests.js",
               "status": 200,
               "mainDocument": false,
@@ -995,7 +995,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1013,7 +1013,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.html",
+              "referrer": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2459485339b8f8096e9c39f280cfa9ea6fdf2e62291ad28681fa2b9da00866f2",
@@ -1023,7 +1023,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.js",
+              "url": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.js",
               "path": "/dom/abort/abort-signal-any.any.js",
               "status": 200,
               "mainDocument": false,
@@ -1035,7 +1035,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1053,7 +1053,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.html",
+              "referrer": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-5.0",
               "sha256": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665",
@@ -1066,7 +1066,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51901/favicon.ico",
+              "url": "http://127.0.0.1:55112/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -1074,7 +1074,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:30 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1092,7 +1092,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51901/dom/abort/abort-signal-any.any.html",
+              "referrer": "http://127.0.0.1:55112/dom/abort/abort-signal-any.any.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-6.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -1195,7 +1195,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "dedicated-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51906",
+          "fixtureOrigin": "http://127.0.0.1:55118",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -1236,7 +1236,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.html",
+              "url": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.html",
               "path": "/dom/abort/AbortSignal.any.worker.html",
               "status": 200,
               "mainDocument": true,
@@ -1248,7 +1248,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1275,7 +1275,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51906/resources/testharness.js",
+              "url": "http://127.0.0.1:55118/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -1287,7 +1287,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1305,7 +1305,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.html",
+              "referrer": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -1319,7 +1319,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51906/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55118/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -1331,7 +1331,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1349,7 +1349,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.html",
+              "referrer": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -1359,7 +1359,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.js",
+              "url": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.js",
               "path": "/dom/abort/AbortSignal.any.worker.js",
               "status": 200,
               "mainDocument": false,
@@ -1371,7 +1371,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1389,7 +1389,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.html",
+              "referrer": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "dc6e7d35c4245bd12a0b7792c9522fad731cd1cb56a0d88e7d6ce6e0a91151c1",
@@ -1398,7 +1398,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51906/resources/testharness.js",
+              "url": "http://127.0.0.1:55118/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -1410,7 +1410,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1428,7 +1428,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.js",
+              "referrer": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.js",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-6.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -1442,7 +1442,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.js",
+              "url": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.js",
               "path": "/dom/abort/AbortSignal.any.js",
               "status": 200,
               "mainDocument": false,
@@ -1454,7 +1454,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1472,7 +1472,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.js",
+              "referrer": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.js",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-7.0",
               "sha256": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81",
@@ -1485,7 +1485,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51906/favicon.ico",
+              "url": "http://127.0.0.1:55118/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -1493,7 +1493,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:31 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:20 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1511,7 +1511,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51906/dom/abort/AbortSignal.any.worker.html",
+              "referrer": "http://127.0.0.1:55118/dom/abort/AbortSignal.any.worker.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-5.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -1556,7 +1556,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51909",
+          "fixtureOrigin": "http://127.0.0.1:55121",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -1588,7 +1588,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51909/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "url": "http://127.0.0.1:55121/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "path": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "status": 200,
               "mainDocument": true,
@@ -1600,7 +1600,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:33 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1628,7 +1628,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51909/resources/testharness.js",
+              "url": "http://127.0.0.1:55121/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -1640,7 +1640,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:33 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1658,7 +1658,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51909/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "referrer": "http://127.0.0.1:55121/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -1672,7 +1672,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51909/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55121/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -1684,7 +1684,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:33 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1702,7 +1702,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51909/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "referrer": "http://127.0.0.1:55121/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -1715,7 +1715,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51909/favicon.ico",
+              "url": "http://127.0.0.1:55121/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -1723,7 +1723,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:33 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1741,7 +1741,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51909/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
+              "referrer": "http://127.0.0.1:55121/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=closed",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -1785,7 +1785,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51914",
+          "fixtureOrigin": "http://127.0.0.1:55125",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -1817,7 +1817,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51914/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "url": "http://127.0.0.1:55125/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "path": "/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "status": 200,
               "mainDocument": true,
@@ -1829,7 +1829,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1857,7 +1857,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51914/resources/testharness.js",
+              "url": "http://127.0.0.1:55125/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -1869,7 +1869,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1887,7 +1887,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51914/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "referrer": "http://127.0.0.1:55125/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -1901,7 +1901,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51914/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55125/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -1913,7 +1913,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1931,7 +1931,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51914/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "referrer": "http://127.0.0.1:55125/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -1944,7 +1944,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51914/favicon.ico",
+              "url": "http://127.0.0.1:55125/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -1952,7 +1952,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -1970,7 +1970,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51914/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
+              "referrer": "http://127.0.0.1:55125/dom/ranges/Range-in-shadow-after-the-shadow-removed.html?mode=open",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -2014,7 +2014,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51918",
+          "fixtureOrigin": "http://127.0.0.1:55128",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -2046,7 +2046,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51918/dom/events/CustomEvent.html",
+              "url": "http://127.0.0.1:55128/dom/events/CustomEvent.html",
               "path": "/dom/events/CustomEvent.html",
               "status": 200,
               "mainDocument": true,
@@ -2058,7 +2058,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2086,7 +2086,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51918/resources/testharness.js",
+              "url": "http://127.0.0.1:55128/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -2098,7 +2098,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2116,7 +2116,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51918/dom/events/CustomEvent.html",
+              "referrer": "http://127.0.0.1:55128/dom/events/CustomEvent.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -2130,7 +2130,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51918/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55128/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -2142,7 +2142,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2160,7 +2160,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51918/dom/events/CustomEvent.html",
+              "referrer": "http://127.0.0.1:55128/dom/events/CustomEvent.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -2173,7 +2173,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51918/favicon.ico",
+              "url": "http://127.0.0.1:55128/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -2181,7 +2181,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:34 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:23 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2199,7 +2199,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51918/dom/events/CustomEvent.html",
+              "referrer": "http://127.0.0.1:55128/dom/events/CustomEvent.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -2249,7 +2249,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51921",
+          "fixtureOrigin": "http://127.0.0.1:55131",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -2281,7 +2281,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51921/dom/events/Event-constants.html",
+              "url": "http://127.0.0.1:55131/dom/events/Event-constants.html",
               "path": "/dom/events/Event-constants.html",
               "status": 200,
               "mainDocument": true,
@@ -2293,7 +2293,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2321,7 +2321,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51921/resources/testharness.js",
+              "url": "http://127.0.0.1:55131/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -2333,7 +2333,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2351,7 +2351,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51921/dom/events/Event-constants.html",
+              "referrer": "http://127.0.0.1:55131/dom/events/Event-constants.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -2365,7 +2365,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51921/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55131/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -2377,7 +2377,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2395,7 +2395,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51921/dom/events/Event-constants.html",
+              "referrer": "http://127.0.0.1:55131/dom/events/Event-constants.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -2405,7 +2405,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51921/dom/constants.js",
+              "url": "http://127.0.0.1:55131/dom/constants.js",
               "path": "/dom/constants.js",
               "status": 200,
               "mainDocument": false,
@@ -2417,7 +2417,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2435,7 +2435,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51921/dom/events/Event-constants.html",
+              "referrer": "http://127.0.0.1:55131/dom/events/Event-constants.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "d234258f5a4a56afb58094e08e53a079f30a8e2f2932531b0f9cd873918e7777",
@@ -2448,7 +2448,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51921/favicon.ico",
+              "url": "http://127.0.0.1:55131/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -2456,7 +2456,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2474,7 +2474,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51921/dom/events/Event-constants.html",
+              "referrer": "http://127.0.0.1:55131/dom/events/Event-constants.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-5.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -2528,7 +2528,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51925",
+          "fixtureOrigin": "http://127.0.0.1:55137",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -2560,7 +2560,7 @@
           "resourceManifestChecks": null,
           "responses": [
             {
-              "url": "http://127.0.0.1:51925/dom/attributes-are-nodes.html",
+              "url": "http://127.0.0.1:55137/dom/attributes-are-nodes.html",
               "path": "/dom/attributes-are-nodes.html",
               "status": 200,
               "mainDocument": true,
@@ -2572,7 +2572,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2600,7 +2600,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51925/resources/testharness.js",
+              "url": "http://127.0.0.1:55137/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -2612,7 +2612,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2630,7 +2630,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51925/dom/attributes-are-nodes.html",
+              "referrer": "http://127.0.0.1:55137/dom/attributes-are-nodes.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -2644,7 +2644,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51925/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55137/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -2656,7 +2656,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2674,7 +2674,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51925/dom/attributes-are-nodes.html",
+              "referrer": "http://127.0.0.1:55137/dom/attributes-are-nodes.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -2687,7 +2687,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51925/favicon.ico",
+              "url": "http://127.0.0.1:55137/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -2695,7 +2695,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:35 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:24 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2713,7 +2713,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51925/dom/attributes-are-nodes.html",
+              "referrer": "http://127.0.0.1:55137/dom/attributes-are-nodes.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -2767,7 +2767,7 @@
           "schema": 2,
           "model": "cdp-fetch-response-bytes-v2",
           "route": "chrome-worker.mjs",
-          "fixtureOrigin": "http://127.0.0.1:51928",
+          "fixtureOrigin": "http://127.0.0.1:55141",
           "resourceRole": "upstream-wpt-sha256",
           "measurementBoundary": "wpt-completion",
           "transport": {
@@ -2828,7 +2828,7 @@
           },
           "responses": [
             {
-              "url": "http://127.0.0.1:51928/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+              "url": "http://127.0.0.1:55141/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
               "path": "/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
               "status": 200,
               "mainDocument": true,
@@ -2840,7 +2840,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:36 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:25 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2868,7 +2868,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51928/resources/testharness.js",
+              "url": "http://127.0.0.1:55141/resources/testharness.js",
               "path": "/resources/testharness.js",
               "status": 200,
               "mainDocument": false,
@@ -2880,7 +2880,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:36 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:25 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2898,7 +2898,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51928/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+              "referrer": "http://127.0.0.1:55141/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-2.0",
               "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
@@ -2912,7 +2912,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51928/resources/testharnessreport.js",
+              "url": "http://127.0.0.1:55141/resources/testharnessreport.js",
               "path": "/resources/testharnessreport.js",
               "status": 200,
               "mainDocument": false,
@@ -2924,7 +2924,7 @@
                 },
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:36 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:25 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2942,7 +2942,7 @@
               "requestMethod": "GET",
               "resourceType": "Script",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51928/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+              "referrer": "http://127.0.0.1:55141/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-3.0",
               "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
@@ -2952,7 +2952,7 @@
               "continuedUnchanged": true
             },
             {
-              "url": "http://127.0.0.1:51928/dom/nodes/foo.jpg",
+              "url": "http://127.0.0.1:55141/dom/nodes/foo.jpg",
               "path": "/dom/nodes/foo.jpg",
               "status": 404,
               "mainDocument": false,
@@ -2960,7 +2960,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:36 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:25 GMT"
                 },
                 {
                   "name": "Connection",
@@ -2978,7 +2978,7 @@
               "requestMethod": "GET",
               "resourceType": "Image",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51928/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+              "referrer": "http://127.0.0.1:55141/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-4.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",
@@ -2990,7 +2990,7 @@
           "notObserved": [],
           "ignored": [
             {
-              "url": "http://127.0.0.1:51928/favicon.ico",
+              "url": "http://127.0.0.1:55141/favicon.ico",
               "path": "/favicon.ico",
               "status": 404,
               "mainDocument": false,
@@ -2998,7 +2998,7 @@
               "headers": [
                 {
                   "name": "Date",
-                  "value": "Tue, 15 Dec 2026 18:22:36 GMT"
+                  "value": "Wed, 16 Dec 2026 02:19:25 GMT"
                 },
                 {
                   "name": "Connection",
@@ -3016,7 +3016,7 @@
               "requestMethod": "GET",
               "resourceType": "Other",
               "frameScope": "main",
-              "referrer": "http://127.0.0.1:51928/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+              "referrer": "http://127.0.0.1:55141/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
               "bodySource": "Fetch.getResponseBody/base64",
               "captureId": "interception-job-5.0",
               "sha256": "2e41191bc53c37df108dda8cfb0ce468a7eae14639c895548c6d5162992cb143",

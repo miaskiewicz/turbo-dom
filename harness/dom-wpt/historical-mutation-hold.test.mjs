@@ -1,12 +1,13 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HISTORICAL_MUTATION as file } from './cohorts/observer-authored-async.mjs';
 import { validWindowHost } from './cohorts/npm-window-events.mjs';
 import { HISTORICAL_PROOF_MODEL } from './historical-mutation-proof.mjs';
-import { prepareBatteryReport, summarizeBatteryReports, workerRequiresResources } from './battery-run.mjs';
-import { compareBattery } from './battery-compare.mjs';
-import { failureOracle } from './failure-oracle.mjs';
-import { applyRuntimeReports } from './uncovered-report.mjs';
+import {workerRequiresResources} from './battery-run.mjs';
+
+
+
 import { plan, readCohorts } from './battery-plan.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 const variant='/'+file,row={source:file,url:variant,type:'testharness'};

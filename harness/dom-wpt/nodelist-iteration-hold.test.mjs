@@ -1,3 +1,4 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,10 +6,10 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {NODELIST_ITERABLE_SOURCE as file,NODELIST_PROOF_EVIDENCE} from './nodelist-iteration-proof.mjs';
 import {validWindowHost} from './cohorts/npm-window-events.mjs';
-import {prepareBatteryReport,summarizeBatteryReports} from './battery-run.mjs';
-import {compareBattery} from './battery-compare.mjs';
-import {failureOracle} from './failure-oracle.mjs';
-import {applyRuntimeReports} from './uncovered-report.mjs';
+
+
+
+
 import {plan,readCohorts,provisionalHost} from './battery-plan.mjs';
 import {loadOfficialManifest,WPT_REVISION} from './official-manifest.mjs';
 const variant='/'+file,row={source:file,url:variant,type:'testharness'},resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};

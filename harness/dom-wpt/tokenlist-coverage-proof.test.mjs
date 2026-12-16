@@ -37,8 +37,8 @@ test('token coverage sentinel catches swallowed failures and preserves fixture r
 });
 
 test('saved token coverage results need the new proof and remain provisional',async()=>{
-  const {compareBattery}=await import('./battery-compare.mjs');
-  const {applyRuntimeReports}=await import('./uncovered-report.mjs');
+  const {compareBattery}=await import('./test-support/native-assertion-unit-adapters.mjs');
+  const {applyRuntimeReports}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const {WPT_REVISION}=await import('./official-manifest.mjs');
   const url='/'+TOKEN_COVERAGE_SOURCE;
   const row={file:TOKEN_COVERAGE_SOURCE,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'sample',status:0}]};

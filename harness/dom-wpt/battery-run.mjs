@@ -1,3 +1,4 @@
+import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import { reviewMissingImageResource } from './removed-image-resource.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
 import {CONFORMANCE_ENV, CHROME_VERSION_ENV, conformanceMode, conformanceProfile, validModeEvidence} from './conformance-mode.mjs';
@@ -79,6 +80,7 @@ export function batteryOutcome(result) {
 }
 export function checkedBatteryOutcome(result, engine, source) {
   const outcome = batteryOutcome(result);
+  if (['complete','incomplete'].includes(outcome) && !validNativeAssertionEvidence(engine,{...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && engine === 'chrome' && !validChromeDelivery({...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && !validPrecreatedLoad(engine, { ...result, file:source })) return 'harness-error';
   if (outcome === 'complete' && !validWindowHost(engine, { ...result, file:source })) return 'harness-error';
@@ -107,6 +109,7 @@ export function workerRequiresResources(script, row) {
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
   let outcome = checkedBatteryOutcome({...result,file:row.source,variant:row.url}, engine, row.source);
+  const missingNativeAssertion = !validNativeAssertionEvidence(engine,{...result,file:row.source,variant:row.url});
   const missingChromeDelivery = engine === 'chrome' && !validChromeDelivery({...result,file:row.source,variant:row.url});
   const missingLoad = !validPrecreatedLoad(engine, { ...result, file:row.source });
   const missingWindow = expectsWindowHost(engine,row.source) && !validWindowHost(engine,{...result,file:row.source});
@@ -123,6 +126,7 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
   if ((missingClassic || missingQuery || missingWindow) && !['unsupported','timeout','harness-error'].includes(outcome)) outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
+    ...(missingNativeAssertion && outcome === 'harness-error' && !result.reason ? {reason:'missing or invalid native assertion delivery evidence'} : {}),
     ...(missingChromeDelivery && outcome === 'harness-error' && !result.reason ? {reason:'missing or invalid Chrome delivery evidence'} : {}),
     ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : classic ? 'classic worker resource mismatch' : 'worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingWindow && outcome === 'harness-error' && !resourceMismatch && !result.reason ? {reason:'missing split-Window host evidence'} : {}),

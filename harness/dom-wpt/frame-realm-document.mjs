@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import {CONFORMANCE_ENV,CHROME_VERSION_ENV,conformanceMode,canonicalConformanceMode,expectedPiAcceptance} from './conformance-mode.mjs';
 // Audited WPT fixtures with one or two inert blank same-origin iframes.
 // This does not model navigation, srcdoc, iframe lifecycle or cross-origin frames.
@@ -89,8 +90,8 @@ export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null, 
     }
     globalThis.__wptFrameHost={model:ids.length?'native-same-origin-blank-frame':'native-document-named-globals',frames:staged,namedGlobals:named,conformance:{mode,control:'pi-replacement-character',rootAccepted},...(${JSON.stringify(layoutFlush)}?{layoutFlush:${JSON.stringify(layoutFlush)}}:{})};
   })();\n`;
-  const probe=makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
-  return `(async()=>{const result=JSON.parse(await ${probe});result.frameHost=globalThis.__wptFrameHost;return JSON.stringify(result)})()`;
+  const probe=makeGeneratedProbe(scripts);
+  return `(async()=>{const stringify=JSON.stringify,slice=String.prototype.slice,apply=Reflect.apply;${stage};const result=await ${probe};return apply(slice,result,[0,-1])+',\"frameHost\":'+stringify(globalThis.__wptFrameHost)+'}';})()`;
 }
 export function framePlan(rootArg,file,variant) {
   if(!Object.hasOwn(BLOBS,file)||variant!==`/${file}`)throw new UnsupportedGeneratedTest('unreviewed blank-frame fixture');
@@ -116,7 +117,7 @@ export function executeFrame(plan,executable,spawn=spawnSync) {
     const run=spawn(executable,[probe,fixture],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT')return {file:plan.file,variant:plan.variant,resources:plan.resources,outcome:'timeout',reason:'frame document probe timed out',results:[]};
     if(run.error||run.status!==0)throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    return {file:plan.file,variant:plan.variant,host:run.stderr.trim(),resources:plan.resources,...JSON.parse(run.stdout)};
+    return {file:plan.file,variant:plan.variant,host:run.stderr.trim(),resources:plan.resources,...nativeAssertionData(JSON.parse(run.stdout))};
   } finally {rmSync(dir,{recursive:true,force:true});}
 }
 function cli([root,file,variant,executable]) {

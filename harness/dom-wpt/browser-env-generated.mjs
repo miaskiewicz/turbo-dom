@@ -1,4 +1,5 @@
 import {conformanceMode,CONFORMANCE_ENV,CHROME_VERSION_ENV} from './conformance-mode.mjs';
+import {nativeAssertionHarness,NATIVE_ASSERTION_FACTORY_SOURCE,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
 import {XML_CLONE_SOURCE,validXmlCloneResources,NATIVE_XML_CLONE_MODEL,NATIVE_XML_CLONE_URL,nativeXmlCloneProof} from './cohorts/npm-xml-clone.mjs';
 import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
 import {INTERFACE_OBJECT_NAMES,INTERFACE_OBJECT_SENTINEL} from './cohorts/interface-objects.mjs';
@@ -48,6 +49,7 @@ export function generatedMetadata(source, file, variant) {
 }
 
 export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false, legacyActivationSentinel = false, abortSentinel = false, touchFeatureProof = false, pinnedTitle = null, interfaceObjectsProof = false, xmlCloneProof = false, xmlCloneMode = 'chrome-158' } = {}) {
+  const guardedHarness=nativeAssertionHarness(scripts[0]);
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -87,6 +89,9 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
       windowHost={model:'inline-handler-sentinel',body:'passed',root:'passed'};
     }
     const scripts=${JSON.stringify(scripts)};
+    const __domWptAssertionFactory=${guardedHarness===null?'null':NATIVE_ASSERTION_FACTORY_SOURCE};
+    const __nativeAssertionStringify=JSON.stringify,__nativeAssertionSetPrototypeOf=Object.setPrototypeOf;
+    let __nativeAssertionMeasure;
     let partial, safeStringify, safeCreate, safeApply, safeSetPrototypeOf;
     const partialFailure=reason=>{
       const report=safeCreate(null), empty=[];
@@ -96,9 +101,13 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
       return safeStringify(report);
     };
     for(let i=0;i<scripts.length;i++){
-      try { (0,eval)(scripts[i]); }
+      try { if(i===0&&__domWptAssertionFactory){
+      __domWptAssertionFactory.beforeHarness();
+      ${guardedHarness??''}
+      __nativeAssertionMeasure=__domWptAssertionFactory.bind();
+    }else{(0,eval)(scripts[i]);} }
       catch (error) {
-        if(i===0) throw error;
+        if(i===0&&__domWptAssertionFactory) return __nativeAssertionStringify({outcome:'harness-error',reason:'native assertion helper startup unverified',results:[],complete:null});
         return partialFailure('document script failed');
       }
       if(i===0){
@@ -153,7 +162,7 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
       done();dispatchEvent(new Event('load'));
       for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
       await Promise.resolve();
-      return JSON.stringify({results:__wptResults,complete:__wptComplete,windowHost${listenerErrorProbe ? ",listenerErrors:globalThis.__wptListenerErrors" : ""}});
+      return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[0])+','}windowHost${listenerErrorProbe ? ",listenerErrors:globalThis.__wptListenerErrors" : ""}},null));
     } catch (error) {
       if(!partial) throw error;
       return partialFailure('document completion failed');
@@ -208,7 +217,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = JSON.parse(run.stdout);
+    const data = nativeAssertionData(JSON.parse(run.stdout));
     if(file===XML_CLONE_SOURCE)data.domConformance=conformanceMode(process.env[CONFORMANCE_ENV],process.env[CHROME_VERSION_ENV]);
     if (titleFor(file) && data.outcome !== 'harness-error') { if (data.results?.length!==1 || data.results[0].name!==titleFor(file) || ![0,1].includes(data.results[0].status)) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:'generated title test delivery mismatch',resources:observed,results:data.results ?? [],complete:data.complete ?? null})); return; } data.windowHost=titleEvidence(file); data.outputSuppressed=true; }
     process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(data.outcome==='harness-error' ? {} : file===OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : file===OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : file===SIGNAL_GUARD_SOURCE ? {windowHost:{model:'signal-listener-guard',assertion:SIGNAL_GUARD}} : {}) }));

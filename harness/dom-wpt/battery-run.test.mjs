@@ -6,7 +6,7 @@ import { SAME_REALM_EVENT_EVIDENCE } from './npm-event-same-realm.mjs';
 import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batteryOutcome, dispatch, hasTrackedServerHeaders, isReviewedAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
+import { batteryOutcome, dispatch, hasTrackedServerHeaders, isReviewedAsync, unsupportedCapability, unsupportedServerFeatures } from './test-support/native-assertion-unit-adapters.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
 const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document',asyncProbe:'/async' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
@@ -105,7 +105,7 @@ test('reviewed dedicated worker routes only to Chrome', () => {
 });
 
 test('only exact reviewed synchronous event sources permit async_test', async () => {
-  const { isReviewedSynchronousEvent } = await import('./battery-run.mjs');
+  const { isReviewedSynchronousEvent } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const { readFileSync } = await import('node:fs');
   const file = 'dom/events/Event-init-while-dispatching.html';
   const row = { source:file, url:'/' + file, support:{npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'} };
@@ -120,7 +120,7 @@ test('only exact reviewed synchronous event sources permit async_test', async ()
 });
 
 test('preflight reports missing tracked sources without executing a fixture', async () => {
-  const { preflightResource } = await import('./battery-run.mjs');
+  const { preflightResource } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const row = { source:'dom/nonexistent.html', url:'/dom/nonexistent.html' };
   const result = preflightResource('/nonexistent', row, 'chrome', new Set());
   assert.equal(result.status, 'error');
@@ -140,7 +140,7 @@ test('special async routes remain exact and engine scoped', async () => {
     const bytes = readFileSync(`${process.env.WPT_ROOT}/${passive}`);
     assert.equal(isReviewedAsync(row(passive), 'npm', bytes), true);
     assert.equal(isReviewedAsync(row(passive), 'npm', Buffer.concat([bytes, Buffer.from(' ')])), false);
-    const { preflightResource } = await import('./battery-run.mjs');
+    const { preflightResource } = await import('./test-support/native-assertion-unit-adapters.mjs');
     const result = preflightResource(process.env.WPT_ROOT, row(abort), 'chrome', new Set());
     assert.equal(result.status, 'ready', result.reason);
     assert.ok(result.resources['dom/abort/resources/abort-signal-any-tests.js']);
@@ -148,7 +148,7 @@ test('special async routes remain exact and engine scoped', async () => {
 });
 
 test('staged frame evidence must match the reviewed fixture', async () => {
-  const { validFrameEvidence } = await import('./battery-run.mjs');
+  const { validFrameEvidence } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const plan = { ids:[null,'a'], named:['a'] };
   const host = { model:'native-same-origin-blank-frame', frames:[{id:null,replaced:true},{id:'a',replaced:false}], namedGlobals:['a'] };
   assert.equal(validFrameEvidence(host, plan), true);
@@ -158,7 +158,7 @@ test('staged frame evidence must match the reviewed fixture', async () => {
 });
 
 test('only exact reviewed inert frames pass frame preflight', {skip:!process.env.WPT_ROOT}, async () => {
-  const { preflightResource } = await import('./battery-run.mjs');
+  const { preflightResource } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const { BLOBS } = await import('./frame-realm-document.mjs');
   const tools = {documentProbe:'/probe'};
   for (const source of Object.keys(BLOBS)) {
@@ -171,7 +171,7 @@ test('only exact reviewed inert frames pass frame preflight', {skip:!process.env
 });
 
 test('only exact reviewed src-less image fixture passes preflight', {skip:!process.env.WPT_ROOT}, async () => {
-  const { preflightResource } = await import('./battery-run.mjs');
+  const { preflightResource } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/nodes/ParentNode-querySelector-attribute-change.html';
   const row={source,url:'/'+source};
   for (const engine of ['npm','browserEnv','chrome']) assert.equal(preflightResource(process.env.WPT_ROOT,row,engine,new Set()).status,'ready');
@@ -180,7 +180,7 @@ test('only exact reviewed src-less image fixture passes preflight', {skip:!proce
 });
 
 test('preflight rejects modified tracked fixture or helper bytes', async () => {
-  const { preflightResource } = await import('./battery-run.mjs');
+  const { preflightResource } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -203,7 +203,7 @@ test('preflight rejects modified tracked fixture or helper bytes', async () => {
 });
 
 test('virtual result ingestion requires clock evidence', async () => {
-  const { checkedBatteryOutcome, prepareBatteryReport } = await import('./battery-run.mjs');
+  const { checkedBatteryOutcome, prepareBatteryReport } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/observable/tentative/observable-every.any.js';
   const result={complete:{status:0},results:[{name:'a',status:0}]};
   assert.equal(checkedBatteryOutcome(result,'browserEnv',source),'harness-error');
@@ -221,7 +221,7 @@ test('virtual result ingestion requires clock evidence', async () => {
 });
 
 test('virtual and missing-clock results do not inflate ordinary totals', async () => {
-  const { summarizeBatteryReports } = await import('./battery-run.mjs');
+  const { summarizeBatteryReports } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/observable/tentative/observable-every.any.js';
   const totals=summarizeBatteryReports([{type:'testharness'}],[
     {file:source,outcome:'complete',complete:{status:0},clock:'virtual',results:[{status:0},{status:1}]},
@@ -232,7 +232,7 @@ test('virtual and missing-clock results do not inflate ordinary totals', async (
 });
 
 test('virtual worker resource mismatch preserves observed failures', async () => {
-  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const { prepareBatteryReport } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/observable/tentative/observable-every.any.js',row={source,url:'/dom/observable/tentative/observable-every.any.html',type:'testharness'};
   const result={clock:'virtual',complete:{status:0},resources:{[source]:'wrong'},results:[{name:'failure',status:1}]};
   const report=prepareBatteryReport(result,'browserEnv',row,{[source]:'expected'});
@@ -241,7 +241,7 @@ test('virtual worker resource mismatch preserves observed failures', async () =>
 });
 
 test('split Window results are kept out of ordinary totals', async () => {
-  const { summarizeBatteryReports, checkedBatteryOutcome }=await import('./battery-run.mjs');
+  const { summarizeBatteryReports, checkedBatteryOutcome }=await import('./test-support/native-assertion-unit-adapters.mjs');
   const file='dom/events/Event-dispatch-bubbles-true.html';
   const report={file,outcome:'complete',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],windowHost:{model:'split-vm-global-real-window'}};
   const totals=summarizeBatteryReports([], [report], 'npm');
@@ -252,7 +252,7 @@ test('split Window results are kept out of ordinary totals', async () => {
 });
 
 test('npm classic evidence and resource mismatches retain failed subtests', async () => {
-  const { prepareBatteryReport, summarizeBatteryReports } = await import('./battery-run.mjs');
+  const { prepareBatteryReport, summarizeBatteryReports } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/ranges/Range-collapse.html', row={source,url:'/'+source,type:'testharness'};
   const result={complete:{status:0},results:[{name:'failure',status:1}],resources:{[source]:'wrong'},classicHost:{model:'preparsed-document-output-suppressed'}};
   const report=prepareBatteryReport(result,'npm',row,{[source]:'expected'});
@@ -268,7 +268,7 @@ test('npm classic evidence and resource mismatches retain failed subtests', asyn
 });
 
 test('frame worker resource mismatch preserves results', async () => {
-  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const { prepareBatteryReport } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/nodes/moveBefore/moveBefore-dir.html',row={source,url:'/'+source,type:'testharness'};
   const result={complete:{status:0},resources:{[source]:'wrong'},results:[{name:'failure',status:1}]};
   const report=prepareBatteryReport(result,'browserEnv',row,{[source]:'expected'});
@@ -277,7 +277,7 @@ test('frame worker resource mismatch preserves results', async () => {
 });
 
 test('named document host outcomes require matching evidence', async () => {
-  const { batteryOutcome, prepareBatteryReport } = await import('./battery-run.mjs');
+  const { batteryOutcome, prepareBatteryReport } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/nodes/moveBefore/moveBefore-dir.html',row={source,url:'/'+source,type:'testharness'};
   const result={file:source,complete:{status:0},resources:{[source]:'same'},results:[{name:'pass',status:0}],frameHost:{model:'native-document-named-globals',frames:[],namedGlobals:['target','inner','dest']}};
   assert.equal(batteryOutcome(result),'complete');
@@ -286,7 +286,7 @@ test('named document host outcomes require matching evidence', async () => {
 });
 
 test('native classic resource mismatch retains failed subtests', async () => {
-  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const { prepareBatteryReport } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/ranges/Range-collapse.html',row={source,url:'/'+source,type:'testharness'};
   const result={complete:{status:0},results:[{name:'failure',status:1}],resources:{[source]:'wrong'},classicHost:{model:'preparsed-document-output-suppressed'}};
   const report=prepareBatteryReport(result,'browserEnv',row,{[source]:'expected'});
@@ -295,7 +295,7 @@ test('native classic resource mismatch retains failed subtests', async () => {
 });
 
 test('generic worker resource mismatch keeps observed evidence', async () => {
-  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const { prepareBatteryReport } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/example.html', row={source,url:'/'+source,type:'testharness'};
   const result={complete:{status:0},results:[{name:'pass',status:0}],resources:{[source]:'wrong'}};
   const report=prepareBatteryReport(result,'npm',row,{[source]:'expected'},true);
@@ -306,13 +306,13 @@ test('generic worker resource mismatch keeps observed evidence', async () => {
 });
 
 test('npm authored wrapper requires expected resources', async () => {
-  const { workerRequiresResources } = await import('./battery-run.mjs');
+  const { workerRequiresResources } = await import('./test-support/native-assertion-unit-adapters.mjs');
   for (const script of ['npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs']) assert.equal(workerRequiresResources(script),true);
   assert.equal(workerRequiresResources('npm-classic-worker.mjs'),false);
 });
 
 test('OpaqueRange offset preflight exception is exact and scan-only', async () => {
-  const { preflightOpaqueOffset, unsupportedCapability } = await import('./battery-run.mjs');
+  const { preflightOpaqueOffset, unsupportedCapability } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const row={source:'dom/ranges/tentative/OpaqueRange-offset.html',url:'/dom/ranges/tentative/OpaqueRange-offset.html'};
   const sample='document.createElement("iframe")';
   assert.equal(unsupportedCapability(sample),'dynamic resource element');
@@ -325,7 +325,7 @@ test('pinned OpaqueRange offset source alone passes its preflight exception', as
   if (!root) return t.skip('set WPT_TEST_ROOT to the pinned checkout');
   const { readFileSync }=await import('node:fs');
   const { join }=await import('node:path');
-  const { preflightOpaqueOffset, unsupportedCapability }=await import('./battery-run.mjs');
+  const { preflightOpaqueOffset, unsupportedCapability }=await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/ranges/tentative/OpaqueRange-offset.html',row={source,url:'/'+source};
   const authored=readFileSync(join(root,source),'utf8');
   assert.equal(unsupportedCapability(authored),'dynamic resource element');
@@ -335,7 +335,7 @@ test('pinned OpaqueRange offset source alone passes its preflight exception', as
 });
 
 test('precreated load totals stay provisional even without evidence', async () => {
-  const { prepareBatteryReport, summarizeBatteryReports }=await import('./battery-run.mjs');
+  const { prepareBatteryReport, summarizeBatteryReports }=await import('./test-support/native-assertion-unit-adapters.mjs');
   const source='dom/interface-objects.html',row={source,url:'/'+source,type:'testharness'};
   const result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
   const missing=prepareBatteryReport(result,'browserEnv',row,result.resources);
@@ -348,7 +348,7 @@ test('precreated load totals stay provisional even without evidence', async () =
 
 test('inert XML base scanner exception is exact and engine scoped', {skip:!process.env.WPT_TEST_ROOT}, async () => {
   const {readFileSync}=await import('node:fs');
-  const {preflightInertXmlBase,unsupportedCapability}=await import('./battery-run.mjs');
+  const {preflightInertXmlBase,unsupportedCapability}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const file='dom/nodes/Document-cloneNode-base-url-xml.window.js', row={source:file,url:'/'+file.replace(/\.js$/,'.html')};
   const source=readFileSync(`${process.env.WPT_TEST_ROOT}/${file}`,'utf8');
   assert.ok(unsupportedCapability(source));
@@ -360,7 +360,7 @@ test('inert XML base scanner exception is exact and engine scoped', {skip:!proce
 
 test('pinned XML base fixture preflights only for reviewed engines', {skip:!process.env.WPT_TEST_ROOT}, async () => {
   const {loadOfficialManifest}=await import('./official-manifest.mjs');
-  const {preflightResource}=await import('./battery-run.mjs');
+  const {preflightResource}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const file='dom/nodes/Document-cloneNode-base-url-xml.window.js';
   const row={source:file,url:'/'+file.replace(/\.js$/,'.html'),type:'testharness'};
   const files=loadOfficialManifest(new URL('./official-dom-manifest.json',import.meta.url).pathname,process.env.WPT_TEST_ROOT);
@@ -370,7 +370,7 @@ test('pinned XML base fixture preflights only for reviewed engines', {skip:!proc
 
 
 test('generated title requires host evidence on both engines', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const {SAME_REALM_EVENT_EVIDENCE}=await import('./npm-event-same-realm.mjs');
   const source='dom/events/Event-constructors.any.js',result={file:source,complete:{status:0},results:[{name:'x',status:0}]};
   for(const engine of ['npm','browserEnv']) {
@@ -381,14 +381,14 @@ test('generated title requires host evidence on both engines', async () => {
 
 
 test('signal listener results require host evidence', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/AddEventListenerOptions-signal.any.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/AddEventListenerOptions-signal.any.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...result,windowHost:SAME_REALM_SIGNAL_EVIDENCE},'npm',file),'complete');
 });
 
 
 test('handleEvent lookup results need host evidence', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-global-set-before-handleEvent-lookup.window.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/event-global-set-before-handleEvent-lookup.window.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'}},'npm',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...result,...ownedGlobalReceipt(file)},'npm',file),'complete');
@@ -396,13 +396,13 @@ test('handleEvent lookup results need host evidence', async () => {
 
 
 test('inert image host evidence is required', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html',result={file,complete:{status:0},results:[{name:'x',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html',result={file,complete:{status:0},results:[{name:'x',status:0}]};
   for(const engine of ['npm','browserEnv']) {assert.equal(checkedBatteryOutcome(result,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'inert-image-document',imageHost:'unavailable'}},engine,file),'complete');}
 });
 
 
 test('only the exact removed-elements image fixture gets a preflight exception', {skip:!process.env.WPT_ROOT}, async () => {
-  const {preflightResource}=await import('./battery-run.mjs');const {readFileSync}=await import('node:fs');const {removedImageSource,REMOVED_IMAGE_SOURCE}=await import('./cohorts/inert-image-node.mjs');
+  const {preflightResource}=await import('./test-support/native-assertion-unit-adapters.mjs');const {readFileSync}=await import('node:fs');const {removedImageSource,REMOVED_IMAGE_SOURCE}=await import('./cohorts/inert-image-node.mjs');
   const bytes=readFileSync(`${process.env.WPT_ROOT}/${REMOVED_IMAGE_SOURCE}`),row={source:REMOVED_IMAGE_SOURCE,url:'/'+REMOVED_IMAGE_SOURCE};
   assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,bytes),true);assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,Buffer.concat([bytes,Buffer.from(' ')])),false);
   for(const engine of ['npm','browserEnv','chrome']){assert.equal(preflightResource(process.env.WPT_ROOT,row,engine,new Set()).status,'ready');assert.notEqual(preflightResource(process.env.WPT_ROOT,{...row,url:row.url+'?x'},engine,new Set()).status,'ready');}
@@ -410,7 +410,7 @@ test('only the exact removed-elements image fixture gets a preflight exception',
 
 
 test('wheel handler fixture requires sentinel evidence', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-handler-attribute-replace-preserves-passive.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/event-handler-attribute-replace-preserves-passive.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');
   for(const host of [{model:'inline-handler-sentinel',body:'passed'},{model:'inline-handler-sentinel',body:'passed',root:'wrong'}])assert.equal(checkedBatteryOutcome({...row,windowHost:host},'browserEnv',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'inline-handler-sentinel',body:'passed',root:'passed'}},'browserEnv',file),'complete');
@@ -419,52 +419,52 @@ test('wheel handler fixture requires sentinel evidence', async () => {
 
 test('CustomEvent fixture requires synthetic assertion evidence on both hosts', async () => {
   const {SAME_REALM_EVENT_EVIDENCE,SAME_REALM_CUSTOM_PROOF}=await import('./npm-event-same-realm.mjs');
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/CustomEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/CustomEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const [engine,host] of [['npm',{...SAME_REALM_EVENT_EVIDENCE,customEventSentinel:SAME_REALM_CUSTOM_PROOF}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');}
 });
 
 
 test('old srcElement listener results are rejected on both local engines', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
 
 test('listener assertion fixture needs native guard evidence', async () => {
- const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/EventTarget-this-of-listener.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}},'browserEnv',file),'complete');
+ const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/EventTarget-this-of-listener.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}},'browserEnv',file),'complete');
 });
 
 
 test('listener assertion guard gets bounded headroom for two probes', async () => {
-  const {workerBudget}=await import('./battery-run.mjs');const row={source:'dom/events/EventTarget-this-of-listener.html'};
+  const {workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');const row={source:'dom/events/EventTarget-this-of-listener.html'};
   assert.equal(workerBudget({script:'events-document-worker.mjs'},row),30000);
   assert.equal(workerBudget({script:'other.mjs'},row),15000);
   assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:'dom/other.html'}),15000);
 });
 
 test('old window error listener results are rejected on both local engines', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
 
 test('old window composed-path listener results are rejected on both local engines', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/window-composed-path.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/window-composed-path.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
 
 test('old initEvent listener results are rejected on both local engines', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/Event-initEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/Event-initEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
 
 
 test('srcElement probe evidence is engine-specific and required', async () => {
- const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+ const {checkedBatteryOutcome,workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
  for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'src-element-assertion-probe',assertion}},engine,file),'complete');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'src-element-assertion-probe',assertion:'wrong'}},engine,file),'harness-error');}
  assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);
 });
 
 test('held listener results are rejected', async () => {
-  const {checkedBatteryOutcome}=await import('./battery-run.mjs');
+  const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');
   for(const [files,engines] of [[HELD_LISTENER_SOURCES,['npm','browserEnv']],[HELD_NPM_LISTENER_SOURCES,['npm']]]) for(const file of files) for(const engine of engines) {
     const row={file,complete:{status:0},results:[{name:'a',status:0}]};
     assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');
@@ -474,7 +474,7 @@ test('held listener results are rejected', async () => {
 
 
 test('init event results require assertion evidence on both hosts', async () => {
- const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');
+ const {checkedBatteryOutcome,workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');
  const {INIT_GUARD_SOURCES}=await import('./cohorts/init-event-sentinel.mjs');
  for (const file of INIT_GUARD_SOURCES) for(const engine of ['npm','browserEnv']) for(const status of [0,1]) {
   const row={file,complete:{status:0},results:[{name:'a',status}]};
@@ -489,29 +489,29 @@ test('init event results require assertion evidence on both hosts', async () => 
 });
 
 test('phase sentinel cases get bounded two-probe budgets',async()=>{
- const {workerBudget}=await import('./battery-run.mjs');
+ const {workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');
  for(const source of ['dom/events/Event-cancelBubble.html','dom/events/EventListenerOptions-capture.html']){assert.equal(workerBudget({script:'events-document-worker.mjs'},{source}),30000);assert.equal(workerBudget({script:'worker.mjs'},{source}),15000);}
  assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:'dom/other.html'}),15000);
 });
 
-test('window path proof is required and has probe headroom',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/window-composed-path.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'window-foo-assertion-v1',assertion}},engine,file),'complete');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
+test('window path proof is required and has probe headroom',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/window-composed-path.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'window-foo-assertion-v1',assertion}},engine,file),'complete');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
 
-test('tagName parser proof is required for either host',async()=>{const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/Element-tagName.html';for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'tagname-domparser-present-v1'}},engine,file),'complete');}});
+test('tagName parser proof is required for either host',async()=>{const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/nodes/Element-tagName.html';for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'tagname-domparser-present-v1'}},engine,file),'complete');}});
 
-test('native touch branch proof required',async()=>{const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/Document-createEvent-touchevent.window.js';for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');for(const touchFeature of [true,false])assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-touch-feature-v1',touchFeature}},'browserEnv',file),'complete');}});
+test('native touch branch proof required',async()=>{const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/nodes/Document-createEvent-touchevent.window.js';for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');for(const touchFeature of [true,false])assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-touch-feature-v1',touchFeature}},'browserEnv',file),'complete');}});
 
-test('native window error proof required with probe headroom',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html';for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'}},'browserEnv',file),'complete');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'}},'npm',file),'harness-error');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
+test('native window error proof required with probe headroom',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html';for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'}},'browserEnv',file),'complete');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'native-nested-window-error-v1',assertion:'captured-wpt-failure'}},'npm',file),'harness-error');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
 
-test('classList observer proof is required for either host',async()=>{const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,outputSuppressed:true,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'classlist-observer-records-v1'}},engine,file),'complete');}});
-test('detached activation host proof is required',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const {DETACHED_SOURCE:file,DETACHED_MODEL:model}=await import('./detached-activation-guard.mjs');for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model}},engine,file),'complete');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
+test('classList observer proof is required for either host',async()=>{const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/nodes/Element-classlist.html';for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,outputSuppressed:true,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'classlist-observer-records-v1'}},engine,file),'complete');}});
+test('detached activation host proof is required',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./test-support/native-assertion-unit-adapters.mjs');const {DETACHED_SOURCE:file,DETACHED_MODEL:model}=await import('./detached-activation-guard.mjs');for(const engine of ['npm','browserEnv'])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model}},engine,file),'complete');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});
 
 test('native cloneNode requires classic evidence before counting results',async()=>{
-  const {prepareBatteryReport}=await import('./battery-run.mjs');const source='dom/nodes/Node-cloneNode.html',row={source,url:'/'+source,type:'testharness'},resources={[source]:'a'};
+  const {prepareBatteryReport}=await import('./test-support/native-assertion-unit-adapters.mjs');const source='dom/nodes/Node-cloneNode.html',row={source,url:'/'+source,type:'testharness'},resources={[source]:'a'};
   for(const status of [0,1]){const result={file:source,outputSuppressed:true,resources,complete:{status:0},results:[{name:'a',status}]};assert.equal(prepareBatteryReport(result,'browserEnv',row,resources).outcome,'harness-error');assert.equal(prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'browserEnv',row,resources).outcome,'complete');}
 });
 
 test('range synthetic load totals remain provisional and reject old evidence', async () => {
-  const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');
+  const {prepareBatteryReport,summarizeBatteryReports}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const {rangeLoadHost,RANGE_LOAD_CASES}=await import('./range-load-evidence.mjs');
   for(const engine of ['npm','browserEnv']) for(const source of RANGE_LOAD_CASES) {
     const row={source,url:'/'+source,type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
@@ -524,7 +524,7 @@ test('range synthetic load totals remain provisional and reject old evidence', a
 });
 
 test('range load timeouts and errors retain any reported subtests', async () => {
-  const {prepareBatteryReport}=await import('./battery-run.mjs');
+  const {prepareBatteryReport}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const {RANGE_LOAD_CASES,rangeLoadHost}=await import('./range-load-evidence.mjs');
   const source=RANGE_LOAD_CASES[0], row={source,url:'/'+source,type:'testharness'};
   for(const engine of ['npm','browserEnv']) for(const outcome of ['timeout','harness-error']) {
@@ -535,12 +535,12 @@ test('range load timeouts and errors retain any reported subtests', async () => 
 });
 
 test('held observable passive old results cannot be accepted', async()=>{
- const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/observable/tentative/observable-event-target.window.js';
+ const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/observable/tentative/observable-event-target.window.js';
  for(const engine of ['npm','browserEnv']) for(const status of [0,1]) assert.equal(checkedBatteryOutcome({file,complete:{status:0},results:[{name:'passive',status}]},engine,file),'harness-error');
 });
 
 test('guarded observable passive totals remain provisional', async()=>{
- const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {OBSERVABLE_PASSIVE_SOURCE:source,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('./observable-passive-guard.mjs');
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./test-support/native-assertion-unit-adapters.mjs');const {OBSERVABLE_PASSIVE_SOURCE:source,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('./observable-passive-guard.mjs');
  const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,clock:'virtual',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
  for(const engine of ['npm','browserEnv']){
   assert.equal(prepareBatteryReport(result,engine,row,result.resources).outcome,'harness-error');
@@ -551,13 +551,13 @@ test('guarded observable passive totals remain provisional', async()=>{
 
 
 test('held observable map old results cannot be accepted', async()=>{
- const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/observable/tentative/observable-map.any.js';
+ const {checkedBatteryOutcome}=await import('./test-support/native-assertion-unit-adapters.mjs');const file='dom/observable/tentative/observable-map.any.js';
  for(const engine of ['npm','browserEnv']) for(const status of [0,1]) assert.equal(checkedBatteryOutcome({file,complete:{status:0},results:[{name:'passive',status}]},engine,file),'harness-error');
 });
 
 
 test('guarded observable map totals remain provisional', async()=>{
- const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {OBSERVABLE_MAP_SOURCE:source,OBSERVABLE_MAP_GUARD:assertion}=await import('./observable-map-guard.mjs');
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./test-support/native-assertion-unit-adapters.mjs');const {OBSERVABLE_MAP_SOURCE:source,OBSERVABLE_MAP_GUARD:assertion}=await import('./observable-map-guard.mjs');
  const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,clock:'virtual',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
  for(const engine of ['npm','browserEnv']){
   assert.equal(prepareBatteryReport(result,engine,row,result.resources).outcome,'harness-error');
@@ -567,14 +567,14 @@ test('guarded observable map totals remain provisional', async()=>{
 });
 
 test('npm textContent suppression requires host evidence and provisional totals', async()=>{
- const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {NPM_TEXTCONTENT:source}=await import('./cohorts/npm-textcontent.mjs');
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./test-support/native-assertion-unit-adapters.mjs');const {NPM_TEXTCONTENT:source}=await import('./cohorts/npm-textcontent.mjs');
  const row={source,url:'/'+source,type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
  assert.equal(prepareBatteryReport(result,'npm',row,result.resources).outcome,'harness-error');
  const good=prepareBatteryReport({...result,classicHost:{model:'preparsed-document-output-suppressed'}},'npm',row,result.resources);assert.equal(good.outcome,'complete');const totals=summarizeBatteryReports([row],[good],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.classicHostPass,1);assert.equal(totals.classicHostFail,1);
 });
 
 test('non-complete reports keep rows without counting pass or fail', async () => {
-  const { summarizeBatteryReports } = await import('./battery-run.mjs');
+  const { summarizeBatteryReports } = await import('./test-support/native-assertion-unit-adapters.mjs');
   const row={file:'dom/a.html',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}]};
   for(const outcome of ['harness-error','timeout','unsupported','incomplete']) {
     const report={...row,outcome,partialResults:[{name:'extra',status:1}]};
@@ -588,7 +588,7 @@ test('non-complete reports keep rows without counting pass or fail', async () =>
 });
 
 test('npm interface load evidence is mandatory and provisional', async()=>{
- const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./test-support/native-assertion-unit-adapters.mjs');
  const source='dom/interface-objects.html',row={source,url:'/'+source,type:'testharness'};
  const result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'},windowHost:{model:'split-vm-global-real-window'}};
  const missing=prepareBatteryReport(result,'npm',row,result.resources);assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,result.results);

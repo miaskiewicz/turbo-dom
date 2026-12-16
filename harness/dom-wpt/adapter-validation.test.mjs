@@ -1,8 +1,9 @@
+import {auditNativeAssertionFixture as rawAuditPair} from './test-support/native-assertion-unit-fixture.mjs';
 import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
 import { comparatorDeliveryFixtures } from './test-support/chrome-delivery-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditPair as rawAuditPair } from './adapter-validation.mjs';
+
 import { provisionalHost } from './battery-plan.mjs';
 import { ABORT_PROOF_SOURCES } from './abort-listener-proof.mjs';
 import { validClassicEvidence, NATIVE_DEFERRED_TAIL_CASES, NATIVE_DEFERRED_TAIL_MODEL } from './cohorts/range-classic.mjs';

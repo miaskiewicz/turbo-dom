@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import {nativeLoadData} from './native-load-proof.mjs';
 // This exact fixture needs location.search and a load event. The native probe
 // has neither browser navigation nor parser-time script execution, so this
@@ -23,7 +24,7 @@ export function nativeShadowResult(run, file, variant, resources) {
   const evidence={file,resources,classicHost:{model:'preparsed-document-output-suppressed'},queryHost:{model:'synthetic-location-search',variant}};
   if (run.error?.code === 'ETIMEDOUT') return {...evidence,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
   if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-  const data=nativeLoadData(JSON.parse(run.stdout));
+  const data=nativeLoadData(nativeAssertionData(JSON.parse(run.stdout)));
   return {...data,...evidence,queryHost:{...evidence.queryHost,nativeLoadProof:data.nativeLoadProof,nativeLoadAssertions:data.nativeLoadAssertions},host:run.stderr.trim()};
 }
 function cli([root, file, variant, executable, expectedArg]) {

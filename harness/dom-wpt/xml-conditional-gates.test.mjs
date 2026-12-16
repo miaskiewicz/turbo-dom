@@ -1,12 +1,13 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { XML_CONTAINS_SOURCE as file, XML_PARSER_SHA256, XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
 import { validWindowHost } from './cohorts/npm-window-events.mjs';
 import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
-import { prepareBatteryReport, summarizeBatteryReports } from './battery-run.mjs';
-import { compareBattery } from './battery-compare.mjs';
-import { failureOracle } from './failure-oracle.mjs';
-import { applyRuntimeReports } from './uncovered-report.mjs';
+
+
+
+
 import { WPT_REVISION } from './official-manifest.mjs';
 
 const variant='/'+file, row={source:file,url:variant,type:'testharness'};

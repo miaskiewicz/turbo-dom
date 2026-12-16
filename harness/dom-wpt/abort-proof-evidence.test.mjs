@@ -1,11 +1,12 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL } from './abort-listener-proof.mjs';
 import { expectsWindowHost, validWindowHost, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL } from './cohorts/npm-window-events.mjs';
-import { prepareBatteryReport, summarizeBatteryReports, preflightResource } from './battery-run.mjs';
-import { compareBattery } from './battery-compare.mjs';
-import { failureOracle } from './failure-oracle.mjs';
-import { applyRuntimeReports } from './uncovered-report.mjs';
+import {preflightResource} from './battery-run.mjs';
+
+
+
 import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';

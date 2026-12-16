@@ -1,4 +1,5 @@
 import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
+import {nativeAssertionUnitBattery} from './test-support/native-assertion-unit-fixture.mjs';
 import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
 import {CLASSIC_ASSERTION_MODEL,CLASSIC_ASSERTION_ROWS} from './npm-classic-assertion-proof.mjs';
 import { comparatorDeliveryFixtures,removedImageResources } from './test-support/chrome-delivery-fixture.mjs';
@@ -16,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-function compareBattery(candidate,chrome,...rest) { comparatorDeliveryFixtures(candidate,chrome); return rawcompareBattery(candidate,chrome,...rest); }
+function compareBattery(candidate,chrome,...rest) { nativeAssertionUnitBattery(candidate); comparatorDeliveryFixtures(candidate,chrome); return rawcompareBattery(candidate,chrome,...rest); }
 
 function pair() {
   const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{'dom/a.html':'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},results:[{name:'a',status:0}]};
@@ -36,7 +37,7 @@ function deviationPair(probe) {
   const empty='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
   const candidate={revision:entry.test.revision,scope:'dom',engine:'browserEnv',implementation,sourceState:{dirty:false,trackedDiffSha256:empty},buildClaim:{sourceCommit:implementation,trackedDiffSha256:empty},binaryHashes:{documentProbe:createHash('sha256').update(readFileSync(probe)).digest('hex')},reports:[row]};
   const chrome={revision:entry.test.revision,scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
-  return {candidate,chrome,registry,entry};
+  return {candidate:nativeAssertionUnitBattery(candidate),chrome,registry,entry};
 }
 
 test('only direct matched evidence classifies the exact registered deviation', () => {

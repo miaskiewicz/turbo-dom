@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import { heldListener } from './listener-held.mjs';
 import { INIT_GUARD_SOURCES, initSentinel, validInitSentinel } from './cohorts/init-event-sentinel.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
@@ -63,7 +64,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const run=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:process.env.TURBO_WPT_TIMEOUT_CLASS === 'long' ? 70000 : 12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native probe timed out',resources:observed,results:[]})); return; }
     if(run.error||run.status!==0) throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(INIT_GUARD_SOURCES.includes(file)?{windowHost:{model:'init-event-assertion-probe',initAssertions:'captured-wpt-failures'}}:{}),...(file===DOMCONTENT_SOURCE?{loadHost:{model:'synthetic-dom-content-loaded'}}:{}),...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(INIT_GUARD_SOURCES.includes(file)?{windowHost:{model:'init-event-assertion-probe',initAssertions:'captured-wpt-failures'}}:{}),...(file===DOMCONTENT_SOURCE?{loadHost:{model:'synthetic-dom-content-loaded'}}:{}),...nativeAssertionData(JSON.parse(run.stdout))}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) cli(process.argv.slice(2));

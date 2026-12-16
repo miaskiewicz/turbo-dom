@@ -1,3 +1,4 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle} from './test-support/native-assertion-unit-fixture.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,9 +11,9 @@ import {fileURLToPath} from 'node:url';
 import {TITLE_SOURCES,titleFor,validTitleResources,titleEvidence,consumeTitleSentinel} from './generated-title-proof.mjs';
 import {validWindowHost} from './cohorts/npm-window-events.mjs';
 import {provisionalHost} from './battery-plan.mjs';
-import {prepareBatteryReport} from './battery-run.mjs';
-import {compareBattery} from './battery-compare.mjs';
-import {failureOracle} from './failure-oracle.mjs';
+
+
+
 import {WPT_REVISION} from './official-manifest.mjs';
 const root=process.env.WPT_ROOT, probe=process.env.WPT_NATIVE_PROBE, hash=x=>createHash('sha256').update(x).digest('hex');
 const resources=file=>Object.fromEntries([file,'resources/testharness.js','resources/testharnessreport.js'].map(x=>[x,hash(readFileSync(join(root,x)))]));

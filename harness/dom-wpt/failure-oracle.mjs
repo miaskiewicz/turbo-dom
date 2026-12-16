@@ -1,3 +1,4 @@
+import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
 import { sameSelectedReports } from './common-selection.mjs';
@@ -66,7 +67,7 @@ export function failureOracle(candidate, chrome) {
         candidateMessage: test.message ?? null, candidateLoadHost:row.loadHost ?? null, candidateWindowHost:row.windowHost ?? null, candidateClock: row.clock ?? 'host', candidateFrameHost: row.frameHost ?? null, candidateClassicHost:row.classicHost ?? null, candidateResources: row.resources ?? null,
         attribution: invalidLoad ? 'precreated-load-evidence-missing' : loadHost ? loadProvisionalOutcome(row) : invalidWindow ? 'window-host-evidence-missing' : invalidClassic ? 'classic-host-evidence-missing' : splitWindow ? 'window-host-needs-confirmation' : invalidClock ? 'virtual-clock-evidence-missing' : classic ? 'classic-host-needs-confirmation' : invalidFrame ? 'staged-frame-evidence-missing' : candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : (row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length) ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
         controlState: 'missing', chrome: null };
-      if (!validShadowQueryEvidence(candidate.engine,row) || invalidLoad || invalidWindow || invalidClock || invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
+      if (!validNativeAssertionEvidence(candidate.engine,row) || !validShadowQueryEvidence(candidate.engine,row) || invalidLoad || invalidWindow || invalidClock || invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
       else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&
           match.browserVersion === CHROME_VERSION && validChromeDelivery(match) && sameResources(row.resources, match.resources, row.file)) {
         const rows = (match.results ?? []).filter(control => control.name === test.name);

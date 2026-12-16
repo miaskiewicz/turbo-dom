@@ -1,3 +1,4 @@
+import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import {validModeEvidence} from './conformance-mode.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
@@ -52,6 +53,7 @@ export function compareBattery(candidate, chrome, evidence) {
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
     if (candidate.domConformance === 'chrome-158' && (row.domConformance !== 'chrome-158' || !validModeEvidence(row.execution,candidate.engine,'chrome-158'))) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or conflicting runtime conformance control'}); continue; }
     if (!validChromeDelivery(other)) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or invalid Chrome delivery evidence'}); continue; }
+    if (!validNativeAssertionEvidence(candidate.engine,row)) { variants.push({variant:row.variant,outcome:'uncomparable',reason:'missing or invalid native assertion delivery evidence'}); continue; }
     const controls = new Map();
     let invalid = null;
     for (const test of other.results) {

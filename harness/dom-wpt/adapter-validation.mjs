@@ -10,7 +10,7 @@ import { provisionalHost } from './battery-plan.mjs';
 import { NODE_DOCUMENT_CASES } from './nodes-document-worker.mjs';
 import { validateFrozenSelection } from './common-selection.mjs';
 
-export const HOST_FIELDS = ['generatedHost', 'clock', 'windowHost', 'classicHost', 'loadHost', 'frameHost',
+export const HOST_FIELDS = ['assertionHost','generatedHost', 'clock', 'windowHost', 'classicHost', 'loadHost', 'frameHost',
   'queryHost', 'observerHost', 'fileHostProof', 'outputSuppressed', 'classicOrigin',
   'classicParserTail', 'contextualFragment'];
 const TOOLS = {chrome:'configured', playwright:'configured', probe:'configured',

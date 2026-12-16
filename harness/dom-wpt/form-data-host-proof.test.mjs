@@ -62,7 +62,7 @@ test('native File host guard catches omitted tests and swallowed assertions', {s
 });
 
 test('native File host passes and failures stay provisional',async()=>{
-  const {compareBattery}=await import('./battery-compare.mjs');
+  const {compareBattery}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const base={file:FORM_DATA_HOST_SOURCE,variant:'/'+FORM_DATA_HOST_SOURCE,outcome:'complete',complete:{status:0},resources:FORM_DATA_HOST_RESOURCES,results:[{name:'case',status:0}]};
   const native={revision:'x',scope:'dom',engine:'browserEnv',reports:[structuredClone(base)]};
   const control=structuredClone(base); control.browserVersion='158.0.8127.88';

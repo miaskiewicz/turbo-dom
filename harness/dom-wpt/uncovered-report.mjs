@@ -1,3 +1,4 @@
+import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import { validChromeDelivery } from './chrome-delivery.mjs';
 import { NODELIST_PROOF_MODEL } from './nodelist-iteration-proof.mjs';
 import { validShadowQueryEvidence } from './range-shadow-query.mjs';
@@ -77,6 +78,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
   }
   function valid(engine, key, item) {
     if (engine === 'chrome' && !validChromeDelivery(item)) return false;
+    if (item && !validNativeAssertionEvidence(engine,item)) return false;
     if (item && !validShadowQueryEvidence(engine,item)) return false;
     if (item && !validPrecreatedLoad(engine, item)) return false;
     if (item && !validWindowHost(engine, item)) return false;

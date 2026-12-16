@@ -1,3 +1,4 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,10 +11,10 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {CREATEDOC_GENERATION_SOURCE as file,CREATEDOC_PROOF_MODEL,CREATEDOC_PROOF_EVIDENCE,validCreatedocResources,guardCreatedocScript,consumeCreatedocSentinel} from './createdocument-generation-proof.mjs';
 import {makeDocumentProbe,NODE_DOCUMENT_CASES} from './nodes-document-worker.mjs';
 import {validWindowHost} from './cohorts/npm-window-events.mjs';
-import {prepareBatteryReport,summarizeBatteryReports} from './battery-run.mjs';
-import {compareBattery} from './battery-compare.mjs';
-import {failureOracle} from './failure-oracle.mjs';
-import {applyRuntimeReports} from './uncovered-report.mjs';
+
+
+
+
 import {provisionalHost,readCohorts,plan} from './battery-plan.mjs';
 import {dispatch} from './dispatch.mjs';
 import {loadOfficialManifest,WPT_REVISION} from './official-manifest.mjs';

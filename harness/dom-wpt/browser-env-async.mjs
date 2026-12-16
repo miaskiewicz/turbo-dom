@@ -1,3 +1,4 @@
+import {nativeAssertionHarness,NATIVE_ASSERTION_FACTORY_SOURCE,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
 import { heldListener } from './listener-held.mjs';
 import { HISTORICAL_PROOF_MODEL, HISTORICAL_PROOF_SCRIPT, consumeHistoricalProof } from './historical-mutation-proof.mjs';
 import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbortProof, validAbortProofResources } from './abort-listener-proof.mjs';
@@ -15,6 +16,7 @@ import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } fr
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
 export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentinel = false, historicalSentinel = false} = {}) {
+  const guardedHarness=nativeAssertionHarness(scripts[0]);
   return `(async()=>{
     const queue=[]; let now=0, nextId=0;
     globalThis.setTimeout=(fn,delay=0,...args)=>{
@@ -33,6 +35,9 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     let completed; const completion=new Promise(resolve=>{completed=resolve});
     const scripts=${JSON.stringify(scripts)};
+    const __domWptAssertionFactory=${guardedHarness===null?'null':NATIVE_ASSERTION_FACTORY_SOURCE};
+    const __nativeAssertionStringify=JSON.stringify,__nativeAssertionSetPrototypeOf=Object.setPrototypeOf;
+    let __nativeAssertionMeasure;
     const partial=[];Object.setPrototypeOf(partial,null);
     const safeStringify=JSON.stringify,safeCreate=Object.create,safeApply=Reflect.apply,safeSetPrototypeOf=Object.setPrototypeOf;
     const partialFailure=reason=>{
@@ -49,9 +54,13 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
     for(let i=0;i<scripts.length;i++){
       try {
         if (${scriptCheckpoints} && i > 0) await new Promise(resolve=>setTimeout(resolve,0));
-        (0,eval)(scripts[i]);
+        if(i===0&&__domWptAssertionFactory){
+      __domWptAssertionFactory.beforeHarness();
+      ${guardedHarness??''}
+      __nativeAssertionMeasure=__domWptAssertionFactory.bind();
+    }else{(0,eval)(scripts[i]);}
       } catch(error) {
-        if(i===0) throw error;
+        if(i===0&&__domWptAssertionFactory) return __nativeAssertionStringify({outcome:'harness-error',reason:'native assertion helper startup unverified',results:[],complete:null});
         return partialFailure('virtual script failed');
       }
       if(i===0){
@@ -74,7 +83,7 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
     try {
       done();dispatchEvent(new Event('load'));
       await completion;
-      return JSON.stringify({results:__wptResults,complete:__wptComplete,...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})});
+      return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[0])+','}...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})},null));
     } catch(error) {
       return partialFailure('virtual completion failed');
     }
@@ -124,7 +133,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     const run = spawnSync(executable, [probe], {encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, variant, outcome:'timeout', reason:'native async probe timed out', resources, results:[], complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = JSON.parse(run.stdout);
+    const data = nativeAssertionData(JSON.parse(run.stdout));
     process.stdout.write(JSON.stringify({file, variant, host:run.stderr.trim(), clock:'virtual', resources, ...data}));
   } finally { rmSync(dir, {recursive:true,force:true}); }
 }

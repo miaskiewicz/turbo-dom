@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Reviewed synchronous XML fixtures: the native host parses the original bytes.
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -94,7 +95,7 @@ function cli([rootArg,file,executable,expectedArg]) {
     const run = spawnSync(executable,[probe,document,mime],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',results:[]})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data=JSON.parse(run.stdout);
+    const data=nativeAssertionData(JSON.parse(run.stdout));
     const classicHost=file===XML_CONTAINS_SOURCE ? {model:'preparsed-document-output-suppressed',contextualFragment:data.contextualFragment} : undefined;
     process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(classicHost ? {classicHost} : {}),...data}));
   } finally { rmSync(dir,{recursive:true,force:true}); }

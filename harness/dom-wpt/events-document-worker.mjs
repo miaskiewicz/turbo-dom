@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import { CAPTURE_SOURCE,CAPTURE_GUARD,CAPTURE_SENTINEL,guardCapture } from './capture-listener-guard.mjs';
 import { CANCEL_SOURCE,CANCEL_GUARD,CANCEL_SENTINEL,validCancelSentinel,guardCancelBubble } from './cancel-bubble-guard.mjs';
 import { heldListener } from './listener-held.mjs';
@@ -148,7 +149,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = JSON.parse(run.stdout);
+    const data = nativeAssertionData(JSON.parse(run.stdout));
     process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS && data.outcome === undefined ? {outputSuppressed:true,loadHost:{model:INTERFACE_OBJECTS_MODEL,assertion:'captured-wpt-failure',rows:'23-names',enumeration:'counted-sentinel'}} : {}), ...(PRESTOP_SOURCES.includes(file) ? {windowHost:{model:PRESTOP_MODEL}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===DETACHED_SOURCE ? {windowHost:{model:DETACHED_MODEL}} : file===CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file===CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...(file===WINDOW_PATH_SOURCE ? {windowHost:{model:WINDOW_PATH_MODEL,assertion:'harness-error'}} : {}), ...(file===WINDOW_ERROR_SOURCE ? {windowHost:{model:WINDOW_ERROR_MODEL,assertion:'captured-wpt-failure'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

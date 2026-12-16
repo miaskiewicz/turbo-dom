@@ -1,3 +1,4 @@
+import {nativeAssertionHarness,NATIVE_ASSERTION_FACTORY_SOURCE,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Narrow synchronous adapter for the two reviewed TreeWalker fixtures only.
@@ -30,14 +31,22 @@ for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scr
   if (!bytes) throw new Error('script absent from preflight resource closure');
   scripts.push(bytes.toString('utf8'));
 }
+const guardedHarness=nativeAssertionHarness(scripts[0]);
 const probe = `(async()=>{
   globalThis.__wptTasks=[];
   globalThis.setTimeout=(fn, delay)=>{if(!delay)__wptTasks.push(fn);return 1};
   globalThis.clearTimeout=()=>{};
   globalThis.__wptResults=[];globalThis.__wptComplete=null;
   const scripts=${JSON.stringify(scripts)};
+    const __domWptAssertionFactory=${guardedHarness===null?'null':NATIVE_ASSERTION_FACTORY_SOURCE};
+    const __nativeAssertionStringify=JSON.stringify,__nativeAssertionSetPrototypeOf=Object.setPrototypeOf;
+    let __nativeAssertionMeasure;
   for(let i=0;i<scripts.length;i++){
-    (0,eval)(scripts[i]);
+    if(i===0&&__domWptAssertionFactory){
+      __domWptAssertionFactory.beforeHarness();
+      ${guardedHarness??''}
+      __nativeAssertionMeasure=__domWptAssertionFactory.bind();
+    }else{(0,eval)(scripts[i]);}
     if(i===0){
       setup({explicit_done:true});
       add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
@@ -47,7 +56,7 @@ const probe = `(async()=>{
   done();dispatchEvent(new Event('load'));
   for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
   await Promise.resolve();
-  return JSON.stringify({results:__wptResults,complete:__wptComplete});
+  return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[0])+','}},null));
 })()`;
 const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-probe-'));
 try {
@@ -58,7 +67,7 @@ try {
   if (timeout) process.stdout.write(JSON.stringify(timeout));
   else {
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = JSON.parse(run.stdout);
+    const data = nativeAssertionData(JSON.parse(run.stdout));
     process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }

@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import { createChromeDelivery, instrumentChromeResource } from './chrome-delivery.mjs';
 // Exact WPT source plus exact helper. The helper has one 5ms AbortSignal
 // timeout test; no fetch, frame, parser-time, cross-realm or worker behavior.
@@ -40,7 +41,7 @@ export function runBrowserEnv(plan,executable) {
     const path=join(dir,'probe.js');writeFileSync(path,makeAsyncProbe(scripts));
     const run=spawnSync(executable,[path],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error||run.status!==0)throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    return {file:plan.file,variant:plan.variant,host:run.stderr.trim(),clock:'virtual',resources:plan.hashes,...JSON.parse(run.stdout)};
+    return {file:plan.file,variant:plan.variant,host:run.stderr.trim(),clock:'virtual',resources:plan.hashes,...nativeAssertionData(JSON.parse(run.stdout))};
   } finally {rmSync(dir,{recursive:true,force:true});}
 }
 export async function runChrome(plan,executable,playwrightPath) {

@@ -1,3 +1,4 @@
+import {nativeAssertionData} from './native-assertion-delivery.mjs';
 import { COLLECTION_ITERABLE_SOURCE, COLLECTION_PROOF_EVIDENCE, validCollectionResources, guardCollectionScript } from './collection-iteration-proof.mjs';
 import { makeDocumentProbe } from './nodes-document-worker.mjs';
 import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
@@ -79,7 +80,7 @@ export function documentScripts(html, harnessIndex = 0) {
 export function documentProbeResult(run, file, resources) {
   if (run.error?.code === 'ETIMEDOUT') return {file, resources, outcome:'timeout', reason:'native document probe timed out', results:[], complete:null};
   if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-  return {file, host:run.stderr.trim(), resources, ...JSON.parse(run.stdout)};
+  return {file, host:run.stderr.trim(), resources, ...nativeAssertionData(JSON.parse(run.stdout))};
 }
 
 function cli([rootArg, file, executable, expectedArg]) {

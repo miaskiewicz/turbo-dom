@@ -1,12 +1,13 @@
+import {compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,checkedNativeAssertionFixture as checkedBatteryOutcome,prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { CHROME_COLLECTOR, validChromeDelivery } from './chrome-delivery.mjs';
-import { compareBattery } from './battery-compare.mjs';
-import { failureOracle } from './failure-oracle.mjs';
-import { checkedBatteryOutcome, prepareBatteryReport, summarizeBatteryReports } from './battery-run.mjs';
-import { applyRuntimeReports } from './uncovered-report.mjs';
+
+
+
+
 import { WPT_REVISION } from './official-manifest.mjs';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const proof = JSON.parse(readFileSync(new URL('./fixtures/chrome-delivery-control.json',import.meta.url)));

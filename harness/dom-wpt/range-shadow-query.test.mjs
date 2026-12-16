@@ -54,7 +54,7 @@ test('native prelude exposes only the selected exact query', async () => {
 });
 
 test('native query outcomes require evidence and stay provisional', async () => {
-  const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');
+  const {prepareBatteryReport,summarizeBatteryReports}=await import('./test-support/native-assertion-unit-adapters.mjs');
   const row={source:SOURCE,url:VARIANTS[0],type:'testharness'};
   const data={file:SOURCE,resources:{},results:[{name:'a',status:0}],complete:{status:0},classicHost:{model:'preparsed-document-output-suppressed'}};
   assert.equal(prepareBatteryReport(data,'browserEnv',row,{}).outcome,'harness-error');

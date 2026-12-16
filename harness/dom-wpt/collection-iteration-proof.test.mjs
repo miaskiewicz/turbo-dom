@@ -1,3 +1,4 @@
+import {prepareNativeAssertionFixture as prepareBatteryReport,summarizeNativeAssertionFixture as summarizeBatteryReports,compareNativeAssertionFixture as compareBattery,oracleNativeAssertionFixture as failureOracle,applyNativeAssertionFixture as applyRuntimeReports} from './test-support/native-assertion-unit-fixture.mjs';
 import { chromeDeliveryFixture } from './test-support/chrome-delivery-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,10 +11,10 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {COLLECTION_ITERABLE_SOURCE as file,COLLECTION_PROOF_MODEL,COLLECTION_PROOF_EVIDENCE,validCollectionResources,guardCollectionScript,consumeCollectionSentinel} from './collection-iteration-proof.mjs';
 import {makeDocumentProbe} from './nodes-document-worker.mjs';
 import {validWindowHost} from './cohorts/npm-window-events.mjs';
-import {prepareBatteryReport,summarizeBatteryReports} from './battery-run.mjs';
-import {compareBattery} from './battery-compare.mjs';
-import {failureOracle} from './failure-oracle.mjs';
-import {applyRuntimeReports} from './uncovered-report.mjs';
+
+
+
+
 import {provisionalHost,readCohorts,plan} from './battery-plan.mjs';
 import {dispatch} from './dispatch.mjs';
 import {loadOfficialManifest} from './official-manifest.mjs';
