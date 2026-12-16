@@ -79,7 +79,7 @@
       "rationale": "The DOM dispatch algorithm invokes capture listeners before non-capture listeners at target. Pinned Chrome 158 instead invokes standalone EventTarget listeners in registration order; the fallback intentionally preserves this observed behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.js",
-        "line": 411
+        "line": 415
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/event-target-order/README.md"
@@ -924,7 +924,7 @@
       "rationale": "Current Web IDL requires a TypeError when a callback interface operation is not callable. Pinned Chrome158 silently skips a non-callable EventListener.handleEvent. Native private context policy and npm private creation-owner policy preserve this measured Chrome default. Spec mode reports a genuine TypeError; npm exact WPT executes on the genuine owned Node global so callback and error share a realm.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.rs",
-        "line": 317
+        "line": 334
       },
       "additionalCode": [
         {
