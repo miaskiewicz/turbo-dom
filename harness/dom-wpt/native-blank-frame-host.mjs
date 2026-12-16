@@ -1,6 +1,9 @@
 // Native getter creates the engine's actual child V8 context and document.
 export const NATIVE_BLANK_FRAME_HOST_SOURCE = `(() => {
   const known=new WeakMap();
+  let pendingLoads=0;const loadOrder={scheduled:0,childLoads:0,discarded:0,parentLoads:0,parentAfterChildren:false};
+  globalThis.__wptFrameLoadOrder=loadOrder;
+  window.addEventListener('load',event=>{if(event.target!==window)return;loadOrder.parentLoads++;loadOrder.parentAfterChildren=pendingLoads===0&&loadOrder.scheduled===loadOrder.childLoads+loadOrder.discarded;});
   const rawWindow=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentWindow').get;
   const rawDocument=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentDocument').get;
   const list=()=>Array.from(document.querySelectorAll('iframe'));
@@ -12,7 +15,8 @@ export const NATIVE_BLANK_FRAME_HOST_SOURCE = `(() => {
     if(known.get(frame)!==child){
       known.set(frame,child);
       const index=list().indexOf(frame);if(index>=0)Object.defineProperty(window,String(index),{get:()=>{const current=list()[index];return current?read(current):undefined;},configurable:true,enumerable:true});
-      setTimeout(()=>{if(frame.isConnected&&frame.contentWindow===child){child.dispatchEvent(new child.Event('load'));frame.dispatchEvent(new Event('load'));}},0);
+      pendingLoads++;loadOrder.scheduled++;
+      setTimeout(()=>{try{if(frame.isConnected&&frame.contentWindow===child){child.dispatchEvent(new child.Event('load'));frame.dispatchEvent(new Event('load'));loadOrder.childLoads++;}else loadOrder.discarded++;}finally{pendingLoads--;}},0);
     }
     return child;
   };

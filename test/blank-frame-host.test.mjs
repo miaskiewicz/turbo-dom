@@ -80,3 +80,20 @@ test('target selector tracks the real document fragment and first connected targ
     assert.equal(one.matches(':target'),false);
   }finally{env.reset();}
 });
+
+test('frame host settles child loads before the parent load',async()=>{
+  const env=createEnvironment(undefined,{observable:true});
+  const host=installBlankFrameHost(env,env.window);
+  try{
+    const order=[],frame=env.document.createElement('iframe');
+    frame.onload=()=>order.push('child');
+    env.window.addEventListener('load',()=>order.push('parent'));
+    env.document.body.appendChild(frame);
+    await host.waitForLoads();
+    env.window.dispatchEvent(new env.window.Event('load'));
+    assert.deepEqual(order,['child','parent']);
+    assert.equal(host.loadOrder.parentAfterChildren,true);
+    assert.equal(host.loadOrder.parentLoads,1);
+    assert.equal(host.loadOrder.scheduled,host.loadOrder.childLoads+host.loadOrder.discarded);
+  }finally{host.dispose();env.reset();}
+});

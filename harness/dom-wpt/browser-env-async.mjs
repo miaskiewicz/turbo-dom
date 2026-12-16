@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
-export function makeAsyncProbe(scripts, {output = true, scriptCheckpoints = false, abortSentinel = false, historicalSentinel = false} = {}) {
+export function makeAsyncProbe(scripts, {output = true, scriptCheckpoints = false, abortSentinel = false, historicalSentinel = false, deferRootLoad = false} = {}) {
   const guardedHarness=nativeAssertionHarness(scripts[0]),assertionFactory=nativeAssertionFactory(scripts);
   return `(async()=>{
     const queue=[]; let now=0, nextId=0;
@@ -81,7 +81,8 @@ export function makeAsyncProbe(scripts, {output = true, scriptCheckpoints = fals
       }
     }
     try {
-      done();dispatchEvent(new Event('load'));
+      if(${deferRootLoad}){await Promise.resolve();await new Promise(resolve=>setTimeout(()=>{done();dispatchEvent(new Event('load'));resolve()},0));}
+      else {done();dispatchEvent(new Event('load'));}
       await completion;
       return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[0],'',assertionFactory.captureSha256)+','}...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})},null));
     } catch(error) {

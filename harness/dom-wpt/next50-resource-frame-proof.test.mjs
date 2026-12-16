@@ -7,13 +7,16 @@ const file='dom/nodes/Node-parentNode.html',path='/dom/nodes/Node-parentNode-ifr
 function receipt(engine,mode){
  const proof=Object.fromEntries(['independentWindow','independentDocument','independentNode','independentObject','independentTypeError','evalRealm','defaultView','frameElement','framesAlias','framesIndex','childConformance','retainedNode','retainedImplementation','detachedContentNull'].map(key=>[key,true]));
  proof.rootPiAccepted=mode==='spec';
- return {file,frameHost:{model:engine==='npm'?'vm-same-origin-resource-frame':'native-same-origin-resource-frame',proof,rootDocument:{mimeType:'text/html',documentURL:'http://wpt.invalid/'+file,namespace:'http://www.w3.org/1999/xhtml',constructorName:'HTMLDocument',compatMode:'CSS1Compat'},responses:[{...structuredClone(NEXT50_FRAME_METADATA[path]),url:'http://wpt.invalid'+path,documentURL:'http://wpt.invalid'+path,conformanceAccepted:mode==='spec'}]}};
+ return {file,frameHost:{model:engine==='npm'?'vm-same-origin-resource-frame':'native-same-origin-resource-frame',proof,loadOrder:{scheduled:2,childLoads:1,discarded:1,parentLoads:1,parentAfterChildren:true},rootDocument:{mimeType:'text/html',documentURL:'http://wpt.invalid/'+file,namespace:'http://www.w3.org/1999/xhtml',constructorName:'HTMLDocument',compatMode:'CSS1Compat'},responses:[{...structuredClone(NEXT50_FRAME_METADATA[path]),url:'http://wpt.invalid'+path,documentURL:'http://wpt.invalid'+path,conformanceAccepted:mode==='spec'}]}};
 }
 test('resource frame proof binds actual realm, URL, MIME, mode and parser metadata',()=>{
  for(const engine of ['npm','browserEnv'])for(const mode of ['chrome-158','spec']){
   assert.equal(validNext50ResourceFrameHost(engine,receipt(engine,mode),mode),true);
   for(const mutate of [
    row=>row.frameHost.proof.independentNode=false,
+   row=>row.frameHost.loadOrder.parentAfterChildren=false,
+   row=>row.frameHost.loadOrder.parentLoads=2,
+   row=>row.frameHost.loadOrder.childLoads=0,
    row=>row.frameHost.proof.rootPiAccepted=!row.frameHost.proof.rootPiAccepted,
    row=>row.frameHost.rootDocument.mimeType='application/xml',
    row=>row.frameHost.rootDocument.constructorName='Document',

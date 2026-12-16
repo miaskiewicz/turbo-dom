@@ -1,3 +1,4 @@
+import {validNext50FrameLoadOrder} from './next50-blank-frames.mjs';
 import {expectedPiAcceptance} from './conformance-mode.mjs';
 import {NEXT50_RESOURCE_FRAME_SOURCES,NEXT50_FRAME_NAVIGATIONS} from './next50-resource-frames.mjs';
 import {NEXT50_FRAME_METADATA} from './next50-frame-metadata.mjs';
@@ -11,7 +12,7 @@ export function validNext50ResourceFrameHost(engine,row,mode){
  const documentURL='http://wpt.invalid/'+row.file;
  if(root?.mimeType!==mime||root.documentURL!==documentURL||root.namespace!=='http://www.w3.org/1999/xhtml'||root.constructorName!==(mime==='text/html'?'HTMLDocument':'XMLDocument')||root.compatMode!=='CSS1Compat')return false;
  const expected=NEXT50_FRAME_NAVIGATIONS[row.file],seen=new Set();
- if(!Array.isArray(host.responses)||host.responses.length!==Object.keys(expected).length)return false;
+ if(!Array.isArray(host.responses)||host.responses.length!==Object.keys(expected).length||!validNext50FrameLoadOrder(host.loadOrder,{childLoads:Object.keys(expected).length,discarded:1}))return false;
  for(const response of host.responses){
   let url;try{url=new URL(response.url);}catch{return false;}
   const path=url.pathname.slice(1),target=expected[path],metadata=NEXT50_FRAME_METADATA['/'+path];

@@ -10,7 +10,10 @@ function frameModeControl(document){
 }
 // Resource navigation requires an exact frozen response supplied by the host.
 export function installBlankFrameHost(env, parent, options = {}, loadResource = null) {
-  const records = new Map(), retired = new Set(), pending = new Set();
+  const records = new Map(), retired = new Set(), pending = new Set(), waiters=new Set();
+  const loadOrder={scheduled:0,childLoads:0,discarded:0,parentLoads:0,parentAfterChildren:false};
+  const rootLoad=event=>{if(event.target!==parent)return;loadOrder.parentLoads++;loadOrder.parentAfterChildren=pending.size===0&&loadOrder.scheduled===loadOrder.childLoads+loadOrder.discarded;};
+  parent.addEventListener('load',rootLoad);
   let indexedCount = 0;
   let disposed = false;
   const frameList = () => Array.from(env.document.querySelectorAll('iframe'));
@@ -45,11 +48,17 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
       records.set(frame, record);
       const index=frameList().indexOf(frame);
       if(index>=0){Object.defineProperty(parent,String(index),{get:()=>read(frameList()[index],'contentWindow'),configurable:true,enumerable:true});indexedCount=Math.max(indexedCount,index+1);}
+      loadOrder.scheduled++;
       const timer = setTimeout(() => {
-        pending.delete(timer);
-        if (!disposed && frame.isConnected && records.get(frame) === record) {
-          child.window.dispatchEvent(new child.window.Event('load'));
-          frame.dispatchEvent(new env.window.Event('load'));
+        try{
+          if (!disposed && frame.isConnected && records.get(frame) === record) {
+            child.window.dispatchEvent(new child.window.Event('load'));
+            frame.dispatchEvent(new env.window.Event('load'));
+            loadOrder.childLoads++;
+          }else loadOrder.discarded++;
+        }finally{
+          pending.delete(timer);
+          if(!pending.size){for(const resolve of waiters)resolve();waiters.clear();}
         }
       }, 0);
       pending.add(timer);
@@ -81,9 +90,14 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
     model:loadResource?'vm-same-origin-resource-frame':'vm-same-origin-blank-frame',
     responses:()=>[...records.values(),...retired].filter(record=>record.response).map(record=>record.responseEvidence),
     scan,
+    loadOrder,
+    async waitForLoads(){
+      do{scan();if(pending.size)await new Promise(resolve=>waiters.add(resolve));await Promise.resolve();}while(pending.size);
+    },
     dispose() {
       disposed = true;
       observer.disconnect();
+      parent.removeEventListener('load',rootLoad);
       unregister();
       for (const timer of pending) clearTimeout(timer);
       for (const record of [...records.values(),...retired]) record.child.reset();

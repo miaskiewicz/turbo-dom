@@ -32,5 +32,8 @@ export function validNext50BlankFrameHost(engine,row,mode){
  const host=row.frameHost,proof=host?.proof;
  if(host?.model!==(engine==='npm'?'vm-same-origin-blank-frame':'native-same-origin-blank-frame-lifecycle')||!proof||proof.rootPiAccepted!==expectedPiAcceptance(mode))return false;
  const names=['independentWindow','independentDocument','independentNode','independentObject','independentTypeError','evalRealm','defaultView','frameElement','framesAlias','framesIndex','childConformance','retainedNode','retainedImplementation','detachedContentNull'];
- return Object.keys(proof).length===names.length+1&&names.every(name=>proof[name]===true);
+ return Object.keys(proof).length===names.length+1&&names.every(name=>proof[name]===true)&&validNext50FrameLoadOrder(host.loadOrder);
+}
+export function validNext50FrameLoadOrder(order,expected={}){
+ return Boolean(order&&order.parentLoads===1&&order.parentAfterChildren===true&&['scheduled','childLoads','discarded'].every(key=>Number.isInteger(order[key])&&order[key]>=0)&&order.scheduled===order.childLoads+order.discarded&&Object.entries(expected).every(([key,value])=>order[key]===value));
 }
