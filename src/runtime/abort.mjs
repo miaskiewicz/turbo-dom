@@ -98,7 +98,7 @@ function collectSignals(signals) {
   return list;
 }
 export class AbortSignal extends SignalBase {
-  constructor(key, backing) {
+  constructor(key = undefined, backing) {
     if (key !== token) throw new TypeError('Illegal constructor');
     const nativeController = !backing && NativeAbortController ? new NativeAbortController() : null;
     const signal = backing || nativeController?.signal || Object.create(new.target.prototype);
@@ -206,3 +206,18 @@ export class AbortController {
   abort(reason) { const signal = controllers.get(this); if (!signal) throw new TypeError('Illegal invocation'); abortSignal(signal, abortReason(reason)); }
   get [Symbol.toStringTag]() { return 'AbortController'; }
 }
+
+// Web IDL exposes interface members as enumerable own properties.
+for (const constructor of [AbortSignal, AbortController]) {
+  for (const key of Reflect.ownKeys(constructor.prototype)) {
+    if (key === 'constructor' || typeof key === 'symbol') continue;
+    Object.defineProperty(constructor.prototype, key, { enumerable: true });
+  }
+  Object.defineProperty(constructor.prototype, Symbol.toStringTag, {
+    value: constructor.name, writable: false, enumerable: false, configurable: true,
+  });
+}
+for (const name of ['abort', 'timeout', 'any']) {
+  Object.defineProperty(AbortSignal, name, { enumerable: true });
+}
+
