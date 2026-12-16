@@ -1,5 +1,7 @@
 // Exact WPT blobs reviewed for the native classic host.
+import {NEXT50_RANGE_CLASSIC_BLOBS} from './cohorts/next50-ranges.mjs';
 export const NATIVE_CLASSIC_BLOBS = Object.freeze({
+  ...NEXT50_RANGE_CLASSIC_BLOBS,
   'dom/nodes/Node-contains.html': 'c44f072b11ff083218322e74ef427c766f8f8ed5',
   'dom/nodes/Node-properties.html': '5fc2c65a8fe718266fba727314729352f3d694cf',
   'dom/nodes/Node-compareDocumentPosition.html': '158eb4d8641718fb6b82919609311fe5febf222d',

@@ -1,19 +1,19 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 50,
-  "selectionSha256": "a31a2c429e4448ac7af56fb0819aecfe2f11a8820a0e32977f9ef6ad88670b15",
+  "selectionSha256": "32ff61c7a74969d008ce9d76c0d10354874b09a27c90570cab52cd4e354cfaf2",
   "variants": [
-    {
-      "source": "dom/abort/abort-signal-timeout.html",
-      "url": "/dom/abort/abort-signal-timeout.html"
-    },
-    {
-      "source": "dom/abort/reason-constructor.html",
-      "url": "/dom/abort/reason-constructor.html"
-    },
     {
       "source": "dom/events/Event-dispatch-click.html",
       "url": "/dom/events/Event-dispatch-click.html"
+    },
+    {
+      "source": "dom/events/event-global-event-targets.html",
+      "url": "/dom/events/event-global-event-targets.html"
+    },
+    {
+      "source": "dom/events/event-global.html",
+      "url": "/dom/events/event-global.html"
     },
     {
       "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
@@ -48,6 +48,10 @@
       "url": "/dom/nodes/Comment-constructor.html"
     },
     {
+      "source": "dom/nodes/Comment-in-doctype.xhtml",
+      "url": "/dom/nodes/Comment-in-doctype.xhtml"
+    },
+    {
       "source": "dom/nodes/Document-createElement-namespace.html",
       "url": "/dom/nodes/Document-createElement-namespace.html"
     },
@@ -64,8 +68,8 @@
       "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
     },
     {
-      "source": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
-      "url": "/dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html"
+      "source": "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
     },
     {
       "source": "dom/nodes/Element-matches.html",
@@ -86,6 +90,18 @@
     {
       "source": "dom/nodes/moveBefore/live-range-updates.html",
       "url": "/dom/nodes/moveBefore/live-range-updates.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-disconnected-id-map.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
     },
     {
       "source": "dom/nodes/moveBefore/mutation-observer.html",
@@ -132,16 +148,8 @@
       "url": "/dom/nodes/MutationObserver-textContent.html"
     },
     {
-      "source": "dom/nodes/namespaced-attribute-mutations.html",
-      "url": "/dom/nodes/namespaced-attribute-mutations.html"
-    },
-    {
       "source": "dom/nodes/Node-appendChild.html",
       "url": "/dom/nodes/Node-appendChild.html"
-    },
-    {
-      "source": "dom/nodes/Node-isConnected.html",
-      "url": "/dom/nodes/Node-isConnected.html"
     },
     {
       "source": "dom/nodes/Node-normalize.html",
@@ -154,10 +162,6 @@
     {
       "source": "dom/nodes/Node-removeChild.html",
       "url": "/dom/nodes/Node-removeChild.html"
-    },
-    {
-      "source": "dom/nodes/NodeList-static-length-getter-tampered-1.html",
-      "url": "/dom/nodes/NodeList-static-length-getter-tampered-1.html"
     },
     {
       "source": "dom/nodes/ParentNode-querySelector-All.html",
@@ -198,10 +202,6 @@
     {
       "source": "dom/ranges/Range-selectNode.html",
       "url": "/dom/ranges/Range-selectNode.html"
-    },
-    {
-      "source": "dom/xpath-evaluation-detached-nodes.html",
-      "url": "/dom/xpath-evaluation-detached-nodes.html"
     }
   ]
 }

@@ -153,6 +153,21 @@ for (const name of ['target','srcElement','cancelBubble','timeStamp']) {
 }
 
 const eventInitEvent = Event.prototype.initEvent;
+export class MessageEvent extends Event {
+  #message;
+  constructor(type, init = {}) {
+    super(type, init);
+    init ??= {};
+    this.#message = {data: init.data ?? null, origin: String(init.origin ?? ''), lastEventId: String(init.lastEventId ?? ''), source: init.source ?? null, ports: Object.freeze(Array.from(init.ports ?? []))};
+  }
+  get data() { return this.#message.data; }
+  get origin() { return this.#message.origin; }
+  get lastEventId() { return this.#message.lastEventId; }
+  get source() { return this.#message.source; }
+  get ports() { return this.#message.ports; }
+}
+Object.defineProperty(MessageEvent.prototype, Symbol.toStringTag, {value: 'MessageEvent', configurable: true});
+
 export class CustomEvent extends Event {
   #detail;
   constructor(type, init = {}) {
@@ -346,14 +361,23 @@ function listenerTarget(target) { return target==null&&ownedGlobalDocument?event
 function dictionaryOptions(options) { return options != null && (typeof options === 'object' || typeof options === 'function'); }
 function listenerCapture(options) { return dictionaryOptions(options) ? !!options.capture : !!options; }
 function listenerOptions(options) {
-  let capture = false, once = false, passive = false, signal;
+  let capture = false, once = false, passive, signal;
   if (typeof options === 'boolean') capture = options;
   else if (dictionaryOptions(options)) {
-    capture = !!options.capture; once = !!options.once; passive = !!options.passive;
+    capture = !!options.capture; once = !!options.once;
+    const passiveOption = options.passive;
+    if (passiveOption !== undefined) passive = !!passiveOption;
     signal = options.signal;
     if (signal !== undefined) signalAborted(signal);
   } else capture = !!options;
   return {capture, once, passive, signal};
+}
+function defaultPassiveValue(type, target) {
+  if (type !== 'touchstart' && type !== 'touchmove' && type !== 'wheel' && type !== 'mousewheel') return false;
+  if (isWindowEventTarget(target)) return true;
+  if (!nodeBrand?.(target)) return false;
+  const document = nodeOwner(target) || target;
+  return target === document || target === document.documentElement || target === document.body;
 }
 function findListener(list, callback, capture) {
   for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return list[i];
@@ -374,7 +398,7 @@ export class EventTarget {
     const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
-    const {capture, once, passive, signal} = listenerOptions(options);
+    const {capture, once, passive: passiveOption, signal} = listenerOptions(options);
     if (ignoreListener(callback, signal)) return;
     if (!storage.__listeners) storage.__listeners = new Map();
     let list = storage.__listeners.get(type);
@@ -383,6 +407,7 @@ export class EventTarget {
     // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
     // snapshot, so a listener the current dispatch removed must be skipped (WHATWG).
     // Initialized here to keep the listener object shape monomorphic on the hot path.
+    const passive = passiveOption === undefined ? defaultPassiveValue(type, target) : passiveOption;
     const listener = { callback, capture, once, passive, removed: false, abortCleanup: null };
     list.push(listener);
     signalListenerChanged(target, type, 1);
@@ -793,6 +818,7 @@ const ON_EVENTS = [
   'pointerenter', 'pointerleave', 'pointercancel', 'touchstart', 'touchend',
   'touchmove', 'animationstart', 'animationend', 'transitionend', 'paste', 'copy',
   'cut', 'drop', 'dragstart', 'dragover', 'dragend', 'select', 'invalid', 'beforeinput',
+  'abort', 'loadstart', 'loadend', 'progress', 'readystatechange',
 ];
 for (const type of ON_EVENTS) {
   const slot = '__on_' + type;

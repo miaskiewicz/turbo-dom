@@ -13,12 +13,13 @@ export function xmlMime(path) {
   if (ext === '.js') return 'text/javascript; charset=utf-8';
   if (ext === '.xhtml' || ext === '.xht') return 'application/xhtml+xml';
   if (ext === '.xml') return 'application/xml';
+  if (ext === '.svg') return 'image/svg+xml';
   if (ext === '.html' || ext === '.htm') return 'text/html; charset=utf-8';
   return 'application/octet-stream';
 }
 
 export function validateXmlPath(source, variant) {
-  if (!/^(?:dom|domxpath)\/[A-Za-z0-9_./-]+\.(?:xml|xhtml|xht)$/.test(source) ||
+  if (!/^(?:dom|domxpath)\/[A-Za-z0-9_./-]+\.(?:xml|xhtml|xht|svg)$/.test(source) ||
       source.split('/').includes('..') || variant !== `/${source}`) {
     throw new Error('unsupported XML source or variant');
   }

@@ -2,6 +2,7 @@
 // These files use synchronous testharness tests and only tracked local scripts.
 // The two XML processors are not emulated by the HTML document adapters.
 export const NODE_XML_CHROME_CASES = Object.freeze([
+  'dom/nodes/Element-childElementCount-dynamic-add-svg.svg',
   'dom/nodes/Attr-prefix-xhtml.xhtml',
   'dom/nodes/Comment-in-doctype.xhtml',
   'dom/nodes/Document-constructor-xml.xml',
@@ -26,6 +27,7 @@ export const NODE_XML_CHROME_CASES = Object.freeze([
 ]);
 // These fixtures execute synchronous tests after the authored nodes are parsed.
 export const NODE_XML_BROWSER_ENV_BLOBS = Object.freeze({
+  'dom/nodes/Element-childElementCount-dynamic-add-svg.svg':'68f01ad1857e366d4db8d081c83969247890fd8016b1297c7e6774d27b38819e',
   'dom/nodes/Document-constructor-xml.xml':'d359d697f6064ddfaa6d8a79b5731b50f99205ac0ced47d4a932ef290b667d8d',
   'dom/nodes/Node-contains-xml.xml':'1be8b5ef677e2c4cc86dec63faaca7796e9da7ebf477144db635673406577b71',
   'dom/nodes/Element-childElement-null-xhtml.xhtml':'75947f00b728c66976aed11d807444a9b451b8b549bec2b59514bff2234c4f11',

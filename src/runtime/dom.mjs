@@ -15,6 +15,7 @@ import { formValueString, formTextareaValue } from './form-intrinsics.mjs';
 import { sanitizeControlValue } from './form-control-value.mjs';
 import { validity, willValidate, setCustomValidity, validationMessage, checkValidity, installFormValidationInternals } from './form-validity.mjs';
 import { orderPiAttributes } from './pi-order.mjs';
+import {installBodyWindowEvents} from './body-window-events.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
@@ -874,8 +875,11 @@ export class Node extends EventTarget {
     let ref = privateNextSibling(oldNode);
     if (ref === newNode) ref = privateNextSibling(newNode);
     if (documentParent) assertDocumentInsertion(this, [newNode], ref, [oldNode]);
-    cssOriginApply(METHOD.removeChild, this, [oldNode]);
-    cssOriginApply(METHOD.insertBefore, this, [newNode, ref]);
+    if (newNode !== oldNode) insertBatch(this, [newNode], ref, [oldNode], false, documentParent);
+    else {
+      cssOriginApply(METHOD.removeChild, this, [oldNode]);
+      cssOriginApply(METHOD.insertBefore, this, [newNode, ref]);
+    }
     return oldNode;
   }
 
@@ -1075,7 +1079,7 @@ function knownTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
+      DocumentType, Attr, Element, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -2972,6 +2976,15 @@ function tokenElementClass(name,tag) {
 export const HTMLAreaElement=tokenElementClass('HTMLAreaElement','area');
 export const HTMLLinkElement=tokenElementClass('HTMLLinkElement','link');
 export const HTMLIFrameElement=tokenElementClass('HTMLIFrameElement','iframe');
+for(const name of ['contentWindow','contentDocument'])cssOriginDefine(HTMLIFrameElement.prototype,name,{
+  configurable:true,enumerable:true,get(){tokenListInterface(this,'','iframe');return null;},
+});
+installBodyWindowEvents(Element,EventTarget,node=>{
+  if(!cssNativeElementBrand(node))throw new TypeError('Illegal invocation');
+  if(collectionElementNamespace(node)!=='' || !['body','frameset'].includes(formControlName(node)))return undefined;
+  return collectionElementDocument(node)?.defaultView??null;
+});
+export const HTMLHeadingElement=tokenElementClass('HTMLHeadingElement','h1');
 export const HTMLOutputElement=tokenElementClass('HTMLOutputElement','output');
 export const HTMLLabelElement=tokenElementClass('HTMLLabelElement','label');
 export const HTMLScriptElement=tokenElementClass('HTMLScriptElement','script');
@@ -3059,6 +3072,7 @@ for(const [Type,tag] of [[HTMLLabelElement,'label'],[HTMLScriptElement,'script']
 const tokenElementTypes = {__proto__:null,
  table:HTMLTableElement, thead:HTMLTableSectionElement, tbody:HTMLTableSectionElement, tfoot:HTMLTableSectionElement,
  tr:HTMLTableRowElement, td:HTMLTableCellElement, th:HTMLTableCellElement, area:HTMLAreaElement, link:HTMLLinkElement,
+ h1:HTMLHeadingElement,h2:HTMLHeadingElement,h3:HTMLHeadingElement,h4:HTMLHeadingElement,h5:HTMLHeadingElement,h6:HTMLHeadingElement,
  iframe:HTMLIFrameElement, output:HTMLOutputElement, label:HTMLLabelElement, script:HTMLScriptElement,
  template:HTMLTemplateElement, form:HTMLFormElement,
 };
@@ -3630,7 +3644,7 @@ function replaceChildrenCore(...nodes) {
       added = prepareDocumentVariadic(added);
       assertDocumentInsertion(this, added, null, EMPTY_NODES);
     }
-    if (observed(this)) { insertBatch(this, added, null, cssNativeArray(internalChildren(this))); return; }
+    if (observed(this)) { insertBatch(this, added, null, cssNativeArray(internalChildren(this)), false, undefined, true); return; }
     const removedBases = cssOriginApply(METHOD.detachKids, this, []);
     setPrivateKids(this, cssNativeArray());
     cssOriginApply(METHOD.touch, this, [null, removedBases]);
@@ -3927,7 +3941,7 @@ function uniqueDetachedNodes(flat) {
   for (let index = backwards.length - 1; index >= 0; index--) documentAppend(result, backwards[index]);
   return result;
 }
-function detachForInsert(nodes, documentParent = false) {
+function detachForInsert(nodes, documentParent = false, quietParent = null) {
   const flat = [];
   for (let index = 0; index < nodes.length; index++) {
     const n = nodes[index];
@@ -3939,7 +3953,10 @@ function detachForInsert(nodes, documentParent = false) {
       for (let i = 0; i < kids.length; i++) documentAppend(flat, kids[i]);
     } else {
       const parent = privateParent(n);
-      if (parent) cssOriginApply(METHOD.removeChild, parent, [n]);
+      if (parent) {
+        if (parent === quietParent) moQuiet++;
+        try { cssOriginApply(METHOD.removeChild, parent, [n]); } finally { if (parent === quietParent) moQuiet--; }
+      }
       documentAppend(flat, n);
     }
   }
@@ -4454,14 +4471,15 @@ function writeBatchInsertion(parent,gone,flat,before) {
   } finally { moQuiet--; }
   return previous;
 }
-function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentParent = undefined) {
+function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentParent = undefined, replaceAll = false) {
   if (documentParent === undefined) documentParent = isRuntimeDocument(parent);
   assertBatchInsertion(parent,nodes,ref,replaced,afterRef,documentParent);
-  const flat = detachForInsert(nodes, documentParent);
+  const flat = detachForInsert(nodes, documentParent, replaceAll ? parent : null);
   const before = resolveBefore(parent, ref, afterRef), gone = [];
   for (let i = 0; i < replaced.length; i++) if (privateParent(replaced[i]) === parent) documentAppend(gone, replaced[i]);
   const previous = writeBatchInsertion(parent,gone,flat,before);
-  if (flat.length !== 0 || gone.length !== 0) notifyMutation(parent, 'childList', flat, gone, before, null, null, previous);
+  const removed = replaceAll ? replaced : gone;
+  if (flat.length !== 0 || removed.length !== 0) notifyMutation(parent, 'childList', flat, removed, before, null, null, previous);
 }
 
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
@@ -5966,7 +5984,7 @@ function registerMutationObserver(document, obs, target, options) {
 function enqueueMutationRecord(observer, record) {
   const state = observerState(observer);
   if (!state) throw new TypeError('Illegal invocation');
-  treePrivateAppend(state.records, record);
+  treePrivateAppend(state.records, mutationRecord(record));
 }
 function takeMutationRecords(observer) {
   const state = observerState(observer);
@@ -5989,6 +6007,34 @@ function mutationAttributeFilter(filterValue) {
       filter = cssOriginApply(moArrayFrom, moArray, [iterable, value => `${value}`]);
     }
   return filter;
+}
+const mutationRecordStates = new WeakMap();
+function mutationRecordField(record, name) {
+  const state = mutationRecordStates.get(record);
+  if (!state) throw new TypeError('Illegal invocation');
+  return state[name];
+}
+function mutationRecord(record) {
+  const result = Object.create(MutationRecord.prototype);
+  mutationRecordStates.set(result, {...record, addedNodes:staticNodeList(record.addedNodes), removedNodes:staticNodeList(record.removedNodes)});
+  return result;
+}
+export class MutationRecord {
+  constructor() { throw new TypeError('Illegal constructor'); }
+  get type() { return mutationRecordField(this, 'type'); }
+  get target() { return mutationRecordField(this, 'target'); }
+  get addedNodes() { return mutationRecordField(this, 'addedNodes'); }
+  get removedNodes() { return mutationRecordField(this, 'removedNodes'); }
+  get previousSibling() { return mutationRecordField(this, 'previousSibling'); }
+  get nextSibling() { return mutationRecordField(this, 'nextSibling'); }
+  get attributeName() { return mutationRecordField(this, 'attributeName'); }
+  get attributeNamespace() { return mutationRecordField(this, 'attributeNamespace'); }
+  get oldValue() { return mutationRecordField(this, 'oldValue'); }
+}
+Object.defineProperty(MutationRecord.prototype, Symbol.toStringTag, {value:'MutationRecord',configurable:true});
+for (const name of ['type','target','addedNodes','removedNodes','previousSibling','nextSibling','attributeName','attributeNamespace','oldValue']) {
+  const descriptor = Object.getOwnPropertyDescriptor(MutationRecord.prototype, name);
+  Object.defineProperty(MutationRecord.prototype, name, {...descriptor,enumerable:true});
 }
 export class MutationObserver {
   constructor(callback) {
@@ -6810,7 +6856,7 @@ function captureRealmTemplate(constructor,cache=realmTemplates) {
   return template;
 }
 const scopedRealmTemplates=new WeakMap();
-const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,XMLDocument],nodeRealmParents=new WeakMap();
+const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement, HTMLHeadingElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,XMLDocument],nodeRealmParents=new WeakMap();
 function realmTemplateWithoutLegacyXml(template) {
 
     const keys=[], descriptors={__proto__:null};

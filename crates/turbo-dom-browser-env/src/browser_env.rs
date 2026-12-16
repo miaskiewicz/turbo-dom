@@ -5073,62 +5073,28 @@ fn set_outer_html<'s>(
     if xml_documents::set_markup(scope, node, parent, &html, true) {
         return;
     }
+    let children = with_tree_mut(|tree| tree.parse_inner_html_utf16(parent, &html))
+        .unwrap_or_default();
     let parent_object = wrap(scope, parent);
-    if !dom_mutations::disconnect_for_removal(scope, args.holder(), true) {
+    let parsed = children
+        .iter()
+        .map(|&child| wrap(scope, child))
+        .collect::<Vec<_>>();
+    for &object in &parsed {
+        custom_elements::parsed_with_context(scope, object, parent_object);
+        template_contents::realize(scope, object);
+    }
+    let mark = custom_elements::event_mark(scope);
+    let prepared = custom_elements::prepare_parser_inserted(scope, parent_object, &parsed);
+    if !dom_mutations::insert(scope, parent, &children, Some(node), &[node]) {
         return;
     }
     let _parent_owner = DomScope::for_object(scope, parent_object);
-    let Some(parent) = handle_of(scope, parent_object) else {
-        return;
-    };
-    let owner = dom_id_of(scope, parent_object);
-    let node = handle_of(scope, args.holder())
-        .filter(|_| dom_id_of(scope, args.holder()) == owner)
-        .filter(|&node| with_tree(|tree| tree.parent(node) == Some(parent)).unwrap_or(false));
-    let Some(node) = node else {
-        throw_dom_error(
-            scope,
-            "NotFoundError",
-            "The outerHTML target is no longer a child of its parent.",
-        );
-        return;
-    };
-    let position = with_tree(|tree| {
-        let children = tree.children(parent);
-        children
-            .iter()
-            .position(|&child| child == node)
-            .map(|index| (index, children.len()))
-    })
-    .flatten();
-    range_live::removing(scope, node);
-    let mark = custom_elements::event_mark(scope);
-    with_tree_mut(|tree| {
-        tree.insert_adjacent_html_utf16(node, "beforebegin", &html);
-        tree.remove_child(parent, node);
-    });
-    let object = wrap(scope, parent);
-    template_contents::realize(scope, object);
-    let mut parsed = Vec::new();
-    if let Some((index, previous_count)) = position {
-        let count = with_tree(|tree| tree.children(parent).len()).unwrap_or(previous_count - 1);
-        let added = count.saturating_add(1).saturating_sub(previous_count);
-        for child in with_tree(|tree| {
-            tree.children(parent)
-                .into_iter()
-                .skip(index)
-                .take(added)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default()
-        {
-            let child = wrap(scope, child);
-            template_contents::mark_parsed(scope, child, true);
-            parsed.push(child);
-        }
-        range_live::inserting(scope, parent, index, added);
+    template_contents::realize(scope, parent_object);
+    for &object in &parsed {
+        template_contents::mark_parsed(scope, object, true);
     }
-    custom_elements::parser_inserted(scope, object, &parsed, mark, None);
+    custom_elements::parser_inserted(scope, parent_object, &parsed, mark, prepared);
 }
 
 /// `children` = element-only child nodes (HTMLCollection-ish array).

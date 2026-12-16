@@ -20,7 +20,7 @@ import {
   SVGElement,
   MathMLElement,
   HTMLAnchorElement,
-  HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement,
+  HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement,
   HTMLInputElement,
   HTMLTextAreaElement,
 } from './dom.mjs';
@@ -61,7 +61,7 @@ const bufferMethods = objectFromEntries(
     .filter((name) => name !== 'constructor' && name !== 'soa')
     .map((name) => [name, descriptor(Buffer.prototype, name).value]),
 );
-const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement, Document];
+const constructors = [Element, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement, Document];
 const originalPrototypes = new NativeWeakSet();
 const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.prototype.add;
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
@@ -84,7 +84,7 @@ function originalValue(object,name,value) { const field=descriptor(object,name);
 
 const nodeFields = '__listeners';
 function constructionFields(Constructor) {
-  if ([Element, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
+  if ([Element, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
     return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );

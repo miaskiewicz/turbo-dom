@@ -1,3 +1,5 @@
+import {validAssertionDelivery} from './assertion-delivery-proof.mjs';
+import {OBSERVER_NEXT50_BLOBS,isObserverNext50,isObserverNext50Helper} from './cohorts/observer-next50.mjs';
 import {CANCELED_SOURCE} from './canceled-assertion-guard.mjs';
 import {validNativeAssertionEvidence} from './native-assertion-scope.mjs';
 import { reviewMissingImageResource } from './removed-image-resource.mjs';
@@ -81,6 +83,10 @@ export function batteryOutcome(result) {
 }
 export function checkedBatteryOutcome(result, engine, source) {
   const outcome = batteryOutcome(result);
+  if(engine==='npm'&&Object.hasOwn(OBSERVER_NEXT50_BLOBS,source)&&['complete','incomplete'].includes(outcome)){
+    if(!validAssertionDelivery(result.assertionHost))return 'harness-error';
+    if(result.assertionHost.observerTextScriptSha256&&(source!=='dom/nodes/MutationObserver-textContent.html'||result.resources?.[source]!==OBSERVER_NEXT50_BLOBS[source]))return 'harness-error';
+  }
   if (['complete','incomplete'].includes(outcome) && !validNativeAssertionEvidence(engine,{...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && engine === 'chrome' && !validChromeDelivery({...result,file:source})) return 'harness-error';
   if (outcome === 'complete' && !validPrecreatedLoad(engine, { ...result, file:source })) return 'harness-error';
@@ -105,7 +111,7 @@ export function workerBudget(worker, row) {
 
 export function workerRequiresResources(script, row) {
   if (script === 'npm-window-event-worker.mjs' && (row?.source === CANCELED_SOURCE || row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
-  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
+  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','observer-next50-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
@@ -218,7 +224,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   }
   checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
   checkedSource = preflightInertXmlBase(row, engine, authored, checkedSource);
-  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || ((['chrome','browserEnv','npm'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: isObserverNext50(row.source,row.url,bytes) || chromeNodeAsync || ((['chrome','browserEnv','npm'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
@@ -236,8 +242,11 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       resources[key] = value;
     }
-  } else if (/\.(?:html?|xml|xhtml|xht)$/.test(row.source)) {
-    const source = readFileSync(resolve(root, row.source), 'utf8');
+  } else if (/\.(?:html?|xml|xhtml|xht|svg)$/.test(row.source)) {
+    let source = readFileSync(resolve(root, row.source), 'utf8');
+    if (row.source === 'dom/nodes/Element-childElementCount-dynamic-add-svg.svg' &&
+        gitBlobHash(authored) === 'd149f1ea3f157845126cc7b9a67fa28518996b11')
+      source = source.replace(/(<\/?)(h:script)(?=[\s/>])/g, '$1script');
     for (const [, attrs] of source.matchAll(/<script\b([^>]*?)(?:\/\s*>|>[\s\S]*?<\/script\s*>)/gi)) {
       const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
       if (!match) continue;
@@ -247,7 +256,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
         const helperSource = readFileSync(resolve(root, key), 'utf8');
-        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
+        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || isObserverNext50Helper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;

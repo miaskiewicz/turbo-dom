@@ -1,4 +1,5 @@
 import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
+import {createWindowNamedAccess} from './window-named-properties.mjs';
 import {registerXPathWindow,unregisterXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
 import { ValidityState } from './form-validity.mjs';
 import { ErrorEvent, installErrorReporting, uninstallErrorReporting } from './error-reporting.mjs';
@@ -25,7 +26,7 @@ import { isCssHostProxy } from './css-host-identity.mjs';
 import {
   Storage, makeMatchMedia,
   IntersectionObserver, ResizeObserver,
-  FileReader, makeCanvasStub,
+  FileReader as FileReaderBase, makeCanvasStub,
   makeLocation, makeHistory,
 } from './stubs.mjs';
 import { DOMRect, DOMRectReadOnly, DOMRectList } from './dom-rect.mjs';
@@ -35,13 +36,13 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
-  MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
+  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
   EventTarget, ownEventRealmGlobal, unregisterWindowEventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
-  CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
+  CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, MessageEvent,
 } from './events.mjs';
 
 const OwnedWindowTypeError=TypeError;
@@ -374,7 +375,6 @@ const SHARED_LAZY = {
     permissions: { query: async () => ({ state: 'prompt', addEventListener() {}, removeEventListener() {} }) },
     sendBeacon: () => true, vibrate: () => false,
   }),
-  performance: () => ({ now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }),
   Storage: () => Storage,
   devicePixelRatio: () => 1,
   innerWidth: () => 1024,
@@ -634,6 +634,20 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     dispatchEvent: (e) => dispatchWindowEvent(windowProxy, e),
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
+    postMessage(data, targetOrigin = '/', transfer) {
+      if (targetOrigin !== null && typeof targetOrigin === 'object') { transfer = targetOrigin.transfer; targetOrigin = targetOrigin.targetOrigin ?? '/'; }
+      targetOrigin = String(targetOrigin);
+      const origin = new URL(resolveWindowURLToken(urlState)).origin;
+      let destination = targetOrigin;
+      if (destination !== '*' && destination !== '/') {
+        try { destination = new URL(destination).origin; } catch { throw new DOMException('Invalid target origin', 'SyntaxError'); }
+      }
+      const cloned = hostStructuredClone(data, transfer === undefined ? undefined : {transfer});
+      (globalThis.setTimeout || hostSetTimeout)(() => {
+        if (destination !== '*' && destination !== '/' && destination !== new URL(resolveWindowURLToken(urlState)).origin) return;
+        dispatchTrustedEvent(windowProxy, new MessageEvent('message', {data: cloned, origin, source: windowProxy}));
+      }, 0);
+    },
   };
 
   installObservableWindowAliases(observable,base,textRealm);
@@ -656,6 +670,9 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     }, 0);
   }
   const lazy = {
+    FileReader: () => class FileReader extends FileReaderBase { constructor() { super(); registerEventTargetConformance(this, document); } },
+    XMLHttpRequest: () => makeXHR(document),
+    performance: () => registerEventTargetConformance(Object.assign(new EventTarget(), { now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }), document),
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
     origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
@@ -675,18 +692,20 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     lazy.XPathEvaluator=()=>xpathConstructor(document,'XPathEvaluator');
   }
 
+  const namedWindowValue=createWindowNamedAccess(document);
   const windowHandler = {
     __proto__:windowHandlerPrototype,
     get(t, k) {
       if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return windowProxy;
       if (k in t) {materializeTextRealm(t,k);return t[k];}
       if (k in STATIC_BASE) return STATIC_BASE[k];
-      return materializeLazy(t, k, lazy, touched);
+      if(k in lazy || k in SHARED_LAZY)return materializeLazy(t,k,lazy,touched);
+      return namedWindowValue(k);
     },
     set(t, k, v) { materializeTextRealm(t,k); if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
     has(t, k) {
       return k in t || k in STATIC_BASE || k in lazy || k in SHARED_LAZY ||
-        k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top';
+        k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top' || namedWindowValue(k)!==undefined;
     },
     // so vi.spyOn(window, 'scrollTo'/'open'/…) finds STATIC_BASE methods as own
     // props; spyOn then defineProperty's the spy onto base (target), shadowing it.
@@ -905,21 +924,21 @@ const TURBO_FILE = makeFile();
 
 // Minimal XMLHttpRequest backed by fetch — enough that libraries that construct
 // one and issue a request don't crash. No-network setups still get a clean object.
-function makeXHR() {
-  return class XMLHttpRequest {
+function makeXHR(document) {
+  return class XMLHttpRequest extends EventTarget {
     constructor() {
+      super();
+      if (document) registerEventTargetConformance(this, document);
       this.readyState = 0; this.status = 0; this.statusText = ''; this.response = ''; this.responseText = '';
       this.responseType = ''; this.timeout = 0; this.withCredentials = false;
       this.onreadystatechange = null; this.onload = null; this.onerror = null; this.onabort = null;
-      this.__headers = {}; this.__method = 'GET'; this.__url = ''; this.__listeners = new Map(); this.__aborted = false;
+      this.__headers = {}; this.__method = 'GET'; this.__url = ''; this.__aborted = false;
     }
     open(method, url) { this.__method = method; this.__url = url; this.readyState = 1; this.__fire('readystatechange'); }
     setRequestHeader(k, v) { this.__headers[k] = v; }
     getResponseHeader() { return null; }
     getAllResponseHeaders() { return ''; }
-    addEventListener(t, cb) { const l = this.__listeners.get(t) || []; l.push(cb); this.__listeners.set(t, l); }
-    removeEventListener(t, cb) { const l = this.__listeners.get(t); if (l) this.__listeners.set(t, l.filter((x) => x !== cb)); }
-    __fire(type) { const ev = { type, target: this }; if (typeof this['on' + type] === 'function') this['on' + type](ev); for (const cb of this.__listeners.get(type) || []) cb(ev); }
+    __fire(type) { this.dispatchEvent(new ProgressEvent(type)); }
     abort() { this.__aborted = true; this.readyState = 0; this.__fire('abort'); }
     send(body) {
       const doFetch = liveFetchOrHost();
@@ -1048,7 +1067,7 @@ const STATIC_BASE = {
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
-  Event, ErrorEvent, CustomEvent,
+  Event, ErrorEvent, CustomEvent, MessageEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,
@@ -1080,7 +1099,7 @@ const STATIC_BASE = {
   HTMLSpanElement: tagClass('span'), HTMLParagraphElement: tagClass('p'),
   HTMLUListElement: tagClass('ul'), HTMLLIElement: tagClass('li'),
   HTMLBodyElement: tagClass('body'), HTMLIFrameElement,
-  HTMLHeadingElement: tagClass(/^h[1-6]$/),
+  HTMLHeadingElement,
   // Previously-missing interfaces: undefined globals make `el instanceof HTMLXElement`
   // throw "Right-hand side of 'instanceof' is not an object" — worse than returning
   // false. RTL/React probe these constantly.
@@ -1107,9 +1126,9 @@ const STATIC_BASE = {
   HTMLDataElement: tagClass('data'), HTMLTimeElement: tagClass('time'),
   HTMLSlotElement: tagClass('slot'), HTMLMenuElement: tagClass('menu'),
   HTMLDocument: Document,
-  MutationObserver, DOMParser, XMLSerializer, CSSStyleSheet,
+  MutationObserver, MutationRecord, DOMParser, XMLSerializer, CSSStyleSheet,
   URL: TURBO_URL, URLSearchParams: typeof URLSearchParams !== 'undefined' ? URLSearchParams : undefined,
-  Blob: BlobBase, File: TURBO_FILE, FileReader,
+  Blob: BlobBase, File: TURBO_FILE,
   AbortController, AbortSignal, DOMException: globalThis.DOMException,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
   fetch: hostFetch ? turboFetch : undefined,
@@ -1123,7 +1142,6 @@ const STATIC_BASE = {
   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
   cancelIdleCallback: (id) => hostClearTimeout(id),
   CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
-  XMLHttpRequest: makeXHR(),
   Worker: class Worker { constructor() {} postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} },
   // timers delegate to captured host fns (NOT bare names — installed bare names
   // would resolve back here → recursion)

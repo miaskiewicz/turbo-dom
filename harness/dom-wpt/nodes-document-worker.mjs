@@ -25,6 +25,7 @@ import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { CASES } from './cohorts/nodes.mjs';
 import { NODE_CORE_DOCUMENT_CASES } from './cohorts/nodes-core-document.mjs';
+import { NEXT50_CORE_DOCUMENT_CASES } from './cohorts/next50-core.mjs';
 import { NODE_MOVE_BEFORE_CASES } from './cohorts/nodes-move-before.mjs';
 import { CLASS_DOCUMENT_CASES } from './cohorts/class-document.mjs';
 import { LISTS_DOCUMENT_CASES } from './cohorts/lists-extra.mjs';
@@ -55,6 +56,7 @@ export const SELECTOR_NODE_DOCUMENT_CASES = Object.freeze([
 ]);
 export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
   ...NODE_CORE_DOCUMENT_CASES,
+  ...NEXT50_CORE_DOCUMENT_CASES,
   ...NODE_MOVE_BEFORE_CASES,
   ...CLASS_DOCUMENT_CASES,
   ...LISTS_DOCUMENT_CASES,

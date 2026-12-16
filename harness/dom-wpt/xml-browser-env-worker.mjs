@@ -50,6 +50,9 @@ export function xmlScriptText(inline) {
   }
 }
 export function scriptsForXml(text) {
+  // XHTML script elements may use the declared h prefix in an SVG document.
+  if (/\bxmlns:h\s*=\s*(["'])http:\/\/www\.w3\.org\/1999\/xhtml\1/.test(text))
+    text = text.replace(/(<\/?)(h:script)(?=[\s/>])/g, '$1script');
   if ([...text.matchAll(/<!--[\s\S]*?-->/g)].some(([comment]) => /<script\b/i.test(comment))) throw new Error('script in XML comment unsupported');
   const scripts = documentScripts(text.replace(/<script\b([^<>]*?)\/\s*>/gi, '<script$1></script>'));
   return scripts.map(({source, inline}) => source ? {source,inline:''} : {source:null,inline:xmlScriptText(inline)});
@@ -91,7 +94,7 @@ function cli([rootArg,file,executable,expectedArg]) {
   try {
     const probe = join(dir,'probe.js'), document = join(dir,'fixture.xml');
     writeFileSync(probe,makeDocumentProbe(scripts, file !== XML_CONTAINS_SOURCE, 0, file === XML_CONTAINS_SOURCE)); writeFileSync(document,bytes);
-    const mime = file.endsWith('.xml') ? 'application/xml' : 'application/xhtml+xml';
+    const mime = file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.xml') ? 'application/xml' : 'application/xhtml+xml';
     const run = spawnSync(executable,[probe,document,mime],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',results:[]})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);

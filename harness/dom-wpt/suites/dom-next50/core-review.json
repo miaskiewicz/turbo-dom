@@ -1,0 +1,639 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "note": "Source and helper review only. Not a passing-suite claim. Embedded template scripts require parser-aware extraction.",
+  "cases": [
+    {
+      "source": "dom/nodes/attributes.html",
+      "url": "/dom/nodes/attributes.html",
+      "sha256": "ea0e4e4a96887ac0c0790e5530a7e716229f78bf27fe1644f0fbb6ae80ac2edd",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/attributes.js",
+          "sha256": "9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf"
+        },
+        {
+          "index": 3,
+          "kind": "external",
+          "path": "dom/nodes/productions.js",
+          "sha256": "f500dd3b80c32680931b640c769597912feb2a8f733090967c1962ada4e686e5"
+        },
+        {
+          "index": 4,
+          "kind": "inline",
+          "sha256": "eb814ddcd5481e0b9f2e1c3aaa3e5c20042816f4ddda7a5ecbb793ae7f0436cc"
+        }
+      ],
+      "review": "Appends a loaded iframe and runs async attribute tests in its document.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Comment-constructor.html",
+      "url": "/dom/nodes/Comment-constructor.html",
+      "sha256": "a751d73a93177f4b3590be009a5780a7bbde56218cdf61a03fa7158c4357c8ac",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/Comment-Text-constructor.js",
+          "sha256": "48151dba0b69db6071a8c5b5922858a9daef65d1a1f8246f85adcad30acdacb0"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "0b29ad74363e88e915015a0c7d1303cffdbd62a871498d227eadcd577b5fc68d"
+        }
+      ],
+      "review": "Shared constructor helper appends an iframe and checks a foreign constructor ownerDocument.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Text-constructor.html",
+      "url": "/dom/nodes/Text-constructor.html",
+      "sha256": "59897690a993e56b2120b472b8f805a73b50d3ab958a3752aa60241a2eb56795",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/Comment-Text-constructor.js",
+          "sha256": "48151dba0b69db6071a8c5b5922858a9daef65d1a1f8246f85adcad30acdacb0"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "c473d66a8a236644fede83d7ee56d5cdbaca5ce8e98af9a6b81158c8c07e48f1"
+        }
+      ],
+      "review": "Shared constructor helper appends an iframe and checks a foreign constructor ownerDocument.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Document-createElement.html",
+      "url": "/dom/nodes/Document-createElement.html",
+      "sha256": "bc29eb43b538602cd7a1ad86fb3b9f12f81ebabf6dc9d4590374e3d06e493e67",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "fbbf9a250fc54e0c97c690dd8c583b860bf265c77e7448e21203cedc176ee809"
+        }
+      ],
+      "review": "Async iframe documents and cross-document element-name behavior.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Document-createElementNS.html",
+      "url": "/dom/nodes/Document-createElementNS.html",
+      "sha256": "dd33dabb7f49766f816015e7972593a2788b5210b03bf0d87f6b84865aef6ce5",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/Document-createElementNS.js",
+          "sha256": "afe9bf9bc08be2a708b029c3b943375e6306a915616bfb97b9d79838f0ac9b80"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "c5d145322f02e04b81583e8c48a193d7efe942cbadd1cba6746eefd9b6f9b684"
+        }
+      ],
+      "review": "Async iframe documents with XML namespace/name helper matrix.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Document-createElement-namespace.html",
+      "url": "/dom/nodes/Document-createElement-namespace.html",
+      "sha256": "c2037330b704b3479b09345545a05f7e58a3280945eb9b5513eec5e87cb4df04",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "f7023070466d35292ed2d29c2a0226a5d430fffa09aacebc0a0447431c6e621b"
+        }
+      ],
+      "review": "Iframe onload and browsing-context namespace defaults.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Node-appendChild.html",
+      "url": "/dom/nodes/Node-appendChild.html",
+      "sha256": "5cfaace1133d43be405c6395c29b6dd84032f8f632f89d2c7d32af8d186dd600",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "01dbb91156a5cb213700bbab06bd53d80407484dd63b1188644c0dff143f9d2b"
+        }
+      ],
+      "review": "Parser iframe src=about:blank and frames[0] document adoption plus intrinsic TypeError.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Node-removeChild.html",
+      "url": "/dom/nodes/Node-removeChild.html",
+      "sha256": "c1f30e6ec83e2a15ec2dbe9d40aae716a106ffdf42d57f89e154dceb8b799d76",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/creators.js",
+          "sha256": "40439d36de1fbff92ffd771fcf8ce02215df1815c55a23f4be3c585b63796989"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "44cbf6aebfd88d786f4f9c34ad74e2331848c285c92004a13a67c52d8b40cbac"
+        }
+      ],
+      "review": "Parser blank iframe document and original creators helper plus intrinsic TypeError.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Node-parentNode.html",
+      "url": "/dom/nodes/Node-parentNode.html",
+      "sha256": "b75ea6854d1202d8c187f9b78ccb227dee25c3c65e3f4edefa84bc63b6b04956",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "fd7501c12ddeb9de2ef3efa31f7c7b6026dd3dfe472371f93bfe7b0d5b8ea6b4"
+        }
+      ],
+      "review": "Dynamic iframe onload checks document parent relationship.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html",
+      "sha256": "3c2cc946c385d6919af65a9f0613243266f5e15fa12e78a580b2b48838db1d9d",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "5dc4e4d2cadef844a0e47375fcfd02fb654c2bc8562bc3520a4f37f7731fd91b"
+        }
+      ],
+      "review": "Nested dynamic frame documents and removal must preserve independent document connectivity.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Node-normalize.html",
+      "url": "/dom/nodes/Node-normalize.html",
+      "sha256": "81a2054b1a00e1f766ed1ef64d20147dd6fb7b923c5bebef401c3a2c6c210e9a",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/mutationobservers.js",
+          "sha256": "b6ef8b6ca6262cbc2ad8562fdabbf91ec723f30e2b19cf95b159e038e8052e48"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "3652389b1e434c1fbbdce202dafbd95d5a099651f8da86671a7f146c64546f9a"
+        }
+      ],
+      "review": "Shared mutation observer helper schedules async callback assertions.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/ParentNode-replaceChildren.html",
+      "url": "/dom/nodes/ParentNode-replaceChildren.html",
+      "sha256": "7f773653fd6b3e2cdbf2522766f7aefc64de585c43c1d43cecf42811d6e008dc",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/pre-insertion-validation-hierarchy.js",
+          "sha256": "bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "ad6100cc543060bb81e5d5f2f08b1ef55f030a6c4acd3c89b742eaba7e2458be"
+        }
+      ],
+      "review": "Async observer callbacks and pre-insertion hierarchy validation helper.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All.html",
+      "sha256": "6c357bec5c25f26250866ca6592e781527f76331302102ecced05e4a4a468d53",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/selectors.js",
+          "sha256": "cffc3f46deb933d63d4cb2cfd811d3ec21ec7804faab4826c8aba1868459e8d1"
+        },
+        {
+          "index": 3,
+          "kind": "external",
+          "path": "dom/nodes/ParentNode-querySelector-All.js",
+          "sha256": "39fc48041ffc3fc998664251da1d56e8920f203688916b9b3cf9718fc62a4afe"
+        },
+        {
+          "index": 4,
+          "kind": "inline",
+          "sha256": "4730446ca79d6213856fe04dbf143c38a4aedb28213e25702ac5f5d383342245"
+        }
+      ],
+      "review": "Async HTML/XML iframe selector matrix and two large shared helpers.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Element-matches.html",
+      "url": "/dom/nodes/Element-matches.html",
+      "sha256": "68cbaa9dfedd52cce051af5a7c5db668cc6d16e12992b25fcf5dfa2b2ccd4497",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/selectors.js",
+          "sha256": "cffc3f46deb933d63d4cb2cfd811d3ec21ec7804faab4826c8aba1868459e8d1"
+        },
+        {
+          "index": 3,
+          "kind": "external",
+          "path": "dom/nodes/ParentNode-querySelector-All.js",
+          "sha256": "39fc48041ffc3fc998664251da1d56e8920f203688916b9b3cf9718fc62a4afe"
+        },
+        {
+          "index": 4,
+          "kind": "external",
+          "path": "dom/nodes/Element-matches.js",
+          "sha256": "e557f2f3f061a3da5e8bf865f4cfc5edfe0069b30e3f0df4a7c3e495496b1adf"
+        },
+        {
+          "index": 5,
+          "kind": "external",
+          "path": "dom/nodes/Element-matches-init.js",
+          "sha256": "c7541713f43eb67ad85d2fd1f7e14faf666569407f3d330d339d75ee14f3bfc0"
+        },
+        {
+          "index": 6,
+          "kind": "inline",
+          "sha256": "0f8ce81c0f6578c1cd1e4856db3407edac7d8e5b8c388655158658acbd39c290"
+        }
+      ],
+      "review": "Async HTML/XML iframe selector matrix and original shared matches helper program.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Element-webkitMatchesSelector.html",
+      "url": "/dom/nodes/Element-webkitMatchesSelector.html",
+      "sha256": "5b250eea365390f67a0778a8b11ed7c902c38f4af1ea2d0fd87f14ee18783f6d",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "external",
+          "path": "dom/nodes/selectors.js",
+          "sha256": "cffc3f46deb933d63d4cb2cfd811d3ec21ec7804faab4826c8aba1868459e8d1"
+        },
+        {
+          "index": 3,
+          "kind": "external",
+          "path": "dom/nodes/ParentNode-querySelector-All.js",
+          "sha256": "39fc48041ffc3fc998664251da1d56e8920f203688916b9b3cf9718fc62a4afe"
+        },
+        {
+          "index": 4,
+          "kind": "external",
+          "path": "dom/nodes/Element-matches.js",
+          "sha256": "e557f2f3f061a3da5e8bf865f4cfc5edfe0069b30e3f0df4a7c3e495496b1adf"
+        },
+        {
+          "index": 5,
+          "kind": "external",
+          "path": "dom/nodes/Element-matches-init.js",
+          "sha256": "c7541713f43eb67ad85d2fd1f7e14faf666569407f3d330d339d75ee14f3bfc0"
+        },
+        {
+          "index": 6,
+          "kind": "inline",
+          "sha256": "4f2e268f49e430a2f1e8922373c86d53aa33374f1be4f17834de00b804966727"
+        }
+      ],
+      "review": "Async HTML/XML iframe selector matrix and original shared matches helper program.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/insert-adjacent.html",
+      "url": "/dom/nodes/insert-adjacent.html",
+      "sha256": "cd925a26d60ca01fc3b9d0b23ef2e5f4bf04a1d84b215502ef701ee554f40bcf",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "d0d06bdaf615fde8df6ba4cd3ce92e69c6d65e1a075c8190d4a787b4b8915e7e"
+        }
+      ],
+      "review": "Synchronous; exact main-realm npm program and existing native document route pass 14 subtests in both profiles.",
+      "status": "local-smoke-pass-both-profiles"
+    },
+    {
+      "source": "dom/nodes/namespaced-attribute-mutations.html",
+      "url": "/dom/nodes/namespaced-attribute-mutations.html",
+      "sha256": "7e17c2807c01b7131dc3940d7548b5aac1f04cb89e9fec3f1d6ebc9c87bde264",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "c91daf9fe9bdb37b3e7bdfe79700ce99615d4eced67545a54d87ddcd23ead33c"
+        }
+      ],
+      "review": "Promise tests with iframe srcdoc and attached shadow roots; lifecycle and CSS assertions.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
+      "url": "/dom/nodes/remove-next-sibling-during-replace-with.html",
+      "sha256": "a0c64b9ad1d47461a1701ba64e45990f29ce8db67ecae1ac70b914a47cf101d1",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "78e3872c86f3d17dea771e76c36d62a45dea2fc34628a23ae9ee2b4f0fcf2dee"
+        },
+        {
+          "index": 3,
+          "kind": "inline",
+          "sha256": "2db3c89786927bb4084d2e47cb9a8f2b4f4883f5e40f891e84eac738f69cf4eb"
+        }
+      ],
+      "review": "Inserted template script runs while replaceWith mutates siblings; pre-executing template script invalidates test.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/remove-unscopable.html",
+      "url": "/dom/nodes/remove-unscopable.html",
+      "sha256": "5391231a675349d5c68a08e825b446752f8eac199621abb56873ec56f3754af8",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "ab3d4793352145c4b8a63f963f64b2d3bb192294aa29f6cb1c7a6ac591c9ede4"
+        }
+      ],
+      "review": "HTML event handler compilation must resolve unscopable member names in Window scope.",
+      "status": "needs-host-work"
+    },
+    {
+      "source": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "url": "/dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "sha256": "62a1b42dc4fd93a993575a8823f5797b61833977e0428665f03d887c21fa6405",
+      "scripts": [
+        {
+          "index": 0,
+          "kind": "external",
+          "path": "resources/testharness.js",
+          "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+        },
+        {
+          "index": 1,
+          "kind": "external",
+          "path": "resources/testharnessreport.js",
+          "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        {
+          "index": 2,
+          "kind": "inline",
+          "sha256": "f9bd6812f657a2a5a8f3a4702ae828db94d451d6ac4e8d996a300dbb5d2e303c"
+        }
+      ],
+      "review": "Dynamic iframe onload/adoption checks live collection HTMLness changes.",
+      "status": "needs-host-work"
+    }
+  ]
+}

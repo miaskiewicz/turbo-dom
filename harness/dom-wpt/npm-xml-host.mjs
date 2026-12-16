@@ -1,5 +1,5 @@
 // Build a bounded XML document with npm's DOM classes. This host deliberately
-// admits only a bare html doctype; it does not measure XML parser parity.
+// admits an html doctype with an optional comment-only internal subset.
 import {createHarnessDocument} from './npm-conformance-runtime.mjs';
 import { createWindow } from '../../src/runtime/window.mjs';
 
@@ -8,15 +8,15 @@ export const XML_HOST_MODEL='saxes-preparsed-xml-split-window';
 export function createXmlEnvironment(source, mime, url, SaxesParser) {
   if(typeof SaxesParser!=='function') throw Error('XML parser unavailable');
   if(typeof source!=='string' || source.length>1_000_000) throw Error('XML source exceeds host limit');
-  if(!['application/xml','application/xhtml+xml'].includes(mime)) throw Error('unsupported XML MIME');
+  if(!['application/xml','application/xhtml+xml','image/svg+xml'].includes(mime)) throw Error('unsupported XML MIME');
   const impl=createHarnessDocument().implementation;
-  const document=mime==='application/xhtml+xml'?impl.createDocument(HTML_NS,'html'):impl.createDocument(null,null);
+  const document=mime==='application/xhtml+xml'?impl.createDocument(HTML_NS,'html'):mime==='image/svg+xml'?impl.createDocument('http://www.w3.org/2000/svg','svg'):impl.createDocument(null,null);
   if(document.documentElement) document.removeChild(document.documentElement);
   const stack=[document];let nodes=0;
   const parser=new SaxesParser({xmlns:true});
   const append=node=>{if(++nodes>100_000)throw Error('XML node limit');stack.at(-1).appendChild(node)};
   parser.on('doctype',value=>{
-    if(value.trim()!=='html')throw Error('XML DTD is not supported by this host');
+    if(!/^html(?:\s*\[\s*(?:<!--[\s\S]*?-->\s*)*\])?\s*$/.test(value.trim()))throw Error('XML DTD is not supported by this host');
     append(impl.createDocumentType('html','',''));
   });
   parser.on('opentag',tag=>{

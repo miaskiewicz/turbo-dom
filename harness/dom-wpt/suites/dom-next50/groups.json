@@ -9,17 +9,17 @@
     "dom/nodes/Node-appendChild.html",
     "dom/nodes/Node-removeChild.html",
     "dom/nodes/Node-parentNode.html",
-    "dom/nodes/Node-isConnected.html",
+    "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
     "dom/nodes/Node-normalize.html",
     "dom/nodes/ParentNode-replaceChildren.html",
     "dom/nodes/ParentNode-querySelector-All.html",
     "dom/nodes/Element-matches.html",
     "dom/nodes/Element-webkitMatchesSelector.html",
     "dom/nodes/insert-adjacent.html",
-    "dom/nodes/namespaced-attribute-mutations.html",
+    "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
     "dom/nodes/remove-next-sibling-during-replace-with.html",
     "dom/nodes/remove-unscopable.html",
-    "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html"
+    "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
   ],
   "observer": [
     "dom/nodes/MutationObserver-attributes.html",
@@ -36,8 +36,8 @@
   "range": [
     "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
     "dom/nodes/getElementsByClassName-30.htm",
-    "dom/nodes/NodeList-static-length-getter-tampered-1.html",
-    "dom/xpath-evaluation-detached-nodes.html",
+    "dom/nodes/Comment-in-doctype.xhtml",
+    "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
     "dom/nodes/moveBefore/live-range-updates.html",
     "dom/ranges/Range-mutations-dataChange.html",
     "dom/ranges/Range-mutations-replaceData.html",
@@ -56,7 +56,7 @@
     "dom/events/passive-by-default-non-node.html"
   ],
   "abort": [
-    "dom/abort/abort-signal-timeout.html",
-    "dom/abort/reason-constructor.html"
+    "dom/events/event-global.html",
+    "dom/events/event-global-event-targets.html"
   ]
 }

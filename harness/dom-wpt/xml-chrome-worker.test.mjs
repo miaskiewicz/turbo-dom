@@ -6,11 +6,13 @@ test('XML worker keeps XML and XHTML media types', () => {
   assert.equal(xmlMime('case.xhtml'), 'application/xhtml+xml');
   assert.equal(xmlMime('case.xht'), 'application/xhtml+xml');
   assert.equal(xmlMime('case.xml'), 'application/xml');
+  assert.equal(xmlMime('case.svg'), 'image/svg+xml');
   assert.match(xmlMime('resources/testharness.js'), /^text\/javascript/);
 });
 
 test('XML worker rejects foreign paths and variants', () => {
   assert.doesNotThrow(() => validateXmlPath('dom/nodes/example.xhtml', '/dom/nodes/example.xhtml'));
+  assert.doesNotThrow(() => validateXmlPath('dom/nodes/example.svg', '/dom/nodes/example.svg'));
   assert.throws(() => validateXmlPath('dom/../secrets.xml', '/dom/../secrets.xml'));
   assert.throws(() => validateXmlPath('dom/case.xml', '/dom/case.xml?other'));
   assert.throws(() => validateXmlPath('css/test.xml', '/css/test.xml'));
