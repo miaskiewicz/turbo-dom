@@ -112,6 +112,23 @@ fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv
         rv.set(v8::Boolean::new(scope, valid).into());
         return;
     }
+    if operation == "windowPerformance" || operation == "windowPerformanceSet" {
+        let write = operation == "windowPerformanceSet";
+        let valid = object.get_creation_context(scope).is_some_and(|context| {
+            (write || context.get_slot::<WindowPhases>().is_some())
+                && context.global(scope).strict_equals(object.into())
+        });
+        if valid {
+            let name = v8::String::new(scope, "turbo-dom.Window.performance").unwrap();
+            let key = v8::Private::for_api(scope, Some(name));
+            if write {
+                object.set_private(scope, key, args.get(2));
+            } else if let Some(value) = object.get_private(scope, key) {
+                rv.set(value);
+            }
+        }
+        return;
+    }
     if operation == "windowEvent" {
         if let Some(context) = object.get_creation_context(scope) {
             if let Some(state) = context.get_slot::<CurrentEvent>() {
@@ -1152,6 +1169,43 @@ mod tests {
         assert_eq!(
             result.to_rust_string_lossy(scope),
             r#"[[["foreign","child.js",9,3,true,5]],[[true,true,true]],true,1,[[true,2]]]"#
+        );
+        reset();
+    }
+    #[test]
+    fn performance_is_replaceable_and_borrows_the_receiver_window() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_checked(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        let global = parent.global(scope);
+        let child_global = child.global(scope);
+        set_prop(scope, global, "child", child_global.into());
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(()=>{
+          const original=performance,other=child.performance,d=Object.getOwnPropertyDescriptor(window,'performance');
+          if(d.get.name!=='get performance'||d.set.name!=='set performance'||d.get.length!==0||d.set.length!==1||!d.enumerable||!d.configurable)throw new Error('performance descriptor');
+          if(d.get.call(undefined)!==original||d.get.call(null)!==original||d.get.call(child)!==other||other===original)throw new Error('performance receiver');
+          let hooks=0,errors=0;const fake=new Proxy({},{get(){hooks++;throw Error('guest')},getPrototypeOf(){hooks++;throw Error('guest')}});
+          try{d.get.call(fake)}catch(e){if(e instanceof TypeError)errors++}
+          try{d.set.call(fake,1)}catch(e){if(e instanceof TypeError)errors++}
+          if(hooks||errors!==2)throw new Error('performance brand');
+          d.set.call(child,37);
+          if(child.performance!==37||performance!==original||d.get.call(child)!==other)throw new Error('foreign replacement');
+          performance={now(){return 42}};
+          const replaced=Object.getOwnPropertyDescriptor(window,'performance');
+          if(performance.now()!==42||!replaced.writable||!replaced.enumerable||!replaced.configurable||replaced.get!==undefined||d.get.call(window)!==original)throw new Error('performance replacement');
+        })()"#,
         );
         reset();
     }

@@ -162,7 +162,11 @@
     method(PerformanceType.prototype,'now',function(){check(this);return native('performanceNow');},0);
     getter(PerformanceType.prototype,'timeOrigin',function(){check(this);return origin;});
     define(g,'Performance',{value:PerformanceType,writable:true,configurable:true});
-    define(g,'performance',{value:performanceObject,writable:false,enumerable:true,configurable:true});
+    native('windowPerformanceSet',g,performanceObject);
+    const receiver=value=>{const target=value==null?g:value;if(!native('windowEventBrand',target))throw new ErrorType('Illegal invocation');return target;};
+    define(g,'performance',{enumerable:true,configurable:true,
+      get:make(function(){return native('windowPerformance',receiver(this));},'get performance',0),
+      set:make(function(value){define(receiver(this),'performance',{value,writable:true,enumerable:true,configurable:true});},'set performance',1)});
   }
   for(const name of ['FileReader','XMLHttpRequest'])if(typeof g[name]==='undefined'){
     const Implementation=class extends NativeTarget{};
