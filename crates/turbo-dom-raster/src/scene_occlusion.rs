@@ -747,7 +747,7 @@ impl PreparedPaintScene {
                     SceneGroupPaintEvent::OpacityGroupComposited { fragment_index }
                         if selected_groups.contains(fragment_index) =>
                     {
-                        last_effect = Some(position)
+                        last_effect = Some(position);
                     }
                     _ => {}
                 }

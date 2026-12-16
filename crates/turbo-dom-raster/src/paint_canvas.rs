@@ -151,10 +151,10 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
             Op::FillPattern(p) => state.fill = Some((p.transform, p.smoothing)),
             Op::StrokePattern(p) => state.stroke = Some((p.transform, p.smoothing)),
             Op::FillRect(..) | Op::Fill | Op::FillText { .. } => {
-                check_pattern_transform(state.ctm, state.fill, state.alpha)?
+                check_pattern_transform(state.ctm, state.fill, state.alpha)?;
             }
             Op::StrokeRect(..) | Op::Stroke | Op::StrokeText { .. } => {
-                check_pattern_transform(state.ctm, state.stroke, state.alpha)?
+                check_pattern_transform(state.ctm, state.stroke, state.alpha)?;
             }
             _ => {}
         }
@@ -177,8 +177,7 @@ fn check_pattern_transform(
         return Err("canvas pattern global alpha is unsupported".into());
     }
     let integer_scale = |[a, b, c, d, e, f]: [f32; 6]| {
-        a >= 2.0
-            && a <= 16.0
+        (2.0..=16.0).contains(&a)
             && a.fract() == 0.0
             && b == 0.0
             && c == 0.0

@@ -176,11 +176,10 @@ pub(crate) fn parse_ops(ops_json: &str) -> Result<Vec<Op>, String> {
                     return Err("canvas pattern global alpha precision is unsupported".into());
                 }
             }
-            let name = match tuple.first().and_then(serde_json::Value::as_str) {
-                Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) => {
-                    name
-                }
-                _ => continue,
+            let Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) =
+                tuple.first().and_then(serde_json::Value::as_str)
+            else {
+                continue;
             };
             let count = match name {
                 "translate" | "scale" => 2,
