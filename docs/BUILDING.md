@@ -1,7 +1,20 @@
 # Building and contributing
 
-Use Node 24+ for development and Rust 1.98.0, matching CI and `mise.toml`.
-The npm package declares Node 18+; a runner's own Node requirement also applies.
+`mise.toml` selects Node 24 for local development and Rust 1.98.0.
+CI uses Rust 1.98.0 but selects Node per job: the base JavaScript tests and
+parser/CSS N-API builds use Node 22; the JavaScript complexity job uses Node 24.
+Use Node 22 when reproducing the base JavaScript CI gate.
+
+The npm package declares Node 18+ in `package.json`; a test runner's own Node
+requirement also applies. This engine range does not imply every optional native
+host is available on every Node version. Optional Promise and HTMLCollection
+jobs use exactly Node 26.11.0 / ABI147, with matching headers and admitted build
+flags. The Promise inventory lists Linux x64 GNU, Linux arm64 GNU, macOS arm64
+and Windows x64; the collection inventory admits only macOS arm64. These are
+separate from the parser/CSS N-API matrix, and an inventory entry or configured
+CI job is not proof of a completed platform run. See the [Promise host](../native-promise/README.md)
+and [collection host](../native-collections/README.md) for capability and fallback limits.
+
 Rust MSRV is 1.89 for DOM/layout/raster and 1.91 for browser-env/V8.
 
 ## npm artifacts and tests
