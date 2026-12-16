@@ -478,9 +478,12 @@ fn paint_polygon_mask<T: RasterTarget>(
         }
         let [x, y] = polygon.points[start];
         builder.move_to(fragment.x + x, fragment.y + y);
-        for i in start + 1..end {
-            let [x, y] = polygon.points[i];
-            if let Some([a, b]) = polygon.curves[i] {
+        for (&[x, y], &curve) in polygon.points[start..end]
+            .iter()
+            .zip(&polygon.curves[start..end])
+            .skip(1)
+        {
+            if let Some([a, b]) = curve {
                 builder.cubic_to(
                     fragment.x + a[0],
                     fragment.y + a[1],
@@ -2339,6 +2342,107 @@ fn paint_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cubic_polygon_mask_preserves_contours_and_fragment_offset() {
+        // Both cubics have linear x(t), so their y boundary is analytic.
+        // A fixed child exercises the ancestor mask without an own-box clip.
+        let html = r#"<style>html,body{margin:0}#a{position:absolute;
+            left:17px;top:23px;width:120px;height:70px;
+            clip-path:path("M0 60 C20 0 40 0 60 60 Z
+                            M80 50 C90 10 100 10 110 50 Z")}
+            #b{position:fixed;left:0;top:0;width:160px;height:110px;
+            background:red;z-index:10}</style><div id=a><div id=b></div></div>"#;
+        let tree = turbo_dom_layout::parse_html_tree(html);
+        let mut styled = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            160.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        let mut identities = Vec::new();
+        fn certify(
+            nodes: &mut [turbo_dom_layout::StyledNode],
+            path: &mut Vec<usize>,
+            identities: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+        ) {
+            use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+            for (index, node) in nodes.iter_mut().enumerate() {
+                path.push(index);
+                identities.push(SourceIdentity {
+                    id: SourceId(identities.len() as u64 + 1),
+                    path: path.clone(),
+                });
+                if let turbo_dom_layout::StyledNode::Element(element) = node {
+                    element.style = element
+                        .style
+                        .clone()
+                        .with_native_clip_context_from(&element.style, 1.0);
+                    certify(&mut element.children, path, identities);
+                }
+                path.pop();
+            }
+        }
+        certify(&mut styled, &mut Vec::new(), &mut identities);
+        let fonts = turbo_dom_layout::FontRegistry::new();
+        let decoded = crate::PaintImages::default();
+        let resolver = crate::PaintImageResolver(&decoded);
+        let images = turbo_dom_layout::ImageCtx {
+            resolver: &resolver,
+            body_height: None,
+        };
+        let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+            width: 160.0,
+            height: 110.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let scene = crate::PreparedPaintScene::from_styled(
+            &styled,
+            &identities,
+            &inputs,
+            Default::default(),
+        )
+        .unwrap();
+        let png = scene
+            .screenshot(160, 110, Rgba::new(0, 255, 255, 255), 1.0)
+            .unwrap()
+            .png()
+            .unwrap();
+        let pixels = Pixmap::decode_png(&png).unwrap();
+        let mut checked = 0;
+        for (start, width, bottom, rise) in [(0.0, 60.0, 60.0, 180.0), (80.0, 30.0, 50.0, 120.0)] {
+            // Avoid antialias edges; these pixels have exact solid colors.
+            for x in (start as u32 + 3)..((start + width) as u32 - 3) {
+                let t = (x as f32 + 0.5 - start) / width;
+                let boundary = bottom - rise * t * (1.0 - t);
+                for y in 3..67 {
+                    let center = y as f32 + 0.5;
+                    if (center - boundary).abs() < 3.0 || (center - bottom).abs() < 3.0 {
+                        continue;
+                    }
+                    let inside = center > boundary && center < bottom;
+                    let pixel = pixels.pixel(x + 17, y + 23).unwrap();
+                    assert_eq!(
+                        [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()],
+                        if inside {
+                            [255, 0, 0, 255]
+                        } else {
+                            [0, 255, 255, 255]
+                        },
+                        "local ({x}, {y}), contour starts at {start}",
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 3000);
+        // The contours must not acquire a bridge when a contour start is lost.
+        for y in 27..80 {
+            let pixel = pixels.pixel(87, y).unwrap();
+            assert_eq!([pixel.red(), pixel.green(), pixel.blue()], [0, 255, 255]);
+        }
+    }
 
     #[test]
     fn fractional_border_clips_to_the_viewport_and_ignores_empty_boxes() {
