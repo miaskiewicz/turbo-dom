@@ -76,3 +76,14 @@ document root through ordinary mutation, four nested blank frames, and retained
 nodes after frames are removed. Frame creation and lifetime are explicit HTML
 host dependencies, not added HTML specification coverage. See
 `selection-decisions.json` for the retained diagnostic evidence.
+
+The script-tree adapters leave native Window named access intact. For the one
+fixture that uses `container` and `target`, native staging checks the unique
+source elements and rejects own or prototype collisions before running the
+original script. npm uses a split Node global; its checked accessors delegate
+live reads and writes to the genuine runtime Window. They do not cache elements
+or query IDs on reads. Private Window/document pairing and collision checks run
+before those accessors are installed. Reports identify the provider, and reject
+missing or fixture-getter provider receipts. The split-global bridge does not
+model WindowProxy `has` or `delete` behavior; this is a fixture adapter, not a
+claim of complete Window named-property conformance.
