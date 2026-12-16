@@ -33,16 +33,16 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/collections/namednodemap-supported-property-names.html` (3 differing subtests; targeted replay passes both modes)
 - [x] `/dom/events/Event-dispatch-click.tentative.html` (2 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/events/Event-dispatch-throwing.html` (2 differing subtests; targeted replay matches Chrome)
-- [ ] `/dom/events/event-global-set-before-handleEvent-lookup.window.html` (1 differing subtest)
-- [ ] `/dom/historical.html` (3 differing subtests)
-- [ ] `/dom/nodes/Attr-prefix.html` (1 differing subtest)
+- [x] `/dom/events/event-global-set-before-handleEvent-lookup.window.html` (1 differing subtest; targeted replay matches Chrome)
+- [x] `/dom/historical.html` (3 differing subtests; targeted replay matches Chrome)
+- [x] `/dom/nodes/Attr-prefix.html` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/nodes/Document-getElementsByTagName.html` (1 differing subtest)
 - [ ] `/dom/nodes/Element-classlist.html` (5 differing subtests)
 - [ ] `/dom/nodes/Element-getElementsByTagName.html` (1 differing subtest)
 - [ ] `/dom/nodes/Node-childNodes.html` (1 differing subtest)
 - [x] `/dom/nodes/Node-cloneNode-svg.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/nodes/Node-cloneNode.html` (7 differing subtests; targeted replay matches Chrome)
-- [ ] `/dom/nodes/Node-contains-xml.xml` (1 differing subtest)
+- [x] `/dom/nodes/Node-contains-xml.xml` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/nodes/Node-insertBefore.html` (6 differing subtests)
 - [x] `/dom/nodes/Node-properties.html` (3 differing subtests; targeted replay matches Chrome)
 - [ ] `/dom/nodes/Node-replaceChild.html` (1 differing subtest)
@@ -57,7 +57,7 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/nodes/getElementsByClassName-25.htm` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/ranges/Range-cloneContents-around-shadow.tentative.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/ranges/Range-extractContents-around-shadow.tentative.html` (1 differing subtest; targeted replay matches Chrome)
-- [ ] `/dom/window-extends-event-target.html` (2 differing subtests)
+- [x] `/dom/window-extends-event-target.html` (2 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest; targeted replay matches Chrome)
 
 Nine cases below pass a targeted Rust strict replay; Chrome behavior stayed unchanged. See [Rust evidence](evidence/dom-conformance-v0.8.11/rust-document-strict/README.md). A combined battery rerun remains pending.
@@ -77,8 +77,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html`
 
-- [ ] reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value
-- [ ] reports a TypeError when a previous listener caught an exception
+- [x] reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value (targeted Rust strict replay passes)
+- [x] reports a TypeError when a previous listener caught an exception (targeted Rust strict replay passes)
 
 ### `/dom/historical.html`
 
@@ -163,7 +163,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Attr-prefix.html`
 
-- [ ] Attr.prefix present (MathML)
+- [x] Attr.prefix present (MathML) (targeted strict replay passes)
 
 ### `/dom/nodes/DOMImplementation-createDocument.html`
 
@@ -178,7 +178,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Document-cloneNode-base-url-xml.window.html`
 
-- [ ] Clone of an XHTML document with a <base>
+- [x] Clone of an XHTML document with a <base> (targeted strict replay passes)
 
 ### `/dom/nodes/Document-getElementsByTagName.html`
 
@@ -216,7 +216,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Node-contains-xml.xml`
 
-- [ ] Should throw TypeError if the arguments are wrong.
+- [x] Should throw TypeError if the arguments are wrong. (targeted strict replay passes)
 
 ### `/dom/nodes/Node-insertBefore.html`
 
@@ -291,8 +291,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/window-extends-event-target.html`
 
-- [ ] EventTarget methods on Window instances are inherited from the EventTarget prototype
-- [ ] window.addEventListener respects custom `this`
+- [x] EventTarget methods on Window instances are inherited from the EventTarget prototype (targeted strict replay passes)
+- [x] window.addEventListener respects custom `this` (targeted strict replay passes)
 
 ### `/dom/xpath-result-single-node-value-nullable.html`
 
