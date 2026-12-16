@@ -178,14 +178,18 @@ export class AbortSignal extends SignalBase {
   }
   static any(signals) {
     const list=collectSignals(signals);
-    const backing = nativeAny ? Reflect.apply(nativeAny, NativeAbortSignal, [list]) : undefined;
-    const result = makeSignal(backing), state = stateOf(result);
-    state.sources = new Set();
+    // Resolve already-aborted sources through private state before native any.
+    // Older Node hosts read public aborted/reason properties during setup.
     for (const signal of list) {
       if (signalAborted(signal)) {
+        const result = makeSignal(), state = stateOf(result);
+        state.sources = new Set();
         state.aborted = true; state.reason = signalReason(signal); syncNative(state); return result;
       }
     }
+    const backing = nativeAny ? Reflect.apply(nativeAny, NativeAbortSignal, [list]) : undefined;
+    const result = makeSignal(backing), state = stateOf(result);
+    state.sources = new Set();
     collectSources(list,state);
     state.retain = () => {
       const needed = !state.aborted && (state.listenerCount > 0 || state.algorithms.size > 0);
