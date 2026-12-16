@@ -128,7 +128,7 @@ mod tests {
         let (glyphs, k) = ('A'..='Z')
             .flat_map(|l| ('a'..='z').map(move |r| format!("{l}{r}")))
             .find_map(|text| {
-                let glyphs = warsaw.shape(&text);
+                let glyphs = warsaw.shape_shared(&text);
                 let k = warsaw.kern_table_pairs(&glyphs)?[0][0];
                 (k % 2 != 0).then_some((glyphs, k))
             })
@@ -147,6 +147,6 @@ mod tests {
         );
         // A GPOS face is not rebuilt from pairs.
         let serif = face("liberation-serif/LiberationSerif-Regular.ttf");
-        assert!(serif.kern_table_pairs(&serif.shape("AV")).is_none());
+        assert!(serif.kern_table_pairs(&serif.shape_shared("AV")).is_none());
     }
 }

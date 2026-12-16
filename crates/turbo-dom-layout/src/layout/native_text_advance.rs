@@ -20,7 +20,7 @@ pub(super) fn measure(
     original: Option<&[u16]>,
 ) -> f64 {
     let glyphs = original.map_or_else(
-        || face.shape_in(text, rtl),
+        || face.shape_in_shared(text, rtl),
         |units| face.shape_original_utf16(units),
     );
     advances(face, size, &glyphs, letter_spacing).iter().sum()
@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn signed_conversion_spacing_and_original_utf16_preserve_shaper_semantics() {
         let face = ibm();
-        let advance = face.shape("a")[0].x_advance;
+        let advance = face.shape_shared("a")[0].x_advance;
         let one = |design| face.blink_device_glyph_advance(16.0, 1.0, design);
         let positive = one(advance);
         assert_eq!(one(-advance), -positive);

@@ -14,10 +14,10 @@ fn face() -> FontFace {
 fn frequently_used_shapes_survive_unique_run_churn() {
     let font = face();
     let alias = font.with_family("alias");
-    let expected = font.shape("retained glyph output");
+    let expected = font.shape_shared("retained glyph output");
     for index in 0..512 {
-        assert_eq!(alias.shape("retained glyph output"), expected);
-        let _ = alias.shape(&format!("unique actual run {index}"));
+        assert_eq!(alias.shape_shared("retained glyph output"), expected);
+        let _ = alias.shape_shared(&format!("unique actual run {index}"));
     }
     assert_eq!(font.cached_shape("retained glyph output"), Some(expected));
     let cache = font.shape_cache.lock().unwrap();
@@ -82,13 +82,13 @@ fn recency_counter_rollover_releases_entries_without_overflow() {
 #[test]
 fn direction_specific_shapes_keep_their_glyphs_under_cache_pressure() {
     let font = face();
-    let ltr = font.shape_in("123 abc", false);
-    let rtl = font.shape_in("123 abc", true);
+    let ltr = font.shape_in_shared("123 abc", false);
+    let rtl = font.shape_in_shared("123 abc", true);
     assert_ne!(ltr, rtl);
     for index in 0..256 {
-        assert_eq!(font.shape_in("123 abc", false), ltr);
-        assert_eq!(font.shape_in("123 abc", true), rtl);
-        let _ = font.shape(&format!("row {index}"));
+        assert_eq!(font.shape_in_shared("123 abc", false), ltr);
+        assert_eq!(font.shape_in_shared("123 abc", true), rtl);
+        let _ = font.shape_shared(&format!("row {index}"));
     }
 }
 
@@ -97,7 +97,7 @@ fn duplicate_utf16_results_keep_first_payload_and_account_it_once() {
     let mut cache = ShapeCache::default();
     cache.insert_units(&[0xd800], &[]);
     let bytes = cache.bytes;
-    let glyphs = face().shape("larger competing result");
+    let glyphs = face().shape_shared("larger competing result");
     cache.insert_units(&[0xd800], &glyphs);
     assert_eq!(cache.bytes, bytes);
     assert_eq!(cache.units_entries.len(), 1);
@@ -133,24 +133,24 @@ fn font_clones_share_family_storage_while_aliases_keep_their_own_name() {
 fn assert_raw_mark_cannot_poison_forced(text: &str, rtl: bool, mark: char) {
     assert_ne!(guessed_rtl(text), rtl);
     let raw = format!("{mark}{text}");
-    let raw_expected = face().shape(&raw);
-    let forced_expected = face().shape_in(text, rtl);
+    let raw_expected = face().shape_shared(&raw);
+    let forced_expected = face().shape_in_shared(text, rtl);
     assert_ne!(raw_expected, forced_expected);
     let shared = face();
-    assert_eq!(shared.shape(&raw), raw_expected);
-    assert_eq!(shared.shape_in(text, rtl), forced_expected);
-    assert_eq!(shared.shape(&raw), raw_expected);
+    assert_eq!(shared.shape_shared(&raw), raw_expected);
+    assert_eq!(shared.shape_in_shared(text, rtl), forced_expected);
+    assert_eq!(shared.shape_shared(&raw), raw_expected);
 }
 
 fn assert_forced_cannot_poison_raw_mark(text: &str, rtl: bool, mark: char) {
     let raw = format!("{mark}{text}");
-    let raw_expected = face().shape(&raw);
-    let forced_expected = face().shape_in(text, rtl);
+    let raw_expected = face().shape_shared(&raw);
+    let forced_expected = face().shape_in_shared(text, rtl);
     assert_ne!(raw_expected, forced_expected);
     let shared = face();
-    assert_eq!(shared.shape_in(text, rtl), forced_expected);
-    assert_eq!(shared.shape(&raw), raw_expected);
-    assert_eq!(shared.shape_in(text, rtl), forced_expected);
+    assert_eq!(shared.shape_in_shared(text, rtl), forced_expected);
+    assert_eq!(shared.shape_shared(&raw), raw_expected);
+    assert_eq!(shared.shape_in_shared(text, rtl), forced_expected);
 }
 
 #[test]
@@ -216,7 +216,7 @@ fn forced_shape_duplicates_and_oversize_do_not_corrupt_payload_accounting() {
     let mut cache = ShapeCache::default();
     cache.insert_forced("\u{200f}abc", &[]);
     let bytes = cache.bytes;
-    cache.insert_forced("\u{200f}abc", &face().shape("larger result"));
+    cache.insert_forced("\u{200f}abc", &face().shape_shared("larger result"));
     assert_eq!(cache.get_forced("\u{200f}abc").as_deref(), Some(&[][..]));
     assert_eq!(cache.bytes, bytes);
     cache.insert_forced(&"x".repeat(SHAPE_CACHE_BYTES + 1), &[]);
@@ -228,4 +228,17 @@ fn forced_shape_duplicates_and_oversize_do_not_corrupt_payload_accounting() {
     assert!(cache.entries.is_empty());
     assert!(cache.forced_entries.is_empty());
     assert!(cache.units_entries.is_empty());
+}
+
+#[test]
+fn shared_shaping_reuses_cached_allocation() {
+    let font = face();
+    let _ = font.shape_shared("cached run");
+    let first = font.shape_shared("cached run");
+    let second = font.shape_shared("cached run");
+    assert!(Arc::ptr_eq(&first, &second));
+    let _ = font.shape_in_shared("abc", true);
+    let first = font.shape_in_shared("abc", true);
+    let second = font.shape_in_shared("abc", true);
+    assert!(Arc::ptr_eq(&first, &second));
 }
