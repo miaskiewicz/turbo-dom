@@ -188,6 +188,7 @@ pub(crate) fn layout_with_fonts(
         prepare,
         fonts,
         false,
+        false,
     )
 }
 
@@ -207,6 +208,23 @@ pub(crate) fn certified_clip_layout_in_viewport(
         |_| {},
         &FontRegistry::new(),
         true,
+        false,
+    )
+}
+
+pub(crate) fn painted_clip_layout_in_viewport(
+    html: &str,
+    viewport: (f32, f32),
+) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts_and_clip_proof(
+        html,
+        "",
+        viewport,
+        Some(1.0),
+        |_| {},
+        &FontRegistry::new(),
+        true,
+        true,
     )
 }
 
@@ -218,6 +236,7 @@ fn layout_with_fonts_and_clip_proof(
     prepare: impl FnOnce(&mut Tree),
     fonts: &FontRegistry,
     certify: bool,
+    paint: bool,
 ) -> (Tree, LayoutSnapshot, SourceStyles) {
     let mut tree = Tree::parse(html);
     prepare(&mut tree);
@@ -255,30 +274,42 @@ fn layout_with_fonts_and_clip_proof(
     };
     let mut diagnostics = Diagnostics::default();
     let (snapshot, styles) = if let Some(layout_scale) = layout_scale {
-        snapshot(
-            &style,
-            &captured,
-            &LiveOptions { layout_scale },
-            |styled| {
-                fn certify_nodes(nodes: &mut [StyledNode]) {
-                    for node in nodes {
-                        if let StyledNode::Element(element) = node {
-                            element.style = element
-                                .style
-                                .clone()
-                                .with_native_clip_context_from(&element.style, 1.0);
-                            certify_nodes(&mut element.children);
-                        }
+        let post_cascade = |styled: &mut [StyledNode]| {
+            fn certify_nodes(nodes: &mut [StyledNode]) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        element.style = element
+                            .style
+                            .clone()
+                            .with_native_clip_context_from(&element.style, 1.0);
+                        certify_nodes(&mut element.children);
                     }
                 }
-                if certify {
-                    certify_nodes(styled);
-                }
-                Ok(collect(styled))
-            },
-            &inputs,
-            &mut diagnostics,
-        )
+            }
+            if certify {
+                certify_nodes(styled);
+            }
+            Ok(collect(styled))
+        };
+        if paint {
+            super::snapshot_with_paint(
+                &style,
+                &captured,
+                &LiveOptions { layout_scale },
+                post_cascade,
+                &inputs,
+                &mut diagnostics,
+            )
+        } else {
+            snapshot(
+                &style,
+                &captured,
+                &LiveOptions { layout_scale },
+                post_cascade,
+                &inputs,
+                &mut diagnostics,
+            )
+        }
         .unwrap()
     } else {
         let styled = super::style::style(&style, &captured).unwrap();

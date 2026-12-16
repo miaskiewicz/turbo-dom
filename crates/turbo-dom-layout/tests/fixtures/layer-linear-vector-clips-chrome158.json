@@ -1,0 +1,549 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "8f517c36e5f0f182b249a70f5b8b2cc65e1f6dc0a7f8a9fd0cd2af65d135f58c",
+  "viewport": [
+    300,
+    300
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "results": [
+    {
+      "name": "reflected-concave-polygon",
+      "clip": "polygon(0 0,100% 0,100% 30%,30% 30%,30% 100%,0 100%)",
+      "transform": "matrix(-1,0,0,1,100,0)",
+      "points": [
+        [
+          140,
+          50
+        ],
+        [
+          70,
+          50
+        ],
+        [
+          140,
+          120
+        ],
+        [
+          70,
+          120
+        ],
+        [
+          100,
+          90
+        ],
+        [
+          130,
+          90
+        ]
+      ],
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"parent\" style=\"position:absolute;left:50px;top:40px;width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 30%,30% 30%,30% 100%,0 100%);transform:matrix(-1,0,0,1,100,0);transform-origin:0 0\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:100px;height:100px;z-index:999\"></div></div></body>",
+      "result": {
+        "compatMode": "CSS1Compat",
+        "rootScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "clipPath": "polygon(0px 0px, 100% 0px, 100% 30%, 30% 30%, 30% 100%, 0px 100%)",
+        "targetRect": [
+          50,
+          40,
+          100,
+          100
+        ],
+        "samples": [
+          {
+            "point": [
+              140,
+              50
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              70,
+              50
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              140,
+              120
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              70,
+              120
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              90
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "evenodd-compound-hole",
+      "clip": "path(evenodd, 'M0 0 H100 V100 H0 Z M30 30 H70 V70 H30 Z')",
+      "points": [
+        [
+          60,
+          50
+        ],
+        [
+          100,
+          90
+        ],
+        [
+          130,
+          120
+        ],
+        [
+          70,
+          90
+        ],
+        [
+          100,
+          60
+        ],
+        [
+          130,
+          90
+        ]
+      ],
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"parent\" style=\"position:absolute;left:50px;top:40px;width:100px;height:100px;clip-path:path(evenodd, 'M0 0 H100 V100 H0 Z M30 30 H70 V70 H30 Z');transform:none;transform-origin:0 0\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:100px;height:100px;z-index:999\"></div></div></body>",
+      "result": {
+        "compatMode": "CSS1Compat",
+        "rootScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "clipPath": "path(evenodd, \"M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z\")",
+        "targetRect": [
+          50,
+          40,
+          100,
+          100
+        ],
+        "samples": [
+          {
+            "point": [
+              60,
+              50
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              90
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              120
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              70,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              60
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nonzero-same-winding",
+      "clip": "path(nonzero, 'M0 0 H100 V100 H0 Z M30 30 H70 V70 H30 Z')",
+      "points": [
+        [
+          60,
+          50
+        ],
+        [
+          100,
+          90
+        ],
+        [
+          130,
+          120
+        ],
+        [
+          70,
+          90
+        ],
+        [
+          100,
+          60
+        ],
+        [
+          130,
+          90
+        ]
+      ],
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"parent\" style=\"position:absolute;left:50px;top:40px;width:100px;height:100px;clip-path:path(nonzero, 'M0 0 H100 V100 H0 Z M30 30 H70 V70 H30 Z');transform:none;transform-origin:0 0\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:100px;height:100px;z-index:999\"></div></div></body>",
+      "result": {
+        "compatMode": "CSS1Compat",
+        "rootScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "clipPath": "path(\"M 0 0 H 100 V 100 H 0 Z M 30 30 H 70 V 70 H 30 Z\")",
+        "targetRect": [
+          50,
+          40,
+          100,
+          100
+        ],
+        "samples": [
+          {
+            "point": [
+              60,
+              50
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              120
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              70,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              60
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nonzero-reversed-hole",
+      "clip": "path(nonzero, 'M0 0 H100 V100 H0 Z M30 30 V70 H70 V30 Z')",
+      "points": [
+        [
+          60,
+          50
+        ],
+        [
+          100,
+          90
+        ],
+        [
+          130,
+          120
+        ],
+        [
+          70,
+          90
+        ],
+        [
+          100,
+          60
+        ],
+        [
+          130,
+          90
+        ]
+      ],
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"parent\" style=\"position:absolute;left:50px;top:40px;width:100px;height:100px;clip-path:path(nonzero, 'M0 0 H100 V100 H0 Z M30 30 V70 H70 V30 Z');transform:none;transform-origin:0 0\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:100px;height:100px;z-index:999\"></div></div></body>",
+      "result": {
+        "compatMode": "CSS1Compat",
+        "rootScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "clipPath": "path(\"M 0 0 H 100 V 100 H 0 Z M 30 30 V 70 H 70 V 30 Z\")",
+        "targetRect": [
+          50,
+          40,
+          100,
+          100
+        ],
+        "samples": [
+          {
+            "point": [
+              60,
+              50
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              90
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              120
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              70,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              60
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              90
+            ],
+            "hits": [
+              "t",
+              "parent",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
