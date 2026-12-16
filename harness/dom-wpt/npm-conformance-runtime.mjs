@@ -1,3 +1,4 @@
+export {getObservableSupport,getCollectionHostSupport} from '../../src/runtime/index.mjs';
 import {isNativeHTMLCollection} from '../../src/runtime/collections.mjs';
 export {Node,MutationObserver,readDocumentNodeConstructor,readNodeCreationWindow,nativeCssTextRealmPrototype} from '../../src/runtime/dom.mjs';
 // Each harness environment gets an explicit trusted mode.

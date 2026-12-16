@@ -1,11 +1,18 @@
 // Qualified default host check. No WPT fixture or opt-in option is used.
 import assert from 'node:assert/strict';
-import {createEnvironment,getObservableSupport,getCollectionHostSupport} from '../../src/runtime/index.mjs';
+import {createEnvironment,getObservableSupport,getCollectionHostSupport} from './npm-conformance-runtime.mjs';
 import {parserAllowsOptionalNativeHost,getParserSelection} from '../../src/runtime/parser.mjs';
 import {isNativeHTMLCollection} from '../../src/runtime/collections.mjs';
+import {CONFORMANCE_ENV,CHROME_VERSION_ENV} from './conformance-mode.mjs';
 
 const html='<!doctype html><body><span id="item"></span></body>';
-const defaults=['chrome-158','spec'].map(mode=>({mode,env:createEnvironment(html,{domConformance:mode})}));
+for(const name of [CONFORMANCE_ENV,CHROME_VERSION_ENV,'TURBO_DOM_WPT_COLLECTION_BACKEND'])assert.equal(process.env[name],undefined,'qualified defaults reject '+name+' override');
+function environment(mode,options) {
+ const previous=process.env[CONFORMANCE_ENV];
+ try {process.env[CONFORMANCE_ENV]=mode;return createEnvironment(html,options);}
+ finally {if(previous===undefined)delete process.env[CONFORMANCE_ENV];else process.env[CONFORMANCE_ENV]=previous;}
+}
+const defaults=['chrome-158','spec'].map(mode=>({mode,env:environment(mode)}));
 assert.equal(parserAllowsOptionalNativeHost(),true,'default parser must be the genuine built-in native parser');
 assert.equal(getParserSelection().mode,'auto','no parser override may select the default run');
 const support={promise:getObservableSupport(),collections:getCollectionHostSupport()};
@@ -26,7 +33,7 @@ for(const {mode,env}of defaults){
  const values=await window.Observable.from(promise).toArray();
  assert.deepEqual(values,['genuine-native-reaction']);
  assert.equal(constructorReads,0);
- const disabled=createEnvironment(html,{domConformance:mode,observable:false,collectionBackend:'js'});
+ const disabled=environment(mode,{observable:false,collectionBackend:'js'});
  assert.equal(typeof disabled.window.Observable,'undefined');
  assert.equal(isNativeHTMLCollection(disabled.document.children),false);
  assert.equal(isNativeHTMLCollection(document.children),true,'another environment must not change this backend');
