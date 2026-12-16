@@ -581,6 +581,21 @@ an evenodd cubic hole and same-winding nonzero overlap. Scrolled curves, SVG arc
 complete CSS/frame clipping, raster edges, pixel coverage, visibility, occlusion
 and independent live-host authority remain unsupported.
 
+`LayoutSnapshot::native_scrolled_cubic_vector_clip_point_observations` adds
+complete guarded effective scroll evidence to those same private cubic inputs.
+Static preparation and observation are separate; no zero-scroll query is called
+with a false assertion. Original controls/contours/matrices and separate native
+owner translations are retained, with viewport coordinates labelled explicitly.
+The same 64-vertex/segment, 16-contour, 256-point and conservative local edge
+uncertainty bounds apply. Existing hit and linear query guards remain strict.
+
+Three fresh Chrome 158 controls compare 22 interior samples and target AABBs
+within 1/64 CSS px for nested cubic holes, root+clamped-owner scroll and an affine
+cubic owner. Near-edge samples remain unresolved after owner-space projection.
+Arcs, general transform lists/3D, fixed/sticky, complete CSS/frame clipping,
+raster edges, pixel coverage/visibility/occlusion and independent live-host
+freshness/clamping authority remain unsupported.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner
