@@ -23,12 +23,13 @@ test('journal rejects wrong order and incomplete footer',()=>{
  assert.throws(()=>readJournal(header+JSON.stringify({kind:'variant',index:0,report:{file:'wrong',variant:'/a'}})+'\n'),/invalid journal variant/);
  assert.throws(()=>readJournal(header+JSON.stringify({kind:'complete',totals:{}})+'\n'),/premature/);
 });
-test('addon hashing includes CSS and optional collection addons; claim is source-specific',()=>{
+test('addon hashing includes CSS, Promise and collection addons; claim is source-specific',()=>{
  const dir=mkdtempSync(join(tmpdir(),'wpt-addon-test-'));try{
-  mkdirSync(join(dir,'native-css'));mkdirSync(join(dir,'native-collections'));writeFileSync(join(dir,'native-collections','collections.node'),'native-collections');writeFileSync(join(dir,'parser.node'),'parser');writeFileSync(join(dir,'native-css','css.node'),'css');
-  const addons=addonHashes(dir);assert.deepEqual(addons.map(x=>x.name),['parser.node','native-css/css.node','native-collections/collections.node']);assert.notEqual(addons[0].sha256,addons[1].sha256);
+  mkdirSync(join(dir,'native-css'));mkdirSync(join(dir,'native-promise'));mkdirSync(join(dir,'native-collections'));writeFileSync(join(dir,'native-promise','promise.node'),'native-promise');writeFileSync(join(dir,'native-collections','collections.node'),'native-collections');writeFileSync(join(dir,'parser.node'),'parser');writeFileSync(join(dir,'native-css','css.node'),'css');
+  const addons=addonHashes(dir);assert.deepEqual(addons.map(x=>x.name),['parser.node','native-css/css.node','native-promise/promise.node','native-collections/collections.node']);assert.notEqual(addons[0].sha256,addons[1].sha256);writeFileSync(join(dir,'native-promise','promise.node'),'changed Promise payload');assert.notEqual(addonHashes(dir)[2].sha256,addons[2].sha256);
   const claim={sourceCommit:'abc',trackedDiffSha256:'d'.repeat(64),commands:{parser:'build parser',css:'build css',native:'build native'}};
   assert.match(validateBuildClaim(claim,'abc',claim.trackedDiffSha256).kind,/caller-supplied/);
+  const payloads=validateBuildClaim({...claim,commands:{...claim.commands,promise:'build Promise',collection:'build collection'}},'abc',claim.trackedDiffSha256);assert.equal(payloads.commands.promise,'build Promise');assert.equal(payloads.commands.collection,'build collection');assert.throws(()=>validateBuildClaim({...claim,commands:{...claim.commands,promise:''}},'abc',claim.trackedDiffSha256),/nonempty/);
   assert.throws(()=>validateBuildClaim({...claim,sourceCommit:'wrong'},'abc',claim.trackedDiffSha256));assert.throws(()=>validateBuildClaim({...claim,commands:{...claim.commands,css:''}},'abc',claim.trackedDiffSha256));assert.throws(()=>validateBuildClaim(claim,'abc','e'.repeat(64)));
  } finally {rmSync(dir,{recursive:true,force:true});}
 });
