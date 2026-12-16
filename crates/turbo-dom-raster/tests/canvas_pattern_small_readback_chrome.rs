@@ -1,7 +1,7 @@
 //! Chrome 158 small readback conversion across every byte channel and alpha.
 use sha2::{Digest, Sha256};
 
-fn pattern(width: u32, rgba: Vec<u8>) -> serde_json::Value {
+fn pattern(width: u32, rgba: &[u8]) -> serde_json::Value {
     serde_json::json!({"__canvasPattern":{"width":width,"height":1,"rgba":rgba,"repetition":"repeat","transform":[1,0,0,1,0,0],"smoothing":false}})
 }
 
@@ -28,22 +28,30 @@ fn all_small_pattern_channel_alpha_readbacks_match_chrome158() {
         for x in 0..256u32 {
             rgba.extend_from_slice(&[x as u8, ((x * 17) % 256) as u8, (255 - x) as u8, alpha]);
         }
-        let ops = serde_json::json!([["fillRect", [0, 0, 256, 1], pattern(256, rgba)]]).to_string();
+        let ops =
+            serde_json::json!([["fillRect", [0, 0, 256, 1], pattern(256, &rgba)]]).to_string();
         let pixels = turbo_dom_raster::canvas_ops_rgba(256, 1, &ops).unwrap();
-        let hash = pixels.iter().fold(2166136261u32, |hash, byte| {
-            (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+        let hash = pixels.iter().fold(2_166_136_261_u32, |hash, byte| {
+            (hash ^ u32::from(*byte)).wrapping_mul(16_777_619)
         });
         assert_eq!(serde_json::json!(hash), row[1], "alpha {alpha}");
     }
     for row in fixture["result"]["boundaries"].as_array().unwrap() {
         let w = row[0].as_u64().unwrap() as u32;
         let h = row[1].as_u64().unwrap() as u32;
-        let ops = serde_json::json!([["fillRect", [0, 0, w, h], pattern(1, vec![24, 24, 24, 6])]])
+        let ops = serde_json::json!([["fillRect", [0, 0, w, h], pattern(1, &[24, 24, 24, 6])]])
             .to_string();
         if u64::from(w) * u64::from(h) < 4096 {
             let expected: Vec<u8> = serde_json::from_value(row[2].clone()).unwrap();
             let pixels = turbo_dom_raster::canvas_ops_rgba(w, h, &ops).unwrap();
-            assert!(pixels.chunks_exact(4).all(|p| p == expected), "{w}x{h}");
+            assert!(
+                pixels
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .all(|p| p.as_slice() == expected),
+                "{w}x{h}"
+            );
         } else {
             assert!(turbo_dom_raster::canvas_ops_rgba(w, h, &ops)
                 .unwrap_err()
@@ -69,7 +77,7 @@ fn large_power_of_two_alpha_readbacks_match_chrome_histories() {
         for x in 0..256u32 {
             rgba.extend_from_slice(&[x as u8, ((x * 17) % 256) as u8, (255 - x) as u8, alpha]);
         }
-        let paint = pattern(256, rgba);
+        let paint = pattern(256, &rgba);
         let ops = match history {
             "clear" => serde_json::json!([
                 ["fillRect", [0, 0, 256, height], "#123456"],
@@ -91,8 +99,8 @@ fn large_power_of_two_alpha_readbacks_match_chrome_histories() {
         }
         .to_string();
         let pixels = turbo_dom_raster::canvas_ops_rgba(256, height, &ops).unwrap();
-        let hash = pixels.iter().fold(2166136261u32, |hash, byte| {
-            (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+        let hash = pixels.iter().fold(2_166_136_261_u32, |hash, byte| {
+            (hash ^ u32::from(*byte)).wrapping_mul(16_777_619)
         });
         assert_eq!(serde_json::json!(hash), row[3], "alpha {alpha}, {history}");
     }

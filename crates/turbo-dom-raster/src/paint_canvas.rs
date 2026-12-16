@@ -556,7 +556,7 @@ mod tests {
     #[test]
     fn pattern_fractional_alpha_is_rejected_without_affecting_solid_draws() {
         let pattern = serde_json::json!({"__canvasPattern": {"width":1,"height":1,"rgba":[65,187,19,114],"repetition":"repeat","transform":[1,0,0,1,0,0]}});
-        for alpha in [0.5, 0.9999999999999999, 1e-50] {
+        for alpha in [0.5, 0.999_999_999_999_999_9, 1e-50] {
             let log = serde_json::json!([[
                 "fillRect",
                 [0, 0, 1, 1],
@@ -729,12 +729,12 @@ mod tests {
 
     #[test]
     fn lossy_transform_numbers_do_not_bypass_pattern_admission() {
-        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1.00000000001,0,0,1,0,0]}});
+        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1.000_000_000_01,0,0,1,0,0]}});
         let log = serde_json::json!([["fillRect", [0, 0, 1, 1], pattern]]).to_string();
         assert!(crate::canvas_ops_rgba(1, 1, &log).is_err());
         let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1,0,0,1,0,0]}});
         let log = serde_json::json!([
-            ["scale", [1.00000000001, 1]],
+            ["scale", [1.000_000_000_01, 1]],
             ["fillRect", [0, 0, 1, 1], pattern]
         ])
         .to_string();
@@ -743,9 +743,9 @@ mod tests {
             .contains("pattern transform precision"));
         let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1,0,0,1,-0.0,-0.0]}});
         let cancelled = serde_json::json!([
-            ["translate", [1048576, 0]],
+            ["translate", [1_048_576, 0]],
             ["translate", [0.0625, 0]],
-            ["translate", [-1048576, 0]],
+            ["translate", [-1_048_576, 0]],
             ["fillRect", [0, 0, 1, 1], pattern.clone()]
         ])
         .to_string();
