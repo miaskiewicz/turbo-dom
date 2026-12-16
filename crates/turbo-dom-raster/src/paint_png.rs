@@ -478,9 +478,12 @@ fn paint_polygon_mask<T: RasterTarget>(
         }
         let [x, y] = polygon.points[start];
         builder.move_to(fragment.x + x, fragment.y + y);
-        for i in start + 1..end {
-            let [x, y] = polygon.points[i];
-            if let Some([a, b]) = polygon.curves[i] {
+        for (&[x, y], &curve) in polygon.points[start..end]
+            .iter()
+            .zip(&polygon.curves[start..end])
+            .skip(1)
+        {
+            if let Some([a, b]) = curve {
                 builder.cubic_to(
                     fragment.x + a[0],
                     fragment.y + a[1],
