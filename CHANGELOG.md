@@ -487,7 +487,7 @@ The npm default DOM and CSS engines remain JavaScript.
   and single-compound selectors take a direct matching path. In the packed
   Vitest benchmark the latest measured N-API candidate took 2.23% less median
   wall time than the previous Rust build and 10.69% more than legacy JS in
-  a separate comparison. [Benchmarks and package identities](README.md#single-compound-selector-matching-2026-11-26)
+  a separate comparison. [Benchmarks and package identities](docs/benchmarks/README-HISTORY.md#single-compound-selector-matching-2026-11-26)
 
 ### Native DOM and browser environment
 
