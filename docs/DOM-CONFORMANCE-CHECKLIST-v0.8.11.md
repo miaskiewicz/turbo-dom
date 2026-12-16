@@ -24,7 +24,7 @@ XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-
 
 GitHub reports all twelve requested original issues closed. Closure alone does not establish that the requested scope is complete: #674 needs the work noted above. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
 
-Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility was tested. The scoped AbortSignal prototype parent still differs from Web IDL, and a safe fix is under investigation.
+Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility was tested. The scoped AbortSignal prototype parent still differs from Web IDL. By user decision, v0.8.11 keeps Node compatibility and [issue #683](https://github.com/miaskiewicz/turbo-dom/issues/683) tracks reconciling both behaviors in v0.9.0.
 
 The script-tree named-property adapter fix is merged. Its [focused five-lane evidence](evidence/dom-conformance-v0.8.11/script-tree-names-10f04963b/README.md) records 35 original assertions and 10 guard tests; the npm split global still does not model WindowProxy `has` or `delete`.
 
