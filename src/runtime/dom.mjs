@@ -1113,7 +1113,7 @@ function treePrivateArray(source) {
 const treeWeakSet = WeakSet, treeWeakSetHas = WeakSet.prototype.has, treeWeakSetAdd = WeakSet.prototype.add;
 let treeNativePrototypes;
 function knownTreePrototype(value) {
-  value=nativeCssTextRealmPrototype(value) || value;
+  value=nativeCssCaptureRealmPrototype(value) || value;
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
@@ -7277,6 +7277,32 @@ for(const [constructor,brand] of [[Node,cssNativeNodeBrand],[Element,cssNativeEl
 function realmDescriptorMatches(current,original) {
   return !!current && current.value === original.value && current.get === original.get && current.set === original.set &&
     current.writable === original.writable && current.enumerable === original.enumerable && current.configurable === original.configurable;
+}
+// CSS reads private focus state and never calls focus/blur or extra symbol hooks.
+// Keep strict realm certification for all other consumers.
+function cssFocusPrototypeKeys(target,keys) {
+  for(const key of realmKeys(target))if(typeof key==='string'&&treeIndexOf(keys,key)<0)return false;
+  return true;
+}
+function cssFocusPrototypeShape(record) {
+  const keys=record.template.keys, target=record.target;
+  if (realmPrototypeOf(target)!==record.parent) return false;
+  if(!cssFocusPrototypeKeys(target,keys))return false;
+  for (const key of keys) {
+    if (key==='focus' || key==='blur') continue;
+    const current=cssOriginDescriptor(target,key);
+    const original=key==='constructor'?record.constructorDescriptor:record.template.descriptors[key];
+    if(current)realmSetPrototype(current,null);
+    if(!realmDescriptorMatches(current,original))return false;
+  }
+  return true;
+}
+export function nativeCssCaptureRealmPrototype(value) {
+  const strict=nativeCssTextRealmPrototype(value);
+  if(strict)return strict;
+  const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);
+  if(!record || record.canonical!==HTMLElement.prototype || !cssFocusPrototypeShape(record))return null;
+  return record.canonical;
 }
 export function nativeCssTextRealmPrototype(value) {
   const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);

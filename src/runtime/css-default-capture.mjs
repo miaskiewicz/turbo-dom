@@ -5,7 +5,7 @@ import { captureCssFactsBudget, reuseCssFactsBudget, createCssFactsNavigatorFrom
 import { customElementState, isNativeCssCustomPrototype } from './custom-elements.mjs';
 import { matchesSelector } from './selectors.mjs';
 import { readNativeCssBuffer } from './buffer.mjs';
-import { nativeCssNodeKind, nativeCssTextRealmPrototype, readPrivateElementAttributes, readPrivateElementAttributeCount, Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCache, readNativeCssCacheEntry, validateNativeCssCache, readNativeCssDocumentBuffer, readNativeCssInert, readNativeCssVersion, nativeCssInertAccessorIsOriginal } from './dom.mjs';
+import { nativeCssNodeKind, nativeCssCaptureRealmPrototype, readPrivateElementAttributes, readPrivateElementAttributeCount, Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCache, readNativeCssCacheEntry, validateNativeCssCache, readNativeCssDocumentBuffer, readNativeCssInert, readNativeCssVersion, nativeCssInertAccessorIsOriginal } from './dom.mjs';
 // Bounded transient DOM facts. Only stable weak IDs survive capture; no CSS or
 // layout policy is evaluated here and native models receive primitive DTOs only.
 import {
@@ -67,7 +67,7 @@ const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.p
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
   for (let current=Constructor.prototype;current;current=prototype(current)) apply(prototypeAdd,originalPrototypes,[current]);
 }
-function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !nativeCssTextRealmPrototype(value) && !nativeScopedEventTargetPrototype(value) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
+function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !nativeCssCaptureRealmPrototype(value) && !nativeScopedEventTargetPrototype(value) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
 const builtinGuards = [];
 for (const [owner,names] of [[NativeMap.prototype,['get','set','has','delete']],[NativeWeakMap.prototype,['get','set','has','delete']],[NativeSet.prototype,['add','has']],[Array,['from']],[RegExp.prototype,['test','exec']]]) {
   for (const name of names) builtinGuards.push({owner,name,original:descriptor(owner,name)});
@@ -167,7 +167,7 @@ function data(value, key, optional = false) {
 }
 
 function ancestor(value, target) {
-  for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target || nativeCssTextRealmPrototype(current) === target) return true; }
+  for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target || nativeCssCaptureRealmPrototype(current) === target) return true; }
   return false;
 }
 function indexed(name) {
@@ -397,7 +397,7 @@ const localNameAccessor = descriptor(Element.prototype,'localName'),shadowHostAc
 function privateInterfaceField(node,key,Type,original) {
   let current=node;
   for (;;) {
-    const canonical=nativeCssTextRealmPrototype(current)||current;
+    const canonical=nativeCssCaptureRealmPrototype(current)||current;
     if(canonical===Type.prototype) {
       if(!sameDescriptor(descriptor(current,key),original)||!sameDescriptor(descriptor(Type.prototype,key),original))unsupported(`overridden ${key}`);
       return apply(original.get,node,[]);
