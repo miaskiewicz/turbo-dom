@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5884
+          "line": 6281
         }
       ]
     },
@@ -49,7 +49,7 @@
       "rationale": "The DOM algorithm chooses the first element matching either ID or name. The pinned direct Chrome 158 control instead chooses a later matching ID before an earlier HTML name. The npm collection intentionally follows this observed Chrome behavior for compatibility.",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 44
+        "line": 51
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-htmlcollection-names/README.md"
@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 629
+          "line": 662
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1376
+          "line": 1503
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1327
+          "line": 1454
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1257
+          "line": 1358
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1277
+          "line": 1367
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5885
+          "line": 6282
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5886
+          "line": 6283
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5887
+          "line": 6284
         }
       ]
     },
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 558
+          "line": 644
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1751
+          "line": 1896
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1765
+          "line": 1923
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5888
+          "line": 6285
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5889
+          "line": 6286
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5890
+          "line": 6287
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5891
+          "line": 6288
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5892
+          "line": 6289
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5893
+          "line": 6290
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5894
+          "line": 6291
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5895
+          "line": 6292
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5896
+          "line": 6293
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5897
+          "line": 6294
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1782
+          "line": 1940
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1499
+        "line": 1626
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6225
+          "line": 6565
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5758
+          "line": 6155
         }
       ],
       "documentation": {
@@ -800,7 +800,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#interface-htmlcollection",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 290
+        "line": 255
       },
       "additionalCode": [
         {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 6506
+        "line": 6937
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -910,7 +910,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/selectors.mjs",
-          "line": 298
+          "line": 299
         }
       ]
     },
@@ -929,7 +929,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 684
+          "line": 719
         }
       ],
       "documentation": {
@@ -959,7 +959,7 @@
         },
         {
           "path": "src/runtime/collections.mjs",
-          "line": 243
+          "line": 250
         }
       ],
       "documentation": {

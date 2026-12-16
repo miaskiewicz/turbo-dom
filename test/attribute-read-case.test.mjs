@@ -29,3 +29,14 @@ test('attribute reads ignore a replaced String lowercase method',()=>{
  finally {String.prototype.toLowerCase=old;}
  assert.equal(value,'x');assert.equal(present,true);assert.equal(calls,0);
 });
+
+
+test('attribute reads treat malformed names as absent without throwing',()=>{
+ const html=new Document().implementation.createHTMLDocument(''),element=html.createElement('div');
+ element.setAttribute('id','kept');
+ for(const name of ['bad/name','BAD/name','bad name','BAD name','']) {
+  assert.equal(element.getAttribute(name),null,name);
+  assert.equal(element.hasAttribute(name),false,name);
+ }
+ assert.equal(element.getAttribute('ID'),'kept');
+});
