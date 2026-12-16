@@ -3503,7 +3503,7 @@ fn image_bitmap_private_sources_copies_and_close_keep_origin_gates() {
           const fresh=await frame.contentWindow.createImageBitmap(new ImageData(1,1));
           const crossSize=Object.getOwnPropertyDescriptor(ImageBitmap.prototype,'width').get.call(fresh);ImageBitmap.prototype.close.call(fresh);
           const unsupported=[];
-          for(const [value,opts] of [[new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),undefined],[copy,{resizeWidth:2}]]){
+          for(const [value,opts] of [[new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),undefined],[copy,{resizeWidth:2}],[copy,{resizeWidth:65,resizeQuality:'pixelated'}]]){
             try{await createImageBitmap(value,opts);unsupported.push('ok')}catch(e){unsupported.push(e.name)}
           }
           return JSON.stringify([host.snapshotImageSource(copy).rgba,saved,closed,origin,crossSize,fresh.width,unsupported]);
@@ -3522,7 +3522,64 @@ fn image_bitmap_private_sources_copies_and_close_keep_origin_gates() {
         assert_eq!(actual[5], 0);
         assert_eq!(
             actual[6],
-            serde_json::json!(["NotSupportedError", "NotSupportedError"])
+            serde_json::json!([
+                "NotSupportedError",
+                "NotSupportedError",
+                "NotSupportedError"
+            ])
         );
+    });
+}
+
+#[test]
+fn image_bitmap_pixelated_resize_matches_dense_chrome158_control() {
+    use sha2::Digest;
+    let probe = include_str!("image_bitmap_resize_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("image_bitmap_resize_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(scope,&format!("globalThis.__bitmapAnswer=null;({probe}).then(v=>globalThis.__bitmapAnswer=v,e=>globalThis.__bitmapAnswer=JSON.stringify(['error',e.name,e.message]));"));
+        scope.perform_microtask_checkpoint();
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(actual["examples"], control["result"]["examples"]);
+        for (index, row) in actual["sweep"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(
+                row,
+                &control["result"]["sweep"][index],
+                "source width {}",
+                index + 1
+            );
+        }
+        eval(
+            scope,
+            r#"(async()=>{
+          const bytes=new Uint8ClampedArray([255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255,255,0,255,255,0,255,255,255]);
+          const bitmap=await createImageBitmap(new ImageData(bytes,3,2),{resizeWidth:6,resizeHeight:4,resizeQuality:'pixelated'});
+          const dest=document.createElement('canvas');dest.width=6;dest.height=4;const ctx=dest.getContext('2d');ctx.imageSmoothingEnabled=false;
+          ctx.fillStyle=ctx.createPattern(bitmap,'repeat');bitmap.close();ctx.fillRect(0,0,6,4);return __canvasRestoreHost.snapshotJSON(ctx);
+        })().then(v=>globalThis.__bitmapAnswer=v);"#,
+        );
+        scope.perform_microtask_checkpoint();
+        let snapshot = eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope);
+        let pixels = turbo_dom_raster::canvas_ops_rgba(6, 4, &snapshot).unwrap();
+        let expected: Vec<u8> =
+            serde_json::from_value(control["result"]["examples"][0][3].clone()).unwrap();
+        assert_eq!(pixels, expected);
     });
 }
