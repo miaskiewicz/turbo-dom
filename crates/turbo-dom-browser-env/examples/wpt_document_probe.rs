@@ -51,9 +51,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
     let bytes = std::fs::read(&html_path)?;
     let mode = std::env::args().nth(3);
-    let xml = mode
-        .as_deref()
-        .is_some_and(|mode| matches!(mode,"application/xml" | "application/xhtml+xml" | "image/svg+xml"));
+    let xml = mode.as_deref().is_some_and(|mode| {
+        matches!(
+            mode,
+            "application/xml" | "application/xhtml+xml" | "image/svg+xml"
+        )
+    });
     let (document, encoding) = if xml {
         decode_xml(&bytes)?
     } else {

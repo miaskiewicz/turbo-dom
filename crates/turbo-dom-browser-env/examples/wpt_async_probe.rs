@@ -84,7 +84,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::set_dom_conformance(scope, conformance);
-        let mime = std::env::var("TURBO_DOM_WPT_DOCUMENT_MIME").unwrap_or_else(|_| "text/html".into());
+        let mime =
+            std::env::var("TURBO_DOM_WPT_DOCUMENT_MIME").unwrap_or_else(|_| "text/html".into());
         if mime == "text/html" {
             browser_env::install_independent_html(scope, &html);
         } else if !browser_env::install_independent_xml(scope, &html, &mime, "utf-8")? {
