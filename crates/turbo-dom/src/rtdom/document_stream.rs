@@ -821,6 +821,32 @@ impl DocumentStream {
 mod tests {
     use super::*;
     #[test]
+    fn sink_rejects_invalid_shadow_mode_even_when_called_directly() {
+        let mut tree = empty();
+        let parser = DocumentStream::new_with_declarative(&mut tree, false, true).unwrap();
+        let host_handle = tree.create_element("div");
+        let template_handle = tree.create_element("template");
+        tree.set_attribute(template_handle, "shadowrootmode", "invalid");
+        tree.append_child(host_handle, template_handle);
+        let sink = &parser.tokenizer.sink.inner.sink;
+        let host = sink.node(host_handle, None);
+        let template = sink.node(template_handle, None);
+        *sink.tree.borrow_mut() = Some(tree);
+        assert!(!sink.attach_declarative_shadow(&host, &template, &[]));
+        assert!(sink.shadow_error.get());
+        assert!(sink.templates.borrow().is_empty());
+        assert!(sink.shadow_roots.borrow().is_empty());
+        sink.tree(|tree| {
+            assert!(tree.shadow_root(host_handle).is_none());
+            assert_eq!(tree.children(host_handle), vec![template_handle]);
+            assert_eq!(
+                tree.get_attribute(template_handle, "shadowrootmode"),
+                Some("invalid")
+            );
+        });
+    }
+
+    #[test]
     fn document_stream_reparents_formatting_and_fragment_drops_templates() {
         let mut tree = Tree::parse("");
         for child in tree.children(tree.root()) {

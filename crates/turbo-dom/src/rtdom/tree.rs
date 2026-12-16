@@ -3448,6 +3448,25 @@ enum Anchor {
 mod tests {
     use super::*;
 
+    #[test]
+    fn normalize_skips_a_stale_child_link_without_a_parent() {
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.create_element("root");
+        let text = tree.create_text_node("keep");
+        tree.append_child(root, text);
+        // Model a stale child link during an internal detach: the child remains
+        // scheduled, but its parent link has already been cleared.
+        tree.parent_ov.insert(text, None);
+        tree.try_normalize_bounded(root, 2, 4).unwrap();
+        assert_eq!(tree.children(root), vec![text]);
+        assert_eq!(tree.parent(text), None);
+        assert_eq!(tree.node_value(text).as_deref(), Some("keep"));
+        // Repair the controlled invalid state before exercising normal mutation.
+        tree.parent_ov.insert(text, Some(root));
+        tree.try_normalize_bounded(root, 2, 4).unwrap();
+        assert_eq!(tree.node_value(text).as_deref(), Some("keep"));
+    }
+
     fn t(html: &str) -> Tree {
         Tree::parse(html)
     }

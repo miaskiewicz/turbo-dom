@@ -98,7 +98,7 @@ pub(super) fn parse_with_profile(
     while at < bytes.len() && space(bytes[at]) {
         at += 1;
     }
-    while at < bytes.len() {
+    while let Some(first) = text[at..].chars().next() {
         // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome stops at a tag terminator.
         if bytes[at] == b'>' || bytes.get(at..at + 2) == Some(b"/>") {
             return if strict_terminator {
@@ -108,9 +108,6 @@ pub(super) fn parse_with_profile(
             };
         }
         let start = at;
-        let Some(first) = text[at..].chars().next() else {
-            break;
-        };
         if !name_start(first) {
             return Vec::new();
         }
@@ -196,6 +193,26 @@ mod tests {
     fn u(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()
     }
+    #[test]
+    fn eof_after_whitespace_or_a_complete_attribute_finishes_parsing() {
+        for source in ["", " ", "\t\n\r"] {
+            assert!(parse(&u(source)).is_empty());
+        }
+        for source in ["a='x'", "a='x' ", "a='x'\t\n\r"] {
+            assert_eq!(parse(&u(source)), vec![(u("a"), u("x"))]);
+        }
+        // Truncated attributes remain invalid rather than accepting a prefix.
+        for source in ["a", "a=", "a='", "a='x"] {
+            assert!(parse(&u(source)).is_empty());
+        }
+        // Invalid UTF-16 is rejected before the cursor enters the UTF-8 loop.
+        for suffix in [vec![0xd800], vec![0xdc00]] {
+            let input = [u("a='x' "), suffix].concat();
+            assert!(parse(&input).is_empty());
+        }
+        assert_eq!(parse(&u("é='😀'")), vec![(u("é"), u("😀"))]);
+    }
+
     #[test]
     fn whitespace_and_malformed_references_follow_xml_rules() {
         assert_eq!(

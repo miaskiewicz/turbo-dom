@@ -862,3 +862,23 @@ fn state_has_valid_start(source: &[u16], start: usize) -> bool {
                     || next == 92 && state_escape_end(source, start + 1).is_some()
             })
 }
+
+#[cfg(test)]
+mod invariant_tests {
+    use super::UnitAttrMatch;
+
+    #[test]
+    fn unsupported_attribute_operator_never_matches() {
+        for insensitive in [false, true] {
+            let record = UnitAttrMatch {
+                op: u16::MAX,
+                value: vec![65],
+                insensitive,
+                sensitive: false,
+            };
+            for candidate in [vec![], vec![65], vec![97]] {
+                assert!(!record.matches_case(&candidate, true));
+            }
+        }
+    }
+}

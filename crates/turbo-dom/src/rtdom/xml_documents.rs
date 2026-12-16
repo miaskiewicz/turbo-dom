@@ -990,3 +990,102 @@ fn escape(out: &mut String, value: &str, attribute: bool) {
         }
     }
 }
+
+#[cfg(test)]
+mod invariant_tests {
+    use super::*;
+
+    #[test]
+    fn builder_rejects_a_missing_document_stack_without_attaching_nodes() {
+        let source = "<r/>";
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.root();
+        let reader = reader_config().create_reader(source.as_bytes());
+        let mut builder = Builder {
+            tree: &mut tree,
+            tags: StartTags::new(source),
+            // Deliberately violate parent()'s documented document-stack invariant.
+            open: Vec::new(),
+            pending: None,
+        };
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            builder
+                .event(
+                    XmlEvent::StartElement {
+                        name: OwnedName::local("r"),
+                        attributes: Vec::new(),
+                        namespace: XmlNamespace::empty(),
+                    },
+                    &reader,
+                )
+                .unwrap();
+        }));
+        assert!(result.is_err());
+        assert!(tree.children(root).is_empty());
+    }
+
+    #[test]
+    fn builder_preserves_attribute_failure_message_and_tag_position() {
+        let source = "<!DOCTYPE r [<!ATTLIST r p:x CDATA 'v'>]><r/>";
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.root();
+        let mut reader = reader_config().create_reader(source.as_bytes());
+        let mut builder = Builder {
+            tree: &mut tree,
+            tags: StartTags::new(source),
+            open: vec![root],
+            pending: None,
+        };
+        loop {
+            let event = reader.next().unwrap();
+            assert!(!matches!(event, XmlEvent::EndDocument));
+            if let Err(error) = builder.event(event, &reader) {
+                assert_eq!(
+                    error.position(),
+                    xml::common::TextPosition { row: 0, column: 43 }
+                );
+                assert_eq!(error.to_string(), "1:44 Attribute p:x prefix is unbound");
+                break;
+            }
+        }
+        assert_eq!(tree.children(root).len(), 1);
+        assert_eq!(tree.node_type_id(tree.children(root)[0]), 10);
+    }
+
+    #[test]
+    fn builder_accepts_document_boundaries_without_adding_nodes() {
+        let source = "<r/>";
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.root();
+        let mut reader = reader_config().create_reader(source.as_bytes());
+        let mut builder = Builder {
+            tree: &mut tree,
+            tags: StartTags::new(source),
+            open: vec![root],
+            pending: None,
+        };
+        loop {
+            let event = reader.next().unwrap();
+            let boundary = matches!(
+                event,
+                XmlEvent::StartDocument { .. } | XmlEvent::EndDocument
+            );
+            let ended = matches!(event, XmlEvent::EndDocument);
+            let before = builder.tree.children(root);
+            builder.flush();
+            builder.event(event, &reader).unwrap();
+            if boundary {
+                assert_eq!(builder.tree.children(root), before);
+                assert_eq!(builder.open, vec![root]);
+                assert!(builder.pending.is_none());
+            }
+            if ended {
+                break;
+            }
+        }
+        let children = tree.children(root);
+        assert_eq!(children.len(), 1);
+        assert_eq!(tree.qualified_name(children[0]), Some("r"));
+        assert!(tree.children(children[0]).is_empty());
+    }
+}
