@@ -211,7 +211,7 @@ const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.o
 const realmHasInstance = Function.prototype[Symbol.hasInstance];
 const realmProxy = Proxy, realmWeakSet = WeakSet, realmReflectSet = Reflect.set, realmReflectDefine = Reflect.defineProperty, realmReflectDelete = Reflect.deleteProperty, realmReflectSetPrototype = Reflect.setPrototypeOf;
 let runtimeCdataBrand, runtimeXmlBrand, nodeCreationRealm, storeNodeCreationRealm;
-let setPrivateShadowRoot;
+let setPrivateShadowRoot, privateShadowHost;
 let runtimeCommentBrand,runtimePiBrand,privatePiTarget,privateCharacterDataValue,setPrivateCharacterDataValue,privateDoctypeIdentity,privateElementPrefix,setPrivateElementPrefix;
 let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isQuirksDocument, createHtmlPiInertDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment, isRuntimeShadowRoot;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
@@ -2787,7 +2787,9 @@ export class Element extends Node {
   attachShadow(init) { if (arguments.length < 1) throw new TypeError('Required arguments missing');
     const clonable = !!init.clonable, delegatesFocus = !!init.delegatesFocus, mode = init.mode || 'open';
     if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [this])) throw domError('NotSupportedError', 'Shadow root already attached');
-    const root = attachElementShadow(this, mode, delegatesFocus, clonable);
+    const slotAssignment=init.slotAssignment===undefined?'named':`${init.slotAssignment}`;
+    if(slotAssignment!=='named'&&slotAssignment!=='manual')throw new TypeError('Invalid slot assignment');
+    const root = attachElementShadow(this, mode, delegatesFocus, clonable, !!init.serializable, slotAssignment);
     return root;
   }
 
@@ -2796,7 +2798,7 @@ export class Element extends Node {
   // shadow tree, or null when the parent isn't a shadow host / no slot matches.
   get slot() { return this.getAttribute('slot') ?? ''; }
   set slot(value) { this.setAttribute('slot', `${value}`); }
-  get customElementRegistry() { return documentCustomRegistry(this.ownerDocument) ?? null; }
+  get customElementRegistry() { return documentCustomRegistry(privateOwner(this)) ?? null; }
   get assignedSlot() {
     const host = this.parentNode;
     if (!host || !host.__shadow) return null;
@@ -3240,16 +3242,16 @@ export class ShadowRoot extends DocumentFragment {
   get host() { return this.#host; }
   get mode() { return this.#mode; }
   get delegatesFocus() { return this.#delegatesFocus; }
-  get serializable() { void this.#shadowBrand; return false; }
-  get slotAssignment() { void this.#shadowBrand; return 'named'; }
-  get customElementRegistry() { return documentCustomRegistry(this.ownerDocument) ?? null; }
+  get serializable() { void this.#shadowBrand; return cssOriginApply(documentBaseMapGet,shadowCloneOptions,[this]).serializable; }
+  get slotAssignment() { void this.#shadowBrand; return cssOriginApply(documentBaseMapGet,shadowCloneOptions,[this]).slotAssignment; }
+  get customElementRegistry() { return documentCustomRegistry(privateOwner(this)) ?? null; }
   get onslotchange() { void this.#shadowBrand; return this.__onslotchange ?? null; }
   set onslotchange(value) { void this.#shadowBrand; const old=this.__onslotchange; if(old)this.removeEventListener('slotchange',old); this.__onslotchange=typeof value==='function'?value:null; if(this.__onslotchange)this.addEventListener('slotchange',this.__onslotchange); }
-  static { isRuntimeShadowRoot = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #shadowBrand in value; }
-  constructor(host, mode = 'open', delegatesFocus = false, clonable = false) {
+  static { privateShadowHost = node=>node.#host; isRuntimeShadowRoot = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #shadowBrand in value; }
+  constructor(host, mode = 'open', delegatesFocus = false, clonable = false, serializable = false, slotAssignment = 'named') {
     super(host.ownerDocument);
     applyNodeCreationRealm(this, nodeCreationRealm(host));
-    cssOriginApply(documentBaseMapSet, shadowCloneOptions, [this, {__proto__:null, mode, delegatesFocus:!!delegatesFocus, clonable:!!clonable}]);
+    cssOriginApply(documentBaseMapSet, shadowCloneOptions, [this, {__proto__:null, mode, delegatesFocus:!!delegatesFocus, clonable:!!clonable,serializable:!!serializable,slotAssignment}]);
     this.#host = host;
     this.#mode = mode;
     this.#delegatesFocus = !!delegatesFocus;
@@ -3464,12 +3466,13 @@ function htmlPiEncoding(context) {
 }
 
 function htmlPiFormElement(node) {
-  const name = cssOriginDescriptor(node, 'localName');
+  if(cssOriginDescriptor(node,'localName'))return undefined;
+  const name = formControlName(node);
   const ns = cssOriginDescriptor(node, '__ns');
-  if (!name || !ns || !piHasOwn(name, 'value') || !piHasOwn(ns, 'value')) return undefined;
+  if (typeof name !== 'string' || !ns || !piHasOwn(ns, 'value')) return undefined;
   const namespace = collectionElementNamespace(node);
   if (ns.value !== namespace) return undefined;
-  return name.value === 'form' && namespace === '';
+  return name === 'form' && namespace === '';
 }
 function htmlPiFormAncestor(context) {
   let node = context;
@@ -3673,7 +3676,7 @@ function fragmentPiContext(piParser,doc,context) {
   const piContext = typeof piParser === 'function' && isHtmlDocument(doc)
     && context !== null && cssNativeElementBrand(context);
   const contextNamespace = piContext ? collectionElementNamespace(context) : undefined;
-  const contextName = piContext ? htmlPiOwnValue(context, 'localName') : undefined;
+  const contextName = piContext && !cssOriginDescriptor(context,'localName') ? formControlName(context) : undefined;
   const encoding = contextNamespace === 'math' && contextName === 'annotation-xml' ? htmlPiEncoding(context) : null;
   const formAncestor=fragmentPiFormContext(context,contextNamespace,contextName,encoding);
   return {contextNamespace,contextName,encoding,formAncestor};
@@ -4220,8 +4223,8 @@ function submitIfType(el, type) {
 function needsCeClone(el) {
   return collectionElementNamespace(el) === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || piCall(piIndexOf,formControlName(el),'-') !== -1);
 }
-function attachElementShadow(host, mode, delegatesFocus, clonable) {
-  const root = new ShadowRoot(host, mode, delegatesFocus, clonable);
+function attachElementShadow(host, mode, delegatesFocus, clonable, serializable=false, slotAssignment='named') {
+  const root = new ShadowRoot(host, mode, delegatesFocus, clonable, serializable, slotAssignment);
   host.__shadow = root;
   cssOriginApply(documentBaseMapSet, documentBaseShadowRoots, [host, root]);
   cssOriginApply(documentBaseMapSet, documentBaseShadowHosts, [root, host]);
@@ -4234,7 +4237,7 @@ function cloneElementShadow(source, copy, doc, importedRealm) {
   const shadow = cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [source]);
   const options = cssOriginApply(documentBaseMapGet, shadowCloneOptions, [shadow]);
   if (!options?.clonable) return;
-  const root = attachElementShadow(copy, options.mode, options.delegatesFocus, true);
+  const root = attachElementShadow(copy, options.mode, options.delegatesFocus, true,options.serializable,options.slotAssignment);
   setPrivateKids(root, cssNativeArray(cloneKids(shadow, root, doc, importedRealm)));
 }
 function cloneDeep(source, el, doc,importedRealm) {
@@ -4670,7 +4673,7 @@ function documentElementById(document,id) {
     return found;
 }
 function namespaceTagMatches(node,namespace,localName) {
-  return (namespace === '*' || nsUri(collectionElementNamespace(node)) === namespace) && (localName === '*' || namespaceOwnData(node, 'localName') === localName);
+  return (namespace === '*' || nsUri(collectionElementNamespace(node)) === namespace) && (localName === '*' || formControlName(node) === localName);
 }
 function makeNamespaceTagCollection(root, namespace, localName) {
   if (namespace === '') namespace = null;
@@ -6257,7 +6260,7 @@ export class Document extends Node {
       document.#cssTracked = (document.#cssTracked & 1) | (focused ? 2 : 0);
       return previous !== !!focused;
     };
-    installCssTrackingArm((document) => { document.#cssTracked |= 1; }, cssFocusStatus, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCacheEntry, readNativeCssVersion);
+    installCssTrackingArm((document) => { document.#cssTracked |= 1; }, cssFocusStatus, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCacheEntry, readNativeCssVersion, node=>isRuntimeShadowRoot(node)?privateShadowHost(node):null);
   }
   constructor() {
     super(null);

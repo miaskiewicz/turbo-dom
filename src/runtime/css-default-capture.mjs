@@ -157,6 +157,7 @@ function descriptorData(value,key,optional) {
   return property.value;
 }
 function data(value, key, optional = false) {
+  if(key==='host'&&isNativeCssNode(value))return privateInterfaceField(value,key,ShadowRoot,shadowHostAccessor);
   const read=nativeDataReader(key);
   if(read&&isNativeCssNode(value)) {
     try {const field=read(value);if(key==='__version'&&field===undefined)unsupported('unknown __version');return field;}
@@ -392,23 +393,23 @@ function stableId(allocator, node) {
   }
   return id;
 }
-const localNameAccessor = descriptor(Element.prototype,'localName');
-function privateLocalName(node) {
+const localNameAccessor = descriptor(Element.prototype,'localName'),shadowHostAccessor=descriptor(ShadowRoot.prototype,'host');
+function privateInterfaceField(node,key,Type,original) {
   let current=node;
   for (;;) {
     const canonical=nativeCssTextRealmPrototype(current)||current;
-    if(canonical===Element.prototype) {
-      if(!sameDescriptor(descriptor(current,'localName'),localNameAccessor)||!sameDescriptor(descriptor(Element.prototype,'localName'),localNameAccessor))unsupported('overridden localName');
-      return apply(localNameAccessor.get,node,[]);
+    if(canonical===Type.prototype) {
+      if(!sameDescriptor(descriptor(current,key),original)||!sameDescriptor(descriptor(Type.prototype,key),original))unsupported(`overridden ${key}`);
+      return apply(original.get,node,[]);
     }
-    if(descriptor(current,'localName'))unsupported('overridden localName');
+    if(descriptor(current,key))unsupported(`overridden ${key}`);
     current=prototype(current);
-    if(!current)unsupported('missing localName');
+    if(!current)unsupported(`missing ${key}`);
     knownPrototype(current);
   }
 }
 function elementPayload(state, node, record) {
-  record.tag = privateLocalName(node);
+  record.tag = privateInterfaceField(node,'localName',Element,localNameAccessor);
   record.namespace = namespace(data(node, '__ns'));
   if (typeof record.tag !== 'string') unsupported('unknown tag');
   charge(state, 'maxAttributeUnits', record.tag.length + (record.namespace?.length ?? 0));

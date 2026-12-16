@@ -18,13 +18,14 @@ let readKids = null;
 let readIndex = null;
 let readCacheEntry = null;
 let readVersion = null;
+let readShadowHost = null;
 let trackingStarted = false;
 let cssSourceStamp = freezeCss({});
 let cssSourceObserved = true;
 
 // Installed once by Document static initialization. A hostile preload can only
 // make that initialization fail; it cannot replace the genuine arm-only hook.
-export function installCssTrackingArm(arm, focus, parent, owner, kids, index, cache, version) {
+export function installCssTrackingArm(arm, focus, parent, owner, kids, index, cache, version, shadowHost) {
   if (armDocument !== null) throw new TypeError('turbo-dom: CSS document tracking is already initialized');
   armDocument = arm;
   focusStatus = focus;
@@ -34,6 +35,7 @@ export function installCssTrackingArm(arm, focus, parent, owner, kids, index, ca
   readIndex = index;
   readCacheEntry = cache;
   readVersion = version;
+  readShadowHost = shadowHost;
 }
 const UNKNOWN = Symbol('unknown CSS ownership');
 function versionOf(document) { try { const value = readVersion ? readVersion(document) : undefined; return cssInteger(value) && value >= 0 ? value : UNKNOWN; } catch { return UNKNOWN; } }
@@ -99,7 +101,8 @@ function rootEdge(node, index, strict) {
   const shadow = ownValue(node, '__isShadowRoot', false);
   if (shadow === UNKNOWN) return UNKNOWN;
   if (!shadow) return index < 0 ? DETACHED : UNKNOWN;
-  const host = ownValue(node, 'host');
+  if(descriptorOf(node,'host'))return UNKNOWN;
+  const host = readShadowHost ? readShadowHost(node) : UNKNOWN;
   if (strict) {
     try { if (isCssHostProxy(host)) return UNKNOWN; } catch { return UNKNOWN; }
     if (ownValue(host, '__shadow') !== node) return UNKNOWN;

@@ -224,7 +224,7 @@ test('scene protocol errors and unknown data never become false matching answers
   targets[0].getAttribute = () => undefined;
   assert.throws(() => run(), /unknown attribute/);
   targets[0].getAttribute = original;
-  targets[0].localName = undefined;
+  Object.defineProperty(targets[0],'localName',{value:undefined,configurable:true});
   assert.throws(() => run(), /unknown local name/);
 });
 

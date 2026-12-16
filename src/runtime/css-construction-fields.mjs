@@ -6,6 +6,14 @@ import { EventTarget } from './events.mjs';
 
 const owns = Object.hasOwn;
 const parentOf = Object.getPrototypeOf;
+const ownDescriptor = Object.getOwnPropertyDescriptor;
+const privateFields = new Map([[Element.prototype, new Map(['localName','shadowRoot'].map(name=>[name,ownDescriptor(Element.prototype,name)]))], [DocumentType.prototype,new Map(['name','publicId','systemId'].map(name=>[name,ownDescriptor(DocumentType.prototype,name)]))]]);
+function originalPrivateField(owner,field) {
+  const expected=privateFields.get(owner)?.get(field);
+  if(!expected)return false;
+  const current=ownDescriptor(owner,field);
+  return !!current && current.get===expected.get && current.set===expected.set && current.enumerable===expected.enumerable && current.configurable===expected.configurable;
+}
 const nodeFields = ['__listeners', 'ownerDocument', 'parentNode', '__idx', '__kids'];
 const elementFields = [...nodeFields, 'localName', '__ns', '__attrs', '__attrIdx', '__content',
   'shadowRoot', '__childNodesList', '__childrenList', '__qaCache', '__qsCache', '__computedStyle', '__shadow', '__sheet'];
@@ -72,7 +80,7 @@ function originalNodeField(field) {
   }
 }
 function fieldCollision(owner,field) {
-  return owns(owner,field) && !(owner===Document.prototype&&originalDocumentField(field)) && !(owner===Node.prototype&&originalNodeField(field));
+  return owns(owner,field) && !originalPrivateField(owner,field) && !(owner===Document.prototype&&originalDocumentField(field)) && !(owner===Node.prototype&&originalNodeField(field));
 }
 function liveCollision() {
   for (let i = 0; i < families.length; i++) {
