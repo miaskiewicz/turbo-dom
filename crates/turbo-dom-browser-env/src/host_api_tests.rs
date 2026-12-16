@@ -3503,7 +3503,7 @@ fn image_bitmap_private_sources_copies_and_close_keep_origin_gates() {
           const fresh=await frame.contentWindow.createImageBitmap(new ImageData(1,1));
           const crossSize=Object.getOwnPropertyDescriptor(ImageBitmap.prototype,'width').get.call(fresh);ImageBitmap.prototype.close.call(fresh);
           const unsupported=[];
-          for(const [value,opts] of [[new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),undefined],[copy,{resizeWidth:2}],[copy,{resizeWidth:65,resizeQuality:'pixelated'}]]){
+          for(const [value,opts] of [[copy,{resizeWidth:2}],[copy,{resizeWidth:65,resizeQuality:'pixelated'}]]){
             try{await createImageBitmap(value,opts);unsupported.push('ok')}catch(e){unsupported.push(e.name)}
           }
           return JSON.stringify([host.snapshotImageSource(copy).rgba,saved,closed,origin,crossSize,fresh.width,unsupported]);
@@ -3522,11 +3522,7 @@ fn image_bitmap_private_sources_copies_and_close_keep_origin_gates() {
         assert_eq!(actual[5], 0);
         assert_eq!(
             actual[6],
-            serde_json::json!([
-                "NotSupportedError",
-                "NotSupportedError",
-                "NotSupportedError"
-            ])
+            serde_json::json!(["NotSupportedError", "NotSupportedError"])
         );
     });
 }
@@ -3581,5 +3577,87 @@ fn image_bitmap_pixelated_resize_matches_dense_chrome158_control() {
         let expected: Vec<u8> =
             serde_json::from_value(control["result"]["examples"][0][3].clone()).unwrap();
         assert_eq!(pixels, expected);
+    });
+}
+
+#[test]
+fn image_bitmap_partial_alpha_patterns_match_chrome158_pixels() {
+    use sha2::Digest;
+    let probe = include_str!("image_bitmap_alpha_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("image_bitmap_alpha_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(scope,&format!("globalThis.__bitmapAnswer=null;({probe}).then(v=>globalThis.__bitmapAnswer=v,e=>globalThis.__bitmapAnswer=JSON.stringify(['error',e.name,e.message]));"));
+        scope.perform_microtask_checkpoint();
+        let rows: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(
+            rows.as_array().unwrap().len(),
+            control["result"].as_array().unwrap().len()
+        );
+        for (index, row) in rows.as_array().unwrap().iter().enumerate() {
+            let width = row[1].as_u64().unwrap() as u32;
+            let pixels =
+                turbo_dom_raster::canvas_ops_rgba(width, 1, row[2].as_str().unwrap()).unwrap();
+            let hash = pixels.iter().fold(2166136261u32, |hash, byte| {
+                (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+            });
+            assert_eq!(
+                serde_json::json!([row[0], width, hash]),
+                control["result"][index],
+                "alpha {}",
+                row[0]
+            );
+        }
+    });
+}
+
+#[test]
+fn image_bitmap_alpha_source_keeps_unsupported_raster_ties_explicit() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(
+            scope,
+            r#"(async()=>{
+          const bitmap=await createImageBitmap(new ImageData(new Uint8ClampedArray([128,0,0,2]),1,1));
+          const pixels=__canvasRestoreHost.snapshotImageSource(bitmap).rgba;
+          const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(bitmap,'repeat');ctx.fillRect(0,0,1,1);
+          return JSON.stringify([pixels,__canvasRestoreHost.snapshotJSON(ctx)]);
+        })().then(v=>globalThis.__bitmapAnswer=v);"#,
+        );
+        scope.perform_microtask_checkpoint();
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(actual[0], serde_json::json!([128, 0, 0, 2]));
+        assert!(
+            turbo_dom_raster::canvas_ops_rgba(1, 1, actual[1].as_str().unwrap())
+                .unwrap_err()
+                .contains("readback half tie")
+        );
     });
 }
