@@ -65,11 +65,50 @@ fn initial_or_absent(style: &crate::ComputedStyle, property: &str, allowed: &[&s
     })
 }
 
+// A narrow canonical 2D profile; geometry still comes from the capture.
+fn guarded_matrix_transform(style: &crate::ComputedStyle) -> bool {
+    if initial_or_absent(style, "transform", &["none"]) {
+        return true;
+    }
+    let value = css_trim(style.get("transform").unwrap_or(""));
+    let Some(inner) = value
+        .strip_prefix("matrix(")
+        .and_then(|v| v.strip_suffix(')'))
+    else {
+        return false;
+    };
+    let mut values = [0.0_f64; 6];
+    let mut count = 0;
+    for (index, part) in inner.split(',').enumerate() {
+        if index >= 6 {
+            return false;
+        }
+        let mut input = cssparser::ParserInput::new(part);
+        let mut parser = cssparser::Parser::new(&mut input);
+        if !matches!(parser.next(),Ok(cssparser::Token::Number{value,..}) if value.is_finite())
+            || parser.expect_exhausted().is_err()
+        {
+            return false;
+        }
+        let Ok(value) = css_trim(part).parse::<f64>() else {
+            return false;
+        };
+        if !value.is_finite() || value.abs() > if index < 4 { 16.0 } else { 131_072.0 } {
+            return false;
+        }
+        values[index] = value;
+        count += 1;
+    }
+    let determinant = values[0] * values[3] - values[1] * values[2];
+    count == 6 && determinant.is_finite() && determinant.abs() >= 1.0 / 4096.0
+}
+
 fn guarded_style(
     style: &crate::ComputedStyle,
     tag: &str,
     allow_scroll: bool,
     allow_rounded: bool,
+    allow_matrix: bool,
 ) -> bool {
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
@@ -133,7 +172,11 @@ fn guarded_style(
         "backdrop-filter",
         "-webkit-backdrop-filter",
     ] {
-        if !initial_or_absent(style, property, &["none"]) {
+        if property == "transform" && allow_matrix {
+            if !guarded_matrix_transform(style) {
+                return false;
+            }
+        } else if !initial_or_absent(style, property, &["none"]) {
             return false;
         }
     }
@@ -335,6 +378,7 @@ impl LayoutSnapshot {
         observed_revision: u64,
         allow_scroll: bool,
         allow_rounded: bool,
+        allow_matrix: bool,
     ) -> Result<(BTreeSet<SourceId>, BTreeSet<SourceId>), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         if layers.identity != *identity
@@ -420,7 +464,13 @@ impl LayoutSnapshot {
                             return Err(Error::UnsupportedStyle);
                         }
                     }
-                    if !guarded_style(&entry.style, &entry.tag, allow_scroll, allow_rounded) {
+                    if !guarded_style(
+                        &entry.style,
+                        &entry.tag,
+                        allow_scroll,
+                        allow_rounded,
+                        allow_matrix,
+                    ) {
                         return Err(Error::UnsupportedStyle);
                     }
                     if entry.tag == "span" {
@@ -562,6 +612,34 @@ impl LayoutSnapshot {
             observed_revision,
             true,
             true,
+            false,
+        )?;
+        Ok(offsets)
+    }
+
+    /// Analytic matrix geometry only; no native hit result is constructed.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn native_layer_affine_clip_scroll_admission(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+    ) -> Result<BTreeMap<SourceId, [f64; 2]>, LayerNativeHitError> {
+        let offsets = native_layer_scroll_offsets(tree, styles, identity, scroll)?;
+        self.validate_native_layer_capture(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            true,
+            true,
+            true,
         )?;
         Ok(offsets)
     }
@@ -598,6 +676,7 @@ impl LayoutSnapshot {
             identity,
             observed_revision,
             allow_scroll,
+            false,
             false,
         )?;
         let hits = crate::cssom_view::hit::elements_at_point(self, styles, offsets, point)
@@ -1308,11 +1387,56 @@ mod tests {
             style.certify_html_clip_reference();
             style
         };
-        assert!(guarded_style(&style("hidden"), "div", true, false));
-        assert!(!guarded_style(&style(" hidden "), "div", true, false));
-        assert!(!guarded_style(&style("hidden\u{a0}"), "div", true, false));
-        assert!(!guarded_style(&style("hidden\u{b}"), "div", true, false));
+        assert!(guarded_style(&style("hidden"), "div", true, false, false));
+        assert!(!guarded_style(
+            &style(" hidden "),
+            "div",
+            true,
+            false,
+            false
+        ));
+        assert!(!guarded_style(
+            &style("hidden\u{a0}"),
+            "div",
+            true,
+            false,
+            false
+        ));
+        assert!(!guarded_style(
+            &style("hidden\u{b}"),
+            "div",
+            true,
+            false,
+            false
+        ));
     }
+    #[test]
+    fn affine_geometry_accepts_only_bounded_canonical_matrix_numbers() {
+        let style = |value| crate::ComputedStyle::from_pairs([("transform", value)]);
+        for value in [
+            "none",
+            "matrix(0.8,0.6,-0.6,0.8,100,0)",
+            "matrix(-1,0,0,1,80,0)",
+            "matrix(1.25,0.25,0.5,1.5,0,0)",
+        ] {
+            assert!(guarded_matrix_transform(&style(value)), "{value}");
+        }
+        for value in [
+            "rotate(30deg)",
+            "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)",
+            "matrix(1,0,0,1,0,0) translate(1px)",
+            "matrix(1.,0,0,1,0,0)",
+            "matrix(1,0,0,1,0,0,0)",
+            "matrix(1,0,0,1,NaN,0)",
+            "matrix(0,0,0,1,0,0)",
+            "matrix(17,0,0,1,0,0)",
+            "matrix(1,0,0,1,131073,0)",
+            "matrix(0.00001,0,0,0.00001,0,0)",
+        ] {
+            assert!(!guarded_matrix_transform(&style(value)), "{value}");
+        }
+    }
+
     #[test]
     fn guarded_hits_use_nested_fractional_scroll_like_chrome158() {
         let html = "<!doctype html><body style='margin:0'><div id=o style='position:relative;left:10px;top:10px;width:60px;height:60px;overflow:hidden'><div style='width:100px;height:100px'><div id=i style='position:relative;left:20px;top:20px;width:40px;height:40px;overflow:hidden'><div style='width:100px;height:100px'><div id=t style='position:absolute;left:30px;top:30px;width:10px;height:10px'></div></div></div></div></div></body>";

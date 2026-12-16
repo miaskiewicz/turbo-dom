@@ -100,6 +100,7 @@ impl LayoutSnapshot {
             target_fragment_id,
             points,
             false,
+            false,
         )
     }
 
@@ -135,6 +136,43 @@ impl LayoutSnapshot {
             target_fragment_id,
             points,
             true,
+            false,
+        )
+    }
+
+    /// Native affine rounded-clip samples with guarded effective scroll.
+    /// Admits only canonical matrix(a,b,c,d,e,f), six finite CSS numbers with
+    /// linear components <=16 in magnitude, translation components <=131072,
+    /// and determinant magnitude >=1/4096. Geometry is read from the exact
+    /// capture, not reconstructed from these declarations. Other transform
+    /// functions, individual transforms, perspective/3D, fixed/sticky and
+    /// vector/frame effects remain unsupported. Existing query guards do not
+    /// change. Host freshness/clamping authority remains host-attested.
+    #[allow(clippy::too_many_arguments)]
+    pub fn native_scrolled_affine_clip_point_observations(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+        target_fragment_id: usize,
+        points: &[[f64; 2]],
+    ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
+        self.scrolled_clip_point_observations_impl(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            scroll,
+            target_fragment_id,
+            points,
+            true,
+            true,
         )
     }
 
@@ -151,6 +189,7 @@ impl LayoutSnapshot {
         target_fragment_id: usize,
         points: &[[f64; 2]],
         allow_rounded: bool,
+        allow_matrix: bool,
     ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
         if points.len() > 256 {
             return Err(NativeLayerClipPointError::PointBudget.into());
@@ -158,7 +197,17 @@ impl LayoutSnapshot {
         if points.iter().flatten().any(|v| !v.is_finite()) {
             return Err(NativeLayerClipPointError::InvalidPoint.into());
         }
-        let offsets = if allow_rounded {
+        let offsets = if allow_matrix {
+            self.native_layer_affine_clip_scroll_admission(
+                layers,
+                tree,
+                document,
+                styles,
+                identity,
+                observed_revision,
+                scroll,
+            )?
+        } else if allow_rounded {
             self.native_layer_rounded_clip_scroll_admission(
                 layers,
                 tree,
@@ -604,3 +653,7 @@ mod tests {
 #[cfg(test)]
 #[path = "layer_clip_rounded_scroll_tests.rs"]
 mod rounded_tests;
+
+#[cfg(test)]
+#[path = "layer_clip_affine_scroll_tests.rs"]
+mod affine_tests;

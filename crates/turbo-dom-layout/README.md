@@ -503,6 +503,27 @@ rectangles under nested rounded owners, root+owner scroll and a measured clamp.
 Complete CSS/frame clipping, raster edge placement, pixel coverage, visibility and
 occlusion remain unavailable; these are sampled native shape observations.
 
+`LayoutSnapshot::native_scrolled_affine_clip_point_observations` additionally
+admits canonical 2D `matrix(a,b,c,d,e,f)` transforms for this geometric query.
+Each declaration must contain exactly six finite CSS number tokens; linear
+components have magnitude at most 16, translation components at most 131,072,
+and determinant magnitude at least 1/4,096. Geometry still comes from the actual
+captured world matrices; declarations are not used to reconstruct clip bounds.
+Native per-owner scroll vectors preserve rotation, shear, reflection and scale,
+including negative projected translation under a reflected ancestor. Root scroll
+remains a separate viewport translation. Original geometry and clip ownership
+are retained unchanged in the result.
+
+Other transform functions/lists, individual transforms, perspective/3D,
+fixed/sticky and vector/frame effects remain unsupported. Existing hit,
+rectangular and rounded-scroll guards stay strict. The same source/style/tree
+provenance checks, complete effective-offset map and host freshness/clamping
+responsibility apply. Three fresh Chrome 158 controls compare 21 interior sample
+points and target AABBs (within 1/64 CSS px) under rotated rounded overflow,
+nested shear/reflection and root+scaled-owner scroll. These are native geometric
+samples; raster placement, coverage, visibility, full CSS clipping and occlusion
+remain unproved.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner

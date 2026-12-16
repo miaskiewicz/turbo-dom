@@ -1,7 +1,7 @@
 use super::*;
 use crate::{layout_snapshot::LayerFragmentKind, live::testing};
 
-fn identity() -> LayerCaptureIdentity {
+pub(super) fn identity() -> LayerCaptureIdentity {
     LayerCaptureIdentity {
         snapshot_id: 1,
         frame_id: 2,
@@ -15,7 +15,7 @@ fn oracle() -> serde_json::Value {
     ))
     .unwrap()
 }
-fn capture(
+pub(super) fn capture(
     case: &serde_json::Value,
 ) -> (
     Tree,
