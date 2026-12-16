@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/xml-pi-emoji-chrome-control.mjs",
+    "sha256": "f1946cb6416cb1a0b370ab87eeab8a7851ea7b55cf78f81296b08f0cb714624f"
+  },
+  "platform": "darwin",
+  "architecture": "arm64",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "controls": [
+    {
+      "id": "emoji-target",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "standardExpected": {
+        "result": "accepted",
+        "nodeName": "😀"
+      },
+      "chromeObserved": {
+        "result": "exception",
+        "name": "InvalidCharacterError"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        65
+      ],
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        65533
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        55296
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "html",
+      "targetCodeUnits": [
+        55357,
+        56832
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        65
+      ],
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        65533
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        55296
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xml",
+      "targetCodeUnits": [
+        55357,
+        56832
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        65
+      ],
+      "result": "accepted",
+      "nodeName": "A"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        65533
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        55296
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    },
+    {
+      "kind": "xhtml",
+      "targetCodeUnits": [
+        55357,
+        56832
+      ],
+      "result": "exception",
+      "name": "InvalidCharacterError"
+    }
+  ]
+}

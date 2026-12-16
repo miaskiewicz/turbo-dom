@@ -631,7 +631,7 @@ fn legacy_dom_error_survives_snapshot() {
 fn attribute_node_prefix_replacement_matches_chrome_after_snapshot() {
     crate::browser_env::tests::init_v8();
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../harness/dom-wpt/oracles/attr-prefix-chrome-158.json"
+        "../tests/fixtures/published-controls/attr-prefix-chrome-158.json"
     ))
     .unwrap();
     let mut window = install_from_snapshot(PAGE).expect("a blob");

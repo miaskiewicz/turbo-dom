@@ -79,7 +79,7 @@ fn borrowed_cross_realm_length_members_match_chrome158() {
 fn private_creation_factory_keeps_identity_and_fails_closed_when_missing() {
     tests::init_v8();
     crate_surface::EXPOSE_TEST_NAMESPACE.with(|flag| flag.set(true));
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -149,7 +149,7 @@ fn relative_lengths_track_display_state_with_host_basis() {
 #[test]
 fn relative_lengths_use_the_current_document_host_across_adoption() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -188,7 +188,7 @@ fn relative_lengths_use_the_current_document_host_across_adoption() {
 fn unavailable_relative_bases_fail_closed() {
     tests::init_v8();
     crate_surface::EXPOSE_TEST_NAMESPACE.with(|flag| flag.set(true));
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);

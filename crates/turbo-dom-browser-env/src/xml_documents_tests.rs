@@ -327,7 +327,7 @@ fn cdata_split_preserves_type_units_and_mutation_records() {
         control["sourceSha256"], hex,
         "recapture changed Chrome probe"
     );
-    let collector = include_str!("../../../harness/dom-wpt/oracles/cdata-split-chrome.mjs");
+    let collector = include_str!("../tests/fixtures/published-controls/cdata-split-chrome.mjs");
     let digest = sha2::Sha256::digest(collector.as_bytes());
     let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
     assert_eq!(
@@ -383,7 +383,7 @@ fn xml_toggle_document_mode_matches_pinned_chrome() {
     let digest = sha2::Sha256::digest(probe.as_bytes());
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(control["sourceSha256"], hex);
-    let collector = include_str!("../../../harness/dom-wpt/oracles/xml-toggle-chrome.mjs");
+    let collector = include_str!("../tests/fixtures/published-controls/xml-toggle-chrome.mjs");
     let digest = sha2::Sha256::digest(collector.as_bytes());
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(control["collectorSha256"], hex);
@@ -404,7 +404,7 @@ fn xml_attribute_lookup_document_mode_matches_pinned_chrome() {
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(control["sourceSha256"], hex);
     let collector =
-        include_str!("../../../harness/dom-wpt/oracles/xml-attribute-lookup-chrome.mjs");
+        include_str!("../tests/fixtures/published-controls/xml-attribute-lookup-chrome.mjs");
     let digest = sha2::Sha256::digest(collector.as_bytes());
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(control["collectorSha256"], hex);

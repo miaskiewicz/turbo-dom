@@ -76,7 +76,7 @@ fn svg_matrix_ignores_poisoned_builtins() {
 fn svg_matrix_factory_fails_closed_without_owner_service() {
     tests::init_v8();
     crate_surface::EXPOSE_TEST_NAMESPACE.with(|flag| flag.set(true));
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);

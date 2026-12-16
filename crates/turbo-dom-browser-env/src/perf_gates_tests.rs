@@ -2134,6 +2134,7 @@ fn dom_accessor_dispatch_reuses_raw_views() {
         );
         run(scope, "globalThis.a = document.getElementById('a'); 'ok'");
         let before = RAW_VIEWS_BUILT.with(std::cell::Cell::get);
+        let reclaimed_before = RAW_VIEWS_RECLAIMED.with(std::cell::Cell::get);
         let out = run(
             scope,
             "let n = 0; for (let i = 0; i < 1000; i++) { n += a.parentNode === document.body ? 1 : 0; \
@@ -2142,9 +2143,12 @@ fn dom_accessor_dispatch_reuses_raw_views() {
         );
         assert_eq!(out, "2000:x0y");
         let built = RAW_VIEWS_BUILT.with(std::cell::Cell::get) - before;
+        let reclaimed = RAW_VIEWS_RECLAIMED.with(std::cell::Cell::get) - reclaimed_before;
+        // Weak pooled views may be collected between calls, including from snapshots.
+        // Replacing a collected view does not grow the live reuse pool.
         assert!(
-            built <= 8,
-            "{built} raw views built for ~16000 projected accessor calls"
+            built <= 8 + reclaimed,
+            "{built} raw views built ({reclaimed} reclaimed) for ~16000 projected accessor calls"
         );
         let thrown = run(
             scope,

@@ -1,0 +1,72 @@
+{
+  "version": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "c77fd3363a3d79762241d4b778477fab828e03c3b068269d21e81542d45d2d2e",
+  "result": {
+    "order": [
+      "promise",
+      "q",
+      "observer",
+      "q2",
+      "observer-q"
+    ],
+    "errors": [
+      [
+        "missing",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "null",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "number",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "object",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "symbol",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "fakeThis",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "foreignThis",
+        "ok"
+      ]
+    ],
+    "callback": {
+      "ret": "undefined",
+      "thisValue": "undefined"
+    },
+    "errorsEvent": [
+      {
+        "target": true,
+        "message": "Uncaught Error: queue-control"
+      }
+    ],
+    "cross": [
+      "retired-call-ok",
+      "parent-on-child",
+      "child-on-parent",
+      "retired-child"
+    ]
+  }
+}

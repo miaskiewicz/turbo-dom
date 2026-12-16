@@ -1,0 +1,1279 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/attr-prefix-chrome-control.mjs",
+    "sha256": "c8b2611ab529a8ae43a253d5bee3a4989009724851b542b43b3364b4fc6f5e21"
+  },
+  "probe": {
+    "path": "crates/turbo-dom-browser-env/src/attr_prefix_chrome_probe.js",
+    "sha256": "dc7788b9b67dcf2458a55d5d0b95aa1b648c63d53602d65e0ceb802981b4bf5b"
+  },
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "controls": [
+    {
+      "id": "attribute-node-prefix",
+      "test": {
+        "source": "dom/nodes/Element-setAttributeNodeNS.html",
+        "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+        "subtest": "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "504910d5b18eaa58d3401c1e8cbd3f7da1f76091defc93a8f69e100e2c4663c1"
+      },
+      "standardExpected": {
+        "oldLookup": null
+      },
+      "chromeObserved": {
+        "oldLookup": "replacement"
+      }
+    },
+    {
+      "id": "attribute-null-namespace-priority",
+      "test": {
+        "kind": "direct",
+        "id": "attribute-null-namespace-priority"
+      },
+      "standardExpected": {
+        "value": "namespaced"
+      },
+      "chromeObserved": {
+        "value": "plain"
+      }
+    }
+  ],
+  "surface": {
+    "order": [
+      {
+        "first": false,
+        "warm": false,
+        "oldDetached": true,
+        "retIsOld": true,
+        "after": [
+          "replacement",
+          true,
+          "plain",
+          "plain",
+          "replacement",
+          true,
+          false,
+          [
+            [
+              "id",
+              null,
+              "plain"
+            ],
+            [
+              "id",
+              "urn:test",
+              "replacement"
+            ]
+          ],
+          "<div id=\"plain\" p:id=\"replacement\"></div>"
+        ],
+        "removed": [
+          null,
+          false,
+          "plain",
+          "plain",
+          null,
+          false,
+          false,
+          [
+            [
+              "id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div id=\"plain\"></div>"
+        ]
+      },
+      {
+        "first": false,
+        "warm": true,
+        "oldDetached": true,
+        "retIsOld": true,
+        "after": [
+          "replacement",
+          true,
+          "plain",
+          "plain",
+          "replacement",
+          true,
+          false,
+          [
+            [
+              "id",
+              null,
+              "plain"
+            ],
+            [
+              "id",
+              "urn:test",
+              "replacement"
+            ]
+          ],
+          "<div id=\"plain\" p:id=\"replacement\"></div>"
+        ],
+        "removed": [
+          null,
+          false,
+          "plain",
+          "plain",
+          null,
+          false,
+          false,
+          [
+            [
+              "id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div id=\"plain\"></div>"
+        ]
+      },
+      {
+        "first": true,
+        "warm": false,
+        "oldDetached": true,
+        "retIsOld": true,
+        "after": [
+          "replacement",
+          true,
+          "plain",
+          "plain",
+          "replacement",
+          true,
+          false,
+          [
+            [
+              "id",
+              "urn:test",
+              "replacement"
+            ],
+            [
+              "id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"replacement\" id=\"plain\"></div>"
+        ],
+        "removed": [
+          null,
+          false,
+          "plain",
+          "plain",
+          null,
+          false,
+          false,
+          [
+            [
+              "id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div id=\"plain\"></div>"
+        ]
+      },
+      {
+        "first": true,
+        "warm": true,
+        "oldDetached": true,
+        "retIsOld": true,
+        "after": [
+          "replacement",
+          true,
+          "plain",
+          "plain",
+          "replacement",
+          true,
+          false,
+          [
+            [
+              "id",
+              "urn:test",
+              "replacement"
+            ],
+            [
+              "id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"replacement\" id=\"plain\"></div>"
+        ],
+        "removed": [
+          null,
+          false,
+          "plain",
+          "plain",
+          null,
+          false,
+          false,
+          [
+            [
+              "id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div id=\"plain\"></div>"
+        ]
+      }
+    ],
+    "lifecycle": [
+      {
+        "op": "none",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "one",
+          true,
+          "one",
+          null,
+          null,
+          "one",
+          [
+            [
+              "q:id",
+              "one",
+              true
+            ]
+          ],
+          "<div p:id=\"one\"></div>"
+        ]
+      },
+      {
+        "op": "attr-value",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "two",
+          true,
+          "two",
+          null,
+          null,
+          "two",
+          [
+            [
+              "q:id",
+              "two",
+              true
+            ]
+          ],
+          "<div p:id=\"two\"></div>"
+        ]
+      },
+      {
+        "op": "ns-value",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "two",
+          true,
+          "two",
+          null,
+          null,
+          "two",
+          [
+            [
+              "q:id",
+              "two",
+              true
+            ]
+          ],
+          "<div p:id=\"two\"></div>"
+        ]
+      },
+      {
+        "op": "same-node",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "one",
+          true,
+          "one",
+          null,
+          null,
+          "one",
+          [
+            [
+              "q:id",
+              "one",
+              true
+            ]
+          ],
+          "<div p:id=\"one\"></div>"
+        ]
+      },
+      {
+        "op": "remove-node",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "one",
+          false,
+          null,
+          null,
+          null,
+          null,
+          [],
+          "<div></div>"
+        ]
+      },
+      {
+        "op": "clone",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "one",
+          true,
+          "one",
+          null,
+          null,
+          "one",
+          [
+            [
+              "p:id",
+              "one",
+              false
+            ]
+          ],
+          "<div p:id=\"one\"></div>"
+        ]
+      },
+      {
+        "op": "serialize",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "one",
+          true,
+          "one",
+          null,
+          null,
+          "one",
+          [
+            [
+              "q:id",
+              "one",
+              true
+            ]
+          ],
+          "<div p:id=\"one\"></div>"
+        ]
+      },
+      {
+        "op": "set-plain",
+        "before": [
+          "q:id",
+          "one",
+          "one",
+          null,
+          "<div p:id=\"one\"></div>"
+        ],
+        "after": [
+          "q:id",
+          "two",
+          true,
+          "two",
+          null,
+          null,
+          "two",
+          [
+            [
+              "q:id",
+              "two",
+              true
+            ]
+          ],
+          "<div p:id=\"two\"></div>"
+        ]
+      }
+    ],
+    "methods": [
+      [
+        "setAttributeNode",
+        "q:x",
+        "q:x",
+        "b",
+        null,
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "setAttributeNodeNS",
+        "q:x",
+        "q:x",
+        "b",
+        null,
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "namedItem",
+        "q:x",
+        "q:x",
+        "b",
+        null,
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "namedItemNS",
+        "q:x",
+        "q:x",
+        "b",
+        null,
+        "<x p:x=\"b\"></x>"
+      ]
+    ],
+    "old": [
+      [
+        false,
+        "q:x",
+        "a",
+        true,
+        false,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        true,
+        "p:x",
+        "a",
+        true,
+        true,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ]
+    ],
+    "observer": {
+      "prior": [
+        "p:x",
+        "old",
+        true
+      ],
+      "valueUnits": [
+        55296
+      ],
+      "slotUnits": [
+        55296
+      ],
+      "records": [
+        [
+          "x",
+          "urn:test",
+          "old"
+        ],
+        [
+          "x",
+          "urn:test",
+          "one"
+        ]
+      ],
+      "clone": [
+        "p:x",
+        55296
+      ],
+      "reattach": [
+        "q:x",
+        55296,
+        true,
+        55296,
+        [
+          60,
+          121,
+          32,
+          113,
+          58,
+          120,
+          61,
+          34,
+          55296,
+          34,
+          62,
+          60,
+          47,
+          121,
+          62
+        ]
+      ]
+    },
+    "materialization": [
+      [
+        "none",
+        "q:x",
+        "a",
+        true,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "xpath-count",
+        "p:x",
+        "a",
+        true,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "xpath-string",
+        "p:x",
+        "a",
+        true,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "clone",
+        "q:x",
+        "a",
+        true,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "adopt",
+        "q:x",
+        "a",
+        true,
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ]
+    ],
+    "adoptAfter": [
+      true,
+      "q:x",
+      "one",
+      true,
+      "one",
+      null,
+      "<x p:x=\"one\"></x>",
+      "p:x",
+      true
+    ],
+    "selected": [
+      [
+        "1",
+        "q:x",
+        "q:y"
+      ],
+      [
+        "count(*)",
+        "q:x",
+        "q:y"
+      ],
+      [
+        "count(@*)",
+        "p:x",
+        "p:y"
+      ],
+      [
+        "count(@z)",
+        "q:x",
+        "q:y"
+      ],
+      [
+        "count(@p:x)",
+        "p:x",
+        "q:y"
+      ],
+      [
+        "count(@p:y)",
+        "q:x",
+        "p:y"
+      ],
+      [
+        "count(@p:x[false()])",
+        "p:x",
+        "q:y"
+      ],
+      [
+        "count(@p:x[0])",
+        "p:x",
+        "q:y"
+      ],
+      [
+        "boolean(@p:x)",
+        "p:x",
+        "q:y"
+      ],
+      [
+        "count(@p:x | @p:y)",
+        "p:x",
+        "p:y"
+      ],
+      [
+        "false() and @p:x",
+        "q:x",
+        "q:y"
+      ],
+      [
+        "true() or @p:x",
+        "q:x",
+        "q:y"
+      ],
+      [
+        "true() and @p:x",
+        "p:x",
+        "q:y"
+      ],
+      [
+        "boolean(@p:x) or @p:y",
+        "p:x",
+        "q:y"
+      ],
+      [
+        "count(@p:x[unknown()])",
+        "throw",
+        "SyntaxError"
+      ],
+      [
+        "string(.)",
+        "q:x",
+        "q:y"
+      ],
+      [
+        "count(//*)",
+        "q:x",
+        "q:y"
+      ]
+    ],
+    "unrelated": [
+      [
+        "count(@*)",
+        "q:x"
+      ],
+      [
+        "1",
+        "q:x"
+      ],
+      [
+        "count(//*)",
+        "q:x"
+      ]
+    ],
+    "xpathThrow": [
+      [
+        "count(@p:x[unknown()])",
+        "SyntaxError",
+        "q:x"
+      ],
+      [
+        "@p:x[",
+        "SyntaxError",
+        "q:x"
+      ],
+      [
+        "count(@missing:x)",
+        "NamespaceError",
+        "q:x"
+      ]
+    ],
+    "xpathAdopt": [
+      [
+        "repeat",
+        "p:x",
+        "a",
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "adopt",
+        "p:x",
+        "a",
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ],
+      [
+        "repeat-adopt",
+        "p:x",
+        "a",
+        "q:x",
+        "<x p:x=\"b\"></x>"
+      ]
+    ],
+    "adoptObserver": [
+      [
+        [],
+        [
+          [
+            "x",
+            "urn:test",
+            "one"
+          ]
+        ]
+      ],
+      "q:x",
+      "two",
+      null,
+      "<x p:x=\"two\"></x>"
+    ],
+    "collision": [
+      [
+        false,
+        null,
+        [
+          "plain",
+          null,
+          "replacement",
+          [
+            [
+              "q:id",
+              "urn:test",
+              "replacement"
+            ],
+            [
+              "p:id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"replacement\" p:id=\"plain\"></div>"
+        ],
+        "q:id",
+        "namespaced",
+        true,
+        true,
+        [
+          "plain",
+          null,
+          "replacement",
+          [
+            [
+              "q:id",
+              "urn:test",
+              "replacement"
+            ],
+            [
+              "p:id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"replacement\" p:id=\"plain\"></div>"
+        ]
+      ],
+      [
+        true,
+        [
+          "plain",
+          null,
+          "namespaced",
+          [
+            [
+              "p:id",
+              "urn:test",
+              "namespaced"
+            ],
+            [
+              "p:id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"namespaced\" p:id=\"plain\"></div>"
+        ],
+        [
+          "plain",
+          null,
+          "replacement",
+          [
+            [
+              "q:id",
+              "urn:test",
+              "replacement"
+            ],
+            [
+              "p:id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"replacement\" p:id=\"plain\"></div>"
+        ],
+        "p:id",
+        "namespaced",
+        true,
+        true,
+        [
+          "plain",
+          null,
+          "replacement",
+          [
+            [
+              "q:id",
+              "urn:test",
+              "replacement"
+            ],
+            [
+              "p:id",
+              null,
+              "plain"
+            ]
+          ],
+          "<div p:id=\"replacement\" p:id=\"plain\"></div>"
+        ]
+      ]
+    ],
+    "priority": [
+      [
+        false,
+        "read",
+        "plain",
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ],
+          [
+            null,
+            "plain"
+          ]
+        ],
+        "plain"
+      ],
+      [
+        false,
+        "set",
+        null,
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ],
+          [
+            null,
+            "changed"
+          ]
+        ],
+        "changed"
+      ],
+      [
+        false,
+        "remove",
+        null,
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ],
+        "namespaced"
+      ],
+      [
+        false,
+        "node",
+        null,
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ],
+          [
+            null,
+            "plain"
+          ]
+        ],
+        "plain"
+      ],
+      [
+        false,
+        "has",
+        true,
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ],
+          [
+            null,
+            "plain"
+          ]
+        ],
+        "plain"
+      ],
+      [
+        true,
+        "read",
+        "plain",
+        [
+          [
+            null,
+            "plain"
+          ],
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ],
+        "plain"
+      ],
+      [
+        true,
+        "set",
+        null,
+        [
+          [
+            null,
+            "changed"
+          ],
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ],
+        "changed"
+      ],
+      [
+        true,
+        "remove",
+        null,
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ],
+        "namespaced"
+      ],
+      [
+        true,
+        "node",
+        null,
+        [
+          [
+            null,
+            "plain"
+          ],
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ],
+        "plain"
+      ],
+      [
+        true,
+        "has",
+        true,
+        [
+          [
+            null,
+            "plain"
+          ],
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ],
+        "plain"
+      ]
+    ],
+    "namespaceOnly": [
+      [
+        0,
+        [
+          "A",
+          "urn:a"
+        ],
+        [
+          [
+            "urn:b",
+            "B"
+          ]
+        ],
+        "B"
+      ],
+      [
+        1,
+        [
+          "B",
+          "urn:b"
+        ],
+        [
+          [
+            "urn:a",
+            "A"
+          ]
+        ],
+        "A"
+      ]
+    ],
+    "htmlXmlPriority": [
+      [
+        true,
+        [
+          0,
+          1,
+          2
+        ],
+        "C",
+        null,
+        [
+          [
+            "p:x",
+            "urn:a",
+            "A"
+          ],
+          [
+            "p:x",
+            "urn:b",
+            "B"
+          ],
+          [
+            "p:x",
+            null,
+            "C"
+          ]
+        ],
+        "<x p:x=\"A\" p:x=\"B\" p:x=\"C\"></x>"
+      ],
+      [
+        true,
+        [
+          2,
+          1,
+          0
+        ],
+        "C",
+        null,
+        [
+          [
+            "p:x",
+            null,
+            "C"
+          ],
+          [
+            "p:x",
+            "urn:b",
+            "B"
+          ],
+          [
+            "p:x",
+            "urn:a",
+            "A"
+          ]
+        ],
+        "<x p:x=\"C\" p:x=\"B\" p:x=\"A\"></x>"
+      ],
+      [
+        true,
+        [
+          1,
+          0,
+          2
+        ],
+        "C",
+        null,
+        [
+          [
+            "p:x",
+            "urn:b",
+            "B"
+          ],
+          [
+            "p:x",
+            "urn:a",
+            "A"
+          ],
+          [
+            "p:x",
+            null,
+            "C"
+          ]
+        ],
+        "<x p:x=\"B\" p:x=\"A\" p:x=\"C\"></x>"
+      ],
+      [
+        false,
+        [
+          0,
+          1,
+          2
+        ],
+        "C",
+        null,
+        [
+          [
+            "p:x",
+            "urn:a",
+            "A"
+          ],
+          [
+            "p:x",
+            "urn:b",
+            "B"
+          ],
+          [
+            "p:x",
+            null,
+            "C"
+          ]
+        ],
+        "<x xmlns:p=\"urn:a\" p:x=\"A\" xmlns:ns1=\"urn:b\" ns1:x=\"B\" p:x=\"C\"/>"
+      ],
+      [
+        false,
+        [
+          2,
+          1,
+          0
+        ],
+        "C",
+        null,
+        [
+          [
+            "p:x",
+            null,
+            "C"
+          ],
+          [
+            "p:x",
+            "urn:b",
+            "B"
+          ],
+          [
+            "p:x",
+            "urn:a",
+            "A"
+          ]
+        ],
+        "<x p:x=\"C\" xmlns:p=\"urn:b\" p:x=\"B\" xmlns:ns1=\"urn:a\" ns1:x=\"A\"/>"
+      ],
+      [
+        false,
+        [
+          1,
+          0,
+          2
+        ],
+        "C",
+        null,
+        [
+          [
+            "p:x",
+            "urn:b",
+            "B"
+          ],
+          [
+            "p:x",
+            "urn:a",
+            "A"
+          ],
+          [
+            "p:x",
+            null,
+            "C"
+          ]
+        ],
+        "<x xmlns:p=\"urn:b\" p:x=\"B\" xmlns:ns1=\"urn:a\" ns1:x=\"A\" p:x=\"C\"/>"
+      ]
+    ],
+    "cssPriority": [
+      [
+        false,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ]
+    ],
+    "priorityObserver": [
+      [
+        false,
+        [
+          [
+            "p:x",
+            null,
+            "plain"
+          ],
+          [
+            "p:x",
+            null,
+            "changed"
+          ]
+        ],
+        "namespaced",
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ]
+      ],
+      [
+        true,
+        [
+          [
+            "p:x",
+            null,
+            "plain"
+          ],
+          [
+            "p:x",
+            null,
+            "changed"
+          ]
+        ],
+        "namespaced",
+        [
+          [
+            "urn:a",
+            "namespaced"
+          ]
+        ]
+      ]
+    ]
+  }
+}

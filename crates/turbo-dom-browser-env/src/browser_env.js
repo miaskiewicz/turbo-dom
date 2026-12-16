@@ -7493,7 +7493,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       ShadowRoot:['host','mode','innerHTML']
     };
     var writable={nodeValue:1,textContent:1,id:1,className:1,innerHTML:1,outerHTML:1,data:1};
-    var nativeKeys=['constructor'];
+    var nativeKeys=['constructor','nextElementSibling'];
     Object.keys(accessorOwners).forEach(function(owner){
       accessorOwners[owner].forEach(function(name){
         nativeKeys.push(name);

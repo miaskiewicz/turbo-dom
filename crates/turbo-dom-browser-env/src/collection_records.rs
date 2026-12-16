@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn svg_length_creation_service_rejects_non_objects_and_missing_service() {
         super::super::tests::init_v8();
-        let isolate = &mut crate::browser_env::tests::new_isolate();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);

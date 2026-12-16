@@ -808,6 +808,60 @@ mod realm_tests {
         reset();
     }
     #[test]
+    fn queued_graph_preflight_caps_preserve_buffers_and_source_ports() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let send = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, "globalThis.c=new MessageChannel()");
+            let global = child.global(scope);
+            let key = v8::String::new(scope, "c").unwrap();
+            let channel = global
+                .get(scope, key.into())
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, "port2").unwrap();
+            v8::Global::new(scope, channel.get(scope, key.into()).unwrap())
+        };
+        let global = parent.global(scope);
+        let key = v8::String::new(scope, "send").unwrap();
+        let value = v8::Local::new(scope, &send);
+        global.set(scope, key.into(), value);
+        assert_eq!(
+            eval(
+                scope,
+                r#"(() => {
+          function check(kind) {
+            const roots=[new MessageChannel(),new MessageChannel()], buffer=new ArrayBuffer(4), local=new MessageChannel();
+            if(kind==='nodes') {
+              const ports=Array.from({length:4095},()=>new MessageChannel().port1);
+              roots[0].port2.postMessage(ports,ports);
+            } else {
+              for(let i=0;i<4096;i++) roots[0].port2.postMessage(i);
+              roots[1].port2.postMessage(0);
+            }
+            let reads=0,error;
+            try{send.postMessage({get value(){reads++;return 1}},[roots[0].port1,roots[1].port1,buffer])}catch(e){error=e.name}
+            local.port2.postMessage(0,[roots[0].port1,roots[1].port1]);
+            return [error,buffer.byteLength,reads];
+          }
+          return JSON.stringify([check('nodes'),check('messages')]);
+        })()"#
+            ),
+            r#"[["NotSupportedError",4,1],["RangeError",4,1]]"#
+        );
+        reset();
+    }
+
+    #[test]
     fn queued_graph_moves_into_receiving_realm_with_buffer_aliases() {
         super::super::tests::init_v8();
         let isolate = &mut super::super::tests::new_isolate();

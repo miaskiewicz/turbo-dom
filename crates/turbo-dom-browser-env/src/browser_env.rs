@@ -452,6 +452,7 @@ const KNOWN: &[&str] = &[
     "children",
     "parentElement",
     "firstElementChild",
+    "nextElementSibling",
     "namespaceURI",
     "value",
     "append",
@@ -5167,6 +5168,28 @@ fn get_first_element_child(
     rv.set(v);
 }
 
+// Keep sibling walks native when a snapshot rebuilds the raw template.
+fn get_next_element_sibling(
+    scope: &mut v8::PinScope,
+    _name: v8::Local<v8::Name>,
+    args: v8::PropertyCallbackArguments,
+    mut rv: v8::ReturnValue<v8::Value>,
+) {
+    let (_dom, h) = enter_holder(scope, &args);
+    let sibling = with_tree(|tree| {
+        let mut node = NodeRef::new(tree, h).next_sibling();
+        while let Some(current) = node {
+            if tree.node_type_id(current.handle()) == 1 {
+                return Some(current.handle());
+            }
+            node = current.next_sibling();
+        }
+        None
+    })
+    .flatten();
+    rv.set(wrap_opt(scope, sibling));
+}
+
 fn get_namespace_uri(
     scope: &mut v8::PinScope,
     _name: v8::Local<v8::Name>,
@@ -9641,6 +9664,7 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_getter(scope, tmpl, "children", get_children);
     tmpl_getter(scope, tmpl, "parentElement", get_parent_element);
     tmpl_getter(scope, tmpl, "firstElementChild", get_first_element_child);
+    tmpl_getter(scope, tmpl, "nextElementSibling", get_next_element_sibling);
     tmpl_getter(scope, tmpl, "namespaceURI", get_namespace_uri);
     tmpl_getter(scope, tmpl, "prefix", get_prefix);
     tmpl_getter(scope, tmpl, "isConnected", get_is_connected);
@@ -9972,7 +9996,14 @@ fn dom_accessor_dispatch(
         }
         views.1.pop()
     });
-    let mut kept = pooled.and_then(|weak| weak.to_local(scope).map(|raw| (raw, weak)));
+    let mut kept = pooled.and_then(|weak| {
+        let raw = weak.to_local(scope);
+        #[cfg(test)]
+        if raw.is_none() {
+            RAW_VIEWS_RECLAIMED.with(|reclaimed| reclaimed.set(reclaimed.get() + 1));
+        }
+        raw.map(|raw| (raw, weak))
+    });
     let raw = match &kept {
         Some((raw, _)) => *raw,
         None => {
@@ -10134,6 +10165,8 @@ thread_local! {
     static NODE_TYPE_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Raw views `dom_accessor_dispatch` instantiated (the perf gate in `perf_gates_tests`).
     pub(super) static RAW_VIEWS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Pooled raw views collected by V8 before their next reuse.
+    pub(super) static RAW_VIEWS_RECLAIMED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 thread_local! {
@@ -13427,7 +13460,7 @@ fn install_independent_html_checked(scope: &mut v8::PinScope, html: &str) {
 #[test]
 fn checked_bootstrap_rejects_an_injected_install_error() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -13444,7 +13477,7 @@ fn checked_bootstrap_rejects_an_injected_install_error() {
 #[test]
 fn checked_bootstrap_rejects_unexpected_termination() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -14719,7 +14752,9 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, context);
         install_with_html(scope, "<body><main><button>press</button></main></body>");
         let source = v8::String::new(scope, r#"(() => {
+          const before=new Event('clock-before').timeStamp;
           const event=new Event('test',{bubbles:true,cancelable:true,composed:true});
+          const after=new Event('clock-after').timeStamp;
           const descriptor=Object.getOwnPropertyDescriptor(event,'isTrusted');
           let invalid=false;try{descriptor.get.call({})}catch(e){invalid=e instanceof TypeError}
           event.type='changed';event.bubbles=false;event.__trusted=true;
@@ -14734,7 +14769,7 @@ mod tests {
           const result=button.dispatchEvent(event);
           return JSON.stringify({keys:Object.keys(event),descriptor:[descriptor.enumerable,descriptor.configurable,!descriptor.set,descriptor.get.name,descriptor.get.length,!Object.hasOwn(descriptor.get,'prototype')],invalid,descriptors,
             readonly:event.type==='test'&&event.bubbles&&event.isTrusted===false,
-            stamp:event.timeStamp>=0&&event.timeStamp<1000,tag:Object.prototype.toString.call(event),phases,
+            stamp:Number.isFinite(event.timeStamp)&&event.timeStamp>=0&&event.timeStamp>=before&&event.timeStamp<=after,tag:Object.prototype.toString.call(event),phases,
             after:[result,event.defaultPrevented,event.currentTarget,event.eventPhase,event.composedPath().length,event.target===button],
             private:!('__nativeEventRecord'in globalThis)&&!('__captureEventRecord'in globalThis)&&!('ttEventRecords'in globalThis.__testNs)});
         })()"#).unwrap();

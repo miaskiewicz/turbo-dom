@@ -267,7 +267,7 @@ fn platform_install_preserves_host_text_decoder() {
 #[test]
 fn platform_install_keeps_accessor_and_inherited_decoder_providers() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     for setup in [
         "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(globalThis,'TextDecoder',{configurable:false,get(){reads++;return hostDecoder}});",
         "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,get(){reads++;return hostDecoder}});",
