@@ -12,7 +12,7 @@
 - [ ] After all three consumer validations finish, run the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
 - [ ] During the final mutation phase, rerun the full 451-variant DOM battery on the same final source: Rust and npm in strict and Chrome modes, plus the pinned Chrome oracle. Record expected failures, unexpected failures, XPASS, unsupported cases, timeouts and adapter limits.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
-- [ ] Run the existing npm Vitest suite performance harness against v0.8.10 and the v0.8.11 candidate with comparable inputs; record measurements and limits.
+- [ ] Run the existing npm Vitest suite performance harness against v0.8.10 and the v0.8.11 candidate with comparable inputs. Compare JS and Rust CSS backends within v0.8.11 too; record measurements and limits.
 - [ ] Rerun final-source CI after the Rust formatting, layout Clippy and JS complexity fixes; retain initial failed-gate logs alongside passing reruns.
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
