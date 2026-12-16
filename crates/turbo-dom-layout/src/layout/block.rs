@@ -1492,7 +1492,35 @@ fn flow_atom_baseline(b: &LayoutBox, f: &Fragment) -> Option<f32> {
     if !matches!(b.kind, BoxKind::Flex(_) | BoxKind::Grid(_)) {
         return None;
     }
-    f.children.first().map(|item| {
+    let item = if let BoxKind::Flex(items) = &b.kind {
+        let reverse = matches!(
+            b.style.get("flex-direction").map(str::trim),
+            Some("row-reverse" | "column-reverse")
+        ) && b
+            .style
+            .get("writing-mode")
+            .is_none_or(|value| value.trim().eq_ignore_ascii_case("horizontal-tb"))
+            && b.style
+                .get("flex-wrap")
+                .is_none_or(|value| value.trim() == "nowrap");
+        if reverse {
+            // Baselines use the startmost item after reversing the main axis.
+            items
+                .iter()
+                .rev()
+                .find(|item| !item.out_of_flow())
+                .and_then(|item| {
+                    f.children
+                        .iter()
+                        .find(|fragment| fragment.node_id == item.node_id)
+                })
+        } else {
+            f.children.first()
+        }
+    } else {
+        f.children.first()
+    };
+    item.map(|item| {
         super::list_marker::first_baseline(std::slice::from_ref(item))
             .unwrap_or(item.y + item.height)
             - f.y
