@@ -21,6 +21,10 @@ GitHub reports all twelve requested original issues closed. Closure alone does n
 
 Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility was tested. The scoped AbortSignal prototype parent still differs from Web IDL, and a safe fix is under investigation.
 
+The script-tree named-property adapter fix is merged. Its [focused five-lane evidence](evidence/dom-conformance-v0.8.11/script-tree-names-10f04963b/README.md) records 35 original assertions and 10 guard tests; the npm split global still does not model WindowProxy `has` or `delete`.
+
+The auto-height layout increment in `465fffae1` passed 844 layout tests and Chrome 158 controls. General flex, grid, and the remaining auto-height cases are still open.
+
 The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
 
 Latest complete measurement: the [five-run archive at clean source `1b6451543`](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md), independently verified with its portable verifier. All five runs complete the same 401 variants, with no host errors, unsupported variants or timeouts.
