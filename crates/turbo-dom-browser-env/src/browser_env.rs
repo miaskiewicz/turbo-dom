@@ -98,9 +98,11 @@ pub use event_listeners::capture_window_event_interfaces;
 pub use mutation_observers::{install_mutation_consumer, remove_mutation_consumer};
 
 /// Capture the trusted host timer after the runtime has installed its scheduler.
+/// This also starts initial parsed inline PNG requests.
 /// Guest code cannot install or replace this private lifecycle capability.
 pub fn capture_popover_scheduler(scope: &mut v8::PinScope) {
     html_popover::capture_scheduler(scope);
+    image_png::activate(scope);
     message_channel::resume(scope);
 }
 /// Capture the host's rendering seam for view transitions: `host("frame", step)` runs
@@ -241,6 +243,8 @@ mod html_dialog;
 mod html_invokers;
 #[path = "html_media.rs"]
 mod html_media;
+#[path = "image_png.rs"]
+mod image_png;
 #[path = "html_popover.rs"]
 mod html_popover;
 #[cfg(feature = "host-internals")]
@@ -10515,6 +10519,9 @@ fn native_canvas_image_readiness<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
+    if let Ok(image) = v8::Local::<v8::Object>::try_from(args.get(0)) {
+        collection_records::image_service_call(scope, image, "ensure");
+    }
     let Some(state) = v8::Local::<v8::Object>::try_from(args.get(0))
         .ok()
         .and_then(|image| collection_records::get(scope, image))
@@ -13297,6 +13304,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
     run_js(scope, include_str!("window_interface.js"));
+    image_png::install(scope);
     run_js(scope, include_str!("captured_intrinsics.js"));
     let key = v8::String::new(scope, "__setInlineHandler").unwrap();
     if let Some(setter) = global

@@ -148,12 +148,20 @@ pub(super) fn image_source_changed<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     image: v8::Local<'s, v8::Object>,
 ) {
+    image_service_call(scope, image, "sourceChanged");
+}
+
+pub(super) fn image_service_call<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    image: v8::Local<'s, v8::Object>,
+    method: &str,
+) {
     let Some(service) =
         image_creation_service(scope, image).and_then(|value| value.to_object(scope))
     else {
         return;
     };
-    let key = v8::String::new(scope, "sourceChanged").unwrap();
+    let key = v8::String::new(scope, method).unwrap();
     let Some(callback) = service
         .get(scope, key.into())
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())

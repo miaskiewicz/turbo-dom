@@ -1788,6 +1788,203 @@ fn canvas_pattern_html_image_pixels_follow_host_state_across_realms() {
     });
 }
 
+fn install_png_task_driver(scope: &mut v8::PinScope) {
+    eval(scope, "globalThis.__pngTasks=[];globalThis.setTimeout=f=>{__pngTasks.push(f);return __pngTasks.length};globalThis.__pngStep=()=>{if(!__pngTasks.length)return false;__pngTasks.shift()();return true}");
+    capture_popover_scheduler(scope);
+}
+
+fn run_png_async(scope: &mut v8::PinScope, source: &str) -> serde_json::Value {
+    eval(scope, &format!("globalThis.__pngResult=null;({source}).then(v=>__pngResult=v,e=>__pngResult=String(e))"));
+    for _ in 0..100 {
+        scope.perform_microtask_checkpoint();
+        if !eval(scope, "__pngResult===null").is_true() {
+            break;
+        }
+        assert!(
+            eval(scope, "__pngStep()").is_true(),
+            "PNG probe waits on no task"
+        );
+    }
+    let actual = eval(scope, "__pngResult").to_rust_string_lossy(scope);
+    serde_json::from_str(&actual).expect(&actual)
+}
+
+#[test]
+fn data_png_loads_real_pixels_and_matches_chrome158_timing() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__canvasPngTest").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), host);
+        install_png_task_driver(scope);
+        let actual = run_png_async(scope, include_str!("image_png_probe.js"));
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("image_png_chrome158.json")).unwrap();
+        use sha2::Digest;
+        assert_eq!(control["browser"], "158.0.8127.88");
+        assert_eq!(
+            control["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_str!("image_png_probe.js").as_bytes())
+            )
+        );
+        assert_eq!(actual, control["result"]);
+    });
+}
+
+#[test]
+fn data_png_requests_keep_origin_tokens_and_host_override() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"globalThis.__pngFrame=document.createElement('iframe');document.body.append(__pngFrame)");
+        let global = scope.get_current_context().global(scope);
+        for (expr, name, alias) in [
+            ("document", "canvasHost", "__canvasPngTest"),
+            (
+                "__pngFrame.contentDocument",
+                "canvasHost",
+                "__foreignCanvasPngTest",
+            ),
+            ("document", "imageHost", "__imagePngTest"),
+        ] {
+            let document = object(scope, expr);
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, name).unwrap();
+            let value = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), value);
+        }
+        install_png_task_driver(scope);
+        let actual = run_png_async(
+            scope,
+            r#"(async()=>{
+          const url="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC";
+          __canvasPngTest.setDocumentOrigin('https://png-a.test');__foreignCanvasPngTest.setDocumentOrigin('https://png-b.test');
+          const image=new Image();image.src=url;await image.decode();
+          const ctx=document.createElement('canvas').getContext('2d'),saved=ctx.createPattern(image,'repeat');
+          __pngFrame.contentDocument.adoptNode(image);
+          const foreign=__pngFrame.contentDocument.createElement('canvas').getContext('2d');
+          const pending=foreign.createPattern(image,'repeat')===null;await image.decode();
+          const next=foreign.createPattern(image,'repeat');foreign.fillStyle=next;foreign.fillRect(0,0,2,1);
+          const moved=JSON.parse(__foreignCanvasPngTest.snapshotJSON(foreign))[0][2].__canvasPattern.rgba;
+          ctx.fillStyle=saved;ctx.fillRect(0,0,2,1);
+          const old=JSON.parse(__canvasPngTest.snapshotJSON(ctx))[0][2].__canvasPattern.rgba;
+          const blockedCtx=document.createElement('canvas').getContext('2d');blockedCtx.fillStyle=next;blockedCtx.fillRect(0,0,2,1);
+          let blocked=false;try{__canvasPngTest.snapshotJSON(blockedCtx)}catch(e){blocked=e.name==='NotSupportedError'}
+          const host=new Image();host.src=url;
+          __imagePngTest.setState(host,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'host:override'});
+          __canvasPngTest.setImageSourcePixels(host,1,1,new Uint8Array([99,98,97,255]));
+          await Promise.resolve();
+          const hostCtx=document.createElement('canvas').getContext('2d');hostCtx.fillStyle=hostCtx.createPattern(host,'repeat');hostCtx.fillRect(0,0,1,1);
+          const override=JSON.parse(__canvasPngTest.snapshotJSON(hostCtx))[0][2].__canvasPattern.rgba;
+          const unknown=new Image();unknown.src=url;await unknown.decode();unknown.setAttribute('srcset','https://missing.test/image.png 1x');
+          const unavailable=ctx.createPattern(unknown,'repeat')===null;
+          return JSON.stringify([pending,moved,old,blocked,host.currentSrc,override,unavailable]);
+        })()"#,
+        );
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                true,
+                [255, 0, 0, 255, 0, 77, 255, 255],
+                [255, 0, 0, 255, 0, 77, 255, 255],
+                true,
+                "host:override",
+                [99, 98, 97, 255],
+                true
+            ])
+        );
+    });
+}
+
+#[test]
+fn data_png_limits_and_missing_task_driver_fail_without_pixels() {
+    with_page("<!doctype html><body></body>", |scope| {
+        install_png_task_driver(scope);
+        let actual = run_png_async(
+            scope,
+            r#"(async()=>{
+          const cases=[["alpha", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGJuAAAAlQCHE8j2iQAAAABJRU5ErkJggg==", "NotSupportedError"], ["profile", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABGdBTUEAALGPC/xhBQAAAA1JREFUeJxjYGRi/g8AARQBBta5pkUAAAAASUVORK5CYII=", "NotSupportedError"], ["size", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAQAAEAAAABCAYAAAATDSl1AAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggg==", "NotSupportedError"], ["crc", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggw==", "EncodingError"]],result=[];
+          for(const [name,url] of cases){
+            const image=new Image(),events=[];image.onerror=e=>events.push(e.isTrusted);image.src=url;
+            const error=await image.decode().then(()=>'resolved',e=>e.name);
+            let draw='ready';try{document.createElement('canvas').getContext('2d').createPattern(image,'repeat')}catch(e){draw=e.name}
+            result.push([name,error,events,image.naturalWidth,draw]);
+          }
+          return JSON.stringify(result);
+        })()"#,
+        );
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                ["alpha", "NotSupportedError", [true], 0, "InvalidStateError"],
+                [
+                    "profile",
+                    "NotSupportedError",
+                    [true],
+                    0,
+                    "InvalidStateError"
+                ],
+                ["size", "NotSupportedError", [true], 0, "InvalidStateError"],
+                ["crc", "EncodingError", [true], 0, "InvalidStateError"]
+            ])
+        );
+    });
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(
+            scope,
+            r#"globalThis.__pngResult=null;const image=new Image();image.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC";image.decode().then(()=>__pngResult='resolved',e=>__pngResult=e.name)"#,
+        );
+        scope.perform_microtask_checkpoint();
+        assert_eq!(
+            eval(scope, "__pngResult").to_rust_string_lossy(scope),
+            "NotSupportedError"
+        );
+        assert_eq!(
+            json(scope, "[image.complete,image.naturalWidth]"),
+            "[true,0]"
+        );
+        install_png_task_driver(scope);
+        assert_eq!(run_png_async(scope,"(async()=>{image.src=image.getAttribute('src');await image.decode();return JSON.stringify([image.complete,image.naturalWidth])})()"),serde_json::json!([true,2]));
+    });
+}
+
+#[test]
+fn data_png_parsed_sources_and_private_load_hooks_ignore_page_poisoning() {
+    with_page("<!doctype html><body><img id=png src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC'></body>", |scope| {
+        install_png_task_driver(scope);
+        let document = object(scope,"document");
+        let record = get_interface_record(scope,document).unwrap().to_object(scope).unwrap();
+        let key = v8::String::new(scope,"canvasHost").unwrap();let host=record.get(scope,key.into()).unwrap();
+        let key=v8::String::new(scope,"__canvasPngTest").unwrap();scope.get_current_context().global(scope).set(scope,key.into(),host);
+        eval(scope,"globalThis.png=document.getElementById('png');globalThis.__pngEvents=[];png.onload=e=>__pngEvents.push(e.isTrusted);globalThis.Event=function(){throw Error('guest Event')};globalThis.setTimeout=function(){throw Error('guest timer')};Object.defineProperty(Object.prototype,'imagePngRequest',{set(){throw Error('guest record')},configurable:true})");
+        scope.perform_microtask_checkpoint();
+        assert_eq!(json(scope,"[png.complete,png.naturalWidth,png.naturalHeight]"),"[true,2,1]");
+        assert!(eval(scope,"__pngStep()").is_true());
+        assert_eq!(json(scope,"__pngEvents"),"[true]");
+        let actual=run_png_async(scope,r#"(async()=>{
+          const image=new Image();Object.defineProperty(image,'src',{get(){throw Error('guest src')}});
+          Element.prototype.setAttribute.call(image,'src',"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC");await image.decode();
+          Object.defineProperty(image,'naturalWidth',{value:999});
+          const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(image,'repeat');ctx.fillRect(0,0,2,1);
+          const source=JSON.parse(__canvasPngTest.snapshotJSON(ctx))[0][2].__canvasPattern;
+          return JSON.stringify([source.width,source.height,source.rgba]);
+        })()"#);
+        assert_eq!(actual,serde_json::json!([2,1,[255,0,0,255,0,77,255,255]]));
+    });
+}
+
 #[test]
 fn image_source_mutation_matches_chrome158_and_cancels_stale_pixels() {
     with_page("<!doctype html><body></body>", |scope| {
@@ -1839,7 +2036,10 @@ fn image_source_mutation_matches_chrome158_and_cancels_stale_pixels() {
             eval(scope, "__decodeResult").to_rust_string_lossy(scope),
             "EncodingError"
         );
-        assert_eq!(json(scope, r#"(() => {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
           const f=document.createElement('iframe');document.body.append(f);
           const image=f.contentDocument.createElement('img');image.src='data:one';
           __imageStateTest.setState(image,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'data:one'});
@@ -1850,7 +2050,10 @@ fn image_source_mutation_matches_chrome158_and_cancels_stale_pixels() {
           __imageStateTest.setState(image,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'data:two'});
           Element.prototype.setAttribute.call(image,'src','data:three');
           return [before,[image.complete,image.naturalWidth,image.currentSrc]];
-        })()"#), r#"[[false,3,"data:one"],[false,3,"data:two"]]"#);
+        })()"#
+            ),
+            r#"[[false,3,"data:one"],[false,3,"data:two"]]"#
+        );
     });
 }
 
