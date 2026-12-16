@@ -512,9 +512,9 @@ is exactly 0 or 65535; gray samples use Chrome's high-byte stripping. Supported
 chunks are IHDR/PLTE/IDAT/IEND/sRGB/tRNS. Both noninterlaced and Adam7 forms work.
 Indexed images require a full 2^bit-depth palette, so every index is defined;
 short alpha tables leave the other palette entries opaque. Gray transparency
-keys are checked against the source bit depth.
+keys are checked against the source bit depth; RGB8 keys match all three channels.
 Limits are 8 MiB serialized URL, 6 MiB PNG payload, 8192 per axis and 1,048,576 pixels
-(4 MiB RGBA). CRCs are checked before decoding. Short palettes, RGB transparency keys,
+(4 MiB RGBA). CRCs are checked before decoding. Short palettes,
 RGB16/RGBA16, partial 16-bit alpha, 16-bit transparency keys, animation and
 other color/metadata chunks reject with `NotSupportedError`;
 malformed admitted PNGs reject with `EncodingError`. Rejected sources publish no pixels.
@@ -543,6 +543,8 @@ conversion differ, so those sources remain blocked. Adam7 pass-boundary dimensio
 across every admitted color/bit-depth form are checked in
 `src/image_png_interlace_chrome158.json`. The strict decoder rejects truncated pass
 streams without publishing partial pixels, even where Chrome accepts a partial frame.
+RGB8 transparency keys, channel near misses and Adam7 forms have exact controls in
+`src/image_png_rgb_key_chrome158.json`.
 
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
