@@ -30,7 +30,7 @@ const inputs=[];
 for(const scenario of scenarios)for(const wrap of ['wrap','wrap-reverse'])for(const direction of ['row','row-reverse'])for(const autoHeight of [false,true])for(const profile of scenario.onlyStart?profiles.slice(0,1):profiles)for(const owner of [...new Set([0,Math.floor(scenario.widths.length/2),scenario.widths.length-1])])inputs.push({...scenario,...profile,wrap,direction,autoHeight,owner});
 const legacy={width:100,widths:[60,60],heights:[60,60],wrap:'wrap',direction:'row',autoHeight:false,height:120,owner:1,justify:'flex-start',align:'stretch',content:'flex-start',ownerStyle:'overflow:hidden;transform:translate(1px,0px);',fixedStyle:'position:fixed;left:5px;top:7px;width:20px;height:10px'};
 for(const parentOverride of ['flex-wrap:wrap-reverse','height:140px','align-content:center','align-items:center','justify-content:center','column-gap:1px','flex-direction:row-reverse'])inputs.push({...legacy,parentOverride});
-for(const firstStyle of ['width:40px;','height:50px;'])inputs.push({...legacy,firstStyle});
+for(const firstStyle of ['width:40px;','height:50px;','flex:1;'])inputs.push({...legacy,firstStyle});
 inputs.push({...legacy,ownerStyle:legacy.ownerStyle+'width:50px;'});
 for(const gapOverride of ['gap:1px','row-gap:1px','column-gap:2px;gap:4px'])inputs.push({width:100,widths:[60,60],heights:[80,80],wrap:'nowrap',direction:'row',autoHeight:false,height:80,owner:1,...profiles[0],gapOverride});
 inputs.push({...scenarios[0],width:100.1,wrap:'wrap',direction:'row',autoHeight:true,owner:0,...profiles[0],unsupported:true});

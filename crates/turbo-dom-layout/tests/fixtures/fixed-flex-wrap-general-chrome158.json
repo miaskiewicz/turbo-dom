@@ -1,7 +1,7 @@
 {
   "browser": "158.0.8127.88",
   "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "41e364abb2576946fddb799e2f0878679204c2f58ef2fb38d426211a231fca51",
+  "probeSha256": "6f50b95b2d38819170c11d0f9e15858847064b23aef76473d99a3bf5aa0f85c7",
   "cases": [
     {
       "width": 124,
@@ -68801,6 +68801,75 @@
           [
             46,
             47,
+            20,
+            10
+          ]
+        ],
+        "hit": "f"
+      }
+    },
+    {
+      "width": 100,
+      "widths": [
+        60,
+        60
+      ],
+      "heights": [
+        60,
+        60
+      ],
+      "wrap": "wrap",
+      "direction": "row",
+      "autoHeight": false,
+      "height": 120,
+      "owner": 1,
+      "justify": "flex-start",
+      "align": "stretch",
+      "content": "flex-start",
+      "ownerStyle": "overflow:hidden;transform:translate(1px,0px);",
+      "fixedStyle": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "firstStyle": "flex:1;",
+      "html": "<!doctype html><body style=\"margin:0;height:1000px\"><div style=\"position:absolute;left:40px;top:10px\"><div id=g style=\"display:flex;width:100px;height:120px;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;align-items:stretch;align-content:flex-start;gap:0px 0px;;\"><div  style=\"width:60px;height:60px;flex:1;\"></div>\n <div id=p style=\"width:60px;height:60px;transform:translate(1px,2px);overflow:hidden;transform:translate(1px,0px);\"><div id=f style=\"position:fixed;left:5px;top:7px;width:20px;height:10px\"></div></div></div></div></body>",
+      "initial": {
+        "rects": [
+          [
+            40,
+            10,
+            100,
+            120
+          ],
+          [
+            81,
+            10,
+            60,
+            60
+          ],
+          [
+            86,
+            17,
+            20,
+            10
+          ]
+        ],
+        "hit": "f"
+      },
+      "scrolled": {
+        "rects": [
+          [
+            40,
+            -10,
+            100,
+            120
+          ],
+          [
+            81,
+            -10,
+            60,
+            60
+          ],
+          [
+            86,
+            -3,
             20,
             10
           ]

@@ -262,7 +262,8 @@ fn item_basis(s: &ComputedStyle, main: LengthPct, fs: f32) -> Dimension {
         // No `flex-basis` longhand: the basis may still live in the `flex`
         // shorthand's third component (`flex: 0 0 60px`), which the grow/shrink
         // parse skips. Fall back to it before defaulting to the main size.
-        None | Some("auto") => flex_shorthand_basis(s, fs).unwrap_or_else(|| dim(main)),
+        None => flex_shorthand_basis(s, fs).unwrap_or_else(|| dim(main)),
+        Some("auto") => dim(main),
         Some("content") => Dimension::auto(),
         Some(b) => parse_basis(b, fs).unwrap_or_else(|| dim(main)),
     }
@@ -2723,6 +2724,11 @@ mod coverage_tests {
         let s = cs(&[("flex-basis", "min-content"), ("width", "77px")]);
         let bs = bs_of(&[("flex-basis", "min-content"), ("width", "77px")]);
         assert_eq!(item_basis(&s, bs.width, 16.0), Dimension::length(77.0_f32));
+        let s = cs(&[("flex", "2 3 20px"), ("flex-basis", "auto")]);
+        assert_eq!(
+            item_basis(&s, LengthPct::Px(77.0), 16.0),
+            Dimension::length(77.0)
+        );
     }
 
     // --- item_inset: a percentage inset edge on an out-of-flow flex child ---

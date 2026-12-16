@@ -21,7 +21,7 @@ const cases=[
  {parent:'display:flex;flex-direction:column;width:150px;height:50px',item:'--x:100px\u00a0;width:var(--x);height:80px;transform:translate(1px,0px)',unsupported:true},
  {parent:'display:flex;flex-direction:column;width:100px\u00a0;height:50px',item:'width:100px;height:80px;transform:translate(1px,0px)',unsupported:true},
  {parent:'display:flex;flex-direction:column;--x:100px\u00a0;width:var(--x);height:50px',item:'width:100px;height:80px;transform:translate(1px,0px)',unsupported:true},
- {parent:'display:flex;flex-flow:column nowrap;width:150px;height:50px',item:'width:100px;height:80px;transform:translate(1px,0px)',unsupported:true},
+ {parent:'display:flex;flex-flow:column nowrap;width:150px;height:50px',item:'width:100px;height:80px;transform:translate(1px,0px)'},
  {parent:'display:flex;flex-direction:column;width:150px;height:50px;position:relative',item:'width:100px;height:80px;transform:translate(1px,0px)'},
  {parent:'display:flex;flex-direction:column;width:150px;height:120px;position:relative;left:10px;top:15px',item:'width:100px;height:80px;transform:translate(1px,0px)'},
  {parent:'display:flex;flex-direction:column;width:150px;height:50px',item:'width:100px;height:80px;align-self:center;transform:translate(1px,0px)',unsupported:true},

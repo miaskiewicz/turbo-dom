@@ -1,6 +1,6 @@
 {
   "browser": "158.0.8127.88",
-  "probeSha256": "fe8192b49002199d0469aab5096a6578b498de21ed1f762bc6dc189852d2c51b",
+  "probeSha256": "9d380f122967427cba79ffc829e5f6e263e6e46e17c0e170ebc62d59957fc9eb",
   "cases": [
     {
       "parent": "display:flex;flex-direction:column;width:150px;height:50px",
@@ -282,7 +282,6 @@
     {
       "parent": "display:flex;flex-flow:column nowrap;width:150px;height:50px",
       "item": "width:100px;height:80px;transform:translate(1px,0px)",
-      "unsupported": true,
       "rects": [
         [
           1,

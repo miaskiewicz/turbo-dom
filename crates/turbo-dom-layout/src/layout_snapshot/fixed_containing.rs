@@ -839,6 +839,21 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
         Some(out)
     }
     let mut column = element.clone();
+    let indefinite_main = element
+        .style
+        .get("height")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("auto"));
+    if indefinite_main {
+        for node in &mut column.children {
+            let StyledNode::Element(child) = node else {
+                return false;
+            };
+            if child.style.get("flex-basis").is_some_and(zero_percentage) {
+                child.style.set("flex-basis", "auto".into());
+            }
+        }
+    }
+
     if element
         .style
         .get("height")
@@ -854,7 +869,7 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
             }
         };
         let mut height = gap * element.children.len().saturating_sub(1) as f64;
-        for node in &element.children {
+        for node in &column.children {
             let StyledNode::Element(child) = node else {
                 return false;
             };
@@ -1252,6 +1267,11 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
 
 // Empty items have zero automatic minima. Allocate literal main-axis factors,
 // freezing a shrunken item at zero before distributing the remaining free space.
+fn zero_percentage(value: &str) -> bool {
+    finite_css_signed_length(value, true)
+        && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Pct(p)) if p == 0.0)
+}
+
 fn literal_flex_widths(
     element: &crate::style::StyledElement,
     available: f64,
@@ -1264,6 +1284,9 @@ fn literal_flex_widths(
         let StyledNode::Element(child) = node else {
             return None;
         };
+        if child.style.get("-internal-column-flex-variable").is_some() {
+            return None;
+        }
         if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
             return None;
         }
@@ -1288,6 +1311,7 @@ fn literal_flex_widths(
             {
                 *width
             }
+            Some(value) if zero_percentage(value) => 0.0,
             Some(value) if finite_nonnegative_px(value) => {
                 match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
                     crate::layout::value::LengthPct::Px(value)
@@ -1577,6 +1601,7 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
         }
         let basis = match child.style.get("flex-basis") {
             None | Some("auto") => w,
+            Some(value) if zero_percentage(value) => 0.0,
             Some(value) => match literal_nonnegative_px(value) {
                 Some(value) if value <= 4096.0 && exact(f64::from(value)) => value,
                 _ => return false,
@@ -2658,7 +2683,9 @@ fn safe_column_flex_item(element: &crate::style::StyledElement) -> bool {
             .all(|name| style.get(name).is_none_or(|v| finite_css_number(v, false)))
         && style.get("flex-basis").is_none_or(|v| {
             css_whitespace_only(v)
-                && (v.trim().eq_ignore_ascii_case("auto") || finite_css_number(v, true))
+                && (v.trim().eq_ignore_ascii_case("auto")
+                    || finite_css_number(v, true)
+                    || zero_percentage(v))
         })
 }
 
