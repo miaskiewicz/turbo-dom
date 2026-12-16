@@ -4,7 +4,7 @@ const [root,scenario]=process.argv.slice(2),require=createRequire(import.meta.ur
 const runtime=await import(pathToFileURL(`${root}/src/runtime/index.mjs`));
 const {createEnvironment,getParser,setParser}=runtime;
 const html='<style>p{color:red}</style><p>sample</p>';
-let selected,first,after,beforeCss,error,originError,facadeKeys,iteratorCalls,xmlProbe,exportGetterCalls=0;
+let selected,first,after,beforeCss,error,originError,facadeKeys,iteratorCalls,xmlProbe,nativeCollection=false,exportGetterCalls=0;
 const originalLoad=Module._load;
 if(scenario.startsWith('export-')) {
  Module._load=function(spec,...args){
@@ -28,6 +28,7 @@ try {
  if(scenario==='injected'){selected=require(`${root}/index.js`);setParser(selected);}
  if(scenario==='global'){selected=require(`${root}/index.js`);globalThis.__TURBO_DOM_PARSER__=selected;}
  const env=createEnvironment(html,scenario==='js'?{}:{cssBackend:'rust'});
+ const{isNativeHTMLCollection}=await import(pathToFileURL(`${root}/src/runtime/collections.mjs`));nativeCollection=isNativeHTMLCollection(env.document.children);
  beforeCss=Object.keys(require.cache).filter(path=>path.endsWith('.node'));
  first=env.document.querySelector('p').textContent;
  if(scenario==='native'){const doc=new env.window.DOMParser().parseFromString('<r><?p a="b"?></r>','application/xml');xmlProbe=[doc.documentElement.localName,doc.documentElement.firstChild.nodeType,doc.documentElement.firstChild.getAttribute('a')];}
@@ -49,4 +50,4 @@ try {
  facadeKeys=Object.keys(getParser()).sort();
 } catch(failure){error={name:failure.name,message:failure.message,code:failure.code};}
 Module._load=originalLoad;
-console.log(JSON.stringify({exportGetterCalls,iteratorCalls,xmlProbe,first,after,beforeCss,error,originError,facadeKeys,selectedPreserved:selected?selected===getParser():null,nativeModules:Object.keys(require.cache).filter(path=>path.endsWith('.node'))}));
+console.log(JSON.stringify({nativeCollection,exportGetterCalls,iteratorCalls,xmlProbe,first,after,beforeCss,error,originError,facadeKeys,selectedPreserved:selected?selected===getParser():null,nativeModules:Object.keys(require.cache).filter(path=>path.endsWith('.node'))}));

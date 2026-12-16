@@ -58,6 +58,9 @@ export interface EnvironmentOptions {
   cssRequestProtocol?: CssRequestProtocol;
   /** Per-environment DOM runtime. Defaults to js. The rust option requires a future Node browser-env binding. */
   domBackend?: 'js' | 'rust';
+  /** Experimental HTMLCollection backend for this configured document only.
+   * Auto uses the supported payload with a native parser; WASM/injected paths remain JS. */
+  collectionBackend?: 'auto' | 'js' | 'native';
   /** Parser selection, applied process-wide before the first parse. */
   parser?: ParserMode;
   /** The document URL (default `http://localhost/`). */
@@ -258,3 +261,16 @@ export interface ObservableSupport {
   readonly target?: string;
 }
 export declare function getObservableSupport(): Readonly<ObservableSupport>;
+
+/** Availability of the explicit local HTMLCollection prototype. No raw native operations. */
+export interface CollectionHostSupport {
+  readonly available: boolean;
+  readonly backend?: 'public-v8-interceptors-v1';
+  readonly nodeAbi?: '147';
+  readonly target?: 'darwin-arm64';
+  readonly nodeVersion?: '26.11.0';
+  readonly v8Version?: '14.6.202.34-node.37';
+  readonly interface?: 'HTMLCollection';
+  readonly reason?: 'non-node-host' | 'prototype-target-unavailable' | 'native-api-invalid' | 'native-payload-unavailable';
+}
+export declare function getCollectionHostSupport(): Readonly<CollectionHostSupport>;

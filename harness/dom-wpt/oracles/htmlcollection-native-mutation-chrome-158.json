@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/native-collection-platform-v2-chrome-control.mjs",
+    "sha256": "f1211881d62d5b00b27459f0a274bc84c2469bcff90f77c3b87f96467e907ee3"
+  },
+  "rawControl": {
+    "path": "test/fixtures/native-collection-platform-chrome158-v2.json",
+    "sha256": "d45efd8a150b80ed7daa418ea8c946a995802d0a2aed7088b7dec1af5d5b703a",
+    "probeSha256": "2eb7fa46f32d3448c6e2391e2d6680c6b8feb50040efb985e66b243ad1a7379d"
+  },
+  "controls": [
+    {
+      "id": "readonly-native-mutation",
+      "test": {
+        "kind": "direct",
+        "id": "native-htmlcollection-mutation"
+      },
+      "standardExpected": {
+        "quietReadonly": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "indexedReceivers": [
+          false,
+          false
+        ],
+        "hiddenDefinitions": [
+          {
+            "value": false
+          },
+          {
+            "error": "TypeError",
+            "genuine": true
+          },
+          {
+            "value": false
+          },
+          {
+            "error": "TypeError",
+            "genuine": true
+          },
+          {
+            "value": false
+          },
+          {
+            "error": "TypeError",
+            "genuine": true
+          }
+        ]
+      },
+      "chromeObserved": {
+        "quietReadonly": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "indexedReceivers": [
+          true,
+          true
+        ],
+        "hiddenDefinitions": [
+          {
+            "value": true
+          },
+          {
+            "value": true
+          },
+          {
+            "value": true
+          },
+          {
+            "value": true
+          },
+          {
+            "value": true
+          },
+          {
+            "value": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1869,7 +1869,7 @@ export class Element extends Node {
         return null;
       }
       return lazyElementAttribute(element, name, treeBufferAttrGet);
-    }, element => collectionElementIsHtml(element),(element,decision='htmlcollection-id-priority')=>documentUsesStandard(privateOwner(element),decision));
+    }, element => collectionElementIsHtml(element),(element,decision='htmlcollection-id-priority')=>documentUsesStandard(privateOwner(element),decision),node=>isRuntimeDocument(node)?node:privateOwner(node));
   }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
@@ -2272,7 +2272,7 @@ export class Element extends Node {
   get children() {
     if (this.__childrenList) return this.__childrenList;
     const self = this;
-    return (this.__childrenList = liveHTMLCollection(() => self.__elementChildren()));
+    return (this.__childrenList = liveHTMLCollection(() => self.__elementChildren(), self));
   }
   get childElementCount() { return this.__elementChildren().length; }
   get firstElementChild() { return this.__elementChildren()[0] ?? null; }
@@ -2314,7 +2314,7 @@ export class Element extends Node {
   getElementsByTagName(tag) {
     const self = this, raw = String(tag), t = isHtmlDocument(collectionElementDocument(this)) ? asciiLowerTagName(raw) : raw;
     let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
-    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); });
+    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); }, self);
   }
   getElementsByTagNameNS(namespace, localName) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
@@ -2326,7 +2326,7 @@ export class Element extends Node {
     cls = `${cls}`;
     const self = this, classes = splitClasses(cls);
     let cv = -1, ca;
-    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByClass(self, classes)); });
+    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByClass(self, classes)); }, self);
   }
 
   // ---- innerHTML / outerHTML ----
@@ -2634,7 +2634,7 @@ export class Element extends Node {
   }
   get elements() {
     if (this.localName !== 'form') return undefined;
-    return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && !(e.localName === 'input' && e.type === 'image') && e.form === this));
+    return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && !(e.localName === 'input' && e.type === 'image') && e.form === this), this);
   }
   submit() { if (this.localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
   requestSubmit() { this.submit(); }
@@ -2875,7 +2875,7 @@ function tableRows(root) {
 function tableCollection(root,name,read) {
   let state=cssOriginApply(tableMapGet,tableCollections,[root]);
   if(!state){state={__proto__:null};cssOriginApply(tableMapSet,tableCollections,[root,state]);}
-  return state[name]??=(liveHTMLCollection(()=>read(root)));
+  return state[name]??=(liveHTMLCollection(()=>read(root), root));
 }
 for(const [Type,tags,name,read] of [
   [HTMLTableElement,['table'],'tBodies',root=>tableDirectChildren(root,['tbody'])],
@@ -2968,7 +2968,7 @@ export class DocumentFragment extends Node {
       }
     }
   }
-  get children() { if (this.__childrenList) return this.__childrenList; const self = this; return (this.__childrenList = liveHTMLCollection(() => internalChildren(self).filter((n) => n.nodeType === ELEMENT_NODE))); }
+  get children() { if (this.__childrenList) return this.__childrenList; const self = this; return (this.__childrenList = liveHTMLCollection(() => internalChildren(self).filter((n) => n.nodeType === ELEMENT_NODE), self)); }
   // ParentNode element traversal (template content, fragments)
   get firstElementChild() { return internalChildren(this).find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get lastElementChild() { return internalChildren(this).findLast((n) => n.nodeType === ELEMENT_NODE) ?? null; }
@@ -3030,14 +3030,14 @@ export class ShadowRoot extends DocumentFragment {
   getElementsByTagName(tag) {
     const self = this, raw = String(tag), t = isHtmlDocument(namespaceOwnData(this, 'ownerDocument')) ? asciiLowerTagName(raw) : raw;
     let cv = -1, ca, cachedDoc; // version-cache the subtree walk within this collection (live; re-walk on mutation)
-    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); });
+    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (d === cachedDoc && v === cv) return ca; cachedDoc = d; cv = v; return (ca = collectByTag(self, raw, t)); }, self);
   }
   getElementsByClassName(cls) {
     if (arguments.length === 0) throw new TypeError('Class name required');
     cls = `${cls}`;
     const self = this, classes = splitClasses(cls);
     let cv = -1, ca;
-    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByClass(self, classes)); });
+    return liveHTMLCollection(() => { const d = self.ownerDocument, v = d ? (d.__version || 0) : 0; if (v === cv) return ca; cv = v; return (ca = collectByClass(self, classes)); }, self);
   }
   // the topmost root of any node within is this shadow root, never the document
   get activeElement() { return focusedInRoot(this.ownerDocument.__active, this); }
@@ -4224,7 +4224,7 @@ function makeNamespaceTagCollection(root, namespace, localName) {
     }
     cachedVersion = version; result = found;
     return result;
-  });
+  }, root);
 }
 // allocation-free whole-word class membership (no ClassList, no split)
 function elHasClass(el, cls, insensitive) {
@@ -5954,7 +5954,7 @@ export class Document extends Node {
   }
 
   getElementsByName(name) {
-    const self = this; return liveHTMLCollection(() => collectByTag(self, '*').filter((e) => e.getAttribute('name') === name));
+    const self = this; return liveHTMLCollection(() => collectByTag(self, '*').filter((e) => e.getAttribute('name') === name), self);
   }
   elementFromPoint() { return null; }
   elementsFromPoint() { return []; }
@@ -6000,7 +6000,7 @@ export class Document extends Node {
     (this.__idCache || (this.__idCache = new Map())).set(id, { v, el: found });
     return found;
   }
-  get children() { void this.#htmlDocument; return this.#parentCollection ??= liveHTMLCollection(() => documentParentElements(this)); }
+  get children() { void this.#htmlDocument; return this.#parentCollection ??= liveHTMLCollection(() => documentParentElements(this), this); }
   get firstElementChild() { void this.#htmlDocument; return documentParentElements(this)[0] ?? null; }
   get lastElementChild() { void this.#htmlDocument; const elements = documentParentElements(this); return elements[elements.length - 1] ?? null; }
   get childElementCount() { void this.#htmlDocument; return documentParentElements(this).length; }
@@ -6046,7 +6046,7 @@ export class Document extends Node {
     cls = `${cls}`;
     const m = this.__classColl || (this.__classColl = new Map());
     let coll = m.get(cls);
-    if (!coll) { const self = this; const classes = splitClasses(cls); coll = liveHTMLCollection(() => self.__byClass(cls, classes)); m.set(cls, coll); }
+    if (!coll) { const self = this; const classes = splitClasses(cls); coll = liveHTMLCollection(() => self.__byClass(cls, classes), self); m.set(cls, coll); }
     return coll;
   }
   contains(node) {
@@ -6339,7 +6339,7 @@ installFormValidationInternals({
 // HTML tag queries fold ASCII only; non-ASCII code points stay unchanged.
 const tagNameLowerCase = String.prototype.toLowerCase;
 function asciiLowerTagName(name) { const lower = cssOriginApply(tagNameLowerCase, name, []); return lower === name ? name : asciiLowerAttributeName(name); }
-function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag)); }
+function makeDocumentTagCollection(doc, raw) { const tag = isHtmlDocument(doc) ? asciiLowerTagName(raw) : raw; return liveHTMLCollection(() => doc.__byTag(raw, tag), doc); }
 
 
 const cloneElement=Element.prototype.__clone, cloneDocument=Document.prototype.__clone, cloneText=Text.prototype.__clone,

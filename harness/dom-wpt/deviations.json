@@ -49,7 +49,7 @@
       "rationale": "The DOM algorithm chooses the first element matching either ID or name. The pinned direct Chrome 158 control instead chooses a later matching ID before an earlier HTML name. The npm collection intentionally follows this observed Chrome behavior for compatibility.",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 35
+        "line": 44
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-htmlcollection-names/README.md"
@@ -800,7 +800,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#interface-htmlcollection",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 272
+        "line": 282
       },
       "additionalCode": [
         {
@@ -935,6 +935,33 @@
         "sha256": "34b309a1c5d1ff9f9fb07539ad460d7dd6bde38e3974742a3654e4c0901ab318",
         "controlId": "event-listener-noncallable-operation"
       }
+    },
+    {
+      "id": "htmlcollection-native-mutation-quirks",
+      "test": {
+        "kind": "direct",
+        "id": "native-htmlcollection-mutation"
+      },
+      "specUrl": "https://dom.spec.whatwg.org/#interface-htmlcollection",
+      "code": {
+        "path": "src/runtime/native-htmlcollection.cjs",
+        "line": 3
+      },
+      "additionalCode": [
+        {
+          "path": "native-collections/collection_host.cc",
+          "line": 55
+        }
+      ],
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/npm-native-collections/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/htmlcollection-native-mutation-chrome-158.json",
+        "sha256": "20a35189967dfb185ad2ebb703adbf208be31b00f8f622b48316615177950b86",
+        "controlId": "readonly-native-mutation"
+      },
+      "rationale": "Current Web IDL rejects readonly Reflect mutations and existing indexed receiver writes, and rejects defining a supported name hidden by a prototype member. The exact pinned Chrome 158 control observes quiet acceptance, receiver writes and hidden definitions instead. Only the explicit npm public-V8 HTMLCollection prototype selects this recorded owner policy; default JS/WASM fallback limitations and native Rust behavior are not silently reclassified."
     }
   ]
 }

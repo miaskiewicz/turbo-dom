@@ -1,9 +1,18 @@
+import {documentUsesStandard} from './conformance.mjs';
+import {getCollectionHostSupport,collectionHost} from './collection-host.mjs';
 // Live collections. Each reads its backing array on every access, so they
 // reflect mutations immediately — the exact place happy-dom bleeds liveness bugs.
 
-let collectionAttribute, collectionIsHtml, collectionIsSpec;
-export function installCollectionAccessors(attribute, isHtml, isSpec) {
-  if (!collectionAttribute) { collectionAttribute = attribute; collectionIsHtml = isHtml; collectionIsSpec = isSpec; }
+let collectionAttribute, collectionIsHtml, collectionIsSpec, collectionOwner;
+const collectionBackends=new WeakMap();
+export function setDocumentCollectionBackend(document,backend,allowNative=true) {
+ if(backend!=='auto'&&backend!=='js'&&backend!=='native')throw new TypeError('collectionBackend must be "auto", "js" or "native"');
+ if(backend==='auto')backend=allowNative&&getCollectionHostSupport().available?'native':'js';
+ if(backend==='native'&&!getCollectionHostSupport().available)throw new Error('Native collection backend unavailable');
+ collectionApply(collectionSet,collectionBackends,[document,backend]);
+}
+export function installCollectionAccessors(attribute, isHtml, isSpec, owner) {
+  if (!collectionAttribute) { collectionAttribute = attribute; collectionIsHtml = isHtml; collectionIsSpec = isSpec; collectionOwner=owner; }
 }
 function attr(element, name) { return collectionAttribute(element, name); }
 function htmlElement(element) { return collectionIsHtml(element); }
@@ -42,8 +51,9 @@ export function liveNodeList(getArray) {
   return platformCollection(getArray, 'NodeList');
 }
 
-export function liveHTMLCollection(getArray) {
-  return platformCollection(getArray, 'HTMLCollection');
+export function liveHTMLCollection(getArray, owner) {
+  const native=collectionApply(collectionGet,collectionBackends,[owner===undefined?undefined:collectionOwner?.(owner)])==='native';
+  return platformCollection(getArray, 'HTMLCollection', native, owner);
 }
 
 // NamedNodeMap read facade. Native write/exotic gaps stay explicit.
@@ -225,7 +235,7 @@ function visibleCollectionElement(target,key,getArray,named) {
   return collectionNamedItem(getArray(),key);
 }
 
-function platformCollection(getArray,kind) {
+function platformCollection(getArray,kind,native=false,owner) {
   const watched=kind==='NodeList'?nodeListPrototype:htmlCollectionPrototype;
   const prototype=watched.prototype;
   const target=collectionCreate(prototype), named=kind==='HTMLCollection';
@@ -285,7 +295,13 @@ function platformCollection(getArray,kind) {
     setPrototypeOf(target, prototype) {fastLength=false;return collectionReflectSetPrototypeOf(target,prototype);},
     preventExtensions() {return false;},
   };
-  proxy=new collectionProxyCtor(target,handler);
-  collectionApply(collectionSet,collectionStates,[proxy,{kind,getArray}]);
+  const readers={__proto__:null,prototype,prototypeOf:collectionPrototypeOf,has:collectionReflectHas,index:collectionIndex,namedItem:collectionNamedItem,names:collectionNames,push:collectionPush,owner:collectionOwner,usesStandard:documentUsesStandard,isElementStandard:collectionIsSpec};
+  proxy=native?collectionHost().wrapHTMLCollection(collectionHost().create,getArray,owner,readers):new collectionProxyCtor(target,handler);
+  if(native&&!collectionHost().isNative(proxy))throw new TypeError('Native collection factory returned a non-native wrapper');
+  collectionApply(collectionSet,collectionStates,[proxy,{kind,getArray,native}]);
   return proxy;
 }
+
+const collectionPrototypeOf=Object.getPrototypeOf;
+
+export function isNativeHTMLCollection(value) {const state=collectionApply(collectionGet,collectionStates,[value]);return state?.native===true&&collectionHost().isNative(value);}

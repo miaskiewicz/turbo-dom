@@ -1,4 +1,6 @@
 import {admitEnvironmentCreation} from './owned-global-window.mjs';
+export {getCollectionHostSupport} from './collection-host.mjs';
+import {setDocumentCollectionBackend} from './collections.mjs';
 export {getXPathSupport} from './xpath.mjs';
 export { getObservableSupport } from './observable.mjs';
 export { NodeFilter } from './node-filter.mjs';
@@ -17,7 +19,7 @@ import { Document, prepareHtmlPiDocumentUnits, loadHtmlDocument } from './dom.mj
 import { initializeDocumentBase, refreshDocumentBase } from './url-reflection.mjs';
 import { createWindow } from './window.mjs';
 import { unpack } from './buffer.mjs';
-import { getParser, setParserMode, parseBufferForRuntime } from './parser.mjs';
+import { getParser, setParserMode, parseBufferForRuntime, parserAllowsOptionalNativeHost } from './parser.mjs';
 
 export {
   ELEMENT_NODE, TEXT_NODE, CDATA_SECTION_NODE, PROCESSING_INSTRUCTION_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
@@ -119,6 +121,8 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
   // Layer 2: Document over the buffer (nodes inflate lazily from the arrays).
   const document = new Document();
   setDocumentConformance(document, profile.id);
+  const collectionBackend=options.collectionBackend??'auto';
+  setDocumentCollectionBackend(document,collectionBackend,collectionBackend==='auto'&&parserAllowsOptionalNativeHost());
   // declarative shadow roots only when the source even mentions them (cheap gate)
   const maybePromote = () => { if (currentHtml.includes('shadowroot')) promoteDeclarativeShadowRoots(document); };
   loadHtmlDocument(document, soa, exact);

@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 export function addonHashes(repo) {
- const paths=['','native-css'];return paths.flatMap(dir=>{const folder=join(repo,dir);return existsSync(folder)?readdirSync(folder).filter(name=>name.endsWith('.node')).sort().map(name=>{const path=dir?`${dir}/${name}`:name;return {name:path,sha256:createHash('sha256').update(readFileSync(join(repo,path))).digest('hex')};}):[];});
+ const paths=['','native-css','native-collections'];return paths.flatMap(dir=>{const folder=join(repo,dir);return existsSync(folder)?readdirSync(folder).filter(name=>name.endsWith('.node')).sort().map(name=>{const path=dir?`${dir}/${name}`:name;return {name:path,sha256:createHash('sha256').update(readFileSync(join(repo,path))).digest('hex')};}):[];});
 }
 export function validateBuildClaim(claim,implementation,trackedDiffSha256) {
  if(!claim || claim.sourceCommit!==implementation || claim.trackedDiffSha256!==trackedDiffSha256 || !claim.commands || typeof claim.commands!=='object' || Array.isArray(claim.commands) || !['parser','css','native'].every(key=>typeof claim.commands[key]==='string' && claim.commands[key].trim()))throw Error('build provenance must name this source and explicit parser, css and native commands');
