@@ -14,6 +14,7 @@
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
 - [ ] Run the existing npm Vitest suite performance harness against v0.8.10 and the v0.8.11 candidate with comparable inputs. Compare JS and Rust CSS backends within v0.8.11 too; record measurements and limits.
 - [ ] Rerun final-source CI after the Rust formatting, layout Clippy and JS complexity fixes; retain initial failed-gate logs alongside passing reruns.
+- [ ] Cover the seven remaining core Rust coverage lines without lowering the gate or removing defensive guards; rerun the exact full gate.
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
 - [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
