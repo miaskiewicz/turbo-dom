@@ -65,7 +65,12 @@ fn initial_or_absent(style: &crate::ComputedStyle, property: &str, allowed: &[&s
     })
 }
 
-fn guarded_style(style: &crate::ComputedStyle, tag: &str, allow_scroll: bool) -> bool {
+fn guarded_style(
+    style: &crate::ComputedStyle,
+    tag: &str,
+    allow_scroll: bool,
+    allow_rounded: bool,
+) -> bool {
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
     }
@@ -154,33 +159,97 @@ fn guarded_style(style: &crate::ComputedStyle, tag: &str, allow_scroll: bool) ->
             }
         }
     }
-    for property in [
-        "border-radius",
-        "border-top-left-radius",
-        "border-top-right-radius",
-        "border-bottom-right-radius",
-        "border-bottom-left-radius",
-        "border-start-start-radius",
-        "border-start-end-radius",
-        "border-end-start-radius",
-        "border-end-end-radius",
-    ] {
-        if let Some(value) = style.get(property) {
-            for token in value.split_ascii_whitespace().filter(|token| *token != "/") {
-                let number = token
-                    .strip_suffix("px")
-                    .or_else(|| token.strip_suffix('%'))
-                    .unwrap_or(token);
-                if !number
-                    .parse::<f32>()
-                    .is_ok_and(|number| number.is_finite() && number == 0.0)
-                {
-                    return false;
+    if !allow_rounded {
+        for property in [
+            "border-radius",
+            "border-top-left-radius",
+            "border-top-right-radius",
+            "border-bottom-right-radius",
+            "border-bottom-left-radius",
+            "border-start-start-radius",
+            "border-start-end-radius",
+            "border-end-start-radius",
+            "border-end-end-radius",
+        ] {
+            if let Some(value) = style.get(property) {
+                for token in value.split_ascii_whitespace().filter(|token| *token != "/") {
+                    let number = token
+                        .strip_suffix("px")
+                        .or_else(|| token.strip_suffix('%'))
+                        .unwrap_or(token);
+                    if !number
+                        .parse::<f32>()
+                        .is_ok_and(|number| number.is_finite() && number == 0.0)
+                    {
+                        return false;
+                    }
                 }
             }
         }
     }
     true
+}
+
+fn native_layer_scroll_offsets(
+    tree: &Tree,
+    styles: &SourceStyles,
+    identity: &LayerCaptureIdentity,
+    scroll: &LayerNativeHitScroll,
+) -> Result<BTreeMap<SourceId, [f64; 2]>, LayerNativeHitError> {
+    use LayerNativeHitError as Error;
+    if scroll.identity != *identity {
+        return Err(Error::IdentityMismatch);
+    }
+    if tree.compat_mode() != "CSS1Compat"
+        || styles.len() > 4096
+        || scroll.element_offsets.len() != styles.len()
+        || styles
+            .keys()
+            .any(|id| !scroll.element_offsets.contains_key(id))
+    {
+        return Err(Error::ScrollUnavailable);
+    }
+    let root = styles.get(&scroll.root).ok_or(Error::ScrollUnavailable)?;
+    if root.tag != "html" || root.parent.is_some() {
+        return Err(Error::ScrollUnavailable);
+    }
+    let valid = |offset: [f64; 2]| {
+        offset.into_iter().all(|value| {
+            value.is_finite() && (0.0..=131_072.0).contains(&value) && (value * 64.0).fract() == 0.0
+        })
+    };
+    if !valid(scroll.viewport) {
+        return Err(Error::ScrollUnavailable);
+    }
+    let mut total = scroll.viewport;
+    for (id, offset) in &scroll.element_offsets {
+        for axis in 0..2 {
+            total[axis] += offset[axis];
+            if total[axis] > 131_072.0 {
+                return Err(Error::ScrollUnavailable);
+            }
+        }
+        let entry = styles.get(id).ok_or(Error::ScrollUnavailable)?;
+        if ["overflow", "overflow-x", "overflow-y"].iter().any(|name| {
+            entry
+                .style
+                .get(name)
+                .is_some_and(|value| value.len() > 1024)
+        }) {
+            return Err(Error::ScrollUnavailable);
+        }
+        if !valid(*offset)
+            || (matches!(entry.tag.as_str(), "html" | "body" | "head" | "span")
+                && *offset != [0.0, 0.0])
+            || (*offset != [0.0, 0.0]
+                && crate::cssom_view::scroll::overflow(&entry.style, "overflow-x") == "visible")
+        {
+            return Err(Error::ScrollUnavailable);
+        }
+    }
+    let mut offsets = scroll.element_offsets.clone();
+    offsets.insert(crate::cssom_view::scroll::VIEWPORT, scroll.viewport);
+    Ok(offsets)
 }
 
 impl LayoutSnapshot {
@@ -240,61 +309,7 @@ impl LayoutSnapshot {
         point: [f64; 2],
         max_hits: usize,
     ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
-        use LayerNativeHitError as Error;
-        if scroll.identity != *identity {
-            return Err(Error::IdentityMismatch);
-        }
-        if tree.compat_mode() != "CSS1Compat"
-            || styles.len() > 4096
-            || scroll.element_offsets.len() != styles.len()
-            || styles
-                .keys()
-                .any(|id| !scroll.element_offsets.contains_key(id))
-        {
-            return Err(Error::ScrollUnavailable);
-        }
-        let root = styles.get(&scroll.root).ok_or(Error::ScrollUnavailable)?;
-        if root.tag != "html" || root.parent.is_some() {
-            return Err(Error::ScrollUnavailable);
-        }
-        let valid = |offset: [f64; 2]| {
-            offset.into_iter().all(|value| {
-                value.is_finite()
-                    && (0.0..=131_072.0).contains(&value)
-                    && (value * 64.0).fract() == 0.0
-            })
-        };
-        if !valid(scroll.viewport) {
-            return Err(Error::ScrollUnavailable);
-        }
-        let mut total = scroll.viewport;
-        for (id, offset) in &scroll.element_offsets {
-            for axis in 0..2 {
-                total[axis] += offset[axis];
-                if total[axis] > 131_072.0 {
-                    return Err(Error::ScrollUnavailable);
-                }
-            }
-            let entry = styles.get(id).ok_or(Error::ScrollUnavailable)?;
-            if ["overflow", "overflow-x", "overflow-y"].iter().any(|name| {
-                entry
-                    .style
-                    .get(name)
-                    .is_some_and(|value| value.len() > 1024)
-            }) {
-                return Err(Error::ScrollUnavailable);
-            }
-            if !valid(*offset)
-                || (matches!(entry.tag.as_str(), "html" | "body" | "head" | "span")
-                    && *offset != [0.0, 0.0])
-                || (*offset != [0.0, 0.0]
-                    && crate::cssom_view::scroll::overflow(&entry.style, "overflow-x") == "visible")
-            {
-                return Err(Error::ScrollUnavailable);
-            }
-        }
-        let mut offsets = scroll.element_offsets.clone();
-        offsets.insert(crate::cssom_view::scroll::VIEWPORT, scroll.viewport);
+        let offsets = native_layer_scroll_offsets(tree, styles, identity, scroll)?;
         self.native_layer_hit_observation_impl(
             layers,
             tree,
@@ -310,7 +325,7 @@ impl LayoutSnapshot {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn native_layer_hit_observation_impl(
+    fn validate_native_layer_capture(
         &self,
         layers: &LayerStackSnapshot,
         tree: &Tree,
@@ -318,20 +333,15 @@ impl LayoutSnapshot {
         styles: &SourceStyles,
         identity: &LayerCaptureIdentity,
         observed_revision: u64,
-        offsets: &BTreeMap<SourceId, [f64; 2]>,
         allow_scroll: bool,
-        point: [f64; 2],
-        max_hits: usize,
-    ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
+        allow_rounded: bool,
+    ) -> Result<(BTreeSet<SourceId>, BTreeSet<SourceId>), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         if layers.identity != *identity
             || identity.document_id != u64::from(document)
             || identity.revision != observed_revision
         {
             return Err(Error::IdentityMismatch);
-        }
-        if point.into_iter().any(|value| !value.is_finite()) {
-            return Err(Error::InvalidPoint);
         }
         if layers.work_budget_exceeded
             || layers.items_truncated
@@ -410,7 +420,7 @@ impl LayoutSnapshot {
                             return Err(Error::UnsupportedStyle);
                         }
                     }
-                    if !guarded_style(&entry.style, &entry.tag, allow_scroll) {
+                    if !guarded_style(&entry.style, &entry.tag, allow_scroll, allow_rounded) {
                         return Err(Error::UnsupportedStyle);
                     }
                     if entry.tag == "span" {
@@ -526,6 +536,70 @@ impl LayoutSnapshot {
                 _ => return Err(Error::UnsupportedDocument),
             }
         }
+        Ok((tree_nodes, captured_sources))
+    }
+
+    /// Same-capture admission for analytic clip geometry, not native hit results.
+    /// Existing hit entry points always use allow_rounded=false.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn native_layer_rounded_clip_scroll_admission(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+    ) -> Result<BTreeMap<SourceId, [f64; 2]>, LayerNativeHitError> {
+        let offsets = native_layer_scroll_offsets(tree, styles, identity, scroll)?;
+        self.validate_native_layer_capture(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            true,
+            true,
+        )?;
+        Ok(offsets)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn native_layer_hit_observation_impl(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        offsets: &BTreeMap<SourceId, [f64; 2]>,
+        allow_scroll: bool,
+        point: [f64; 2],
+        max_hits: usize,
+    ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        if layers.identity != *identity
+            || identity.document_id != u64::from(document)
+            || identity.revision != observed_revision
+        {
+            return Err(Error::IdentityMismatch);
+        }
+        if point.into_iter().any(|value| !value.is_finite()) {
+            return Err(Error::InvalidPoint);
+        }
+        let (tree_nodes, captured_sources) = self.validate_native_layer_capture(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            allow_scroll,
+            false,
+        )?;
         let hits = crate::cssom_view::hit::elements_at_point(self, styles, offsets, point)
             .map_err(|_| Error::NativeHitUnavailable)?;
         if hits
@@ -1234,10 +1308,10 @@ mod tests {
             style.certify_html_clip_reference();
             style
         };
-        assert!(guarded_style(&style("hidden"), "div", true));
-        assert!(!guarded_style(&style(" hidden "), "div", true));
-        assert!(!guarded_style(&style("hidden\u{a0}"), "div", true));
-        assert!(!guarded_style(&style("hidden\u{b}"), "div", true));
+        assert!(guarded_style(&style("hidden"), "div", true, false));
+        assert!(!guarded_style(&style(" hidden "), "div", true, false));
+        assert!(!guarded_style(&style("hidden\u{a0}"), "div", true, false));
+        assert!(!guarded_style(&style("hidden\u{b}"), "div", true, false));
     }
     #[test]
     fn guarded_hits_use_nested_fractional_scroll_like_chrome158() {

@@ -486,6 +486,23 @@ reads and compare 13 samples plus projected target rectangles. Fractional scroll
 requests use Chrome's measured effective values (11 and 16 at DPR 1), and an
 out-of-range request verifies the actual clamped owner offset of 140.
 
+`LayoutSnapshot::native_scrolled_rounded_clip_point_observations` extends the
+same geometric scroll query to resolved native elliptical corners. Full
+source/style/tree and effective-offset admission is shared with the existing
+capture checks; only this analytic clip query admits nonzero native radii. The
+public native-hit and rectangular-query guards remain unchanged and continue to
+reject rounded scenes. This path does not generate a native hit result as proof.
+It retains the original clip chain and separate per-owner translations, and uses
+analytic corner containment on the translated point.
+
+The supported scroll profile otherwise remains horizontal LTR, standards-mode,
+symmetric overflow-hidden owners, no transforms/fixed/sticky/vector/frame effects,
+with the same numeric bounds and host freshness/clamping responsibility. Three
+fresh Chrome 158 controls compare 18 interior points and projected target
+rectangles under nested rounded owners, root+owner scroll and a measured clamp.
+Complete CSS/frame clipping, raster edge placement, pixel coverage, visibility and
+occlusion remain unavailable; these are sampled native shape observations.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner
