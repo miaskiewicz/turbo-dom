@@ -249,7 +249,7 @@ pub(crate) trait PaintInput {
     // Default hooks monomorphize to no work on the existing unmeasured APIs.
     fn painted_canvas(&self, _width: u32, _height: u32) {}
     fn scheduled_fragment(&self) {}
-    fn own_paint(&self) {}
+    fn own_paint(&self, _fragment: &Fragment) {}
 
     /// Suppress own content only; traversal and ancestor contexts remain active.
     fn paints_own(&self, _fragment: &Fragment) -> bool {

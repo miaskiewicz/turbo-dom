@@ -641,7 +641,7 @@ fn paint_subtree_node<T: RasterTarget>(
         paint_children(pm, node, images, xf);
         return;
     }
-    images.own_paint();
+    images.own_paint(f);
     paint_own_content(pm, f, images, xf);
     paint_children(pm, node, images, xf);
 }
