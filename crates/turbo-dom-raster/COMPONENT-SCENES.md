@@ -275,3 +275,25 @@ match at the declared samples; source/reference proof comes from the original
 immutable static HTML capture. This does not certify live tree capture, frame
 freshness, arbitrary CSS/browser compositing, unsampled occlusion or universal
 pixel ownership. Approximate arcs and other compositing profiles remain open.
+
+`component_translucent_solid_opaque_occlusion_samples` adds the separate
+`TranslucentSolidBoxes` profile for arbitrary captured RGBA solid backgrounds.
+It retains bounded affine/rounded clips and refuses opacity groups, vector
+masks and multiple-primitive paint. Only a later fill whose original alpha is
+255 can be a witness, and its independent replay must still have alpha 255 at
+the sample. Translucent fills before or after that witness use SourceOver and
+cannot restore selected paint that the opaque fill erased. Still later paint
+can change the final color, so the witness remains an overwrite source rather
+than a universal final-pixel owner.
+
+Neither zero counterfactual difference nor aggregate alpha 255 from several
+near-opaque fills creates a certificate. Fresh Chrome controls include these
+negative cases, translucent selected paint, a translucent cover alone, and
+translucent paint after a genuine opaque witness. Existing profiles keep their
+prior rejection of translucent fills.
+
+These controls exposed a one-byte low-precision SourceOver bias for stacked
+half-alpha solid colors (native blue 64 versus Chrome blue 63). Nonzero nonopaque
+solid colors now use tiny-skia's high-quality float pipeline; opaque solid
+colors keep the prior pipeline. Exact Chrome parity is tested for the declared
+samples, not asserted for all colors, masks or compositing contexts.

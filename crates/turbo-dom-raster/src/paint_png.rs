@@ -1617,6 +1617,8 @@ fn tint_pixmap(src: &Pixmap, tint: Rgba) -> Pixmap {
 fn solid(c: Rgba) -> Paint<'static> {
     let mut paint = Paint::default();
     paint.set_color_rgba8(c.r, c.g, c.b, c.a);
+    // Avoid low-precision SourceOver bias across translucent solid layers.
+    paint.force_hq_pipeline = c.a > 0 && c.a < 255;
     paint.anti_alias = true;
     paint
 }
