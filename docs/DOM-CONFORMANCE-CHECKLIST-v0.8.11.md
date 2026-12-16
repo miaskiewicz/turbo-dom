@@ -30,7 +30,9 @@ The script-tree named-property adapter fix is merged. Its [focused five-lane evi
 
 A diagnostic run at `11316ef83` found three npm owned-global host errors after the Web IDL changes. The [guard fix](evidence/dom-conformance-v0.8.11/owned-global-webidl/README.md) is merged at `ff6bb3c48`; all three fixtures pass their focused host checks in both modes. The full battery still needs a post-fix rerun.
 
-The [five-lane diagnostic](evidence/dom-conformance-v0.8.11/post-webidl-11316ef83/README.md) is sealed with its three npm host errors. Rust Chrome completed 451 variants with 52,218 raw passes and 319 raw failures; Rust strict completed 451 with 52,345 passes and 192 expected failures. A new post-fix run is in progress.
+The [five-lane diagnostic](evidence/dom-conformance-v0.8.11/post-webidl-11316ef83/README.md) is sealed with its three npm host errors. Rust Chrome completed 451 variants with 52,218 raw passes and 319 raw failures; Rust strict completed 451 with 52,345 passes and 192 expected failures.
+
+The [post-guard five-lane run](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md) completed at `08859b401`: both Chrome-mode runtimes match Chrome on all 451 named-result inventories and statuses; both strict runtimes have 52,345 passes, 192 expected failures, and zero unexpected failures or XPASS. All lanes report zero unsupported variants, host errors, or timeouts. This is interim evidence, not a final-source run.
 
 The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The latest owner increment `07853f752` passed 845 layout tests and 320 Chrome 158 controls. General flex, grid, and remaining auto-height cases are still open.
 
