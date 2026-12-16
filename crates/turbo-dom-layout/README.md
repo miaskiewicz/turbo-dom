@@ -464,6 +464,28 @@ This is layout-space AABB evidence only. Rounded corners, CSS/vector and frame
 clips, raster snapping, effects and pixel visibility are not established;
 intersecting every AABB does not prove that any pixels survive.
 
+`LayoutSnapshot::native_scrolled_rect_clip_point_observations` joins a complete
+layer capture, physical tree, private native style provenance and host-supplied
+effective scroll map before classifying up to 256 viewport points. It reuses the
+existing guarded scroll admission and native per-source scroll projection; each
+clip moves with its owner ancestors, while that owner's own content scroll moves
+the target rather than its clip. The result retains original document-space
+geometry and separate translations, plus all supplied effective offsets. It does
+not rewrite captured layer matrices or relabel projected geometry as unscrolled.
+
+This path admits standards-mode horizontal LTR light DOM, symmetric
+`overflow:hidden` scrollers, 1/64px offsets and at most 131,072px total per axis.
+Rounded corners, transforms, fixed/sticky positions, vector effects and frames
+remain outside this guarded scroll profile. The host must attest complete,
+clamped, current offsets for the exact revision; label equality and numeric
+validation cannot prove freshness or clamping. The viewport-owned HTML scroll is
+carried once as viewport scroll; effective HTML/body element offsets remain zero.
+No hit result is used to infer clip geometry, visibility, pixel coverage or
+occlusion. Three fresh Chrome 158 controls retain all raw element/viewport scroll
+reads and compare 13 samples plus projected target rectangles. Fractional scroll
+requests use Chrome's measured effective values (11 and 16 at DPR 1), and an
+out-of-range request verifies the actual clamped owner offset of 140.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner
