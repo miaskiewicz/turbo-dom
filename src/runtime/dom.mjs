@@ -343,6 +343,24 @@ function attributeNameHasUppercase(name, flags) {
   for (let i=0; i<name.length; i++) if (name[i] >= 'A' && name[i] <= 'Z') return true;
   return false;
 }
+function setElementAttributeValue(element,name,value) {
+    prepareDocumentBaseAttribute(element,name);
+    if (privateAttributeRows(element) === undefined) setPrivateAttributeRows(element, buildElementAttributes(element));
+    const a = qualifiedAttributeRow(element,privateAttributeRows(element),name);
+    const old = a ? a.value : null;
+    if (a) a.value = value;
+    else piAppend(privateAttributeRows(element), cssNativeAttribute({ name, value, prefix: '' }));
+    resetNewlySelectable(element, name, old,a ? attributeNamespace(a) : null);
+    notifyMutation(element, 'attributes', null, null, null, a ? a.name : name, old, null, a ? attributeNamespace(a) : null);
+}
+function attributeWriteName(element,name) {
+    if (name !== 'id' && name !== 'class') {
+      const flags = cachedAttributeNameFlags(name);
+      if (flags === 0) throw invalidName(name);
+      if (flags === 2 && collectionElementIsHtml(element) && isHtmlDocument(collectionElementDocument(element))) name = asciiLowerAttributeName(name);
+    }
+  return name;
+}
 function attributeReadName(element, name) {
   if (name === 'id' || name === 'class') return name;
   const upper = attributeNameHasUppercase(name, cachedAttributeNameFlags(name));
@@ -542,6 +560,19 @@ function constructXmlInstance(constructor, args, prototype) {
 }
 
 function optionalNativeNode(node) { return node == null || cssNativeNodeBrand(node); }
+function replaceNeedsReactions(parent,newNode) {
+  return (documentCustomRegistry(privateOwner(parent)) !== undefined || documentCustomRegistry(privateOwner(newNode)) !== undefined) && reactionDepth === 0;
+}
+function assertNodeReplacement(parent,newNode,oldNode) {
+    assertNotAncestor(parent, newNode);
+    if (privateParent(oldNode) !== parent) throw domError('NotFoundError', 'The node is not a child.');
+    assertDoctypeParent(parent, newNode);
+    if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(parent,[newNode],oldNode)) {
+      assertNotAncestor(parent,newNode);
+      if(privateParent(oldNode)!==parent) throw domError('NotFoundError','The node is not a child.');
+      assertDoctypeParent(parent,newNode);
+    }
+}
 function assertNodeInsertionReference(parent,node,ref) {
   assertNotAncestor(parent,node);
   if(ref && privateParent(ref)!==parent) throw domError('NotFoundError','The reference is not a child.');
@@ -640,6 +671,15 @@ function equalNodeTrees(first, other) {
       for (let i = 0; i < children.length; i++) { treePrivateAppend(left, children[i]); treePrivateAppend(right, otherChildren[i]); }
     }
     return true;
+}
+function replaceNodeTextContent(node,value) {
+    const removed = observed(node) ? cssNativeArray(internalChildren(node)) : null;
+    const removedBases = node.__detachKids();
+    setPrivateKids(node, cssNativeArray());
+    node.__touch(null, removedBases);
+    const text = valueToTextNode(node.ownerDocument, value, nodeCreationRealm(node));
+    if (text !== null) { moQuiet++; try { node.appendChild(text); } finally { moQuiet--; } }
+    if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(node, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);
 }
 function nodeContains(ancestor, other) {
     const seen = new namespaceSeenCtor();
@@ -828,15 +868,8 @@ export class Node extends EventTarget {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2 || !cssNativeNodeBrand(newNode) || !cssNativeNodeBrand(oldNode)) throw new TypeError('Expected Node');
     assertInsertionParent(this);
-    if ((documentCustomRegistry(privateOwner(this)) !== undefined || documentCustomRegistry(privateOwner(newNode)) !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
-    assertNotAncestor(this, newNode);
-    if (privateParent(oldNode) !== this) throw domError('NotFoundError', 'The node is not a child.');
-    assertDoctypeParent(this, newNode);
-    if(anyPendingDocumentBaseURL() && prepareBaseInsertionURLs(this,[newNode],oldNode)) {
-      assertNotAncestor(this,newNode);
-      if(privateParent(oldNode)!==this) throw domError('NotFoundError','The node is not a child.');
-      assertDoctypeParent(this,newNode);
-    }
+    if (replaceNeedsReactions(this,newNode)) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
+    assertNodeReplacement(this,newNode,oldNode);
     const documentParent = this.#cssNative === undefined && isRuntimeDocument(this);
     let ref = privateNextSibling(oldNode);
     if (ref === newNode) ref = privateNextSibling(newNode);
@@ -912,19 +945,7 @@ export class Node extends EventTarget {
     if (arguments.length < 1) throw new TypeError('Namespace required');
     namespace = normalizeAttributeNamespace(namespace);
     if (namespace === null) return null;
-    const seen = new namespaceSeenCtor();
-    for (let element = namespaceLookupStart(this); element; element = namespaceLookupParent(element)) {
-      if (snapshotApply(namespaceSeenHas, seen, [element])) return null;
-      snapshotApply(namespaceSeenAdd, seen, [element]);
-      const prefix = namespaceOwnData(element, '__prefix') ?? null;
-      if (prefix && nsUri(namespaceOwnData(element, '__ns')) === namespace) return prefix;
-      const attrs = namespaceLookupAttrs(element);
-      for (let i=0; i<attrs.length; i++) {
-        const attr = namespaceLookupRow(attrs, i), name = namespaceOwnData(attr, 'name');
-        if (namespaceLookupAttrNamespace(attr) === XMLNS_NS && namespaceOwnData(attr, 'prefix') === 'xmlns' && namespaceOwnData(attr, 'value') === namespace) return name;
-      }
-    }
-    return null;
+    return namespaceLookupPrefix(namespaceLookupStart(this),namespace);
   }
   isDefaultNamespace(namespace) {
     if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
@@ -966,13 +987,7 @@ export class Node extends EventTarget {
   set textContent(value) {
     if (this.#cssNative === undefined && (isRuntimeDocument(this) || isDocumentType(this))) { if (value != null) `${value}`; return; }
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }
-    const removed = observed(this) ? cssNativeArray(internalChildren(this)) : null;
-    const removedBases = this.__detachKids();
-    setPrivateKids(this, cssNativeArray());
-    this.__touch(null, removedBases);
-    const text = valueToTextNode(this.ownerDocument, value, nodeCreationRealm(this));
-    if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }
-    if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(this, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);
+    replaceNodeTextContent(this,value);
   }
 
   // bump the document version so getElementsBy* caches invalidate after direct
@@ -1378,6 +1393,15 @@ function serializePseudoAttributes(attrs, xml, spec) {
   }
   return out;
 }
+function pseudoAttributeIndex(attrs,name) {
+  let i = 0; while (i < attrs.length && attrs[i][0] !== name) i++;
+  return i === attrs.length ? -1 : i;
+}
+function togglePseudoAttribute(attrs,name,i,force) {
+  if (i < 0 && (force === undefined || !!force)) { piAppend(attrs, [name, '']); return true; }
+  if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); return true; }
+  return false;
+}
 function pseudoAttributeName(name) {
   if (!name || piCall(piExec, /[\0\t\n\f\r />=]/, name) !== null) throw domError('InvalidCharacterError', 'Invalid attribute name');
 }
@@ -1458,10 +1482,8 @@ export class ProcessingInstruction extends CharacterData {
     if (arguments.length < 1) throw new TypeError('Name required');
     name = `${name}`; pseudoAttributeName(name);
     const attrs = this.#attributes();
-    let i = 0; while (i < attrs.length && attrs[i][0] !== name) i++;
-    if (i === attrs.length) i = -1;
-    if (i < 0 && (force === undefined || !!force)) { piAppend(attrs, [name, '']); this.#write(attrs); }
-    else if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); this.#write(attrs); }
+    const i = pseudoAttributeIndex(attrs,name);
+    if (togglePseudoAttribute(attrs,name,i,force)) this.#write(attrs);
     if (documentUsesStandard(this.#owner,'pi-toggle-return')) return force === undefined ? i < 0 : !!force;
   }
   __clone(doc, _deep, importedRealm) { return applyNodeCreationRealm(new ProcessingInstruction(processingInstructionToken, doc, this.#target, privateCharacterDataValue(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm); }
@@ -1791,6 +1813,36 @@ function namespaceLookupStart(node) {
   }
   return namespaceLookupParent(node);
 }
+function namespaceDeclaredPrefix(element,namespace) {
+      const attrs = namespaceLookupAttrs(element);
+      for (let i=0; i<attrs.length; i++) {
+        const attr = namespaceLookupRow(attrs, i), name = namespaceOwnData(attr, 'name');
+        if (namespaceLookupAttrNamespace(attr) === XMLNS_NS && namespaceOwnData(attr, 'prefix') === 'xmlns' && namespaceOwnData(attr, 'value') === namespace) return name;
+      }
+  return null;
+}
+function namespaceLookupPrefix(start,namespace) {
+    const seen = new namespaceSeenCtor();
+    for (let element = start; element; element = namespaceLookupParent(element)) {
+      if (snapshotApply(namespaceSeenHas, seen, [element])) return null;
+      snapshotApply(namespaceSeenAdd, seen, [element]);
+      const prefix = namespaceOwnData(element, '__prefix') ?? null;
+      if (prefix && nsUri(namespaceOwnData(element, '__ns')) === namespace) return prefix;
+      const declared = namespaceDeclaredPrefix(element,namespace);
+      if (declared !== null) return declared;
+    }
+    return null;
+}
+function namespaceDeclaredUri(element,prefix) {
+    const attrs = namespaceLookupAttrs(element);
+    const name = prefix === null ? 'xmlns' : prefix;
+    const wantedPrefix = prefix === null ? '' : 'xmlns';
+    for (let i=0; i<attrs.length; i++) {
+      const attr = namespaceLookupRow(attrs, i);
+      if (namespaceLookupAttrNamespace(attr) === XMLNS_NS && namespaceOwnData(attr, 'name') === name && namespaceOwnData(attr, 'prefix') === wantedPrefix) return {value:namespaceOwnData(attr, 'value') || null};
+    }
+  return null;
+}
 function namespaceLookupUri(element, prefix) {
   const seen = new namespaceSeenCtor();
   while (element) {
@@ -1800,13 +1852,8 @@ function namespaceLookupUri(element, prefix) {
     if (prefix === 'xmlns') return XMLNS_NS;
     const namespace = nsUri(namespaceOwnData(element, '__ns'));
     if (namespace && (namespaceOwnData(element, '__prefix') ?? null) === prefix) return namespace;
-    const attrs = namespaceLookupAttrs(element);
-    const name = prefix === null ? 'xmlns' : prefix;
-    const wantedPrefix = prefix === null ? '' : 'xmlns';
-    for (let i=0; i<attrs.length; i++) {
-      const attr = namespaceLookupRow(attrs, i);
-      if (namespaceLookupAttrNamespace(attr) === XMLNS_NS && namespaceOwnData(attr, 'name') === name && namespaceOwnData(attr, 'prefix') === wantedPrefix) return namespaceOwnData(attr, 'value') || null;
-    }
+    const declared = namespaceDeclaredUri(element,prefix);
+    if (declared !== null) return declared.value;
     element = namespaceLookupParent(element);
   }
   return null;
@@ -2054,19 +2101,8 @@ export class Element extends Node {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (arguments.length < 2) throw new TypeError('Two arguments required');
     name = `${name}`; value = `${value}`;
-    if (name !== 'id' && name !== 'class') {
-      const flags = name === attributeNameLast ? attributeNameLastFlags : name === attributeNameSecond ? attributeNameSecondFlags : name === attributeNameThird ? attributeNameThirdFlags : name === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(name);
-      if (flags === 0) throw invalidName(name);
-      if (flags === 2 && collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
-    }
-    prepareDocumentBaseAttribute(this,name);
-    if (privateAttributeRows(this) === undefined) setPrivateAttributeRows(this, buildElementAttributes(this));
-    const a = qualifiedAttributeRow(this,privateAttributeRows(this),name);
-    const old = a ? a.value : null;
-    if (a) a.value = value;
-    else piAppend(privateAttributeRows(this), cssNativeAttribute({ name, value, prefix: '' }));
-    resetNewlySelectable(this, name, old,a ? attributeNamespace(a) : null);
-    notifyMutation(this, 'attributes', null, null, null, a ? a.name : name, old, null, a ? attributeNamespace(a) : null);
+    name = attributeWriteName(this,name);
+    setElementAttributeValue(this,name,value);
   }
   removeAttribute(name) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
