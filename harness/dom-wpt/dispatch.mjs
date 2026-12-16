@@ -1,3 +1,5 @@
+import {SCRIPT_TREE_SOURCES} from './next50-script-tree.mjs';
+import {NEXT50_RESOURCE_FRAME_SOURCES} from './next50-resource-frames.mjs';
 import {NEXT50_BLANK_FRAME_SOURCES} from './next50-blank-frames.mjs';
 import {NEXT50_EVENT_SOURCES} from './next50-events.mjs';
 import {OBSERVER_NEXT50_BLOBS} from './cohorts/observer-next50.mjs';
@@ -40,6 +42,12 @@ const BLANK_DOCUMENT_CASES = new Set([...COHORT,
 export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (heldListener(engine,row.source)) return null;
   if (row.support[engine] !== 'reviewed') return null;
+  if((Object.hasOwn(SCRIPT_TREE_SOURCES,row.source)||Object.hasOwn(NEXT50_RESOURCE_FRAME_SOURCES,row.source))&&row.url==='/'+row.source){
+    const script=Object.hasOwn(SCRIPT_TREE_SOURCES,row.source)?'next50-script-tree-worker.mjs':'next50-resource-frame-worker.mjs';
+    if(engine==='npm')return {script,args:[engine,row.source,'-']};
+    if(engine==='browserEnv')return tools.asyncProbe?{script,args:[engine,row.source,tools.asyncProbe]}:null;
+  }
+
   if (Object.hasOwn(NEXT50_BLANK_FRAME_SOURCES,row.source)&&row.url==='/'+row.source){
     if(engine==='npm')return {script:'next50-blank-frame-worker.mjs',args:[engine,row.source,'-']};
     if(engine==='browserEnv')return tools.asyncProbe?{script:'next50-blank-frame-worker.mjs',args:[engine,row.source,tools.asyncProbe]}:null;

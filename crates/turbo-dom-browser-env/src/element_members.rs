@@ -1,8 +1,6 @@
 //! Element-owned legacy members measured against Chrome: `webkitMatchesSelector`
 //! and the Element-level event handler IDL attributes.
 use super::*;
-use lightningcss::rules::CssRule;
-use lightningcss::stylesheet::{ParserOptions, StyleSheet};
 
 /// Chrome exposes these handlers as IDL attributes only; their content attributes are inert.
 const IDL_ONLY: [&str; 3] = ["onsearch", "onfullscreenchange", "onfullscreenerror"];
@@ -44,44 +42,12 @@ pub(super) fn handler_parameter(node: Handle) -> &'static str {
     }
 }
 
-/// Exactly one style rule: a selector cannot smuggle a block or a second rule.
-fn valid_selector(source: &str) -> bool {
-    let text = format!("{source} {{ color: red }}");
-    StyleSheet::parse(&text, ParserOptions::default())
-        .is_ok_and(|sheet| matches!(sheet.rules.0.as_slice(), [CssRule::Style(_)]))
-}
-
-/// The legacy alias reports grammar errors under its own operation name, then
-/// shares the native matcher with `matches`.
+/// Share DOM selector admission and matching; keep the alias's diagnostic name.
 fn webkit_matches<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
     rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    if receiver_handle(scope, &args, &[1]).is_none() {
-        return;
-    }
-    // element_members.js passes String(selectors), a string primitive.
-    let units = dom_units(scope, args.get(0)).expect("converted selectors");
-    let selector = String::from_utf16_lossy(&units);
-    let prefix = "Failed to execute 'webkitMatchesSelector' on 'Element': ";
-    if selector.is_empty() {
-        throw_dom_error(
-            scope,
-            "SyntaxError",
-            &format!("{prefix}The provided selector is empty."),
-        );
-        return;
-    }
-    if !valid_selector(&selector) {
-        throw_dom_error(
-            scope,
-            "SyntaxError",
-            &format!("{prefix}'{selector}' is not a valid selector."),
-        );
-        return;
-    }
     el_matches_as(scope, args, rv, "webkitMatchesSelector");
 }
 
@@ -204,10 +170,35 @@ mod tests {
 
     #[test]
     fn selector_grammar_rejects_blocks_and_accepts_quoted_braces() {
-        assert!(valid_selector("p"));
-        assert!(valid_selector("[data-k='{']"));
-        assert!(!valid_selector("p { color: red } p"));
-        assert!(!valid_selector("p,"));
-        assert!(!valid_selector(" "));
+        let valid = |source: &str| selector_facts(&source.encode_utf16().collect::<Vec<_>>()).valid;
+        assert!(valid("p"));
+        assert!(valid("[data-k='{']"));
+        assert!(valid("[align=\"center\""));
+        assert!(!valid("p { color: red } p"));
+        assert!(!valid("p,"));
+        assert!(!valid(" "));
+    }
+
+    #[test]
+    fn webkit_alias_shares_dom_attribute_eof_recovery() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><div id=attr-value><p id=subject align=center></p></div>",
+        );
+        let actual = run_probe(
+            scope,
+            r#"JSON.stringify((()=>{
+          const element=document.getElementById('subject');
+          const selectors=['#attr-value [align="center"','#attr-value [align="wrong"'];
+          return selectors.map(selector=>[element.matches(selector),element.webkitMatchesSelector(selector)]);
+        })())"#,
+        );
+        reset();
+        assert_eq!(actual, serde_json::json!([[true, true], [false, false]]));
     }
 }

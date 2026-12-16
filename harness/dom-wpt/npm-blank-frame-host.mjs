@@ -4,7 +4,11 @@ import {bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
 import {createFrameDocumentEnvironment} from './npm-frame-document.mjs';
 import {registerDocumentFrameHost} from '../../src/runtime/frame-host.mjs';
 
-// Blank same-origin browsing contexts only. Resource navigation fails closed.
+function frameModeControl(document){
+  try{return document.createProcessingInstruction('\ufffd','').target==='\ufffd';}
+  catch(error){if(error.name!=='InvalidCharacterError')throw error;return false;}
+}
+// Resource navigation requires an exact frozen response supplied by the host.
 export function installBlankFrameHost(env, parent, options = {}, loadResource = null) {
   const records = new Map(), retired = new Set(), pending = new Set();
   let indexedCount = 0;
@@ -20,6 +24,8 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
     if (!record) {
       const response=source&&source!=='about:blank'?loadResource(frame):null;
       const child=response?createFrameDocumentEnvironment(response.source,response.mimeType,{...options,observable:true,url:response.url}):createEnvironment('<html><head></head><body></body></html>',{...options,observable:true});
+      const conformanceAccepted=frameModeControl(child.document);
+      if(response&&conformanceAccepted!==frameModeControl(env.document))throw Error('Resource frame conformance mismatch');
       const sandbox = {};
       for (const key of child.globalKeys) if (typeof key === 'string') sandbox[key] = child.window[key];
       const context = vm.createContext(sandbox);
@@ -32,7 +38,8 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
       context.eval = source => vm.runInContext(String(source), context);
       child.document.defaultView = window;
       context.length = 0;
-      record = {child, context, window,response};
+      const responseEvidence=response?{url:response.url,mimeType:child.document.contentType,sha256:response.sha256,documentURL:child.document.URL,conformanceAccepted,compatMode:child.document.compatMode,doctype:child.document.doctype?{name:child.document.doctype.name,publicId:child.document.doctype.publicId,systemId:child.document.doctype.systemId}:null}:null;
+      record = {child, context, window,response,responseEvidence};
       const inline=frame.getAttribute('onload');
       if(inline!==null&&frame.onload===null)frame.onload=vm.compileFunction('with(this.ownerDocument){with(this){'+inline+'\n}}',['event'],{filename:response?.url??'frame-onload.js'});
       records.set(frame, record);
@@ -72,7 +79,7 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
   scan();
   return {
     model:loadResource?'vm-same-origin-resource-frame':'vm-same-origin-blank-frame',
-    responses:()=>[...records.values(),...retired].filter(record=>record.response).map(record=>({url:record.response.url,mimeType:record.child.document.contentType,sha256:record.response.sha256,documentURL:record.child.document.URL,compatMode:record.child.document.compatMode,doctype:record.child.document.doctype?{name:record.child.document.doctype.name,publicId:record.child.document.doctype.publicId,systemId:record.child.document.doctype.systemId}:null})),
+    responses:()=>[...records.values(),...retired].filter(record=>record.response).map(record=>record.responseEvidence),
     scan,
     dispose() {
       disposed = true;

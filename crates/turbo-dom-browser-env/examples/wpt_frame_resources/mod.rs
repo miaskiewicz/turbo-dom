@@ -72,7 +72,7 @@ pub fn install(context: v8::Local<v8::Context>) -> Result<(), Box<dyn std::error
                 return Err("frame MIME unsupported".into());
             }
             let hash = format!("{:x}", Sha256::digest(source.as_bytes()));
-            if entry["sha256"].as_str() != Some(&hash) {
+            if entry["sha256"].as_str() != Some(hash.as_str()) {
                 return Err("frozen frame hash mismatch".into());
             }
             responses.insert(

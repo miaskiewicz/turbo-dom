@@ -38,7 +38,7 @@ export const NATIVE_BLANK_FRAME_HOST_SOURCE = `(() => {
 export function nativeResourceFrameHostSource(resources) {
   const table=JSON.stringify(resources);
   return NATIVE_BLANK_FRAME_HOST_SOURCE
-    .replace('const known=new WeakMap();',`const resources=${table},requests=[];const known=new WeakMap();`)
+    .replace('const known=new WeakMap();',`const resources=${table},requests=[];const modeControl=doc=>{try{return doc.createProcessingInstruction('\ufffd','').target==='\ufffd'}catch(e){if(e.name!=='InvalidCharacterError')throw e;return false}};const known=new WeakMap();`)
     .replace("if(frame.hasAttribute('srcdoc')||(src&&src!=='about:blank'))throw Error('Blank frame host cannot load resource navigation');",`if(frame.hasAttribute('srcdoc'))throw Error('srcdoc is outside the frozen response host');
     const requested=src&&src!=='about:blank'?new URL(src,document.URL).href:null;
     const path=requested?new URL(requested).pathname:null;
@@ -47,7 +47,8 @@ export function nativeResourceFrameHostSource(resources) {
     .replace('known.set(frame,child);',`known.set(frame,child);
       if(response){
         if(child.document.URL!==requested||child.document.contentType!==response.mimeType)throw Error('Native frame response document metadata mismatch');
-        requests.push({url:requested,sha256:response.sha256,mimeType:child.document.contentType,documentURL:child.document.URL,compatMode:child.document.compatMode,doctype:child.document.doctype?{name:child.document.doctype.name,publicId:child.document.doctype.publicId,systemId:child.document.doctype.systemId}:null});
+        const conformanceAccepted=modeControl(child.document);if(conformanceAccepted!==modeControl(document))throw Error('Resource frame conformance mismatch');
+        requests.push({url:requested,sha256:response.sha256,conformanceAccepted,mimeType:child.document.contentType,documentURL:child.document.URL,compatMode:child.document.compatMode,doctype:child.document.doctype?{name:child.document.doctype.name,publicId:child.document.doctype.publicId,systemId:child.document.doctype.systemId}:null});
       }`)
     .replace("globalThis.__wptBlankFrameHost={model:'native-same-origin-blank-frame-lifecycle'};", "globalThis.__wptBlankFrameHost={model:'native-same-origin-resource-frame',responses:requests};");
 }

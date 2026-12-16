@@ -48,11 +48,11 @@ if (engine === 'browserEnv') {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
     const scripts = [harness, 'setup({output:false});', nativeResourceFrameHostSource(responseTable), BLANK_FRAME_PROOF_SOURCE, ...program.map(step => step.script)];
     const made=makeAsyncProbe(scripts);
-    writeFileSync(probe, `(async()=>{const result=await ${made};return result.slice(0,-1)+',\"frameHost\":'+JSON.stringify({model:'native-same-origin-resource-frame',proof:globalThis.__wptBlankFrameProof,responses:globalThis.__wptBlankFrameHost.responses,rootDocument:{mimeType:document.contentType,documentURL:document.URL,namespace:document.documentElement.namespaceURI,constructorName:document.constructor.name,compatMode:document.compatMode}})+'}';})()`);
+    writeFileSync(probe, `(async()=>{const result=await ${made};return result.slice(0,-1)+',\"frameHost\":'+JSON.stringify({model:'native-same-origin-resource-frame',proof:globalThis.__wptBlankFrameProof,responses:globalThis.__wptBlankFrameHost?.responses,rootDocument:{mimeType:document.contentType,documentURL:document.URL,namespace:document.documentElement.namespaceURI,constructorName:document.constructor.name,compatMode:document.compatMode}})+'}';})()`);
     writeFileSync(document, generated ? '<!doctype html>' : source);
     const frozen=join(dir,'responses.json');
     writeFileSync(frozen,JSON.stringify({documentUrl,resources:responseTable}));
-    const run = spawnSync(executable, [probe, document], {env:{...process.env,TURBO_DOM_WPT_FRAME_RESOURCES_PATH:frozen,TURBO_DOM_WPT_DOCUMENT_URL:documentUrl,TURBO_DOM_WPT_DOCUMENT_MIME:rootMime},encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
+    const run = spawnSync(executable, [probe, document], {env:{...process.env,TURBO_DOM_WPT_FRAME_RESOURCES_PATH:frozen,TURBO_DOM_WPT_DOCUMENT_URL:documentUrl,TURBO_DOM_WPT_DOCUMENT_MIME:rootMime},encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024});
     if (run.error?.code === 'ETIMEDOUT') write({file, outcome:'timeout', resources, results:[], complete:null});
     else if (run.error || run.status !== 0) write({file, outcome:'harness-error', reason:run.error?.message || run.stderr, resources, results:[], complete:null});
     else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, clock:'virtual', host:run.stderr.trim(), ...nativeAssertionData(JSON.parse(run.stdout))});

@@ -544,6 +544,10 @@ impl State {
 pub(super) fn initialize_document_urls(url: &str, fallback: &str) {
     DOM.with(|dom| {
         if let Some(state) = dom.borrow_mut().as_mut() {
+            if fragment_target::changed(&state.event_handlers.base, url) {
+                let root = state.tree.root();
+                state.tree.invalidate_style(root, false);
+            }
             state.event_handlers.base = url.to_owned();
             state.document_base.set_fallback(url, fallback);
             state.document_base.seed(&state.tree, fallback);
@@ -554,6 +558,10 @@ pub(super) fn initialize_document_urls(url: &str, fallback: &str) {
 pub(super) fn set_document_url(url: &str) {
     DOM.with(|dom| {
         if let Some(state) = dom.borrow_mut().as_mut() {
+            if fragment_target::changed(&state.event_handlers.base, url) {
+                let root = state.tree.root();
+                state.tree.invalidate_style(root, false);
+            }
             state.event_handlers.base = url.to_owned();
         }
     });

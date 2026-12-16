@@ -191,6 +191,7 @@ pub use document_legacy::{
 };
 #[path = "document_stream.rs"]
 mod document_stream;
+mod fragment_target;
 pub use document_stream::{
     advance_host_parser, begin_host_parser, host_parser_is_current, HostParserToken,
 };
@@ -4460,7 +4461,7 @@ thread_local! {
 }
 
 /// Which state-dependent selector transforms can change (or reject) `selector`: bit 0
-/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition. A property of the text,
+/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target. A property of the text,
 /// kept per selector (the map is dropped past 4096 entries).
 fn transform_mask(selector: &str) -> u8 {
     if let Some(mask) = TRANSFORM_MASKS.with(|masks| masks.borrow().get(selector).copied()) {
@@ -4470,7 +4471,8 @@ fn transform_mask(selector: &str) -> u8 {
         | u8::from(html_dialog::applies(selector)) << 1
         | u8::from(interest_invokers::applies(selector)) << 2
         | u8::from(form_pseudo::applies(selector)) << 3
-        | u8::from(view_transitions::applies(selector)) << 4;
+        | u8::from(view_transitions::applies(selector)) << 4
+        | u8::from(fragment_target::applies(selector)) << 5;
     TRANSFORM_MASKS.with(|masks| {
         let mut masks = masks.borrow_mut();
         if masks.len() >= 4096 {
@@ -4569,7 +4571,7 @@ fn rewrite_pseudo_selector_stages(
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
     let mut rewritten = false;
-    for bit in 0..5u8 {
+    for bit in 0..6u8 {
         if !rewritten && mask & (1 << bit) == 0 {
             continue;
         }
@@ -4580,7 +4582,8 @@ fn rewrite_pseudo_selector_stages(
             2 => interest_invokers::selector(scope, node, &transformed, reported_error)?,
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
-            _ => view_transitions::selector(scope, node, &transformed)?,
+            4 => view_transitions::selector(scope, node, &transformed)?,
+            _ => fragment_target::selector(node, &transformed)?,
         };
         receipt.check()?;
         if next != transformed {

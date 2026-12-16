@@ -52,6 +52,8 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if(route?.script==='next50-resource-frame-worker.mjs')return engine==='npm'?'node-main-realm-resource-frames':engine==='browserEnv'?'virtual-clock-resource-frames':null;
+  if(route?.script==='next50-script-tree-worker.mjs')return 'document-scoped-inline-execution';
   if(route?.script==='observer-next50-worker.mjs')return engine==='npm'?'node-main-realm-observer':engine==='browserEnv'?'virtual-clock-observer':null;
   if(route?.script==='next50-event-worker.mjs')return engine==='npm'?'node-main-realm-events':engine==='browserEnv'?'virtual-clock-events':null;
   if(route?.script==='next50-blank-frame-worker.mjs')return engine==='npm'?'node-main-realm-vm-blank-frames':engine==='browserEnv'?'virtual-clock-blank-frame-lifecycle':null;

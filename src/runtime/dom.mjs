@@ -42,23 +42,24 @@ export function setHyperlinkActivationHost(document, handler) {
 }
 
 let activeSelectorRealm=null;
-const selectorApply=Reflect.apply,selectorConstruct=Reflect.construct,selectorTypeErrorConstructor=TypeError;
+const selectorApply=Reflect.apply,selectorConstruct=Reflect.construct,selectorTypeErrorConstructor=TypeError,selectorProxy=Proxy;
+const selectorWeakGet=WeakMap.prototype.get,selectorWeakSet=WeakMap.prototype.set;
 const selectorOperationSources=new WeakMap();
 const selectorOperationNames=['matches','webkitMatchesSelector','closest','querySelector','querySelectorAll'];
 function selectorTypeError(message){return selectorConstruct(activeSelectorRealm?.typeErrorConstructor??selectorTypeErrorConstructor,[message]);}
 function scopedSelectorOperation(method,realm){
-  const original=selectorOperationSources.get(method)??method;
-  const wrapped=new Proxy(original,{apply(target,receiver,args){
+  const original=selectorApply(selectorWeakGet,selectorOperationSources,[method])??method;
+  const wrapped=new selectorProxy(original,{apply(target,receiver,args){
     const prior=activeSelectorRealm;activeSelectorRealm=realm;
     try{return selectorApply(target,receiver,args);}finally{activeSelectorRealm=prior;}
   }});
-  selectorOperationSources.set(wrapped,original);return wrapped;
+  selectorApply(selectorWeakSet,selectorOperationSources,[wrapped,original]);return wrapped;
 }
 function selectorRealmTemplate(Type,template,realm){
   if(!template)return template;
   let descriptors=null;
-  for(const name of selectorOperationNames){
-    const field=template.descriptors[name];
+  for(let i=0;i<selectorOperationNames.length;i++){
+    const name=selectorOperationNames[i],field=template.descriptors[name];
     if(typeof field?.value!=='function')continue;
     if(!descriptors)descriptors={__proto__:null,...template.descriptors};
     descriptors[name]={__proto__:null,...field,value:scopedSelectorOperation(field.value,realm)};
