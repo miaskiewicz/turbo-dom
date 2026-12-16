@@ -25,6 +25,12 @@ function nativeLocation(process) {
   if (!target) return unavailable('unsupported-native-target');
   const nodeAbi = process.versions?.modules;
   if (typeof nodeAbi !== 'string' || !/^[0-9]+$/.test(nodeAbi)) return unavailable('unknown-node-abi');
+  if(nodeAbi==='147') {
+    try {
+      const variables=process.config.variables;
+      if(variables.v8_enable_pointer_compression!==0||variables.v8_enable_sandbox!==0)return unavailable('unsupported-native-build',{nodeAbi,target});
+    } catch {return unavailable('unsupported-native-build',{nodeAbi,target});}
+  }
   return {__proto__:null,nodeAbi,target};
 }
 function errorCode(error) {

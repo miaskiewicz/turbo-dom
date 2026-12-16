@@ -50,7 +50,7 @@ class InventoryTests(unittest.TestCase):
         stem = f"promise-host.node-v147.{target}"
         binary = self.input / (stem + ".node")
         binary.write_bytes(header(target))
-        receipt = {"available": True, "node": "v" + self.plan["nodeVersion"], "v8": self.plan["v8Version"], "nodeAbi": "147", "target": target, "apiVersion": 1, "binarySha256": artifacts.digest(binary), "output": str(binary)}
+        receipt = {"available": True, "node": "v" + self.plan["nodeVersion"], "v8": self.plan["v8Version"], "nodeAbi": "147", "target": target, "apiVersion": 1, "pointerCompression": 0, "sandbox": 0, "binarySha256": artifacts.digest(binary), "output": str(binary)}
         receipt.update({key: artifacts.digest(self.root / path) for key, path in artifacts.SOURCE_FIELDS.items()})
         (self.input / (stem + ".json")).write_text(json.dumps(receipt))
 
@@ -90,7 +90,7 @@ class InventoryTests(unittest.TestCase):
     def test_receipt_identity_and_source_hashes_are_not_advisory(self):
         path = self.receipt()
         original = json.loads(path.read_text())
-        mutations = {"available": False, "node": "v22.23.3", "v8": "wrong", "nodeAbi": "127", "target": "linux-x64-gnu", "apiVersion": True, "binarySha256": "0" * 64, "output": "wrong.node", "sourceSha256": "0" * 64, "buildConfigSha256": "0" * 64, "builderSha256": "0" * 64, "targetResolverSha256": "0" * 64, "inventorySha256": "0" * 64}
+        mutations = {"available": False, "node": "v22.23.3", "v8": "wrong", "nodeAbi": "127", "target": "linux-x64-gnu", "apiVersion": True, "pointerCompression": 1, "sandbox": 1, "binarySha256": "0" * 64, "output": "wrong.node", "sourceSha256": "0" * 64, "buildConfigSha256": "0" * 64, "builderSha256": "0" * 64, "targetResolverSha256": "0" * 64, "inventorySha256": "0" * 64}
         for key, value in mutations.items():
             with self.subTest(key=key):
                 path.write_text(json.dumps({**original, key: value}))
@@ -147,7 +147,7 @@ class InventoryTests(unittest.TestCase):
     def test_plan_cannot_silently_admit_unsupported_abi_or_duplicate_target(self):
         path = self.root / artifacts.PLAN
         original = json.loads(path.read_text())
-        for change in [{"schema": True}, {"nodeAbi": "127"}, {"nodeVersion": "22.23.3"}, {"apiVersion": True}, {"v8Version": "wrong"}, {"targets": ["darwin-arm64"]}, {"targets": ["darwin-arm64", "darwin-arm64"]}, {"targets": ["linux-x64-musl"]}, {"targets": []}]:
+        for change in [{"pointerCompression": 1}, {"sandbox": 1}, {"pointerCompression": False}, {"sandbox": False}, {"schema": True}, {"nodeAbi": "127"}, {"nodeVersion": "22.23.3"}, {"apiVersion": True}, {"v8Version": "wrong"}, {"targets": ["darwin-arm64"]}, {"targets": ["darwin-arm64", "darwin-arm64"]}, {"targets": ["linux-x64-musl"]}, {"targets": []}]:
             path.write_text(json.dumps({**original, **change}))
             with self.assertRaises(ValueError):
                 artifacts.read_plan(self.root)

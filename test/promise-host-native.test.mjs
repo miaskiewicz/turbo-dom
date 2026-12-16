@@ -10,7 +10,7 @@ const native={skip:host.available?false:`Native reaction unavailable: ${host.rea
 test('required native Promise probe matches the pinned runtime and actual runner target',()=>{
   if(process.env.TURBO_DOM_PROMISE_HOST_REQUIRED==='1'){
     assert.equal(host.available,true,JSON.stringify(host));
-    assert.equal(process.versions.modules,plan.nodeAbi);assert.equal(process.versions.node,plan.nodeVersion);assert.equal(process.versions.v8,plan.v8Version);
+    assert.equal(process.versions.modules,plan.nodeAbi);assert.equal(process.versions.node,plan.nodeVersion);assert.equal(process.versions.v8,plan.v8Version);assert.equal(process.config.variables.v8_enable_pointer_compression,plan.pointerCompression);assert.equal(process.config.variables.v8_enable_sandbox,plan.sandbox);
   }
   if(!host.available)return;
   assert.equal(host.backend,'public-v8-promise-then');

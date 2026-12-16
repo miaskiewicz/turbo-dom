@@ -74,7 +74,7 @@ test('target resolution keeps ABI and libc payload selection explicit',()=>{
 });
 
 test('loader declines missing capabilities and invalid native metadata',()=>{
-  const platform={process:{platform:'darwin',arch:'arm64',versions:{modules:'147'}},fileURLToPath,URLValue:URL,createRequire:()=>()=>{const error=Error('missing');error.code='MODULE_NOT_FOUND';throw error;},isPromise:()=>true};
+  const platform={process:{platform:'darwin',arch:'arm64',versions:{modules:'147'},config:{variables:{v8_enable_pointer_compression:0,v8_enable_sandbox:0}}},fileURLToPath,URLValue:URL,createRequire:()=>()=>{const error=Error('missing');error.code='MODULE_NOT_FOUND';throw error;},isPromise:()=>true};
   assert.equal(loadPromiseHost(null).reason,'non-node-host');
   for(const mutation of [{process:null},{createRequire:null},{fileURLToPath:null},{URLValue:null}])assert.equal(loadPromiseHost({...platform,...mutation}).reason,'non-node-host');
   assert.equal(loadPromiseHost({...platform,process:{platform:'linux',arch:'x64',report:{getReport(){throw Error('report')}}}}).reason,'native-target-unavailable');
@@ -166,4 +166,34 @@ test('Observable scopes preserve opt-out constructors and shared prototype descr
   }
   for(const observable of [null,1,'true',{},()=>{}])assert.throws(()=>createEnvironment(undefined,{observable}),{name:'TypeError',message:'turbo-dom: observable must be a boolean'});
   assert.equal(createEnvironment(undefined,{observable:false}).window.Observable,undefined);
+});
+
+test('ABI147 declines unqualified V8 configurations before loading any addon',()=>{
+ let loads=0;const variables={v8_enable_pointer_compression:0,v8_enable_sandbox:0};
+ const platform={process:{platform:'darwin',arch:'arm64',versions:{modules:'147'},config:{variables}},fileURLToPath,URLValue:URL,createRequire:()=>()=>{loads++;throw Error('must not load');},isPromise:()=>true};
+ for(const value of [undefined,null,{}, {v8_enable_pointer_compression:1,v8_enable_sandbox:0},{v8_enable_pointer_compression:0,v8_enable_sandbox:1},{v8_enable_pointer_compression:false,v8_enable_sandbox:0}]){
+  const result=loadPromiseHost({...platform,process:{...platform.process,config:{variables:value}}});
+  assert.equal(result.available,false);assert.equal(result.reason,'unsupported-native-build');
+ }
+ const processObject={...platform.process};Object.defineProperty(processObject,'config',{get(){throw Error('unavailable config');}});
+ assert.equal(loadPromiseHost({...platform,process:processObject}).reason,'unsupported-native-build');assert.equal(loads,0);
+});
+
+test('actual ABI147 process declines changed build flags without loading a native module',{skip:process.versions.modules==='147'&&host.target?false:'matching Node ABI147 target required'},()=>{
+ const runtime=new URL('../src/runtime/index.mjs',import.meta.url).href;
+ const result=spawnSync(process.execPath,['--input-type=module','-e',`
+  import Module from 'node:module';const loads=[],original=Module._extensions['.node'];Module._extensions['.node']=(module,path)=>{loads.push(path);return original(module,path)};
+  const config=process.config;Object.defineProperty(process,'config',{value:{...config,variables:{...config.variables,v8_enable_pointer_compression:1}},configurable:true});
+  const {createEnvironment,getObservableSupport}=await import(${JSON.stringify(runtime)}),support=getObservableSupport();
+  const w=createEnvironment('<b>fallback</b>',{parser:'wasm'}).window;let error;try{createEnvironment(undefined,{parser:'wasm',observable:true})}catch(value){error=value.name}
+  console.log(JSON.stringify({loads,support,text:w.document.body.textContent,observable:typeof w.Observable,error}));
+ `],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);const value=JSON.parse(result.stdout);assert.deepEqual(value.loads,[]);assert.equal(value.support.reason,'unsupported-native-build');assert.equal(value.observable,'undefined');assert.equal(value.text,'fallback');assert.equal(value.error,'NotSupportedError');
+});
+
+test('older ABI fallback keeps its unavailable-payload result without querying new flags',()=>{
+ let reads=0,loads=0;const processObject={platform:'darwin',arch:'arm64',versions:{modules:'127'}};
+ Object.defineProperty(processObject,'config',{get(){reads++;throw Error('old configuration');}});
+ const result=loadPromiseHost({process:processObject,fileURLToPath,URLValue:URL,isPromise:()=>true,createRequire:()=>()=>{loads++;const error=Error('absent');error.code='MODULE_NOT_FOUND';throw error;}});
+ assert.equal(result.reason,'native-payload-unavailable');assert.equal(result.nodeAbi,'127');assert.equal(result.code,'MODULE_NOT_FOUND');assert.equal(reads,0);assert.equal(loads,1);
 });

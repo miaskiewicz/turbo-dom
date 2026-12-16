@@ -17,7 +17,7 @@ SOURCE_FIELDS = {
     "targetResolverSha256": Path("src/runtime/promise-host-target.mjs"),
     "inventorySha256": PLAN,
 }
-RECEIPT_FIELDS = {"available", "node", "v8", "nodeAbi", "target", "apiVersion", "binarySha256", "output", *SOURCE_FIELDS}
+RECEIPT_FIELDS = {"available", "node", "v8", "nodeAbi", "target", "apiVersion", "pointerCompression", "sandbox", "binarySha256", "output", *SOURCE_FIELDS}
 
 
 def digest(path):
@@ -42,7 +42,7 @@ def read_json(path):
 
 
 def check_plan_identity(plan):
-    expected = {"schema": 1, "apiVersion": 1, "nodeVersion": "26.11.0", "nodeAbi": "147", "v8Version": "14.6.202.34-node.37"}
+    expected = {"schema": 1, "apiVersion": 1, "nodeVersion": "26.11.0", "nodeAbi": "147", "v8Version": "14.6.202.34-node.37", "pointerCompression": 0, "sandbox": 0}
     for key, value in expected.items():
         if type(plan.get(key)) is not type(value) or plan[key] != value:
             raise ValueError(f"unreviewed Promise inventory identity: {key}")
@@ -121,7 +121,7 @@ def check_machine(path, target):
 def check_metadata(record, plan, target, binary):
     if not isinstance(record, dict) or set(record) != RECEIPT_FIELDS:
         raise ValueError("Promise receipt fields mismatch")
-    expected = {"available": True, "node": "v" + plan["nodeVersion"], "nodeAbi": plan["nodeAbi"], "target": target, "apiVersion": plan["apiVersion"], "v8": plan["v8Version"]}
+    expected = {"available": True, "node": "v" + plan["nodeVersion"], "nodeAbi": plan["nodeAbi"], "target": target, "apiVersion": plan["apiVersion"], "v8": plan["v8Version"], "pointerCompression": plan["pointerCompression"], "sandbox": plan["sandbox"]}
     for key, value in expected.items():
         if type(record[key]) is not type(value) or record[key] != value:
             raise ValueError(f"Promise receipt mismatch: {key}")

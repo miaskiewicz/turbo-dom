@@ -14,7 +14,9 @@ if (!target) throw Error('Unsupported or unknown native target');
 const headers = readFileSync(resolve(nodePrefix,'include/node/node_version.h'),'utf8');
 const abi = /^#define NODE_MODULE_VERSION\s+([0-9]+)/m.exec(headers)?.[1];
 if (abi !== process.versions.modules) throw Error('Node headers do not match the running Node ABI');
-const build = spawnSync(process.execPath,[resolve(nodeGyp),'rebuild',`--nodedir=${resolve(nodePrefix)}`],{cwd:root,stdio:'inherit'});
+const variables=process.config.variables;
+if(process.versions.modules==='147'&&(variables.v8_enable_pointer_compression!==0||variables.v8_enable_sandbox!==0))throw Error('Unsupported ABI147 V8 build configuration');
+const build = spawnSync(process.execPath,[resolve(nodeGyp),'rebuild',`--nodedir=${resolve(nodePrefix)}`,'--force-process-config'],{cwd:root,stdio:'inherit'});
 if (build.error) throw build.error;
 if (build.status !== 0) process.exit(build.status ?? 1);
 const suffix=`node-v${abi}.${target}`,output=resolve(root,`promise-host.${suffix}.node`);
@@ -24,6 +26,6 @@ const available=binding.apiVersion===1 && binding.nodeModuleVersion===Number(abi
 mkdirSync(root,{recursive:true});
 if(available)copyFileSync(built,output);else rmSync(output,{force:true});
 const sha=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
-const receipt={available,node:process.version,v8:process.versions.v8,nodeAbi:abi,target,apiVersion:binding.apiVersion,sourceSha256:sha(resolve(root,'promise_host.cc')),buildConfigSha256:sha(resolve(root,'binding.gyp')),builderSha256:sha(fileURLToPath(import.meta.url)),inventorySha256:sha(resolve(root,'inventory.json')),targetResolverSha256:sha(fileURLToPath(new URL('../src/runtime/promise-host-target.mjs',import.meta.url))),binarySha256:sha(built),output:available?output:null};
+const receipt={available,node:process.version,v8:process.versions.v8,nodeAbi:abi,target,apiVersion:binding.apiVersion,pointerCompression:variables.v8_enable_pointer_compression??null,sandbox:variables.v8_enable_sandbox??null,sourceSha256:sha(resolve(root,'promise_host.cc')),buildConfigSha256:sha(resolve(root,'binding.gyp')),builderSha256:sha(fileURLToPath(import.meta.url)),inventorySha256:sha(resolve(root,'inventory.json')),targetResolverSha256:sha(fileURLToPath(new URL('../src/runtime/promise-host-target.mjs',import.meta.url))),binarySha256:sha(built),output:available?output:null};
 writeFileSync(resolve(root,`promise-host.${suffix}.json`),JSON.stringify(receipt,null,2)+'\n');console.log(receipt);
 if (required && !available) process.exitCode=2;
