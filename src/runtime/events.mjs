@@ -154,21 +154,6 @@ for (const name of ['target','srcElement','cancelBubble','timeStamp']) {
 
 const eventInitEvent = Event.prototype.initEvent;
 export function markEventUninitialized(event) { eventState(event).initialized = false; return event; }
-export class MessageEvent extends Event {
-  #message;
-  constructor(type, init = {}) {
-    super(type, init);
-    init ??= {};
-    this.#message = {data: init.data ?? null, origin: String(init.origin ?? ''), lastEventId: String(init.lastEventId ?? ''), source: init.source ?? null, ports: Object.freeze(Array.from(init.ports ?? []))};
-  }
-  get data() { return this.#message.data; }
-  get origin() { return this.#message.origin; }
-  get lastEventId() { return this.#message.lastEventId; }
-  get source() { return this.#message.source; }
-  get ports() { return this.#message.ports; }
-}
-Object.defineProperty(MessageEvent.prototype, Symbol.toStringTag, {value: 'MessageEvent', configurable: true});
-
 export class CustomEvent extends Event {
   #detail;
   constructor(type, init = {}) {

@@ -16,6 +16,16 @@ test('body window handlers follow the current document browsing context',()=>{
     assert.equal(env.document.body.onload,callback);
     env.document.body.onload='source';
     assert.equal(env.window.onload,null);
+    assert.equal('onmessage' in env.document.createElement('div'),false);
+    const seen=[];
+    env.document.body.onafterprint=function(event){seen.push([this,event.type]);};
+    env.window.dispatchEvent(new env.window.Event('afterprint'));
+    assert.deepEqual(seen,[[env.window,'afterprint']]);
+    env.document.body.onafterprint=null;
+    env.window.dispatchEvent(new env.window.Event('afterprint'));
+    assert.equal(seen.length,1);
+    const getter=Object.getOwnPropertyDescriptor(env.window.HTMLBodyElement.prototype,'onmessage').get;
+    assert.throws(()=>getter.call(env.document.createElement('div')),TypeError);
   }finally{env.reset?.();}
 });
 

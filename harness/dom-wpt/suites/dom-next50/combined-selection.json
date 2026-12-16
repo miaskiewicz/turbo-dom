@@ -1,7 +1,7 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 451,
-  "selectionSha256": "3eed39f1b68550bf04ee4e68c2b5a4335f548ae51f6182f29c107b790aab0d45",
+  "selectionSha256": "cca16930fc1f1bd650d0b6ecf1dd8fe4d9eec66b0c3285d240d140d0ef846271",
   "variants": [
     {
       "source": "dom/abort/abort-signal-any.any.js",
@@ -88,6 +88,10 @@
       "url": "/dom/events/CustomEvent.html"
     },
     {
+      "source": "dom/events/element-click.html",
+      "url": "/dom/events/element-click.html"
+    },
+    {
       "source": "dom/events/Event-cancelBubble.html",
       "url": "/dom/events/Event-cancelBubble.html"
     },
@@ -106,6 +110,10 @@
     {
       "source": "dom/events/Event-defaultPrevented.html",
       "url": "/dom/events/Event-defaultPrevented.html"
+    },
+    {
+      "source": "dom/events/event-disabled-dynamic.html",
+      "url": "/dom/events/event-disabled-dynamic.html"
     },
     {
       "source": "dom/events/Event-dispatch-bubble-canceled.html",
@@ -232,10 +240,6 @@
       "url": "/dom/events/Event-stopImmediatePropagation.html"
     },
     {
-      "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
-      "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html"
-    },
-    {
       "source": "dom/events/Event-subclasses-constructors.html",
       "url": "/dom/events/Event-subclasses-constructors.html"
     },
@@ -254,10 +258,6 @@
     {
       "source": "dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
       "url": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html"
-    },
-    {
-      "source": "dom/events/EventListener-handleEvent.html",
-      "url": "/dom/events/EventListener-handleEvent.html"
     },
     {
       "source": "dom/events/EventListenerOptions-capture.html",

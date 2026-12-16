@@ -48,6 +48,8 @@ export function nativeClassicPlan(rootArg, file) {
 }
 // Exact pinned fixtures with bounded extra time under load.
 export function nativeClassicBudget(file) {
+  // First-admission mutation grids use their pinned WPT long timeout.
+  if(file==='dom/ranges/Range-mutations-dataChange.html' || file==='dom/ranges/Range-mutations-replaceData.html')return 60000;
   if (file === 'dom/ranges/Range-mutations-deleteData.html') return 55000;
   return file === 'dom/ranges/Range-mutations-appendData.html' || file === 'dom/ranges/Range-mutations-insertData.html' ? 30000 : 12000;
 }

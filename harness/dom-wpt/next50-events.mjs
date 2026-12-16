@@ -10,7 +10,7 @@ export const NEXT50_EVENT_SOURCES = Object.freeze({
   "dom/events/event-global-event-targets.html": "9623130186a3e0cef6ff23abdcf9045adfc21b96c8c70bb2cc6167864e4c6b8d",
   "dom/observable/tentative/observable-toArray.any.js": "b59cc1445448998f454510584a5d3e68b2cd3e9460523b56b6f32e6ac0fb16c2",
   "dom/observable/tentative/observable-some.any.js": "630e85c4572997f52685d98165b90b5cf46b794519f9b6a94ad7396130681520",
-  "dom/events/relatedTarget.window.js": "b3f0d1e5f294966fef533c253ec53c367426a2ea444e2b65f8b00668c701ca51",
+  "dom/events/element-click.html": "df075b89eff6027d552c51926303e9a2aa99bf67b903b582477cc87bf3cc6092",
   "dom/events/event-disabled-dynamic.html": "2e4a601eadcf8c2439b41e4233546a973ce016715a9461491616c10103feb0e5"
 });
 export const NEXT50_EVENT_HELPERS = Object.freeze({
@@ -18,6 +18,24 @@ export const NEXT50_EVENT_HELPERS = Object.freeze({
 });
 export const NEXT50_EVENT_HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 export const NEXT50_EVENT_REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
+export const NEXT50_EVENT_LISTENER_SENTINEL = `(() => { const t=async_test('__next50_listener_assertion');const target=document.createElement('p');target.addEventListener('proof',t.step_func(()=>assert_unreached('next50 listener proof')));target.dispatchEvent(new Event('proof'));t.done(); })();`;
+export function consumeNext50EventSentinel(rows) {
+  if (!Array.isArray(rows)) return false;
+  const index = rows.findIndex(row => row.name === '__next50_listener_assertion');
+  if (index < 0 || rows.filter(row => row.name === '__next50_listener_assertion').length !== 1 || rows[index].status !== 1 || rows[index].message !== 'assert_unreached: next50 listener proof Reached unreachable code') return false;
+  rows.splice(index, 1);
+  return true;
+}
+export function validNext50EventHost(engine, row) {
+  if (!Object.hasOwn(NEXT50_EVENT_SOURCES, row?.file)) return true;
+  if (engine === 'npm') {
+    const host = row.windowHost;
+    if (row.clock !== 'node-real' || host?.model !== 'npm-next50-native-node-realm' || host.windowIsGlobal !== false || host.listenerAssertion !== 'captured-wpt-failure') return false;
+  } else if (engine === 'browserEnv') {
+    if (row.clock !== 'virtual' || row.listenerAssertion !== 'captured-wpt-failure') return false;
+  } else return true;
+  return row.file !== 'dom/events/Event-dispatch-click.html' || row.navigationHost?.model === 'same-document-javascript-url-eval' && row.navigationHost.authority === (engine === 'npm' ? 'npm-runtime-navigation-callback' : 'probe-host-internals');
+}
 export function validNext50EventResources(file, resources) {
   const expected = {[file]: NEXT50_EVENT_SOURCES[file], 'resources/testharness.js': NEXT50_EVENT_HARNESS, 'resources/testharnessreport.js': NEXT50_EVENT_REPORTER};
   if (file === 'dom/events/EventTarget-dispatchEvent.html') Object.assign(expected, NEXT50_EVENT_HELPERS);
@@ -37,6 +55,6 @@ export function isNext50EventHelper(file, url, sourceBytes, helper, bytes) {
 export function next50EventPreflightSource(file, url, bytes) {
   const source = bytes.toString('utf8');
   if (!isNext50Event(file, url, bytes)) return source;
-  if (['dom/events/event-global.html', 'dom/events/event-global-event-targets.html', 'dom/events/relatedTarget.window.js'].includes(file)) return source.replace(/\bnew XMLHttpRequest\(\)/g, 'new EventTarget()');
+  if (['dom/events/event-global.html', 'dom/events/event-global-event-targets.html'].includes(file)) return source.replace(/\bnew XMLHttpRequest\(\)/g, 'new EventTarget()');
   return source;
 }

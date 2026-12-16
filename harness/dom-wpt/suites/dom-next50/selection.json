@@ -1,8 +1,16 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 50,
-  "selectionSha256": "8f9add452543dccba2fbc9aeef9ad6e3cd341547252bb02d265cab16bae11148",
+  "selectionSha256": "ddbd2dc51ba1736d2453800bd582fe3532739e7eafe65296239301a7cd631bae",
   "variants": [
+    {
+      "source": "dom/events/element-click.html",
+      "url": "/dom/events/element-click.html"
+    },
+    {
+      "source": "dom/events/event-disabled-dynamic.html",
+      "url": "/dom/events/event-disabled-dynamic.html"
+    },
     {
       "source": "dom/events/Event-dispatch-click.html",
       "url": "/dom/events/Event-dispatch-click.html"
@@ -16,16 +24,8 @@
       "url": "/dom/events/event-global.html"
     },
     {
-      "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
-      "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html"
-    },
-    {
       "source": "dom/events/Event-timestamp-high-resolution.html",
       "url": "/dom/events/Event-timestamp-high-resolution.html"
-    },
-    {
-      "source": "dom/events/EventListener-handleEvent.html",
-      "url": "/dom/events/EventListener-handleEvent.html"
     },
     {
       "source": "dom/events/EventTarget-dispatchEvent.html",

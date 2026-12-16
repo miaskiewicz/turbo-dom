@@ -6,6 +6,22 @@ const hostLogError = globalThis.console?.error?.bind(globalThis.console);
 export function reportToHost(error) { try { hostLogError?.(error); } catch {} }
 const reporters = new WeakMap(), reporterGet = WeakMap.prototype.get, reporterSet = WeakMap.prototype.set, reporterDelete = WeakMap.prototype.delete, reporterApply = Reflect.apply;
 const reporterAliases = new WeakMap();
+const reportingError = Error, reportingDescriptor = Object.getOwnPropertyDescriptor;
+const reportingStackGetter = reportingDescriptor(new reportingError(), 'stack')?.get;
+const reportingPrepareStack = reportingDescriptor(reportingError, 'prepareStackTrace');
+const reportingStackPattern = /(?:\(|\s)([^()\n]+):(\d+):(\d+)\)?$/m;
+function errorLocation(error) {
+  try {
+    if (!error || typeof error !== 'object' && typeof error !== 'function') return {};
+    const stack = reportingDescriptor(error, 'stack');
+    const prepare = reportingDescriptor(reportingError, 'prepareStackTrace');
+    if (!reportingStackGetter || stack?.get !== reportingStackGetter || prepare?.value !== reportingPrepareStack?.value || prepare?.get !== reportingPrepareStack?.get) return {};
+    const text = reporterApply(reportingStackGetter, error, []);
+    if (typeof text !== 'string') return {};
+    const match = reportingStackPattern.exec(text);
+    return match ? {filename:match[1].trim(), lineno:Number(match[2]), colno:Number(match[3])} : {};
+  } catch { return {}; }
+}
 let setReportedException;
 export class ErrorEvent extends Event {
   #fields;
@@ -102,7 +118,7 @@ function makeReporter(window) {
     if (reporting) { reportToHost(error); return; }
     let message;
     try { message = 'Uncaught ' + String(error); } catch { message = 'Uncaught'; }
-    const event = new ErrorEvent('error', {message,error,cancelable:true});
+    const event = new ErrorEvent('error', {message,error,cancelable:true,...errorLocation(error)});
     setReportedException(event, error);
     reporting = true;
     try {

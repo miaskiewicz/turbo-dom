@@ -247,13 +247,15 @@ pub(super) fn refresh(scope: &mut v8::PinScope, node: Handle, name: &str) {
             state
                 .sources
                 .get(&(node, name.to_owned()))
-                .is_some_and(|old| old == &source),
+                .map_or(source.is_none(), |old| old == &source),
             state.compiled.contains(&(node, name.to_owned())),
             state.policy.clone(),
             state.base.clone(),
         )
     });
-    // No-op when the recorded source still matches and there is either nothing to
+    // An absent source with no prior record cannot clear a Window handler assigned
+    // through the body's reflecting property. No-op when the source still matches
+    // and there is either nothing to
     // compile (no content attribute) or it has already been compiled. The first clause
     // keeps a JS-assigned `el.on<type> = fn` from being wiped by a later refresh (there
     // is no content-attribute source to re-install), the second is the normal
@@ -571,6 +573,23 @@ pub(super) fn document_url() -> String {
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
+
+    #[test]
+    fn absent_body_error_attribute_preserves_the_assigned_window_handler() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install(scope);
+        let source = v8::String::new(scope, "const node=document.createElement('span');document.body.append(node);let calls=0;const handler=()=>{calls++};window.onerror=handler;node.dispatchEvent(new ErrorEvent('error',{bubbles:true}));JSON.stringify([window.onerror===handler,calls])").unwrap();
+        let result = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        assert_eq!(result.to_rust_string_lossy(scope), "[true,1]");
+        reset();
+    }
 
     #[test]
     fn handler_assignment_records_source_even_when_the_listener_is_already_registered() {

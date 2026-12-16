@@ -191,6 +191,27 @@
     for(const field of fields)getter(Constructor.prototype,field,function(){const record=values.get(this);if(!record)throw new ErrorType('Illegal invocation');return record[field];});
     define(g,name,{value:Constructor,writable:true,configurable:true});
   }
+  if(typeof g.StorageEvent!=='function'||!EventType.prototype.isPrototypeOf(g.StorageEvent.prototype)){
+    const values=new WeakMap(),initEvent=EventType.prototype.initEvent;
+    const nullable=value=>value==null?null:string(value);
+    const fields=(key,oldValue,newValue,url,storageArea)=>({key:nullable(key),oldValue:nullable(oldValue),newValue:nullable(newValue),url:string(url??''),storageArea:storageArea??null});
+    class StorageImplementation extends EventType{constructor(type,init={}){if(!arguments.length)throw new ErrorType('Event type required');super(type,init);init??={};values.set(this,fields(init.key,init.oldValue,init.newValue,init.url,init.storageArea));}}
+    const Constructor=make(StorageImplementation,'StorageEvent',1,true,true);Constructor.prototype=StorageImplementation.prototype;setPrototype(Constructor,EventType);
+    define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});define(Constructor.prototype,Symbol.toStringTag,{value:'StorageEvent',configurable:true});
+    for(const field of ['key','oldValue','newValue','url','storageArea'])getter(Constructor.prototype,field,function(){const state=values.get(this);if(!state)throw new ErrorType('Illegal invocation');return state[field];});
+    method(Constructor.prototype,'initStorageEvent',function(type,bubbles=false,cancelable=false,key=null,oldValue=null,newValue=null,url='',storageArea=null){if(!values.has(this))throw new ErrorType('Illegal invocation');if(!arguments.length)throw new ErrorType('Event type required');if(readEvent(this).dispatching)return;apply(initEvent,this,[type,bubbles,cancelable]);values.set(this,fields(key,oldValue,newValue,url,storageArea));},1);
+    define(g,'StorageEvent',{value:Constructor,writable:true,configurable:true});
+  }
+  if(typeof g.TextEvent!=='function'||!EventType.prototype.isPrototypeOf(g.TextEvent.prototype)){
+    const values=new WeakMap(),Base=g.UIEvent,initUIEvent=Base.prototype.initUIEvent,previous=ns.constructLegacyEvent;
+    class TextImplementation extends Base{constructor(type){super(type);values.set(this,'');}}
+    const Constructor=make(function TextEvent(){throw new ErrorType('Illegal constructor');},'TextEvent',0,true,true);Constructor.prototype=TextImplementation.prototype;setPrototype(Constructor,Base);
+    define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});define(Constructor.prototype,Symbol.toStringTag,{value:'TextEvent',configurable:true});
+    getter(Constructor.prototype,'data',function(){if(!values.has(this))throw new ErrorType('Illegal invocation');return values.get(this);});
+    method(Constructor.prototype,'initTextEvent',function(type,bubbles=false,cancelable=false,view=null,data=''){if(!values.has(this))throw new ErrorType('Illegal invocation');if(!arguments.length)throw new ErrorType('Event type required');if(readEvent(this).dispatching)return;apply(initUIEvent,this,[type,bubbles,cancelable,view,0]);values.set(this,string(data));},1);
+    define(g,'TextEvent',{value:Constructor,writable:true,configurable:true});
+    ns.constructLegacyEvent=name=>name==='TextEvent'?new TextImplementation(''):previous?previous(name):null;
+  }
   function targetListen(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('addEventListener requires 2 arguments');const record=flatten(type,callback,options);if(record.callback===null||record.signal&&aborted(record.signal))return;if(record.type==='unload'&&!native('windowUnloadAllowed',this))return;if(some(state.listeners,item=>!item.handler&&!item.removed&&item.type===record.type&&item.callback===record.callback&&item.capture===record.capture))return;record.removed=false;push(state.listeners,record);if(record.type==='abort')abortListenerChanged(this,state);if(record.signal){const target=this;record.abortHook=()=>targetRemove(target,state,record);native('subscription',record.signal,record.abortHook,true);}native('targetChanged',this);}
   function targetUnlisten(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('removeEventListener requires 2 arguments');const wanted=flatten(type,callback,options,true);for(let index=0,list=slice(state.listeners);index<list.length;index++){const record=list[index];if(!record.handler&&!record.removed&&record.type===wanted.type&&record.callback===wanted.callback&&record.capture===wanted.capture)targetRemove(this,state,record);}}
   // turbo-dom#381: build the dispatch path by walking the embedder-set parent hook up the chain

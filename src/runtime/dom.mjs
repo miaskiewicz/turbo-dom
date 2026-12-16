@@ -1,3 +1,4 @@
+import {readHostedFrame} from './frame-host.mjs';
 import {installXPathReaders,evaluateXPath,createXPathExpression,xpathError} from './xpath.mjs';
 import {documentConformance,documentUsesStandard,copyDocumentConformance} from './conformance.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
@@ -2984,14 +2985,13 @@ export const HTMLIFrameElement=tokenElementClass('HTMLIFrameElement','iframe');
 for(const name of ['contentWindow','contentDocument'])cssOriginDefine(HTMLIFrameElement.prototype,name,{
   configurable:true,enumerable:true,get(){tokenListInterface(this,'','iframe');return readHostedFrame(this,collectionElementDocument(this),name);},
 });
-installBodyWindowEvents(Element,EventTarget,node=>{
-  if(!cssNativeElementBrand(node))throw new TypeError('Illegal invocation');
-  if(collectionElementNamespace(node)!=='' || !['body','frameset'].includes(formControlName(node)))return undefined;
-  return collectionElementDocument(node)?.defaultView??null;
-});
 export const HTMLHeadingElement=tokenElementClass('HTMLHeadingElement','h1');
 export const HTMLHtmlElement=tokenElementClass('HTMLHtmlElement','html');
 export const HTMLBodyElement=tokenElementClass('HTMLBodyElement','body');
+for(const [Type,tag]of [[HTMLBodyElement,'body'],[HTMLFrameSetElement,'frameset']])installBodyWindowEvents(Type,node=>{
+  tokenListInterface(node,'',tag);
+  return collectionElementDocument(node)?.defaultView??null;
+});
 export const HTMLDivElement=tokenElementClass('HTMLDivElement','div');
 export const HTMLOutputElement=tokenElementClass('HTMLOutputElement','output');
 export const HTMLLabelElement=tokenElementClass('HTMLLabelElement','label');
@@ -5953,11 +5953,11 @@ function queueRecords(doc, target, type, added, removed, nextSibling, attributeN
   const addedNodes = recordNodes(added), removedNodes = recordNodes(removed);
   for (let i = 0; i < interested.length; i++) {
     const {observer, oldValue: value} = interested[i];
-    enqueueMutationRecord(observer, {
+    enqueueMutationRecord(observer, mutationRecord({
       type, target, addedNodes, removedNodes,
       previousSibling: previousSibling || null, nextSibling: nextSibling || null,
       attributeName: attributeName || null, attributeNamespace, oldValue: value,
-    });
+    }));
     scheduleMutationObserver(observer);
   }
 }
@@ -5996,7 +5996,7 @@ function registerMutationObserver(document, obs, target, options) {
 function enqueueMutationRecord(observer, record) {
   const state = observerState(observer);
   if (!state) throw new TypeError('Illegal invocation');
-  treePrivateAppend(state.records, mutationRecord(record));
+  treePrivateAppend(state.records, record);
 }
 function takeMutationRecords(observer) {
   const state = observerState(observer);
@@ -7170,4 +7170,3 @@ for(let i=0;i<nodeRealmTypes.length;i++) {
   cssOriginApply(realmSet,nodeRealmParents,[Type,realmPrototypeOf(Type.prototype)]);
 }
 captureRealmTemplate(DOMParser,scopedRealmTemplates);
-import {readHostedFrame} from './frame-host.mjs';

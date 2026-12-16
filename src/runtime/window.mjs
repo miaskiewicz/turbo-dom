@@ -3,6 +3,7 @@ import {createWindowNamedAccess} from './window-named-properties.mjs';
 import {registerXPathWindow,unregisterXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
 import { ValidityState } from './form-validity.mjs';
 import { ErrorEvent, installErrorReporting, uninstallErrorReporting } from './error-reporting.mjs';
+import {installBodyWindowEventHandlers} from './body-window-events.mjs';
 import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
 import { DOMError } from './dom-error.mjs';
 import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
@@ -42,7 +43,7 @@ import {
 import {
   EventTarget, ownEventRealmGlobal, unregisterWindowEventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
-  CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, MessageEvent,
+  CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
 
 const OwnedWindowTypeError=TypeError;
@@ -618,7 +619,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
       },
     }),
     HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
-    Text:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
+    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {
         return Reflect.construct(target, [document], newTarget);
@@ -636,20 +637,6 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     dispatchEvent: (e) => dispatchWindowEvent(windowProxy, e),
     addEventListener: (...a) => addWindowEventListener(windowProxy, a),
     removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
-    postMessage(data, targetOrigin = '/', transfer) {
-      if (targetOrigin !== null && typeof targetOrigin === 'object') { transfer = targetOrigin.transfer; targetOrigin = targetOrigin.targetOrigin ?? '/'; }
-      targetOrigin = String(targetOrigin);
-      const origin = new URL(resolveWindowURLToken(urlState)).origin;
-      let destination = targetOrigin;
-      if (destination !== '*' && destination !== '/') {
-        try { destination = new URL(destination).origin; } catch { throw new DOMException('Invalid target origin', 'SyntaxError'); }
-      }
-      const cloned = hostStructuredClone(data, transfer === undefined ? undefined : {transfer});
-      (globalThis.setTimeout || hostSetTimeout)(() => {
-        if (destination !== '*' && destination !== '/' && destination !== new URL(resolveWindowURLToken(urlState)).origin) return;
-        dispatchTrustedEvent(windowProxy, new MessageEvent('message', {data: cloned, origin, source: windowProxy}));
-      }, 0);
-    },
   };
 
   installObservableWindowAliases(observable,base,textRealm);
@@ -789,6 +776,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   textRealm.setWindow(windowProxy);
   registerXPathWindow(document,windowProxy);
   installErrorReporting(windowProxy, base);
+  installBodyWindowEventHandlers(windowProxy,base,addWindowEventListener,removeWindowEventListener);
   if(observableScope)setEventTargetScopeWindow(observableScope,windowProxy);
   const observableGlobals=optionalWindowObservables(observable,windowProxy,base,observableScope);
   let visibilityStyleReader;
@@ -1069,7 +1057,7 @@ const STATIC_BASE = {
   // DOM + event constructors (cheap class refs)
   Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
-  Event, ErrorEvent, CustomEvent, MessageEvent,
+  Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,

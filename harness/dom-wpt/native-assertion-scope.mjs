@@ -371,6 +371,6 @@ export const NATIVE_ASSERTION_SOURCES=Object.freeze([
   "dom/window-extends-event-target.html",
   "dom/xpath-result-single-node-value-nullable.html"
 ]);
-const required=new Set([...NATIVE_ASSERTION_SOURCES,...next50.variants.map(row=>row.source)]);
+const required=new Set([...NATIVE_ASSERTION_SOURCES,...next50.variants.map(row=>row.source),...Object.keys(OBSERVER_NEXT50_BLOBS)]);
 export function requiresNativeAssertion(source) {return required.has(source);}
 export function validNativeAssertionEvidence(engine,row) {return engine!=='browserEnv'||!requiresNativeAssertion(row?.file)||(validNativeAssertionHost(row?.assertionHost)&&(!row.assertionHost.setupScriptSha256||(row.file===NATIVE_SETUP_SOURCE&&row.resources?.[row.file]===NATIVE_SETUP_RESOURCE_SHA256))&&(!row.assertionHost.observerTextScriptSha256||(row.file==='dom/nodes/MutationObserver-textContent.html'&&row.resources?.[row.file]===OBSERVER_NEXT50_BLOBS[row.file])));}

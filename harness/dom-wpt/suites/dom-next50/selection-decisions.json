@@ -112,6 +112,16 @@
         "outcome": "raw WPT FAIL: 3 of 31",
         "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-core-ParentNode-replaceChildren-chrome158.json"
       }
+    },
+    {
+      "removed": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+      "added": "dom/events/element-click.html",
+      "reason": "Pinned Chrome158 returns four raw failures in six rows for standalone EventTarget/Window/MessagePort dispatch order; existing Chrome profile preserves that behavior. Replacement tests synthetic element click and task-driven state change without trusted input."
+    },
+    {
+      "removed": "dom/events/EventListener-handleEvent.html",
+      "added": "dom/events/event-disabled-dynamic.html",
+      "reason": "Pinned Chrome158 returns two raw failures in six rows for non-callable handleEvent; existing Chrome profile preserves that behavior. Replacement tests synthetic click after dynamic disabled-state changes."
     }
   ]
 }

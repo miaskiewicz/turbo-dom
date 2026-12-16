@@ -1,3 +1,7 @@
+import {preflightNext50Core} from './next50-core-preflight.mjs';
+import {preflightNext50Range} from './next50-range-preflight.mjs';
+import {NEXT50_BLANK_FRAME_SOURCES,isNext50BlankFrame,isNext50BlankFrameHelper,validNext50BlankFrameResources,validNext50BlankFrameHost} from './next50-blank-frames.mjs';
+import {NEXT50_EVENT_SOURCES,isNext50Event,isNext50EventHelper,next50EventPreflightSource,validNext50EventResources,validNext50EventHost} from './next50-events.mjs';
 import {validAssertionDelivery} from './assertion-delivery-proof.mjs';
 import {OBSERVER_NEXT50_BLOBS,isObserverNext50,isObserverNext50Helper} from './cohorts/observer-next50.mjs';
 import {CANCELED_SOURCE} from './canceled-assertion-guard.mjs';
@@ -83,7 +87,7 @@ export function batteryOutcome(result) {
 }
 export function checkedBatteryOutcome(result, engine, source) {
   const outcome = batteryOutcome(result);
-  if(engine==='npm'&&Object.hasOwn(OBSERVER_NEXT50_BLOBS,source)&&['complete','incomplete'].includes(outcome)){
+  if(engine==='npm'&&(Object.hasOwn(OBSERVER_NEXT50_BLOBS,source)||Object.hasOwn(NEXT50_EVENT_SOURCES,source)||Object.hasOwn(NEXT50_BLANK_FRAME_SOURCES,source))&&['complete','incomplete'].includes(outcome)){
     if(!validAssertionDelivery(result.assertionHost))return 'harness-error';
     if(result.assertionHost.observerTextScriptSha256&&(source!=='dom/nodes/MutationObserver-textContent.html'||result.resources?.[source]!==OBSERVER_NEXT50_BLOBS[source]))return 'harness-error';
   }
@@ -111,7 +115,7 @@ export function workerBudget(worker, row) {
 
 export function workerRequiresResources(script, row) {
   if (script === 'npm-window-event-worker.mjs' && (row?.source === CANCELED_SOURCE || row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
-  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','observer-next50-worker.mjs','npm-xml-worker.mjs'].includes(script);
+  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','observer-next50-worker.mjs','next50-event-worker.mjs','next50-blank-frame-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
@@ -222,9 +226,13 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
     checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
   }
+  if(isNext50Event(row.source,row.url,bytes))checkedSource=next50EventPreflightSource(row.source,row.url,bytes);
+  if(isNext50BlankFrame(row.source,row.url,bytes))checkedSource=checkedSource.replace(/<\/?iframe\b[^>]*>/gi,'').replace(/\bcreateElement\((['\"])iframe\1\)/g,'createElement("span")');
+  checkedSource = preflightNext50Core(row, authored, checkedSource);
+  checkedSource = preflightNext50Range(row, authored, checkedSource);
   checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
   checkedSource = preflightInertXmlBase(row, engine, authored, checkedSource);
-  const danger = unsupportedCapability(checkedSource, { allowAsync: isObserverNext50(row.source,row.url,bytes) || chromeNodeAsync || ((['chrome','browserEnv','npm'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: isNext50BlankFrame(row.source,row.url,bytes) || isNext50Event(row.source,row.url,bytes) || isObserverNext50(row.source,row.url,bytes) || chromeNodeAsync || ((['chrome','browserEnv','npm'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
@@ -260,12 +268,14 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
         const helperSource = readFileSync(resolve(root, key), 'utf8');
-        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || isObserverNext50Helper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
+        const danger = (isReviewedHelper(row.source, authored, key, helperSource, row.url) || isObserverNext50Helper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || isNext50BlankFrameHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || isNext50EventHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)) || (['browserEnv','chrome','npm'].includes(engine) && isObserverHelper(row.source,row.url,bytes,key,Buffer.from(helperSource)))) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;
     }
   }
+  if(isNext50BlankFrame(row.source,row.url,bytes)&&!validNext50BlankFrameResources(row.source,resources))throw new UnsupportedCapability('blank frame resource closure mismatch');
+  if(isNext50Event(row.source,row.url,bytes)&&!validNext50EventResources(row.source,resources))throw new UnsupportedCapability('event resource closure mismatch');
   return resources;
 }
 
@@ -379,6 +389,8 @@ async function cli(args) {
       const result = JSON.parse(run.stdout);
       if(engine==='npm'&&result.windowHost?.cleanup==='terminal-process-disposal')result.execution={...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code??null};
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameModeEvidence(result.frameHost, framePlan(root, row.source, row.url),domConformance)) throw new Error('missing or invalid staged-frame evidence');
+      if(!['unsupported','timeout'].includes(result.outcome)&&!validNext50EventHost(engine,{...result,file:row.source}))throw Error('missing or invalid event host proof');
+      if(!['unsupported','timeout'].includes(result.outcome)&&!validNext50BlankFrameHost(engine,{...result,file:row.source},domConformance))throw Error('missing or invalid blank frame realm proof');
       report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {
       report={ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [], workerOutput:{stdout:run.stdout,stderr:run.stderr} };
