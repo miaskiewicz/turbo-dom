@@ -1534,9 +1534,6 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         (!values.is_empty() && values.iter().all(|v| *v <= 4096.0 && v.fract() == 0.0))
             .then_some(values)
     };
-    let Some(tracks) = style.get("grid-template-columns").and_then(parse_tracks) else {
-        return false;
-    };
     let rows = match style.get("grid-template-rows") {
         Some(value) => match parse_tracks(value) {
             Some(rows) if !rows.is_empty() => Some(rows),
@@ -1567,6 +1564,57 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
     if style.get("gap").is_some() {
         return false;
     }
+    let Some(spec) = style.get("grid-template-columns") else {
+        return false;
+    };
+    // Empty items have zero intrinsic minima; only exact fractions are proved.
+    let tracks = if let Some(tracks) = parse_tracks(spec) {
+        tracks
+    } else {
+        if spec.len() > 128 || !css_whitespace_only(spec)
+            || element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) {
+            return false;
+        }
+        let mut factors = Vec::new();
+        let mut fixed = 0.0_f64;
+        let mut flex = 0.0_f64;
+        for token in spec.split_ascii_whitespace() {
+            if let Some(value) = grid_literal_px(token) {
+                fixed += f64::from(value);
+                factors.push((f64::from(value), 0.0));
+            } else if let Some(value) = token
+                .strip_suffix("fr")
+                .and_then(|v| v.parse::<f64>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0 && *v <= 4096.0)
+            {
+                flex += value;
+                factors.push((0.0, value));
+            } else {
+                return false;
+            }
+        }
+        if factors.is_empty() || flex == 0.0 {
+            return false;
+        }
+        let available = f64::from(width)
+            - fixed
+            - f64::from(column_gap) * factors.len().saturating_sub(1) as f64;
+        if available < 0.0 {
+            return false;
+        }
+        let Some(tracks) = factors
+            .into_iter()
+            .map(|(px, fr)| {
+                let value = px + available * fr / flex.max(1.0);
+                (value > 0.0 && value <= 4096.0 && (value * 64.0).fract() == 0.0)
+                    .then_some(value as f32)
+            })
+            .collect::<Option<Vec<_>>>()
+        else {
+            return false;
+        };
+        tracks
+    };
     if f64::from(width)
         != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
             + f64::from(column_gap) * (tracks.len() - 1) as f64
