@@ -198,6 +198,24 @@ const typedKeys = {
   WheelEvent: ['deltaMode','deltaX','deltaY','deltaZ','momentum','wheelDeltaX','wheelDeltaY'],
   InputEvent: ['data','dataTransfer','inputType','isComposing','targetRanges'],
 };
+function validateEventView(value) { if (!windowBrand || !windowBrand(value)) throw new TypeError('UIEvent view must be a Window'); }
+function typedValue(name, key, value, fallback) {
+  if (value === undefined) return fallback;
+  if (name === 'UIEvent' && key === 'view' && value !== null) {
+    validateEventView(value);
+    return value;
+  }
+  if (typeof fallback === 'boolean') return !!value;
+  if (typeof fallback === 'number') return +value;
+  if (typeof fallback === 'string') return `${value}`;
+  return value;
+}
+function assignTypedValues(event, name, init, keys, defaults) {
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i], value = init[key];
+    if (typedOwn(defaults, key)) event[key] = typedValue(name, key, value, defaults[key]);
+  }
+}
 function makeTyped(name, parent = Event) {
   const defaults = TYPED_DEFAULTS[name], token = makeTrustToken();
   const keys = typedKeys[name] || Object.keys(defaults).sort();
@@ -207,20 +225,7 @@ function makeTyped(name, parent = Event) {
       const selectedToken = internal === typedInternal ? inheritedToken : token;
       super(type, init, selectedToken, typedInternal);
       if (init == null) init = {};
-      for (let i = 0; i < keys.length; i++) {
-        const key = keys[i], value = init[key];
-        if (!typedOwn(defaults, key)) continue;
-        const fallback = defaults[key];
-        if (value === undefined) this[key] = fallback;
-        else if (name === 'UIEvent' && key === 'view' && value !== null) {
-          if (!windowBrand || !windowBrand(value)) throw new TypeError('UIEvent view must be a Window');
-          this[key] = value;
-        }
-        else if (typeof fallback === 'boolean') this[key] = !!value;
-        else if (typeof fallback === 'number') this[key] = +value;
-        else if (typeof fallback === 'string') this[key] = `${value}`;
-        else this[key] = value;
-      }
+      assignTypedValues(this, name, init, keys, defaults);
       if (name === 'KeyboardEvent') this.which = this.keyCode;
     }
   };
@@ -336,6 +341,24 @@ function targetUsesStandard(target,decision) {
 export function registerEventTargetConformance(target, document) {
   eventApply(trustSet, targetConformanceOwners, [target, document]); return target;
 }
+function ignoreListener(callback, signal) { return callback == null || (signal !== undefined && signalAborted(signal)); }
+function listenerTarget(target) { return target==null&&ownedGlobalDocument?eventRealmGlobal:target; }
+function dictionaryOptions(options) { return options != null && (typeof options === 'object' || typeof options === 'function'); }
+function listenerCapture(options) { return dictionaryOptions(options) ? !!options.capture : !!options; }
+function listenerOptions(options) {
+  let capture = false, once = false, passive = false, signal;
+  if (typeof options === 'boolean') capture = options;
+  else if (dictionaryOptions(options)) {
+    capture = !!options.capture; once = !!options.once; passive = !!options.passive;
+    signal = options.signal;
+    if (signal !== undefined) signalAborted(signal);
+  } else capture = !!options;
+  return {capture, once, passive, signal};
+}
+function findListener(list, callback, capture) {
+  for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return list[i];
+  return null;
+}
 export class EventTarget {
   __listeners = null;
   static [Symbol.hasInstance](value) { return Reflect.apply(ordinaryHasInstance, this, [value]) || (this === EventTarget && signalStates.has(value)); }
@@ -348,26 +371,15 @@ export class EventTarget {
   }
 
   addEventListener(type, callback, options) {
-    const target=this==null&&ownedGlobalDocument?eventRealmGlobal:this;
+    const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
-    // Inlined option parsing — avoids a throwaway normalizeOptions object AND a
-    // per-call .some() closure on this hot path (React attaches many listeners
-    // at mount). Boolean options → capture; object → capture/once/passive.
-    let capture = false, once = false, passive = false, signal;
-    if (typeof options === 'boolean') capture = options;
-    else if (options != null && (typeof options === 'object' || typeof options === 'function')) {
-      capture = !!options.capture; once = !!options.once; passive = !!options.passive;
-      signal = options.signal;
-      if (signal !== undefined) signalAborted(signal);
-    }
-    else capture = !!options;
-    if (callback == null || (signal !== undefined && signalAborted(signal))) return;
+    const {capture, once, passive, signal} = listenerOptions(options);
+    if (ignoreListener(callback, signal)) return;
     if (!storage.__listeners) storage.__listeners = new Map();
     let list = storage.__listeners.get(type);
     if (!list) { list = []; storage.__listeners.set(type, list); }
-    // dedupe on (callback, capture) per spec
-    for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return;
+    if (findListener(list, callback, capture)) return;
     // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
     // snapshot, so a listener the current dispatch removed must be skipped (WHATWG).
     // Initialized here to keep the listener object shape monomorphic on the hot path.
@@ -378,16 +390,15 @@ export class EventTarget {
   }
 
   removeEventListener(type, callback, options) {
-    const target=this==null&&ownedGlobalDocument?eventRealmGlobal:this;
+    const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     const storage=eventApply(trustGet,windowEventTargets,[target])||target;
-    const capture = options != null && (typeof options === 'object' || typeof options === 'function') ? !!options.capture : !!options;
+    const capture = listenerCapture(options);
     if (!storage.__listeners) return;
     const list = storage.__listeners.get(type);
     if (!list) return;
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].callback === callback && list[i].capture === capture) { removeListener(target, type, list[i]); return; }
-    }
+    const listener = findListener(list, callback, capture);
+    if (listener) removeListener(target, type, listener);
   }
 
   // Build the event path: target up through ancestors to the root.
@@ -402,7 +413,7 @@ export class EventTarget {
   }
 
   dispatchEvent(event) {
-    const target=this==null&&ownedGlobalDocument?eventRealmGlobal:this;
+    const target=listenerTarget(this);
     if (!isEventTarget(target)) throw new TypeError('Expected EventTarget');
     return dispatchEventInternal(target, event, isWindowEventTarget(target));
   }
@@ -432,11 +443,17 @@ export function createScopedEventTargetConstructor(scope) {
   return Target;
 }
 
+function validWhenDescriptor(descriptor, method) {
+  return !!descriptor && descriptor.value===method && !!descriptor.writable && !!descriptor.enumerable && !!descriptor.configurable;
+}
+function sameScopeDescriptor(current, original) {
+  return !!current && current.value===original.value && current.get===original.get && current.set===original.set && current.writable===original.writable && current.enumerable===original.enumerable && current.configurable===original.configurable;
+}
 export function setEventTargetScopeWhen(scope,method) {
   const Constructor=eventTargetScopeRecord(scope).constructor;
   const state=Constructor&&eventApply(trustGet,scopedTargetPrototypes,[Constructor.prototype]);
   const descriptor=Constructor&&scopeDescriptor(Constructor.prototype,'when');
-  if(!state||state.when||!descriptor||descriptor.value!==method||!descriptor.writable||!descriptor.enumerable||!descriptor.configurable)throw new scopeTypeError('Invalid scoped when operation');
+  if(!state||state.when||!validWhenDescriptor(descriptor,method))throw new scopeTypeError('Invalid scoped when operation');
   state.when=method;
 }
 export function nativeScopedEventTargetPrototype(prototype) {
@@ -444,11 +461,11 @@ export function nativeScopedEventTargetPrototype(prototype) {
   if(!state||scopePrototype(prototype)!==scopeObjectPrototype||scopeKeys(prototype).length!==state.keys.length+(state.when?1:0))return null;
   for(let i=0;i<state.keys.length;i++) {
     const key=state.keys[i],current=scopeDescriptor(prototype,key),original=state.descriptors[key];
-    if(!current||current.value!==original.value||current.get!==original.get||current.set!==original.set||current.writable!==original.writable||current.enumerable!==original.enumerable||current.configurable!==original.configurable)return null;
+    if(!sameScopeDescriptor(current,original))return null;
   }
   if(state.when) {
     const current=scopeDescriptor(prototype,'when');
-    if(!current||current.value!==state.when||!current.writable||!current.enumerable||!current.configurable)return null;
+    if(!validWhenDescriptor(current,state.when))return null;
   }
   return EventTarget.prototype;
 }
@@ -494,12 +511,35 @@ export function removeWindowEventListener(window, args) {
   return eventApply(eventTargetRemoveListener, window, args);
 }
 export function dispatchWindowEvent(window, event) { return dispatchEventInternal(window, event, true); }
-function dispatchEventInternal(target, event, windowTarget, trusted = false) {
-  if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
+function dispatchDocument(target, windowTarget, domTarget) {
+  if (windowTarget) return null;
+  return domTarget ? nodeOwner(target) || target : target.ownerDocument || target;
+}
+function dispatchShadowFlags(path, state) {
+  if (!nodeInShadow) return;
+  const flags=new EventWeakMap();
+  for(let index=0;index<path.length;index++)if(nodeBrand(path[index]))nodeInShadow(path[index],flags);
+  state.shadowFlags=flags;
+}
+function prepareDispatchPath(target, event, windowTarget, domTarget, path, state) {
+  const doc = dispatchDocument(target, windowTarget, domTarget);
+  const useShadow = !!(doc && doc.__hasShadow);
+  let hasListener;
+  if (windowTarget) { path.push(target); hasListener = hasListenerFor(target, event.type); }
+  else hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
+  state.path = path;
+  if (hasListener) dispatchShadowFlags(path, state);
+  return {hasListener, useShadow};
+}
+function requireIdleEvent(event) {
   if (eventApply(eventHas, dispatchingEvents, [event])) {
     if (typeof EventDOMException === 'function') throw new EventDOMException('The event is already being dispatched', 'InvalidStateError');
     const error = new Error('The event is already being dispatched'); error.name = 'InvalidStateError'; throw error;
   }
+}
+function dispatchEventInternal(target, event, windowTarget, trusted = false) {
+  if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
+  requireIdleEvent(event);
   const state = eventState(event);
   state.trusted = trusted;
   eventApply(eventAdd, dispatchingEvents, [event]);
@@ -509,17 +549,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
   try {
     setEventTarget(event, target);
     const path = [];
-    const doc = windowTarget ? null : domTarget ? nodeOwner(target) || target : target.ownerDocument || target;
-    const useShadow = !!(doc && doc.__hasShadow);
-    let hasListener;
-    if (windowTarget) { path.push(target); hasListener = hasListenerFor(target, event.type); }
-    else hasListener = useShadow ? shadowPath(target, event, path) : flatPath(target, event.type, path);
-    state.path = path;
-    if(hasListener&&nodeInShadow){
-      const flags=new EventWeakMap();
-      for(let index=0;index<path.length;index++)if(nodeBrand(path[index]))nodeInShadow(path[index],flags);
-      state.shadowFlags=flags;
-    }
+    const {hasListener, useShadow} = prepareDispatchPath(target, event, windowTarget, domTarget, path, state);
     const activationTarget = clickActivationTarget(event, path);
     const activation = preClickActivation(activationTarget);
     dispatchCore(event, path, hasListener, useShadow, target, !!domTarget);
@@ -556,8 +586,10 @@ function hasActivationBehavior(node) {
   const name = node.localName;
   if (name === 'input') return (node.getAttribute('type') || '').toLowerCase() !== 'hidden';
   if (name === 'summary') return isDetailsSummary(node);
-  return name === 'button' || name === 'label' ||
-    ((name === 'a' || name === 'area') && node.hasAttribute('href'));
+  return ordinaryActivationBehavior(node, name);
+}
+function ordinaryActivationBehavior(node, name) {
+  return name === 'button' || name === 'label' || ((name === 'a' || name === 'area') && node.hasAttribute('href'));
 }
 function isDetailsSummary(node) {
   const parent = node.parentNode;
@@ -604,6 +636,10 @@ function flatPath(start, type, path) {
 }
 // The shadow-aware event path: a non-composed event stops at the shadow boundary enclosing
 // its target; a composed event continues up through the host.
+function shadowParent(node, event, targetRoot) {
+  if (node.__isShadowRoot) return (!event.composed && node === targetRoot) ? null : (node.host || null);
+  return node.parentNode || node.__owner || null;
+}
 function shadowPath(start, event, path) {
   const type = event.type;
   const targetRoot = treeRootOf(start);
@@ -615,22 +651,25 @@ function shadowPath(start, event, path) {
     const view = eventApply(trustGet, documentEventWindows, [node]);
     if (view) node = type === 'load' ? null : view;
     else if (eventApply(trustGet, windowEventTargets, [node])) node = null;
-    else if (node.__isShadowRoot) node = (!event.composed && node === targetRoot) ? null : (node.host || null);
-    else node = node.parentNode || node.__owner || null;
+    else node = shadowParent(node, event, targetRoot);
   }
   return hasListener;
 }
 // The capture, target and bubble phases over `path`. `shadowTarget`: the original target
 // when listeners see a retargeted `target` / `relatedTarget` (shadow), else null.
+function propagateStandalone(event, target, shadowTarget, relatedTarget) {
+  const spec = targetUsesStandard(target,'standalone-eventtarget-order');
+  // DOM-DEVIATION:standalone-eventtarget-order: Chrome uses registration order.
+  if (spec) {
+    if (!eventState(event).immediate) invoke(event, target, PHASE_AT_TARGET, shadowTarget, relatedTarget, true);
+    if (!eventState(event).stop) invoke(event, target, PHASE_AT_TARGET, shadowTarget, relatedTarget, false);
+  } else if (!eventState(event).immediate) invoke(event, target, PHASE_AT_TARGET, shadowTarget, relatedTarget);
+
+}
 function propagate(event, path, shadowTarget, relatedTarget, domTarget) {
   // Standalone EventTarget and Window dispatches do not have a DOM path.
   if (!domTarget) {
-    const spec = targetUsesStandard(path[0],'standalone-eventtarget-order');
-    // DOM-DEVIATION:standalone-eventtarget-order: Chrome uses registration order.
-    if (spec) {
-      if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);
-      if (!eventState(event).stop) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, false);
-    } else if (!eventState(event).immediate) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget);
+    propagateStandalone(event, path[0], shadowTarget, relatedTarget);
     return;
   }
   // capturing: root -> just before target
@@ -640,10 +679,8 @@ function propagate(event, path, shadowTarget, relatedTarget, domTarget) {
   }
   // at target
   if (!eventState(event).stop) {
-    if (domTarget) {
-      invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);
-      if (!eventState(event).stop) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, false);
-    } else invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget);
+    invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, true);
+    if (!eventState(event).stop) invoke(event, path[0], PHASE_AT_TARGET, shadowTarget, relatedTarget, false);
   }
   // bubbling: target's parent -> root
   if (!event.bubbles) return;
@@ -666,25 +703,34 @@ function removeListener(node, type, l) {
   const idx = cur ? cur.indexOf(l) : -1;
   if (idx !== -1) cur.splice(idx, 1);
 }
+function exposeCurrentEvent(view, node, event) {
+  return view&&(!nodeBrand||!nodeBrand(node)||eventApply(trustGet,eventState(event).shadowFlags,[node])!==true);
+}
+function listenerOwner(node, view) {
+  return eventApply(trustGet,targetConformanceOwners,[node])||eventApply(trustGet,targetConformanceOwners,[view])||(nodeBrand?.(node)?nodeOwner(node):undefined);
+}
+function callEventCallback(cb, node, event, view) {
+  if (typeof cb === 'function') cb.call(node, event);
+  else {
+    const operation=cb.handleEvent;
+    if(typeof operation==='function')eventApply(operation,cb,[event]);
+    else {
+      const owner=listenerOwner(node,view);
+      // DOM-DEVIATION:event-listener-noncallable-operation: Chrome skips a non-callable operation.
+      if(documentUsesStandard(owner,'event-listener-noncallable-operation'))eventApply(operation,cb,[event]);
+    }
+  }
+}
 function callListener(node, event, l) {
   eventState(event).passive = l.passive;
   const cb = l.callback, view=eventCreationWindow(node);
-  const expose=view&&(!nodeBrand||!nodeBrand(node)||eventApply(trustGet,eventState(event).shadowFlags,[node])!==true);
+  const expose=exposeCurrentEvent(view,node,event);
   const previous=expose?eventApply(trustGet,windowCurrentEvents,[view]):undefined;
   if(expose)eventApply(trustSet,windowCurrentEvents,[view,event]);
   try {
     // WHATWG inner-invoke: a function callback runs with `this` = the node; an
     // object callback's handleEvent runs with `this` = the listener object.
-    if (typeof cb === 'function') cb.call(node, event);
-    else {
-      const operation=cb.handleEvent;
-      if(typeof operation==='function')eventApply(operation,cb,[event]);
-      else {
-        const owner=eventApply(trustGet,targetConformanceOwners,[node])||eventApply(trustGet,targetConformanceOwners,[view])||(nodeBrand?.(node)?nodeOwner(node):undefined);
-        // DOM-DEVIATION:event-listener-noncallable-operation: Chrome skips a non-callable operation.
-        if(documentUsesStandard(owner,'event-listener-noncallable-operation'))eventApply(operation,cb,[event]);
-      }
-    }
+    callEventCallback(cb, node, event, view);
   } catch(error) {
     if(!view||!eventExceptionReporter||eventState(event).reportedExceptions)throw error;
     eventExceptionReporter(view,error);
