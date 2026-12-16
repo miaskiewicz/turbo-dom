@@ -1670,7 +1670,7 @@ fn canvas_pattern_log_refuses_unknown_pixels_and_recovers_after_upload() {
     let answer = canvas_host_probe(
         r#"(() => {
       const host=__canvasRestoreHost,src=document.createElement('canvas'),out=document.createElement('canvas');
-      src.width=1;src.height=1;const a=src.getContext('2d'),b=out.getContext('2d');a.fillRect(0,0,1,1);
+      src.width=1;src.height=1;const a=src.getContext('2d'),b=out.getContext('2d');a.fillRect(.5,0,1,1);
       b.fillStyle=b.createPattern(src,'repeat');b.fillRect(0,0,1,1);let unavailable;
       try{host.snapshotJSON(b)}catch(e){unavailable=e.name}
       out.width=2;a.putImageData(new ImageData(new Uint8ClampedArray([2,4,6,255]),1,1),0,0);
@@ -1727,7 +1727,7 @@ fn canvas_pattern_unused_style_does_not_block_unrelated_operations() {
     let answer = canvas_host_probe(
         r#"(() => {
       const host=__canvasRestoreHost,src=document.createElement('canvas'),out=document.createElement('canvas');
-      src.width=1;src.height=1;src.getContext('2d').fillRect(0,0,1,1);
+      src.width=1;src.height=1;src.getContext('2d').fillRect(.5,0,1,1);
       const ctx=out.getContext('2d'),pattern=ctx.createPattern(src,'repeat');ctx.fillStyle=pattern;
       ctx.beginPath();for(let i=0;i<20;i++)ctx.lineTo(i,0);ctx.stroke();
       const first=JSON.parse(host.snapshotJSON(ctx));
@@ -3273,4 +3273,62 @@ fn canvas_pattern_checks_required_arguments_and_receiver_owner() {
     })()"#,
     );
     assert_eq!(answer, r#"["TypeError","TypeError",true,[1,2,3,255]]"#);
+}
+
+#[test]
+fn canvas_pattern_private_rectangle_sources_match_chrome158() {
+    use sha2::Digest;
+    let probe = include_str!("canvas_source_rects_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_source_rects_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    let answer = canvas_host_probe(probe);
+    let encoded: String = serde_json::from_str(&answer).unwrap();
+    let snapshots: Vec<String> = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(snapshots.len(), control["result"].as_array().unwrap().len());
+    for (index, snapshot) in snapshots.iter().enumerate() {
+        let actual = turbo_dom_raster::canvas_ops_rgba(4, 2, snapshot).unwrap();
+        let expected: Vec<u8> = serde_json::from_value(control["result"][index].clone()).unwrap();
+        assert_eq!(actual, expected, "source case {index}");
+    }
+}
+
+#[test]
+fn canvas_pattern_rectangle_source_uses_private_proof_and_resets() {
+    let answer = canvas_host_probe(
+        r##"(() => {
+      const host=__canvasRestoreHost,src=document.createElement('canvas');src.width=src.height=2;
+      const ctx=src.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,2,2);
+      ctx._ops[0][1][0]=200;ctx._ops[0][2]='#0000ff';
+      const first=host.snapshotPatternSource(src);first.rgba[0]=4;
+      const copied=host.snapshotPatternSource(src).rgba;
+      ctx.fillRect(.5,0,1,1);const unknown=host.snapshotPatternSource(src)===null;
+      src.width=2;ctx.fillStyle='#00ff00';ctx.fillRect(0,0,1,1);
+      return [copied,unknown,host.snapshotPatternSource(src).rgba];
+    })()"##,
+    );
+    assert_eq!(
+        answer,
+        r#"[[255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255],true,[0,255,0,255,0,0,0,0,0,0,0,0,0,0,0,0]]"#
+    );
+}
+
+#[test]
+fn canvas_pattern_rectangle_sources_keep_origin_and_size_gates() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,frame=document.createElement('iframe');document.body.append(frame);
+      const src=frame.contentDocument.createElement('canvas');src.width=src.height=1;
+      src.getContext('2d').fillRect(0,0,1,1);
+      const dest=document.createElement('canvas').getContext('2d');dest.fillStyle=dest.createPattern(src,'repeat');dest.fillRect(0,0,1,1);
+      let denied=false;try{host.snapshotJSON(dest)}catch(e){denied=e.name==='NotSupportedError'}
+      const large=document.createElement('canvas');large.width=1025;large.height=1024;large.getContext('2d').fillRect(0,0,1,1);
+      const busy=document.createElement('canvas');busy.width=busy.height=1;const ctx=busy.getContext('2d');for(let i=0;i<1025;i++)ctx.fillRect(0,0,1,1);
+      return [denied,host.snapshotPatternSource(large)===null,host.snapshotPatternSource(busy)===null];
+    })()"#,
+    );
+    assert_eq!(answer, "[true,true,true]");
 }
