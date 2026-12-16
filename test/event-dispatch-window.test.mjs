@@ -12,7 +12,7 @@ for(const mode of ['chrome-158','spec'])test(`supported event dispatch facets ma
  assert.equal(createHash('sha256').update(probe).digest('hex'),oracle.probeSha256);
  assert.equal(oracle.executableSha256,'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97');
  const env=createEnvironment('<!doctype html><body>',{domConformance:mode}),w=env.window;
- try {const actual=vm.runInNewContext(probe,{window:w,document:env.document,Event:w.Event,EventTarget:w.EventTarget,MouseEvent:w.MouseEvent,Error});const value=normalized(actual);for(const field of ['shadowHidden','failure','canceledTypeChange'])assert.deepEqual(value[field],oracle.result[field],field);assert.deepEqual(value.methods,[false,false,false]);assert.equal(value.inherited,false);assert.deepEqual(value.current,mode==='spec'?oracle.result.current:[false,false,false,true]);}
+ try {const actual=vm.runInNewContext(probe,{window:w,document:env.document,Event:w.Event,EventTarget:w.EventTarget,MouseEvent:w.MouseEvent,Error});const value=normalized(actual);for(const field of ['shadowHidden','failure','canceledTypeChange'])assert.deepEqual(value[field],oracle.result[field],field);assert.deepEqual(value.methods,[false,false,false]);assert.equal(value.inherited,false);assert.deepEqual(value.current,mode==='spec'||typeof w.Observable==='function'?oracle.result.current:[false,false,false,true]);}
  finally{env.reset();}
 });
 test('current event stays private, replaceable, nested and local to its Window',()=>{
@@ -27,19 +27,32 @@ test('current event stays private, replaceable, nested and local to its Window',
   replaced=true;seen.length=0;w.event='replaced';target.dispatchEvent(outer);assert.deepEqual(seen,[true,true,true,true]);assert.equal(w.event,'replaced');
  }finally{a.reset();b.reset();}
 });
-test('constructor and Node prototype behavior stays unchanged in both modes',()=>{
- for(const mode of ['chrome-158','spec']){
-  const env=createEnvironment('',{domConformance:mode}),w=env.window;
+test('event constructors keep genuine scoped hooks and explicit opt-out identity',()=>{
+ for(const mode of ['chrome-158','spec'])for(const observable of [undefined,false]){
+  const env=createEnvironment('',{domConformance:mode,...(observable===false?{observable}:{})}),w=env.window;
   try {
    assert.equal(w.EventTarget.prototype.constructor,w.EventTarget);
-   if(mode==='chrome-158')assert.equal(w.EventTarget,EventTarget);
-   let hits=0;const original=EventTarget.prototype.addEventListener;
-   try {EventTarget.prototype.addEventListener=function(...args){hits++;return original.apply(this,args);};env.document.body.addEventListener('x',()=>{});assert.equal(hits,1);}
-   finally{EventTarget.prototype.addEventListener=original;}
+   assert.equal(w.document.createElement('div') instanceof w.HTMLDivElement,true);
+   assert.equal(w.document.createElement('input') instanceof w.HTMLDivElement,false);
+   assert.throws(()=>new w.HTMLDivElement(),TypeError);assert.throws(()=>w.HTMLDivElement(),TypeError);
+   if(mode==='chrome-158'&&observable===false)assert.equal(w.EventTarget,EventTarget);
+   if(typeof w.Observable==='function')assert.notEqual(w.EventTarget,EventTarget);
+   const nodeTargetPrototype=Object.getPrototypeOf(w.Node.prototype);
+   assert.equal(nodeTargetPrototype,typeof w.Observable==='function'?w.EventTarget.prototype:EventTarget.prototype);
+   let hits=0;const original=nodeTargetPrototype.addEventListener;
+   try {nodeTargetPrototype.addEventListener=function(...args){hits++;return original.apply(this,args);};env.document.body.addEventListener('x',()=>{});assert.equal(hits,1);}
+   finally{nodeTargetPrototype.addEventListener=original;}
    let traps=0;const fake=new Proxy({},{get(){traps++;throw Error('guest');}});
    for(const name of ['addEventListener','removeEventListener','dispatchEvent'])assert.throws(()=>EventTarget.prototype[name].call(fake,'x',()=>{}),TypeError);
    assert.equal(traps,0);
    class Child extends w.EventTarget{}const target=new Child();assert.ok(target instanceof Child);assert.ok(target instanceof w.EventTarget);assert.ok(isEventTarget(target));
+   const port=new w.MessagePort(),channel=new w.MessageChannel();
+   try{for(const value of [port,channel.port1,channel.port2]){
+    assert.ok(value instanceof w.MessagePort);assert.ok(isEventTarget(value));
+    const order=[];value.addEventListener('policy',()=>order.push('bubble'));value.addEventListener('policy',()=>order.push('capture'),true);
+    value.dispatchEvent(new w.Event('policy'));assert.deepEqual(order,mode==='spec'?['capture','bubble']:['bubble','capture']);
+    assert.equal(typeof value.when,typeof w.Observable==='function'?'function':'undefined');
+   }}finally{port.close();channel.port1.close();channel.port2.close();}
   }finally{env.reset();}
  }
  assert.throws(()=>installEventExceptionReporter(()=>{}),TypeError);

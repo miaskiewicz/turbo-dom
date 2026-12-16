@@ -1,7 +1,8 @@
+import {validWindowHost,CHANNEL_SOURCE,CHANNEL_PROVIDER} from './cohorts/npm-window-events.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createEnvironment} from '../../src/runtime/index.mjs';
-import {validRuntimeChannelProvider} from './runtime-channel-provider.mjs';
+import {validRuntimeChannelProvider,captureRuntimeChannelBindings,installRuntimeChannelBindings} from './runtime-channel-provider.mjs';
 const env=mode=>createEnvironment('<body>',{domConformance:mode});
 test('isolated channel providers prove private ports, policy and queued delivery',async()=>{
  for(const mode of ['chrome-158','spec']) {
@@ -126,4 +127,59 @@ test('provider rejects a genuine port constructor with a conditional fake superc
   } finally {Object.setPrototypeOf(P,original);}
   assert.equal(await validRuntimeChannelProvider(a,b),true);
  }
+});
+
+test('scoped channel proof rejects borrowed genuine roots and metadata-only aliases',async()=>{
+ for(const mode of ['chrome-158','spec']) {
+  const a=env(mode),b=env(mode),other=env(mode),saved={EventTarget:a.window.EventTarget,MessagePort:a.window.MessagePort,MessageChannel:a.window.MessageChannel};
+  if(typeof a.window.Observable!=='function')continue;
+  try {
+   for(const name of Object.keys(saved))a.window[name]=other.window[name];
+   assert.equal(await validRuntimeChannelProvider(a,b),false);
+  } finally {for(const [name,value] of Object.entries(saved))a.window[name]=value;}
+  assert.equal(await validRuntimeChannelProvider(a,b),true);
+ }
+});
+
+test('scoped channel proof rejects foreign private ports after genuine prototype reparenting',async()=>{
+ for(const mode of ['chrome-158','spec']){
+  const a=env(mode),b=env(mode),other=env(mode),P=other.window.MessagePort,oldParent=Object.getPrototypeOf(P),oldPrototypeParent=Object.getPrototypeOf(P.prototype),savedPort=a.window.MessagePort,savedChannel=a.window.MessageChannel;
+  if(typeof a.window.Observable!=='function')continue;
+  try{a.window.MessagePort=P;a.window.MessageChannel=other.window.MessageChannel;Object.setPrototypeOf(P,a.window.EventTarget);Object.setPrototypeOf(P.prototype,a.window.EventTarget.prototype);assert.equal(await validRuntimeChannelProvider(a,b),false);}
+  finally{a.window.MessagePort=savedPort;a.window.MessageChannel=savedChannel;Object.setPrototypeOf(P,oldParent);Object.setPrototypeOf(P.prototype,oldPrototypeParent);}
+  assert.equal(await validRuntimeChannelProvider(a,b),true);
+ }
+});
+
+test('channel execution uses the same canonical data bindings as its proof',async()=>{
+ for(const mode of ['chrome-158','spec']){
+  const a=env(mode),b=env(mode),C=a.window.MessageChannel;
+  let reads=0;
+  Object.defineProperty(a.window,'MessageChannel',{configurable:true,get(){reads++;return reads===1?class Fake{}:C;}});
+  assert.equal(captureRuntimeChannelBindings(a),null);
+  assert.equal(await validRuntimeChannelProvider(a,b),false);
+  assert.equal(reads,0);
+  Object.defineProperty(a.window,'MessageChannel',{value:C,writable:true,configurable:true});
+  const bindings=captureRuntimeChannelBindings(a),sandbox={};
+  assert.equal(installRuntimeChannelBindings(bindings,sandbox),true);
+  assert.equal(await validRuntimeChannelProvider(a,b,bindings,sandbox),true);
+  sandbox.MessageChannel=class Fake{};
+  assert.equal(await validRuntimeChannelProvider(a,b,bindings,sandbox),false);
+  assert.equal(installRuntimeChannelBindings({...bindings},sandbox),false);
+  assert.equal(installRuntimeChannelBindings(bindings,sandbox),true);
+  a.window.MessageChannel=class Fake{};
+  assert.equal(installRuntimeChannelBindings(bindings,{}),false);
+  assert.equal(await validRuntimeChannelProvider(a,b,bindings,sandbox),false);
+  a.window.MessageChannel=C;
+  const pending=validRuntimeChannelProvider(a,b,bindings,sandbox);
+  sandbox.MessageChannel=class LateFake{};
+  assert.equal(await pending,false);
+ }
+});
+
+test('channel consumer rejects the historical unpinned binding receipt',()=>{
+ const row={file:CHANNEL_SOURCE,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel'}};
+ assert.equal(validWindowHost('npm',row),false);
+ row.windowHost.messageChannelProvider=CHANNEL_PROVIDER;
+ assert.equal(validWindowHost('npm',row),true);
 });

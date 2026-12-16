@@ -43,9 +43,11 @@ export declare const SUPPORTED_CHROME_VERSIONS: readonly [158];
 export declare function resolveDomConformance(mode?: DomConformance, chromeVersion?: ChromeVersion): Readonly<DomConformanceProfile>;
 
 export interface EnvironmentOptions {
-  /** Optional genuine native Observable host. Defaults to false.
-   * Adds scoped Observable/Subscriber and EventTarget.when, including Nodes and signals.
-   * Requires a matching species-free host payload; throws NotSupportedError if unavailable. */
+  /** Genuine native Observable host, with scoped interfaces and EventTarget.when.
+   * Omission enables it for ordinary Windows with an actual native parser and supported host.
+   * WASM, injected parsers, owned global Windows and unavailable hosts keep the fallback.
+   * False disables it. True requires a matching species-free payload and supported context;
+   * otherwise throws NotSupportedError. */
   observable?: boolean;
   /** Per-environment policy. Omission/chrome selects the latest recorded supported profile. */
   domConformance?: DomConformance;

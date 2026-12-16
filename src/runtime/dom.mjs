@@ -140,7 +140,7 @@ let VERSION = 0;
 const realmConformanceOwners = new WeakMap();
 const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap(), creationRealmRecords = new WeakSet();
 const realmTypeError=TypeError;
-const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set;
+const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set, realmHas = WeakMap.prototype.has;
 const legacyDocumentXmlState = new WeakMap();
 let setLegacyXmlStandaloneContentType;
 const legacyXmlTypeError = TypeError;
@@ -450,10 +450,16 @@ const shadowCloneOptions = new WeakMap();
 const documentBaseShadowRoots = new WeakMap(), documentBaseShadowHosts = new WeakMap(), documentBaseShadowDocuments = new WeakSet();
 const xmlDeclarations = new WeakMap();
 const documentBaseMapGet = WeakMap.prototype.get, documentBaseMapSet = WeakMap.prototype.set;
-const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
 const cssNativeElementKind = {};
 const collectionForeignOwners = new WeakSet();
-const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
+const visibilityPrototypeSupported = element => {
+  let prototype = treeGetPrototype(element);
+  while (prototype !== null) {
+    if (prototype === Element.prototype || nativeCssTextRealmPrototype(prototype) === Element.prototype) return true;
+    prototype = treeGetPrototype(prototype);
+  }
+  return false;
+};
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const controlStateGet = WeakMap.prototype.get, controlStateSet = WeakMap.prototype.set;
 const checkedState = new WeakMap(), selectedState = new WeakMap();
@@ -513,7 +519,8 @@ const XmlInternalTarget = cssOriginApply(Function.prototype.bind, Object, [null]
 cssOriginDefine(XmlInternalTarget, 'prototype', {value:Object.create(null)});
 function constructXmlInstance(constructor, args, prototype) {
   const instance = xmlConstruct(constructor, args, XmlInternalTarget);
-  xmlSetPrototype(instance, prototype);
+  const scoped=nodeCreationRealm(instance)?.scopedCanonicalPrototype?.(prototype);
+  xmlSetPrototype(instance, scoped??prototype);
   if (constructor === Text || constructor === CDATASection) {
     const owner = constructor === Text ? args[0] : args[1];
     applyTextCreationRealm(instance, textDocumentRealm(owner), constructor);
@@ -6413,13 +6420,6 @@ function captureRealmTemplate(constructor,cache=realmTemplates) {
 }
 const scopedRealmTemplates=new WeakMap();
 const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,XMLDocument],nodeRealmParents=new WeakMap();
-// Capture interface templates before any guest can edit shared raw prototypes.
-for(let i=0;i<nodeRealmTypes.length;i++) {
-  const Type=nodeRealmTypes[i];
-  captureRealmTemplate(Type,scopedRealmTemplates);
-  cssOriginApply(realmSet,nodeRealmParents,[Type,realmPrototypeOf(Type.prototype)]);
-}
-captureRealmTemplate(DOMParser,scopedRealmTemplates);
 function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false,omitLegacyXml=false,templateOverride=null) {
   const callable = function (...args) {
     if (!new.target) throw new realmTypeError('Illegal constructor');
@@ -6472,7 +6472,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     if(Type===EventTarget)return scopedTarget;
     if(Type===Text)return getText();if(Type===CDATASection)return getCdata();
     if(Type===Document)return getDocument();if(Type===XMLDocument)return getXml();
-    if(cssOriginApply(realmGet,legacyInterfaceNames,[Type]))return getLegacy(Type);
+    if(cssOriginApply(realmHas,legacyInterfaceNames,[Type]))return getLegacy(Type);
     let bound=cssOriginApply(realmGet,scopedConstructors,[Type]);if(bound)return bound;
     const parentPrototype=cssOriginApply(realmGet,nodeRealmParents,[Type]);
     const parentType=Type===Node?EventTarget:cssOriginApply(realmGet,nodePrototypeTypes,[parentPrototype]);
@@ -6490,11 +6490,12 @@ export function createWindowTextRealm(document, scopedTarget = null) {
   };
   if(scopedTarget) {
     realm.scopedPrototype=Type=>cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type).prototype:null;
-    realm.scopedNodePrototype=node=>{
-      const prototype=realmPrototypeOf(node),record=cssOriginApply(realmGet,textRealmPrototypes,[prototype]);
+    realm.scopedCanonicalPrototype=prototype=>{
+      const record=cssOriginApply(realmGet,textRealmPrototypes,[prototype]);
       const Type=cssOriginApply(realmGet,nodePrototypeTypes,[record?record.canonical:prototype]);
       return Type?getScoped(Type).prototype:null;
     };
+    realm.scopedNodePrototype=node=>realm.scopedCanonicalPrototype(realmPrototypeOf(node));
   }
   const getLegacy = Type => {
     let constructor=cssOriginApply(realmGet,legacyConstructors,[Type]);
@@ -6592,6 +6593,14 @@ for (const [constructor, brand] of [[Text,isRuntimeText], [CDATASection,runtimeC
   }});
 }
 
+// Module constructors also recognize real nodes with a Window-owned prototype.
+// Keep ordinary membership (including prototype-only objects) unchanged.
+for(const [constructor,brand] of [[Node,cssNativeNodeBrand],[Element,cssNativeElementBrand],[Attr,value=>cssOriginApply(namespaceAttrHas,attrState,[value])]]) {
+  cssOriginDefine(constructor,Symbol.hasInstance,{__proto__:null,configurable:true,value:function(value){
+    return this===constructor&&brand(value)||cssOriginApply(realmHasInstance,this,[value]);
+  }});
+}
+
 export function nativeCssTextRealmPrototype(value) {
   const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);
   if (!record) return null;
@@ -6600,6 +6609,7 @@ export function nativeCssTextRealmPrototype(value) {
     if (realmPrototypeOf(record.target) !== record.parent || realmKeys(record.target).length !== keys.length) return null;
     for (let i=0;i<keys.length;i++) {
       const current=cssOriginDescriptor(record.target,keys[i]), original=keys[i] === 'constructor' ? record.constructorDescriptor : record.template.descriptors[keys[i]];
+      if (current) realmSetPrototype(current,null);
       if (!current || current.value !== original.value || current.get !== original.get || current.set !== original.set ||
           current.writable !== original.writable || current.enumerable !== original.enumerable || current.configurable !== original.configurable) return null;
     }
@@ -6658,3 +6668,11 @@ installXPathReaders({
 });
 
 for(const key of ['evaluate','createExpression','createNSResolver'])cssOriginDefine(Document.prototype,key,{__proto__:null,...cssOriginDescriptor(Document.prototype,key),enumerable:true});
+
+// Capture interface templates before any guest can edit shared raw prototypes.
+for(let i=0;i<nodeRealmTypes.length;i++) {
+  const Type=nodeRealmTypes[i];
+  captureRealmTemplate(Type,scopedRealmTemplates);
+  cssOriginApply(realmSet,nodeRealmParents,[Type,realmPrototypeOf(Type.prototype)]);
+}
+captureRealmTemplate(DOMParser,scopedRealmTemplates);

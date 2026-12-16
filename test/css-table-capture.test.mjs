@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createEnvironment} from '../src/runtime/index.mjs';
-import {createDefaultCssCapture} from '../src/runtime/css-default-capture.mjs';
+import {nativeCssTextRealmPrototype} from '../src/runtime/dom.mjs';
+import {createDefaultCssCapture,CssDomSnapshotCapabilityError} from '../src/runtime/css-default-capture.mjs';
 const policy={maxNodes:128,maxDepth:64,maxPathUnits:4096,maxTextUnits:4096,maxAttributes:128,maxAttributeUnits:4096};
 const html='<!doctype html><table><thead><tr><th>head</th></tr></thead><tbody><tr><td>body</td></tr></tbody><tfoot><tr><td>foot</td></tr></tfoot></table>';
 for(const mode of ['chrome','spec']){
@@ -23,8 +24,9 @@ for(const mode of ['chrome','spec']){
     Object.setPrototypeOf(node,Object.create(native));
     assert.throws(()=>createDefaultCssCapture().capture(env.document,policy),/unknown native prototype/);
     Object.setPrototypeOf(node,native);assert.ok(createDefaultCssCapture().capture(env.document,policy));
+    const expected=nativeCssTextRealmPrototype(native)?'unknown native prototype':'constructor field __attrs';
     let hits=0;Object.defineProperty(native,'__attrs',{configurable:true,get(){hits++;throw Error('guest')}});
-    try{assert.throws(()=>createDefaultCssCapture().capture(env.document,policy),/constructor field __attrs/);assert.equal(hits,0)}finally{delete native.__attrs}
+    try{assert.throws(()=>createDefaultCssCapture().capture(env.document,policy),error=>error instanceof CssDomSnapshotCapabilityError&&error.message==='turbo-dom: CSS DOM snapshot '+expected);assert.equal(hits,0)}finally{delete native.__attrs}
    }finally{env.reset()}
   }
  });

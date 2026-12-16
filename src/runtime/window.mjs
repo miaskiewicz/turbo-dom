@@ -6,7 +6,8 @@ import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs'
 import { DOMError } from './dom-error.mjs';
 import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
 import { createEventTargetScope, createScopedEventTargetConstructor, setEventTargetScopeWindow, registerScopedEventTarget, setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
-import { installObservable } from './observable.mjs';
+import { installObservable, getObservableSupport } from './observable.mjs';
+import {parserAllowsOptionalNativeHost} from './parser.mjs';
 import {NodeList, HTMLCollection, NamedNodeMap} from './collections.mjs';
 import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
 import { NodeFilter } from './node-filter.mjs';
@@ -55,7 +56,7 @@ const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prot
 const windowSignalFactories = {__proto__:null,abort:AbortSignal.abort,timeout:AbortSignal.timeout,any:AbortSignal.any};
 const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
 const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
-const windowTypeError=TypeError;
+const windowTypeError=TypeError,windowError=Error;
 const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowGetPrototype=Object.getPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowCreate = Object.create, windowObjectPrototype = Object.prototype, windowHasOwn = Object.hasOwn;
 const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortController].map(original=>{
   const raw=Object.getOwnPropertyDescriptors(original.prototype),descriptors={__proto__:null};
@@ -473,12 +474,14 @@ function installWindowObservables(window,base,scope) {
   return ['Observable','Subscriber'];
 }
 
-export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1', observable = false } = {}) {
-  if (typeof observable !== 'boolean')throw new TypeError('turbo-dom: observable must be a boolean');
+export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1', observable } = {}) {
+  if (observable!==undefined && typeof observable !== 'boolean')throw new windowTypeError('turbo-dom: observable must be a boolean');
   if (cssBackend !== 'js' && cssBackend !== 'rust') throw new TypeError('turbo-dom: cssBackend must be "js" or "rust"');
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
   const ownedRequest=takeOwnedGlobalWindow();
+  if(observable===undefined)observable=!ownedRequest&&parserAllowsOptionalNativeHost()&&getObservableSupport().available;
+  if(ownedRequest&&observable){const error=new windowError('Observable scopes cannot replace owned-global Node interfaces');error.name='NotSupportedError';throw error;}
   const touched = new Set();
   let windowProxy, deletedGlobals, fragmentOriginal = true;
   const isDeleted = key => deletedGlobals !== undefined && eventWindowApply(windowSetHas, deletedGlobals, [key]);

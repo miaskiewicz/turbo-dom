@@ -4,7 +4,7 @@ const [root,scenario]=process.argv.slice(2),require=createRequire(import.meta.ur
 const runtime=await import(pathToFileURL(`${root}/src/runtime/index.mjs`));
 const {createEnvironment,getParser,setParser}=runtime;
 const html='<style>p{color:red}</style><p>sample</p>';
-let selected,first,after,beforeCss,error,originError,facadeKeys,iteratorCalls,xmlProbe,nativeCollection=false,exportGetterCalls=0;
+let selected,first,after,beforeCss,error,originError,facadeKeys,iteratorCalls,xmlProbe,nativeCollection=false,observable=false,exportGetterCalls=0;
 const originalLoad=Module._load;
 if(scenario.startsWith('export-')) {
  Module._load=function(spec,...args){
@@ -27,7 +27,8 @@ try {
  if(scenario==='selected')selected=getParser();
  if(scenario==='injected'){selected=require(`${root}/index.js`);setParser(selected);}
  if(scenario==='global'){selected=require(`${root}/index.js`);globalThis.__TURBO_DOM_PARSER__=selected;}
- const env=createEnvironment(html,scenario==='js'?{}:{cssBackend:'rust'});
+ const env=createEnvironment(html,scenario==='js'?{}:{cssBackend:'rust',...(scenario==='optout'?{observable:false}:{})});
+ observable=typeof env.window.Observable==='function';
  const{isNativeHTMLCollection}=await import(pathToFileURL(`${root}/src/runtime/collections.mjs`));nativeCollection=isNativeHTMLCollection(env.document.children);
  beforeCss=Object.keys(require.cache).filter(path=>path.endsWith('.node'));
  first=env.document.querySelector('p').textContent;
@@ -50,4 +51,4 @@ try {
  facadeKeys=Object.keys(getParser()).sort();
 } catch(failure){error={name:failure.name,message:failure.message,code:failure.code};}
 Module._load=originalLoad;
-console.log(JSON.stringify({nativeCollection,exportGetterCalls,iteratorCalls,xmlProbe,first,after,beforeCss,error,originError,facadeKeys,selectedPreserved:selected?selected===getParser():null,nativeModules:Object.keys(require.cache).filter(path=>path.endsWith('.node'))}));
+console.log(JSON.stringify({observable,nativeCollection,exportGetterCalls,iteratorCalls,xmlProbe,first,after,beforeCss,error,originError,facadeKeys,selectedPreserved:selected?selected===getParser():null,nativeModules:Object.keys(require.cache).filter(path=>path.endsWith('.node'))}));

@@ -1,4 +1,4 @@
-import {nativeCssFilename,nativeParserFilename} from './opt-in-helpers/native.mjs';
+import {nativeCssFilename,nativeParserFilename,nativeSuffix} from './opt-in-helpers/native.mjs';
 import {tmpdir} from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +14,7 @@ function expectedModules(row,core,packageRoot=root){
  packageRoot=realpathSync(packageRoot);
  const paths=core.map(kind=>kind==='css'?join(packageRoot,'native-css',nativeCssFilename):join(packageRoot,nativeParserFilename));
  if(row.nativeCollection)paths.splice(1,0,join(packageRoot,'native-collections','collection-host.node-v147.darwin-arm64.node'));
+ if(row.observable){const index=core[0]==='parser'&&core.includes('css')?paths.indexOf(join(packageRoot,'native-css',nativeCssFilename)):paths.length;paths.splice(index,0,join(packageRoot,'native-promise',`promise-host.node-v${process.versions.modules}.${nativeSuffix}.node`));}
  return paths;
 }
 function modules(row,core,packageRoot=root){assert.deepEqual(row.nativeModules,expectedModules(row,core,packageRoot));}
@@ -28,6 +29,10 @@ test('default JS and auto/WASM parser modes keep their existing loader behavior'
  const auto=run('auto','auto');healthy(auto);assert.deepEqual(auto.beforeCss,expectedModules(auto,['parser']));modules(auto,['parser','css']);
  const wasm=run('wasm','wasm');healthy(wasm);assert.equal(wasm.nativeModules.length,0);
 });
+test('explicit Observable opt-out keeps the native CSS addon set unchanged',()=>{
+ const row=run('optout');healthy(row);assert.equal(row.observable,false);modules(row,['css']);assert.equal(row.nativeModules.some(path=>path.includes('promise-host')),false);
+});
+
 test('already selected native parser is never replaced to force single-addon loading',()=>{
  const row=run('selected');healthy(row);assert.equal(row.selectedPreserved,true);modules(row,['parser','css']);
 });

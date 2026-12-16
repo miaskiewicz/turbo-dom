@@ -5,7 +5,7 @@ import {EventTarget} from '../src/runtime/events.mjs';
 for(const mode of ['chrome-158','spec'])test('non-callable operation follows private '+mode+' policy',()=>{
   const env=createEnvironment('<!doctype html><body>',{domConformance:mode}),w=env.window,errors=[];
   w.addEventListener('error',event=>{errors.push(event.error);event.preventDefault();});
-  for(const [target,owned] of [[env.document.createElement('i'),true],[new w.EventTarget,mode==='spec']])for(const value of [undefined,null,1,'not callable',{}]){
+  for(const [target,owned] of [[env.document.createElement('i'),true],[new w.EventTarget,mode==='spec'||typeof w.Observable==='function']])for(const value of [undefined,null,1,'not callable',{}]){
     let reads=0,after=0;const event=new w.Event('x'),listener={get handleEvent(){reads++;assert.equal(w.event,owned?event:undefined);return value;}};
     target.addEventListener('x',listener);target.addEventListener('x',()=>after++);
     const before=errors.length;target.dispatchEvent(event);target.removeEventListener('x',listener);

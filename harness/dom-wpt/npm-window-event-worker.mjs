@@ -1,3 +1,4 @@
+import {captureRuntimeChannelBindings,installRuntimeChannelBindings} from './runtime-channel-provider.mjs';
 import { INTERFACE_OBJECTS, INTERFACE_OBJECTS_NPM_MODEL, npmLoadFactory } from './cohorts/interface-objects.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 import { HISTORICAL_PROOF_MODEL, HISTORICAL_PROOF_SCRIPT, consumeHistoricalProof } from './historical-mutation-proof.mjs';
@@ -37,11 +38,12 @@ if (PRESTOP_SOURCES.includes(file) && !npmPrestopSentinel(source,harness)) { pro
 if (INIT_GUARD_SOURCES.includes(file) && !npmInitSentinel(file,harness)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'init event listener assertion sentinel failed',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if(file===WINDOW_PATH_SOURCE && !npmPathSentinel(harness)) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'window listener assertion guard failed',results:[],complete:null}),()=>process.exit(0));await new Promise(()=>{});}
 const env=createEnvironment(source), sandbox={};
+const channelBindings=file===CHANNEL_SOURCE?captureRuntimeChannelBindings(env):null;
 const loadEvent = npmLoadFactory(file, env.window);
-for(const key of env.globalKeys) if(typeof key==='string') { try { sandbox[key]=env.window[key]; } catch {} }
+for(const key of env.globalKeys) if(typeof key==='string' && !(file===CHANNEL_SOURCE && ['EventTarget','Event','MessagePort','MessageChannel'].includes(key))) { try { sandbox[key]=env.window[key]; } catch {} }
 if (file===CHANNEL_SOURCE) {
   const reference=createEnvironment('<!doctype html>');
-  const valid=await validRuntimeChannelProvider(env, reference);
+  const valid=channelBindings&&installRuntimeChannelBindings(channelBindings,sandbox)&&await validRuntimeChannelProvider(env, reference,channelBindings,sandbox);
   reference.reset?.();
   if (!valid) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'reviewed runtime MessageChannel unavailable',results:[],complete:null}), () => process.exit(0)); await new Promise(() => {}); }
 }

@@ -11,12 +11,13 @@ import {promiseHost,loadPromiseHost} from '../src/runtime/promise-host.mjs';
 import {targetFor,processTarget} from '../src/runtime/promise-host-target.mjs';
 const host=promiseHost(), native={skip:host.available?false:`Observable host unavailable: ${host.reason}`};
 
-test('optional Observable support is explicit and omits internal operations',()=>{
+test('Observable capability keeps native defaults and explicit opt-outs separate',()=>{
   const support=getObservableSupport();assert.equal(support.available,host.available);
   assert.equal(Object.isFrozen(support),true);assert.equal(Object.hasOwn(support,'react'),false);assert.equal(Object.hasOwn(support,'isPromise'),false);
   if(process.env.TURBO_DOM_PROMISE_HOST_REQUIRED==='1')assert.equal(support.available,true,JSON.stringify(support));
   const env=createEnvironment();
-  assert.equal(env.window.Observable,undefined);
+  assert.equal(typeof env.window.Observable,host.available?'function':'undefined');
+  const optedOut=createEnvironment(undefined,{observable:false});assert.equal(optedOut.window.Observable,undefined);assert.equal('when' in optedOut.window.EventTarget.prototype,false);
   if(host.available){assert.equal(typeof createEnvironment(undefined,{observable:true}).window.Observable,'function');assert.equal(support.backend,'public-v8-promise-then');}
   else{assert.equal(typeof support.reason,'string');assert.equal('Observable' in env.window,false);assert.equal('Subscriber' in env.window,false);assert.equal('when' in env.window,false);assert.equal('when' in new env.window.EventTarget(),false);assert.equal(env.globalKeys.includes('Observable'),false);}
   assert.equal(env.document.body.localName,'body');
@@ -143,8 +144,8 @@ test('default WASM environments do not discover or load the optional addon',()=>
   assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[]);
 });
 
-test('Observable opt-in preserves default constructors and shared prototype descriptors',native,()=>{
-  const defaults=['chrome-158','spec'].map(domConformance=>createEnvironment(undefined,{domConformance}));
+test('Observable scopes preserve opt-out constructors and shared prototype descriptors',native,()=>{
+  const defaults=['chrome-158','spec'].map(domConformance=>createEnvironment(undefined,{domConformance,observable:false}));
   const snapshot=defaults.map(({window:w})=>({target:w.EventTarget,signal:w.AbortSignal,targetDescriptors:Object.getOwnPropertyDescriptors(w.EventTarget.prototype),signalDescriptors:Object.getOwnPropertyDescriptors(w.AbortSignal.prototype)}));
   const chrome=createEnvironment(undefined,{observable:true}).window;
   const spec=createEnvironment(undefined,{observable:true,domConformance:'spec'}).window;

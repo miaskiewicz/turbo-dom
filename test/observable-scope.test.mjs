@@ -9,8 +9,8 @@ import {validRuntimeAbortProvider} from '../harness/dom-wpt/runtime-abort-provid
 const available=getObservableSupport().available;
 for(const mode of ['chrome-158','spec']) {
   const scoped=(name,fn)=>test(`${mode} scoped Observable ${name}`,{skip:available?false:'native Promise host unavailable'},fn);
-  scoped('keeps defaults and other scopes separate',()=>{
-    const before=createEnvironment().window,w=createEnvironment(undefined,{observable:true,domConformance:mode}).window,after=createEnvironment().window;
+  scoped('keeps explicit opt-outs and other scopes separate',()=>{
+    const before=createEnvironment(undefined,{observable:false}).window,w=createEnvironment(undefined,{observable:true,domConformance:mode}).window,after=createEnvironment(undefined,{observable:false}).window;
     for(const plain of [before,after]) {
       assert.equal(plain.EventTarget,RawTarget);assert.equal(plain.Observable,undefined);
       for(const value of [plain.EventTarget.prototype,plain.Node.prototype,plain.document.body,plain.AbortSignal.prototype])assert.equal('when' in value,false);

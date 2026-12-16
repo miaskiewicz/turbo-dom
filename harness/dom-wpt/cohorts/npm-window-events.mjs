@@ -102,7 +102,7 @@ export function stageNamedGlobals(file, context, window, document) {
   return names;
 }
 export const CHANNEL_SOURCE = 'dom/events/Event-dispatch-order-at-target.html';
-export const CHANNEL_PROVIDER = 'npm-runtime-message-channel';
+export const CHANNEL_PROVIDER = 'npm-runtime-message-channel-bindings-v2';
 export {validRuntimeChannelProvider} from '../runtime-channel-provider.mjs';
 export const SINGLE_ERROR_SOURCE = 'dom/events/Event-stopImmediatePropagation.html';
 export function shouldForwardSingleTestError(file, error) { return file === SINGLE_ERROR_SOURCE && error?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT'; }

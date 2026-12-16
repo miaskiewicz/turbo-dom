@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnvironment} from '../src/runtime/index.mjs';
+import {createEnvironment,getObservableSupport} from '../src/runtime/index.mjs';
 
 const fresh = html => createEnvironment(`<!doctype html><body>${html}`);
 test('checkVisibility exists and checks boxes rather than offset parents or positive dimensions', () => {
@@ -175,4 +175,44 @@ test('current Stable receiver-brand control records the supported result and exp
   assert.deepEqual(actual.elementWithoutPrototype.reads,control.result.elementWithoutPrototype.reads);
   assert.equal(actual.elementWithoutPrototype.error,'Error');
   assert.match(actual.elementWithoutPrototype.message,/CSS capability unavailable for altered Element prototype/);
+});
+
+for (const mode of ['chrome-158','spec']) test('checkVisibility admits intact scoped Element prototypes in '+mode, {skip:!getObservableSupport().available}, () => {
+  const {document,window}=createEnvironment('<body><div id="visible"></div><div style="display:none"></div>',{observable:true,domConformance:mode});
+  const method=window.Element.prototype.checkVisibility,element=document.getElementById('visible');
+  assert.equal(method.call(element),true);
+  assert.equal(document.querySelector('[style]').checkVisibility(),false);
+  assert.equal(document.createElement('i').checkVisibility(),false);
+  let reads=0;
+  const options={get checkOpacity(){reads++;return false;}};
+  for(const fake of [{},Object.create(window.Element.prototype),new Proxy(element,{get(){throw Error('guest')}}),document.createTextNode('x')])assert.throws(()=>method.call(fake,options),TypeError);
+  assert.equal(reads,0);
+  Object.setPrototypeOf(element,Object.create(window.Element.prototype));
+  assert.equal(method.call(element),true);
+  Object.setPrototypeOf(element,null);
+  assert.throws(()=>method.call(element,options),/altered Element prototype/);
+  assert.equal(reads,1);
+});
+
+test('scoped visibility refuses altered templates without guest descriptor hooks', {skip:!getObservableSupport().available}, () => {
+  const {document,window}=createEnvironment('<body><div></div>',{observable:true}),element=document.querySelector('div'),prototype=window.Element.prototype;
+  const method=prototype.checkVisibility,define=Object.defineProperty,own=Object.getOwnPropertyDescriptor;
+  const original=own(prototype,'checkVisibility');let hooks=0;
+  try {
+    define(prototype,'checkVisibility',{...original,value:function changed(){}});
+    for(const key of ['get','set'])define(Object.prototype,key,{__proto__:null,configurable:true,get(){hooks++;throw Error('guest descriptor')}});
+    assert.throws(()=>method.call(element),/altered Element prototype/);
+    assert.equal(hooks,0);
+  } finally {
+    delete Object.prototype.get;delete Object.prototype.set;
+    define(prototype,'checkVisibility',original);
+  }
+  assert.equal(method.call(element),true);
+  delete prototype.checkVisibility;
+  assert.throws(()=>method.call(element),/altered Element prototype/);
+  define(prototype,'replacement',{value:1,configurable:true});
+  assert.throws(()=>method.call(element),/altered Element prototype/);
+  delete prototype.replacement;
+  define(prototype,'checkVisibility',original);
+  assert.equal(method.call(element),true);
 });

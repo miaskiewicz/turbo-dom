@@ -3,8 +3,13 @@ import {loadNativeCss} from './opt-in-helpers/native.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEnvironment,Document,Node} from './opt-in-helpers/runtime.mjs';
-import {createDefaultCssCapture,CssDomSnapshotLimitError,nativeCssConnected} from '../src/runtime/css-default-capture.mjs';
+import {nativeCssTextRealmPrototype} from '../src/runtime/dom.mjs';
+import {createDefaultCssCapture,CssDomSnapshotLimitError,CssDomSnapshotCapabilityError,nativeCssConnected} from '../src/runtime/css-default-capture.mjs';
 const policy=JSON.parse(loadNativeCss().cssRuntimePolicyV1()).snapshot;
+function prototypeRefusal(prototype,reason){
+ const expected=nativeCssTextRealmPrototype(prototype)?'unknown native prototype':reason;
+ return error=>error instanceof CssDomSnapshotCapabilityError&&error.message==='turbo-dom: CSS DOM snapshot '+expected;
+}
 function environment(){return createEnvironment('<body><div id="x" title="é">hello<b>world</b></div>');}
 function limited(action,name){assert.throws(action,error=>error instanceof CssDomSnapshotLimitError&&error.limit===name);}
 test('real snapshot admits measured exact counts and refuses each one-short quota',()=>{
@@ -214,14 +219,14 @@ test('a connected focused element needs a genuine element wrapper and admitted s
  document.__active=document.createTextNode('not an element');
  bump();assert.throws(()=>window.getComputedStyle(input),/foreign focused node/);
  document.__active=input;
- const original=Object.getOwnPropertyDescriptor(element,'required');
- try {
-   Object.defineProperty(element,'required',{configurable:true,value:false});
-   bump();assert.throws(()=>window.getComputedStyle(input),/changed native required getter/);
- } finally {
-   Object.defineProperty(element,'required',original);
+ const original=Object.getOwnPropertyDescriptor(element,'required'),refuses=prototypeRefusal(element,'changed native required getter');let getterCalls=0;
+ for(const fault of [{configurable:true,value:false},{configurable:true,get(){getterCalls++;throw Error('guest required');}}]){
+  try {
+   Object.defineProperty(element,'required',fault);
+   bump();assert.throws(()=>window.getComputedStyle(input),refuses);assert.equal(getterCalls,0);
+  } finally {Object.defineProperty(element,'required',original);}
+  bump();assert.equal(window.getComputedStyle(input).color,'rgb(255, 0, 0)');
  }
- bump();assert.equal(window.getComputedStyle(input).color,'rgb(255, 0, 0)');
 });
 
 test('native selector snapshots reject nonprimitive and inherited private state without coercion',()=>{
@@ -233,13 +238,15 @@ test('native selector snapshots reject nonprimitive and inherited private state 
   assert.throws(()=>capture.capture(document,policy),/nonprimitive native state/);
   if(own)Object.defineProperty(input,name,own);else delete input[name];
  }
- const proto=Object.getPrototypeOf(input),old=Object.getOwnPropertyDescriptor(proto,'__selected');
+ const proto=Object.getPrototypeOf(input),old=Object.getOwnPropertyDescriptor(proto,'__selected'),refuses=prototypeRefusal(proto,'inherited native state');let getterCalls=0;
  delete input.__selected;
- try{
-  Object.defineProperty(proto,'__selected',{value:false,configurable:true});
-  assert.throws(()=>capture.capture(document,policy),/inherited native state/);
- }finally{if(old)Object.defineProperty(proto,'__selected',old);else delete proto.__selected;}
- assert.ok(capture.capture(document,policy));
+ for(const fault of [{value:false,configurable:true},{get(){getterCalls++;throw Error('guest selected');},configurable:true}]){
+  try{
+   Object.defineProperty(proto,'__selected',fault);
+   assert.throws(()=>capture.capture(document,policy),refuses);assert.equal(getterCalls,0);
+  }finally{if(old)Object.defineProperty(proto,'__selected',old);else delete proto.__selected;}
+  assert.ok(capture.capture(document,policy));
+ }
 });
 test('child snapshots cannot be changed and forged storage refuses capture',()=>{
  const {document}=environment(),body=document.body,children=body.childNodes;
@@ -271,12 +278,14 @@ test('materialized element namespace, tag and native kind descriptors remain che
  element.__ns=ns;element.localName=7;
  assert.throws(()=>capture.capture(document,policy),/unknown tag/);
  element.localName=tag;
- const proto=Object.getPrototypeOf(element),old=Object.getOwnPropertyDescriptor(proto,'nodeType');
- try{
-  Object.defineProperty(proto,'nodeType',{value:1,configurable:true});
-  assert.throws(()=>capture.capture(document,policy),/changed native nodeType getter/);
- }finally{Object.defineProperty(proto,'nodeType',old);}
- assert.ok(capture.capture(document,policy));
+ const proto=Object.getPrototypeOf(element),old=Object.getOwnPropertyDescriptor(proto,'nodeType'),refuses=prototypeRefusal(proto,'changed native nodeType getter');let getterCalls=0;
+ for(const fault of [{value:1,configurable:true},{get(){getterCalls++;throw Error('guest nodeType');},configurable:true}]){
+  try{
+   Object.defineProperty(proto,'nodeType',fault);
+   assert.throws(()=>capture.capture(document,policy),refuses);assert.equal(getterCalls,0);
+  }finally{Object.defineProperty(proto,'nodeType',old);}
+  assert.ok(capture.capture(document,policy));
+ }
 });
 test('buffered sibling cycles and out-of-range columns refuse before materialization',()=>{
  for(const corrupt of ['cycle','missing','text']){

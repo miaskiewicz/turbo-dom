@@ -308,6 +308,14 @@ export function setEventTargetScopeWindow(scope,window) {
 export function eventWindowHasScopedTargets(window) {
   return isWindowEventTarget(window)&&eventApply(trustGet,scopedWindows,[window])!==undefined;
 }
+export function eventWindowOwnsScopedTarget(window,Constructor) {
+  const scope=eventApply(trustGet,scopedWindows,[window]),state=eventApply(trustGet,scopeRecords,[scope]);
+  return isWindowEventTarget(window)&&!!state&&state.constructor===Constructor;
+}
+export function eventWindowOwnsScopedTargetInstance(window,target) {
+  const scope=eventApply(trustGet,scopedWindows,[window]);
+  return isWindowEventTarget(window)&&scope!==undefined&&eventApply(trustGet,scopedTargets,[target])===scope;
+}
 export function setEventTargetScopeTypes(scope,types) {eventTargetScopeRecord(scope).types=types;}
 export function eventTargetObservableTypes(target) {
   const scope=eventApply(trustGet,scopedTargets,[target]);
@@ -400,8 +408,7 @@ export class EventTarget {
   }
 }
 
-const scopedTargetDescriptors=Object.getOwnPropertyDescriptors(EventTarget.prototype);
-const scopedTargetKeys=Reflect.ownKeys(scopedTargetDescriptors),scopedTargetConstructors=new WeakSet(),scopedTargetPrototypes=new WeakMap();
+const scopedTargetConstructors=new WeakSet(),scopedTargetPrototypes=new WeakMap();
 const eventConstruct=Reflect.construct;
 export function isScopedEventTargetConstructor(value) {return eventApply(eventHas,scopedTargetConstructors,[value]);}
 export function createScopedEventTargetConstructor(scope) {
@@ -754,3 +761,7 @@ for (const type of ON_EVENTS) {
     },
   });
 }
+
+// Capture the complete interface after handler accessors are installed.
+const scopedTargetDescriptors=Object.getOwnPropertyDescriptors(EventTarget.prototype);
+const scopedTargetKeys=Reflect.ownKeys(scopedTargetDescriptors);

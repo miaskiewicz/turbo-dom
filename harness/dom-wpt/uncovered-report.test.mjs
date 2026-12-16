@@ -260,7 +260,8 @@ test('runtime MessageChannel evidence is required and stays uncovered', async ()
   const run=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[{...item,classicHost:{model:'preparsed-document-output-suppressed',messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'}}]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected);
   assert.equal(run(item).records.find(record=>record.engine==='npm').category,'runtime-unverified');
   assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window'}}).records.find(record=>record.engine==='npm').category,'runtime-unverified');
-  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel'},results:[{name:'a',status}]}).records.find(record=>record.engine==='npm').category,'runtime-window-host-needs-confirmation');
+  assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel'}}).records.find(record=>record.engine==='npm').category,'runtime-unverified');
+  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel-bindings-v2'},results:[{name:'a',status}]}).records.find(record=>record.engine==='npm').category,'runtime-window-host-needs-confirmation');
 });
 
 

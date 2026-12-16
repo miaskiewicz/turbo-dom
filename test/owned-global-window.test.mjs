@@ -49,7 +49,7 @@ test('ordinary Window graph cannot become an owned global',()=>{
 const chrome=createEnvironment('<!doctype html>',{domConformance:'chrome-158'}),spec=createEnvironment('<!doctype html>',{domConformance:'spec'});
 assert.throws(()=>withOwnedGlobalWindow(()=>createEnvironment()),TypeError);
 assert.notEqual(chrome.window,globalThis);assert.notEqual(spec.window,globalThis);
-assert.equal(eventCreationWindow(new chrome.window.EventTarget),undefined);
+assert.equal(eventCreationWindow(new chrome.window.EventTarget),chrome.window.Observable?chrome.window:undefined);
 assert.equal(eventCreationWindow(new spec.window.EventTarget),spec.window);
 assert.equal(isWindowEventTarget(globalThis),false);console.log(JSON.stringify({ok:true}));`),{ok:true});
 });
