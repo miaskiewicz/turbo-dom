@@ -1,3 +1,4 @@
+import {transportReport} from './transport.mjs';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -29,13 +30,13 @@ try {
  if(engine==='npm'){
   const js=join(scratch,'scripts.json');writeFileSync(js,JSON.stringify(scripts));
   const run=spawnSync(process.execPath,[join(here,'npm-worker.mjs'),js,mode,register],{encoding:'utf8',timeout:120000,maxBuffer:40*1024*1024});
-  try{const parsed=JSON.parse(run.stdout);host=parsed.host;delete parsed.host;data=parsed;}catch{data={results:[],complete:null,error:String(run.error??run.stderr),stdout:run.stdout};host={exit:run.status};}
+  try{const parsed=JSON.parse(run.stdout);host=parsed.host;delete parsed.host;data=transportReport(parsed,run,'npm',mode);}catch{data={results:[],complete:null,error:String(run.error??run.stderr),stdout:run.stdout};host={exit:run.status};}
  } else if(engine==='rust'){
   if(!args.probe)throw Error('Rust needs --probe=path to wpt_classic_probe');
   const js=join(scratch,'scripts.json'),html=join(scratch,'fixture.html');writeFileSync(js,JSON.stringify(scripts));writeFileSync(html,'<!doctype html><html><head></head><body></body></html>');
   const nativeEnv={...process.env};delete nativeEnv.TURBO_DOM_WPT_CHROME_VERSION;
   const run=spawnSync(args.probe,[js,html],{encoding:'utf8',timeout:120000,maxBuffer:40*1024*1024,env:{...nativeEnv,TURBO_DOM_WPT_CONFORMANCE:mode==='strict'?'spec':mode,...(mode==='chrome'?{TURBO_DOM_WPT_CHROME_VERSION:'158'}:{})}});
-  host={probe:resolve(args.probe),stderr:run.stderr,exit:run.status};try{data=JSON.parse(run.stdout);}catch{data={results:[],complete:null,error:String(run.error??run.stderr??'Invalid probe output'),stdout:run.stdout};}
+  host={probe:resolve(args.probe),stderr:run.stderr,exit:run.status};try{data=transportReport(JSON.parse(run.stdout),run,'rust',mode);}catch{data={results:[],complete:null,error:String(run.error??run.stderr??'Invalid probe output'),stdout:run.stdout};}
  } else {
   if(!args.chrome)throw Error('Chrome needs --chrome=path');
   const pageScripts=[scripts[0],register,...scripts.slice(1),'done();'];
