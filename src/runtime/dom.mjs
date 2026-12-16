@@ -1402,6 +1402,30 @@ function togglePseudoAttribute(attrs,name,i,force) {
   if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); return true; }
   return false;
 }
+function ordinalProcessingInstructionKey(character,i) {
+  return character==='ª' ? (i===0?'pi-feminine-target':'pi-feminine-continuation') : character==='º' ? (i===0?'pi-masculine-start':'pi-masculine-continuation') : null;
+}
+function validOrdinalProcessingInstructionTarget(document,target) {
+      let valid=true;
+      for(let i=0;i<target.length;i++) {
+        const key=ordinalProcessingInstructionKey(target[i],i);
+        if(key&&documentUsesStandard(document,key)) valid=false;
+      }
+  return valid;
+}
+function assertProcessingInstructionData(valid,target,data) {
+  if (!valid || /[\ud800-\udfff]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
+}
+function validProcessingInstructionTarget(document,target) {
+    let valid = processingInstructionName.test(target);
+    if (!valid && processingInstructionOrdinalName.test(target)) {
+      valid=validOrdinalProcessingInstructionTarget(document,target);
+    }
+
+    for(let i=0;i<processingInstructionProfileCases.length;i++) if(target===processingInstructionProfileCases[i][0]&&!documentUsesStandard(document,processingInstructionProfileCases[i][1])) valid=false;
+    if(piCall(piExec,/\ufffd/u,target)!==null&&!documentUsesStandard(document,'pi-replacement-character')) valid=false;
+  return valid;
+}
 function pseudoAttributeName(name) {
   if (!name || piCall(piExec, /[\0\t\n\f\r />=]/, name) !== null) throw domError('InvalidCharacterError', 'Invalid attribute name');
 }
@@ -2129,17 +2153,7 @@ export class Element extends Node {
     if (force !== undefined) force = !!force;
     if (!validAttributeName(name)) throw invalidName(name);
     if (collectionElementIsHtml(this) && isHtmlDocument(collectionElementDocument(this))) name = asciiLowerAttributeName(name);
-    prepareDocumentBaseAttribute(this,name);
-    const attrs = privateAttributeRows(this) ?? (setPrivateAttributeRows(this, buildElementAttributes(this)));
-    const found=qualifiedAttributeRow(this,attrs,name);
-    if (found) {
-      if (force === true) return true;
-      snapshotApply(snapshotRemoveAttributeNS, this, [attributeNamespace(found), found.name]);
-      return false;
-    }
-    if (force === false) return false;
-    snapshotApply(snapshotSetAttribute, this, [name, '']);
-    return true;
+    return toggleElementAttribute(this,name,force);
   }
   get attributes() {
     if(this.#attributesMap) return this.#attributesMap;
@@ -2193,19 +2207,19 @@ export class Element extends Node {
   // ---- form-control properties (on the prototype so libraries that read
   //      element.constructor.prototype descriptors — e.g. user-event — find them) ----
   get value() {
-    const t = isInputControl(this) ? 'input' : isTextareaControl(this) ? 'textarea' : this.localName;
+    const t = controlValueTag(this);
     if (t === 'select') return selectValue(this);
     if (t === 'option') return this.hasAttribute('value') ? this.getAttribute('value') : this.textContent;
-    if (t === 'input' && (this.type === 'checkbox' || this.type === 'radio')) return this.getAttribute('value') ?? 'on';
+    if (checkableValueControl(this,t)) return this.getAttribute('value') ?? 'on';
     if (t === 'textarea' || t === 'input') return textControlValue(this);
     return undefined;
   }
   set value(x) {
-    const t = isInputControl(this) ? 'input' : isTextareaControl(this) ? 'textarea' : this.localName;
+    const t = controlValueTag(this);
     if (t === 'select') { for (const o of this.getElementsByTagName('option')) o.selected = (o.value === String(x)); return; }
     if (t === 'option') { this.setAttribute('value', x); return; }
     const value = normalizeControlValue(this, x);
-    if (t === 'input' && (this.type === 'checkbox' || this.type === 'radio')) { this.setAttribute('value', value); return; }
+    if (checkableValueControl(this,t)) { this.setAttribute('value', value); return; }
     const previous = supportsTextSelection(this) ? textControlValue(this) : null;
     if (previous !== null) updateOpaqueValue(this, 0, previous.length, previous, value);
     const state = ensureTextControlState(this);
@@ -2255,21 +2269,7 @@ export class Element extends Node {
     requireTextSelection(this);
     if (arguments.length === 0 || arguments.length === 2) throw new TypeError('Provide a replacement or a replacement and both boundaries.');
     if (!['select', 'start', 'end', 'preserve'].includes(mode)) throw new TypeError('Unknown selection mode.');
-    // Chrome initializes a clean input's editing buffer before replacement.
-    const value = isInputControl(this) && !textControlState(this)?.dirty ? '' : textControlValue(this);
-    const oldStart = this.selectionStart, oldEnd = this.selectionEnd;
-    start >>>= 0; end >>>= 0;
-    if (start > end) throw domError('IndexSizeError', 'The start exceeds the end.');
-    start = Math.min(start, value.length); end = Math.min(end, value.length);
-    const text = String(replacement), replacementEnd = start + text.length;
-    const next = normalizeControlValue(this, value.slice(0, start) + text + value.slice(end));
-    updateOpaqueValue(this, start, end, value, next);
-    const state = ensureTextControlState(this);
-    state.value = next;
-    state.dirty = true;
-    if (next !== value) { state.start = state.end = next.length; state.direction = 'none'; }
-    touchCssState(privateOwner(this));
-    setReplacementSelection(this, mode, oldStart, oldEnd, start, end, replacementEnd);
+    replaceControlRangeText(this,replacement,start,end,mode);
   }
   select() {
     if (supportsTextSelection(this)) writeTextSelection(this, 0, textControlValue(this).length);
@@ -2757,9 +2757,7 @@ export class Element extends Node {
     if (this.localName === 'option') return this.closest('select')?.form ?? null;
     if (!/^(input|select|textarea|button|fieldset|output|object)$/.test(this.localName)) return null;
     if (this.hasAttribute('form')) {
-      const root = this.getRootNode(), id = this.getAttribute('form');
-      const first = root.nodeType === ELEMENT_NODE && root.getAttributeNS(null, 'id') === id ? root : collectByTag(root, '*').find(el => el.getAttributeNS(null, 'id') === id);
-      return first?.localName === 'form' ? first : null;
+      return explicitControlForm(this);
     }
     return this.closest('form');
   }
@@ -3665,8 +3663,46 @@ function privateSelectAfterMove(option) {
   if(!memo)cssOriginDefine(select,'__autoSelected',{__proto__:null,value:undefined,writable:true,configurable:true,enumerable:true});else if(namespaceHasOwn(memo,'value')&&memo.writable)cssOriginDefine(select,'__autoSelected',{__proto__:null,value:undefined});
   if(readPrivateElementPlainAttribute(select,'multiple')===null){const options=privateMoveElements(select,'option');for(let i=0;i<options.length;i++)if(options[i]!==option)writeSelected(options[i],false);}
 }
+function replaceControlRangeText(control,replacement,start,end,mode) {
+    // Chrome initializes a clean input's editing buffer before replacement.
+    const value = isInputControl(control) && !textControlState(control)?.dirty ? '' : textControlValue(control);
+    const oldStart = control.selectionStart, oldEnd = control.selectionEnd;
+    start >>>= 0; end >>>= 0;
+    if (start > end) throw domError('IndexSizeError', 'The start exceeds the end.');
+    start = Math.min(start, value.length); end = Math.min(end, value.length);
+    const text = String(replacement), replacementEnd = start + text.length;
+    const next = normalizeControlValue(control, value.slice(0, start) + text + value.slice(end));
+    updateOpaqueValue(control, start, end, value, next);
+    const state = ensureTextControlState(control);
+    state.value = next;
+    state.dirty = true;
+    if (next !== value) { state.start = state.end = next.length; state.direction = 'none'; }
+    touchCssState(privateOwner(control));
+    setReplacementSelection(control, mode, oldStart, oldEnd, start, end, replacementEnd);
+}
+function explicitControlForm(control) {
+      const root = control.getRootNode(), id = control.getAttribute('form');
+      const first = root.nodeType === ELEMENT_NODE && root.getAttributeNS(null, 'id') === id ? root : collectByTag(root, '*').find(el => el.getAttributeNS(null, 'id') === id);
+      return first?.localName === 'form' ? first : null;
+}
+function toggleElementAttribute(element,name,force) {
+    prepareDocumentBaseAttribute(element,name);
+    const attrs = privateAttributeRows(element) ?? (setPrivateAttributeRows(element, buildElementAttributes(element)));
+    const found=qualifiedAttributeRow(element,attrs,name);
+    if (found) {
+      if (force === true) return true;
+      snapshotApply(snapshotRemoveAttributeNS, element, [attributeNamespace(found), found.name]);
+      return false;
+    }
+    if (force === false) return false;
+    snapshotApply(snapshotSetAttribute, element, [name, '']);
+    return true;
+}
+function controlValueTag(control) { return isInputControl(control) ? 'input' : isTextareaControl(control) ? 'textarea' : control.localName; }
+function checkableValueControl(control,tag) { return tag === 'input' && (control.type === 'checkbox' || control.type === 'radio'); }
+function checkedRadioControl(input) { return labelKind(input)==='input' && inputControlType(input)==='radio' && (readChecked(input)??(readPrivateElementPlainAttribute(input,'checked')!==null)); }
 function excludeOtherRadios(input) {
-  if(labelKind(input)!=='input'||inputControlType(input)!=='radio'||!(readChecked(input)??(readPrivateElementPlainAttribute(input,'checked')!==null)))return;
+  if(!checkedRadioControl(input))return;
   const name=readPrivateElementPlainAttribute(input,'name');if(!name)return;
   const root=privateTreeRoot(input,false);if(root===null)throw new TypeError('Invalid cyclic ancestry');
   const form=privateMoveForm(input),inputs=privateMoveElements(root,'input',true);
@@ -5280,22 +5316,7 @@ function parseXmlDocument(source, type, realm) {
   refreshDocumentBase(doc);
   return doc;
 }
-function materializeParserRecords(result, root, doc, htmlFragment, templateDocument = xmlTemplateDocument) {
-  const parents = [root], templateContents = new WeakSet();
-  for (let i = 1; i < result.nodes.length; i++) {
-    const row = result.nodes[i], parent = parents[row.parent], owner = parent === doc ? doc : parent.ownerDocument;
-    if (row.nodeType === DOCUMENT_FRAGMENT_NODE && cssOriginApply(cssOriginHas, templateContents, [parent])) { piAppend(parents, parent); continue; }
-    let node;
-    if (row.nodeType === ELEMENT_NODE) {
-      const colon = piCall(piIndexOf, row.name, ':'), local = colon < 0 ? row.name : piCall(piSlice, row.name, colon + 1);
-      const namespace = cssOriginDescriptor(row, 'namespace')?.value ?? null, short = nsShort(namespace);
-      const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
-      const legacy=legacyElementType(local,short);
-      const specific=legacy||tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
-      node = constructXmlInstance(constructor, [owner, local, short], specific?specific.prototype:constructor.prototype);
-      if(legacy) {cssOriginApply(realmSet,legacyElementTypes,[node,legacy]);applyLegacyElementRealm(node,nodeCreationRealm(node));}
-      if (colon >= 0) { const prefix = piCall(piSlice, row.name, 0, colon); cssOriginDefine(node, '__prefix', {value:prefix, writable:true, enumerable:true, configurable:true}); setPrivateElementPrefix(node, prefix); }
-      setPrivateAttributeRows(node, cssNativeArray());
+function materializeParserAttributes(node,row) {
       for (let j = 0; j < row.attributes.length; j++) {
         const attr = row.attributes[j], separator = piCall(piIndexOf, attr.name, ':');
         const name = separator < 0 ? attr.name : piCall(piSlice, attr.name, separator + 1);
@@ -5303,16 +5324,47 @@ function materializeParserRecords(result, root, doc, htmlFragment, templateDocum
         const namespace = cssOriginDescriptor(attr, 'namespace')?.value ?? null;
         piAppend(privateAttributeRows(node), cssNativeAttribute({name, value:attr.value, prefix, namespace}));
       }
+}
+function constructParserElement(owner,local,short) {
+      const constructor = short === 'svg' ? SVGElement : short === 'math' ? MathMLElement : Element;
+      const legacy=legacyElementType(local,short);
+      const specific=legacy||tokenElementType(local,short)||(short===''&&local==='a'?HTMLAnchorElement:null);
+      const node = constructXmlInstance(constructor, [owner, local, short], specific?specific.prototype:constructor.prototype);
+      if(legacy) {cssOriginApply(realmSet,legacyElementTypes,[node,legacy]);applyLegacyElementRealm(node,nodeCreationRealm(node));}
+  return node;
+}
+function materializeParserElement(row,owner,htmlFragment) {
+      const colon = piCall(piIndexOf, row.name, ':'), local = colon < 0 ? row.name : piCall(piSlice, row.name, colon + 1);
+      const namespace = cssOriginDescriptor(row, 'namespace')?.value ?? null, short = nsShort(namespace);
+      const node = constructParserElement(owner,local,short);
+      if (colon >= 0) { const prefix = piCall(piSlice, row.name, 0, colon); cssOriginDefine(node, '__prefix', {value:prefix, writable:true, enumerable:true, configurable:true}); setPrivateElementPrefix(node, prefix); }
+      setPrivateAttributeRows(node, cssNativeArray());
+      materializeParserAttributes(node,row);
       if (htmlFragment && node.__ns === '' && privateAttributeRows(node).length !== 0) parsedIsAttribute(node);
+  return node;
+}
+function materializeParserNode(row,owner,htmlFragment) {
+    let node;
+    if (row.nodeType === ELEMENT_NODE) {
+      node = materializeParserElement(row,owner,htmlFragment);
     } else if (row.nodeType === TEXT_NODE) node = constructXmlInstance(Text, [owner, row.value], Text.prototype);
     else if (row.nodeType === CDATA_SECTION_NODE) node = constructXmlInstance(CDATASection, [cdataToken, owner, row.value], CDATASection.prototype);
     else if (row.nodeType === COMMENT_NODE) node = constructXmlInstance(Comment, [owner, row.value], Comment.prototype);
     else if (row.nodeType === PROCESSING_INSTRUCTION_NODE) node = constructXmlInstance(ProcessingInstruction, [processingInstructionToken, owner, row.name, row.value], ProcessingInstruction.prototype);
     else if (row.nodeType === DOCUMENT_TYPE_NODE) node = constructXmlInstance(DocumentType, [owner, row.name, row.publicId, row.systemId], DocumentType.prototype);
     else throw new TypeError('Invalid XML parser node');
+  return node;
+}
+function parserTemplateRecord(row,node) { return row.nodeType === ELEMENT_NODE && cssOriginDescriptor(row, 'namespace')?.value === HTML_NS && node.localName === 'template'; }
+function materializeParserRecords(result, root, doc, htmlFragment, templateDocument = xmlTemplateDocument) {
+  const parents = [root], templateContents = new WeakSet();
+  for (let i = 1; i < result.nodes.length; i++) {
+    const row = result.nodes[i], parent = parents[row.parent], owner = parent === doc ? doc : parent.ownerDocument;
+    if (row.nodeType === DOCUMENT_FRAGMENT_NODE && cssOriginApply(cssOriginHas, templateContents, [parent])) { piAppend(parents, parent); continue; }
+    const node = materializeParserNode(row,owner,htmlFragment);
     if (privateKids(parent) === null) setPrivateKids(parent, cssNativeArray());
     treePrivateAppend(privateKids(parent), node); invalidatePrivateKids(parent); setPrivateParent(node, parent);
-    if (row.nodeType === ELEMENT_NODE && cssOriginDescriptor(row, 'namespace')?.value === HTML_NS && node.localName === 'template') {
+    if (parserTemplateRecord(row,node)) {
       node.__content = constructXmlInstance(DocumentFragment, [templateDocument(owner)], DocumentFragment.prototype);
       cssOriginApply(cssOriginAdd, templateContents, [node.__content]);
       piAppend(parents, node.__content);
@@ -6147,18 +6199,8 @@ export class Document extends Node {
     // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
     // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
-    let valid = processingInstructionName.test(target);
-    if (!valid && processingInstructionOrdinalName.test(target)) {
-      valid=true;
-      for(let i=0;i<target.length;i++) {
-        const key=target[i]==='ª' ? (i===0?'pi-feminine-target':'pi-feminine-continuation') : target[i]==='º' ? (i===0?'pi-masculine-start':'pi-masculine-continuation') : null;
-        if(key&&documentUsesStandard(this,key)) valid=false;
-      }
-    }
-
-    for(let i=0;i<processingInstructionProfileCases.length;i++) if(target===processingInstructionProfileCases[i][0]&&!documentUsesStandard(this,processingInstructionProfileCases[i][1])) valid=false;
-    if(piCall(piExec,/\ufffd/u,target)!==null&&!documentUsesStandard(this,'pi-replacement-character')) valid=false;
-    if (!valid || /[\ud800-\udfff]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
+    const valid = validProcessingInstructionTarget(this,target);
+    assertProcessingInstructionData(valid,target,data);
     return new ProcessingInstruction(processingInstructionToken, this, target, data);
   }
   createComment(data) { return new Comment(this, String(data)); }
