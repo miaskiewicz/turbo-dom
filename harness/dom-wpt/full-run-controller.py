@@ -3,7 +3,8 @@
 import argparse,shlex,collections,hashlib,json,os,pathlib,shutil,subprocess
 from full_run_commands import CommandRecorder,analysis_failures,now,sha
 p=argparse.ArgumentParser();
-for key in ['repo','out','wpt','target','sdk','chrome','playwright','source','node-prefix','node-gyp','frozen-selection']:p.add_argument('--'+key,required=True)
+for key in ['repo','out','wpt','target','sdk','chrome','playwright','source','node-prefix','node-gyp']:p.add_argument('--'+key,required=True)
+p.add_argument('--frozen-selection',default=str(pathlib.Path(__file__).resolve().parent/'suites/dom-401/selection.json'))
 mode=p.add_mutually_exclusive_group(required=True);mode.add_argument('--prepare-only',action='store_true');mode.add_argument('--execute-all',action='store_true')
 a=p.parse_args();repo=pathlib.Path(a.repo).resolve();out=pathlib.Path(a.out).resolve();art=out/'artifacts';logs=out/'logs'
 node_prefix=pathlib.Path(a.node_prefix).resolve();node=str(node_prefix/'bin/node');node_gyp=pathlib.Path(a.node_gyp).resolve();headers=node_prefix/'include/node'
@@ -23,6 +24,7 @@ def require_owned_directory(base, relative, reject_child_links=False):
 for relative in ['native-css','native-promise','native-collections']:
  require_owned_directory(repo,relative)
 require_owned_directory(repo,'native-promise/build',True)
+subprocess.run([node,str(pathlib.Path(__file__).with_name('release-suite.mjs')),'--wpt',a.wpt],check=True)
 assert not out.exists(),'refusing to reuse an evidence directory'
 out.mkdir(parents=True);art.mkdir();logs.mkdir()
 frozen=json.loads(pathlib.Path(a.frozen_selection).read_text());assert frozen['count']==401 and frozen['selectionSha256']=='2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3'

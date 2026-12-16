@@ -18,7 +18,7 @@ import { WPT_REVISION } from './official-manifest.mjs';
 const root=process.env.WPT_CHECKOUT, probe=process.env.WPT_CLASSIC_PROBE;
 const files=['Range-set.html','Range-compareBoundaryPoints.html','Range-isPointInRange.html','Range-comparePoint.html','Range-intersectsNode.html'].map(x=>`dom/ranges/${x}`);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-const base=new URL('../../docs/evidence/dom-conformance-v0.8.11/range-classic-parser-tail/',import.meta.url);
+const base=new URL('./fixtures/historical/range-classic-parser-tail/',import.meta.url);
 const control=`test(()=>assert_equals(document.body.childNodes.length,10),'before tail');
 globalThis.tailEvents=[];new MutationObserver(()=>tailEvents.push('mutation')).observe(document.body,{childList:true});
 Promise.resolve().then(()=>tailEvents.push('promise'));
@@ -108,7 +108,7 @@ test('saved five-fixture runs match the frozen Chrome rows',()=>{
  const packed=readFileSync(new URL('five-runs.json.gz',base));
  assert.equal(hash(packed),'92ac7ded23ecc2ab7c2e19d409100650340aae7262c5bcf3a14493a5789a1f71');
  const saved=JSON.parse(gunzipSync(packed));
- const chromeBytes=gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));
+ const chromeBytes=gunzipSync(readFileSync(new URL('./fixtures/historical/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));
  assert.equal(hash(chromeBytes),'c0278890b418c29c240b321934a00aeee1e020bc63a244bb2c08755e7e7cb4aa');
  const chrome=JSON.parse(chromeBytes);assert.equal(saved.reports.length,5);let count=0;
  for(const file of files){const a=saved.reports.find(row=>row.file===file),b=chrome.reports.find(row=>row.file===file);assert.ok(a&&b,file);assert.equal(a.complete.status,0);assert.equal(a.classicHost.parserTail,'one-lf-after-final-script-v1');assert.equal(a.results.length,b.results.length);assert.deepEqual(a.resources,b.resources);

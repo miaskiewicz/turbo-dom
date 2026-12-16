@@ -17,7 +17,7 @@ const root=process.env.WPT_ROOT,sha=value=>createHash('sha256').update(value).di
 const file='dom/nodes/Node-constants.html',resources={[file]:AUTHORED_VM_SOURCES[file]};
 function context(env){const sandbox={};for(const key of env.globalKeys)if(typeof key==='string')try{sandbox[key]=env.window[key]}catch{}const ctx=vm.createContext(sandbox);ctx.window=ctx.self=ctx.globalThis=ctx;return ctx;}
 test('all formerly unguarded frozen authored sources have exact source pins',()=>{
-  const inventory=JSON.parse(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/npm-classic-host-audit/routes.json',import.meta.url)));
+  const inventory=JSON.parse(readFileSync(new URL('./fixtures/historical/npm-classic-host-audit/routes.json',import.meta.url)));
   const unguarded=inventory.hosts.filter(row=>row.provisional===null);
   assert.equal(unguarded.length,197);
   assert.deepEqual(Object.keys(AUTHORED_VM_SOURCES).sort(),unguarded.map(row=>row.source).sort());

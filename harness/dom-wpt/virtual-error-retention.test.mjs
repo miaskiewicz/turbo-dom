@@ -136,7 +136,7 @@ test('virtual worker keeps continued timer rows diagnostic', {skip:!root||!probe
 });
 
 test('timer error Chrome evidence stays pinned',()=>{
- const evidence=new URL('../../docs/evidence/dom-conformance-v0.8.11/virtual-timer-errors/',import.meta.url);
+ const evidence=new URL('./fixtures/historical/virtual-timer-errors/',import.meta.url);
  const source=readFileSync(new URL('chrome-control.cjs',evidence)),result=readFileSync(new URL('chrome-158.json',evidence));
  assert.equal(createHash('sha256').update(source).digest('hex'),'faf7ce8f3585282ce3a7850177910541b6413059a1cc888fffb6dd5b77e21897');
  assert.equal(createHash('sha256').update(result).digest('hex'),'9ef9d25ceea924e5376657ed92b179b7c3ef96cbae33b8ebb115aa14e3626191');

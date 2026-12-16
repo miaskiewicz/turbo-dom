@@ -10,7 +10,7 @@ import { nativeClassicPlan, runClassicProbe } from './ranges-classic-worker.mjs'
 import { validClassicEvidence } from './cohorts/range-classic.mjs';
 const root=process.env.WPT_CHECKOUT, probe=process.env.WPT_CLASSIC_PROBE;
 const files=['Range-set.html','Range-compareBoundaryPoints.html','Range-isPointInRange.html','Range-comparePoint.html','Range-intersectsNode.html'].map(x=>`dom/ranges/${x}`);
-const base=new URL('../../docs/evidence/dom-conformance-v0.8.11/range-classic-parser-stages/',import.meta.url);
+const base=new URL('./fixtures/historical/range-classic-parser-stages/',import.meta.url);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const snap=`Array.from(document.body.childNodes,n=>[n.nodeName,n.nodeType===3?n.data:null])`;
 const first=`globalThis.__proof={first:${snap},events:[]};new MutationObserver(rs=>__proof.events.push(['mutation',rs.flatMap(r=>Array.from(r.addedNodes,n=>n.nodeName))])).observe(document.body,{childList:true});Promise.resolve().then(()=>__proof.events.push(['promise']));`;
@@ -37,7 +37,7 @@ test('direct termination at a staged checkpoint never emits proof', {skip:!root|
 test('saved staged Range runs match frozen Chrome rows and resources',()=>{
  const packed=readFileSync(new URL('five-runs.json.gz',base));assert.equal(hash(packed),'a5b416d39dbcceacee1f94031e333d95a10066813a8e2ea631ba89ea31b29a76');
  const saved=JSON.parse(gunzipSync(packed));assert.equal(saved.candidateBinarySha256,'ab1ac7f87cef0060131b219990eb73663ce898b72db14b8b890bcadb7689a447');
- const bytes=gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));assert.equal(hash(bytes),'c0278890b418c29c240b321934a00aeee1e020bc63a244bb2c08755e7e7cb4aa');
+ const bytes=gunzipSync(readFileSync(new URL('./fixtures/historical/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));assert.equal(hash(bytes),'c0278890b418c29c240b321934a00aeee1e020bc63a244bb2c08755e7e7cb4aa');
  const chrome=JSON.parse(bytes);assert.equal(saved.reports.length,5);let count=0;
  for(const file of files){const a=saved.reports.find(row=>row.file===file),b=chrome.reports.find(row=>row.file===file);assert.ok(a&&b,file);assert.equal(a.complete.status,0);assert.equal(a.classicHost.parserTail,'staged-range-scripts-v2');assert.deepEqual(a.resources,b.resources);assert.equal(a.results.length,b.results.length);for(let i=0;i<a.results.length;i++){assert.equal(a.results[i].name,b.results[i].name);assert.equal(a.results[i].status,b.results[i].status);assert.equal(a.results[i].status,0)}count+=a.results.length;}assert.equal(count,33902);
 });

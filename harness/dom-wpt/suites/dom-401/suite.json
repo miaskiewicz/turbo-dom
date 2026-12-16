@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "dom-401",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "variants": 401,
+  "officialDomVariants": 833,
+  "resources": 455,
+  "origin": {
+    "sourceCommit": "1b6451543dafead82ffbbcb1d39d1389dd9cd02b",
+    "archive": "docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/packet.json.gz",
+    "archiveSha256": "901d65ecba1a2c73a3839cf4c21594b4a12a4e9840dfb2e96e4acffa16b9bda1"
+  },
+  "files": {
+    "selection.json": {
+      "sha256": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191",
+      "bytes": 55833
+    },
+    "resources.json": {
+      "sha256": "f677cf285304245a3b7997eaa6bb24471b5de87fa9ca24a6705dc89b80583b71",
+      "bytes": 53753
+    },
+    "WPT-LICENSE.md": {
+      "sha256": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+      "bytes": 1500
+    }
+  }
+}

@@ -29,7 +29,7 @@ test('native evidence requires all nine captured failures and preserves fixture 
 const root=process.env.WPT_ROOT,probe=process.env.WPT_CLASSIC_PROBE;
 const cases=['dom/nodes/Node-contains.html','dom/traversal/NodeIterator-removal.html','dom/ranges/Range-collapse.html'];
 test('real native nodes, traversal and Range retain every original f5 assertion in both modes',{skip:!root||!probe,timeout:120000},()=>{
- const raw=JSON.parse(gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/raw-files.json.gz',import.meta.url))));
+ const raw=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/historical/full-mode-candidates-f5f396777/raw-files.json.gz',import.meta.url))));
  const original=process.env.TURBO_DOM_WPT_CONFORMANCE;
  try {for(const mode of ['chrome-158','spec']){
   process.env.TURBO_DOM_WPT_CONFORMANCE=mode;

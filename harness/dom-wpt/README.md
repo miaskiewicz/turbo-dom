@@ -1,5 +1,21 @@
 # DOM WPT measurement
 
+## Reusable release suite
+
+Run the [DOM 401 release suite](suites/dom-401/README.md) for each release.
+Its source/URL list, 455 resource pins and upstream WPT notice live under this
+harness, outside docs. `npm run conformance:dom:check -- --wpt /path/to/wpt`
+checks the local pinned inputs. `npm run conformance:dom:release -- --help`
+shows the existing five-run build/controller entry point. The controller now
+uses the built-in 401 list by default; fresh preflight and host evidence remain
+required. `npm run conformance` is a separate parser suite.
+
+The official pinned DOM inventory has 833 testharness variants (769 sources).
+This release still selects 401; adding the other 432 needs reviewed routes,
+resource closure and real controls. No unselected case counts as coverage.
+Historical test inputs needed by active tests live in `fixtures/historical`;
+old docs archives stay unchanged as proof, not required suite inputs.
+
 This measures **selected Web Platform Tests**, not overall DOM Standard
 conformance. The initial cohort covers ten reviewed synchronous traversal files. The npm runtime
 and browser-env are separate implementations. A limited browser-env adapter

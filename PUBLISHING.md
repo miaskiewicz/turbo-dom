@@ -277,3 +277,14 @@ the full CI matrix. Run the tagged-tree guard before checking out the separate
 release-tool tree, so its duplicate guard is not treated as package source. Cargo's packaged-consumer verification remains enabled; uploads
 are idempotent and each crate waits for its registry index entry before the next.
 Only notify downstream consumers after actual registry publication is verified.
+
+
+## DOM suite on each release
+
+Run the [reusable DOM suite](harness/dom-wpt/suites/dom-401/README.md) from clean
+release source. Keep its fixed 401-variant list for this release. First check
+local WPT inputs with `npm run conformance:dom:check -- --wpt /path/to/wpt`, then
+prepare and execute the five-run controller via `npm run conformance:dom:release`.
+Record new builds, preflight, raw journals/reports and scoped comparisons outside
+the checkout. Keep prior proofs unchanged. This release gate does not promote
+provisional hosts or claim the remaining 432 of the pinned 833 DOM variants.

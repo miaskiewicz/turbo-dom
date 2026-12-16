@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "kind": "Byte-exact historical test dependencies; not current conformance scores",
+  "files": {
+    "full-mode-candidates-f5f396777/raw-files.json.gz": {
+      "bytes": 6087419,
+      "sha256": "c498e66c16189604ed5b4a3fc461bff82d5fcc6cdfa2d4c81a69d1b7b1de5390",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/raw-files.json.gz"
+    },
+    "host-certification/frozen-common-5afb.json": {
+      "bytes": 648121,
+      "sha256": "09d902d42522a6004ceec207d400403078a6ea11626a1f03e73669b2dfd3e850",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/host-certification/frozen-common-5afb.json"
+    },
+    "npm-classic-host-audit/routes.json": {
+      "bytes": 251541,
+      "sha256": "c752120b03c9bf0756420883c81ae9d096e22cda1509d8a67ed828aec607ad3e",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/npm-classic-host-audit/routes.json"
+    },
+    "range-classic-completion/five-runs.json.gz": {
+      "bytes": 183459,
+      "sha256": "d5c7d47b197fc074aab92a92374005feca74ec437ac62d27f101e09d072583cd",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-completion/five-runs.json.gz"
+    },
+    "range-classic-completion/source-identity.json": {
+      "bytes": 1372,
+      "sha256": "39223466392bf1947964a8db897c0e80949d0a10d4545576699022b54ba3d971",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-completion/source-identity.json"
+    },
+    "range-classic-lifecycle/chrome-158.json": {
+      "bytes": 1890,
+      "sha256": "4740b6fb87538082a330e18de37600cf811f0eda03c7df82e665919e6d95546b",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-lifecycle/chrome-158.json"
+    },
+    "range-classic-lifecycle/chrome-control.cjs": {
+      "bytes": 2722,
+      "sha256": "43b339e49d5d1de61a4db2a1f385c9633dec95c660fc0c4d0aca8a53aa3fdd83",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-lifecycle/chrome-control.cjs"
+    },
+    "range-classic-lifecycle/five-runs.json.gz": {
+      "bytes": 183364,
+      "sha256": "873b0827a14eb7b35024051d5d58cf7e077e5b7bd8aa05fc3e4c36c1cbc679d0",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-lifecycle/five-runs.json.gz"
+    },
+    "range-classic-lifecycle/native-control.mjs": {
+      "bytes": 1938,
+      "sha256": "932d8f41a942eead36f1bee843590a0d818dc8b2a7b2ddcef64e2263bcfeb3ff",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-lifecycle/native-control.mjs"
+    },
+    "range-classic-lifecycle/native-result.json": {
+      "bytes": 1406,
+      "sha256": "1588cd5905ee3742cb967f5fee0f286101d484e655677d434ff8977c5480d124",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-lifecycle/native-result.json"
+    },
+    "range-classic-parser-stages/chrome-158.json": {
+      "bytes": 3379,
+      "sha256": "071a41fc896d1448fd90202704b38cee6e5c8f080e0e2d20eb190f88042aae62",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-stages/chrome-158.json"
+    },
+    "range-classic-parser-stages/chrome-control.cjs": {
+      "bytes": 2388,
+      "sha256": "448923530a61799709e91d82725dfb36a3632da663218958e9c10f4a070aa729",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-stages/chrome-control.cjs"
+    },
+    "range-classic-parser-stages/five-runs.json.gz": {
+      "bytes": 183354,
+      "sha256": "a5b416d39dbcceacee1f94031e333d95a10066813a8e2ea631ba89ea31b29a76",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-stages/five-runs.json.gz"
+    },
+    "range-classic-parser-stages/native-control.mjs": {
+      "bytes": 1982,
+      "sha256": "82f54f26ea33ff72d6e4ea371d59b221cfe86a85be000662b7efcc7ddf04f675",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-stages/native-control.mjs"
+    },
+    "range-classic-parser-stages/native-result.json": {
+      "bytes": 2912,
+      "sha256": "6e49f707f1dbdc71ca88fd67ba6721ca1927c2670f6ee420d257aac2a560ea3b",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-stages/native-result.json"
+    },
+    "range-classic-parser-tail/chrome-158.json": {
+      "bytes": 821,
+      "sha256": "3fb8dfde6c15fc1a98b7a1e961ffe0e920dd50498c3d7d03324966dd466c7f4f",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-tail/chrome-158.json"
+    },
+    "range-classic-parser-tail/chrome-control.cjs": {
+      "bytes": 2070,
+      "sha256": "4caf4b2f1c90aade902b4dad3c19238753ee8fdb7c78aa95757d028ff48b1749",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-tail/chrome-control.cjs"
+    },
+    "range-classic-parser-tail/five-runs.json.gz": {
+      "bytes": 183412,
+      "sha256": "92ac7ded23ecc2ab7c2e19d409100650340aae7262c5bcf3a14493a5789a1f71",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-tail/five-runs.json.gz"
+    },
+    "range-classic-parser-tail/native-control.mjs": {
+      "bytes": 1309,
+      "sha256": "d05eac24bed174581cdb8722b943f066aaa3d4d62c9a9da940b986dc817c0a68",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-tail/native-control.mjs"
+    },
+    "range-classic-parser-tail/native-result.json": {
+      "bytes": 1322,
+      "sha256": "97bae5cfb8b977e1aa8ad5f3d46ad05a60ee9b1e0651f4684c94bee5e45380df",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-parser-tail/native-result.json"
+    },
+    "range-classic-url-opener/chrome-158.json": {
+      "bytes": 2100,
+      "sha256": "1c62a7c1e5eb97c1ca1a21bf6ee056992b401bcf1555a6854b661281e7c8c0c7",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-url-opener/chrome-158.json"
+    },
+    "range-classic-url-opener/chrome-control.cjs": {
+      "bytes": 3038,
+      "sha256": "914431a0b8bfb2aab653063ac8a00169d0c3069bd4b6fc5b0cee8ef02aa008e1",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-url-opener/chrome-control.cjs"
+    },
+    "range-classic-url-opener/five-runs.json.gz": {
+      "bytes": 183071,
+      "sha256": "79ecb835a8855848b329980f6e673d49e019f344e572fba2ebb009c5fff9318c",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/range-classic-url-opener/five-runs.json.gz"
+    },
+    "rerun-wpt-9a5b1cb47/chrome-report.json.gz": {
+      "bytes": 321299,
+      "sha256": "b698b4cbee2a9074bfe915d7e10977be187eaad61bce469c4419984b148ed3f0",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/chrome-report.json.gz"
+    },
+    "virtual-timer-errors/chrome-158.json": {
+      "bytes": 595,
+      "sha256": "9ef9d25ceea924e5376657ed92b179b7c3ef96cbae33b8ebb115aa14e3626191",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/virtual-timer-errors/chrome-158.json"
+    },
+    "virtual-timer-errors/chrome-control.cjs": {
+      "bytes": 1561,
+      "sha256": "faf7ce8f3585282ce3a7850177910541b6413059a1cc888fffb6dd5b77e21897",
+      "origin": "docs/evidence/dom-conformance-v0.8.11/virtual-timer-errors/chrome-control.cjs"
+    }
+  }
+}

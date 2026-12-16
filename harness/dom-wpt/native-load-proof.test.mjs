@@ -30,7 +30,7 @@ test('verified load preserves original script bytes and refuses ambiguous host b
  assert.throws(()=>makeVerifiedRangeProbe(['harness','__loadObserve()']),/reserved/);
 });
 const root=process.env.WPT_ROOT,probe=process.env.WPT_DOCUMENT_PROBE;
-const baseline=()=>JSON.parse(gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/raw-files.json.gz',import.meta.url))));
+const baseline=()=>JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/historical/full-mode-candidates-f5f396777/raw-files.json.gz',import.meta.url))));
 test('all twelve real native load/query variants keep original f5 rows in both modes',{skip:!root||!probe,timeout:120000},async()=>{
  const saved=baseline();
  for(const mode of ['chrome-158','spec'])for(const row of JSON.parse(saved[`browserEnv-${mode}-report.json`]).reports.filter(row=>['ranges-load-worker.mjs','range-shadow-native-worker.mjs'].some(name=>row.execution.script.endsWith('/'+name)))){

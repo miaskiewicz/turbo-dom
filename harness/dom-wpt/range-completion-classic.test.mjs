@@ -37,7 +37,7 @@ test('native completion host control rejects late origin, parser and body change
 
 
 test('archived completion runs bind their source revision and frozen Chrome rows',()=>{
- const evidence=new URL('../../docs/evidence/dom-conformance-v0.8.11/range-classic-completion/',import.meta.url);
+ const evidence=new URL('./fixtures/historical/range-classic-completion/',import.meta.url);
  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
  const identity=JSON.parse(readFileSync(new URL('source-identity.json',evidence)));
  // These saved runs predate explicit mode selection. Keep their source claim historical.
@@ -47,7 +47,7 @@ test('archived completion runs bind their source revision and frozen Chrome rows
  for(const [file,expected] of Object.entries(identity.sourceSha256))assert.equal(hash(sources.files[file]),expected,file);
  const packed=readFileSync(new URL('five-runs.json.gz',evidence));assert.equal(hash(packed),identity.fiveRunsSha256);
  const saved=JSON.parse(gunzipSync(packed));assert.equal(saved.probeSha256,identity.probeSha256);
- const chromeBytes=gunzipSync(readFileSync(new URL('../../docs/evidence/dom-conformance-v0.8.11/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));
+ const chromeBytes=gunzipSync(readFileSync(new URL('./fixtures/historical/rerun-wpt-9a5b1cb47/chrome-report.json.gz',import.meta.url)));
  assert.equal(hash(chromeBytes),saved.chromeReportSha256);
  const chrome=JSON.parse(chromeBytes);assert.equal(saved.reports.length,5);let count=0;
  for(const report of saved.reports){

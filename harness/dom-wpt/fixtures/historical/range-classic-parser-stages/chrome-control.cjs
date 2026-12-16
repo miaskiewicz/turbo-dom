@@ -1,0 +1,13 @@
+const { chromium } = require('/private/tmp/surf-parity-tools/node_modules/playwright-core');
+const { readFileSync } = require('node:fs');
+const { createHash } = require('node:crypto');
+const root='/private/tmp/turbo-dom-wpt-checkout';
+const binary='/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const fixture='/dom/ranges/Range-set.html';
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const resources=[fixture,'/dom/common.js','/resources/testharness.js','/resources/testharnessreport.js'];
+const snap=`Array.from(document.body.childNodes,n=>[n.nodeName,n.nodeType===3?n.data:null])`;
+const first=`globalThis.__proof={first:${snap},events:[]};new MutationObserver(rs=>__proof.events.push(['mutation',rs.flatMap(r=>Array.from(r.addedNodes,n=>n.nodeName))])).observe(document.body,{childList:true});Promise.resolve().then(()=>__proof.events.push(['promise']));`;
+const common=`__proof.common=${snap};__proof.commonEvents=structuredClone(__proof.events);`;
+const last=`__proof.last=${snap};__proof.lastEvents=structuredClone(__proof.events);addEventListener('load',()=>{__proof.events.push(['load']);__proof.after=${snap}});throw Error('control stops fixture');`;
+(async()=>{const browser=await chromium.launch({executablePath:binary,headless:true});try{const page=await browser.newPage();await page.route('**/*',route=>{const path=new URL(route.request().url()).pathname;try{let body=readFileSync(root+path);if(path==='/resources/testharness.js')body=Buffer.from(first+'\n'+body.toString('utf8'));if(path==='/dom/common.js')body=Buffer.from(common+'\n'+body.toString('utf8'));if(path===fixture)body=Buffer.from(body.toString('utf8').replace(/<script>\s*"use strict";/,`<script>${last}\n"use strict";`));return route.fulfill({status:200,contentType:path===fixture?'text/html; charset=utf-8':'text/javascript; charset=utf-8',body})}catch{return route.fulfill({status:404,body:''})}});await page.goto('http://wpt.test'+fixture);const result=await page.evaluate(()=>window.__proof);console.log(JSON.stringify({version:browser.version(),chromeSha256:sha(readFileSync(binary)),sourceSha256:sha(readFileSync(__filename)),resources:Object.fromEntries(resources.map(p=>[p,sha(readFileSync(root+p))])),result},null,2));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -121,6 +121,8 @@
     "test:all": "npm run build && npm run build:css && npm run test:rust && npm test",
     "prepare": "git config core.hooksPath .githooks || true",
     "conformance": "node harness/conformance.mjs",
+    "conformance:dom:check": "node harness/dom-wpt/release-suite.mjs",
+    "conformance:dom:release": "python3 harness/dom-wpt/full-run-controller.py",
     "conformance:delta": "node harness/delta.mjs",
     "bench": "node bench/parse.mjs",
     "bench:construct": "node bench/construct.mjs",
