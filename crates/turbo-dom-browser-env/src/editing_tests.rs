@@ -644,6 +644,117 @@ fn edit_context_bounds_share_branded_geometry_and_copy_values() {
     );
 }
 
+#[test]
+fn edit_context_bounds_never_call_page_geometry_accessors() {
+    assert_eq!(
+        run_probe(
+            r#"(() => {
+        const context = new EditContext(), rect = new DOMRect(1,2,3,4), NativeRect = DOMRect;
+        let calls = 0;
+        const poison = () => { calls++; throw Error('page geometry'); };
+        for (const prototype of [DOMRect.prototype, DOMRectReadOnly.prototype]) {
+            for (const name of ['x','y','width','height']) Object.defineProperty(prototype, name, {get:poison,set:poison,configurable:true});
+        }
+        globalThis.DOMRect = globalThis.DOMRectReadOnly = poison;
+        globalThis['turbo-surf.geometry.factory'] = poison;
+        context.updateControlBounds(rect); context.updateSelectionBounds(rect);
+        context.updateCharacterBounds(0, [rect]);
+        const copy = context.characterBounds()[0];
+        return [calls, copy instanceof NativeRect, NativeRect.prototype.toJSON.call(copy)];
+    })()"#,
+            ""
+        ),
+        serde_json::json!([0,true,{"x":1,"y":2,"width":3,"height":4,"top":2,"right":4,"bottom":6,"left":1}])
+    );
+}
+
+fn geometry_test_record<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let object = v8::Local::<v8::Object>::try_from(args.get(0)).unwrap();
+    if args.length() == 2 {
+        rv.set_bool(set_interface_record(scope, object, args.get(1)));
+    } else if let Some(record) = get_interface_record(scope, object) {
+        rv.set(record);
+    }
+}
+
+#[test]
+fn edit_context_bounds_use_private_host_geometry_records_and_factory() {
+    with_control_doc("<!doctype html><body></body>", |scope, _| {
+        let global = scope.get_current_context().global(scope);
+        bind_method(scope, global, "__testGeometryRecord", geometry_test_record);
+        let factory = run_engine_script(scope, r#"
+            const record = globalThis.__testGeometryRecord; delete globalThis.__testGeometryRecord;
+            const create = Object.create;
+            const prototype = Object.create(null);
+            for (const name of ['x','y','width','height']) Object.defineProperty(prototype,name,{get(){throw Error('page getter')},set(){throw Error('page setter')}});
+            const factory = (x,y,width,height,readOnly) => {
+                const object = create(prototype);
+                record(object,{__proto__:null,kind:readOnly?'DOMRectReadOnly':'DOMRect',x,y,width,height});
+                return object;
+            };
+            globalThis.hostRect = factory(1,2,3,4);
+            globalThis.hostReadOnly = factory(1,2,3,4,true);
+            globalThis.hostPrototype = prototype;
+            return factory;
+        "#).unwrap();
+        let name = v8::String::new(scope, "turbo-surf.geometry.factory").unwrap();
+        let key = v8::Private::for_api(scope, Some(name));
+        assert_eq!(global.set_private(scope, key, factory), Some(true));
+        let foreign = {
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            let object = v8::Object::new(scope);
+            let record = v8::Object::new(scope);
+            let kind = v8::String::new(scope, "DOMRect").unwrap();
+            set_prop(scope, record, "kind", kind.into());
+            for (name, value) in [("x", 9), ("y", 8), ("width", 7), ("height", 6)] {
+                let value = v8::Integer::new(scope, value);
+                set_prop(scope, record, name, value.into());
+            }
+            assert!(set_interface_record(scope, object, record.into()));
+            object
+        };
+        set_prop(scope, global, "foreignRect", foreign.into());
+
+        assert_eq!(
+            read(
+                scope,
+                r#"(() => {
+            const context = new EditContext();
+            context.updateControlBounds(hostRect); context.updateSelectionBounds(hostRect);
+            context.updateCharacterBounds(3,[hostRect, foreignRect]);
+            const [copy, foreignCopy] = context.characterBounds();
+            globalThis.foreignCopy = foreignCopy;
+            const failures=[];
+            for (const object of [hostReadOnly,Object.create(hostPrototype),new Proxy(hostRect,{})]) {
+                try {context.updateControlBounds(object);failures.push(false)}catch(error){failures.push(error instanceof TypeError)}
+            }
+            return [Object.getPrototypeOf(copy)===hostPrototype, copy!==hostRect, failures];
+        })()"#
+            ),
+            "[true,true,[true,true,true]]"
+        );
+        let copy = get_prop(scope, global, "foreignCopy")
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let record = get_interface_record(scope, copy)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        for (name, value) in [("x", 9), ("y", 8), ("width", 7), ("height", 6)] {
+            assert_eq!(
+                get_prop(scope, record, name).unwrap().int32_value(scope),
+                Some(value)
+            );
+        }
+    });
+}
+
 /// Replay trusted-input steps: `eval` steps run as global scripts (like CDP Runtime.evaluate) and
 /// record their JSON completion value; `insertText` / `key` steps drive the embedder input entry.
 fn run_input_steps(steps: &serde_json::Value) -> serde_json::Value {

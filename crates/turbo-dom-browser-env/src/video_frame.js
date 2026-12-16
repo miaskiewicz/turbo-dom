@@ -50,6 +50,7 @@
     define(mutableProto,'constructor',{configurable:true,writable:true,value:MutableRect});define(mutableProto,Symbol.toStringTag,{configurable:true,value:'DOMRect'});define(MutableRect,'prototype',{writable:false});define(g,'DOMRect',{configurable:true,writable:true,value:MutableRect});
     define(rectProto,'constructor',{configurable:true,writable:true,value:RectImpl});define(rectProto,Symbol.toStringTag,{configurable:true,value:'DOMRectReadOnly'});define(RectImpl,'prototype',{writable:false});Rect=RectImpl;define(g,'DOMRectReadOnly',{configurable:true,writable:true,value:Rect});
   }
+  ns.captureEditContextRect(g.DOMRect);
   const defaultColor={__proto__:null,fullRange:true,matrix:'rgb',primaries:'bt709',transfer:'iec61966-2-1'};
   const proto={};
   const record=source=>{const m=host.frameRecord(source);if(!m||typeof m.clone!=='function')throw new ErrorType('Illegal invocation');return m;};

@@ -10,12 +10,76 @@ struct EditingInput(v8::Weak<v8::Function>);
 struct EditingDelete(v8::Weak<v8::Function>);
 fn_slots!([EditingInput, EditingDelete]);
 
-fn dispatch(
-    scope: &mut v8::PinScope,
-    args: v8::FunctionCallbackArguments,
+fn dispatch<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
     match args.get(0).to_rust_string_lossy(scope).as_str() {
+        "rectSnapshot" => {
+            let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
+                return;
+            };
+            // Host geometry is an opaque platform object with an engine-only interface record.
+            // The standalone fallback keeps its rectangle under the color metadata private key.
+            let kind = v8::String::new(scope, "kind").unwrap();
+            let values = if let Some(record) = get_interface_record(scope, object)
+                .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                .filter(|record| {
+                    record.has_own_property(scope, kind.into()) == Some(true)
+                        && get_str_prop(scope, *record, "kind").as_deref() == Some("DOMRect")
+                }) {
+                ["x", "y", "width", "height"].map(|name| get_prop(scope, record, name))
+            } else {
+                let name = v8::String::new(scope, "turbo-dom.VideoColorSpace.metadata").unwrap();
+                let key = v8::Private::for_api(scope, Some(name));
+                let Some(record) = object
+                    .get_private(scope, key)
+                    .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                else {
+                    return;
+                };
+                if !get_bool_prop(scope, record, "mutable") {
+                    return;
+                }
+                let Some(rect) = get_prop(scope, record, "rect")
+                    .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                else {
+                    return;
+                };
+                std::array::from_fn(|index| rect.get_index(scope, index as u32))
+            };
+            let Some(values) = values.into_iter().collect::<Option<Vec<_>>>() else {
+                return;
+            };
+            rv.set(v8::Array::new_with_elements(scope, &values).into());
+        }
+        "rectCreate" => {
+            // turbo-surf's existing geometry installer retains its trusted factory under this
+            // private key. No page global, prototype or constructor participates in allocation.
+            let global = scope.get_current_context().global(scope);
+            let name = v8::String::new(scope, "turbo-surf.geometry.factory").unwrap();
+            let key = v8::Private::for_api(scope, Some(name));
+            let Some(factory) = global
+                .get_private(scope, key)
+                .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
+            else {
+                return;
+            };
+            let Ok(bounds) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
+                return;
+            };
+            let Some(values) = (0..4)
+                .map(|index| bounds.get_index(scope, index))
+                .collect::<Option<Vec<_>>>()
+            else {
+                return;
+            };
+            let receiver = v8::undefined(scope).into();
+            if let Some(value) = factory.call(scope, receiver, &values) {
+                rv.set(value);
+            }
+        }
         "dispatch" => {
             // editing.js / edit_context.js dispatch their own events at an element or an
             // EditContext.
