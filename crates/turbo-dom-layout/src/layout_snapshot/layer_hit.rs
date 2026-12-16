@@ -103,14 +103,27 @@ fn guarded_matrix_transform(style: &crate::ComputedStyle) -> bool {
     count == 6 && determinant.is_finite() && determinant.abs() >= 1.0 / 4096.0
 }
 
-fn guarded_style(
-    style: &crate::ComputedStyle,
-    tag: &str,
-    allow_scroll: bool,
-    allow_rounded: bool,
-    allow_matrix: bool,
-    allow_vector: bool,
-) -> bool {
+#[derive(Clone, Copy)]
+enum CaptureProfile {
+    Hit { scroll: bool },
+    Rounded,
+    Affine,
+    Vector,
+}
+
+impl CaptureProfile {
+    fn flags(self) -> (bool, bool, bool, bool) {
+        match self {
+            Self::Hit { scroll } => (scroll, false, false, false),
+            Self::Rounded => (true, true, false, false),
+            Self::Affine => (true, true, true, false),
+            Self::Vector => (true, true, true, true),
+        }
+    }
+}
+
+fn guarded_style(style: &crate::ComputedStyle, tag: &str, profile: CaptureProfile) -> bool {
+    let (allow_scroll, allow_rounded, allow_matrix, allow_vector) = profile.flags();
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
     }
@@ -384,10 +397,7 @@ impl LayoutSnapshot {
         styles: &SourceStyles,
         identity: &LayerCaptureIdentity,
         observed_revision: u64,
-        allow_scroll: bool,
-        allow_rounded: bool,
-        allow_matrix: bool,
-        allow_vector: bool,
+        profile: CaptureProfile,
     ) -> Result<(BTreeSet<SourceId>, BTreeSet<SourceId>), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         if layers.identity != *identity
@@ -473,14 +483,7 @@ impl LayoutSnapshot {
                             return Err(Error::UnsupportedStyle);
                         }
                     }
-                    if !guarded_style(
-                        &entry.style,
-                        &entry.tag,
-                        allow_scroll,
-                        allow_rounded,
-                        allow_matrix,
-                        allow_vector,
-                    ) {
+                    if !guarded_style(&entry.style, &entry.tag, profile) {
                         return Err(Error::UnsupportedStyle);
                     }
                     if entry.tag == "span" {
@@ -600,7 +603,7 @@ impl LayoutSnapshot {
     }
 
     /// Same-capture admission for analytic clip geometry, not native hit results.
-    /// Existing hit entry points always use allow_rounded=false.
+    /// Existing hit entry points always use `allow_rounded=false`.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn native_layer_rounded_clip_scroll_admission(
         &self,
@@ -620,10 +623,7 @@ impl LayoutSnapshot {
             styles,
             identity,
             observed_revision,
-            true,
-            true,
-            false,
-            false,
+            CaptureProfile::Rounded,
         )?;
         Ok(offsets)
     }
@@ -648,10 +648,7 @@ impl LayoutSnapshot {
             styles,
             identity,
             observed_revision,
-            true,
-            true,
-            true,
-            false,
+            CaptureProfile::Affine,
         )?;
         Ok(offsets)
     }
@@ -676,10 +673,7 @@ impl LayoutSnapshot {
             styles,
             identity,
             observed_revision,
-            true,
-            true,
-            true,
-            true,
+            CaptureProfile::Vector,
         )?;
         Ok(offsets)
     }
@@ -715,10 +709,9 @@ impl LayoutSnapshot {
             styles,
             identity,
             observed_revision,
-            allow_scroll,
-            false,
-            false,
-            false,
+            CaptureProfile::Hit {
+                scroll: allow_scroll,
+            },
         )?;
         let hits = crate::cssom_view::hit::elements_at_point(self, styles, offsets, point)
             .map_err(|_| Error::NativeHitUnavailable)?;
@@ -1431,34 +1424,22 @@ mod tests {
         assert!(guarded_style(
             &style("hidden"),
             "div",
-            true,
-            false,
-            false,
-            false
+            CaptureProfile::Hit { scroll: true }
         ));
         assert!(!guarded_style(
             &style(" hidden "),
             "div",
-            true,
-            false,
-            false,
-            false
+            CaptureProfile::Hit { scroll: true }
         ));
         assert!(!guarded_style(
             &style("hidden\u{a0}"),
             "div",
-            true,
-            false,
-            false,
-            false
+            CaptureProfile::Hit { scroll: true }
         ));
         assert!(!guarded_style(
             &style("hidden\u{b}"),
             "div",
-            true,
-            false,
-            false,
-            false
+            CaptureProfile::Hit { scroll: true }
         ));
     }
     #[test]
