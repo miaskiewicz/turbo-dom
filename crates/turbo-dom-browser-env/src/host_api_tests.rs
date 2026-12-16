@@ -1789,6 +1789,72 @@ fn canvas_pattern_html_image_pixels_follow_host_state_across_realms() {
 }
 
 #[test]
+fn image_source_mutation_matches_chrome158_and_cancels_stale_pixels() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let global = scope.get_current_context().global(scope);
+        for (name, alias) in [
+            ("canvasHost", "__canvasImageTest"),
+            ("imageHost", "__imageStateTest"),
+        ] {
+            let key = v8::String::new(scope, name).unwrap();
+            let value = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), value);
+        }
+        let probe = include_str!("image_source_lifecycle_probe.js");
+        eval(scope, &format!("globalThis.__sourceResult=null;({probe}).then(v=>__sourceResult=v,e=>__sourceResult=String(e))"));
+        scope.perform_microtask_checkpoint();
+        let actual = eval(scope, "__sourceResult").to_rust_string_lossy(scope);
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("image_source_lifecycle_chrome158.json")).unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&actual).unwrap(),
+            control["result"]
+        );
+        let actual = json(
+            scope,
+            r#"(() => {
+          const i=new Image(),c=__canvasImageTest,h=__imageStateTest,ctx=document.createElement('canvas').getContext('2d');
+          i.src='data:x';h.setState(i,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          c.setImageSourcePixels(i,1,1,new Uint8Array([9,8,7,255]));const saved=ctx.createPattern(i,'repeat');
+          i.src='data:y';const denied=c.setImageSourcePixels(i,1,1,new Uint8Array([1,2,3,255]))===false;
+          ctx.fillStyle=saved;ctx.fillRect(0,0,1,1);
+          const rgba=JSON.parse(c.snapshotJSON(ctx))[0][2].__canvasPattern.rgba;
+          globalThis.__decodeResult='pending';i.decode().then(()=>__decodeResult='resolved',e=>__decodeResult=e.name);
+          i.setAttribute('src','data:z');
+          h.setState(i,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:z'});
+          const unknown=ctx.createPattern(i,'repeat');ctx.fillStyle=unknown;ctx.fillRect(0,0,1,1);
+          let missing=false;try{c.snapshotJSON(ctx)}catch(e){missing=e.name==='NotSupportedError'}
+          return [denied,rgba,missing];
+        })()"#,
+        );
+        assert_eq!(actual, r#"[true,[9,8,7,255],true]"#);
+        scope.perform_microtask_checkpoint();
+        assert_eq!(
+            eval(scope, "__decodeResult").to_rust_string_lossy(scope),
+            "EncodingError"
+        );
+        assert_eq!(json(scope, r#"(() => {
+          const f=document.createElement('iframe');document.body.append(f);
+          const image=f.contentDocument.createElement('img');image.src='data:one';
+          __imageStateTest.setState(image,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'data:one'});
+          Object.defineProperty(image,'src',{get(){throw Error('guest src')},set(){throw Error('guest src')}});
+          Element.prototype.setAttribute.call(image,'src','data:two');
+          const before=[image.complete,image.naturalWidth,image.currentSrc];
+          document.adoptNode(image);
+          __imageStateTest.setState(image,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'data:two'});
+          Element.prototype.setAttribute.call(image,'src','data:three');
+          return [before,[image.complete,image.naturalWidth,image.currentSrc]];
+        })()"#), r#"[[false,3,"data:one"],[false,3,"data:two"]]"#);
+    });
+}
+
+#[test]
 fn canvas_pattern_without_video_frames_is_transparent() {
     let answer = canvas_host_probe(
         r#"(() => {

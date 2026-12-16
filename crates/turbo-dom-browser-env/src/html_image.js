@@ -837,6 +837,32 @@
     define(imageRecord(image), "imageState", { __proto__: null, value: copy, writable: true, configurable: true });
     flushDecodes(image);
   };
+  // A new request cannot draw the previous request's bytes. Saved patterns
+  // keep their own pixels; source dimensions stay until the host completes it.
+  const sourceChanged = (image) => {
+    const record = getRecord(image);
+    if (!record || !own(record, "imageState")) return;
+    const previous = record.imageState;
+    // Responsive request selection is still host-owned.
+    if (apply(getAttribute, image, ["srcset"])) return;
+    const parent = apply(parentOf, image, []);
+    if (parent && isHTML(parent, "picture")) return;
+    const source = apply(getAttribute, image, ["src"]);
+    const url = source ? resolve(image, source) : "";
+    if (previous.complete && previous.naturalWidth > 0 && previous.naturalHeight > 0 && url && url === previous.currentSrc) return;
+    clearCanvasPixels(image);
+    if (own(record, "imagePendingDecodes")) {
+      const waiting = record.imagePendingDecodes;
+      delete record.imagePendingDecodes;
+      for (let i = 0; i < waiting.length; i++) waiting[i](undefined);
+    }
+    define(record, "imageState", { __proto__: null, value: {
+      __proto__: null, complete: !url,
+      naturalWidth: url ? previous.naturalWidth : 0,
+      naturalHeight: url ? previous.naturalHeight : 0,
+      currentSrc: url ? previous.currentSrc : "",
+    }, writable: true, configurable: true });
+  };
   const imageHost = {
     __proto__: null,
     // The source to load for an image (turbo-dom#71): {url, density} — the absolute URL the
@@ -916,7 +942,7 @@
   define(ImageFactory, "prototype", { value: P, writable: false, enumerable: false, configurable: false });
   define(g, "Image", { value: ImageFactory, writable: true, enumerable: false, configurable: true });
   define(ns, "imageStateService", { __proto__: null, value: {
-    __proto__: null, decode: decodeImage, publish: publishState,
+    __proto__: null, decode: decodeImage, publish: publishState, sourceChanged,
   }, configurable: true });
   const documentRecord = getRecord(g.document) || { kind: "Document" };
   documentRecord.imageHost = imageHost;

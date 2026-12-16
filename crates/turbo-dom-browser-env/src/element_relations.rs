@@ -47,6 +47,7 @@ pub(super) fn attribute_changed<'s>(
         selection::type_changed(scope, element);
     }
     if name == "src" {
+        collection_records::image_source_changed(scope, element);
         html_media::attribute_changed(scope, element);
     }
     if !name.starts_with("aria-") && !matches!(name, "popovertarget" | "commandfor" | "interestfor")
