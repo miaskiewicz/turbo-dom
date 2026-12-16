@@ -87,6 +87,7 @@
           if(old.head&&!sameRealm(entry.source,entry.target)){
             for(let item=old.head;item;item=item.next){
               if(++messages>4096)throw new RangeErrorValue('Queued transfer exceeds the message budget');
+              if(entry.depth>=32)throw new Exception('Port transfer graph exceeds depth budget','NotSupportedError');
               for(let i=item.ports.length-1;i>=0;i--)push(item.ports[i],entry.target,entry.depth+1);
             }
           }
