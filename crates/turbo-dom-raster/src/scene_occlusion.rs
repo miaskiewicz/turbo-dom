@@ -35,6 +35,7 @@ pub enum SceneOpaqueOcclusionProfile {
     PlainSolidBoxes,
     ClippedAffineSolidBoxes,
     VectorClippedAffineSolidBoxes,
+    TranslucentSolidBoxes,
 }
 
 /// Same-snapshot native mask input in its owner's border-box coordinates.
@@ -101,7 +102,12 @@ impl PaintInput for TracePaint<'_> {
     }
 }
 
-fn solid_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>, clipped: bool) -> bool {
+fn solid_boxes<'a>(
+    fragment: &'a Fragment,
+    output: &mut Vec<&'a Fragment>,
+    clipped: bool,
+    translucent: bool,
+) -> bool {
     if output.len() == 32
         || ![fragment.x, fragment.y, fragment.width, fragment.height]
             .iter()
@@ -127,7 +133,7 @@ fn solid_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>, clipp
             shadow,
             gradient,
             transform,
-        } if background.is_none_or(|color| color.a == 0 || color.a == 255)
+        } if (translucent || background.is_none_or(|color| color.a == 0 || color.a == 255))
             && !border.any_visible()
             && (clipped || !border_radius.is_rounded())
             && (!clipped
@@ -144,7 +150,7 @@ fn solid_boxes<'a>(fragment: &'a Fragment, output: &mut Vec<&'a Fragment>, clipp
     fragment
         .paint_order()
         .into_iter()
-        .all(|index| solid_boxes(&fragment.children[index], output, clipped))
+        .all(|index| solid_boxes(&fragment.children[index], output, clipped, translucent))
 }
 
 fn clip_geometry(rect: [f32; 4], radii: turbo_dom_layout::BorderRadii) -> bool {
@@ -229,6 +235,27 @@ impl PreparedPaintScene {
         )
     }
 
+    /// Sampled opaque overwrites with translucent solid background fills.
+    /// Retains bounded affine/rounded clip admission. A witness must still be a
+    /// later single fill with original alpha 255 and independent replay alpha 255.
+    /// Translucent covers alone never certify; opacity groups remain refused.
+    pub fn component_translucent_solid_opaque_occlusion_samples(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<SceneOpaqueOcclusionEvidence, SceneSourceError> {
+        self.opaque_occlusion_profile(
+            selection,
+            page,
+            scale,
+            points,
+            SceneOpaqueOcclusionProfile::TranslucentSolidBoxes,
+        )
+        .map(|receipt| receipt.occlusion)
+    }
+
     fn opaque_occlusion_profile(
         &self,
         selection: &SceneSelection,
@@ -280,6 +307,7 @@ impl PreparedPaintScene {
             self.snapshot.galley(),
             &mut fragments,
             profile != SceneOpaqueOcclusionProfile::PlainSolidBoxes,
+            profile == SceneOpaqueOcclusionProfile::TranslucentSolidBoxes,
         ) || fragments.len() != self.snapshot.fragments().len()
         {
             return Err(fail());
