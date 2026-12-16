@@ -9,3 +9,11 @@ On original WPT e4262470e942d456c363f674c6b5eec749845aca, `Document-cloneNode-ba
 The 31 focused tests cover the recorded clone/base lifecycle, private hostile getters, base removal and URL conversion regressions. `Node-contains-xml.xml` remains separate host work: its old VM route catches a genuine foreign-realm TypeError. This packet does not fix that route or claim a full battery, parser encoding parity, or a full Window realm.
 
 `targeted-proof-v1.json.gz` is a closed map of UTF-8 files. `validation-manifest-v1.json` binds each entry and current source. The required normal parser build is retained; root authored index files were restored after generated code. The normal hook on source `7f6c0cb9b` passed: 2,430 total, 2,427 pass, zero ordinary fail, one skip and two existing TODO; 100% lines/functions and 97.39% printed branches. Its complete log is in `normal-commit-v1.log.gz`.
+
+## Active base priority follow-up
+
+Independent review found that an empty or whitespace-only active base incorrectly fell through to the new clone override. The private cache now distinguishes an active base from no base. An active base, including empty, invalid, data and JavaScript href cases, keeps its fallback ahead of the clone override. Removing its href or removing the base permits the override again. Prior behavior for documents without an override stays the same.
+
+The new reviewed `xml-clone-base-priority` control was recorded through the normal wrapper on the exact pinned Chrome 158 binary. All nodes are detached parsed XML documents in a fresh offline about:blank page; the attribute URLs are never navigated. The recorded URL scope is about:blank. This does not claim inherited document URL parity for data pages. The original reviewer before capture is retained separately and is not presented as a wrapper recording.
+
+`base-priority-proof-v1.json.gz` and `base-priority-manifest-v1.json` preserve the 33 focused checks, fresh official control recording log and new original WPT replay. Previous v1 packets and their source identities remain unchanged. The new control adds 12 lifecycle observations per mode; strict mode differs only when no active base remains and its saved override takes effect. The original WPT result remains 3/3 strict, 2/3 Chrome, plus MathML Attr 6/6 in both modes. Normal follow-up hook is pending.

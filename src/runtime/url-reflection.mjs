@@ -168,7 +168,9 @@ export function documentBaseAttributeChanged(target, name, namespace=null) {
 }
 
 export function documentBaseURL(doc) {
-  return apply(baseWeakGet, documentBases, [doc])?.url ?? apply(baseWeakGet, documentBaseOverrides, [doc]) ?? documentURL(doc);
+  const cached = apply(baseWeakGet, documentBases, [doc]);
+  if (cached?.base) return cached.url ?? documentURL(doc);
+  return apply(baseWeakGet, documentBaseOverrides, [doc]) ?? documentURL(doc);
 }
 
 export function reflectedURL(element, attribute) {
