@@ -321,7 +321,7 @@ fn text_fragment(
     let ascent = face.ascent_px(size);
     let mut pen = 0.0;
     let glyphs = face
-        .shape(text)
+        .shape_shared(text)
         .iter()
         .copied()
         .map(|g| {

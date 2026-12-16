@@ -38,9 +38,9 @@ fn plans_preserve_fresh_shaping_across_scripts_clusters_and_directions() {
         "",
     ];
     for text in inputs {
-        assert_eq!(f.shape(text), control(&f, text, None), "{text:?}");
+        assert_eq!(f.shape_shared(text), control(&f, text, None), "{text:?}");
         for rtl in [false, true] {
-            assert_eq!(f.shape_in(text, rtl), control(&f, text, Some(rtl)));
+            assert_eq!(f.shape_in_shared(text, rtl), control(&f, text, Some(rtl)));
         }
     }
 }
@@ -51,8 +51,14 @@ fn face_aliases_share_plans_but_collection_indexes_do_not() {
     let alias = first.with_family("other family");
     assert!(Arc::ptr_eq(&first.shape_cache, &alias.shape_cache));
     assert!(!Arc::ptr_eq(&first.shape_cache, &second.shape_cache));
-    assert_eq!(first.shape("Office"), control(&first, "Office", None));
-    assert_eq!(second.shape("Office"), control(&second, "Office", None));
+    assert_eq!(
+        first.shape_shared("Office"),
+        control(&first, "Office", None)
+    );
+    assert_eq!(
+        second.shape_shared("Office"),
+        control(&second, "Office", None)
+    );
 }
 
 fn language_buffer(language: usize) -> UnicodeBuffer {
@@ -109,7 +115,7 @@ fn utf16_units_keep_replacement_glyphs_and_source_clusters() {
     let original = [65, 0xd800, 66, 0xdc00];
     let first = f.shape_original_utf16(&original);
     for i in 0..256 {
-        let _ = f.shape(&format!("Item {i}"));
+        let _ = f.shape_shared(&format!("Item {i}"));
     }
     let second = f.shape_original_utf16(&original);
     assert_eq!(first, second);
@@ -123,7 +129,7 @@ fn concurrent_shaping_keeps_face_plan_and_glyph_results_isolated() {
     let threads: Vec<_> = (0..4)
         .map(|_| {
             let cloned = f.clone();
-            std::thread::spawn(move || cloned.shape("Office 123"))
+            std::thread::spawn(move || cloned.shape_shared("Office 123"))
         })
         .collect();
     for thread in threads {
@@ -139,7 +145,7 @@ fn distinct_strings_reuse_one_plan_despite_glyph_cache_churn() {
     crate::perf::reset();
     for _ in 0..2 {
         for i in 0..512 {
-            let _ = f.shape(&format!("Item {i}"));
+            let _ = f.shape_shared(&format!("Item {i}"));
         }
     }
     assert_eq!(crate::perf::count("font.shape"), 1024);
@@ -151,9 +157,9 @@ fn distinct_strings_reuse_one_plan_despite_glyph_cache_churn() {
 fn glyph_cache_clock_rollover_keeps_immutable_plans() {
     let f = face();
     crate::perf::reset();
-    let _ = f.shape("Item");
+    let _ = f.shape_shared("Item");
     f.shape_cache.lock().unwrap().clock = u64::MAX;
-    assert_eq!(f.shape("Another"), control(&f, "Another", None));
+    assert_eq!(f.shape_shared("Another"), control(&f, "Another", None));
     assert_eq!(crate::perf::count("font.shape_plan"), 1);
     assert_eq!(f.shape_cache.lock().unwrap().plans.entries.len(), 1);
 }

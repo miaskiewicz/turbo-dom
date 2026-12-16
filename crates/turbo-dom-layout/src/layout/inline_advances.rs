@@ -150,7 +150,7 @@ fn space_kerning_pair<'a>(word: &'a Word, next: &'a Word) -> Option<(&'a Seg, ch
 fn space_kerning(word: &Word, next: &Word, scale: f32) -> Option<[f64; 3]> {
     let (space, before, after) = space_kerning_pair(word, next)?;
     let advances = |text: &str| {
-        let glyphs = space.face.shape(text);
+        let glyphs = space.face.shape_shared(text);
         native_text_advance::advances(&space.face, (space.font_size, scale), &glyphs, 0.0)
     };
     let joined = advances(&format!("{before} {after}"));
@@ -261,15 +261,15 @@ mod tests {
         .unwrap();
         // This real face decomposes ALEF WITH MADDA ABOVE into a mark and base.
         // The adjustment's one-glyph-per-character premise therefore does not hold.
-        assert!(face.shape("\u{0622}").len() > 1);
+        assert!(face.shape_shared("\u{0622}").len() > 1);
         let decomposed = arabic_words("\u{0622} \u{0627}", &face);
         assert!(super::space_kerning_pair(&decomposed[0], &decomposed[1]).is_some());
         assert!(super::space_kerning(&decomposed[0], &decomposed[1], 1.0).is_none());
 
         // The same source/face with ordinary ALEF on each side is a genuine
         // three-glyph pair and must remain eligible for the adjustment.
-        assert_eq!(face.shape("\u{0627}").len(), 1);
-        assert_eq!(face.shape("\u{0627} \u{0627}").len(), 3);
+        assert_eq!(face.shape_shared("\u{0627}").len(), 1);
+        assert_eq!(face.shape_shared("\u{0627} \u{0627}").len(), 3);
         let ordinary = arabic_words("\u{0627} \u{0627}", &face);
         let deltas = super::space_kerning(&ordinary[0], &ordinary[1], 1.0).unwrap();
         assert!(deltas.iter().all(|value| value.is_finite()));

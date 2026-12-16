@@ -295,3 +295,21 @@ fn is_cff_tells_cff_outlines_from_truetype() {
     let warsaw = FontFace::from_bytes(load("WarsawGothic-BnBV.otf"), "Warsaw", 400, false).unwrap();
     assert!(warsaw.is_cff());
 }
+
+#[test]
+fn shaping_keeps_owned_vec_api() {
+    let face = evolventa();
+    let mut glyphs: Vec<turbo_dom_layout::text::ShapedGlyph> = face.shape("office");
+    let expected = glyphs.clone();
+    for glyph in &glyphs {
+        assert!(glyph.glyph_id != 0);
+    }
+    glyphs.clear();
+    assert_eq!(face.shape("office"), expected);
+    let mut directed: Vec<turbo_dom_layout::text::ShapedGlyph> = face.shape_in("office", false);
+    for glyph in &directed {
+        assert!(glyph.glyph_id != 0);
+    }
+    directed.clear();
+    assert_eq!(face.shape_in("office", false), expected);
+}

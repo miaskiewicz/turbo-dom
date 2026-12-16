@@ -221,7 +221,7 @@ impl FontFace {
 
     fn canvas_shape(&self, text: &str, options: CanvasTextOptions) -> Vec<super::ShapedGlyph> {
         if options.shaping != CanvasShaping::NoKerning {
-            return self.shape(text).to_vec();
+            return self.shape_shared(text).to_vec();
         }
         let mut glyphs = self.no_kern_glyphs(text);
         if self.hebrew_marks_visual_order(text, &glyphs) == Some(true) {
@@ -276,7 +276,7 @@ impl FontFace {
         {
             return None;
         }
-        let normal = self.shape(text);
+        let normal = self.shape_shared(text);
         if glyphs.len() != normal.len() {
             return None;
         }

@@ -441,7 +441,7 @@ fn primary_cluster_coverage(
     let mut coverage = std::collections::BTreeMap::new();
     for glyph in original
         .map_or_else(
-            || run.face.shape(&run.text),
+            || run.face.shape_shared(&run.text),
             |units| run.face.shape_original_utf16(units),
         )
         .iter()
@@ -2613,7 +2613,7 @@ fn shape_seg(seg: &Seg, pen_x: f32, baseline: f32, policy: (bool, bool, NativeSc
     let mut x = pen_x;
     let mut native_x = f64::from(pen_x);
     let shaped = seg.original_units.as_deref().map_or_else(
-        || seg.face.shape_in(&seg.text, seg.level % 2 == 1),
+        || seg.face.shape_in_shared(&seg.text, seg.level % 2 == 1),
         |units| seg.face.shape_original_utf16(units),
     );
     let right_to_left = source_shaper_is_rtl(seg, capture_sources);
@@ -3748,7 +3748,7 @@ mod tests {
             run: GlyphRun {
                 node_id: NodeId(7),
                 glyphs: vec![PositionedGlyph {
-                    glyph_id: face.shape("A")[0].glyph_id,
+                    glyph_id: face.shape_shared("A")[0].glyph_id,
                     x: 0.0,
                     y: 0.0,
                     text_start: 0,

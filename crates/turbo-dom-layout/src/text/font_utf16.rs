@@ -45,7 +45,7 @@ impl FontFace {
         chunk: &mut String,
         offset: &mut usize,
     ) {
-        output.extend(self.shape(chunk).iter().copied().map(|mut glyph| {
+        output.extend(self.shape_shared(chunk).iter().copied().map(|mut glyph| {
             glyph.cluster += *offset as u32;
             glyph
         }));
@@ -57,7 +57,7 @@ impl FontFace {
         // UTF-16 buffer decoding replaces the invalid scalar before shaping;
         // the host fallback hint used the original source identity separately.
         debug_assert!((0xd800..=0xdfff).contains(&unit));
-        let mut glyph = self.shape("\u{fffd}")[0];
+        let mut glyph = self.shape_shared("\u{fffd}")[0];
         glyph.cluster = offset as u32;
         glyph
     }
@@ -121,7 +121,7 @@ mod tests {
         assert_eq!(face.measure_original_utf16(&[], 13.0, 0.0), 0.0);
         assert_eq!(
             face.shape_original_utf16(&[0x61, 0xd83d, 0xde00, 0x62]),
-            face.shape("a😀b")
+            face.shape_shared("a😀b")
         );
     }
     #[test]
@@ -167,7 +167,7 @@ mod tests {
             assert!(fallback.has_glyph(char::REPLACEMENT_CHARACTER));
             assert_eq!(
                 fallback.shape_original_utf16(&[0xd800]),
-                fallback.shape("\u{fffd}")
+                fallback.shape_shared("\u{fffd}")
             );
         }
     }

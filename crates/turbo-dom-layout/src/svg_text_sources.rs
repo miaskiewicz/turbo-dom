@@ -127,7 +127,7 @@ impl SvgTextSourceMap {
         if self.text.chars().count() > MAX_SHAPING_SCALARS {
             return Err(SvgTextSourceError::Budget);
         }
-        let glyphs = face.shape_in(&self.text, rtl);
+        let glyphs = face.shape_in_shared(&self.text, rtl);
         self.map_glyphs(&glyphs)
     }
 
@@ -675,7 +675,7 @@ mod tests {
             units: &units,
         }])
         .unwrap();
-        let glyphs = face.shape_in(source.text(), true);
+        let glyphs = face.shape_in_shared(source.text(), true);
         let mapped = source.shape(face, true).unwrap();
         assert_eq!(
             mapped.iter().map(|g| g.glyph.cluster).collect::<Vec<_>>(),

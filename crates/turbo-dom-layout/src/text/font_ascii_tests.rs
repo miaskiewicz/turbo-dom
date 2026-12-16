@@ -96,12 +96,12 @@ fn ascii_shortcut_preserves_real_glyphs_forced_domains_and_original_units() {
     ] {
         for rtl in [true, false, true] {
             assert_eq!(
-                face.shape_in(text, rtl),
+                face.shape_in_shared(text, rtl),
                 control_shape(&face, text, Some(rtl)),
                 "{text:?} rtl={rtl}"
             );
             assert_eq!(
-                face.shape(text),
+                face.shape_shared(text),
                 control_shape(&face, text, None),
                 "raw {text:?}"
             );
@@ -125,18 +125,18 @@ fn ascii_shortcut_preserves_real_glyphs_forced_domains_and_original_units() {
 fn cached_ascii_shape_in_does_not_allocate_a_direction_guess_buffer() {
     let face = face();
     let text = "Invoice 123.45";
-    let ltr = face.shape_in(text, false);
-    let rtl = face.shape_in(text, true);
+    let ltr = face.shape_in_shared(text, false);
+    let rtl = face.shape_in_shared(text, true);
     assert_ne!(ltr, rtl);
     crate::perf::reset();
     for _ in 0..128 {
-        assert_eq!(face.shape_in(text, false), ltr);
-        assert_eq!(face.shape_in(text, true), rtl);
+        assert_eq!(face.shape_in_shared(text, false), ltr);
+        assert_eq!(face.shape_in_shared(text, true), rtl);
     }
     assert_eq!(crate::perf::count("font.direction_guess_buffer"), 0);
     assert_eq!(crate::perf::count("font.shape"), 0);
     assert_eq!(
-        face.shape_in("אבג", false),
+        face.shape_in_shared("אבג", false),
         control_shape(&face, "אבג", Some(false))
     );
     assert_eq!(crate::perf::count("font.direction_guess_buffer"), 1);
