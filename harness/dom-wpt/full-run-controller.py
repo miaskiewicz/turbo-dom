@@ -10,6 +10,18 @@ assert not out.is_relative_to(repo),'write evidence outside the immutable source
 if a.prepare_only:
  status=subprocess.check_output(['git','-C',str(repo),'status','--porcelain','--untracked-files=all'],text=True)
  print(json.dumps({'state':'prepared only; no build, payload load, host control or WPT execution','requestedSource':a.source,'observedHead':subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip(),'sourceStatus':status,'outMustBeFresh':not out.exists(),'pathsExist':{str(x):pathlib.Path(x).exists() for x in [a.wpt,a.sdk,a.chrome,a.playwright,node,node_gyp,headers,a.frozen_selection]},'sequence':['fresh Chrome158','npm chrome-158','browserEnv chrome-158','npm spec','browserEnv spec'],'requiredContract':'ordinary Window + default built-in native parser uses genuine default Observable and auto native HTMLCollection on this qualified Node26 host; no opt-in override','receiptPolicy':'Fresh generated receipts are retained in the evidence directory; existing untracked receipts cause clean-source rejection and are never deleted or ignored. Use a separate clean checkout.','runGate':'Final source merge and coordinated build slot must be confirmed before --execute-all.'},indent=2));raise SystemExit(0)
+def require_owned_directory(base, relative, reject_child_links=False):
+ directory=base/relative
+ assert directory.resolve().is_relative_to(base),'write directory resolves outside source checkout: '+relative
+ current=base
+ for part in pathlib.Path(relative).parts:
+  current=current/part
+  assert not current.is_symlink(),'write directory has a symlink parent: '+str(current)
+ if reject_child_links and directory.exists():
+  assert all(not child.is_symlink() for child in directory.rglob('*')),'existing build tree has symlinks: '+relative
+for relative in ['native-css','native-promise','native-collections']:
+ require_owned_directory(repo,relative)
+require_owned_directory(repo,'native-promise/build',True)
 assert not out.exists(),'refusing to reuse an evidence directory'
 out.mkdir(parents=True);art.mkdir();logs.mkdir()
 frozen=json.loads(pathlib.Path(a.frozen_selection).read_text());assert frozen['count']==401 and frozen['selectionSha256']=='2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3'
