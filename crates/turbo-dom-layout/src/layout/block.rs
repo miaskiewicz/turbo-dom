@@ -2295,7 +2295,9 @@ fn defer_this_kid(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
         && contains_positioned(parent)
         && ctx.abs_cb_h == 0.0
         && !(ctx.html_font_metrics && ctx.abs_cb_h_known);
+    // A refinement pass already has the owner's final height, including BFC floats.
     let transformed_fixed = kbs.position == Position::Fixed
+        && ctx.fixed_heights.is_none()
         && parent.transform.is_some()
         && parent.height == LengthPct::Auto
         && ctx.fixed_cb.is_some();
