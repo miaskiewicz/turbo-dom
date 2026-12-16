@@ -1884,24 +1884,30 @@ function namespaceLookupUri(element, prefix) {
   return null;
 }
 
-function setAttributeNodeInternal(owner, attr) {
-  if(!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
-  const state = attributeState(attr);
-  if (!state) throw new TypeError('Expected Attr');
+function prepareAttributeNodeOwner(owner,state) {
   let previousOwner = attributeOwner(state);
   if (previousOwner && previousOwner !== owner) throw domError('InUseAttributeError', 'Attribute is already in use');
   prepareDocumentBaseAttribute(owner,state.source.name,attributeNamespace(state.source));
   previousOwner=attributeOwner(state);
   if(previousOwner && previousOwner!==owner) throw domError('InUseAttributeError','Attribute is already in use');
+}
+function replaceAttributeNodeRow(state,attrs,index,spec,previous) {
+  state.source.name=state.localName; state.source.namespace=state.namespace;
+  state.source.prefix=index>=0 && !spec ? attrs[index].prefix : state.prefix; // DOM-DEVIATION:attribute-node-prefix: Chrome retains the element slot prefix.
+  if (index < 0) piAppend(attrs, state.source); else { attributeState(previous).owner=null; attrs[index] = state.source; }
+}
+function setAttributeNodeInternal(owner, attr) {
+  if(!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
+  const state = attributeState(attr);
+  if (!state) throw new TypeError('Expected Attr');
+  prepareAttributeNodeOwner(owner,state);
   const attrs = privateAttributeRows(owner) ?? (setPrivateAttributeRows(owner, buildElementAttributes(owner)));
   const index = attributeRowIndex(attrs, row => attributeNamespace(row) === state.namespace && row.name === state.localName);
   const spec=index>=0 && documentUsesStandard(privateOwner(owner),'attribute-node-prefix');
   const previous = index < 0 ? null : attributeSnapshot(owner,attrs[index],spec ? undefined : state.prefix);
   if (previous === attr) return attr;
   const old = previous ? attributeState(previous).source.value : null;
-  state.source.name=state.localName; state.source.namespace=state.namespace;
-  state.source.prefix=index>=0 && !spec ? attrs[index].prefix : state.prefix; // DOM-DEVIATION:attribute-node-prefix: Chrome retains the element slot prefix.
-  if (index < 0) piAppend(attrs, state.source); else { attributeState(previous).owner=null; attrs[index] = state.source; }
+  replaceAttributeNodeRow(state,attrs,index,spec,previous);
   state.owner = owner; setPrivateOwner(attr, privateOwner(owner));
   resetNewlySelectable(owner, qualifiedAttributeName(state.source), old,attributeNamespace(state.source));
   notifyMutation(owner, 'attributes', null, null, null, state.source.name, old, null, attributeNamespace(state.source));
@@ -3546,6 +3552,35 @@ export function loadHtmlDocument(doc, soa, exact) {
   const prepared={buffer,children:built.children,inert:built.inert,mode:exact.nodes[0].value};
   return cssOriginApply(htmlPiDocumentLoad,doc,[soa,prepared,htmlPiDocumentLoadToken]);
 }
+function fragmentPiParser(binding,source,name,hasPiMarker,unitMode) {
+  return unitMode ? (source.length <= 1048576 ? htmlPiOwnValue(binding, 'parseHtmlPiFragmentUnits') : undefined)
+    : hasPiMarker && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source)
+      ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
+}
+function fragmentPiFormContext(context,contextNamespace,contextName,encoding) {
+  return encoding !== undefined && (contextNamespace === '' || contextNamespace === 'svg' || contextNamespace === 'math')
+      && htmlPiOwnValue(context, '__ns') === contextNamespace && typeof contextName === 'string'
+    ? htmlPiFormAncestor(context) : undefined;
+}
+function fragmentPiContext(piParser,doc,context) {
+  const piContext = typeof piParser === 'function' && isHtmlDocument(doc)
+    && context !== null && cssNativeElementBrand(context);
+  const contextNamespace = piContext ? collectionElementNamespace(context) : undefined;
+  const contextName = piContext ? htmlPiOwnValue(context, 'localName') : undefined;
+  const encoding = contextNamespace === 'math' && contextName === 'annotation-xml' ? htmlPiEncoding(context) : null;
+  const formAncestor=fragmentPiFormContext(context,contextNamespace,contextName,encoding);
+  return {contextNamespace,contextName,encoding,formAncestor};
+}
+function parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,contextName,contextNamespace,encoding) {
+    const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
+    setPrivateKids(fragment, cssNativeArray());
+    const result = cssOriginApply(piParser, binding, [unitMode ? htmlPiToUnits(source) : source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace, encoding]);
+    materializeParserRecords(unitMode ? htmlPiMaterializeUnits(result) : result, fragment, doc, true);
+    const nodes = internalChildren(fragment);
+    for (let i = 0; i < nodes.length; i++) setPrivateParent(nodes[i], null);
+  return nodes;
+}
+function upgradeParsedFragment(doc,nodes) { if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes); }
 function parseMarkup(context, html, doc, realm = context === null ? textDocumentRealm(doc) : nodeCreationRealm(context)) {
   const source = String(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
@@ -3554,25 +3589,11 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
   const binding = getParser();
   const hasPiMarker = piCall(piIndexOf, source, '<?') >= 0;
   const unitMode = hasPiMarker && !htmlPiWellFormed(source);
-  const piParser = unitMode ? (source.length <= 1048576 ? htmlPiOwnValue(binding, 'parseHtmlPiFragmentUnits') : undefined)
-    : hasPiMarker && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source)
-      ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
+  const piParser = fragmentPiParser(binding,source,name,hasPiMarker,unitMode);
   let nodes;
-  const piContext = typeof piParser === 'function' && isHtmlDocument(doc)
-    && context !== null && cssNativeElementBrand(context);
-  const contextNamespace = piContext ? collectionElementNamespace(context) : undefined;
-  const contextName = piContext ? htmlPiOwnValue(context, 'localName') : undefined;
-  const encoding = contextNamespace === 'math' && contextName === 'annotation-xml' ? htmlPiEncoding(context) : null;
-  const formAncestor = encoding !== undefined && (contextNamespace === '' || contextNamespace === 'svg' || contextNamespace === 'math')
-      && htmlPiOwnValue(context, '__ns') === contextNamespace && typeof contextName === 'string'
-    ? htmlPiFormAncestor(context) : undefined;
+  const {contextNamespace,contextName,encoding,formAncestor} = fragmentPiContext(piParser,doc,context);
   if (formAncestor !== undefined) {
-    const fragment = constructXmlInstance(DocumentFragment, [doc], DocumentFragment.prototype);
-    setPrivateKids(fragment, cssNativeArray());
-    const result = cssOriginApply(piParser, binding, [unitMode ? htmlPiToUnits(source) : source, isQuirksDocument(doc), formAncestor, contextName, contextNamespace, encoding]);
-    materializeParserRecords(unitMode ? htmlPiMaterializeUnits(result) : result, fragment, doc, true);
-    nodes = internalChildren(fragment);
-    for (let i = 0; i < nodes.length; i++) setPrivateParent(nodes[i], null);
+    nodes = parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,contextName,contextNamespace,encoding);
   } else {
     nodes = typeof binding.parseFragmentBuffer === 'function'
       ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
@@ -3580,7 +3601,7 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
   }
   for (let i=0;i<nodes.length;i++) retargetMaterializedRealm(nodes[i], realm);
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
-  if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes);
+  upgradeParsedFragment(doc,nodes);
   return nodes;
 }
 
@@ -4692,6 +4713,9 @@ export class NodeRange extends AbstractRange {
   get startContainer() { return abstractRangeState(this, true).startContainer; }
   get endContainer() { return abstractRangeState(this, true).endContainer; }
 }
+function invalidStaticRangeContainers(startContainer,endContainer) {
+  return isDocumentType(startContainer) || isDocumentType(endContainer) || cssOriginApply(namespaceAttrHas, attrState, [startContainer]) || cssOriginApply(namespaceAttrHas, attrState, [endContainer]);
+}
 export class StaticRange extends NodeRange {
   constructor(init) {
     super(rangeInterfaceToken);
@@ -4706,7 +4730,7 @@ export class StaticRange extends NodeRange {
     const startValue = init.startOffset;
     if (startValue === undefined) throw new TypeError('startOffset required');
     const startOffset = startValue >>> 0;
-    if (isDocumentType(startContainer) || isDocumentType(endContainer) || cssOriginApply(namespaceAttrHas, attrState, [startContainer]) || cssOriginApply(namespaceAttrHas, attrState, [endContainer])) throw domError('InvalidNodeTypeError', 'Invalid range container');
+    if (invalidStaticRangeContainers(startContainer,endContainer)) throw domError('InvalidNodeTypeError', 'Invalid range container');
     cssOriginApply(rangeWeakSet, staticRangeStates, [this, {__proto__:null, startContainer, startOffset, endContainer, endOffset}]);
   }
 }
@@ -4721,6 +4745,7 @@ for (const proto of [AbstractRange.prototype, NodeRange.prototype]) {
   Object.defineProperty(proto, 'constructor', constructor);
 }
 for (const [proto, name] of [[AbstractRange.prototype,'AbstractRange'],[NodeRange.prototype,'NodeRange'],[StaticRange.prototype,'StaticRange']]) Object.defineProperty(proto, Symbol.toStringTag, {value:name, configurable:true});
+function invalidSurroundNodeType(type) { return type === DOCUMENT_NODE || type === DOCUMENT_TYPE_NODE || type === DOCUMENT_FRAGMENT_NODE; }
 export class Range {
   constructor(doc) {
     const state = {__proto__: null, doc, startContainer: doc, endContainer: doc, startOffset: 0, endOffset: 0};
@@ -4867,7 +4892,7 @@ export class Range {
     }
     if (cssOriginApply(namespaceAttrHas, attrState, [node])) throw domError('InvalidNodeTypeError', 'The node cannot surround a range.');
     const t = node.nodeType;
-    if (t === DOCUMENT_NODE || t === DOCUMENT_TYPE_NODE || t === DOCUMENT_FRAGMENT_NODE) throw domError('InvalidNodeTypeError', 'The node cannot surround a range.');
+    if (invalidSurroundNodeType(t)) throw domError('InvalidNodeTypeError', 'The node cannot surround a range.');
     const frag = cssOriginApply(rangeMethods.extract, this, [true]);
     while (node.firstChild) node.removeChild(node.firstChild);
     cssOriginApply(rangeMethods.insertNode, this, [node]);
@@ -5122,6 +5147,17 @@ export class NodeIterator {
     this.#reference = adjust(this.#reference);
     this.#candidate = adjust(this.#candidate);
   }
+  #filterResult(node) {
+        let result = 1;
+        if (this.#filter !== null) {
+          this.#active = true;
+          try {
+            const callback = typeof this.#filter === 'function' ? this.#filter : this.#filter.acceptNode;
+            result = (+callback.call(this.#filter, node)) & 0xffff;
+          } finally { this.#active = false; }
+        }
+    return result;
+  }
   #traverse(forward) {
     if (this.#active) throw domError('InvalidStateError', 'NodeIterator filter is active.');
     this.#candidate = { ...this.#reference };
@@ -5133,14 +5169,7 @@ export class NodeIterator {
         if (!node) return null;
         this.#candidate = { node, before };
         if (!(this.#whatToShow & (1 << (node.nodeType - 1)))) continue;
-        let result = 1;
-        if (this.#filter !== null) {
-          this.#active = true;
-          try {
-            const callback = typeof this.#filter === 'function' ? this.#filter : this.#filter.acceptNode;
-            result = (+callback.call(this.#filter, node)) & 0xffff;
-          } finally { this.#active = false; }
-        }
+        const result = this.#filterResult(node);
         if (result === 1) { this.#reference = this.#candidate; return node; }
       }
     } finally { this.#candidate = null; }
@@ -5168,6 +5197,7 @@ function walkerNodeType(node) {
   if (isDocumentType(node)) return 10;
   return 11;
 }
+function walkerSibling(node,forward) { return siblingOf(node,forward ? 1 : -1); }
 function walkerChild(node, forward) {
   const children = childrenOf(node);
   return children[forward ? 0 : children.length - 1] ?? null;
@@ -5207,6 +5237,8 @@ export class TreeWalker {
     }
     return null;
   }
+  #childTraversalEnd(parent) { return parent === null || parent === this.#root || parent === this.#current; }
+  #siblingTraversalEnd(node) { return node === null || node === this.#root || this.#show(node) === 1; }
   #children(forward) {
     let node = walkerChild(this.#current, forward);
     while (node !== null) {
@@ -5217,10 +5249,10 @@ export class TreeWalker {
         if (child !== null) { node = child; continue; }
       }
       while (node !== null) {
-        const sibling = siblingOf(node, forward ? 1 : -1);
+        const sibling = walkerSibling(node,forward);
         if (sibling !== null) { node = sibling; break; }
         const parent = privateParent(node);
-        if (parent === null || parent === this.#root || parent === this.#current) return null;
+        if (this.#childTraversalEnd(parent)) return null;
         node = parent;
       }
     }
@@ -5232,16 +5264,16 @@ export class TreeWalker {
     let node = this.#current;
     if (node === this.#root) return null;
     for (;;) {
-      let sibling = siblingOf(node, forward ? 1 : -1);
+      let sibling = walkerSibling(node,forward);
       while (sibling !== null) {
         node = sibling;
         const result = this.#show(node);
         if (result === 1) return this.#current = node;
         sibling = walkerChild(node, forward);
-        if (result === 2 || sibling === null) sibling = siblingOf(node, forward ? 1 : -1);
+        if (result === 2 || sibling === null) sibling = walkerSibling(node,forward);
       }
       node = privateParent(node);
-      if (node === null || node === this.#root || this.#show(node) === 1) return null;
+      if (this.#siblingTraversalEnd(node)) return null;
     }
   }
   nextSibling() { return this.#siblings(true); }
@@ -5266,6 +5298,16 @@ export class TreeWalker {
     }
     return null;
   }
+  #nextAncestorSibling(node) {
+      let sibling = null, temporary = node;
+      while (temporary !== null) {
+        if (temporary === this.#root) return null;
+        sibling = siblingOf(temporary, 1);
+        if (sibling !== null) break;
+        temporary = privateParent(temporary);
+      }
+    return sibling;
+  }
   nextNode() {
     let node = this.#current, result = 1;
     for (;;) {
@@ -5274,13 +5316,7 @@ export class TreeWalker {
         node = child; result = this.#show(node);
         if (result === 1) return this.#current = node;
       }
-      let sibling = null, temporary = node;
-      while (temporary !== null) {
-        if (temporary === this.#root) return null;
-        sibling = siblingOf(temporary, 1);
-        if (sibling !== null) break;
-        temporary = privateParent(temporary);
-      }
+      const sibling = this.#nextAncestorSibling(node);
       if (sibling === null) return null;
       node = sibling; result = this.#show(node);
       if (result === 1) return this.#current = node;
