@@ -3443,3 +3443,86 @@ fn canvas_pattern_host_video_replays_chrome158_decoded_pixels() {
     let expected: Vec<u8> = serde_json::from_value(control["result"].clone()).unwrap();
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn image_bitmap_bounded_pixels_and_lifecycle_match_chrome158() {
+    use sha2::Digest;
+    let probe = include_str!("image_bitmap_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("image_bitmap_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(scope,&format!("globalThis.__bitmapAnswer=null;({probe}).then(v=>globalThis.__bitmapAnswer=v,e=>globalThis.__bitmapAnswer=JSON.stringify(['error',e.name,e.message]));"));
+        scope.perform_microtask_checkpoint();
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(actual, control["result"]);
+    });
+}
+
+#[test]
+fn image_bitmap_private_sources_copies_and_close_keep_origin_gates() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(
+            scope,
+            r#"globalThis.__bitmapAnswer=null;(async()=>{
+          const host=__canvasRestoreHost,src=document.createElement('canvas');src.width=src.height=1;
+          const s=src.getContext('2d');s.fillStyle='#ff0000';s.fillRect(0,0,1,1);
+          const bitmap=await createImageBitmap(src);src.width=2;
+          const copy=await createImageBitmap(bitmap),ctx=document.createElement('canvas').getContext('2d');
+          const pattern=ctx.createPattern(bitmap,'repeat');bitmap.close();
+          ctx.fillStyle=pattern;ctx.fillRect(0,0,1,1);const saved=host.snapshotJSON(ctx);
+          let closed;try{await createImageBitmap(bitmap)}catch(e){closed=e.name}
+          const frame=document.createElement('iframe');document.body.append(frame);
+          const foreign=frame.contentDocument.createElement('canvas');foreign.width=foreign.height=1;foreign.getContext('2d').fillRect(0,0,1,1);
+          let origin;try{await createImageBitmap(foreign)}catch(e){origin=e.name}
+          const fresh=await frame.contentWindow.createImageBitmap(new ImageData(1,1));
+          const crossSize=Object.getOwnPropertyDescriptor(ImageBitmap.prototype,'width').get.call(fresh);ImageBitmap.prototype.close.call(fresh);
+          const unsupported=[];
+          for(const [value,opts] of [[new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),undefined],[copy,{resizeWidth:2}]]){
+            try{await createImageBitmap(value,opts);unsupported.push('ok')}catch(e){unsupported.push(e.name)}
+          }
+          return JSON.stringify([host.snapshotImageSource(copy).rgba,saved,closed,origin,crossSize,fresh.width,unsupported]);
+        })().then(v=>globalThis.__bitmapAnswer=v,e=>globalThis.__bitmapAnswer=JSON.stringify(['error',e.name,e.message]));"#,
+        );
+        scope.perform_microtask_checkpoint();
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__bitmapAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(actual[0], serde_json::json!([255, 0, 0, 255]));
+        let pixels = turbo_dom_raster::canvas_ops_rgba(1, 1, actual[1].as_str().unwrap()).unwrap();
+        assert_eq!(pixels, [255, 0, 0, 255]);
+        assert_eq!(actual[2], "InvalidStateError");
+        assert_eq!(actual[3], "NotSupportedError");
+        assert_eq!(actual[4], 1);
+        assert_eq!(actual[5], 0);
+        assert_eq!(
+            actual[6],
+            serde_json::json!(["NotSupportedError", "NotSupportedError"])
+        );
+    });
+}
