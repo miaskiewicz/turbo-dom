@@ -1,4 +1,4 @@
-//! Taffy 0.8 resolves percentage preferred widths against the whole grid when
+//! Taffy 0.8 resolves percentage preferred sizes against the whole grid when
 //! computing an item's minimum contribution. CSS treats that cyclic percentage
 //! as indefinite until tracks have been sized. Resolve tracks without it, then
 //! retain those tracks while restoring area-relative sizes for final placement.
@@ -28,6 +28,9 @@ pub(super) fn solve_grid(
     let auto_repeat = repeat::has_auto_repeat(tree.style(root).unwrap());
     let root_input = tree.style(root).unwrap();
     let row_repeat = has_row_repeat(root_input);
+    let cyclic_height = leaves
+        .iter()
+        .any(|id| has_cyclic_height(tree.style(*id).unwrap()));
     if !requires_probe(tree, root, leaves) {
         solve(tree, root, items, dimensions, fill, ctx);
         return;
@@ -97,8 +100,17 @@ pub(super) fn solve_grid(
         Some(&areas),
         (trailing, false, None),
     );
+    if cyclic_height {
+        for id in leaves {
+            let mut style = tree.style(*id).unwrap().clone();
+            if has_cyclic_height(&style) {
+                defer_height(&mut style);
+                tree.set_style(*id, style).unwrap();
+            }
+        }
+    }
     solve(tree, root, items, dimensions, fill, ctx);
-    if !row_repeat {
+    if !row_repeat && !cyclic_height {
         return;
     }
     // Resolve percentage frames and actual inline widths before row intrinsic
@@ -112,16 +124,24 @@ pub(super) fn solve_grid(
         original.row_end = actual.row_end;
     }
     root_style.grid_template_rows = authored_rows;
-    let row_offsets = collapse_rows(
-        tree,
-        (root, leaves, items),
-        dimensions,
-        fill,
-        ctx,
-        &root_style,
-        &mut info,
-    );
-    let row_trailing = final_row_tracks(&mut root_style, &info, row_offsets.as_deref(), row_basis);
+    let row_offsets = if row_repeat {
+        collapse_rows(
+            tree,
+            (root, leaves, items),
+            dimensions,
+            fill,
+            ctx,
+            &root_style,
+            &mut info,
+        )
+    } else {
+        None
+    };
+    let row_trailing = if cyclic_height && row_offsets.is_none() {
+        freeze_rows(&mut root_style, &info, &info.rows.gutters, row_basis)
+    } else {
+        final_row_tracks(&mut root_style, &info, row_offsets.as_deref(), row_basis)
+    };
     tree.set_style(root, root_style).unwrap();
     restore_items(
         tree,
@@ -129,7 +149,11 @@ pub(super) fn solve_grid(
         originals,
         &info,
         Some(&areas),
-        (trailing, row_offsets.is_some(), row_trailing),
+        (
+            trailing,
+            row_offsets.is_some() || cyclic_height,
+            row_trailing,
+        ),
     );
     solve(tree, root, items, dimensions, fill, ctx);
 }
@@ -283,7 +307,7 @@ fn intrinsic_style(original: &Style) -> Option<Style> {
         intrinsic.grid_row = Line::default();
         return Some(intrinsic);
     }
-    if !has_cyclic_width(original) {
+    if !has_cyclic_width(original) && !has_cyclic_height(original) {
         return None;
     }
     let mut intrinsic = original.clone();
@@ -304,7 +328,24 @@ fn intrinsic_style(original: &Style) -> Option<Style> {
         };
     }
     defer_edges(&mut intrinsic);
+    defer_height(&mut intrinsic);
     Some(intrinsic)
+}
+
+fn defer_height(style: &mut Style) {
+    for value in [&mut style.size.height, &mut style.max_size.height] {
+        if cyclic_percentage(*value) {
+            *value = Dimension::auto();
+        }
+    }
+    if cyclic_percentage(style.min_size.height) {
+        let raw = style.min_size.height.into_raw();
+        style.min_size.height = if raw.is_calc() {
+            Dimension::calc(fixed_calc(raw.calc_value(), true))
+        } else {
+            Dimension::length(0.0)
+        };
+    }
 }
 
 fn fixed_calc(token: *const (), nonnegative: bool) -> *const () {
@@ -344,7 +385,7 @@ fn defer_edges(style: &mut Style) {
 }
 
 fn needs_intrinsic_style(style: &Style) -> bool {
-    has_cyclic_width(style) || has_deferred_placement(style)
+    has_cyclic_width(style) || has_cyclic_height(style) || has_deferred_placement(style)
 }
 
 fn has_deferred_placement(style: &Style) -> bool {
@@ -360,6 +401,18 @@ fn has_cyclic_width(style: &Style) -> bool {
         .into_iter()
         .any(cyclic_percentage)
         || cyclic_edges(style)
+}
+
+fn has_cyclic_height(style: &Style) -> bool {
+    style.position != Position::Absolute
+        && style.display != Display::None
+        && [
+            style.size.height,
+            style.min_size.height,
+            style.max_size.height,
+        ]
+        .into_iter()
+        .any(cyclic_percentage)
 }
 
 fn cyclic_edges(style: &Style) -> bool {

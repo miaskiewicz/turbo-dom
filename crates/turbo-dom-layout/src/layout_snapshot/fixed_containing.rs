@@ -1553,6 +1553,53 @@ fn bounded_grid_track_tokens(value: &str) -> Option<Vec<&str>> {
     (!tracks.is_empty()).then_some(tracks)
 }
 
+// Definite axes resolve literal lengths, percentages, and flexible tracks.
+fn resolved_grid_tracks(spec: &str, size: Option<f32>, gap: f32) -> Option<(Vec<f32>, bool)> {
+    let mut factors = Vec::new();
+    let mut fixed = 0.0_f64;
+    let mut flex = 0.0_f64;
+    for token in bounded_grid_track_tokens(spec)? {
+        let length = literal_nonnegative_px(token).map(f64::from).or_else(|| {
+            if !finite_css_signed_length(token, true) {
+                return None;
+            }
+            let percent = token.strip_suffix('%')?.parse::<f64>().ok()?;
+            (percent.is_finite() && percent >= 0.0).then_some(percent * f64::from(size?) / 100.0)
+        });
+        if let Some(value) = length {
+            fixed += value;
+            factors.push((value, 0.0));
+        } else {
+            let value = token
+                .strip_suffix("fr")?
+                .parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite() && *v > 0.0 && *v <= 4096.0)?;
+            flex += value;
+            factors.push((0.0, value));
+        }
+    }
+    let available = if flex > 0.0 {
+        let available =
+            f64::from(size?) - fixed - f64::from(gap) * factors.len().saturating_sub(1) as f64;
+        if available < 0.0 {
+            return None;
+        }
+        available
+    } else {
+        0.0
+    };
+    let tracks = factors
+        .into_iter()
+        .map(|(px, fr)| {
+            let value = px + available * fr / flex.max(1.0);
+            (value > 0.0 && value <= 4096.0 && (value * 64.0).fract() == 0.0)
+                .then_some(value as f32)
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some((tracks, flex > 0.0))
+}
+
 fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
@@ -1562,21 +1609,6 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
     }
     let Some(width) = style.get("width").and_then(grid_literal_px) else {
         return false;
-    };
-    let parse_tracks = |value: &str| -> Option<Vec<f32>> {
-        let values: Vec<_> = bounded_grid_track_tokens(value)?
-            .into_iter()
-            .map(grid_literal_px)
-            .collect::<Option<_>>()?;
-        (!values.is_empty() && values.iter().all(|v| *v <= 4096.0 && v.fract() == 0.0))
-            .then_some(values)
-    };
-    let rows = match style.get("grid-template-rows") {
-        Some(value) => match parse_tracks(value) {
-            Some(rows) if !rows.is_empty() => Some(rows),
-            _ => return false,
-        },
-        None => None,
     };
     let gap = |name| -> Option<f32> {
         match style.get(name) {
@@ -1595,7 +1627,7 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             _ => None,
         }
     };
-    let (Some(column_gap), Some(_row_gap)) = (gap("column-gap"), gap("row-gap")) else {
+    let (Some(column_gap), Some(row_gap)) = (gap("column-gap"), gap("row-gap")) else {
         return false;
     };
     if style.get("gap").is_some() {
@@ -1604,57 +1636,19 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
     let Some(spec) = style.get("grid-template-columns") else {
         return false;
     };
-    // Empty items have zero intrinsic minima; only exact fractions are proved.
-    let tracks = if let Some(tracks) = parse_tracks(spec) {
-        tracks
-    } else {
-        if spec.len() > 128 || !css_whitespace_only(spec)
-            || element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) {
-            return false;
-        }
-        let mut factors = Vec::new();
-        let mut fixed = 0.0_f64;
-        let mut flex = 0.0_f64;
-        let Some(tokens) = bounded_grid_track_tokens(spec) else {
-            return false;
-        };
-        for token in tokens {
-            if let Some(value) = grid_literal_px(token) {
-                fixed += f64::from(value);
-                factors.push((f64::from(value), 0.0));
-            } else if let Some(value) = token
-                .strip_suffix("fr")
-                .and_then(|v| v.parse::<f64>().ok())
-                .filter(|v| v.is_finite() && *v > 0.0 && *v <= 4096.0)
-            {
-                flex += value;
-                factors.push((0.0, value));
-            } else {
-                return false;
-            }
-        }
-        if factors.is_empty() || flex == 0.0 {
-            return false;
-        }
-        let available = f64::from(width)
-            - fixed
-            - f64::from(column_gap) * factors.len().saturating_sub(1) as f64;
-        if available < 0.0 {
-            return false;
-        }
-        let Some(tracks) = factors
-            .into_iter()
-            .map(|(px, fr)| {
-                let value = px + available * fr / flex.max(1.0);
-                (value > 0.0 && value <= 4096.0 && (value * 64.0).fract() == 0.0)
-                    .then_some(value as f32)
-            })
-            .collect::<Option<Vec<_>>>()
-        else {
-            return false;
-        };
-        tracks
+    let Some((tracks, column_flex)) = resolved_grid_tracks(spec, Some(width), column_gap) else {
+        return false;
     };
+    let root_height = style.get("height").and_then(literal_nonnegative_px);
+    let (rows, row_flex) = match style.get("grid-template-rows") {
+        Some(value) => match resolved_grid_tracks(value, root_height, row_gap) {
+            Some((rows, flex)) => (Some(rows), flex),
+            None => return false,
+        },
+        None => (None, false),
+    };
+    // Flexible tracks need zero intrinsic minima in this proof.
+    if (column_flex || row_flex) && element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) { return false; }
     // Fixed tracks and sub-unit fr sums may leave space or overflow the root.
     if width > 32768.0 || (f64::from(width) * 64.0).fract() != 0.0 {
         return false;
@@ -1790,6 +1784,7 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             }
         };
         if (relative_width.is_none() && w != track)
+            || (row_flex && h > row_height)
             || !(0.0..=4096.0).contains(&h)
             || (f64::from(h) * 64.0).fract() != 0.0
         {
@@ -3571,7 +3566,31 @@ fn angle(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{bounded_grid_track_tokens, valid_transform};
+    use super::{bounded_grid_track_tokens, resolved_grid_tracks, valid_transform};
+    #[test]
+    fn literal_grid_tracks_need_a_definite_relative_axis_and_exact_units() {
+        assert_eq!(
+            resolved_grid_tracks("20px 1fr 1.5fr", Some(120.0), 0.0)
+                .unwrap()
+                .0,
+            [20.0, 40.0, 60.0]
+        );
+        assert_eq!(
+            resolved_grid_tracks("25% 75%", Some(80.0), 0.0).unwrap().0,
+            [20.0, 60.0]
+        );
+        assert_eq!(
+            resolved_grid_tracks("0.25fr 0.25fr", Some(100.0), 0.0)
+                .unwrap()
+                .0,
+            [25.0, 25.0]
+        );
+        assert!(resolved_grid_tracks("1fr 2fr", None, 0.0).is_none());
+        assert!(resolved_grid_tracks("25% 75%", None, 0.0).is_none());
+        assert!(resolved_grid_tracks("1fr 2fr", Some(100.0), 0.0).is_none());
+        assert!(resolved_grid_tracks("40.1px 59.9px", Some(100.0), 0.0).is_none());
+    }
+
     #[test]
     fn grid_repeat_proof_has_strict_expansion_bounds() {
         assert_eq!(
