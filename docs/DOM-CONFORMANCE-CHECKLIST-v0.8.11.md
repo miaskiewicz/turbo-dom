@@ -18,7 +18,7 @@ Coverage is local Node 26.11.0 / macOS arm64 with the admitted default native pa
 
 The `c5668256d` freeze includes the `f745bda03` [exact takeRecords assertion guard](../harness/dom-wpt/takerecords-assertion-guard.mjs), plus the canceled-event, generic eventPath and authored createDocument guards. The full five-run rerun after these changes is complete. Their proof remains scoped to the exact routes and controls; it is not full host certification.
 
-The [historical mutation sweep](evidence/dom-conformance-v0.8.11/mutation-sweep-bc12ae6ec/README.md) has not been rerun on this final guarded source. Its earlier escape counts stay historical, not current escape rates. The [earlier `5dc23323e` run](evidence/dom-conformance-v0.8.11/full-mode-5dc23323e/README.md) stays unchanged. Do not copy new receipts into old reports.
+A [bounded repeat of the twelve formerly escaped npm assertion-neutralization slots](evidence/dom-conformance-v0.8.11/npm-historical-12-c566/README.md) at `c5668256d` records **10 caught, zero escaped, two unexecuted** across six exact fixtures and both modes. All 24 plain/instrumented baselines pass. The original XML hook changes exported Window helpers but reaches no replacement calls; provider identity rejection does not upgrade those two slots to caught. Separate current XML late controls reach the actual VM assertion twice in each mode and reject it; their eight workers and 12-second bound remain separate from the historical replay's 36 workers and unchanged 8-second bound. This does not certify all 401 adapters or repeat other historical mutation operations. The [full historical sweep](evidence/dom-conformance-v0.8.11/mutation-sweep-bc12ae6ec/README.md) and its earlier escape counts stay unchanged. The [earlier `5dc23323e` run](evidence/dom-conformance-v0.8.11/full-mode-5dc23323e/README.md) stays unchanged. Do not copy new receipts into old reports.
 
 The [older `bc12ae6ec` baseline](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md) generated the item lists below. They remain baseline history, not current failure counts. Checked rows retain their stated host and evidence limits. Full host validation remains open.
 
@@ -331,7 +331,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 - [ ] Validate all 401 host adapters for Rust, npm, and Chrome; investigate assertion-mutation escapes and unexecuted controls.
 - [x] Retain and independently verify all five source-matched `c5668256d` runs, raw pairings and strict classifications; keep provisional and uncomparable results separate.
 - [x] Complete the full five-run selection at guarded source `c5668256d`, including takeRecords, canceled-event, generic eventPath and authored createDocument guards; retain all new receipts, raw rows and classifications.
-- [ ] Rerun the historical assertion-mutation sweep on the final guarded source; preserve prior sweep counts as historical evidence.
+- [x] Repeat the exact twelve previously escaped npm neutralization slots at `c5668256d`: 10 caught, zero escaped, two unexecuted; retain separate actual XML late controls and all raw evidence.
+- [ ] Complete broader historical mutation replay and all-401 host validation; the twelve-slot repeat does not cover other fixtures, engines or mutation families. Preserve prior sweep counts as historical evidence.
 - [ ] Document any intentional Chrome-versus-standard behavior in code and in the repository deviation records.
 - [ ] Merge verified fixes locally into the release branch and update this checklist with evidence. Do not open a PR or run remote CI.
 
