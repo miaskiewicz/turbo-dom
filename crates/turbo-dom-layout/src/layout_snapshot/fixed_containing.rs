@@ -1469,7 +1469,7 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         match style.get(name) {
             None => Some(0.0),
             Some(_) if initial_or(style, name, &["normal"]) => Some(0.0),
-            Some(value) if rows.is_some() && finite_nonnegative_px(value) => {
+            Some(value) if finite_nonnegative_px(value) => {
                 match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
                     crate::layout::value::LengthPct::Px(v)
                         if v <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0 =>
@@ -1488,10 +1488,9 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     if style.get("gap").is_some() {
         return false;
     }
-    if tracks.len() * rows.as_ref().map_or(1, Vec::len) != element.children.len()
-        || f64::from(width)
-            != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
-                + f64::from(column_gap) * (tracks.len() - 1) as f64
+    if f64::from(width)
+        != tracks.iter().map(|v| f64::from(*v)).sum::<f64>()
+            + f64::from(column_gap) * (tracks.len() - 1) as f64
     {
         return false;
     }
@@ -1500,25 +1499,62 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
     for name in ["grid-template-rows", "column-gap", "row-gap"] {
         parent.remove(name);
     }
+    for name in ["grid-auto-rows", "grid-auto-columns"] {
+        if initial_or(style, name, &["auto"]) {
+            parent.remove(name);
+        }
+    }
+    let row_flow = style.get("grid-auto-flow").is_none_or(|value| {
+        if !css_whitespace_only(value) {
+            return false;
+        }
+        let mut flags = 0u8;
+        for token in value.split_ascii_whitespace() {
+            let flag = if token.eq_ignore_ascii_case("row") {
+                1
+            } else if token.eq_ignore_ascii_case("dense") {
+                2
+            } else {
+                return false;
+            };
+            if flags & flag != 0 {
+                return false;
+            }
+            flags |= flag;
+        }
+        flags != 0
+    });
+    if row_flow {
+        parent.remove("grid-auto-flow");
+    }
     if !safe_grid_parent(&parent) {
         return false;
     }
-    let mut auto_row_height = 0.0_f32;
-    if rows.is_none() {
-        for node in &element.children {
-            let StyledNode::Element(child) = node else {
+    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
+    let row_count = element
+        .children
+        .len()
+        .div_ceil(tracks.len())
+        .max(explicit_rows);
+    let mut row_heights = rows.clone().unwrap_or_default();
+    row_heights.resize(row_count, 0.0_f32);
+    for (index, node) in element.children.iter().enumerate() {
+        let row = index / tracks.len();
+        if row < explicit_rows {
+            continue;
+        }
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        if relative_grid_height(child, 0.0).is_some() {
+            if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
+                return false;
+            }
+        } else {
+            let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
                 return false;
             };
-            if relative_grid_height(child, 0.0).is_some() {
-                if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
-                    return false;
-                }
-            } else {
-                let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
-                    return false;
-                };
-                auto_row_height = auto_row_height.max(height);
-            }
+            row_heights[row] = row_heights[row].max(height);
         }
     }
     let mut owners = 0;
@@ -1542,9 +1578,7 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
                 width
             }
         };
-        let row_height = rows
-            .as_ref()
-            .map_or(auto_row_height, |rows| rows[index / tracks.len()]);
+        let row_height = row_heights[index / tracks.len()];
         let relative_height = relative_grid_height(child, row_height);
         let h = match relative_height {
             Some(height) => height,
