@@ -300,7 +300,9 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ## Native collection portability
 
-- [ ] Resolve the seven collection cases in JS/WASM fallback and verify native payloads on other supported platforms and Node versions. The current native result is Node 26 on macOS arm64 with a matching optional payload; the payload is local and ignored by Git.
+- [x] Fix the seven strict collection cases in JS/WASM fallback. The unchanged targeted variants now have 109 pass / 0 fail with addons disabled. See [fallback proof](evidence/dom-conformance-v0.8.11/npm-htmlcollection-fallback/README.md).
+- [ ] Resolve the Chrome JS/WASM quiet-versus-throwing platform-object gap. Those seven raw Chrome assertions remain unsupported by pure JS Proxy traps; the qualified native backend supplies the real engine behavior.
+- [ ] Verify native payloads on other supported platforms and Node versions. The current native result is Node 26 on macOS arm64 with a matching optional payload; the payload is local and ignored by Git.
 
 ## Reporting and validation
 
