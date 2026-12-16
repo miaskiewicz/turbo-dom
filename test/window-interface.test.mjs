@@ -18,5 +18,10 @@ for(const mode of ['chrome-158','spec'])test(`default Window has its own interfa
     let current;w.addEventListener('x',event=>{current=w.event;assert.equal(event.currentTarget,w)});
     const event=new w.Event('x');w.dispatchEvent(event);assert.equal(current,event);assert.equal(w.event,undefined);
     assert.ok(env.globalKeys.includes('Window'));
+    for(const target of [new w.FileReader(),new w.XMLHttpRequest(),w.performance]){
+      assert.equal(target instanceof w.EventTarget,true);
+      let seen;target.addEventListener('x',event=>{seen=w.event;assert.equal(event.currentTarget,target)});
+      const event=new w.Event('x');target.dispatchEvent(event);assert.equal(seen,event);assert.equal(w.event,undefined);
+    }
   }finally{env.reset();}
 });

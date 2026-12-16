@@ -1,7 +1,7 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 50,
-  "selectionSha256": "ddbd2dc51ba1736d2453800bd582fe3532739e7eafe65296239301a7cd631bae",
+  "selectionSha256": "962ca86138b709ebfa3a1620aefc7f94ad692fd3ae5fc2838e3edda9a0ac44b8",
   "variants": [
     {
       "source": "dom/events/element-click.html",
@@ -54,10 +54,6 @@
     {
       "source": "dom/nodes/Document-createElement.html",
       "url": "/dom/nodes/Document-createElement.html"
-    },
-    {
-      "source": "dom/nodes/Document-createElementNS.html",
-      "url": "/dom/nodes/Document-createElementNS.html"
     },
     {
       "source": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
@@ -154,6 +150,10 @@
     {
       "source": "dom/nodes/Node-appendChild.html",
       "url": "/dom/nodes/Node-appendChild.html"
+    },
+    {
+      "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml"
     },
     {
       "source": "dom/nodes/Node-normalize.html",

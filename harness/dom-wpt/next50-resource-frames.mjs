@@ -1,5 +1,6 @@
 import{createHash}from'node:crypto';
 export const NEXT50_RESOURCE_FRAME_SOURCES=Object.freeze({
+"dom/nodes/Node-isEqualNode-xhtml.xhtml":"17c7e5e5fdd03ee093b05f05aecf69773d32e05ab1ef0f8b5be7f5332e28e8bb",
   "dom/nodes/Node-parentNode.html": "b75ea6854d1202d8c187f9b78ccb227dee25c3c65e3f4edefa84bc63b6b04956",
   "dom/nodes/Document-createElement.html": "bc29eb43b538602cd7a1ad86fb3b9f12f81ebabf6dc9d4590374e3d06e493e67",
   "dom/nodes/Document-createElementNS.html": "dd33dabb7f49766f816015e7972593a2788b5210b03bf0d87f6b84865aef6ce5",
@@ -9,6 +10,7 @@ export const NEXT50_RESOURCE_FRAME_SOURCES=Object.freeze({
   "dom/nodes/Element-webkitMatchesSelector.html": "5b250eea365390f67a0778a8b11ed7c902c38f4af1ea2d0fd87f14ee18783f6d"
 });
 export const NEXT50_RESOURCE_FRAME_HELPERS=Object.freeze({
+"dom/nodes/Node-isEqualNode-iframe1.xml":"c760a75b7fcb1a10c04c3135eb12f809d1de665f98a705ec143414c88a101699","dom/nodes/Node-isEqualNode-iframe2.xml":"3afb42f1e746b01616a186dd5b51def1f5b3221655b78e9db2ffacc1575cd791",
   "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
   "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
   "dom/nodes/Node-parentNode-iframe.html": "f9154eb551f07193ada78cb021ebd4ede3f9ea3af5f1502ed3c7b54d4c37de58",
@@ -62,6 +64,7 @@ export const NEXT50_RESOURCE_FRAME_HELPERS=Object.freeze({
   "dom/nodes/Element-matches-init.js": "c7541713f43eb67ad85d2fd1f7e14faf666569407f3d330d339d75ee14f3bfc0"
 });
 export const NEXT50_RESOURCE_FRAME_CLOSURES=Object.freeze({
+"dom/nodes/Node-isEqualNode-xhtml.xhtml":["resources/testharness.js", "resources/testharnessreport.js", "dom/nodes/Node-isEqualNode-iframe1.xml", "dom/nodes/Node-isEqualNode-iframe2.xml"],
   "dom/nodes/Node-parentNode.html": [
     "resources/testharness.js",
     "resources/testharnessreport.js",
@@ -151,6 +154,7 @@ export const NEXT50_RESOURCE_FRAME_CLOSURES=Object.freeze({
   ]
 });
 export const NEXT50_FRAME_NAVIGATIONS=Object.freeze({
+"dom/nodes/Node-isEqualNode-xhtml.xhtml":{"dom/nodes/Node-isEqualNode-iframe1.xml": {"sha256": "c760a75b7fcb1a10c04c3135eb12f809d1de665f98a705ec143414c88a101699", "mimeType": "application/xml"}, "dom/nodes/Node-isEqualNode-iframe2.xml": {"sha256": "3afb42f1e746b01616a186dd5b51def1f5b3221655b78e9db2ffacc1575cd791", "mimeType": "application/xml"}},
   "dom/nodes/Node-parentNode.html": {
     "dom/nodes/Node-parentNode-iframe.html": {
       "sha256": "f9154eb551f07193ada78cb021ebd4ede3f9ea3af5f1502ed3c7b54d4c37de58",

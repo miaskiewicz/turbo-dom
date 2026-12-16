@@ -2093,7 +2093,7 @@ export class Element extends Node {
     }, element => collectionElementIsHtml(element),(element,decision='htmlcollection-id-priority')=>documentUsesStandard(privateOwner(element),decision),node=>isRuntimeDocument(node)?node:privateOwner(node));
   }
   constructor(ownerDocument, localName, namespace = '') {
-    // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
+    // A custom element subclass constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
     if (customElementTarget(new.target)) {

@@ -4,7 +4,7 @@
     "dom/nodes/Comment-constructor.html",
     "dom/nodes/Text-constructor.html",
     "dom/nodes/Document-createElement.html",
-    "dom/nodes/Document-createElementNS.html",
+    "dom/nodes/Node-isEqualNode-xhtml.xhtml",
     "dom/nodes/Document-createElement-namespace.html",
     "dom/nodes/Node-appendChild.html",
     "dom/nodes/Node-removeChild.html",

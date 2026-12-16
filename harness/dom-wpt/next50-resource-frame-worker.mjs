@@ -8,6 +8,7 @@ import { snapshotResources } from './resource-snapshot.mjs';
 import { documentScripts } from './browser-env-document.mjs';
 import { makeAsyncProbe } from './browser-env-async.mjs';
 import { nativeAssertionData } from './native-assertion-delivery.mjs';
+import {createFrameDocumentEnvironment} from './npm-frame-document.mjs';
 import {bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
 import { createEnvironment } from './npm-conformance-runtime.mjs';
 import { setHyperlinkActivationHost } from '../../src/runtime/dom.mjs';
@@ -28,6 +29,7 @@ const resources = snapshot.observed;
 if (!validNext50ResourceFrameResources(file, resources)) { write({file, outcome:'unsupported', reason:'unreviewed next50 resource frame closure', resources, results:[], complete:null}); await new Promise(() => {}); }
 const source = snapshot.frozen.get('/' + file).toString('utf8');
 const documentUrl='http://wpt.invalid/'+file;
+const rootMime=file.endsWith('.xhtml')?'application/xhtml+xml':'text/html';
 const responseTable=Object.fromEntries(Object.entries(NEXT50_FRAME_NAVIGATIONS[file]).map(([path,record])=>['/'+path,{...record,source:snapshot.frozen.get('/'+path).toString('utf8')}]));
 const generated = file.endsWith('.js');
 const blocks = generated ? [{inline:source}] : documentScripts(source);
@@ -46,18 +48,18 @@ if (engine === 'browserEnv') {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
     const scripts = [harness, 'setup({output:false});', nativeResourceFrameHostSource(responseTable), BLANK_FRAME_PROOF_SOURCE, ...program.map(step => step.script)];
     const made=makeAsyncProbe(scripts);
-    writeFileSync(probe, `(async()=>{const result=await ${made};return result.slice(0,-1)+',\"frameHost\":'+JSON.stringify({model:'native-same-origin-resource-frame',proof:globalThis.__wptBlankFrameProof,responses:globalThis.__wptBlankFrameHost.responses})+'}';})()`);
+    writeFileSync(probe, `(async()=>{const result=await ${made};return result.slice(0,-1)+',\"frameHost\":'+JSON.stringify({model:'native-same-origin-resource-frame',proof:globalThis.__wptBlankFrameProof,responses:globalThis.__wptBlankFrameHost.responses,rootDocument:{mimeType:document.contentType,documentURL:document.URL,namespace:document.documentElement.namespaceURI,constructorName:document.constructor.name,compatMode:document.compatMode}})+'}';})()`);
     writeFileSync(document, generated ? '<!doctype html>' : source);
     const frozen=join(dir,'responses.json');
     writeFileSync(frozen,JSON.stringify({documentUrl,resources:responseTable}));
-    const run = spawnSync(executable, [probe, document], {env:{...process.env,TURBO_DOM_WPT_FRAME_RESOURCES_PATH:frozen,TURBO_DOM_WPT_DOCUMENT_URL:documentUrl},encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
+    const run = spawnSync(executable, [probe, document], {env:{...process.env,TURBO_DOM_WPT_FRAME_RESOURCES_PATH:frozen,TURBO_DOM_WPT_DOCUMENT_URL:documentUrl,TURBO_DOM_WPT_DOCUMENT_MIME:rootMime},encoding:'utf8', timeout:12000, maxBuffer:16 * 1024 * 1024, env:{...process.env,...(file==='dom/events/Event-dispatch-click.html'?{TURBO_DOM_WPT_JAVASCRIPT_URL_HOST:'1'}:{})}});
     if (run.error?.code === 'ETIMEDOUT') write({file, outcome:'timeout', resources, results:[], complete:null});
     else if (run.error || run.status !== 0) write({file, outcome:'harness-error', reason:run.error?.message || run.stderr, resources, results:[], complete:null});
     else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, clock:'virtual', host:run.stderr.trim(), ...nativeAssertionData(JSON.parse(run.stdout))});
   } finally { rmSync(dir, {recursive:true, force:true}); }
 } else if (engine === 'npm') {
   const nativeTimeout = setTimeout, nativeImmediate = setImmediate;
-  const env = createEnvironment(source, {observable:true,url:documentUrl});
+  const env = createFrameDocumentEnvironment(source,rootMime,{observable:true,url:documentUrl});
   const host = globalThis;
   for(const key of ['Object','Array','Function','Promise','Symbol','TypeError','Error','RangeError','SyntaxError','ReferenceError','EvalError','URIError','AggregateError','Reflect'])env.window[key]=host[key];
   bindDocumentRealmTypeError(env.document,host.TypeError);
@@ -114,6 +116,6 @@ if (engine === 'browserEnv') {
   process.removeListener('unhandledRejection', onRejection);
   const assertionHost = assertionDeliveryObservation(measure);
   if (!validAssertionDelivery(assertionHost)) write({file, outcome:'harness-error', reason:'canonical assertion proof changed', resources, results, complete:null});
-  else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, results, complete, assertionHost, clock:'node-real', executedProgram:program.map(step => ({name:step.name, sha256:createHash('sha256').update(step.script).digest('hex')})), windowHost:{model:'npm-next50-native-node-realm', windowIsGlobal:false, listenerAssertion:'captured-wpt-failure'},frameHost:{model:frames.model,proof:host.__wptBlankFrameProof,responses:frames.responses()}});
+  else write({file, variant:'/' + file.replace(/\.js$/, '.html'), resources, results, complete, assertionHost, clock:'node-real', executedProgram:program.map(step => ({name:step.name, sha256:createHash('sha256').update(step.script).digest('hex')})), windowHost:{model:'npm-next50-native-node-realm', windowIsGlobal:false, listenerAssertion:'captured-wpt-failure'},frameHost:{model:frames.model,proof:host.__wptBlankFrameProof,responses:frames.responses(),rootDocument:{mimeType:env.document.contentType,documentURL:env.document.URL,namespace:env.document.documentElement.namespaceURI,constructorName:env.document.constructor.name,compatMode:env.document.compatMode}}});
 } else throw Error('unsupported next50 event engine');
 await new Promise(() => {});

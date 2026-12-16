@@ -122,6 +122,11 @@
       "removed": "dom/events/EventListener-handleEvent.html",
       "added": "dom/events/event-disabled-dynamic.html",
       "reason": "Pinned Chrome158 returns two raw failures in six rows for non-callable handleEvent; existing Chrome profile preserves that behavior. Replacement tests synthetic click after dynamic disabled-state changes."
+    },
+    {
+      "removed": "dom/nodes/Document-createElementNS.html",
+      "added": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "reason": "Pinned Chrome158 returns raw multicolon qualified-name failures in the original596-row source; preserve that profile behavior separately. Replacement checks broad node equality in genuine XHTML/XML documents, including two documents with distinct internal subsets, and passes14 raw Chrome rows."
     }
   ]
 }

@@ -37,7 +37,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  isRuntimeElement, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -230,7 +230,7 @@ class TurboFormData {
 // localName (matcher = string or RegExp). Avoids aliasing every interface to
 // Element (which made `instanceof HTMLAnchorElement` true for ALL elements).
 const interfaceHasInstance = Function.prototype[Symbol.hasInstance];
-function tagClass(matcher) {
+function tagClass(matcher, Base=HTMLElement) {
   const test = typeof matcher === 'string' ? (n) => n === matcher : (n) => matcher.test(n);
   // a customized built-in's super() (custom-elements.mjs) returns the element being
   // constructed or upgraded; anything else is Chrome's TypeError
@@ -239,14 +239,11 @@ function tagClass(matcher) {
     if (custom !== null) return custom;
     throw new TypeError('Illegal constructor');
   };
-  // share Element.prototype so prototype-level spies/reads resolve (e.g.
-  // vi.spyOn(HTMLAnchorElement.prototype, 'click')); instanceof is decided by
-  // the tag matcher below, not the prototype chain.
-  C.prototype = Element.prototype;
+  C.prototype = Base.prototype;
   Object.defineProperty(C, Symbol.hasInstance, {
     value: function (o) {
       if (this !== C) return eventWindowApply(interfaceHasInstance, this, [o]);
-      return o != null && o.nodeType === 1 && test(o.localName);
+      return isRuntimeElement(o) && customElementTreeNamespace(o)===(Base===SVGElement?'svg':'') && test(customElementTreeLocalName(o));
     },
   });
   return C;
@@ -315,6 +312,19 @@ function captureMessagePrototype(Constructor) {
 }
 const observablePortDescriptors=captureMessagePrototype(MessagePort);
 const observableChannelDescriptors=captureMessagePrototype(MessageChannel);
+const fileReaderDescriptors=captureMessagePrototype(FileReaderBase);
+function fileReaderConstructor(document, Target) {
+  class FileReader extends Target {
+    constructor() {
+      super(); registerEventTargetConformance(this, document);
+      this.result=null;this.error=null;this.readyState=0;
+      this.onload=null;this.onloadend=null;this.onerror=null;
+    }
+  }
+  for(const key of windowReflectOwnKeys(fileReaderDescriptors))if(key!=='constructor')windowDefine(FileReader.prototype,key,fileReaderDescriptors[key]);
+  windowDefine(FileReader.prototype,Symbol.toStringTag,{value:'FileReader',configurable:true});
+  return FileReader;
+}
 function scopedMessagePrototype(Constructor,descriptors,parent) {
   const prototype=windowCreate(parent,descriptors);
   windowDefine(prototype,'constructor',{__proto__:null,value:Constructor,writable:true,configurable:true});
@@ -547,7 +557,8 @@ function installObservableWindowAliases(observable,base,textRealm) {
   if(observable) {
     for(const key of windowReflectOwnKeys(STATIC_BASE)) {
       const raw=STATIC_BASE[key];
-      const Constructor=textRealm.constructorFor(raw)||(cssWindowApply(cssWindowGet,observableAliasTemplates,[raw])!==undefined?observableAliasConstructor(raw,textRealm.constructorFor(Element).prototype):null);
+      const alias=cssWindowApply(cssWindowGet,observableAliasTemplates,[raw]);
+      const Constructor=textRealm.constructorFor(raw)||(alias!==undefined?observableAliasConstructor(raw,textRealm.constructorFor(alias.base).prototype):null);
       if(Constructor)windowDefine(base,key,{__proto__:null,value:Constructor,writable:true,configurable:true,enumerable:false});
     }
     windowDefine(base,'DocumentFragment',{__proto__:null,value:textRealm.constructorFor(DocumentFragment),writable:true,configurable:true,enumerable:false});
@@ -663,9 +674,9 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     }, 0);
   }
   const lazy = {
-    FileReader: () => class FileReader extends FileReaderBase { constructor() { super(); registerEventTargetConformance(this, document); } },
-    XMLHttpRequest: () => makeXHR(document),
-    performance: () => registerEventTargetConformance(Object.assign(new EventTarget(), { now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }), document),
+    FileReader: () => fileReaderConstructor(document,WindowEventTarget),
+    XMLHttpRequest: () => makeXHR(document,WindowEventTarget),
+    performance: () => registerEventTargetConformance(Object.assign(new WindowEventTarget(), { now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }), document),
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
     origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
@@ -915,8 +926,8 @@ const TURBO_FILE = makeFile();
 
 // Minimal XMLHttpRequest backed by fetch — enough that libraries that construct
 // one and issue a request don't crash. No-network setups still get a clean object.
-function makeXHR(document) {
-  return class XMLHttpRequest extends EventTarget {
+function makeXHR(document, Target=EventTarget) {
+  return class XMLHttpRequest extends Target {
     constructor() {
       super();
       if (document) registerEventTargetConformance(this, document);
@@ -1062,24 +1073,23 @@ const STATIC_BASE = {
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,
-  // every element is a plain Element → `el instanceof HTMLElement` is true.
-  // Tag-specific interfaces match by localName via Symbol.hasInstance.
-  HTMLElement, DOMTokenList, SVGElement, SVGAElement, MathMLElement,
+  // Tag aliases retain their namespace-specific base prototype.
+  DOMTokenList, SVGElement, SVGAElement, MathMLElement,
   // SVG interface globals. Libs (and test setup mocks) do
   // `Object.defineProperty(SVGSVGElement.prototype, 'viewBox', …)` and
   // `el instanceof SVGSVGElement`; an undefined global is a hard ReferenceError.
-  SVGSVGElement: tagClass('svg'), SVGPathElement: tagClass('path'),
-  SVGGElement: tagClass('g'), SVGCircleElement: tagClass('circle'),
-  SVGRectElement: tagClass('rect'), SVGLineElement: tagClass('line'),
-  SVGEllipseElement: tagClass('ellipse'), SVGPolygonElement: tagClass('polygon'),
-  SVGPolylineElement: tagClass('polyline'), SVGTextElement: tagClass('text'),
-  SVGTSpanElement: tagClass('tspan'), SVGUseElement: tagClass('use'),
-  SVGDefsElement: tagClass('defs'), SVGImageElement: tagClass('image'),
-  SVGStopElement: tagClass('stop'), SVGSymbolElement: tagClass('symbol'),
-  SVGMarkerElement: tagClass('marker'), SVGClipPathElement: tagClass('clipPath'),
-  SVGMaskElement: tagClass('mask'), SVGPatternElement: tagClass('pattern'),
-  SVGTitleElement: tagClass('title'), SVGDescElement: tagClass('desc'),
-  SVGForeignObjectElement: tagClass('foreignObject'),
+  SVGSVGElement: tagClass('svg',SVGElement), SVGPathElement: tagClass('path',SVGElement),
+  SVGGElement: tagClass('g',SVGElement), SVGCircleElement: tagClass('circle',SVGElement),
+  SVGRectElement: tagClass('rect',SVGElement), SVGLineElement: tagClass('line',SVGElement),
+  SVGEllipseElement: tagClass('ellipse',SVGElement), SVGPolygonElement: tagClass('polygon',SVGElement),
+  SVGPolylineElement: tagClass('polyline',SVGElement), SVGTextElement: tagClass('text',SVGElement),
+  SVGTSpanElement: tagClass('tspan',SVGElement), SVGUseElement: tagClass('use',SVGElement),
+  SVGDefsElement: tagClass('defs',SVGElement), SVGImageElement: tagClass('image',SVGElement),
+  SVGStopElement: tagClass('stop',SVGElement), SVGSymbolElement: tagClass('symbol',SVGElement),
+  SVGMarkerElement: tagClass('marker',SVGElement), SVGClipPathElement: tagClass('clipPath',SVGElement),
+  SVGMaskElement: tagClass('mask',SVGElement), SVGPatternElement: tagClass('pattern',SVGElement),
+  SVGTitleElement: tagClass('title',SVGElement), SVGDescElement: tagClass('desc',SVGElement),
+  SVGForeignObjectElement: tagClass('foreignObject',SVGElement),
   SVGGraphicsElement: Element, SVGGeometryElement: Element, SVGTextContentElement: Element,
   HTMLAnchorElement, HTMLInputElement,
   HTMLTextAreaElement, HTMLSelectElement: tagClass('select'),
@@ -1148,10 +1158,12 @@ const STATIC_BASE = {
   alert() {}, confirm: () => false, prompt: () => null,
 };
 
-// Tag aliases keep their existing shared Element prototype and tag checks.
+// Tag aliases keep their base prototype and tag checks in each scope.
 const observableAliasTemplates=new WeakMap();
 for(const key of windowReflectOwnKeys(STATIC_BASE)) {
   const Type=STATIC_BASE[key];
-  if(typeof Type==='function'&&Type!==Element&&windowReflectDescriptor(Type,'prototype')?.value===Element.prototype)
-    cssWindowApply(cssWindowSet,observableAliasTemplates,[Type,{name:Type.name,length:Type.length,check:windowReflectDescriptor(Type,Symbol.hasInstance)?.value}]);
+  if(typeof Type!=='function')continue;
+  const base=[Element,HTMLElement,SVGElement].find(Base=>Type!==Base&&windowReflectDescriptor(Type,'prototype')?.value===Base.prototype);
+  if(base)
+    cssWindowApply(cssWindowSet,observableAliasTemplates,[Type,{base,name:Type.name,length:Type.length,check:windowReflectDescriptor(Type,Symbol.hasInstance)?.value}]);
 }

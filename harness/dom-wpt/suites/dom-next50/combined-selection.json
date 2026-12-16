@@ -1,7 +1,7 @@
 {
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "count": 451,
-  "selectionSha256": "cca16930fc1f1bd650d0b6ecf1dd8fe4d9eec66b0c3285d240d140d0ef846271",
+  "selectionSha256": "88487c7c4f92f2dbfa360787ddf73c2cdc78bf4dc1d9ed98fddc0aa5a67ae4ea",
   "variants": [
     {
       "source": "dom/abort/abort-signal-any.any.js",
@@ -502,10 +502,6 @@
     {
       "source": "dom/nodes/Document-createElement.html",
       "url": "/dom/nodes/Document-createElement.html"
-    },
-    {
-      "source": "dom/nodes/Document-createElementNS.html",
-      "url": "/dom/nodes/Document-createElementNS.html"
     },
     {
       "source": "dom/nodes/Document-createEvent-touchevent.window.js",
@@ -1118,6 +1114,10 @@
     {
       "source": "dom/nodes/Node-isConnected-shadow-dom.html",
       "url": "/dom/nodes/Node-isConnected-shadow-dom.html"
+    },
+    {
+      "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml"
     },
     {
       "source": "dom/nodes/Node-isEqualNode.html",

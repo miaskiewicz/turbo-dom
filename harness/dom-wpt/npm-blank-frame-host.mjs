@@ -1,9 +1,7 @@
 import vm from 'node:vm';
 import {createEnvironment} from './npm-conformance-runtime.mjs';
-import {DOMParser,bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
-import {createWindow} from '../../src/runtime/window.mjs';
-import {setDocumentConformance} from '../../src/runtime/conformance.mjs';
-import {initializeDocumentBase} from '../../src/runtime/url-reflection.mjs';
+import {bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
+import {createFrameDocumentEnvironment} from './npm-frame-document.mjs';
 import {registerDocumentFrameHost} from '../../src/runtime/frame-host.mjs';
 
 // Blank same-origin browsing contexts only. Resource navigation fails closed.
@@ -21,14 +19,7 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
     let record = records.get(frame);
     if (!record) {
       const response=source&&source!=='about:blank'?loadResource(frame):null;
-      let child;
-      if(response&&response.mimeType!=='text/html'){
-        const document=new DOMParser().parseFromString(response.source,response.mimeType);
-        setDocumentConformance(document,env.conformance.id);
-        const realm=createWindow(document,{...options,observable:true,url:response.url});
-        initializeDocumentBase(document);
-        child={document,window:realm.window,globalKeys:realm.globalKeys,reset:()=>realm.resetGlobals()};
-      }else child = createEnvironment(response?.source??'<html><head></head><body></body></html>', {...options,observable:true,...(response?{url:response.url}:{})});
+      const child=response?createFrameDocumentEnvironment(response.source,response.mimeType,{...options,observable:true,url:response.url}):createEnvironment('<html><head></head><body></body></html>',{...options,observable:true});
       const sandbox = {};
       for (const key of child.globalKeys) if (typeof key === 'string') sandbox[key] = child.window[key];
       const context = vm.createContext(sandbox);
@@ -81,7 +72,7 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
   scan();
   return {
     model:loadResource?'vm-same-origin-resource-frame':'vm-same-origin-blank-frame',
-    responses:()=>[...records.values(),...retired].filter(record=>record.response).map(record=>({url:record.response.url,mimeType:record.child.document.contentType,sha256:record.response.sha256,documentURL:record.child.document.URL,compatMode:record.child.document.compatMode,doctype:record.child.document.doctype?.name??null})),
+    responses:()=>[...records.values(),...retired].filter(record=>record.response).map(record=>({url:record.response.url,mimeType:record.child.document.contentType,sha256:record.response.sha256,documentURL:record.child.document.URL,compatMode:record.child.document.compatMode,doctype:record.child.document.doctype?{name:record.child.document.doctype.name,publicId:record.child.document.doctype.publicId,systemId:record.child.document.doctype.systemId}:null})),
     scan,
     dispose() {
       disposed = true;

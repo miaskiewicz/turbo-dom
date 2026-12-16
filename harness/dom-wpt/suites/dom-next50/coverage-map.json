@@ -201,12 +201,12 @@
       "htmlConformanceEvidence": "Separate HTML conformance suite; no HTML coverage claim from this DOM case"
     },
     {
-      "source": "dom/nodes/Document-createElementNS.html",
-      "url": "/dom/nodes/Document-createElementNS.html",
+      "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml",
       "standard": "DOM Living Standard",
-      "section": "Interface Document",
-      "reference": "https://dom.spec.whatwg.org/#interface-document",
-      "capability": "Element creation, name validation and namespace",
+      "section": "Node, Document and collection interfaces",
+      "reference": "https://dom.spec.whatwg.org/#nodes",
+      "capability": "Node-isEqualNode-xhtml.xhtml",
       "coverageUnit": "WPT source/URL pair; does not enumerate normative requirements",
       "validation": "pending",
       "dependencies": [],

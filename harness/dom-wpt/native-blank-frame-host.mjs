@@ -47,7 +47,7 @@ export function nativeResourceFrameHostSource(resources) {
     .replace('known.set(frame,child);',`known.set(frame,child);
       if(response){
         if(child.document.URL!==requested||child.document.contentType!==response.mimeType)throw Error('Native frame response document metadata mismatch');
-        requests.push({url:requested,sha256:response.sha256,mimeType:child.document.contentType,documentURL:child.document.URL,compatMode:child.document.compatMode,doctype:child.document.doctype?.name??null});
+        requests.push({url:requested,sha256:response.sha256,mimeType:child.document.contentType,documentURL:child.document.URL,compatMode:child.document.compatMode,doctype:child.document.doctype?{name:child.document.doctype.name,publicId:child.document.doctype.publicId,systemId:child.document.doctype.systemId}:null});
       }`)
     .replace("globalThis.__wptBlankFrameHost={model:'native-same-origin-blank-frame-lifecycle'};", "globalThis.__wptBlankFrameHost={model:'native-same-origin-resource-frame',responses:requests};");
 }
