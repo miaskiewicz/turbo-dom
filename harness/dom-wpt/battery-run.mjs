@@ -104,7 +104,7 @@ export function workerBudget(worker, row) {
 
 export function workerRequiresResources(script, row) {
   if (script === 'npm-window-event-worker.mjs' && (row?.source === 'dom/historical-mutation-events.html' || Object.hasOwn(NAMED_SELECTOR_SOURCES,row?.source))) return true;
-  return ['npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
+  return ['npm-owned-global-worker.mjs','npm-event-same-realm-worker.mjs','worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','take-records-npm-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs','observer-authored-async-worker.mjs','npm-xml-worker.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
@@ -363,6 +363,7 @@ async function cli(args) {
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
+      if(engine==='npm'&&result.windowHost?.cleanup==='terminal-process-disposal')result.execution={...run.execution,status:run.status,signal:run.signal,errorCode:run.error?.code??null};
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameModeEvidence(result.frameHost, framePlan(root, row.source, row.url),domConformance)) throw new Error('missing or invalid staged-frame evidence');
       report=prepareBatteryReport(result, engine, row, resources, enforceResources);
     } catch (error) {

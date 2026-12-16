@@ -921,11 +921,12 @@
         "kind": "direct",
         "id": "event-listener-noncallable-operation"
       },
-      "rationale": "Current Web IDL requires a TypeError when a callback interface operation is not callable. Pinned Chrome158 silently skips a non-callable EventListener.handleEvent. The native private context policy preserves this measured Chrome default and reports a genuine callback-realm TypeError in spec mode. No npm implementation is claimed.",
+      "rationale": "Current Web IDL requires a TypeError when a callback interface operation is not callable. Pinned Chrome158 silently skips a non-callable EventListener.handleEvent. Native private context policy and npm private creation-owner policy preserve this measured Chrome default. Spec mode reports a genuine TypeError; npm exact WPT executes on the genuine owned Node global so callback and error share a realm.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.rs",
         "line": 286
       },
+      "additionalCode": [{"path":"src/runtime/events.mjs","line":587}],
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-listener-errors/README.md"
       },

@@ -579,7 +579,15 @@ function callListener(node, event, l) {
     // WHATWG inner-invoke: a function callback runs with `this` = the node; an
     // object callback's handleEvent runs with `this` = the listener object.
     if (typeof cb === 'function') cb.call(node, event);
-    else cb.handleEvent(event);
+    else {
+      const operation=cb.handleEvent;
+      if(typeof operation==='function')eventApply(operation,cb,[event]);
+      else {
+        const owner=eventApply(trustGet,targetConformanceOwners,[node])||eventApply(trustGet,targetConformanceOwners,[view])||(nodeBrand?.(node)?nodeOwner(node):undefined);
+        // DOM-DEVIATION:event-listener-noncallable-operation: Chrome skips a non-callable operation.
+        if(documentUsesStandard(owner,'event-listener-noncallable-operation'))eventApply(operation,cb,[event]);
+      }
+    }
   } catch(error) {
     if(!view||!eventExceptionReporter||eventState(event).reportedExceptions)throw error;
     eventExceptionReporter(view,error);
