@@ -1,0 +1,195 @@
+//! Bounded data-PNG source bytes. No network, color transforms or animation.
+use super::*;
+use turbo_dom_layout::image::{decode_data_url, PngBudget, PngFrame};
+
+fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
+    if url.len() > 8 * 1024 * 1024 {
+        return Err("unsupported");
+    }
+    let url = url.split('#').next().unwrap_or(url);
+    let data = decode_data_url(url).ok_or("broken")?;
+    if !data
+        .mime
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .eq_ignore_ascii_case("image/png")
+    {
+        return Err("unsupported");
+    }
+    let bytes = data.bytes;
+    if bytes.len() > 6 * 1024 * 1024 {
+        return Err("unsupported");
+    }
+    if bytes.get(..8) != Some(b"\x89PNG\r\n\x1a\n") {
+        return Err("broken");
+    }
+    let mut at = 8usize;
+    let mut dimensions = None;
+    let mut ended = false;
+    while at < bytes.len() {
+        let header = bytes.get(at..at + 8).ok_or("broken")?;
+        let length = u32::from_be_bytes(header[..4].try_into().unwrap()) as usize;
+        let end = at
+            .checked_add(12)
+            .and_then(|n| n.checked_add(length))
+            .ok_or("broken")?;
+        let chunk = bytes.get(at..end).ok_or("broken")?;
+        let mut crc = !0u32;
+        for byte in &chunk[4..8 + length] {
+            crc ^= u32::from(*byte);
+            for _ in 0..8 {
+                crc = (crc >> 1) ^ (0xedb88320 & 0u32.wrapping_sub(crc & 1));
+            }
+        }
+        if !crc != u32::from_be_bytes(chunk[8 + length..].try_into().unwrap()) {
+            return Err("broken");
+        }
+        match &header[4..] {
+            b"IHDR" if dimensions.is_none() && at == 8 && length == 13 => {
+                let w = u32::from_be_bytes(chunk[8..12].try_into().unwrap());
+                let h = u32::from_be_bytes(chunk[12..16].try_into().unwrap());
+                if w == 0 || h == 0 {
+                    return Err("broken");
+                }
+                if w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 1_048_576 {
+                    return Err("unsupported");
+                }
+                if chunk[16] != 8 || !matches!(chunk[17], 2 | 6) || chunk[18..21] != [0, 0, 0] {
+                    return Err("unsupported");
+                }
+                dimensions = Some((w, h));
+            }
+            b"IDAT" if dimensions.is_some() => {}
+            b"IEND" if length == 0 && dimensions.is_some() && end == bytes.len() => {
+                ended = true;
+            }
+            b"sRGB" if length == 1 && chunk[8] <= 3 => {}
+            _ => return Err("unsupported"),
+        }
+        at = end;
+    }
+    if !ended {
+        return Err("broken");
+    }
+    let (width, height) = dimensions.ok_or("broken")?;
+    let frame = PngFrame::decode(&bytes, PngBudget::PngDefault).ok_or("broken")?;
+    if frame.width != width || frame.height != height {
+        return Err("broken");
+    }
+    let mut rgba = frame.to_rgba8();
+    for px in rgba.chunks_exact_mut(4) {
+        if px[3] != 0 && px[3] != 255 {
+            return Err("unsupported");
+        }
+        if px[3] == 0 {
+            px[..3].fill(0);
+        }
+    }
+    Ok((width, height, rgba))
+}
+
+fn native<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let operation = args.get(0).to_rust_string_lossy(scope);
+    if operation == "decode" {
+        let Ok(input) = v8::Local::<v8::String>::try_from(args.get(1)) else {
+            return;
+        };
+        let result = if input.length() > 8 * 1024 * 1024 {
+            Err("unsupported")
+        } else {
+            decode(&input.to_rust_string_lossy(scope))
+        };
+        let out = v8::Object::new(scope);
+        let null = v8::null(scope);
+        out.set_prototype(scope, null.into());
+        let status = match &result {
+            Ok(_) => "ready",
+            Err(status) => status,
+        };
+        let status = v8::String::new(scope, status).unwrap();
+        set_prop(scope, out, "status", status.into());
+        if let Ok((width, height, rgba)) = result {
+            let width = v8::Integer::new_from_unsigned(scope, width);
+            let height = v8::Integer::new_from_unsigned(scope, height);
+            set_prop(scope, out, "width", width.into());
+            set_prop(scope, out, "height", height.into());
+            let length = rgba.len();
+            let store =
+                v8::ArrayBuffer::new_backing_store_from_boxed_slice(rgba.into_boxed_slice())
+                    .make_shared();
+            let buffer = v8::ArrayBuffer::with_backing_store(scope, &store);
+            let view = v8::Uint8Array::new(scope, buffer, 0, length).unwrap();
+            set_prop(scope, out, "rgba", view.into());
+        }
+        rv.set(out.into());
+        return;
+    }
+    let Ok(image) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
+        return;
+    };
+    let _owner = DomScope::for_object(scope, image);
+    if collection_records::image_creation_service(scope, image).is_none() {
+        return;
+    }
+    match operation.as_str() {
+        "owner" => {
+            let owner = v8::BigInt::new_from_u64(scope, DOM_ID.with(std::cell::Cell::get));
+            rv.set(owner.into());
+        }
+        "microtask" => {
+            if let Ok(callback) = v8::Local::<v8::Function>::try_from(args.get(2)) {
+                scope.enqueue_microtask(callback);
+            }
+        }
+        "schedule" => {
+            if let Ok(callback) = v8::Local::<v8::Function>::try_from(args.get(2)) {
+                rv.set_bool(html_popover::schedule_after(scope, callback, 0));
+            }
+        }
+        "dispatch" => {
+            if let Ok(event) = v8::Local::<v8::Object>::try_from(args.get(2)) {
+                dispatch_host_event(scope, event, image);
+            }
+        }
+        _ => {}
+    }
+}
+
+pub(super) fn install(scope: &mut v8::PinScope) {
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "__imagePngNative", native);
+    run_js(scope, include_str!("image_png.js"));
+}
+
+/// The host captured its task driver: parsed inline sources can now start.
+pub(super) fn activate(scope: &mut v8::PinScope) {
+    let context = scope.get_current_context();
+    let _owner = DomScope::enter(context.get_slot::<DomContextId>().map_or(0, |id| id.0));
+    let Some(root) = with_tree(|tree| tree.root()) else {
+        return;
+    };
+    let document = wrap(scope, root);
+    let global = scope.get_current_context().global(scope);
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, global) else {
+        return;
+    };
+    let key = v8::String::new(scope, "imagePngActivate").unwrap();
+    let Some(callback) = namespace
+        .get_own_property_descriptor(scope, key.into())
+        .and_then(|value| value.to_object(scope))
+        .and_then(|descriptor| {
+            let key = v8::String::new(scope, "value").unwrap();
+            descriptor.get(scope, key.into())
+        })
+        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
+    else {
+        return;
+    };
+    let receiver = v8::undefined(scope);
+    callback.call(scope, receiver.into(), &[document.into()]);
+}

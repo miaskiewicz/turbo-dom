@@ -643,3 +643,52 @@ fn attribute_node_prefix_replacement_matches_chrome_after_snapshot() {
         serde_json::from_str(&eval(scope, include_str!("attr_prefix_chrome_probe.js"))).unwrap();
     assert_eq!(actual, oracle["surface"]);
 }
+
+#[test]
+fn snapshot_restores_real_data_png_source_loading() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(scope,Tree::parse_with_processing_instructions("<!doctype html><body><img id=png src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC'></body>"));
+    eval(
+        scope,
+        "globalThis.__pngTasks=[];setTimeout=f=>{__pngTasks.push(f);return __pngTasks.length}",
+    );
+    capture_popover_scheduler(scope);
+    eval(scope,"globalThis.png=document.getElementById('png');globalThis.__pngDone='pending';png.decode().then(()=>__pngDone='ready',e=>__pngDone=e.name)");
+    scope.perform_microtask_checkpoint();
+    assert_eq!(
+        eval(
+            scope,
+            "JSON.stringify([png.complete,png.naturalWidth,png.naturalHeight,__pngDone])"
+        ),
+        "[true,2,1,\"pending\"]"
+    );
+    eval(scope, "__pngTasks.shift()()");
+    scope.perform_microtask_checkpoint();
+    assert_eq!(eval(scope, "__pngDone"), "ready");
+    let document_key = v8::String::new(scope, "document").unwrap();
+    let document = context
+        .global(scope)
+        .get(scope, document_key.into())
+        .unwrap()
+        .to_object(scope)
+        .unwrap();
+    let record = get_interface_record(scope, document)
+        .unwrap()
+        .to_object(scope)
+        .unwrap();
+    let key = v8::String::new(scope, "canvasHost").unwrap();
+    let host = record.get(scope, key.into()).unwrap();
+    let key = v8::String::new(scope, "__pngHost").unwrap();
+    context.global(scope).set(scope, key.into(), host);
+    assert_eq!(eval(scope,"(()=>{const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(png,'repeat');ctx.fillRect(0,0,2,1);return JSON.stringify(JSON.parse(__pngHost.snapshotJSON(ctx))[0][2].__canvasPattern.rgba)})()"),"[255,0,0,255,0,77,255,255]");
+    reset();
+}

@@ -5,7 +5,8 @@
   // HTMLImageElement.prototype that reject every receiver but an HTML <img> ("Illegal
   // invocation"), so no image ever carries them as own properties, however it was inserted.
   //
-  // The binding does not fetch or decode images; the embedder owns load state. Without host
+  // The late PNG module supplies bounded inline PNG loads. Other fetch/decode paths
+  // belong to the embedder. Without builtin or host
   // state an image is "not loading": complete is true, the natural size is 0x0 and currentSrc is
   // the selected source (srcset / sizes / <picture>, else src; "" without one), which is Chrome's
   // answer for an image without a source and for a broken one. An embedder that loads images publishes each image's state through the
@@ -54,7 +55,9 @@
       throw new ErrorType("Illegal invocation");
     apply(imageBrand, receiver, []);
   };
+  let sourceProvider = null;
   const current = (image) => {
+    if (sourceProvider) sourceProvider.ensure(image);
     const record = getRecord(image);
     return record && own(record, "imageState") ? record.imageState : undefined;
   };
@@ -96,18 +99,20 @@
     const waiting = record && own(record, "imagePendingDecodes") ? record.imagePendingDecodes : undefined;
     if (!waiting) return;
     const state = current(image);
-    if (state && !state.complete) return;
+    if ((state && !state.complete) || (sourceProvider && sourceProvider.wait(image))) return;
     delete record.imagePendingDecodes;
     for (let i = 0; i < waiting.length; i++) waiting[i](state);
   };
   const decodeImage = (image) => new PromiseValue((resolve, reject) => {
     const state = current(image);
-    if (state && !state.complete) {
+    const failure = sourceProvider && sourceProvider.error(image);
+    if (failure) { reject(failure); return; }
+    if ((state && !state.complete) || (sourceProvider && sourceProvider.wait(image))) {
       const record = imageRecord(image);
       const waiting = own(record, "imagePendingDecodes") ? record.imagePendingDecodes : [];
       // Completion may come from another realm's host. The image creator owns
       // its decode promises, their rejection constructors and these settlers.
-      define(waiting, waiting.length, { __proto__: null, value: (state) => settleDecode(state, resolve, reject), writable: true, configurable: true });
+      define(waiting, waiting.length, { __proto__: null, value: (state) => { const error = sourceProvider && sourceProvider.error(image); if (error) reject(error); else settleDecode(state, resolve, reject); }, writable: true, configurable: true });
       define(record, "imagePendingDecodes", { __proto__: null, value: waiting, writable: true, configurable: true });
     } else settleDecode(state, resolve, reject);
   });
@@ -205,8 +210,8 @@
   // turbo-dom#71), measured in html_image_srcset_chrome156.json. HTMLImageElement srcset / sizes
   // and HTMLSourceElement srcset / sizes are DOMString attributes reflecting the content
   // attributes; HTMLSourceElement width / height are unsigned longs (0 by default, above
-  // 2147483647 -> 0). The binding does not load images: it selects the source a browser would
-  // fetch, which the host loads (imageHost.selectSource) and which currentSrc reports without
+  // 2147483647 -> 0). Responsive selection stays host-owned: it selects the source a browser
+  // would fetch, which the host loads (imageHost.selectSource) and which currentSrc reports without
   // host state (Chrome's answer when nothing loads: the selected URL, complete, 0x0).
   const sourceBrand = accessor("nodeType", false, "HTML:source"),
     localName = accessor("localName", false, "Element"),
@@ -214,7 +219,8 @@
     parentOf = accessor("parentNode", false, "Node"),
     firstChildOf = accessor("firstChild", false, "Node"),
     nextSiblingOf = accessor("nextSibling", false, "Node"),
-    nodeTypeOf = accessor("nodeType", false, "Node");
+    nodeTypeOf = accessor("nodeType", false, "Node"),
+    ownerDocumentOf = accessor("ownerDocument", false, "Node");
   const resolveNative = ns.resolveDocumentURL;
   const S = P, SP = g.HTMLSourceElement && g.HTMLSourceElement.prototype;
   const MathFround = Math.fround, MathFloor = Math.floor, MathMin = Math.min, MathMax = Math.max,
@@ -816,7 +822,7 @@
   // The natural size of a w x h resource selected at `density` (Blink: the size scaled by the
   // float reciprocal of the density, floored).
   const densityCorrected = (size, density) => MathFloor(MathFround(size * MathFround(1 / MathFround(density))));
-  const publishState = (image, state) => {
+  const publishState = (image, state, defer) => {
     if (state === null || state === undefined) {
       clearCanvasPixels(image);
       const record = getRecord(image);
@@ -835,11 +841,15 @@
     };
     clearCanvasPixels(image);
     define(imageRecord(image), "imageState", { __proto__: null, value: copy, writable: true, configurable: true });
-    flushDecodes(image);
+    if (!defer) flushDecodes(image);
   };
   // A new request cannot draw the previous request's bytes. Saved patterns
   // keep their own pixels; source dimensions stay until the host completes it.
   const sourceChanged = (image) => {
+    if (sourceProvider && sourceProvider.changed(image)) return;
+    invalidateSource(image);
+  };
+  const invalidateSource = (image) => {
     const record = getRecord(image);
     if (!record || !own(record, "imageState")) return;
     const previous = record.imageState;
@@ -942,7 +952,33 @@
   define(ImageFactory, "prototype", { value: P, writable: false, enumerable: false, configurable: false });
   define(g, "Image", { value: ImageFactory, writable: true, enumerable: false, configurable: true });
   define(ns, "imageStateService", { __proto__: null, value: {
-    __proto__: null, decode: decodeImage, publish: publishState, sourceChanged,
+    __proto__: null, decode: decodeImage,
+    publish(image, state) { if (sourceProvider) sourceProvider.cancel(image); return publishState(image, state); },
+    sourceChanged,
+    ensure(image) { if (sourceProvider) sourceProvider.ensure(image); },
+    installProvider(provider) {
+      provider.bind({ __proto__: null, record: imageRecord, publish: publishState, flush: flushDecodes,
+        invalidate: invalidateSource,
+        clearRequest(image) {
+          clearCanvasPixels(image);
+          const record = getRecord(image);
+          if (record && own(record, "imagePendingDecodes")) {
+            const waiting = record.imagePendingDecodes;
+            delete record.imagePendingDecodes;
+            for (let i = 0; i < waiting.length; i++) waiting[i](undefined);
+          }
+        },
+        info(image) {
+          const parent = apply(parentOf, image, []);
+          const source = apply(getAttribute, image, ["src"]);
+          return { __proto__: null, url: source ? resolve(image, source) : "",
+            owner: apply(ownerDocumentOf, image, []),
+            responsive: !!apply(getAttribute, image, ["srcset"]) || !!(parent && isHTML(parent, "picture")) };
+        },
+        canvas(owner) { const record = getRecord(owner); return record && record.canvasHost; },
+      });
+      sourceProvider = provider;
+    },
   }, configurable: true });
   const documentRecord = getRecord(g.document) || { kind: "Document" };
   documentRecord.imageHost = imageHost;
