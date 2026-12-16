@@ -8,6 +8,7 @@ test('shared prototypes are rechecked, preserving first collision order and rest
   assert.equal(Object.hasOwn(runtime, 'CharacterData'), false);
   assert.equal(check(), undefined);
   let reads = 0;
+  const localName = Object.getOwnPropertyDescriptor(Element.prototype,'localName');
   const accessor = {configurable:true, get(){reads++;}};
   try {
     Object.defineProperty(Node.prototype, '__version', accessor);
@@ -18,7 +19,7 @@ test('shared prototypes are rechecked, preserving first collision order and rest
     Object.defineProperty(Element.prototype, 'localName', accessor);
     assert.equal(check(), 'localName');
   } finally {
-    delete Element.prototype.localName;
+    Object.defineProperty(Element.prototype,'localName',localName);
     delete Node.prototype.__version;
     delete CharacterData.prototype._data;
   }

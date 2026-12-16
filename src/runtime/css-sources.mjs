@@ -6,11 +6,13 @@ import { cssSheetSnapshot } from './cssom.mjs';
 const children = Node.prototype.__children;
 const attribute = Element.prototype.getAttribute;
 const namespace = Object.getOwnPropertyDescriptor(Element.prototype, 'namespaceURI').get;
+const localName = Object.getOwnPropertyDescriptor(Element.prototype, 'localName').get;
 const descriptor = Object.getOwnPropertyDescriptor;
 const identity = (value) => value;
 const UNKNOWN = Symbol('unknown CSS source provenance');
 
 function own(node, key) {
+  if(key==='localName' && isRuntimeElement(node))return descriptor(node,key)?UNKNOWN:localName.call(node);
   if (key === 'parentNode' && isNativeCssNode(node)) {
     try { return readNativeCssParent(node); } catch { return UNKNOWN; }
   }

@@ -1,0 +1,53 @@
+[
+  {
+    "engine": "npm",
+    "mode": "strict",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1489,
+      "fail": 15,
+      "other": 0
+    },
+    "different": [
+      {
+        "name": "AbortSignal interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 1,
+        "candidate": 0
+      },
+      {
+        "name": "ProcessingInstruction interface object length",
+        "baseline": 1,
+        "candidate": 0
+      }
+    ]
+  },
+  {
+    "engine": "npm",
+    "mode": "chrome",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1488,
+      "fail": 16,
+      "other": 0
+    },
+    "different": [
+      {
+        "name": "AbortSignal interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 1,
+        "candidate": 0
+      }
+    ]
+  }
+]

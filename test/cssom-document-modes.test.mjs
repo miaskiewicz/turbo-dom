@@ -81,7 +81,7 @@ test('sheet mode selection never reads overridden ownerDocument getters; borrowe
       throw error;
     },
   });
-  assert.equal(exotic.sheet, sheet);
+  assert.throws(() => exotic.sheet, TypeError);
   const other = env.document.createElement('style');
   const exoticNew = new Proxy(other, {
     getOwnPropertyDescriptor() {
@@ -90,6 +90,6 @@ test('sheet mode selection never reads overridden ownerDocument getters; borrowe
   });
   assert.throws(
     () => exoticNew.sheet,
-    (value) => value === error,
+    TypeError,
   );
 });

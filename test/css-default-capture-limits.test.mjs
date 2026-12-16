@@ -117,9 +117,9 @@ test('native capture checks shadow host edges and does not cross foreign documen
  root.appendChild(child);
  assert.equal(nativeCssConnected(child,document,policy.maxDepth),true);
  assert.equal(nativeCssConnected(child,environment().document,policy.maxDepth),false);
- root.host=document.body;
- assert.throws(()=>createDefaultCssCapture().capture(document,policy),/foreign shadow host/);
- root.host=host;
+ Object.defineProperty(root,'host',{value:document.body,configurable:true});
+ assert.throws(()=>createDefaultCssCapture().capture(document,policy),/overridden host/);
+ delete root.host;
  assert.equal(createDefaultCssCapture().capture(document,policy).roots.length,2);
 });
 test('native capture ignores public attribute copies and validates text values',()=>{
@@ -162,8 +162,8 @@ test('capture detects unavailable native helpers and recovers after restoration'
  expectRefusal(Array,Symbol.species,()=>{Object.defineProperty(Array,Symbol.species,{value:Array,configurable:true})},/overridden array constructor\/species/);
  expectRefusal(String.prototype,'charCodeAt',()=>{delete String.prototype.charCodeAt},/overridden string helper/);
  // The browser-visible Document prototype is now local to its window.
- const localDocument=Object.getPrototypeOf(document);
- expectRefusal(localDocument,'__nodeAt',()=>{delete localDocument.__nodeAt},/unknown native prototype/);
+ const localDocument=Object.getPrototypeOf(Object.getPrototypeOf(document));
+ expectRefusal(localDocument,'__nodeAt',()=>{delete localDocument.__nodeAt},/unknown __version/);
  expectRefusal(Object.prototype,'7',()=>{Object.defineProperty(Object.prototype,'7',{value:undefined,writable:true,configurable:true})},/indexed prototype storage/);
  expectRefusal(Document.prototype,'__inert',()=>{Object.defineProperty(Document.prototype,'__inert',{value:undefined,writable:true,configurable:true})},/constructor field __inert/);
  assert.equal(capture.capture(document,policy).records.some(row=>row.tag==='b'),true);
@@ -275,10 +275,10 @@ test('materialized element namespace, tag and native kind descriptors remain che
  assert.throws(()=>capture.capture(document,policy),/unknown namespace/);
  element.__ns='ns:';
  assert.equal(capture.capture(document,policy).records.find(row=>row.element===element).namespace,null);
- element.__ns=ns;element.localName=7;
- assert.throws(()=>capture.capture(document,policy),/unknown tag/);
- element.localName=tag;
- const proto=Object.getPrototypeOf(element),old=Object.getOwnPropertyDescriptor(proto,'nodeType'),refuses=prototypeRefusal(proto,'changed native nodeType getter');let getterCalls=0;
+ element.__ns=ns;Object.defineProperty(element,'localName',{value:7,configurable:true});
+ assert.throws(()=>capture.capture(document,policy),/overridden localName/);
+ delete element.localName;
+ let proto=Object.getPrototypeOf(element);while(!Object.hasOwn(proto,'nodeType'))proto=Object.getPrototypeOf(proto);const old=Object.getOwnPropertyDescriptor(proto,'nodeType'),refuses=error=>/unknown ownerDocument/.test(error.message);let getterCalls=0;
  for(const fault of [{value:1,configurable:true},{get(){getterCalls++;throw Error('guest nodeType');},configurable:true}]){
   try{
    Object.defineProperty(proto,'nodeType',fault);

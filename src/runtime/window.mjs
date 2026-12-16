@@ -66,7 +66,7 @@ const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortControll
   return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
 }));
 const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, NamedNodeMap:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
-const ownedWindowInterfaceGlobals = {__proto__:null, ...windowInterfaceGlobals, Window:1, MutationObserver:1, XMLDocument:1, DocumentFragment:1, ShadowRoot:1, CDATASection:1, Range:1, DOMTokenList:1, XPathResult:1, XPathExpression:1, XPathEvaluator:1};
+const ownedWindowInterfaceGlobals = {__proto__:null, ...windowInterfaceGlobals, Window:1, MutationObserver:1, MutationRecord:1, XMLDocument:1, DocumentFragment:1, ShadowRoot:1, CDATASection:1, Range:1, DOMTokenList:1, XPathResult:1, XPathExpression:1, XPathEvaluator:1};
 const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
 // Preserve unspecified fields when changing a virtual static property.
 function materializeStatic(target, key, deleted) {
@@ -568,7 +568,7 @@ function windowRealms(document,observable,ownedRequest) {
   return {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm};
 }
 function installObservableWindowAliases(observable,base,textRealm) {
-  if(observable) {
+  {
     for(const key of windowReflectOwnKeys(STATIC_BASE)) {
       const raw=STATIC_BASE[key];
       const alias=cssWindowApply(cssWindowGet,observableAliasTemplates,[raw]);
@@ -638,11 +638,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     MessagePort: windowMessageConstructor(messageConstructors,'Port',scopedProfile,document),
     MessageChannel: windowMessageConstructor(messageConstructors,'Channel',scopedProfile,document),
     // Each constructor keeps the document of its own window.
-    Range: new Proxy(Range, {
-      construct(target, _args, newTarget) {
-        return Reflect.construct(target, [document], newTarget);
-      },
-    }),
+    Range: textRealm.Range,
     HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
     Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
     DocumentFragment: new Proxy(DocumentFragment, {
@@ -669,7 +665,15 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   windowDefine(base, 'Window', {value:Window, writable:true, configurable:true, enumerable:false});
 
   installObservableWindowAliases(observable,base,textRealm);
-  windowDefine(base,'event',{__proto__:null,enumerable:true,configurable:true,get(){return readWindowCurrentEvent(this===base?windowProxy:this);},set(value){readWindowCurrentEvent(this===base?windowProxy:this);windowDefine(this,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});}});
+  const currentEventAccessors = {
+    get event() { return readWindowCurrentEvent(this==null||this===base?windowProxy:this); },
+    set event(value) {
+      const target=this==null||this===base?windowProxy:this;
+      readWindowCurrentEvent(target);
+      windowDefine(target,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});
+    },
+  };
+  windowDefine(base,'event',{__proto__:null,...windowReflectDescriptor(currentEventAccessors,'event'),enumerable:true});
 
   for (const name of ['Document','EventTarget','AbortController','AbortSignal']) windowDefine(base, name, {__proto__:null,enumerable:false});
 
@@ -782,7 +786,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
         if(failed)throw new OwnedWindowTypeError('Owned global Window cleanup failed');
       };
       installOwnedGlobals=()=>{
-      const names=[...new Set(['window','self','parent','top','frames','Window',...observableGlobals,...Object.keys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
+      const names=[...new Set(['window','self','parent','top','frames','Window',...observableGlobals,...windowReflectOwnKeys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
       for(const key of names){const descriptor=windowReflectDescriptor(target,key);if(descriptor&&!descriptor.configurable)throw new OwnedWindowTypeError('Owned global property is not configurable: '+key);}
       windowSetPrototype(target,Window.prototype);
       for(const key of names) {
@@ -819,7 +823,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: ['Window', ...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), ...optionalWindowKeys(observable,'DocumentFragment'), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: ['Window', ...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), 'DocumentFragment', ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
       setWindowURLLocation(urlState, null);

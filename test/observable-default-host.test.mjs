@@ -30,7 +30,7 @@ test('module constructors add private scoped-node membership without changing or
  for(const value of [forged,proxy]){assert.throws(()=>a.Element.prototype.getAttribute.call(value,'x'),TypeError);assert.throws(()=>a.EventTarget.prototype.when.call(value,'x'),TypeError);}
  assert.equal(forged instanceof ModuleElement,false);assert.equal(proxy instanceof ModuleElement,false);
  const oldPrototypeOnly=Object.create(ModuleElement.prototype);assert.equal(oldPrototypeOnly instanceof ModuleElement,true);assert.equal(isRuntimeElement(oldPrototypeOnly),false);assert.throws(()=>ModuleElement.prototype.getAttribute.call(oldPrototypeOnly,'x'),TypeError);
- const fallback=createEnvironment(undefined,{parser:'wasm',observable:false}).window;assert.equal(fallback.Element,ModuleElement);assert.equal(Object.create(fallback.Element.prototype) instanceof fallback.Element,true);
+ const fallback=createEnvironment(undefined,{parser:'wasm',observable:false}).window;assert.notEqual(fallback.Element,ModuleElement);assert.equal(Object.create(fallback.Element.prototype) instanceof fallback.Element,true);
  class Child extends ModuleElement{}const fakeChild=Object.create(Child.prototype);assert.equal(fakeChild instanceof Child,true);assert.equal(fakeChild instanceof a.Element,false);
 });
 
