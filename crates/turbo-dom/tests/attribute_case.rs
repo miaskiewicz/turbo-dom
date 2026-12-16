@@ -240,8 +240,9 @@ fn independent_chrome_attribute_matrix_matches_every_case() {
 fn null_namespace_xml_controls_do_not_acquire_html_case_rules() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/attribute-case/chrome155.json")).unwrap();
-    let mut tree = Tree::parse("<body></body>");
-    let parent = tree.query_selector("body").unwrap();
+    let mut tree = Tree::empty_xml_document();
+    let parent = tree.create_element_namespace(None, "root");
+    tree.append_child(tree.root(), parent);
     for (id, value) in [("xml-upper", "HIDDEN"), ("xml-lower", "hidden")] {
         let node = tree.create_element_namespace(None, "input");
         tree.set_attribute(node, "id", id);
@@ -255,6 +256,18 @@ fn null_namespace_xml_controls_do_not_acquire_html_case_rules() {
     }
     for case in fixture["result"]["xmlCases"].as_array().unwrap() {
         let selector = units(&case["selectorUnits"]);
+        let scalar = String::from_utf16(&selector).unwrap();
+        assert_eq!(
+            ids(
+                &tree,
+                tree.query_selector_all_checked(&scalar)
+                    .unwrap()
+                    .iter()
+                    .copied()
+            ),
+            case["all"]["value"],
+            "{case}"
+        );
         assert_eq!(
             ids(
                 &tree,
@@ -270,6 +283,86 @@ fn null_namespace_xml_controls_do_not_acquire_html_case_rules() {
             assert_eq!(
                 tree.matches_units(node, &selector),
                 row["result"]["value"].as_bool().unwrap(),
+                "{case} {row}"
+            );
+        }
+    }
+}
+
+#[test]
+fn null_namespace_html_controls_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/null-namespace-html/chrome158.json")).unwrap();
+    assert_eq!(fixture["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(fixture["errors"], serde_json::json!([]));
+    assert_eq!(fixture["result"]["documentContentType"], "text/html");
+    assert!(fixture["result"]["namespace"].is_null());
+    assert_eq!(
+        fixture["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("fixtures/null-namespace-html/probe.js"))
+        )
+    );
+    assert_eq!(
+        fixture["collectorSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("fixtures/null-namespace-html/collect.mjs"))
+        )
+    );
+    let mut tree = Tree::parse("<body></body>");
+    let parent = tree.query_selector("body").unwrap();
+    for (id, value, data) in [
+        ("null-upper", "HIDDEN", "AbC"),
+        ("null-lower", "hidden", "abc"),
+    ] {
+        let node = tree.create_element_namespace(None, "input");
+        tree.set_attribute(node, "id", id);
+        tree.set_attribute(node, "type", value);
+        tree.set_attribute(node, "data-eq", data);
+        tree.append_child(parent, node);
+    }
+    let cases = fixture["result"]["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 10);
+    for case in cases {
+        let selector = case["selector"].as_str().unwrap();
+        let selector_units = units(&case["selectorUnits"]);
+        assert_eq!(
+            ids(
+                &tree,
+                tree.query_selector_all_checked(selector)
+                    .unwrap()
+                    .iter()
+                    .copied()
+            ),
+            case["all"]["value"],
+            "{case}"
+        );
+        assert_eq!(
+            ids(
+                &tree,
+                tree.query_selector_all_units(&selector_units)
+                    .iter()
+                    .copied()
+            ),
+            case["all"]["value"],
+            "{case}"
+        );
+        for row in case["matches"].as_array().unwrap() {
+            let node = tree
+                .query_selector(&format!("#{}", row["id"].as_str().unwrap()))
+                .unwrap();
+            let expected = row["result"]["value"].as_bool().unwrap();
+            assert_eq!(
+                tree.matches_checked(node, selector).unwrap(),
+                expected,
+                "{case} {row}"
+            );
+            assert_eq!(
+                tree.matches_units(node, &selector_units),
+                expected,
                 "{case} {row}"
             );
         }
