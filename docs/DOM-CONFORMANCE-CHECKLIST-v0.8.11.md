@@ -28,6 +28,8 @@ Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility wa
 
 The script-tree named-property adapter fix is merged. Its [focused five-lane evidence](evidence/dom-conformance-v0.8.11/script-tree-names-10f04963b/README.md) records 35 original assertions and 10 guard tests; the npm split global still does not model WindowProxy `has` or `delete`.
 
+A diagnostic run at `11316ef83` found three npm owned-global host errors after the Web IDL changes. The [guard fix](evidence/dom-conformance-v0.8.11/owned-global-webidl/README.md) is merged at `ff6bb3c48`; all three fixtures pass their focused host checks in both modes. The full battery still needs a post-fix rerun.
+
 The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The latest owner increment `07853f752` passed 845 layout tests and 320 Chrome 158 controls. General flex, grid, and remaining auto-height cases are still open.
 
 Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, and bounded ImageBitmap creation and pixelated resize. No decoder is claimed. Snapshot work adds affine rectangular clip regions, paint content joins, and rounded clip point evidence. These are bounded increments; the canvas and snapshot items above remain open.
