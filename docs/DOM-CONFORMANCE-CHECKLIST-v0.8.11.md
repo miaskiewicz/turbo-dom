@@ -6,7 +6,7 @@
 - [x] Preserve the five 451-variant reports: npm and Rust against Chrome and strict WPT, plus Chrome against strict WPT. Keep raw failures, expected failures, unsupported cases, and provisional hosts distinct. [Verified archive](evidence/dom-conformance-v0.8.11/next50-02b4cee6b/README.md) records source `02b4cee6b`; rerun on final release source is still needed.
 - [ ] Fix the npm Web IDL failures, rerun both modes against Chrome 158 and the pinned IDL, and record remaining gaps honestly.
 - [x] Finish and verify the already in-flight flex shorthand, inner-group occlusion and image insertion changes (`e2af9384a`, `7c564a48c`, `41df7c080`). Do not start further v0.9.0 follow-up scope for v0.8.11.
-- [ ] Build a source-identified local release candidate for consumer validation.
+- [x] Build a source-identified local release candidate for consumer validation: [candidate `09c7b0474`](../.evidence/local-rc-0.8.11-09c7b0474-20261216T222342Z/CANDIDATE.json). Rebuild or prove source closure if further production changes land.
 - [x] Audit and update GitHub issues [#674](https://github.com/miaskiewicz/turbo-dom/issues/674), [#670](https://github.com/miaskiewicz/turbo-dom/issues/670), [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673) with remaining gaps after the in-flight changes. All four remain open in v0.9.0.
 - [x] Deliver the revised bounded #661, #640 and #656 issue scopes. General remaining work stays tracked in #674, #668, #670, #669, #672 and #673; frame ownership integration remains Surf work. Final-source release validation is still required.
 - [ ] After all three consumer validations finish, run the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
@@ -16,7 +16,7 @@
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
 - [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
-- [ ] Sibling session `01a280d7-b9e1-7eb3-87fd-cbc0c97862a2` is checking turbo-surf, turbo-test and turbo-html2pdf builds against local candidate `ed610c890`, in parallel with local release checks. Recheck if the candidate changes. Finish all three build checks before starting mutation.
+- [ ] Sibling session `01a280d7-b9e1-7eb3-87fd-cbc0c97862a2` is checking turbo-surf, turbo-test and turbo-html2pdf builds. It has the updated candidate `09c7b0474` receipt. Finish all three build checks against the final candidate before starting mutation.
 
 After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 353 failures out of 1,504 checks. An in-progress targeted run has 1,382 passes and 122 failures; it is not a final release result. The npm fixes and both-mode reruns are in progress.
 
