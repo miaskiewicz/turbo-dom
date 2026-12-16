@@ -52,13 +52,20 @@ The fallback retains its documented platform-object gaps. See the
 [collection host scope](../native-collections/README.md); no cross-platform
 native collection distribution is certified by the local prototype.
 
-Observable defaults to off. `{ observable: true }` requests the separate genuine
-Promise-reaction host and fails if unavailable; `getObservableSupport()` probes
-it explicitly. It does not install a JS Promise/species workaround. Only spec
-mode's scoped EventTarget/AbortSignal prototypes receive their `.when` methods;
-shared Node prototypes remain unchanged. See the [Observable host contract](../native-promise/README.md)
-for exact runtime, realm and distribution limits. Default DOM and WASM use do
-not require these optional payloads.
+With `observable` omitted, ordinary Windows activate the separate genuine
+Promise-reaction host only with an actual built-in native parser and a supported
+payload. `observable:false` disables it. `{ observable:true }` requires it and
+fails explicitly if unavailable or used with an unsupported owned-global context.
+`getObservableSupport()` probes the payload explicitly. There is no JS
+Promise/species workaround. Enabled Windows get scoped EventTarget, Node and signal
+interfaces with `.when`; shared raw prototypes stay unchanged. Default WASM,
+injected parsers and unsupported hosts keep the fallback without discovering it.
+
+The local Node26/macOS production replay passes all14 original Observable variants
+in each profile. This is a bounded host result, not Node18/22 or foreign-platform
+support. See the [default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md)
+and [host contract](../native-promise/README.md) for realm and distribution limits.
+Default DOM and WASM use do not require these optional payloads.
 
 ## Rust CSS protocols
 

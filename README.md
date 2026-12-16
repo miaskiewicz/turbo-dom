@@ -127,7 +127,9 @@ current-standard rules for the registered differences. Neither is full DOM parit
 
 `collectionBackend: 'auto'` uses the optional HTMLCollection payload only on its
 exact admitted Node/macOS build with the built-in native parser. Other hosts,
-WASM and injected parsers keep the JS path. Observable remains explicit opt-in.
+WASM and injected parsers keep the JS path. Observable also activates only with
+an actual native parser and matching genuine host; default WASM and unsupported
+hosts keep their fallback. `observable:false` disables it.
 See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts).
 
 Source-bound 401-variant snapshots and targeted replays are retained. The final

@@ -15,7 +15,7 @@ CI, tag or publication is authorized by this document.
 - Expose bounded native layer, frame and visibility evidence (#640). Host-fed evidence is not a complete browser frame census, clip chain, occlusion result or paint-order guarantee.
 - Improve bounded SVG geometry, animated lengths and SMIL sampling (#650). Unsupported geometry and timeline cases do not imply general SVG parity.
 - Add per-document/current-standard versus recorded-Chrome DOM policy, genuine npm token-list and legacy/table interfaces, private tree/attribute backing, and targeted clone/import, namespace, traversal, selector, listener and collection fixes.
-- Add a qualified optional native HTMLCollection bridge selected by `collectionBackend: 'auto'` only with its admitted Node/macOS payload and built-in native parser. Other paths retain JS; NodeList and NamedNodeMap are unchanged by this bridge. Observable remains explicit opt-in.
+- Add a qualified optional native HTMLCollection bridge selected by `collectionBackend: 'auto'` only with its admitted Node/macOS payload and built-in native parser. Other paths retain JS; NodeList and NamedNodeMap are unchanged by this bridge. Observable auto-activates only for ordinary Windows with an actual native parser and a genuine supported host.
 - Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact standards-versus-WPT conflicts are classified without rewriting original assertions or raw statuses. Final combined-source battery and release gates remain pending.
 
 ## Deferred to v0.9.0
@@ -78,10 +78,12 @@ supported profile in this build: major 158, pinned to 158.0.8127.88. It does not
 query the network or inspect an installed browser. The registry and resolved profile facts
 cover recorded differences, not whole-browser parity.
 Local profile controls are retained in the [profile proof](evidence/dom-conformance-v0.8.11/versioned-chrome-profiles/README.md).
-Other platform behavior remains unverified. Observable remains explicit opt-in;
-its optional species-free host has local Mac evidence, while foreign ABI builds,
-execution and the complete distribution inventory remain unverified. The historical
-stock snapshots do not validate the current opt-in path.
+Other platform behavior remains unverified. Observable now has a
+[source-bound default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md)
+for all14 targeted variants in both profiles on local Node26/macOS. Its optional
+species-free host's foreign ABI builds, execution and complete distribution
+inventory remain unverified. WASM and unsupported defaults remain without Observable.
+Historical stock snapshots do not validate the current default path.
 
 ### Reviewed local merges
 

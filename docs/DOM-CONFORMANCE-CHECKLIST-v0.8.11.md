@@ -4,21 +4,21 @@ Baseline: full 401-variant run at source `bc12ae6ec`, with Chrome 158.0.8127.88.
 
 ## npm Chrome mode: 14 unsupported variants
 
-The baseline npm run did not support these variants; none is a pass.
-- [ ] `/dom/observable/tentative/observable-catch.any.html`
-- [ ] `/dom/observable/tentative/observable-drop.any.html`
-- [ ] `/dom/observable/tentative/observable-event-target.any.html`
-- [ ] `/dom/observable/tentative/observable-event-target.window.html`
-- [ ] `/dom/observable/tentative/observable-every.any.html`
-- [ ] `/dom/observable/tentative/observable-filter.any.html`
-- [ ] `/dom/observable/tentative/observable-find.any.html`
-- [ ] `/dom/observable/tentative/observable-first.any.html`
-- [ ] `/dom/observable/tentative/observable-flatMap.any.html`
-- [ ] `/dom/observable/tentative/observable-last.any.html`
-- [ ] `/dom/observable/tentative/observable-map.any.html`
-- [ ] `/dom/observable/tentative/observable-reduce.any.html`
-- [ ] `/dom/observable/tentative/observable-switchMap.any.html`
-- [ ] `/dom/observable/tentative/observable-take.any.html`
+The baseline npm run did not support these variants. A targeted production rerun now passes all14 in both profiles (86 assertions each) on the supported local Node26/macOS native host, with the option omitted. These checked rows are conditional on that genuine host: default WASM, Node18/22 and unavailable payloads remain unsupported. See the [sealed default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md). Foreign distribution and the final combined401 run remain pending.
+- [x] `/dom/observable/tentative/observable-catch.any.html`
+- [x] `/dom/observable/tentative/observable-drop.any.html`
+- [x] `/dom/observable/tentative/observable-event-target.any.html`
+- [x] `/dom/observable/tentative/observable-event-target.window.html`
+- [x] `/dom/observable/tentative/observable-every.any.html`
+- [x] `/dom/observable/tentative/observable-filter.any.html`
+- [x] `/dom/observable/tentative/observable-find.any.html`
+- [x] `/dom/observable/tentative/observable-first.any.html`
+- [x] `/dom/observable/tentative/observable-flatMap.any.html`
+- [x] `/dom/observable/tentative/observable-last.any.html`
+- [x] `/dom/observable/tentative/observable-map.any.html`
+- [x] `/dom/observable/tentative/observable-reduce.any.html`
+- [x] `/dom/observable/tentative/observable-switchMap.any.html`
+- [x] `/dom/observable/tentative/observable-take.any.html`
 
 Targeted selector, table and attribute-map fixes are merged; see [selector replay](evidence/npm-selector-collections-0811/README.md), [table replay](evidence/npm-table-collections-0811/README.md), and [attribute-map replay](evidence/dom-conformance-v0.8.11/npm-named-node-map-reads/README.md). A combined 401-variant rerun remains pending.
 
