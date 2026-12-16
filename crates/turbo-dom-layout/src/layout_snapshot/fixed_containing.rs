@@ -1658,6 +1658,7 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
     };
     let root_height = style.get("height").and_then(literal_nonnegative_px);
     let (rows, row_flex) = match style.get("grid-template-rows") {
+        Some(_) if initial_or(style, "grid-template-rows", &["none"]) => (None, false),
         Some(value) => match resolved_grid_tracks(value, root_height, row_gap) {
             Some((rows, flex)) => (Some(rows), flex),
             None => return false,
@@ -1698,9 +1699,8 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         _ => return false,
     };
     parent.remove("grid-auto-rows");
-    if initial_or(style, "grid-auto-columns", &["auto"]) {
-        parent.remove("grid-auto-columns");
-    }
+    // Row auto-placement creates no implicit columns in this profile.
+    parent.remove("grid-auto-columns");
     let row_flow = style.get("grid-auto-flow").is_none_or(|value| {
         if !css_whitespace_only(value) {
             return false;
@@ -2062,6 +2062,13 @@ fn safe_grid_parent(style: &ComputedStyle) -> bool {
             css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("horizontal-tb")
         })
         && !style.iter().any(|(name, _)| {
+            if matches!(
+                name,
+                "align-items" | "justify-items" | "align-content" | "justify-content"
+            ) && initial_or(style, name, &["normal", "stretch"])
+            {
+                return false;
+            }
             name.starts_with("margin")
                 || name.starts_with("padding")
                 || name.starts_with("border")
@@ -2134,6 +2141,11 @@ fn safe_grid_item(element: &crate::style::StyledElement) -> bool {
             |node| matches!(node, StyledNode::Element(child) if safe_grid_positioned_child(child)),
         )
         && !style.iter().any(|(name, _)| {
+            if matches!(name, "align-self" | "justify-self")
+                && initial_or(style, name, &["auto", "normal", "stretch"])
+            {
+                return false;
+            }
             name.starts_with("mask-")
                 || name.starts_with("margin")
                 || name.starts_with("padding")

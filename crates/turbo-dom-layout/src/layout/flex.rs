@@ -93,7 +93,16 @@ fn justify_content(s: &ComputedStyle) -> Option<JustifyContent> {
 /// it `None` hands taffy that stretch default — forcing `FlexStart` instead pinned
 /// google's home logo track to its content width at the left padding edge.
 fn justify_content_grid(s: &ComputedStyle) -> Option<JustifyContent> {
-    s.get("justify-content").map(justify_content_value)
+    s.get("justify-content").map(|value| {
+        if ["normal", "stretch"]
+            .iter()
+            .any(|name| value.trim().eq_ignore_ascii_case(name))
+        {
+            JustifyContent::Stretch
+        } else {
+            justify_content_value(value)
+        }
+    })
 }
 
 #[allow(clippy::unnecessary_wraps)] // keeps the Option/Result shape its call sites (and sibling helpers) share
@@ -2534,6 +2543,12 @@ mod coverage_tests {
     fn justify_content_grid_is_none_when_unset() {
         // Grid leaves `justify-content` unset -> None (taffy's normal = stretch).
         assert_eq!(justify_content_grid(&cs(&[])), None);
+        for value in ["normal", "stretch", "NORMAL"] {
+            assert_eq!(
+                justify_content_grid(&cs(&[("justify-content", value)])),
+                Some(JustifyContent::Stretch)
+            );
+        }
         // An explicit value still maps through.
         assert_eq!(
             justify_content_grid(&cs(&[("justify-content", "center")])),

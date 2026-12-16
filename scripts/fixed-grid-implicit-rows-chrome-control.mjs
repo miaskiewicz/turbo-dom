@@ -10,6 +10,9 @@ if (executableSha256 !== "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e79
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
 const browser = await chromium.launch({executablePath:values.chrome,headless:true});
 const configs=[
+ {tracks:[40,60],count:5,gap:'align-items:normal;justify-items:normal;align-content:normal;justify-content:normal;grid-template-rows:none;grid-auto-columns:minmax(0,1fr)',itemDefaults:'align-self:auto;justify-self:auto;'},
+ {tracks:[40,60],count:5,gap:'align-items:stretch;justify-items:stretch;align-content:stretch;justify-content:stretch',itemDefaults:'align-self:normal;justify-self:normal;'},
+ {tracks:[40,60],rows:[30,30,30],rootHeight:90,rootWidth:160,count:5,gap:'align-items:normal;justify-items:stretch;align-content:stretch;justify-content:normal',itemDefaults:'align-self:stretch;justify-self:stretch;'},
  {tracks:[40,80],trackSpec:'minmax(0, 1fr) minmax(0px, 2fr)',count:5},
  {tracks:[50,50],trackSpec:'repeat(2, minmax(0, 1fr))',count:5},
  {tracks:[20,40,40],trackSpec:'20px repeat(2, minmax(0, 1fr))',count:5},
@@ -64,9 +67,10 @@ try {
  inputs.push({tracks:[40,60],rows:[80,80],rowSpec:'1fr 2fr',rootHeight:60,count:4,owner:3,width:'auto',heightMode:'fixed',tag:'div',unsupported:true});
  inputs.push({tracks:[20,30],count:5,owner:4,width:'auto',heightMode:'fixed',tag:'div',gap:'grid-auto-flow:column;grid-auto-columns:20px 30px',targetPosition:'absolute'});
  for(const config of [{columnSizes:'20px 30px',rowSpec:'2fr 3fr'},{columnSizes:'20px 30px',rowSpec:'40% 60%'},{columnSizes:'20px 30px'},{columnSizes:'20px 30px',columns:[40]},{columnSizes:'20px 30px',columnGap:4,rowGap:2}])for(const owner of [0,2,4])for(const width of ['auto','50%'])for(const heightMode of ['auto','percent'])for(const tag of ['div','span'])inputs.push({...config,column:true,tracks:[20,30],count:5,owner,width,heightMode,tag});
+ for(const align of ['normal','stretch'])inputs.push({tracks:[40,60],trackSpec:'none',count:3,owner:1,width:'auto',heightMode:'fixed',tag:'div',gap:`justify-content:${align}`,targetPosition:'absolute'});
  for(const input of inputs) {
   const {tracks,rows,count,owner,width,heightMode,tag}=input;
-  const items=Array.from({length:count},(_,i)=>{const h=rows?.[Math.min(Math.floor(i/tracks.length),rows.length-1)]??30;const size=heightMode==='auto'||(heightMode==='auto-owner'&&i===owner)?'auto':heightMode==='percent'&&i===owner?'50%':`${h}px`;return `<div ${i===owner?'id=p':''} style="width:${width};height:${size};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`\n <${tag} id=f style="position:${input.targetPosition||'fixed'};left:50%;top:50%;width:25%;height:50%"></${tag}>\n `:''}</div>`;}).join('\n ');
+  const items=Array.from({length:count},(_,i)=>{const h=rows?.[Math.min(Math.floor(i/tracks.length),rows.length-1)]??30;const size=heightMode==='auto'||(heightMode==='auto-owner'&&i===owner)?'auto':heightMode==='percent'&&i===owner?'50%':`${h}px`;return `<div ${i===owner?'id=p':''} style="width:${width};height:${size};${input.itemDefaults||''}${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`\n <${tag} id=f style="position:${input.targetPosition||'fixed'};left:50%;top:50%;width:25%;height:50%"></${tag}>\n `:''}</div>`;}).join('\n ');
   let html=`<!doctype html><body style="margin:0;height:1000px">\n <div style="position:absolute;left:40px;top:30px">\n <div id=g style="display:grid;${input.rootHeight?`height:${input.rootHeight}px;`:''}width:${input.rootWidth||tracks.reduce((a,b)=>a+b,0)+(input.columnGap||0)*(tracks.length-1)}px;grid-template-columns:${input.trackSpec||tracks.map(w=>`${w}px`).join(' ')};${rows?`grid-template-rows:${input.rowSpec||rows.map(h=>`${h}px`).join(' ')};`:''}${input.gap||''}">\n ${items}\n </div>\n </div>\n </body>`;
   if(input.column) {
    const columnItems=Array.from({length:count},(_,i)=>`<div ${i===owner?'id=p':''} style="width:${width};height:${heightMode==='percent'?'50%':'auto'};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?`<${tag} id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></${tag}>`:''}</div>`).join('\n ');
