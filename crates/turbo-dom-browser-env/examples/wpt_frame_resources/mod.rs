@@ -14,7 +14,7 @@ struct Resource {
 }
 #[cfg(feature = "host-internals")]
 thread_local! {
-    static RESOURCES: RefCell<(String, BTreeMap<String, Resource>)> = RefCell::new((String::new(), BTreeMap::new()));
+    static RESOURCES: RefCell<(String, BTreeMap<String, Resource>)> = const { RefCell::new((String::new(), BTreeMap::new())) };
 }
 #[cfg(feature = "host-internals")]
 fn load(request: &str) -> Option<FrameDocument> {
