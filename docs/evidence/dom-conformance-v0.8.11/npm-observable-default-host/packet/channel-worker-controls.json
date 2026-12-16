@@ -1,0 +1,148 @@
+[
+  {
+    "mode": "chrome-158",
+    "mutant": false,
+    "command": [
+      "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+      "/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-window-event-worker.mjs",
+      "/private/tmp/wpt-e4262470",
+      "dom/events/Event-dispatch-order-at-target.html"
+    ],
+    "exit": 0,
+    "stderr": "",
+    "receipt": "{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"chrome-158\",\"control\":\"pi-replacement-character\",\"accepted\":false}\n{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"chrome-158\",\"control\":\"pi-replacement-character\",\"accepted\":false}\n",
+    "report": {
+      "file": "dom/events/Event-dispatch-order-at-target.html",
+      "results": [
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on Element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+          "status": 1,
+          "message": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on Window",
+          "status": 1,
+          "message": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on MessagePort",
+          "status": 1,
+          "message": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on Document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "windowHost": {
+        "model": "split-vm-global-real-window",
+        "messageChannelProvider": "npm-runtime-message-channel-bindings-v2"
+      }
+    }
+  },
+  {
+    "mode": "chrome-158",
+    "mutant": true,
+    "command": [
+      "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+      "--import",
+      "/private/tmp/observable-default-channel-binding-preload-v2.mjs",
+      "/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-window-event-worker.mjs",
+      "/private/tmp/wpt-e4262470",
+      "dom/events/Event-dispatch-order-at-target.html"
+    ],
+    "exit": 0,
+    "stderr": "{\"mutation\":\"first-read-fake-channel\",\"applied\":1,\"reads\":0}\n",
+    "receipt": "{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"chrome-158\",\"control\":\"pi-replacement-character\",\"accepted\":false}\n{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"chrome-158\",\"control\":\"pi-replacement-character\",\"accepted\":false}\n",
+    "report": {
+      "file": "dom/events/Event-dispatch-order-at-target.html",
+      "outcome": "unsupported",
+      "reason": "reviewed runtime MessageChannel unavailable",
+      "results": [],
+      "complete": null
+    }
+  },
+  {
+    "mode": "spec",
+    "mutant": false,
+    "command": [
+      "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+      "/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-window-event-worker.mjs",
+      "/private/tmp/wpt-e4262470",
+      "dom/events/Event-dispatch-order-at-target.html"
+    ],
+    "exit": 0,
+    "stderr": "",
+    "receipt": "{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+    "report": {
+      "file": "dom/events/Event-dispatch-order-at-target.html",
+      "results": [
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on Element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on Window",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on MessagePort",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Listeners are invoked in correct order (AT_TARGET phase) on Document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "windowHost": {
+        "model": "split-vm-global-real-window",
+        "messageChannelProvider": "npm-runtime-message-channel-bindings-v2"
+      }
+    }
+  },
+  {
+    "mode": "spec",
+    "mutant": true,
+    "command": [
+      "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+      "--import",
+      "/private/tmp/observable-default-channel-binding-preload-v2.mjs",
+      "/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-window-event-worker.mjs",
+      "/private/tmp/wpt-e4262470",
+      "dom/events/Event-dispatch-order-at-target.html"
+    ],
+    "exit": 0,
+    "stderr": "{\"mutation\":\"first-read-fake-channel\",\"applied\":1,\"reads\":0}\n",
+    "receipt": "{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+    "report": {
+      "file": "dom/events/Event-dispatch-order-at-target.html",
+      "outcome": "unsupported",
+      "reason": "reviewed runtime MessageChannel unavailable",
+      "results": [],
+      "complete": null
+    }
+  }
+]

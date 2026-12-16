@@ -1,0 +1,14 @@
+[
+  {
+    "mode": "chrome-158",
+    "privateOwnerIsA": false,
+    "privateOwnerIsB": true,
+    "providerAccepts": true
+  },
+  {
+    "mode": "spec",
+    "privateOwnerIsA": false,
+    "privateOwnerIsB": true,
+    "providerAccepts": true
+  }
+]

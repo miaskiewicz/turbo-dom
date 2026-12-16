@@ -1,0 +1,7 @@
+import fs from 'node:fs';import cp from 'node:child_process';
+const out='/private/tmp/npm-observable-default-host-c0dd77e96-v1';fs.mkdirSync(out,{recursive:true});
+const old=JSON.parse(fs.readFileSync('/private/tmp/npm-observable-optin-rebased-v1/reports.json'));
+const reports=[];
+for(const row of old){const args=row.command.slice(1).map(s=>s.replace('/Users/grzegorz/.codex/worktrees/npm-observable-optin-14/turbo-dom/harness/dom-wpt/npm-observable-opt-in-diagnostic-worker.mjs','/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs'));const p=cp.spawnSync(row.command[0],args,{env:{...process.env,TURBO_DOM_WPT_CONFORMANCE:row.mode},stdio:['ignore','pipe','pipe','pipe'],encoding:'utf8',timeout:20000});let actual;try{actual=JSON.parse(p.stdout)}catch{actual={outcome:'invalid-output',stdout:p.stdout}}reports.push({...row,command:[row.command[0],...args],exit:p.status,stderr:p.stderr,modeAttestation:p.output[3],actual});fs.writeFileSync(out+'/'+row.mode+'-'+row.file.split('/').at(-1)+'.json',p.stdout);}
+fs.writeFileSync(out+'/reports.json',JSON.stringify(reports,null,2));
+for(const mode of ['chrome-158','spec']) {const rows=reports.filter(r=>r.mode===mode);console.log(mode,JSON.stringify(rows.map(r=>({file:r.file.split('/').at(-1),exit:r.exit,outcome:r.actual.outcome,pass:r.actual.results?.filter(t=>t.status===0).length,fail:r.actual.results?.filter(t=>t.status!==0),reason:r.actual.reason,complete:r.actual.complete}))));}

@@ -1,0 +1,14 @@
+[
+  {
+    "observable": false,
+    "copiedBeforeProofWasFake": true,
+    "providerAccepts": true,
+    "reads": 4
+  },
+  {
+    "observable": true,
+    "copiedBeforeProofWasFake": true,
+    "providerAccepts": true,
+    "reads": 4
+  }
+]
