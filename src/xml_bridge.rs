@@ -385,7 +385,7 @@ mod tests {
         let tree = Tree::empty_xml_document();
         assert_eq!(tree.node_count(), 1);
         assert_eq!(tree.node_type_id(tree.root()), 9);
-        assert!(tree.children(tree.root()).is_empty());
+        assert_eq!(tree.children(tree.root()), []);
         assert_eq!(tree.compat_mode(), "CSS1Compat");
     }
 

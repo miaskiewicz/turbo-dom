@@ -256,10 +256,10 @@ mod tests {
             parse(&u("a=\">\" b=\"z\"")),
             vec![(u("a"), u(">")), (u("b"), u("z"))]
         );
-        assert!(parse(&u("a=\"p\" / >")).is_empty());
+        assert_eq!(parse(&u("a=\"p\" / >")), []);
         let mut tail = u("a=\"p\">");
         tail.push(0xd800);
-        assert!(parse(&tail).is_empty());
+        assert_eq!(parse(&tail), []);
     }
 
     #[test]
@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn validates_names_and_serializes_utf16_without_loss() {
         assert_eq!(
-            serialize(&vec![(u("a"), vec![38, 60, 62, 34, 0xd800])], false, false),
+            serialize(&[(u("a"), vec![38, 60, 62, 34, 0xd800])], false, false),
             [u("a=\"&amp;&lt;&gt;&quot;"), vec![0xd800, 34]].concat()
         );
     }

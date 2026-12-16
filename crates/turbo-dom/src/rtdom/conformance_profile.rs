@@ -78,6 +78,7 @@ impl DomDecision {
         Self::LegacyDocumentXmlProperties,
         Self::EventListenerNoncallableOperation,
     ];
+    #[must_use]
     pub fn key(self) -> &'static str {
         match self {
             Self::PiReplacementCharacter => "pi-replacement-character",
@@ -114,6 +115,7 @@ impl DomDecision {
             Self::EventListenerNoncallableOperation => "event-listener-noncallable-operation",
         }
     }
+    #[must_use]
     pub fn from_key(key: &str) -> Option<Self> {
         match key {
             "pi-replacement-character" => Some(Self::PiReplacementCharacter),
@@ -211,6 +213,7 @@ fn overlay(mut base: u64, overrides: &[(DomDecision, bool)]) -> u64 {
     base
 }
 impl ChromeProfile {
+    #[must_use]
     pub fn latest() -> Self {
         Self::for_version(LATEST_SUPPORTED_CHROME_VERSION).expect("latest is a recorded profile")
     }
@@ -227,6 +230,7 @@ impl ChromeProfile {
             })
             .ok_or(ChromeProfileError::Unsupported(major))
     }
+    #[must_use]
     pub const fn version(self) -> u16 {
         self.major
     }
@@ -237,9 +241,11 @@ impl ChromeProfile {
             .find(|row| row.profile.major == self.major)
             .expect("validated Chrome profile")
     }
+    #[must_use]
     pub fn id(self) -> &'static str {
         self.definition().id
     }
+    #[must_use]
     pub fn recorded_version(self) -> &'static str {
         self.definition().recorded_version
     }
@@ -250,6 +256,7 @@ impl ChromeProfile {
     }
     #[doc(hidden)]
     #[inline]
+    #[must_use]
     pub fn uses_standard(self, decision: DomDecision) -> bool {
         self.standard & (1u64 << (decision as u8)) != 0
     }
@@ -275,6 +282,7 @@ impl std::str::FromStr for ChromeProfile {
     }
 }
 impl DomConformance {
+    #[must_use]
     pub fn chrome(profile: ChromeProfile) -> Self {
         // The public enum shape is stable in this patch release.
         match profile.major {
@@ -282,12 +290,14 @@ impl DomConformance {
             _ => unreachable!("validated supported profile has an existing mode"),
         }
     }
+    #[must_use]
     pub fn chrome_latest() -> Self {
         Self::chrome(ChromeProfile::latest())
     }
     pub fn chrome_version(major: u16) -> Result<Self, ChromeProfileError> {
         ChromeProfile::for_version(major).map(Self::chrome)
     }
+    #[must_use]
     pub fn chrome_profile(self) -> Option<ChromeProfile> {
         match self {
             Self::Spec => None,
@@ -297,6 +307,7 @@ impl DomConformance {
             }),
         }
     }
+    #[must_use]
     pub fn canonical(self) -> Self {
         self.chrome_profile().map_or(Self::Spec, Self::chrome)
     }
@@ -305,6 +316,7 @@ impl DomConformance {
     }
     #[doc(hidden)]
     #[inline]
+    #[must_use]
     pub fn uses_standard(self, decision: DomDecision) -> bool {
         match self {
             Self::Spec => true,

@@ -30,10 +30,7 @@ fn conformance_mode_is_per_tree_and_invalidates_query_and_pi_caches() {
     spec.set_dom_conformance(DomConformance::Spec);
     assert_eq!(names(&spec), ["a", "x", "c"]);
     spec.set_text_content_utf16(pi, &units("a=\"1\">junk"));
-    assert!(spec
-        .processing_instruction_attributes(pi)
-        .unwrap()
-        .is_empty());
+    assert_eq!(spec.processing_instruction_attributes(pi).unwrap(), []);
     spec.set_dom_conformance(DomConformance::Chrome158);
     assert_eq!(names(&spec), ["a"]);
     chrome.set_dom_conformance(DomConformance::Spec);
@@ -139,7 +136,7 @@ fn sensitive_dom_attribute_flags_match_exactly_and_follow_tree_policy() {
         ("[type=TEXT i]", true),
         ("[type=TEXT s]", false),
         ("[type=TeXt S]", true),
-        (r#"[type=TeXt \73]"#, true),
+        (r"[type=TeXt \73]", true),
         (r#"[data-v="AbC-x y" s]"#, true),
         (r#"[data-v="abc-x y" s]"#, false),
         (r#"[data-v^="Ab" s]"#, true),
