@@ -6,6 +6,8 @@
 - [x] Preserve the five 451-variant reports: npm and Rust against Chrome and strict WPT, plus Chrome against strict WPT. Keep raw failures, expected failures, unsupported cases, and provisional hosts distinct. [Verified archive](evidence/dom-conformance-v0.8.11/next50-02b4cee6b/README.md) records source `02b4cee6b`; rerun on final release source is still needed.
 - [ ] Fix the npm Web IDL failures, rerun both modes against Chrome 158 and the pinned IDL, and record remaining gaps honestly.
 - [ ] Finish general flex, grid and auto-height for transformed fixed owners (#661). Follow-up #674 currently defers work that was requested for this release. Vertical writing, 3D and mixed transforms remain deferred in #668.
+- [ ] Resolve remaining #640 local snapshot scope. The audit found bounded clip and overlap evidence, incomplete rendered content and style joins, and no production frame host inside turbo-dom. Frame ownership integration needs separate Surf work, which is deferred by request.
+- [ ] Audit #656 CanvasImageSource scope and complete any remaining work owned by turbo-dom.
 - [ ] Finish the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
 - [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
@@ -16,6 +18,8 @@ After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 35
 XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-case XPath IDL sample passed in npm strict mode, npm Chrome mode and Chrome 158. The full IDL battery still needs a post-merge run.
 
 GitHub reports all twelve requested original issues closed. Closure alone does not establish that the requested scope is complete: #674 needs the work noted above. SVG follow-up #667 tracks the user-approved remaining geometry deferral.
+
+Abort Web IDL fixes merged at `a542c2542`; native Request/fetch compatibility was tested. The scoped AbortSignal prototype parent still differs from Web IDL, and a safe fix is under investigation.
 
 The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
 
