@@ -14,7 +14,7 @@ export function instrumentChromeResource(path, bytes) {
 function validHash(value) { return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value); }
 function contentTypeFor(path) {
   const name = path.split('?')[0];
-  return /\.js$/.test(name) ? 'text/javascript' : /\.(?:xhtml|xht)$/.test(name) ? 'application/xhtml+xml' : /\.xml$/.test(name) ? 'application/xml' : /\.html?$/.test(name) ? 'text/html' : null;
+  return /\.js$/.test(name) ? 'text/javascript' : /\.(?:xhtml|xht)$/.test(name) ? 'application/xhtml+xml' : /\.xml$/.test(name) ? 'application/xml' : /\.svg$/.test(name) ? 'image/svg+xml' : /\.html?$/.test(name) ? 'text/html' : null;
 }
 function validSize(value) { return Number.isSafeInteger(value) && value >= 0; }
 function sorted(values) { return [...values].sort(); }
@@ -111,7 +111,7 @@ export function validChromeDelivery(report) {
   let fixtureOrigin;
   try { const origin = new URL(delivery.fixtureOrigin); if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || origin.origin !== delivery.fixtureOrigin || !origin.port) return false; fixtureOrigin = origin.origin; } catch { return false; }
   const generated = /\.(?:any|window)\.js$/.test(report.file), variant = report.variant || '/' + report.file;
-  const expectedRoute = generated ? (variant.endsWith('.worker.html') ? 'dedicated-worker.mjs' : report.file === 'dom/abort/abort-signal-any.any.js' ? 'abort-any-window.mjs' : 'generated-chrome-worker.mjs') : /\.(?:xml|xhtml|xht)$/.test(report.file) ? 'xml-chrome-worker.mjs' : 'chrome-worker.mjs';
+  const expectedRoute = generated ? (variant.endsWith('.worker.html') ? 'dedicated-worker.mjs' : report.file === 'dom/abort/abort-signal-any.any.js' ? 'abort-any-window.mjs' : 'generated-chrome-worker.mjs') : /\.(?:xml|xhtml|xht|svg)$/.test(report.file) ? 'xml-chrome-worker.mjs' : 'chrome-worker.mjs';
   if (delivery.route !== expectedRoute || generated && !['/'+report.file.replace(/\.js$/,'.html'), '/'+report.file.replace(/\.js$/,'.worker.html')].includes(variant)) return false;
   if (!sameKeys(delivery.instrumented, {'resources/testharness.js':true})) return false;
   const transformed = delivery.instrumented['resources/testharness.js'];
