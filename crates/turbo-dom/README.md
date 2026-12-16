@@ -18,11 +18,17 @@ owned mutable data must clone the map explicitly. In 0.8.10,
 `core::Soa.attr_count` uses `Vec<u32>`; packed native/WASM readers must match the
 parser version. This crate performs no browser layout or script execution.
 
-Version 0.8.11 improves document-mode attribute and DOM mutation behavior with
-targeted controls. The full DOM WPT battery remains pending.
+Version 0.8.11 adds per-Tree DOM policy, namespace-aware attribute and selector
+fixes, current-standard PI pseudo-attribute rules and targeted mutation/clone
+corrections. `Tree::set_dom_conformance(DomConformance::Spec)` selects the
+registered standard behavior; the default retains the recorded Chrome policy.
+See [policy APIs and scope](../../docs/DOM-CONFORMANCE-MODES.md#native-tree).
+Web IDL conversions, JavaScript realms and browser globals belong to the bindings.
+Source-bound full WPT snapshots exist; the final combined release rerun and host
+validation remain pending.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).

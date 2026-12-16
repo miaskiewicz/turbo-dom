@@ -1,12 +1,18 @@
 # Publishing turbo-dom
 
-## v0.8.10 release order
+## v0.8.11 release order
 
-The DOM family and npm package are 0.8.10. The independently versioned
+Current preparation is local only. Do not open a PR, dispatch remote CI, push a
+tag or publish as part of this docs refresh. The remote steps below describe a
+later phase that needs the owner's separate authorization. Final source-matched
+battery, artifact/platform and downstream results are still pending.
+
+The DOM-family and npm manifests are 0.8.11; product publication is pending.
+The independently versioned
 **turbo-dom-v8 158.0.0 is already published**, tiny-skia stays 0.11.4 and rav1d
 1.1.0. Tagging and publication require the owner's explicit authorization.
-After that authorization, merge the green 0.8.10 release PR with a merge commit
-and tag that actual merge commit (never the branch tip). A successful tag push
+After that authorization, use the agreed reviewed integration route and tag
+the actual main merge commit (never the branch tip). A successful tag push
 starts the gated product publisher; it is not itself proof that registries and
 release assets are complete. Verify those results before announcing publication.
 
@@ -45,11 +51,11 @@ remain preparation tools; they do not themselves upload or authorize anything.
 ## Product release preparation
 
 Synchronize the parser/npm and four DOM-family versions, path requirements,
-Cargo/npm locks, README and CSS loader admission at 0.8.10. Rebuild parser and CSS
+Cargo/npm locks, README and CSS loader admission at 0.8.11. Rebuild parser and CSS
 native/WASM artifacts; all four generated package versions must agree. Run:
 
 ```sh
-python3 scripts/check-versions.py --tag v0.8.10
+python3 scripts/check-versions.py --tag v0.8.11
 npm run check:css:host
 npm run test:cov
 npm run test:vitest
@@ -62,9 +68,9 @@ complexity and artifact matrix; all unchanged floors must pass on the release
 head. Use reviewed SDK delivery, never docs-only build bypasses for execution.
 Keep the public API review and compatibility notes current. Package verification
 must execute, and every `.crate` must fit crates.io's 10 MB limit. See
-[release notes](docs/RELEASE-v0.8.10.md) and [building](docs/BUILDING.md).
+[release notes](docs/RELEASE-v0.8.11.md) and [building](docs/BUILDING.md).
 
-Before starting fresh remote CI, sweep the root and every crate README, local
+Before requesting authorization for remote CI, sweep the root and every crate README, local
 changelog, release/migration notes and package metadata. Backfill earlier changes
 from recorded history; preserve historical controls and independently versioned
 fork inputs. Commit all release preparation before requesting review. A new push
@@ -79,10 +85,17 @@ run is insufficient. Record the source head of each result. A later docs-only pu
 requires its own PR checks and does not relabel an earlier manual run. Mutation
 testing is a separate workflow; a green `CI` run is not a mutation-sweep result.
 
-Create/update the release PR, await green required checks and merge with a merge
-commit. Fetch the actual main merge SHA and verify its two parents. Create an
-annotated `v0.8.10` on that merge commit, then push it. Never tag the branch tip.
+If a PR route is separately authorized, require green checks on its exact head
+and a merge commit. Otherwise obtain an explicit integration plan before the
+remote phase. Fetch the actual main merge SHA and verify its two parents. Create an
+annotated `v0.8.11` on that merge commit, then push it. Never tag the branch tip.
 Pushing the tag is publication and requires the owner's explicit authorization.
+
+Optional native Promise and HTMLCollection hosts have separate admission and
+payload requirements. Parser/CSS artifact completeness does not certify either
+host. Keep the [Promise inventory](native-promise/README.md) and
+[qualified collection scope](native-collections/README.md) explicit; do not infer
+foreign-platform execution from local receipts or schema tests.
 
 ## Product tag workflow
 

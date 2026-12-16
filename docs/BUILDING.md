@@ -88,11 +88,16 @@ limits or exclude a failing behavior to make a gate pass.
 
 ## CI and release status
 
+Current 0.8.11 work is local only: do not open a PR or start remote CI without
+separate owner authorization. The command below documents the later authorized
+phase, not a step to execute during local preparation. Final source-matched
+battery, platform and distribution checks remain pending.
+
 Branch pushes without a PR do not start ordinary PR CI. Manual validation is
 available on a ref containing `workflow_dispatch`, without opening a PR:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.10 \
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.11 \
   -f darwin=true -f raster_only=false -f v8_arm64_only=false
 ```
 

@@ -1,4 +1,10 @@
-# DOM conformance measurement: v0.8.11 work in progress
+# Historical initial DOM conformance measurement
+
+This ten-file snapshot is retained from source `4c7192d1a`; it is not the current
+release work list or the later 401-variant measurement. See the
+[active checklist](DOM-CONFORMANCE-CHECKLIST-v0.8.11.md) and
+[release validation status](RELEASE-v0.8.11.md#validation). Original source IDs,
+counts, limits and evidence links below remain unchanged.
 
 This is a scoped measurement, not a claim of full DOM Standard conformance.
 The reusable commands and adapter limits are in [the harness README](../harness/dom-wpt/README.md).

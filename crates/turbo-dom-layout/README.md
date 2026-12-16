@@ -29,9 +29,11 @@ is a new variant; exhaustive matches must handle it. General fixed-owner and
 frame visibility work remains in [#674](https://github.com/miaskiewicz/turbo-dom/issues/674),
 [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and
 [#670](https://github.com/miaskiewicz/turbo-dom/issues/670).
+These bounded APIs do not establish complete frame visibility or incremental
+layout. Final exact-source release and downstream checks remain pending.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).

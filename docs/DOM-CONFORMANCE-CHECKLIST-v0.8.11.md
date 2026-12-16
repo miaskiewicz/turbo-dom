@@ -304,7 +304,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ## Reporting and validation
 
-- [x] Track 189 PI and two click expectations separately, with exact evidence and current-standard justification. Keep raw WPT results intact. See [classification evidence](evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/README.md).
+- [x] Track 189 PI, two click and one MathML relList expectations separately, with exact evidence and current-standard justification. Keep raw WPT results intact. See [classification evidence](evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/README.md).
 - [x] Report expected failures, unexpected failures, unexpected passes, and stale or missing expectations. Raw assertions remain intact.
 - [ ] Validate all 401 host adapters for Rust, npm, and Chrome; investigate assertion-mutation escapes and unexecuted controls.
 - [ ] Rerun Rust and npm in strict and Chrome modes. Record raw and classified results and compare with pinned Chrome 158.

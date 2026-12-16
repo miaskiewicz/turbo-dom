@@ -29,10 +29,10 @@ offline audit schema; its deliberately false publication flags are not the live
 publisher's state. The archived native/platform receipt at `5444d3eb` retains its
 original scope and is supplemented by the fresh publication matrix.
 
-## DOM-family 0.8.10 integration
+## DOM-family 0.8.11 integration
 
 The DOM-family release uses the already published **158.0.0** fork; it does not
-bump V8 to 0.8.10. Compared with the historical 150 graph, direct consumers must
+bump V8 to 0.8.11. Compared with the historical 150 graph, direct consumers must
 adapt upstream callback contracts, including Promise-returning synthetic-module
 evaluation, and rebuild against the matching 158 SDK/bindings. Keep one fork in
 the graph. Product release notes do not grant permission to relabel an SDK or

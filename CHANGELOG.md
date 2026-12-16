@@ -10,7 +10,9 @@ at the time); this file reconstructs them from history.
 - Fix npm DocumentFragment ownership, viewport-height flex layout, color media queries, logical box properties, Path2D construction and TextDecoder streaming (#665, #664, #660, #663, #662, #658, #659).
 - Improve event conversion, DOM behavior, bounded SVG geometry and animation, observer margins, counter descriptors and canvas source handling (#648, #650, #656).
 - Add bounded transformed fixed-owner layout and native frame/layer evidence (#661, #640). These APIs require host evidence and retain explicit unsupported cases.
-- Expand the DOM WPT measurement harness. The full battery and release validation remain pending. See [release notes](docs/RELEASE-v0.8.11.md) for scope and v0.9.0 follow-ups.
+- Add per-document/current-standard versus recorded-Chrome DOM policy, private npm tree/attribute state, genuine token-list and legacy/table interfaces, and bounded clone/import, traversal, namespace, selector, listener and collection fixes.
+- Add a qualified optional native HTMLCollection backend. `auto` selects it only with the admitted Node 26.11.0/macOS arm64 payload and built-in native parser; other paths retain JS. NodeList and NamedNodeMap are unchanged by this bridge. Observable stays explicit opt-in; foreign native-host distribution remains unverified.
+- Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact current-standard conflicts are reported as expected failures without changing WPT assertions or raw statuses. Historical full runs are retained; final combined-source battery, host, platform, package and consumer validation remain pending. See [release notes](docs/RELEASE-v0.8.11.md) for scope and v0.9.0 follow-ups.
 
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>

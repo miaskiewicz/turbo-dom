@@ -19,9 +19,11 @@ Version 0.8.11 improves viewport and media handling and supports bounded
 CanvasPattern replay. Some transforms and alpha cases remain unsupported; see
 [#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels
 and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
+Retained local controls are not a fresh all-platform rendering or distribution
+pass for 0.8.11; final release and consumer checks remain pending.
 
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).

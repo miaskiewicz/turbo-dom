@@ -2,7 +2,7 @@
 
 The root [quick start](../README.md) covers Vitest, Jest and `createEnvironment`.
 Version-specific additions and publication scope are listed in
-the [changelog](../CHANGELOG.md) and the current [release notes](RELEASE-v0.8.10.md).
+the [changelog](../CHANGELOG.md) and the current [release notes](RELEASE-v0.8.11.md).
 
 ## Parser and environment
 
@@ -25,6 +25,40 @@ For a host without Node builtins, instantiate the web binding from
 
 `domBackend:'js'` is the available npm DOM. `domBackend:'rust'` currently throws
 a setup error; it does not select Rust CSS or the native parser.
+
+## DOM policy
+
+The default is `domConformance: 'chrome'` with `chromeVersion: 'latest'`, meaning
+this build's latest recorded supported profile, currently Chrome 158. Pin it
+with `{ domConformance: 'chrome', chromeVersion: 158 }`; use
+`{ domConformance: 'spec' }` for current-standard rules on registered differences.
+Unsupported versions fail before parsing. These options also pass through the
+Vitest/Jest adapters. [The mode guide](DOM-CONFORMANCE-MODES.md) covers private
+ownership, metadata, constructor differences and scope. Neither profile means
+complete DOM conformance or a full browser Window realm.
+
+## Optional native hosts
+
+`collectionBackend: 'auto'` is the default. It selects genuine native
+HTMLCollection platform objects only when the built-in native parser is selected
+and the exact admitted payload is available: Node 26.11.0, ABI147,
+V8 14.6.202.34-node.37, macOS arm64, pointer compression and sandbox disabled.
+WASM, injected parsers, unsupported runtimes and missing/disabled payloads keep
+the JS collection path. `collectionBackend: 'js'` forces that path; `'native'`
+requires the supported payload and fails explicitly when unavailable.
+`getCollectionHostSupport()` reports capability. This does not switch the DOM
+to Rust, configure newly created inert documents, or change NodeList/NamedNodeMap.
+The fallback retains its documented platform-object gaps. See the
+[collection host scope](../native-collections/README.md); no cross-platform
+native collection distribution is certified by the local prototype.
+
+Observable defaults to off. `{ observable: true }` requests the separate genuine
+Promise-reaction host and fails if unavailable; `getObservableSupport()` probes
+it explicitly. It does not install a JS Promise/species workaround. Only spec
+mode's scoped EventTarget/AbortSignal prototypes receive their `.when` methods;
+shared Node prototypes remain unchanged. See the [Observable host contract](../native-promise/README.md)
+for exact runtime, realm and distribution limits. Default DOM and WASM use do
+not require these optional payloads.
 
 ## Rust CSS protocols
 

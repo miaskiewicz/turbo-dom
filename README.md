@@ -5,7 +5,7 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.11 (unreleased)**. Package availability and platform validation are tracked by
+Release **0.8.11** (unreleased). Package availability and platform validation are tracked by
 the release workflow.
 See [0.8.11 release notes](docs/RELEASE-v0.8.11.md) and the [changelog](CHANGELOG.md). Release validation is still in progress.
 
@@ -56,8 +56,10 @@ env.reset();
 
 For parse-only use, the package exports `parse`, `parseBuffer` and
 `parseFragment`. Parser selection is independent of the DOM/CSS backends.
-Native addons cover Linux x64 glibc/musl, Linux arm64, macOS arm64 and Windows
-x64; other platforms can use WASM. See [npm options and limits](docs/NPM-USAGE.md)
+Release packaging targets native parser/CSS addons for Linux x64 glibc/musl,
+Linux arm64, macOS arm64 and Windows x64, with a WASM path for other hosts.
+The 0.8.11 exact-source platform and distribution matrix is still pending; a
+local macOS build does not verify the other targets. See [npm options and limits](docs/NPM-USAGE.md)
 for explicit parser selection and browser/bare-V8 setup.
 
 ## DOM and CSS backends
@@ -65,11 +67,13 @@ for explicit parser selection and browser/bare-V8 setup.
 <a id="dom-backend-selection"></a>
 <a id="experimental-css-backend-selection-v088-development"></a>
 
-**JavaScript is the npm DOM and CSS default.** The native parser does not imply
+**The npm DOM uses JavaScript wrappers and defaults to JavaScript CSS.** A
+qualified optional native HTMLCollection host can supply real platform-object
+wrappers; it does not select the Rust DOM. The native parser does not imply
 a native DOM. `domBackend: 'rust'` has no Node host port and fails at setup.
 The native V8 DOM used by embedders is the separate browser-env crate.
 
-v0.8.10 offers Rust computed style while retaining the npm JS DOM:
+Since v0.8.10, Rust computed style is available while retaining the npm JS DOM:
 
 ```js
 const env = createEnvironment(html, { cssBackend: 'rust' });
@@ -103,7 +107,7 @@ let dom = Dom::parse("<main><p class=card>Hello</p></main>");
 let cards = dom.tree.query_selector_all("p.card");
 ```
 
-The v0.8.10 native graph uses Chrome 158/V8 15.8.62.31 with matching explicit
+The v0.8.11 native graph retains Chrome 158/V8 15.8.62.31 with matching explicit
 SDK/bindings. The published 150.4.2 fork is not a substitute. Packaging and source
 identity are covered in [the build guide](docs/BUILDING.md) and
 [dependency architecture](docs/CONSOLIDATION.md).
@@ -115,7 +119,20 @@ handling, logical CSS sizing, event and codec behavior, and bounded SVG and
 canvas paths. It adds scoped transformed fixed-owner layout and frame/layer
 evidence. These have explicit limits and host evidence requirements; the
 [release notes](docs/RELEASE-v0.8.11.md) link the remaining v0.9.0 work.
-The DOM WPT harness is expanded; its full battery is still pending.
+DOM work adds per-document [standard/Chrome policy](docs/DOM-CONFORMANCE-MODES.md),
+private tree/attribute backing, real token-list and legacy/table interfaces,
+clone/import fixes, and targeted traversal, collection and event corrections.
+The default policy selects this build's recorded Chrome profile; `spec` selects
+current-standard rules for the registered differences. Neither is full DOM parity.
+
+`collectionBackend: 'auto'` uses the optional HTMLCollection payload only on its
+exact admitted Node/macOS build with the built-in native parser. Other hosts,
+WASM and injected parsers keep the JS path. Observable remains explicit opt-in.
+See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts).
+
+Source-bound 401-variant snapshots and targeted replays are retained. The final
+combined candidate battery, host validation and platform release gates remain
+pending; historical counts are not results for the current source.
 
 ## New in v0.8.10
 

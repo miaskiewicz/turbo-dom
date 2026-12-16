@@ -1,6 +1,8 @@
 # v0.8.11 release notes
 
-Status: unreleased.
+Status: unreleased. Final combined-source WPT counts, platform/artifact gates
+and consumer validation are pending. Current work is local only: no PR, remote
+CI, tag or publication is authorized by this document.
 
 ## Changes
 
@@ -12,7 +14,9 @@ Status: unreleased.
 - Add bounded transformed fixed-owner layout profiles for block, flex and grid cases (#661). The no-generated-content entry points require host proof and snapshot invalidation on live changes.
 - Expose bounded native layer, frame and visibility evidence (#640). Host-fed evidence is not a complete browser frame census, clip chain, occlusion result or paint-order guarantee.
 - Improve bounded SVG geometry, animated lengths and SMIL sampling (#650). Unsupported geometry and timeline cases do not imply general SVG parity.
-- Add a DOM WPT measurement harness and targeted Rust, npm and browser-env fixes. Some routes are provisional or unsupported; the full battery and final release gates remain pending.
+- Add per-document/current-standard versus recorded-Chrome DOM policy, genuine npm token-list and legacy/table interfaces, private tree/attribute backing, and targeted clone/import, namespace, traversal, selector, listener and collection fixes.
+- Add a qualified optional native HTMLCollection bridge selected by `collectionBackend: 'auto'` only with its admitted Node/macOS payload and built-in native parser. Other paths retain JS; NodeList and NamedNodeMap are unchanged by this bridge. Observable remains explicit opt-in.
+- Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact standards-versus-WPT conflicts are classified without rewriting original assertions or raw statuses. Final combined-source battery and release gates remain pending.
 
 ## Deferred to v0.9.0
 
@@ -20,10 +24,10 @@ Status: unreleased.
 - [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and [#674](https://github.com/miaskiewicz/turbo-dom/issues/674): complex transforms and general flex, grid and auto-height fixed-owner layout.
 - [#669](https://github.com/miaskiewicz/turbo-dom/issues/669): remaining bounded counter-style math.
 - [#670](https://github.com/miaskiewicz/turbo-dom/issues/670): complete frame-aware layer and visibility evidence.
-- [#671](https://github.com/miaskiewicz/turbo-dom/issues/671): npm DOMTokenList validation, indexed properties and realm parity.
+- [#671](https://github.com/miaskiewicz/turbo-dom/issues/671): remaining npm token-list/Web IDL and realm scope beyond the targeted interfaces and same-realm routes delivered here.
 - [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673): remaining CanvasPattern raster sampling and real CanvasImageSource providers.
 - [#681](https://github.com/miaskiewicz/turbo-dom/issues/681): radio indeterminate state during adoption.
-- [#682](https://github.com/miaskiewicz/turbo-dom/issues/682): inherited collection indexed writes requiring a supported receiver seam.
+- [#682](https://github.com/miaskiewicz/turbo-dom/issues/682): remaining fallback collection platform-object semantics and wider runtime/platform scope; the qualified native HTMLCollection bridge does not complete this issue.
 
 ## Rust source compatibility
 
@@ -31,60 +35,53 @@ Status: unreleased.
 
 ## Validation
 
-This checklist reflects local release source `a5cbb02db`. Reviewed fixes and
-bounded host guards are merged. The latest full measurement below belongs to
-older source `f5f396777`; it is not a measurement of this candidate. Adapter
-fidelity, remaining npm matching, final source-matched runs in both modes and
-release gates remain pending. See [the WPT harness](../harness/dom-wpt/README.md)
-for admission and provisional-result limits.
+These notes summarize reviewed source changes and retained checks. There is no
+final combined-source candidate score yet. Host fidelity, remaining npm work,
+source-matched full runs in both modes, platform/package gates and consumer
+checks remain open. See [the harness](../harness/dom-wpt/README.md) and its
+[assertion-proof scope](../harness/dom-wpt/NATIVE-ASSERTION-DELIVERY.md).
 
-### Latest exact 401-variant baseline
+### Historical full runs; final counts pending
 
-The latest verified full measurement is the [frozen `f5f396777` archive](evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/README.md).
-All four candidate runs and the fresh Chrome oracle share that source and plan,
-WPT `e4262470e942d456c363f674c6b5eec749845aca`, and selection SHA-256
+The latest retained full baseline is the [frozen `bc12ae6ec` archive](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md).
+It contains fresh Chrome 158 and four candidate runs at that source, using WPT
+`e4262470e942d456c363f674c6b5eec749845aca` and selection SHA-256
 `2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3`.
+The earlier [f5 archive](evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/README.md)
+and all their original reports remain unchanged. They are historical snapshots,
+not measurements of the current candidate.
 
-| Run | Complete / unsupported | Named WPT pass / fail |
-| --- | ---: | ---: |
-| Chrome 158.0.8127.88 | 401 / 0 | 46,729 / 319 |
-| Rust browser-env chrome-158 | 401 / 0 | 46,729 / 319 |
-| npm chrome-158 | 387 / 14 | 46,510 / 452 |
-| Rust browser-env spec | 401 / 0 | 46,840 / 208 |
-| npm spec | 387 / 14 | 46,605 / 357 |
+| Final candidate run | Status |
+| --- | --- |
+| Pinned Chrome oracle | Pending source-matched final run |
+| Rust browser-env, Chrome and spec | Pending source-matched final runs |
+| npm, Chrome and spec | Pending source-matched final runs |
 
-No candidate variant timed out or had a harness error. Raw Chrome-mode named
-statuses match on all 401 Rust variants. npm matches on 337, differs on 50, and
-leaves 14 unsupported. npm has 46,817 matching and 145 differing named status
-pairs; Rust has 47,048 matching pairs. Matching failing statuses do not prove
-equal behavior. The 14 npm Observable variants used the stock runtime without
-the optional host; missing variants are not passes.
+Later fixes and stronger host guards change both behavior and evidence admission.
+Old reports without current private assertion/registration receipts cannot be
+upgraded by copying metadata into them. Their raw observed numeric statuses
+remain intact even when current scoring leaves observations unverified.
+Matching failing statuses do not prove equal behavior. Provisional and unsupported
+routes remain separate; missing optional Observable variants are not passes.
 
-Many results remain provisional: the qualified comparison retains 43,641 Rust
-and 43,779 npm observations under host models, with 15 uncomparable variants per
-adapter. The source/build archive records controlled local incremental builds,
-not independent or fully hermetic attestation. Raw agreement and strict spec
-pass counts do not certify the 401 adapters or full DOM conformance.
-
-Since f5, [TreeWalker traversal](evidence/dom-conformance-v0.8.11/npm-treewalker-traversal/README.md),
-[token attribute interfaces](evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md),
-and [token-list coverage work](evidence/dom-conformance-v0.8.11/tokenlist-node-realm-array-v2/README.md)
-have changed npm behavior. [Classic assertion delivery](evidence/dom-conformance-v0.8.11/native-classic-assertion-guard/README.md)
-and [Range load/query guards](evidence/dom-conformance-v0.8.11/native-range-load-guard/README.md)
-have tightened host evidence. These bounded checks leave outcomes provisional.
-There is no fresh full count for the current source; do not carry the f5 totals
-forward as current results.
+The [active baseline checklist](DOM-CONFORMANCE-CHECKLIST-v0.8.11.md) links
+bounded replays for clone/attributes, traversal, selectors, collections and events.
+The [expected-failure manifest](../harness/dom-wpt/strict-expected-failures.json)
+binds exact WPT source, resources, variant, name, status/message and standards
+evidence. It distinguishes expected failures, unexpected failures, XPASS and
+stale/missing evidence without changing WPT or raw reports. The pending PI
+proposal is not presented as the current DOM Standard.
 
 The [versioned Chrome profile API](DOM-CONFORMANCE-MODES.md) defaults to
 `domConformance: 'chrome'` with `chromeVersion: 'latest'`, meaning the latest
 supported profile in this build: major 158, pinned to 158.0.8127.88. It does not
-query the network or inspect an installed browser. The registry now has 25
-mode decisions; these cover recorded differences, not whole-browser parity.
+query the network or inspect an installed browser. The registry and resolved profile facts
+cover recorded differences, not whole-browser parity.
 Local profile controls are retained in the [profile proof](evidence/dom-conformance-v0.8.11/versioned-chrome-profiles/README.md).
 Other platform behavior remains unverified. Observable remains explicit opt-in;
 its optional species-free host has local Mac evidence, while foreign ABI builds,
-execution and the complete distribution inventory remain unverified. The f5
-stock runs do not validate that opt-in path.
+execution and the complete distribution inventory remain unverified. The historical
+stock snapshots do not validate the current opt-in path.
 
 ### Reviewed local merges
 
@@ -94,7 +91,9 @@ stock runs do not validate that opt-in path.
 | Moves and form owners | State-preserving `moveBefore`, disconnected moves, and option/label/form owner fixes | [Move regressions](../test/move-before.test.mjs). Historical failing move reports stay historical; final battery matching is pending. |
 | OpaqueRange | npm control interfaces, private brands, value offsets, edit/lifecycle tracking and disconnected geometry | [Exact bounded controls](../harness/dom-wpt/oracles/opaque-npm-chrome158.md). Active connected geometry, highlights, hit-testing and user interaction remain unsupported. |
 | Text realms | Genuine local constructor/prototype identity and private creation origin across factories, adoption, clone/import and shadow/template paths | [Reviewed source, controls and costs](evidence/dom-conformance-v0.8.11/npm-text-realm/README.md). Node, CharacterData, other interface families, method functions and host builtins still share broader realm state. |
-| Document and FormData | Real anchor interface, bounded form-entry order/ownership, private trusted `formdata` events and construction reentry guard | [FormData proof and limits](evidence/dom-conformance-v0.8.11/npm-document-formdata/README.md). Full form serialization and remaining QName cases are not complete; the createDocument host marker stays provisional. |
+| Document and FormData | Real anchor interface, bounded form-entry order/ownership, private trusted `formdata` events and construction reentry guard | [FormData proof and limits](evidence/dom-conformance-v0.8.11/npm-document-formdata/README.md). Later [strict document](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md) and [XML clone base](evidence/dom-conformance-v0.8.11/npm-xml-baseline/README.md) checks remain bounded. |
+| Private backing and interfaces | Private npm tree/attribute state, genuine legacy/token/table types, namespace-aware clone/import and constructor guards | [Backing proof and retained cost](evidence/dom-conformance-v0.8.11/npm-private-tree-v15/README.md), [legacy clone proof](evidence/dom-conformance-v0.8.11/npm-legacy-clone/README.md) and [token interfaces](evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md). These do not establish complete Window realm isolation. |
+| Collections and exact Node realm routes | Qualified native HTMLCollection platform objects and original fixed-fixture execution in the genuine Node realm | [Native collection scope](evidence/dom-conformance-v0.8.11/npm-native-collections/README.md), [exact XML host](evidence/dom-conformance-v0.8.11/npm-xml-node-main/README.md) and [Node routes](evidence/dom-conformance-v0.8.11/npm-nodes-more/README.md). Matching payloads and private proofs are required; split Window and fallback limits remain explicit. |
 
 The [paired Text realm measurement](evidence/dom-conformance-v0.8.11/npm-text-realm/bench-paired-rebased.json)
 records warm environment create/reset at 7.875 → 28.579 µs: **+20.704 µs** (3.63×).
@@ -126,9 +125,9 @@ it is not a release-wide performance pass or completion of the later experiments
 - [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Complete host validation for both adapters against pinned Chrome, including negative controls; keep unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
-- [ ] Rerun the full frozen/common selection on the final source for Rust browser-env, npm and pinned Chrome; retain resource hashes, build claims, errors and timeout data. Run both spec and Chrome modes on the final matching source/builds; the f5 baseline predates the latest TreeWalker/token fixes and host guards.
+- [ ] Rerun the full frozen/common selection on the final source for Rust browser-env, npm and pinned Chrome; retain resource hashes, build claims, errors and timeout data. Run both spec and Chrome modes on the final matching source/builds; historical baselines predate the latest fixes and private host guards.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
-- [ ] Independently review and validate the explicit spec-versus-Chrome switch for all 25 registered decisions, both adapters, concurrent instances, actual nested/replaced frame inheritance and startup snapshots; keep spec and Chrome run reports distinct. See [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).
+- [ ] Independently review and validate the explicit spec-versus-Chrome switch for all registered decisions, both adapters, concurrent instances, actual nested/replaced frame inheritance and startup snapshots; keep spec and Chrome run reports distinct. See [DOM-CONFORMANCE-MODES.md](DOM-CONFORMANCE-MODES.md).
 - [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
 - [ ] Fix all Rust DOM gaps found by the battery.
 - [ ] Close remaining practical npm mismatches and verify npm matching in the fresh full run; keep deferred DOM scope explicit.
@@ -137,13 +136,13 @@ it is not a release-wide performance pass or completion of the later experiments
 
 Run after the DOM work and final measurement are complete. Surf, Test, HTML2PDF and performance work remain deferred to later agents. Preserve existing consumer work; do not create tracking tickets for these four tasks.
 
-- [ ] Update all crate READMEs, docs, changelogs and release notes.
+- [ ] Finalize crate READMEs, current guides, changelogs and release notes after the remaining source fixes; retain this scoped 0.8.11 refresh.
 - [ ] Review and clean obsolete Markdown release, planning and conformance files.
 - [ ] Run applicable local CI and release validation gates.
 - [ ] Validate turbo-surf against the local v0.8.11 build in the later child chat; preserve existing Surf work.
 - [ ] Validate turbo-test against the local v0.8.11 build.
 - [ ] Validate turbo-html2pdf against the local v0.8.11 build.
-- [ ] Push the release branch; do not open a PR.
+- [ ] Push the release branch only when the owner requests it; do not open a PR or start remote CI during current local preparation.
 
 ## Performance experiments
 

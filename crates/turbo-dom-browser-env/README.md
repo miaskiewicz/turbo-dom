@@ -82,8 +82,17 @@ Canvas source brands and host-published state are checked, while real pixel
 providers remain host work ([#673](https://github.com/miaskiewicz/turbo-dom/issues/673)).
 Genuine ServiceWorker MessageEvent sources remain unsupported.
 
+The release also adds per-context standard/recorded-Chrome DOM policy, propagates
+it through native documents and frames, and fixes bounded PI, adoption, clone,
+listener, collection and Range ownership cases. Set policy before installation
+with `set_dom_conformance`; [the mode guide](../../docs/DOM-CONFORMANCE-MODES.md#rust-browser-env)
+records the exact API and limits. This DOM policy is separate from the optional
+Chrome 158 surface/key-order overlay; the default prototype-order profile above
+is not silently replaced. Historical 401-variant results and targeted controls
+do not replace the final combined-source battery or platform validation.
+
 See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
@@ -122,7 +131,7 @@ turbo-dom-browser-env = "0.8"                       # embedders: features = ["ho
 turbo-dom-browser-env = { version = "0.8", features = ["test-support"] }
 ```
 
-MSRV 1.91. v0.8.10 requires `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
+MSRV 1.91. v0.8.11 retains `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
 158.0.0 / V8 15.8.62.31 archive supplied through `RUSTY_V8_ARCHIVE` (there is no upstream
 download fallback; see the turbo-dom-v8 README). A dependency graph holds
 exactly one turbo-dom-v8 (`links = "rusty_v8"`).

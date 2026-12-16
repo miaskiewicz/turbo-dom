@@ -1,8 +1,8 @@
-# tiny-skia canonical-window derivative: experimental integration
+# tiny-skia canonical-window derivative
 
 Status: `turbo-dom-tiny-skia` **0.11.4 is published** and used by the raster
 crate's normal and dev aliases. It retains its independent version in the
-0.8.10 DOM-family release. The registry version is immutable; changes to source,
+0.8.11 DOM-family release. The registry version is immutable; changes to source,
 metadata or notices require a new reviewed derivative version. Stock resvg keeps
 upstream tiny-skia, crossing this boundary through owned RGBA8 bytes.
 

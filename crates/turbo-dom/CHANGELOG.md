@@ -5,7 +5,8 @@ Selected crate changes backfilled from the repository release history. Omitted v
 ## [0.8.11] - Unreleased
 
 - Correct document-mode attribute reads and toggles, processing-instruction values, adjacent insertion and other DOM mutation paths against targeted controls.
-- Expand DOM WPT measurement and node/collection regression coverage; the full battery remains pending.
+- Add per-Tree standard/recorded-Chrome policy, namespace-aware selector/attribute behavior, owner-mode PI parsing and bounded document clone/adoption fixes. Keep recorded Chrome differences explicit; pending WPT PI draft expectations are not adopted as current standards.
+- Expand DOM WPT measurement and node/collection regressions. Historical full runs exist; final combined-source battery and host validation remain pending.
 
 See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
 

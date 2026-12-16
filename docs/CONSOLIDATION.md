@@ -1,13 +1,13 @@
-# turbo-dom consolidation (0.6.0 history; v0.8.10 development)
+# turbo-dom consolidation (0.6.0 history; v0.8.11 development)
 
 turbo-html2pdf, turbo-test and turbo-surf used to carry their own copies of the browser
 engine pieces they share: a rusty_v8 fork (`turbo-surf-v8`, vendored twice), turbo-test's
 rtdom <-> V8 binding (vendored into turbo-surf by a copy script), html2pdf's layout engine
 (re-implemented as a copier in turbo-surf), turbo-surf's raster tier and two selector
 engines. Since 0.6.0 they live once, here, as five published crates with library APIs;
-the published consumers depend on them through crates.io. The v0.8.10 development
+the published consumers depend on them through crates.io. The v0.8.11 development
 graph additionally uses a generated, independently versioned raster implementation
-dependency. Product manifests are at 0.8.10; their publication follows the gated tag workflow
+dependency. Product manifests are at 0.8.11; their publication follows the gated tag workflow
 and registry verification described below. `turbo-dom-v8` 158.0.0 and its SDK
 graph are already published.
 
@@ -21,16 +21,19 @@ is declared in `tools/parity/expected/` and listed in [CHANGELOG.md](../CHANGELO
 
 ## Crate map
 
+DOM-family versions below name current manifest targets, not a 0.8.11 registry
+publication receipt. The derivative packages retain their independent versions.
+
 | crate | version | MSRV | contents | origin |
 |---|---|---|---|---|
-| [`turbo-dom`](../crates/turbo-dom) | 0.8.10 | 1.89 | pure-Rust DOM (`rtdom::Tree`), the ONE selector engine (`query*.rs`, `parse_for_cascade`/`match_for_cascade`/`parse_for_supports` over a `Navigator`), CSSOM, `rtdom::cascade`, `rtdom::css_values`, `Tree::parse_with` | this repository |
+| [`turbo-dom`](../crates/turbo-dom) | 0.8.11 | 1.89 | pure-Rust DOM (`rtdom::Tree`), the ONE selector engine (`query*.rs`, `parse_for_cascade`/`match_for_cascade`/`parse_for_supports` over a `Navigator`), CSSOM, `rtdom::cascade`, `rtdom::css_values`, `Tree::parse_with` | this repository |
 | [`turbo-dom-v8`](../crates/turbo-dom-v8) | 158.0.0 (published) | 1.91 | Chrome 158 / V8 15.8.62.31 fork with retained access, incumbent-context, teardown, callback and timezone contracts; generated, never committed | licensed source and reviewed patches in `pins-158.json` |
-| [`turbo-dom-layout`](../crates/turbo-dom-layout) | 0.8.10 | 1.89 | style cascade, box generation, block/inline/flex/grid/table layout, fonts, image sizing, layout snapshots, `layout_html`; `style::TreeView` (html2pdf mode), `live` (surf mode), `cssom_view` | turbo-html2pdf-core 0.3.9 layout half (S1), turbo-surf CSSOM-View modules (S4) |
-| [`turbo-dom-raster`](../crates/turbo-dom-raster) | 0.8.10 | 1.89 | synthetic screenshots (PNG/SVG painters), canvas op-log replay, `gpu-metal` WebGL replay | turbo-surf-raster 0.5.5 (S1) |
-| [`turbo-dom-browser-env`](../crates/turbo-dom-browser-env) | 0.8.10 | 1.91 | the rtdom <-> V8 browser binding (window, document, CSSOM, forms, events, …) + JS bootstrap + production JSON; features `host-internals`, `test-support`, `native-sdk-frame-read`; Chrome controls and their collectors | turbo-test 0.4.8 `src/` (S0), collectors from turbo-test (S5) |
+| [`turbo-dom-layout`](../crates/turbo-dom-layout) | 0.8.11 | 1.89 | style cascade, box generation, block/inline/flex/grid/table layout, fonts, image sizing, layout snapshots, `layout_html`; `style::TreeView` (html2pdf mode), `live` (surf mode), `cssom_view` | turbo-html2pdf-core 0.3.9 layout half (S1), turbo-surf CSSOM-View modules (S4) |
+| [`turbo-dom-raster`](../crates/turbo-dom-raster) | 0.8.11 | 1.89 | synthetic screenshots (PNG/SVG painters), canvas op-log replay, `gpu-metal` WebGL replay | turbo-surf-raster 0.5.5 (S1) |
+| [`turbo-dom-browser-env`](../crates/turbo-dom-browser-env) | 0.8.11 | 1.91 | the rtdom <-> V8 browser binding (window, document, CSSOM, forms, events, …) + JS bootstrap + production JSON; features `host-internals`, `test-support`, `native-sdk-frame-read`; Chrome controls and their collectors | turbo-test 0.4.8 `src/` (S0), collectors from turbo-test (S5) |
 | [`turbo-dom-tiny-skia`](../crates/turbo-dom-tiny-skia) | 0.11.4 (published derivative) | verified with 1.89 | canonical-window and sparse-source raster implementation; upstream resvg retains stock tiny-skia | checksum-pinned tiny-skia archive, BSD license and maintained patches |
 | [`turbo-dom-rav1d`](../crates/turbo-dom-rav1d) | 1.1.0 (published derivative) | independent decoder | unwind-capable AV1 decoder for optional raster AVIF support | checksum-pinned rav1d archive and reviewed transforms |
-| npm `@miaskiewicz/turbo-dom` + `turbo-dom-parser` (npm only, `publish = false`) | 0.8.10 | — | JS DOM runtime + native/WASM parser addon | this repository |
+| npm `@miaskiewicz/turbo-dom` + `turbo-dom-parser` (npm only, `publish = false`) | 0.8.11 | — | JS DOM runtime + native/WASM parser addon | this repository |
 
 The npm DOM uses JavaScript wrappers over native/WASM parser buffers. Its Jest
 and Vitest adapters install the same runtime. The native browser environment is
@@ -95,12 +98,12 @@ The following show the dependency shape. A manifest names the registry version
 `turbo-dom-layout = { version = "0.8", default-features = false }`,
 `turbo-dom-browser-env = { version = "0.8", features = ["host-internals"] }`, dev
 `features = ["test-support"]`, `v8 = { package = "turbo-dom-v8", version = "~158.0" }`).
-A consumer validating the 0.8.10 release candidate before it is published pins the
+A consumer validating the 0.8.11 release candidate before it is published pins the
 turbo-dom crates by git `rev` as below.
 
-- **Before publication (PR time)**: each consumer adds `[patch.crates-io]`
+- **Before publication**: each consumer adds `[patch.crates-io]`
   entries for the required DOM-family crates at one reviewed `rev` on
-  `release/0.8.10`. Use the already published `turbo-dom-v8` `~158.0.0` and
+  `release/0.8.11`. Use the already published `turbo-dom-v8` `~158.0.0` and
   its matching hash-verified permanent SDK/bindings; the old orphan candidate
   branch is not the current V8 dependency route. Re-lock only the intended
   packages after a producer update. No generated source belongs in a consumer
@@ -112,6 +115,10 @@ turbo-dom crates by git `rev` as below.
   and one turbo-dom-v8 in `cargo tree`; no `v8`/`v8x`/`turbo-surf-v8`.
 
 ## CI
+
+Current 0.8.11 preparation remains local. The workflow description below is not
+authorization to open a PR or start remote CI. Final exact-source platform and
+consumer checks remain pending.
 
 Full manual pre-release CI can include macOS with `darwin=true`; this runs no
 publisher. Require green PR checks on each reviewed head, plus the full macOS

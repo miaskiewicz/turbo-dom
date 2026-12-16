@@ -8,7 +8,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 - Extend bounded SVG geometry, animated lengths and SMIL sampling. General SVG and animation work remains in [#667](https://github.com/miaskiewicz/turbo-dom/issues/667); remaining counter math is tracked in [#669](https://github.com/miaskiewicz/turbo-dom/issues/669).
 - Validate CanvasImageSource brands and host-published state. Real pixel providers and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673); genuine ServiceWorker MessageEvent sources remain unsupported.
 
-See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
+- Add isolated DOM policy and document/frame propagation, current-standard PI parsing/escaping, target-owner adoption caches, XML clone base handling and bounded listener/collection fixes. Keep observed Chrome divergences in the registry.
+- Reduce ownership bookkeeping for proven data-only changes and detached node factories while retaining lifecycle checks. Historical measurements do not certify later source.
+
+See the [release notes](../../docs/RELEASE-v0.8.11.md) for the pending final combined-source battery, platform gates and deferred work.
 
 ## 0.8.10 — 2026-12-09
 
