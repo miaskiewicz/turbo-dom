@@ -1544,7 +1544,7 @@ fn implicit_grid_rows_preserve_fixed_item_frames() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 1149);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 1391);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
@@ -5205,7 +5205,7 @@ fn multi_grid_rejects_unproven_profiles() {
     let owner = "width:50px;height:80px;overflow:hidden;transform:translate(1px,0)";
     let fixed = "position:fixed;left:5px;top:7px;width:20px;height:10px";
     for suffix in [
-        "gap:1px",
+        "gap:1%",
         "grid-template-columns:40px 50px",
         "grid-template-columns:50.5px 49.5px",
         "grid-template-columns:33px 33px 34px",
