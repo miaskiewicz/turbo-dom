@@ -152,6 +152,23 @@ pub(crate) fn layout(
     layout_with(html, css, viewport, layout_scale, |_| {})
 }
 
+/// Layout text fixtures with caller fonts, even without bundled fonts.
+pub(crate) fn layout_with_fixture_fonts(
+    html: &str,
+    css: &str,
+    viewport: (f32, f32),
+    layout_scale: Option<f32>,
+) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts(
+        html,
+        css,
+        viewport,
+        layout_scale,
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    )
+}
+
 /// [`layout`] of the parsed `html` after `prepare` sets embedder state on the tree (the
 /// fullscreen stack the binding reports, miaskiewicz/turbo-dom#82).
 pub(crate) fn layout_with(

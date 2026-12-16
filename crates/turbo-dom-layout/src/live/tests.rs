@@ -1178,7 +1178,8 @@ fn grid_snapshot_with_proof_and_styles(
         inline_override: &|_| None,
         inline_declarations: &|text| Ok(parse_declarations(text)),
     };
-    let fonts = FontRegistry::new();
+    // Text controls need caller fonts without bundled-fonts.
+    let fonts = crate::test_support::fixture_fonts();
     let images = ImageCtx {
         resolver: &NoImages,
         body_height: None,
@@ -2338,7 +2339,8 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
             inline_override: &|_| None,
             inline_declarations: &|text| Ok(parse_declarations(text)),
         };
-        let fonts = FontRegistry::new();
+        // Text controls need caller fonts without bundled-fonts.
+        let fonts = crate::test_support::fixture_fonts();
         let resolver = CountingImages(std::cell::Cell::new(0));
         let images = ImageCtx {
             resolver: &resolver,

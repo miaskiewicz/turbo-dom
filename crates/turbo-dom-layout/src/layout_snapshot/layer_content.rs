@@ -288,7 +288,8 @@ mod tests {
     #[test]
     fn joins_transformed_native_text_sources_styles_and_marker_owners() {
         let html="<!doctype html><body style='margin:0'><div id=t style='font-size:20px;color:rgb(17,34,51);text-transform:uppercase'>a  b</div><ol><li id=i>item</li></ol><div style='display:none'>gone</div>";
-        let (tree, snapshot, _) = testing::layout(html, "", (300.0, 300.0), Some(1.0));
+        let (tree, snapshot, _) =
+            testing::layout_with_fixture_fonts(html, "", (300.0, 300.0), Some(1.0));
         let result = snapshot.capture_layer_paint_content(identity(), 10_000, 65_536, 65_536);
         assert_eq!(result.layers.items.len(), result.fragments.len());
         let text = result
@@ -360,7 +361,7 @@ mod tests {
                 ))
             )
         );
-        let (_, snapshot, _) = testing::layout(
+        let (_, snapshot, _) = testing::layout_with_fixture_fonts(
             control["html"].as_str().unwrap(),
             "",
             (300.0, 300.0),
@@ -408,7 +409,7 @@ mod tests {
     }
     #[test]
     fn bounds_are_atomic_and_retained_content_outlives_snapshot() {
-        let (_, snapshot, _) = testing::layout(
+        let (_, snapshot, _) = testing::layout_with_fixture_fonts(
             "<!doctype html><body><div>hello world</div></body>",
             "",
             (300.0, 300.0),
@@ -436,7 +437,7 @@ mod tests {
     }
     #[test]
     fn box_only_capture_does_not_invent_source_clusters() {
-        let (_, snapshot, _) = testing::layout(
+        let (_, snapshot, _) = testing::layout_with_fixture_fonts(
             "<!doctype html><body>plain</body>",
             "",
             (300.0, 300.0),
