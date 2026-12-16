@@ -528,10 +528,14 @@ formats (including transferred Offscreen bitmaps). It exposes timestamp/duration
 readonly bounds and default RGB `VideoColorSpace` metadata. `clone()`, `close()`,
 `allocationSize()` and contiguous RGBA/BGRA `copyTo()` use private records; closing
 invalidates current pixels while old patterns and clones retain their snapshots.
-Buffer offsets, source changes during coercion and cross-document origins are
+Copy planes are stored separately from pattern pixels so bitmap premultiplication
+and RGBA/BGRA conversion match Chrome. Buffer offsets, source changes during coercion and cross-document origins are
 checked before publication. Direct Offscreen sources require an initialized 2D
-context and positive dimensions; frames retain old pixels after resize or transfer. Raw frames preserve partial alpha; image-source
-frames currently reject partial-alpha conversion. The 4 MiB pixel cap remains.
+context and positive dimensions; frames retain old pixels after resize or transfer. Raw frames preserve partial alpha. Image-source capture and cross-format copy
+support partial alpha below 4096 pixels; larger unproved conversions reject.
+Same-format raw copying keeps its original bytes. Generation checks prevent
+stale copy planes from surviving host invalidation or republishing. The 4 MiB
+pixel cap remains.
 YUV/other packed formats, custom planes/rectangles, display resize, rotation,
 non-default color conversion, shared buffers, structured transfer and
 decode-backed image/video sources remain

@@ -4,7 +4,7 @@
   const define=Object.defineProperty,create=Object.create,apply=Reflect.apply,own=Object.hasOwn;
   const ErrorType=TypeError,Exception=DOMException,U8=Uint8Array;
   let Rect=DOMRectReadOnly;
-  const finite=Number.isFinite,trunc=Math.trunc,includes=Array.prototype.includes,isView=ArrayBuffer.isView;
+  const finite=Number.isFinite,trunc=Math.trunc,f32=Math.fround,floor=Math.floor,includes=Array.prototype.includes,isView=ArrayBuffer.isView;
   const resolve=Promise.resolve.bind(Promise),reject=Promise.reject.bind(Promise);
   const descriptor=Object.getOwnPropertyDescriptor,ta=Object.getPrototypeOf(U8.prototype);
   const bufferLength=descriptor(ArrayBuffer.prototype,'byteLength').get,taBuffer=descriptor(ta,'buffer').get,taLength=descriptor(ta,'byteLength').get,taOffset=descriptor(ta,'byteOffset').get;
@@ -51,12 +51,26 @@
     if(space!==undefined||layout!==undefined||rect!==undefined)fail('VideoFrame copy layout, rect and color conversion are not supported');
     const text=format===undefined?m.format:`${format}`;if(text!=='RGBA'&&text!=='BGRA')fail('Only packed RGBA and BGRA copy formats are supported');return text;
   };
-  const publish=(rgba,w,h,timestamp,duration,format,instance)=>{
-    const source=instance||create(proto),m={__proto__:null,width:w,height:h,timestamp:timestamp,duration:duration,format:format};
+  const premul=(c,a)=>floor((c*a+127)/255);
+  const canonical=(c,a)=>{
+    if(!a)return 0;if(a===255)return c;
+    const unit=f32(1/255),scale=f32(1/f32(a*unit));
+    const value=f32(f32(f32(premul(c,a)*unit)*scale)*255),low=floor(value),fraction=value-low;
+    return fraction>.5?low+1:fraction<.5?low:low%2?low+1:low;
+  };
+  const partial=bytes=>{const length=apply(taLength,bytes,[]);for(let i=3;i<length;i+=4)if(bytes[i]!==0&&bytes[i]!==255)return true;return false;};
+  const publish=(rgba,w,h,timestamp,duration,format,planes,instance)=>{
+    const source=instance||create(proto),m={__proto__:null,width:w,height:h,timestamp:timestamp,duration:duration,format:format,planes:new U8(planes||rgba)};
+    const currentPixels=()=>{const pixels=host.snapshotImageSource(source);if(!pixels||pixels!==m.pixelRecord)fail('VideoFrame pixels, generation or origin are not proved');return pixels;};
     m.rect=()=>new Rect(0,0,w,h);m.color=closed=>new Color(closed?undefined:defaultColor);
-    m.clone=()=>{active(source);const pixels=host.snapshotImageSource(source);if(!pixels)fail('VideoFrame pixels or origin are not proved');return publish(pixels.rgba,w,h,timestamp,duration,format);};
-    m.copy=(destination,options)=>{active(source);const outputFormat=copyOptions(options,m);active(source);const target=bytesOf(destination);if(!target)throw new ErrorType('VideoFrame.copyTo requires a byte buffer');if(target.length<w*h*4)throw new ErrorType('VideoFrame copy buffer is too small');const pixels=host.snapshotImageSource(source);if(!pixels)fail('VideoFrame pixels or origin are not proved');for(let i=0;i<w*h*4;i+=4){target.bytes[i]=pixels.rgba[i+(outputFormat==='BGRA'?2:0)];target.bytes[i+1]=pixels.rgba[i+1];target.bytes[i+2]=pixels.rgba[i+(outputFormat==='BGRA'?0:2)];target.bytes[i+3]=pixels.rgba[i+3];}return [{offset:0,stride:w*4}];};
-    host.setImageSourceState(source,'video-frame');host.setImageSourcePixels(source,w,h,new U8(rgba));host.frameRecord(source,m);return source;
+    m.clone=()=>{active(source);const pixels=currentPixels();return publish(pixels.rgba,w,h,timestamp,duration,format,m.planes);};
+    m.copy=(destination,options)=>{
+      active(source);const outputFormat=copyOptions(options,m);active(source);const target=bytesOf(destination);if(!target)throw new ErrorType('VideoFrame.copyTo requires a byte buffer');if(target.length<w*h*4)throw new ErrorType('VideoFrame copy buffer is too small');currentPixels();
+      const convert=outputFormat!==m.format;if(convert&&w*h>=4096&&partial(m.planes))fail('Large partial-alpha frame format conversion is not supported');
+      for(let i=0;i<w*h*4;i+=4){const a=m.planes[i+3],r=convert?canonical(m.planes[i],a):m.planes[i],g=convert?canonical(m.planes[i+1],a):m.planes[i+1],b=convert?canonical(m.planes[i+2],a):m.planes[i+2];target.bytes[i]=outputFormat==='BGRA'?b:r;target.bytes[i+1]=g;target.bytes[i+2]=outputFormat==='BGRA'?r:b;target.bytes[i+3]=a;}
+      return [{offset:0,stride:w*4}];
+    };
+    host.setImageSourceState(source,'video-frame');host.setImageSourcePixels(source,w,h,new U8(rgba));m.pixelRecord=host.snapshotImageSource(source);host.frameRecord(source,m);return source;
   };
   const Frame=make(function VideoFrame(source,init){
     if(arguments.length<1)throw new ErrorType('1 argument required');
@@ -81,7 +95,7 @@
     if(values.colorSpace!==undefined||values.layout!==undefined||values.transfer!==undefined||values.visibleRect!==undefined||values.rotation!==undefined&&+values.rotation!==0||values.flip!==undefined&&!!values.flip)fail('VideoFrame color, layout, crop, rotation and transfer options are not supported');
     if((values.displayWidth===undefined)!==(values.displayHeight===undefined))throw new ErrorType('displayWidth and displayHeight must be specified together');
     const displayWidth=values.displayWidth===undefined?undefined:integer(values.displayWidth,true),displayHeight=values.displayHeight===undefined?undefined:integer(values.displayHeight,true);
-    let pixels,w,h,format;
+    let pixels,planes,w,h,format;
     if(input){
       if(values.format===undefined||values.codedWidth===undefined||values.codedHeight===undefined)throw new ErrorType('VideoFrame buffer format and dimensions are required');
       format=`${values.format}`;if(format!=='RGBA'&&format!=='BGRA')fail('Only packed RGBA and BGRA buffers are supported');w=integer(values.codedWidth,true);h=integer(values.codedHeight,true);if(!w||!h||w>32767||h>32767)throw new ErrorType('Invalid VideoFrame dimensions');if(w*h>1048576)fail('VideoFrame exceeds the pixel budget');const fresh=bytesOf(source);if(!fresh||fresh.length<w*h*4)throw new ErrorType('VideoFrame buffer is too small');
@@ -93,14 +107,20 @@
       if(current===3||current===7)throw new Exception('VideoFrame source is detached or closed','InvalidStateError');
       const snapshot=host.snapshotImageSource(source);if(!snapshot)fail('VideoFrame source pixels or origin are not proved');w=snapshot.width;h=snapshot.height;if(w>32767||h>32767)throw new ErrorType('Invalid VideoFrame dimensions');
       const bitmap=sourceState===2&&host.colorRecord(source);format=prior&&prior.format||bitmap&&bitmap.bitmapFormat||(offscreen?'RGBA':host.canvasSourceKind(source)==='canvas'?'BGRA':null);if(format!=='RGBA'&&format!=='BGRA')fail('VideoFrame source format is not proved');
-      pixels=new U8(snapshot.rgba);if(!prior)for(let i=0;i<w*h*4;i+=4){if(pixels[i+3]!==0&&pixels[i+3]!==255)fail('Partial-alpha image-source frame conversion is not supported');if(!pixels[i+3])pixels[i]=pixels[i+1]=pixels[i+2]=0;}
+      pixels=new U8(snapshot.rgba);
+      if(prior){if(snapshot!==prior.pixelRecord)fail('VideoFrame source generation is not proved');planes=prior.planes;}
+      else{
+        if(w*h>=4096&&partial(pixels))fail('Large partial-alpha image-source frame conversion is not supported');
+        planes=new U8(w*h*4);const premultipliedBitmap=sourceState===2&&format==='BGRA';
+        for(let i=0;i<w*h*4;i+=4){const a=pixels[i+3];for(let c=0;c<3;c++){planes[i+c]=premultipliedBitmap?premul(pixels[i+c],a):canonical(pixels[i+c],a);if(!premultipliedBitmap)pixels[i+c]=planes[i+c];}planes[i+3]=a;}
+      }
     }
     if(displayWidth!==undefined&&displayWidth!==w||displayHeight!==undefined&&displayHeight!==h)fail('VideoFrame display resize is not supported');
-    return publish(pixels,w,h,timestamp,duration,format,this);
+    return publish(pixels,w,h,timestamp,duration,format,planes,this);
   },'VideoFrame',1,true,true);Frame.prototype=proto;
   for(const name of ['format','codedWidth','codedHeight','codedRect','visibleRect','displayWidth','displayHeight','timestamp','duration','colorSpace','rotation','flip'])define(proto,name,{configurable:true,enumerable:true,get:make(function(){const m=record(this),closed=host.imageSourceState(this)!==6;if(name==='timestamp'||name==='duration')return m[name];if(name==='rotation')return 0;if(name==='flip')return false;if(name==='colorSpace')return m.color(closed);if(name==='codedRect'||name==='visibleRect')return closed?null:m.rect();if(name==='format')return closed?null:m.format;if(name==='codedWidth'||name==='displayWidth')return closed?0:m.width;return closed?0:m.height;},'get '+name,0)});
   define(proto,'clone',{configurable:true,enumerable:true,writable:true,value:make(function clone(){return active(this).clone();},'clone',0)});
-  define(proto,'close',{configurable:true,enumerable:true,writable:true,value:make(function close(){record(this);host.setImageSourceState(this,'closed-video-frame');},'close',0)});
+  define(proto,'close',{configurable:true,enumerable:true,writable:true,value:make(function close(){const m=record(this);m.planes=null;m.pixelRecord=null;host.setImageSourceState(this,'closed-video-frame');},'close',0)});
   define(proto,'allocationSize',{configurable:true,enumerable:true,writable:true,value:make(function allocationSize(options){const m=active(this);copyOptions(options,m);active(this);return m.width*m.height*4;},'allocationSize',0)});
   define(proto,'copyTo',{configurable:true,enumerable:true,writable:true,value:make(function copyTo(destination,options){try{return resolve(active(this).copy(destination,options));}catch(error){return reject(error);}},'copyTo',1)});
   define(proto,'constructor',{configurable:true,writable:true,value:Frame});define(proto,Symbol.toStringTag,{configurable:true,value:'VideoFrame'});define(Frame,'prototype',{writable:false});define(g,'VideoFrame',{configurable:true,writable:true,value:Frame});
