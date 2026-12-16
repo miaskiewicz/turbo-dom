@@ -112,6 +112,23 @@ fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv
         rv.set(v8::Boolean::new(scope, valid).into());
         return;
     }
+    if operation == "windowPerformance" || operation == "windowPerformanceSet" {
+        let write = operation == "windowPerformanceSet";
+        let valid = object.get_creation_context(scope).is_some_and(|context| {
+            (write || context.get_slot::<WindowPhases>().is_some())
+                && context.global(scope).strict_equals(object.into())
+        });
+        if valid {
+            let name = v8::String::new(scope, "turbo-dom.Window.performance").unwrap();
+            let key = v8::Private::for_api(scope, Some(name));
+            if write {
+                object.set_private(scope, key, args.get(2));
+            } else if let Some(value) = object.get_private(scope, key) {
+                rv.set(value);
+            }
+        }
+        return;
+    }
     if operation == "windowEvent" {
         if let Some(context) = object.get_creation_context(scope) {
             if let Some(state) = context.get_slot::<CurrentEvent>() {
@@ -1156,6 +1173,43 @@ mod tests {
         reset();
     }
     #[test]
+    fn performance_is_replaceable_and_borrows_the_receiver_window() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_checked(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        let global = parent.global(scope);
+        let child_global = child.global(scope);
+        set_prop(scope, global, "child", child_global.into());
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(()=>{
+          const original=performance,other=child.performance,d=Object.getOwnPropertyDescriptor(window,'performance');
+          if(d.get.name!=='get performance'||d.set.name!=='set performance'||d.get.length!==0||d.set.length!==1||!d.enumerable||!d.configurable)throw new Error('performance descriptor');
+          if(d.get.call(undefined)!==original||d.get.call(null)!==original||d.get.call(child)!==other||other===original)throw new Error('performance receiver');
+          let hooks=0,errors=0;const fake=new Proxy({},{get(){hooks++;throw Error('guest')},getPrototypeOf(){hooks++;throw Error('guest')}});
+          try{d.get.call(fake)}catch(e){if(e instanceof TypeError)errors++}
+          try{d.set.call(fake,1)}catch(e){if(e instanceof TypeError)errors++}
+          if(hooks||errors!==2)throw new Error('performance brand');
+          d.set.call(child,37);
+          if(child.performance!==37||performance!==original||d.get.call(child)!==other)throw new Error('foreign replacement');
+          performance={now(){return 42}};
+          const replaced=Object.getOwnPropertyDescriptor(window,'performance');
+          if(performance.now()!==42||!replaced.writable||!replaced.enumerable||!replaced.configurable||replaced.get!==undefined||d.get.call(window)!==original)throw new Error('performance replacement');
+        })()"#,
+        );
+        reset();
+    }
+    #[test]
     fn event_interface_is_a_non_enumerable_window_property() {
         // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
         fixture(
@@ -1398,6 +1452,35 @@ mod tests {
     fn native_node_signal_data_and_window_error_arguments_bypass_guest_index_setters() {
         fixture(
             r#"(()=>{const node=document.createElement('div');document.body.append(node);const controller=new AbortController();let hooks=0,calls=0,errors=0;const callback=()=>calls++;window.onerror=function(message,source,line,column,error){if(message==='authored'&&source==='fixture.js'&&line===4&&column===2&&error===failure)errors++;return true};const failure=new Error('authored');Object.defineProperty(Array.prototype,'0',{configurable:true,set(){hooks++}});let returned;try{node.addEventListener('private',callback,{signal:controller.signal});controller.abort('reason');node.addEventListener('private',callback);const event=new ErrorEvent('error',{message:'authored',filename:'fixture.js',lineno:4,colno:2,error:failure,cancelable:true});returned=window.dispatchEvent(event)}finally{delete Array.prototype[0];window.onerror=null}node.dispatchEvent(new Event('private'));if(hooks!==0||calls!==1||errors!==1||returned!==false)throw new Error('native array privacy '+hooks+' '+calls+' '+errors+' '+returned);return true})()"#,
+        );
+    }
+    #[test]
+    fn sensor_and_storage_event_state_bypasses_guest_collections() {
+        fixture(
+            r#"(()=>{
+              const define=Object.defineProperty,get=WeakMap.prototype.get,set=WeakMap.prototype.set,has=WeakMap.prototype.has;
+              const iterator=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator),number=Number;
+              let hits=0,motion,orientation,storage,brand=false;
+              const denied=()=>{hits++;throw new Error('page builtin reached')};
+              try {
+                WeakMap.prototype.get=denied;WeakMap.prototype.set=denied;WeakMap.prototype.has=denied;
+                define(Array.prototype,Symbol.iterator,{configurable:true,value:denied});globalThis.Number=denied;
+                const acceleration={x:1,y:2,z:3};
+                motion=new DeviceMotionEvent('motion',{acceleration,interval:12});
+                orientation=new DeviceOrientationEvent('orientation',{alpha:1,beta:2,gamma:3,absolute:true});
+                storage=new StorageEvent('storage',{key:'first',oldValue:'old',newValue:'new',url:'https://example.test/'});
+                if(motion.acceleration!==acceleration||motion.accelerationIncludingGravity!==null||motion.rotationRate!==null||motion.interval!==12)throw new Error('motion state');
+                if(orientation.alpha!==1||orientation.beta!==2||orientation.gamma!==3||!orientation.absolute)throw new Error('orientation state');
+                storage.initStorageEvent('changed',true,false,'key','before','after','https://example.test/next');
+                if(storage.key!=='key'||storage.oldValue!=='before'||storage.newValue!=='after'||storage.url!=='https://example.test/next'||storage.storageArea!==null||storage.type!=='changed'||!storage.bubbles)throw new Error('storage state');
+                try{StorageEvent.prototype.initStorageEvent.call({},'bad')}catch(error){brand=error instanceof TypeError}
+              } finally {
+                WeakMap.prototype.get=get;WeakMap.prototype.set=set;WeakMap.prototype.has=has;
+                define(Array.prototype,Symbol.iterator,iterator);globalThis.Number=number;
+              }
+              if(hits||!brand||motion.interval!==12||orientation.alpha!==1||storage.key!=='key')throw new Error('private event state '+hits);
+              return true;
+            })()"#,
         );
     }
     #[test]
