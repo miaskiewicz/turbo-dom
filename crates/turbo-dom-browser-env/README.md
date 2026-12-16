@@ -509,6 +509,19 @@ for power-of-two byte alphas in larger readbacks. Other ambiguous large ties
 remain rejected; source alpha support does not claim that conversion path is repaired. This does not
 provide Blob/image/video decoding, bitmap transfer or structured-clone support.
 
+`OffscreenCanvas` owns a private HTML-canvas backing and exposes its bounded 2D
+context as `OffscreenCanvasRenderingContext2D`. Source patterns, bitmap creation,
+integer-rectangle/upload pixels, dimension resets and `transferToImageBitmap()`
+use genuine private brands and copied bytes. Transfer clears pixels while keeping
+drawing state and old pattern/bitmap snapshots. Unknown drawing and locked draw
+logs reject transfer before clearing. Foreign-realm methods keep the source's
+context/bitmap realm; replay still requires verified origin equality.
+Only default RGBA8/sRGB 2D settings are supported. Other renderers return `null`;
+public `getImageData` readback, encoding, `transferControlToOffscreen`,
+structured transfer/detach and complete
+offscreen 2D surface parity remain unsupported. Dimensions above 2,147,483,647
+reject explicitly; source/transfer pixels retain the 4 MiB limit.
+
 `canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
 It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
 `empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,

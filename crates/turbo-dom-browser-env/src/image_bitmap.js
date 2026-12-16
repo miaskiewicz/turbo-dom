@@ -2,6 +2,7 @@
   'use strict';
   const g=globalThis,ns=__tsNs,make=ns.makeNativeFunction;
   const host=g.__getCollectionRecord(g.document).canvasHost;
+  ns.canvasBitmapHost=host;
   const define=Object.defineProperty,create=Object.create,apply=Reflect.apply;
   const TypeErrorType=TypeError,RangeErrorType=RangeError,Exception=DOMException,U8=Uint8Array;
   const finite=Number.isFinite,trunc=Math.trunc,floor=Math.floor,ceil=Math.ceil,f32=Math.fround,includes=Array.prototype.includes;
