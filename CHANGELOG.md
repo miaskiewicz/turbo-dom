@@ -79,7 +79,7 @@ rav1d 1.1.0 retain their independent published versions.
   real live table row/cell APIs, reflection and mutation behavior, and XML-owned
   fragment script namespaces.
 
-See the [release notes](docs/RELEASE-v0.8.10.md) and the
+See the [archived release record](tools/parity/README.md#historical-checkpoint-notes) and the
 [migration note](docs/MIGRATION-v0.8.10.md).
 
 - Chrome 158 surface add-on (#618): an opt-in profile that exposes the DOM and
@@ -202,7 +202,7 @@ older binaries are rejected rather than reused.
 
 ## [0.8.8] - 2026-12-02
 
-See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
+See the [archived release record](tools/parity/README.md#historical-checkpoint-notes).
 
 - Skip the native element missing-property diagnostic interceptor when logging is
   off. Ordinary lookup keeps missing, own, inherited, Symbol and expando behavior;

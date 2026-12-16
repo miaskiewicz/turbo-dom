@@ -49,7 +49,7 @@ outcomes apply only to those recorded sources; they are not current plan counts.
 
 The completed v0.8.8 sweep accounted for 1,653 configured mutants across 31
 shards in [run 46878532222](https://github.com/miaskiewicz/turbo-dom/actions/runs/46878532222).
-See [the v0.8.8 release notes](RELEASE-v0.8.8.md). That receipt does not certify
+See [the v0.8.8 release notes](../tools/parity/README.md#historical-checkpoint-notes). That receipt does not certify
 subsequent 0.8.10 changes. Preserve source, dependency, compiler and SDK identities
 when comparing or replaying outcomes.
 

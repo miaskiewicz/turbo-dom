@@ -7,7 +7,7 @@ Current fork publication and all eight permanent SDK bundles are documented in
 [the maintained README](README.md) and [publication receipt](../../tools/release/v8-158-published.json).
 The incomplete ARM64 inventory and pending recipes below describe the older
 pre-publication checkpoints, not current platform availability. Product 0.8.10
-CI is recorded separately in [the release notes](../../docs/RELEASE-v0.8.10.md).
+CI is recorded separately in [the release notes](../../tools/parity/README.md#historical-checkpoint-notes).
 
 ## Completed original CI
 

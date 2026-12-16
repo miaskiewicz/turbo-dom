@@ -173,7 +173,7 @@ fallback; hosts retain their real layout and frame providers. Traversal callback
 now preserve Chrome's receiver and conversion-reentry rules (#655).
 
 The [changelog](CHANGELOG.md) records the detailed fixes; the
-[release notes](docs/RELEASE-v0.8.10.md) separate merged work from final gates,
+[archived release record](tools/parity/README.md#historical-checkpoint-notes) retains its original validation notes,
 and the [migration note](docs/MIGRATION-v0.8.10.md) covers packed-parser and Rust field-type changes and
 the behaviors now matched to Chrome.
 

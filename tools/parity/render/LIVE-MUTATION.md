@@ -8,7 +8,7 @@ official desktop Stable channel before recording; use the process-local network
 boundary, reviewed Chrome binary and an explicit Playwright Core module. The
 collector's route aborts page requests but cannot itself guarantee browser egress
 isolation. A Chrome 158 capture and local native comparison are documented in
-[`chrome158-v8-live-mutation.md`](../evidence/chrome158-v8-live-mutation.md).
+[`chrome158-v8-live-mutation.md`](../README.md#historical-checkpoint-notes).
 
 ```sh
 PLAYWRIGHT_CORE=/path/to/playwright-core node tools/parity/render/chrome-live-mutation.mjs \
