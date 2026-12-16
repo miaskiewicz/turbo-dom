@@ -2,7 +2,7 @@
 
 Field guide for AI agents (and humans) working on turbo-dom. Read this first.
 The current architecture is in [CONSOLIDATION.md](CONSOLIDATION.md); the original
-npm JS design is in [turbo-dom-spec.md](../turbo-dom-spec.md). The dev notes
+npm JS design is preserved in the [historical archive](RETIRED-NOTES.md). The dev notes
 are in [CLAUDE.md](../CLAUDE.md); publishing is in [PUBLISHING.md](../PUBLISHING.md).
 
 ## One-command workflows

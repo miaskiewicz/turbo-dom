@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Dev guide for this repo. See [the crate map](docs/CONSOLIDATION.md) for the current architecture and `README.md` for usage. `turbo-dom-spec.md` preserves the original npm JS runtime design.
+Dev guide for this repo. See [the crate map](docs/CONSOLIDATION.md) for the current architecture and `README.md` for usage. The original npm design is preserved in the [historical archive](docs/RETIRED-NOTES.md).
 
 ## What this is
 
