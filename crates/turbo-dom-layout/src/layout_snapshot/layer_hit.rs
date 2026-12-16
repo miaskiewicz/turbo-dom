@@ -109,6 +109,7 @@ fn guarded_style(
     allow_scroll: bool,
     allow_rounded: bool,
     allow_matrix: bool,
+    allow_vector: bool,
 ) -> bool {
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
@@ -175,6 +176,13 @@ fn guarded_style(
         if property == "transform" && allow_matrix {
             if !guarded_matrix_transform(style) {
                 return false;
+            }
+        } else if property == "clip-path" && allow_vector {
+            if !initial_or_absent(style, property, &["none"]) {
+                let value = css_trim(style.get(property).unwrap_or(""));
+                if !(value.starts_with("polygon(") || value.starts_with("path(")) {
+                    return false;
+                }
             }
         } else if !initial_or_absent(style, property, &["none"]) {
             return false;
@@ -379,6 +387,7 @@ impl LayoutSnapshot {
         allow_scroll: bool,
         allow_rounded: bool,
         allow_matrix: bool,
+        allow_vector: bool,
     ) -> Result<(BTreeSet<SourceId>, BTreeSet<SourceId>), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         if layers.identity != *identity
@@ -470,6 +479,7 @@ impl LayoutSnapshot {
                         allow_scroll,
                         allow_rounded,
                         allow_matrix,
+                        allow_vector,
                     ) {
                         return Err(Error::UnsupportedStyle);
                     }
@@ -613,6 +623,7 @@ impl LayoutSnapshot {
             true,
             true,
             false,
+            false,
         )?;
         Ok(offsets)
     }
@@ -637,6 +648,35 @@ impl LayoutSnapshot {
             styles,
             identity,
             observed_revision,
+            true,
+            true,
+            true,
+            false,
+        )?;
+        Ok(offsets)
+    }
+
+    /// Vector geometry uses actual private paint sidecars after this admission.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn native_layer_vector_clip_scroll_admission(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+    ) -> Result<BTreeMap<SourceId, [f64; 2]>, LayerNativeHitError> {
+        let offsets = native_layer_scroll_offsets(tree, styles, identity, scroll)?;
+        self.validate_native_layer_capture(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            true,
             true,
             true,
             true,
@@ -676,6 +716,7 @@ impl LayoutSnapshot {
             identity,
             observed_revision,
             allow_scroll,
+            false,
             false,
             false,
         )?;
@@ -1387,11 +1428,19 @@ mod tests {
             style.certify_html_clip_reference();
             style
         };
-        assert!(guarded_style(&style("hidden"), "div", true, false, false));
+        assert!(guarded_style(
+            &style("hidden"),
+            "div",
+            true,
+            false,
+            false,
+            false
+        ));
         assert!(!guarded_style(
             &style(" hidden "),
             "div",
             true,
+            false,
             false,
             false
         ));
@@ -1400,12 +1449,14 @@ mod tests {
             "div",
             true,
             false,
+            false,
             false
         ));
         assert!(!guarded_style(
             &style("hidden\u{b}"),
             "div",
             true,
+            false,
             false,
             false
         ));

@@ -121,6 +121,118 @@ fn linear_relation(
     }
 }
 
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct NativeLayerScrolledVectorClipPoint {
+    pub point_viewport_css_px: [f64; 2],
+    pub target_contains_point: bool,
+    pub clip_relation: NativeLayerVectorPointRelation,
+    pub first_excluding_clip: Option<usize>,
+    pub first_vector_edge_clip: Option<usize>,
+}
+
+/// Original unscrolled contours and separate native owner translations.
+/// Offset freshness/clamping remain host assertions, not a live-host certificate.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct NativeLayerScrolledVectorClipPointBatch {
+    pub chain: NativeLayerClipChain,
+    pub target_rect: [f32; 4],
+    pub target_layout_transform: [f32; 6],
+    pub linear_inputs: Vec<NativeLayerLinearClipInput>,
+    pub target_scroll_translation: [f32; 2],
+    pub clip_scroll_translations: Vec<[f32; 2]>,
+    pub scroll_root_source_id: u64,
+    pub viewport_scroll_css_px: [f64; 2],
+    pub element_scroll_offsets: Vec<super::NativeLayerScrollOffset>,
+    pub samples: Vec<NativeLayerScrolledVectorClipPoint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum NativeLayerScrolledVectorClipPointError {
+    #[error(transparent)]
+    Admission(#[from] super::LayerNativeHitError),
+    #[error(transparent)]
+    Vector(#[from] NativeLayerVectorClipPointError),
+    #[error("native vector owner scroll projection is unavailable")]
+    ProjectionUnavailable,
+}
+
+struct PreparedVectorInputs {
+    batch: NativeLayerVectorClipPointBatch,
+    target_shape: Shape,
+    shapes: Vec<Shape>,
+    indices: Vec<Option<usize>>,
+}
+
+fn shifted(point: [f64; 2], translation: [f32; 2]) -> [f64; 2] {
+    [
+        point[0] + f64::from(translation[0]),
+        point[1] + f64::from(translation[1]),
+    ]
+}
+
+impl PreparedVectorInputs {
+    fn observe(
+        &self,
+        points: &[[f64; 2]],
+        target_translation: [f32; 2],
+        clip_translations: &[[f32; 2]],
+    ) -> Result<Vec<NativeLayerVectorClipPoint>, NativeLayerVectorClipPointError> {
+        if clip_translations.len() != self.shapes.len() {
+            return Err(NativeLayerVectorClipPointError::VectorInputUnavailable);
+        }
+        let mut samples = Vec::with_capacity(points.len());
+        for &point in points {
+            let target_contains_point = self
+                .target_shape
+                .contains(shifted(point, target_translation))?;
+            let mut first_excluding_clip = None;
+            let mut first_vector_edge_clip = None;
+            for (index, shape) in self.shapes.iter().enumerate() {
+                let relation = if !shape.contains(shifted(point, clip_translations[index]))? {
+                    NativeLayerVectorPointRelation::Outside
+                } else if let Some(vector) = self.indices[index] {
+                    let p = shape.local_point(shifted(point, clip_translations[index]))?;
+                    let origin = self.batch.chain.clips[index]
+                        .owner_border_origin
+                        .map(f64::from);
+                    linear_relation(
+                        &self.batch.linear_inputs[vector],
+                        [p[0] - origin[0], p[1] - origin[1]],
+                    )
+                } else {
+                    NativeLayerVectorPointRelation::Inside
+                };
+                match relation {
+                    NativeLayerVectorPointRelation::Outside => {
+                        first_excluding_clip.get_or_insert(index);
+                    }
+                    NativeLayerVectorPointRelation::OnVectorEdge => {
+                        first_vector_edge_clip.get_or_insert(index);
+                    }
+                    NativeLayerVectorPointRelation::Inside => {}
+                }
+            }
+            let clip_relation = if first_excluding_clip.is_some() {
+                NativeLayerVectorPointRelation::Outside
+            } else if first_vector_edge_clip.is_some() {
+                NativeLayerVectorPointRelation::OnVectorEdge
+            } else {
+                NativeLayerVectorPointRelation::Inside
+            };
+            samples.push(NativeLayerVectorClipPoint {
+                point_css_px: point,
+                target_contains_point,
+                clip_relation,
+                first_excluding_clip,
+                first_vector_edge_clip,
+            });
+        }
+        Ok(samples)
+    }
+}
+
 impl LayoutSnapshot {
     /// Classify at most 256 zero-scroll document points using actual captured
     /// rounded rectangles and closed linear polygon/path paint sidecars. This
@@ -150,6 +262,130 @@ impl LayoutSnapshot {
         if self.fragments().len() > 10_000 || self.sources().len() > 4096 {
             return Err(NativeLayerVectorClipPointError::CaptureUnavailable);
         }
+        if self.paint_metadata().is_none() {
+            return Err(NativeLayerVectorClipPointError::PaintMetadataUnavailable);
+        }
+        let layers = self.capture_layer_stack(identity, 10_000);
+        let mut prepared = self.prepare_native_linear_vector_inputs(&layers, target_fragment_id)?;
+        prepared.batch.samples =
+            prepared.observe(points, [0.0; 2], &vec![[0.0; 2]; prepared.shapes.len()])?;
+        Ok(prepared.batch)
+    }
+
+    /// Classify viewport points using private same-snapshot linear vector inputs
+    /// and a complete guarded host-effective scroll map. Original contours and
+    /// matrices are retained; each point is translated for its actual owner.
+    /// A separate admission profile allows native polygon/path sidecars and
+    /// bounded canonical 2D matrices only for this geometric query. Existing
+    /// hit and clip-query guards stay unchanged. No zero-scroll API is invoked.
+    /// Curves, arbitrary transform lists/3D, fixed/sticky, frames, coverage and
+    /// independently proved scroll freshness/clamping remain unsupported.
+    #[allow(clippy::too_many_arguments)]
+    pub fn native_scrolled_linear_vector_clip_point_observations(
+        &self,
+        layers: &super::LayerStackSnapshot,
+        tree: &turbo_dom::Tree,
+        document: u32,
+        styles: &crate::cssom_view::scroll::SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &super::LayerNativeHitScroll,
+        target_fragment_id: usize,
+        points: &[[f64; 2]],
+    ) -> Result<NativeLayerScrolledVectorClipPointBatch, NativeLayerScrolledVectorClipPointError>
+    {
+        if points.len() > 256 {
+            return Err(NativeLayerVectorClipPointError::Point(
+                NativeLayerClipPointError::PointBudget,
+            )
+            .into());
+        }
+        if points.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(NativeLayerVectorClipPointError::Point(
+                NativeLayerClipPointError::InvalidPoint,
+            )
+            .into());
+        }
+        let offsets = self.native_layer_vector_clip_scroll_admission(
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            scroll,
+        )?;
+        let prepared = self.prepare_native_linear_vector_inputs(layers, target_fragment_id)?;
+        let owners: BTreeMap<_, _> = layers
+            .items
+            .iter()
+            .map(|item| (item.fragment_id, item))
+            .collect();
+        let project = |id: Option<u64>| {
+            let id = super::SourceId(
+                id.ok_or(NativeLayerScrolledVectorClipPointError::ProjectionUnavailable)?,
+            );
+            crate::cssom_view::scroll::scroll_translation(self, styles, id, &offsets)
+                .map_err(|_| NativeLayerScrolledVectorClipPointError::ProjectionUnavailable)
+        };
+        let target_scroll_translation = project(
+            owners
+                .get(&target_fragment_id)
+                .and_then(|item| item.source_id),
+        )?;
+        let clip_scroll_translations = prepared
+            .batch
+            .chain
+            .clips
+            .iter()
+            .map(|clip| {
+                project(
+                    owners
+                        .get(&clip.owner_fragment_id)
+                        .and_then(|item| item.source_id),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let samples = prepared
+            .observe(points, target_scroll_translation, &clip_scroll_translations)?
+            .into_iter()
+            .map(|s| NativeLayerScrolledVectorClipPoint {
+                point_viewport_css_px: s.point_css_px,
+                target_contains_point: s.target_contains_point,
+                clip_relation: s.clip_relation,
+                first_excluding_clip: s.first_excluding_clip,
+                first_vector_edge_clip: s.first_vector_edge_clip,
+            })
+            .collect();
+        Ok(NativeLayerScrolledVectorClipPointBatch {
+            chain: prepared.batch.chain,
+            target_rect: prepared.batch.target_rect,
+            target_layout_transform: prepared.batch.target_layout_transform,
+            linear_inputs: prepared.batch.linear_inputs,
+            target_scroll_translation,
+            clip_scroll_translations,
+            scroll_root_source_id: scroll.root.0,
+            viewport_scroll_css_px: scroll.viewport,
+            element_scroll_offsets: scroll
+                .element_offsets
+                .iter()
+                .map(|(id, offset)| super::NativeLayerScrollOffset {
+                    source_id: id.0,
+                    offset_css_px: *offset,
+                })
+                .collect(),
+            samples,
+        })
+    }
+
+    fn prepare_native_linear_vector_inputs(
+        &self,
+        layers: &super::LayerStackSnapshot,
+        target_fragment_id: usize,
+    ) -> Result<PreparedVectorInputs, NativeLayerVectorClipPointError> {
+        if self.fragments().len() > 10_000 || self.sources().len() > 4096 {
+            return Err(NativeLayerVectorClipPointError::CaptureUnavailable);
+        }
         let metadata = self
             .paint_metadata()
             .ok_or(NativeLayerVectorClipPointError::PaintMetadataUnavailable)?;
@@ -171,7 +407,6 @@ impl LayoutSnapshot {
         {
             return Err(NativeLayerVectorClipPointError::UnsupportedPaintMetadata);
         }
-        let layers = self.capture_layer_stack(identity, 10_000);
         let chain = layers.native_rect_clip_chain(target_fragment_id)?;
         let owners: BTreeMap<_, _> = layers
             .items
@@ -257,52 +492,17 @@ impl LayoutSnapshot {
         if linear_inputs.is_empty() {
             return Err(NativeLayerVectorClipPointError::NoVectorInputs);
         }
-        let mut samples = Vec::with_capacity(points.len());
-        for &point in points {
-            let target_contains_point = target_shape.contains(point)?;
-            let mut first_excluding_clip = None;
-            let mut first_vector_edge_clip = None;
-            for (index, shape) in shapes.iter().enumerate() {
-                let relation = if !shape.contains(point)? {
-                    NativeLayerVectorPointRelation::Outside
-                } else if let Some(vector) = indices[index] {
-                    let p = shape.local_point(point)?;
-                    let origin = chain.clips[index].owner_border_origin.map(f64::from);
-                    linear_relation(&linear_inputs[vector], [p[0] - origin[0], p[1] - origin[1]])
-                } else {
-                    NativeLayerVectorPointRelation::Inside
-                };
-                match relation {
-                    NativeLayerVectorPointRelation::Outside => {
-                        first_excluding_clip.get_or_insert(index);
-                    }
-                    NativeLayerVectorPointRelation::OnVectorEdge => {
-                        first_vector_edge_clip.get_or_insert(index);
-                    }
-                    NativeLayerVectorPointRelation::Inside => {}
-                }
-            }
-            let clip_relation = if first_excluding_clip.is_some() {
-                NativeLayerVectorPointRelation::Outside
-            } else if first_vector_edge_clip.is_some() {
-                NativeLayerVectorPointRelation::OnVectorEdge
-            } else {
-                NativeLayerVectorPointRelation::Inside
-            };
-            samples.push(NativeLayerVectorClipPoint {
-                point_css_px: point,
-                target_contains_point,
-                clip_relation,
-                first_excluding_clip,
-                first_vector_edge_clip,
-            });
-        }
-        Ok(NativeLayerVectorClipPointBatch {
-            chain,
-            target_rect: target.border_or_fragment_rect,
-            target_layout_transform: target.world_transform,
-            linear_inputs,
-            samples,
+        Ok(PreparedVectorInputs {
+            batch: NativeLayerVectorClipPointBatch {
+                chain,
+                target_rect: target.border_or_fragment_rect,
+                target_layout_transform: target.world_transform,
+                linear_inputs,
+                samples: Vec::new(),
+            },
+            target_shape,
+            shapes,
+            indices,
         })
     }
 }
@@ -626,3 +826,7 @@ mod tests {
         assert!(positive >= 20 && negative >= 4);
     }
 }
+
+#[cfg(test)]
+#[path = "layer_clip_vector_scroll_tests.rs"]
+mod scroll_tests;
