@@ -13,6 +13,7 @@
 - [ ] Fix npm source-test baseline failures. A same-host audit found 30 source failures, plus separate missing clone artifacts and sandbox-only failures. Recheck after the IDL changes and full package builds.
 - [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
 - [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
+- [ ] Once a local turbo-dom release candidate build exists, start a sibling session to repin and validate turbo-surf, turbo-test and turbo-html2pdf, and push their requested v0.8.11 release branches.
 
 After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 353 failures out of 1,504 checks. An in-progress targeted run has 1,382 passes and 122 failures; it is not a final release result. The npm fixes and both-mode reruns are in progress.
 
@@ -38,7 +39,7 @@ The merged layout increments cover additional auto-height, float, grid, flex-col
 
 Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, bounded ImageBitmap and OffscreenCanvas paths, and bounded VideoFrame sources and conversions. No decoder is claimed. Snapshot work adds paint content joins and bounded rectangle, rounded, linear and cubic clip point evidence, including scroll cases. These are bounded increments; the canvas and snapshot items above remain open.
 
-The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
+Surf, Test and HTML2PDF work belongs in the requested sibling session after the local release candidate build exists. Performance work stays deferred to a later agent. Do not file tickets for these tasks.
 
 Latest complete measurement: the [five-run archive at clean source `1b6451543`](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md), independently verified with its portable verifier. All five runs complete the same 401 variants, with no host errors, unsupported variants or timeouts.
 
