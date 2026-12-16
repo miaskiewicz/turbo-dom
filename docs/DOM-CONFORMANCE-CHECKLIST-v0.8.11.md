@@ -30,6 +30,8 @@ The script-tree named-property adapter fix is merged. Its [focused five-lane evi
 
 A diagnostic run at `11316ef83` found three npm owned-global host errors after the Web IDL changes. The [guard fix](evidence/dom-conformance-v0.8.11/owned-global-webidl/README.md) is merged at `ff6bb3c48`; all three fixtures pass their focused host checks in both modes. The full battery still needs a post-fix rerun.
 
+The [five-lane diagnostic](evidence/dom-conformance-v0.8.11/post-webidl-11316ef83/README.md) is sealed with its three npm host errors. Rust Chrome completed 451 variants with 52,218 raw passes and 319 raw failures; Rust strict completed 451 with 52,345 passes and 192 expected failures. A new post-fix run is in progress.
+
 The merged layout increments cover additional auto-height, float, grid, flex-column and nested transformed-owner cases. The latest owner increment `07853f752` passed 845 layout tests and 320 Chrome 158 controls. General flex, grid, and remaining auto-height cases are still open.
 
 Canvas source support includes proven rectangle draws, a private host-decoded video pixel seam, and bounded ImageBitmap creation and pixelated resize. No decoder is claimed. Snapshot work adds affine rectangular clip regions, paint content joins, and rounded clip point evidence. These are bounded increments; the canvas and snapshot items above remain open.
