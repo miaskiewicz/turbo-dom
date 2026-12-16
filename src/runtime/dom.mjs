@@ -1117,7 +1117,7 @@ function knownTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, HTMLElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, HTMLDocument, XMLDocument];
+      DocumentType, Attr, Element, HTMLElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, HTMLDocument, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -3085,6 +3085,8 @@ export const HTMLLabelElement=tokenElementClass('HTMLLabelElement','label');
 export const HTMLScriptElement=tokenElementClass('HTMLScriptElement','script');
 export const HTMLTemplateElement=tokenElementClass('HTMLTemplateElement','template');
 export const HTMLFormElement=tokenElementClass('HTMLFormElement','form');
+export const HTMLSelectElement=tokenElementClass('HTMLSelectElement','select');
+cssOriginDefine(HTMLSelectElement.prototype,'value',cssOriginDescriptor(Element.prototype,'value'));
 export const HTMLTableElement=tokenElementClass('HTMLTableElement','table');
 export const HTMLTableSectionElement=tokenElementClass('HTMLTableSectionElement','tbody');
 export const HTMLTableRowElement=tokenElementClass('HTMLTableRowElement','tr');
@@ -3170,7 +3172,7 @@ const tokenElementTypes = {__proto__:null,
  tr:HTMLTableRowElement, td:HTMLTableCellElement, th:HTMLTableCellElement, area:HTMLAreaElement, link:HTMLLinkElement,
  h1:HTMLHeadingElement,h2:HTMLHeadingElement,h3:HTMLHeadingElement,h4:HTMLHeadingElement,h5:HTMLHeadingElement,h6:HTMLHeadingElement,
  iframe:HTMLIFrameElement, output:HTMLOutputElement, label:HTMLLabelElement, script:HTMLScriptElement,
- template:HTMLTemplateElement, form:HTMLFormElement,
+ template:HTMLTemplateElement, form:HTMLFormElement, select:HTMLSelectElement,
 };
 function tokenElementType(tag,ns) {
  if(ns==='svg'&&tag==='a')return SVGAElement;
@@ -7019,7 +7021,7 @@ function captureRealmTemplate(constructor,cache=realmTemplates) {
   return template;
 }
 const scopedRealmTemplates=new WeakMap();
-const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,HTMLElement,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement, HTMLHeadingElement,HTMLHtmlElement,HTMLBodyElement,HTMLDivElement,HTMLOutputElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,HTMLDocument,XMLDocument],nodeRealmParents=new WeakMap();
+const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,HTMLElement,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement, HTMLHeadingElement,HTMLHtmlElement,HTMLBodyElement,HTMLDivElement,HTMLOutputElement,HTMLSelectElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,HTMLDocument,XMLDocument],nodeRealmParents=new WeakMap();
 function realmTemplateWithoutLegacyXml(template) {
 
     const keys=[], descriptors={__proto__:null};

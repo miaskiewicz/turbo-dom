@@ -37,7 +37,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -1111,7 +1111,7 @@ const STATIC_BASE = {
   SVGForeignObjectElement: tagClass('foreignObject',SVGElement),
   SVGGraphicsElement: Element, SVGGeometryElement: Element, SVGTextContentElement: Element,
   HTMLAnchorElement, HTMLInputElement,
-  HTMLTextAreaElement, HTMLSelectElement: tagClass('select'),
+  HTMLTextAreaElement, HTMLSelectElement,
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
   HTMLFormElement, HTMLImageElement: tagClass('img'),
   HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement,
