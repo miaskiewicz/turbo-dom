@@ -61,7 +61,10 @@ fn session(setup: &str, probe: bool) -> (serde_json::Value, Option<serde_json::V
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_independent_html_checked(scope, cases()[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        cases()[0]["html"].as_str().unwrap(),
+    );
     let document = {
         let id = context.get_slot::<DomContextId>().unwrap().0;
         let _dom = DomScope::enter(id);

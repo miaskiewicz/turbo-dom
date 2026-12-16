@@ -121,7 +121,10 @@ fn a_rehydrated_snapshot_context_behaves_like_an_installed_one() {
         "rehydrate + attach ran an engine script"
     );
     assert_eq!(smoke(scope), expected);
-    assert_eq!(eval(scope, "String(window.a === document.getElementById('a'))"), "true");
+    assert_eq!(
+        eval(scope, "String(window.a === document.getElementById('a'))"),
+        "true"
+    );
     reset();
 }
 
@@ -355,7 +358,13 @@ fn option_move_retains_selection_after_snapshot_rehydration() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     crate::browser_env::install_with_html_checked(scope, PAGE);
-    assert_eq!(eval(scope, r#"(()=>{const s=document.createElement('select');s.innerHTML='<option>A</option><option>B</option>';document.body.append(s);const a=s.firstElementChild;document.body.moveBefore(a,null);return JSON.stringify([a.selected,s.selectedIndex])})()"#), "[true,0]");
+    assert_eq!(
+        eval(
+            scope,
+            r#"(()=>{const s=document.createElement('select');s.innerHTML='<option>A</option><option>B</option>';document.body.append(s);const a=s.firstElementChild;document.body.moveBefore(a,null);return JSON.stringify([a.selected,s.selectedIndex])})()"#
+        ),
+        "[true,0]"
+    );
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
 }
@@ -370,9 +379,15 @@ fn window_event_tracks_listener_after_snapshot_rehydration() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     crate::browser_env::install_with_html_checked(scope, PAGE);
-    assert_eq!(eval(scope, r#"(()=>{const bus=new EventTarget(),event=new Event('x');let seen=false;
+    assert_eq!(
+        eval(
+            scope,
+            r#"(()=>{const bus=new EventTarget(),event=new Event('x');let seen=false;
         bus.addEventListener('x',{get handleEvent(){seen=window.event===event;return ()=>{}}});
-        bus.dispatchEvent(event);return JSON.stringify([seen,window.event===undefined])})()"#), "[true,true]");
+        bus.dispatchEvent(event);return JSON.stringify([seen,window.event===undefined])})()"#
+        ),
+        "[true,true]"
+    );
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
 }
@@ -565,7 +580,10 @@ fn snapshot_restores_svg_oval_measure() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(startup_snapshot::rehydrate(scope));
-    attach_document(scope, Tree::parse_with_processing_instructions("<!doctype html><body></body>"));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
     assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','6.5');return String(c.getTotalLength())})()"),"39.799076080322266");
     assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','3.14159');c.setAttribute('cx','0.11111');return String(c.getTotalLength())})()"),"19.235750198364258");
     reset();
@@ -584,7 +602,10 @@ fn snapshot_restores_svg_rounded_measure() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(startup_snapshot::rehydrate(scope));
-    attach_document(scope, Tree::parse_with_processing_instructions("<!doctype html><body></body>"));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
     assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(r);for(const [k,v] of Object.entries({width:20,height:12,rx:2.5,ry:1.5}))r.setAttribute(k,v);return String(r.getTotalLength())})()"),"60.441619873046875");
     reset();
 }

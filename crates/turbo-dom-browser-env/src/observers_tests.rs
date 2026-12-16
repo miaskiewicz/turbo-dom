@@ -67,7 +67,10 @@ fn observers_fire_once_contract() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><div id=t></div></body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><div id=t></div></body>",
+    );
     v8::tc_scope!(let scope, scope);
     // Set up both observers and record what the callback receives. No layout runs, so the
     // geometry is honest zeros; the callback must fire exactly once per observe.

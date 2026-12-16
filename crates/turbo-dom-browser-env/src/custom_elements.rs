@@ -992,7 +992,10 @@ mod tests {
             child.set_security_token(context.get_security_token(scope));
             {
                 let scope = &mut v8::ContextScope::new(scope, child);
-                crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+                crate::browser_env::install_independent_html_checked(
+                    scope,
+                    "<!doctype html><body></body>",
+                );
             }
             contexts.push(child);
             let global = context.global(scope);
@@ -1084,7 +1087,10 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            cases[0]["html"].as_str().unwrap(),
+        );
         let code = format!("JSON.stringify({})", PROBE.trim().trim_end_matches(';'));
         let code = v8::String::new(scope, &code).unwrap();
         v8::tc_scope!(let scope, scope);
@@ -1216,7 +1222,10 @@ mod tests {
         child.set_security_token(main.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body></body>",
+            );
             let global = child.global(scope);
             set_prop(scope, global, "parentCallback", callback);
             eval(

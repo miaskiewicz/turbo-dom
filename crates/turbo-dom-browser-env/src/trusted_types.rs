@@ -242,7 +242,16 @@ pub(super) fn units_with_error_factory<'s>(
     null_to_empty: bool,
     error_factory: Option<v8::Local<'s, v8::Value>>,
 ) -> Option<Vec<u16>> {
-    let value = convert_with_error_factory(scope, node, input, kind, sink, prefix, null_to_empty, error_factory)?;
+    let value = convert_with_error_factory(
+        scope,
+        node,
+        input,
+        kind,
+        sink,
+        prefix,
+        null_to_empty,
+        error_factory,
+    )?;
     if let Ok(object) = v8::Local::<v8::Object>::try_from(value) {
         if let Some(record) = private_record(scope, object) {
             if let Some(value) = field(scope, record, "value")
@@ -442,37 +451,70 @@ mod tests {
         let (parser, method, error_class) = {
             let scope = &mut v8::ContextScope::new(scope, child);
             crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
-            let deny = v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'")).unwrap();
+            let deny =
+                v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'"))
+                    .unwrap();
             assert!(install_trusted_types_policy(scope, deny));
-            (eval(scope, "new DOMParser()"), eval(scope, "DOMParser.prototype.parseFromString"), eval(scope, "TypeError"))
+            (
+                eval(scope, "new DOMParser()"),
+                eval(scope, "DOMParser.prototype.parseFromString"),
+                eval(scope, "TypeError"),
+            )
         };
         let global = parent.global(scope);
         set_prop(scope, global, "childParser", parser);
         set_prop(scope, global, "childMethod", method);
         set_prop(scope, global, "childTypeError", error_class);
-        let result = eval(scope, r#"JSON.stringify((()=>{const parentParser=new DOMParser();let blocked;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){blocked=[e.name,e instanceof TypeError,e instanceof childTypeError]}const doc=childMethod.call(parentParser,'<p>ok</p>','text/html');return [blocked,doc.body.textContent,document.body.ownerDocument===document]})())"#);
-        assert_eq!(result.to_rust_string_lossy(scope), r#"[["TypeError",true,false],"ok",true]"#);
-        let deny_parent = v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'")).unwrap();
+        let result = eval(
+            scope,
+            r#"JSON.stringify((()=>{const parentParser=new DOMParser();let blocked;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){blocked=[e.name,e instanceof TypeError,e instanceof childTypeError]}const doc=childMethod.call(parentParser,'<p>ok</p>','text/html');return [blocked,doc.body.textContent,document.body.ownerDocument===document]})())"#,
+        );
+        assert_eq!(
+            result.to_rust_string_lossy(scope),
+            r#"[["TypeError",true,false],"ok",true]"#
+        );
+        let deny_parent =
+            v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'"))
+                .unwrap();
         assert!(install_trusted_types_policy(scope, deny_parent));
-        let result = eval(scope, r#"JSON.stringify((()=>{try{childMethod.call(new DOMParser(),'<p>x</p>','text/html')}catch(e){return [e.name,e instanceof TypeError,e instanceof childTypeError]}})())"#);
-        assert_eq!(result.to_rust_string_lossy(scope), r#"["TypeError",false,true]"#);
+        let result = eval(
+            scope,
+            r#"JSON.stringify((()=>{try{childMethod.call(new DOMParser(),'<p>x</p>','text/html')}catch(e){return [e.name,e instanceof TypeError,e instanceof childTypeError]}})())"#,
+        );
+        assert_eq!(
+            result.to_rust_string_lossy(scope),
+            r#"["TypeError",false,true]"#
+        );
         let thrown = {
             let scope = &mut v8::ContextScope::new(scope, child);
             eval(scope, "globalThis.guestError=new Error('policy');trustedTypes.createPolicy('default',{createHTML(){throw guestError}});guestError")
         };
         set_prop(scope, global, "childGuestError", thrown);
-        let result = eval(scope, r#"(()=>{let same=false;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){same=e===childGuestError}return [same,document.body.ownerDocument===document].join()})()"#);
+        let result = eval(
+            scope,
+            r#"(()=>{let same=false;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){same=e===childGuestError}return [same,document.body.ownerDocument===document].join()})()"#,
+        );
         assert_eq!(result.to_rust_string_lossy(scope), "true,true");
         let owner = child.remove_slot::<DomContextId>().unwrap();
-        let result = eval(scope, r#"(()=>{let error;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){error=[e.name,e instanceof TypeError]}return JSON.stringify([error,document.body.ownerDocument===document])})()"#);
-        assert_eq!(result.to_rust_string_lossy(scope), r#"[["TypeError",true],true]"#);
+        let result = eval(
+            scope,
+            r#"(()=>{let error;try{DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')}catch(e){error=[e.name,e instanceof TypeError]}return JSON.stringify([error,document.body.ownerDocument===document])})()"#,
+        );
+        assert_eq!(
+            result.to_rust_string_lossy(scope),
+            r#"[["TypeError",true],true]"#
+        );
         child.set_slot(owner);
         reset();
     }
 
     #[test]
     fn cross_realm_dom_parser_restores_scope_after_termination() {
-        fn terminate(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+        fn terminate(
+            scope: &mut v8::PinScope,
+            _: v8::FunctionCallbackArguments,
+            _: v8::ReturnValue,
+        ) {
             scope.terminate_execution();
         }
         super::super::tests::init_v8();
@@ -486,7 +528,9 @@ mod tests {
         let parser = {
             let scope = &mut v8::ContextScope::new(scope, child);
             crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
-            let deny = v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'")).unwrap();
+            let deny =
+                v8::Local::<v8::Function>::try_from(eval(scope, "action => action !== 'sink'"))
+                    .unwrap();
             assert!(install_trusted_types_policy(scope, deny));
             let callback = v8::Function::new(scope, ext!(FunctionCallback, terminate)).unwrap();
             let global = child.global(scope);
@@ -496,7 +540,11 @@ mod tests {
         let global = parent.global(scope);
         set_prop(scope, global, "childParser", parser);
         let before = DOM_ID.with(std::cell::Cell::get);
-        let code = v8::String::new(scope, "DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')").unwrap();
+        let code = v8::String::new(
+            scope,
+            "DOMParser.prototype.parseFromString.call(childParser,'<p>x</p>','text/html')",
+        )
+        .unwrap();
         let script = v8::Script::compile(scope, code, None).unwrap();
         {
             v8::tc_scope!(let scope, scope);
@@ -506,7 +554,10 @@ mod tests {
         scope.cancel_terminate_execution();
         assert_eq!(scope.get_current_context(), parent);
         assert_eq!(DOM_ID.with(std::cell::Cell::get), before);
-        assert_eq!(eval(scope, "document.body.ownerDocument===document").to_rust_string_lossy(scope), "true");
+        assert_eq!(
+            eval(scope, "document.body.ownerDocument===document").to_rust_string_lossy(scope),
+            "true"
+        );
         reset();
     }
 
@@ -601,7 +652,10 @@ mod tests {
                 .iter()
                 .find(|case| case["id"] == id)
                 .unwrap();
-            crate::browser_env::install_independent_html_checked(scope, case["html"].as_str().unwrap());
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                case["html"].as_str().unwrap(),
+            );
             let mut expected = oracle["result"]
                 .as_array()
                 .unwrap()
@@ -687,7 +741,10 @@ mod tests {
         for case in cases.as_array().unwrap() {
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            crate::browser_env::install_independent_html_checked(scope, case["html"].as_str().unwrap());
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                case["html"].as_str().unwrap(),
+            );
             let report_only = case["id"] == "sink-report";
             let source = format!(
                 "(function(action) {{ return action !== 'sink' || {}; }})",
@@ -786,7 +843,10 @@ mod tests {
             let child = v8::Context::new(scope, Default::default());
             let policy = {
                 let scope = &mut v8::ContextScope::new(scope, child);
-                crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+                crate::browser_env::install_independent_html_checked(
+                    scope,
+                    "<!doctype html><body>",
+                );
                 fn authorize(
                     _: &mut v8::PinScope,
                     _: v8::FunctionCallbackArguments,
@@ -865,7 +925,10 @@ mod tests {
             other.set_security_token(context.get_security_token(scope));
             {
                 let scope = &mut v8::ContextScope::new(scope, other);
-                crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+                crate::browser_env::install_independent_html_checked(
+                    scope,
+                    "<!doctype html><body>",
+                );
                 let global = other.global(scope);
                 set_prop(scope, global, "foreign", foreign);
                 let result = eval(scope, "JSON.stringify([trustedTypes.isHTML(foreign), foreign instanceof TrustedHTML, TrustedHTML.prototype.toString.call(foreign),trustedTypes.isHTML(new Proxy(foreign,{})),typeof __trustedTypesRecord])").to_rust_string_lossy(scope);

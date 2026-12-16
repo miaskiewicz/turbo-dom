@@ -109,15 +109,20 @@ fn recovered_install_keeps_svg_matrix_and_media_constants() {
         crate::browser_env::run_js_checked(scope, "globalThis.foreignMatrix=document.createElementNS('http://www.w3.org/2000/svg','svg').createSVGMatrix();");
     }
     let key = v8::String::new(scope, "foreign").unwrap();
-    context.global(scope).set(scope, key.into(), foreign.global(scope).into());
+    context
+        .global(scope)
+        .set(scope, key.into(), foreign.global(scope).into());
     crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
-    crate::browser_env::run_js_checked(scope, r#"(() => {
+    crate::browser_env::run_js_checked(
+        scope,
+        r#"(() => {
       const fresh=document.createElementNS('http://www.w3.org/2000/svg','svg').createSVGMatrix();
       if (!(fresh instanceof SVGMatrix) || fresh.multiply(savedMatrix).a !== 1 || savedMatrix.multiply(fresh).a !== 1 || fresh.multiply(foreign.foreignMatrix).a !== 1 || foreign.foreignMatrix.multiply(fresh).a !== 1) throw Error('matrix recovery');
       for (const object of [HTMLMediaElement, HTMLMediaElement.prototype]) {
         const descriptor=Object.getOwnPropertyDescriptor(object,'NETWORK_EMPTY');
         if (!descriptor || descriptor.value !== 0 || descriptor.writable || descriptor.configurable || !descriptor.enumerable) throw Error('media recovery');
       }
-    })();"#);
+    })();"#,
+    );
     reset();
 }

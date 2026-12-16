@@ -45,32 +45,46 @@ pub(super) fn seed_host_location<'s>(
     doc: v8::Local<'s, v8::Object>,
     url: &str,
 ) -> bool {
-    if scope.is_execution_terminating() || doc.get_creation_context(scope) != Some(scope.get_current_context()) {
+    if scope.is_execution_terminating()
+        || doc.get_creation_context(scope) != Some(scope.get_current_context())
+    {
         return false;
     }
     let context = scope.get_current_context();
     if context.get_slot::<HostLocationSeeded>().is_some() {
         return false;
     }
-    let Some(name) = v8::String::new(scope, "turbo-dom.ownership.window-document") else { return false; };
+    let Some(name) = v8::String::new(scope, "turbo-dom.ownership.window-document") else {
+        return false;
+    };
     let key = v8::Private::for_api(scope, Some(name));
-    let Some(current) = context.global(scope).get_private(scope, key) else { return false; };
+    let Some(current) = context.global(scope).get_private(scope, key) else {
+        return false;
+    };
     if !current.strict_equals(doc.into()) {
         return false;
     }
     let _owner = DomScope::for_object(scope, doc);
-    let Some(root) = handle_of(scope, doc) else { return false; };
+    let Some(root) = handle_of(scope, doc) else {
+        return false;
+    };
     if with_tree(|tree| tree.root() == root && tree.node_type_id(root) == 9) != Some(true)
         || !frame_identity::document_live(DOM_ID.with(std::cell::Cell::get))
     {
         return false;
     }
-    let Ok(url) = url::Url::parse(url) else { return false; };
+    let Ok(url) = url::Url::parse(url) else {
+        return false;
+    };
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
         return false;
     }
-    let Some(json) = v8::String::new(scope, &url_components_json(&url)) else { return false; };
-    let Some(value) = v8::json::parse(scope, json) else { return false; };
+    let Some(json) = v8::String::new(scope, &url_components_json(&url)) else {
+        return false;
+    };
+    let Some(value) = v8::json::parse(scope, json) else {
+        return false;
+    };
     if !helper(scope, doc, "seedHostLocation", value).is_some_and(|result| result.is_true()) {
         return false;
     }
@@ -352,10 +366,16 @@ fn feed<'s>(
     }
     Some(v8::undefined(scope).into())
 }
-pub(super) fn focus_parent_frame<'s>(scope: &mut v8::PinScope<'s, '_>, document: v8::Local<'s, v8::Object>) -> Option<v8::Local<'s, v8::Object>> {
+pub(super) fn focus_parent_frame<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> Option<v8::Local<'s, v8::Object>> {
     frame_identity::parent_frame(scope, document)
 }
-pub(super) fn focus_child_document<'s>(scope: &mut v8::PinScope<'s, '_>, frame: v8::Local<'s, v8::Object>) -> Option<v8::Local<'s, v8::Object>> {
+pub(super) fn focus_child_document<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    frame: v8::Local<'s, v8::Object>,
+) -> Option<v8::Local<'s, v8::Object>> {
     frame_identity::child_document(scope, frame)
 }
 
@@ -366,7 +386,11 @@ thread_local! {
     pub(super) static CAPTURE_FILE_FRAME_INIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 #[cfg(test)]
-fn capture_file_frame_and_terminate<'s>(scope: &mut v8::PinScope<'s, '_>, args: v8::FunctionCallbackArguments<'s>, _rv: v8::ReturnValue) {
+fn capture_file_frame_and_terminate<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
     if let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) {
         FAILED_FILE_FRAME.with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, document)));
     }
@@ -388,7 +412,12 @@ fn frame<'s>(
         return None;
     }
     let owner_id = DOM_ID.with(std::cell::Cell::get);
-    let parent = DOM_CONTEXTS.with(|contexts| contexts.borrow().get(&owner_id).and_then(|context| context.to_local(scope)))?;
+    let parent = DOM_CONTEXTS.with(|contexts| {
+        contexts
+            .borrow()
+            .get(&owner_id)
+            .and_then(|context| context.to_local(scope))
+    })?;
     let inherit_file_host = parent
         .get_slot::<blob_file_host::StandaloneFileHost>()
         .is_some();
@@ -418,7 +447,9 @@ fn frame<'s>(
                 if CAPTURE_FAILED_FILE_FRAME.with(|flag| flag.replace(false)) {
                     if let Some(root) = with_tree(|tree| tree.root()) {
                         let document = wrap(scope, root);
-                        FAILED_FILE_FRAME.with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, document)));
+                        FAILED_FILE_FRAME.with(|slot| {
+                            *slot.borrow_mut() = Some(v8::Global::new(scope, document))
+                        });
                     }
                 }
                 return None;
@@ -427,7 +458,9 @@ fn frame<'s>(
             if CAPTURE_FILE_FRAME_INIT.with(|flag| flag.replace(false)) {
                 let name = v8::String::new(scope, "__testCaptureFileFrame")?;
                 let function = v8::Function::new(scope, capture_file_frame_and_terminate)?;
-                context.global(scope).set(scope, name.into(), function.into())?;
+                context
+                    .global(scope)
+                    .set(scope, name.into(), function.into())?;
             }
             run_init_scripts(scope);
             if scope.is_execution_terminating() || SETUP_TERMINATED.with(std::cell::Cell::get) {

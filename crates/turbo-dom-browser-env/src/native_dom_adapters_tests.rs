@@ -9,7 +9,9 @@ pub(super) fn evaluate(source: &str) -> String {
 #[test]
 fn standalone_location_matches_blank_document_and_history() {
     // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
       const base=[document.URL,document.documentURI,document.baseURI,String(location),location.href,location.origin,location.protocol,location.host,location.hostname,location.port,location.pathname,location.search,location.hash];
       const a=document.createElement('a');a.href='x';const relative=[a.getAttribute('href'),a.href];
       history.pushState({},'','#frag');
@@ -18,7 +20,10 @@ fn standalone_location_matches_blank_document_and_history() {
       const query=[document.URL,document.documentURI,document.baseURI,String(location)];
       const blocked=[];for(const value of ['/x','?y','about:srcdoc','about:blank/path']){try{history.pushState({},'',value)}catch(e){blocked.push(e.name)}}
       return {base,relative,historyResult,query,blocked};
-    })())"#), r#"{"base":["about:blank","about:blank","about:blank","about:blank","about:blank","null","about:","","","","blank","",""],"relative":["x","x"],"historyResult":["about:blank#frag","about:blank#frag","about:blank#frag","about:blank#frag"],"query":["about:blank?x","about:blank?x","about:blank?x","about:blank?x"],"blocked":["SecurityError","SecurityError","SecurityError","SecurityError"]}"#);
+    })())"#
+        ),
+        r#"{"base":["about:blank","about:blank","about:blank","about:blank","about:blank","null","about:","","","","blank","",""],"relative":["x","x"],"historyResult":["about:blank#frag","about:blank#frag","about:blank#frag","about:blank#frag"],"query":["about:blank?x","about:blank?x","about:blank?x","about:blank?x"],"blocked":["SecurityError","SecurityError","SecurityError","SecurityError"]}"#
+    );
 }
 
 fn evaluate_with(prelude: &str, source: &str) -> String {
@@ -123,7 +128,9 @@ fn dom_parser_converts_arguments_and_checks_receivers() {
 #[test]
 fn dom_parser_inherits_relevant_document_url() {
     // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate_http(
+            r#"JSON.stringify((()=>{
       document.head.innerHTML='<base href="https://base.test/folder/">';
       const p=new DOMParser();
       return ['text/html','application/xml','text/xml','application/xhtml+xml','image/svg+xml'].map(t=>{
@@ -131,52 +138,78 @@ fn dom_parser_inherits_relevant_document_url() {
         const d=p.parseFromString(s,t);
         return [t,d.URL,d.documentURI,d.baseURI,d.cloneNode(false).baseURI];
       });
-    })())"#), r#"[["text/html","http://localhost/","http://localhost/","https://other.test/x","http://localhost/"],["application/xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"],["text/xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"],["application/xhtml+xml","http://localhost/","http://localhost/","https://other.test/x","http://localhost/"],["image/svg+xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"]]"#);
+    })())"#
+        ),
+        r#"[["text/html","http://localhost/","http://localhost/","https://other.test/x","http://localhost/"],["application/xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"],["text/xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"],["application/xhtml+xml","http://localhost/","http://localhost/","https://other.test/x","http://localhost/"],["image/svg+xml","http://localhost/","http://localhost/","http://localhost/","http://localhost/"]]"#
+    );
 }
 
 #[test]
 fn dom_parser_url_follows_conversion_without_guest_getters() {
-    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate_http(
+            r#"JSON.stringify((()=>{
       let reads=0;
       Object.defineProperty(document,'URL',{configurable:true,get(){reads++;throw Error('guest URL')}});
       Object.defineProperty(document,'baseURI',{configurable:true,get(){reads++;throw Error('guest base')}});
       const p=new DOMParser();
       const d=p.parseFromString({toString(){history.replaceState(null,'','/changed');return '<root/>'}},'application/xml');
       return [d.URL,d.baseURI,reads];
-    })())"#), r#"["http://localhost/changed","http://localhost/changed",0]"#);
+    })())"#
+        ),
+        r#"["http://localhost/changed","http://localhost/changed",0]"#
+    );
 }
 
 #[test]
 fn dom_parser_uses_its_child_realm_url() {
-    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate_http(
+            r#"JSON.stringify((()=>{
       const frame=document.createElement('iframe');frame.src='http://localhost/child';document.body.append(frame);
       const child=frame.contentWindow;
       const a=new DOMParser().parseFromString('<root/>','application/xml');
       const b=new child.DOMParser().parseFromString('<root/>','application/xml');
       return [document.URL,child.document.URL,a.URL,b.URL];
-    })())"#), r#"["http://localhost/","http://localhost/child","http://localhost/","http://localhost/child"]"#);
+    })())"#
+        ),
+        r#"["http://localhost/","http://localhost/child","http://localhost/","http://localhost/child"]"#
+    );
 }
 
 #[test]
 fn selector_svg_attribute_case_matches_chrome() {
     // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
       const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','Upper');s.setAttribute('viewbox','lower');document.body.append(s);
       const x=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="Upper" viewbox="lower"/>','image/svg+xml');
       return [s,x.documentElement].map(e=>['[viewBox]','[viewbox]','[VIEWBOX]','[viewBox=Upper]','[viewbox=Upper]','[viewBox=lower]','[viewbox=lower]'].map(q=>e.matches(q)));
-    })())"#), r#"[[true,true,true,true,true,false,false],[true,true,false,true,false,false,true]]"#);
+    })())"#
+        ),
+        r#"[[true,true,true,true,true,false,false],[true,true,false,true,false,false,true]]"#
+    );
 }
 
 #[test]
 fn selector_svg_case_mutations_namespaces_and_adoption() {
-    let source = format!("JSON.stringify({})", include_str!("svg_selector_case_probe.js").trim());
-    assert_eq!(evaluate(&source), r#"{"single":[true,true],"initial":[true,true,true,true,true,false,true,true],"query":[1,0,0],"removed":[true,true,true,true,false,true,true,false],"readded":[true,true,true,true,false,true,true,false],"units":[true,false],"names":[[true,false,true,false,true,false,true,false],[true,false,true,false,true,false,true,false]],"style":"rgb(1, 2, 3)","xml":[true,false,true,false],"back":[true,true,true,true]}"#);
+    let source = format!(
+        "JSON.stringify({})",
+        include_str!("svg_selector_case_probe.js").trim()
+    );
+    assert_eq!(
+        evaluate(&source),
+        r#"{"single":[true,true],"initial":[true,true,true,true,true,false,true,true],"query":[1,0,0],"removed":[true,true,true,true,false,true,true,false],"readded":[true,true,true,true,false,true,true,false],"units":[true,false],"names":[[true,false,true,false,true,false,true,false],[true,false,true,false,true,false,true,false]],"style":"rgb(1, 2, 3)","xml":[true,false,true,false],"back":[true,true,true,true]}"#
+    );
 }
 
 #[test]
 fn create_document_name_errors_match_chrome() {
     // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
       const calls=[];
       for(const [ns,name] of [[null,'f::oo'],['urn:x','prefix::local'],[null,':foo'],[null,':foo bar'],['urn:x','foo:'],[null,'a:b:c'],['urn:x','xml:a:b']]) {
         try{document.implementation.createDocument(ns,name)}catch(e){calls.push([e.name,e.message])}
@@ -185,13 +218,18 @@ fn create_document_name_errors_match_chrome() {
       try{document.implementation.createDocument({toString(){order.push('ns2');return 'urn:x'}},{toString(){order.push('name2');return 'foo:'}},document.body)}catch(e){order.push(e.name)}
       try{document.implementation.createDocument('urn:x','a b:')}catch(e){order.push(e.name)}
       return {calls,order};
-    })())"#), r#"{"calls":[["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('f::oo') has an empty local name."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('prefix::local') has an empty local name."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided (':foo') has an empty namespace prefix."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided (':foo bar') has an empty namespace prefix."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('foo:') has an empty local name."],["NamespaceError","Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('') is not valid for the qualified name provided ('a:b:c')."],["NamespaceError","Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xml:a:b')."]],"order":["ns","name","InvalidCharacterError","ns2","name2","TypeError","InvalidCharacterError"]}"#);
+    })())"#
+        ),
+        r#"{"calls":[["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('f::oo') has an empty local name."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('prefix::local') has an empty local name."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided (':foo') has an empty namespace prefix."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided (':foo bar') has an empty namespace prefix."],["InvalidCharacterError","Failed to execute 'createDocument' on 'DOMImplementation': The qualified name provided ('foo:') has an empty local name."],["NamespaceError","Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('') is not valid for the qualified name provided ('a:b:c')."],["NamespaceError","Failed to execute 'createDocument' on 'DOMImplementation': The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xml:a:b')."]],"order":["ns","name","InvalidCharacterError","ns2","name2","TypeError","InvalidCharacterError"]}"#
+    );
 }
 
 #[test]
 fn dom_parser_cross_realm_brand_and_document() {
     // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate_http(
+            r#"JSON.stringify((()=>{
       const f=document.createElement('iframe');f.src='http://localhost/child';document.body.append(f);
       const w=f.contentWindow, pa=new DOMParser(), pb=new w.DOMParser(), mp=DOMParser.prototype.parseFromString, mc=w.DOMParser.prototype.parseFromString;
       const out=[[mp,pa],[mp,pb],[mc,pa],[mc,pb]].map(([m,p])=>{const d=m.call(p,'<root/>','application/xml');return [d.URL,Object.getPrototypeOf(d)===XMLDocument.prototype,Object.getPrototypeOf(d)===w.XMLDocument.prototype]});
@@ -200,13 +238,18 @@ fn dom_parser_cross_realm_brand_and_document() {
       f.remove();const d=mp.call(pb,'<root/>','application/xml');
       const g=document.createElement('iframe');g.src='http://localhost/late';document.body.append(g);const z=g.contentWindow,q=new z.DOMParser(),zproto=z.XMLDocument.prototype;const late=mp.call(q,{toString(){g.remove();return '<root/>'}},'application/xml');
       return {out,invalid,traps,errors,retired:[d.URL,Object.getPrototypeOf(d)===w.XMLDocument.prototype],late:[late.URL,Object.getPrototypeOf(late)===zproto,document.URL]};
-    })())"#), r#"{"out":[["http://localhost/",true,false],["http://localhost/child",false,true],["http://localhost/",true,false],["http://localhost/child",false,true]],"invalid":["TypeError","TypeError","TypeError"],"traps":0,"errors":[[true,false],[false,true]],"retired":["http://localhost/child",true],"late":["http://localhost/late",true,"http://localhost/"]}"#);
+    })())"#
+        ),
+        r#"{"out":[["http://localhost/",true,false],["http://localhost/child",false,true],["http://localhost/",true,false],["http://localhost/child",false,true]],"invalid":["TypeError","TypeError","TypeError"],"traps":0,"errors":[[true,false],[false,true]],"retired":["http://localhost/child",true],"late":["http://localhost/late",true,"http://localhost/"]}"#
+    );
 }
 
 #[test]
 fn dom_implementation_cross_realm_factories() {
     // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate_http(
+            r#"JSON.stringify((()=>{
       const f=document.createElement('iframe');f.src='http://localhost/child';document.body.append(f);const w=f.contentWindow;
       const gp=Object.getOwnPropertyDescriptor(Document.prototype,'implementation').get,gc=Object.getOwnPropertyDescriptor(w.Document.prototype,'implementation').get;
       const p=gc.call(document),c=gp.call(w.document);
@@ -216,12 +259,17 @@ fn dom_implementation_cross_realm_factories() {
       const dt=[[DOMImplementation.prototype.createDocumentType,p],[DOMImplementation.prototype.createDocumentType,c],[w.DOMImplementation.prototype.createDocumentType,p],[w.DOMImplementation.prototype.createDocumentType,c]].map(([m,i])=>{const d=m.call(i,'x','','');return [Object.getPrototypeOf(d)===DocumentType.prototype,Object.getPrototypeOf(d)===w.DocumentType.prototype,d.ownerDocument===document,d.ownerDocument===w.document]});
       const inert=w.document.implementation.createHTMLDocument('x'),ii=gp.call(inert),idoc=DOMImplementation.prototype.createDocument.call(ii,null,'root');
       return {getter,xml,html,dt,inert:[Object.getPrototypeOf(ii)===w.DOMImplementation.prototype,Object.getPrototypeOf(idoc)===w.XMLDocument.prototype,idoc.documentElement.ownerDocument===idoc]};
-    })())"#), r#"{"getter":[true,true,true,true],"xml":[["about:blank",true,false,true],["about:blank",false,true,true],["about:blank",true,false,true],["about:blank",false,true,true]],"html":[[true,false,"x"],[false,true,"x"],[true,false,"x"],[false,true,"x"]],"dt":[[true,false,true,false],[false,true,false,true],[true,false,true,false],[false,true,false,true]],"inert":[true,true,true]}"#);
+    })())"#
+        ),
+        r#"{"getter":[true,true,true,true],"xml":[["about:blank",true,false,true],["about:blank",false,true,true],["about:blank",true,false,true],["about:blank",false,true,true]],"html":[[true,false,"x"],[false,true,"x"],[true,false,"x"],[false,true,"x"]],"dt":[[true,false,true,false],[false,true,false,true],[true,false,true,false],[false,true,false,true]],"inert":[true,true,true]}"#
+    );
 }
 
 #[test]
 fn dom_implementation_cross_realm_ignores_guest_globals_and_survives_removal() {
-    assert_eq!(evaluate_http(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate_http(
+            r#"JSON.stringify((()=>{
       const f=document.createElement('iframe');f.src='http://localhost/child';document.body.append(f);
       const w=f.contentWindow,doc=w.document,ip=w.DOMImplementation.prototype,xp=w.XMLDocument.prototype;let reads=0;
       Object.defineProperty(w,'DOMImplementation',{configurable:true,get(){reads++;throw Error('guest')}});
@@ -230,7 +278,10 @@ fn dom_implementation_cross_realm_ignores_guest_globals_and_survives_removal() {
       const d=DOMImplementation.prototype.createDocument.call(i,{toString(){log.push('namespace');f.remove();return 'urn:x'}},{toString(){log.push('name');return 'root'}});
       const clone=d.cloneNode(true),again=getter.call(doc),late=DOMImplementation.prototype.createDocument.call(again,null,'root');
       return [Object.getPrototypeOf(i)===ip,Object.getPrototypeOf(d)===xp,Object.getPrototypeOf(clone)===xp,again===i,Object.getPrototypeOf(late)===xp,reads,d.documentElement.namespaceURI,log,document.URL];
-    })())"#), r#"[true,true,true,true,true,0,"urn:x",["namespace","name"],"http://localhost/"]"#);
+    })())"#
+        ),
+        r#"[true,true,true,true,true,0,"urn:x",["namespace","name"],"http://localhost/"]"#
+    );
 }
 
 #[test]
@@ -729,20 +780,30 @@ fn tag_name_collections_keep_their_creation_mode_after_adoption() {
 #[test]
 fn processing_instruction_errors_match_chrome_messages() {
     // Chrome for Testing 158.0.8127.88, SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
-    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
       const pairs=[['\ufffd','x'],['😀','x'],['\u{effff}','x'],['A‿','x'],['bad name','x'],['','x'],['x','?>'],['bad name','?>'],['\ud800','x'],["a' b",'x'],['x','abc?>def']];
       const errors=pairs.map(([target,data])=>{try{document.createProcessingInstruction(target,data);return 'ok'}catch(e){return [e.name,e.message]}});
       const order=[],sentinel={};let same=false;try{document.createProcessingInstruction({toString(){order.push('target');return 'bad name'}},{toString(){order.push('data');throw sentinel}})}catch(e){same=e===sentinel}
       return {errors,order,same};
-    })())"#), r#"{"errors":[["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('�') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('😀') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('󯿿') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('A‿') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('bad name') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('?>') contains '?>'."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('bad name') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('\ud800') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('a' b') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('abc?>def') contains '?>'."]],"order":["target","data"],"same":true}"#);
+    })())"#
+        ),
+        r#"{"errors":[["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('�') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('😀') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('󯿿') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('A‿') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('bad name') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('?>') contains '?>'."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('bad name') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('\ud800') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('a' b') is not a valid name."],["InvalidCharacterError","Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('abc?>def') contains '?>'."]],"order":["target","data"],"same":true}"#
+    );
 }
 
 #[test]
 fn processing_instruction_target_messages_match_across_document_types() {
-    assert_eq!(evaluate(r#"JSON.stringify((()=>{
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
       const docs=[document,new DOMParser().parseFromString('<root/>','application/xml'),new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')];
       return docs.map(doc=>['\ufffd','😀','\u{effff}'].map(target=>{try{doc.createProcessingInstruction(target,'x');return false}catch(e){return e.name==='InvalidCharacterError'&&e.message==="Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('"+target+"') is not a valid name."}}));
-    })())"#), r#"[[true,true,true],[true,true,true],[true,true,true]]"#);
+    })())"#
+        ),
+        r#"[[true,true,true],[true,true,true],[true,true,true]]"#
+    );
 }
 
 #[test]
@@ -903,9 +964,13 @@ fn attribute_node_prefix_replacement_matches_chrome() {
 fn processing_instruction_ordinal_ascii_names_match_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../../harness/dom-wpt/oracles/xml-pi-ordinal-chrome-158.json"
-    )).unwrap();
+    ))
+    .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
-    assert_eq!(oracle["chromeExecutableSha256"], "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97");
+    assert_eq!(
+        oracle["chromeExecutableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
     let actual: serde_json::Value = serde_json::from_str(&evaluate(r#"JSON.stringify((()=>{
       const d=new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml');
       const alphabet=[':','_','A','0','-','.','ª','º','?'],names=[];
@@ -919,22 +984,41 @@ fn processing_instruction_ordinal_ascii_names_match_recorded_chrome() {
       return docs.flatMap(([kind,d])=>targets.map(target=>{try{return {kind,target,result:'accepted',nodeName:d.createProcessingInstruction(target,'x').nodeName}}catch(e){return {kind,target,result:'exception',name:e.name}}}));
     })())"#)).unwrap();
     assert_eq!(cases, oracle["cases"]);
-    assert_eq!(evaluate(r#"(()=>{const original=String.prototype.includes;let calls=0;try{String.prototype.includes=()=>{calls++;return false};const valid=document.createProcessingInstruction('Aª','x');let invalid;try{document.createProcessingInstruction('º','?>')}catch(e){invalid=e.name}return JSON.stringify([valid.target,invalid,calls])}finally{String.prototype.includes=original}})()"#), r#"["Aª","InvalidCharacterError",0]"#);
-    assert_eq!(evaluate(r#"(()=>{try{document.createProcessingInstruction('ª','?>');return 'accepted'}catch(e){return e.name}})()"#), "InvalidCharacterError");
+    assert_eq!(
+        evaluate(
+            r#"(()=>{const original=String.prototype.includes;let calls=0;try{String.prototype.includes=()=>{calls++;return false};const valid=document.createProcessingInstruction('Aª','x');let invalid;try{document.createProcessingInstruction('º','?>')}catch(e){invalid=e.name}return JSON.stringify([valid.target,invalid,calls])}finally{String.prototype.includes=original}})()"#
+        ),
+        r#"["Aª","InvalidCharacterError",0]"#
+    );
+    assert_eq!(
+        evaluate(
+            r#"(()=>{try{document.createProcessingInstruction('ª','?>');return 'accepted'}catch(e){return e.name}})()"#
+        ),
+        "InvalidCharacterError"
+    );
 }
 
 #[test]
 fn processing_instruction_legacy_points_match_recorded_chrome() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../../harness/dom-wpt/oracles/xml-pi-legacy-points-chrome-158.json"
-    )).unwrap();
+    ))
+    .unwrap();
     assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
-    assert_eq!(oracle["chromeExecutableSha256"], "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97");
+    assert_eq!(
+        oracle["chromeExecutableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
     let cases: serde_json::Value = serde_json::from_str(&evaluate(r#"JSON.stringify((()=>{
       const docs=[['html',document],['xml',new DOMParser().parseFromString('<root/>','application/xml')],['xhtml',new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')]];
       const targets=['A‿','ʳA','֑A.B','िA','⃣A','AⅦ','豈','A','x:y','?'];
       return docs.flatMap(([kind,d])=>targets.map(target=>{try{return {kind,target,result:'accepted',nodeName:d.createProcessingInstruction(target,'x').nodeName}}catch(e){return {kind,target,result:'exception',name:e.name}}}));
     })())"#)).unwrap();
     assert_eq!(cases, oracle["cases"]);
-    assert_eq!(evaluate(r#"(()=>{const original=RegExp.prototype.exec;let calls=0;try{RegExp.prototype.exec=()=>{calls++;return null};let invalid;try{document.createProcessingInstruction('A‿','x')}catch(e){invalid=e.name}return JSON.stringify([invalid,calls])}finally{RegExp.prototype.exec=original}})()"#), r#"["InvalidCharacterError",0]"#);
+    assert_eq!(
+        evaluate(
+            r#"(()=>{const original=RegExp.prototype.exec;let calls=0;try{RegExp.prototype.exec=()=>{calls++;return null};let invalid;try{document.createProcessingInstruction('A‿','x')}catch(e){invalid=e.name}return JSON.stringify([invalid,calls])}finally{RegExp.prototype.exec=original}})()"#
+        ),
+        r#"["InvalidCharacterError",0]"#
+    );
 }

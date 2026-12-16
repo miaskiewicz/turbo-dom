@@ -193,7 +193,10 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
       Object.defineProperty(HTMLTemplateElement.prototype,'content',{configurable:true,get(){return null}});"#,
     );
     branch_coverage::with_private_unit_hooks(|| install_chrome158_surface(scope));
-    crate::browser_env::run_js_checked(scope, "globalThis.surfaceHooks=__tsNs.surfaceContractHooks");
+    crate::browser_env::run_js_checked(
+        scope,
+        "globalThis.surfaceHooks=__tsNs.surfaceContractHooks",
+    );
     assert_script(
         scope,
         r#"(() => {
@@ -219,7 +222,10 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
     })()"#,
     );
     // Reinstall this configurable member after the host listener wrapper is set.
-    crate::browser_env::run_js_checked(scope, "delete HTMLBodyElement.prototype.ongamepadconnected");
+    crate::browser_env::run_js_checked(
+        scope,
+        "delete HTMLBodyElement.prototype.ongamepadconnected",
+    );
     crate::browser_env::run_js_checked(scope, include_str!("html_reflections.js"));
     assert_script(
         scope,

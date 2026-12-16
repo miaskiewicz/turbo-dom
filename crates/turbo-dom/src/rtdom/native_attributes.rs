@@ -345,9 +345,14 @@ mod first_match_differential_tests {
         let second = units("q:flag");
         let local = units("flag");
         tree.set_attribute_ns_units(owner, Some(&namespace), &first, &[0xd800, 65]);
-        let original = tree.attribute_node_units(owner, Some(&namespace), &local).unwrap();
+        let original = tree
+            .attribute_node_units(owner, Some(&namespace), &local)
+            .unwrap();
         tree.set_attribute_ns_units(owner, Some(&namespace), &second, &[0xdc00, 66]);
-        assert_eq!(tree.attribute_node_units(owner, Some(&namespace), &local), Some(original));
+        assert_eq!(
+            tree.attribute_node_units(owner, Some(&namespace), &local),
+            Some(original)
+        );
         let data = tree.attribute_data_units(original).unwrap();
         assert_eq!(data.namespace.as_deref(), Some(namespace.as_slice()));
         assert_eq!(data.prefix.as_deref(), Some(units("p").as_slice()));
@@ -355,9 +360,17 @@ mod first_match_differential_tests {
         assert_eq!(data.value, [0xdc00, 66]);
         assert_eq!(tree.get_attribute_units(owner, &second), None);
         let replacement = tree.create_attribute_units(Some(&namespace), &second, &[67]);
-        assert_eq!(tree.set_attribute_node(owner, replacement), Ok(Some(original)));
+        assert_eq!(
+            tree.set_attribute_node(owner, replacement),
+            Ok(Some(original))
+        );
         assert_eq!(tree.attribute_owner(original), None);
-        assert_eq!(tree.attribute_data_units(replacement).unwrap().qualified_name, second);
+        assert_eq!(
+            tree.attribute_data_units(replacement)
+                .unwrap()
+                .qualified_name,
+            second
+        );
         assert_eq!(tree.attribute_owner(replacement), Some(owner));
     }
 

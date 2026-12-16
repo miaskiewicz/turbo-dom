@@ -1958,7 +1958,9 @@ impl Tree {
         loop {
             if self.is_form_element(node)
                 || self.get_attribute(node, "form").is_some()
-                || self.get_attribute(node, "id").is_some_and(|id| !id.is_empty())
+                || self
+                    .get_attribute(node, "id")
+                    .is_some_and(|id| !id.is_empty())
             {
                 return true;
             }

@@ -47,7 +47,10 @@ fn fragment_query_native_is_private_and_cross_realm_after_snapshot() {
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<body><span id=child-target></span></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<body><span id=child-target></span></body>",
+            );
         }
         let key = v8::String::new(scope, "childRealm").unwrap();
         parent
@@ -124,7 +127,9 @@ fn functional_shadow_host_queries_match_chrome158() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     install_with_html_checked(scope, "<body></body>");
-    assert!(eval_bool(scope, r#"(() => {
+    assert!(eval_bool(
+        scope,
+        r#"(() => {
       const host = document.createElement('section'); host.id='h'; host.className='foo'; document.body.append(host);
       const shadow = host.attachShadow({mode:'open'}); shadow.innerHTML = '<article><b></b></article>';
       const article=shadow.querySelector('article'), b=shadow.querySelector('b');
@@ -149,6 +154,7 @@ fn functional_shadow_host_queries_match_chrome158() {
         article.matches(':host(.foo) > article') && b.matches(':host(.foo) > article > b') &&
         b.closest(':host(.foo) > article')===article &&
         article.querySelector(':host(.foo) > article > b')===null;
-    })()"#));
+    })()"#
+    ));
     reset();
 }

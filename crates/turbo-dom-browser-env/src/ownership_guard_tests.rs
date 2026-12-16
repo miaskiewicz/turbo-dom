@@ -188,7 +188,10 @@ fn document_state_stays_at_one_address_across_owner_switches() {
         let address = with_dom_state(main_id, |state| std::ptr::from_ref(state) as usize).unwrap();
         let child_id = {
             let child_scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(child_scope, "<body id=child>child");
+            crate::browser_env::install_independent_html_checked(
+                child_scope,
+                "<body id=child>child",
+            );
             child.get_slot::<DomContextId>().unwrap().0
         };
         for _ in 0..16 {

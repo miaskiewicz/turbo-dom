@@ -283,7 +283,9 @@ fn independent_domstring_document_retains_original_units_and_prepared_script_sou
                 *unit = 0xd800;
             }
         }
-        crate::browser_env::with_checked_bootstrap(|| install_independent_html_units(scope, &source));
+        crate::browser_env::with_checked_bootstrap(|| {
+            install_independent_html_units(scope, &source)
+        });
         let code = v8::String::new(scope, "JSON.stringify([document.querySelector('p').textContent.charCodeAt(0),document.querySelector('p').getAttribute('data-u').charCodeAt(0)])").unwrap();
         let result = v8::Script::compile(scope, code, None)
             .unwrap()

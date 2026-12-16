@@ -160,7 +160,11 @@ pub(super) fn store(scope: &mut v8::PinScope, name: &str, value: v8::Local<v8::V
 }
 
 /// Store a value only when every private V8 write succeeds.
-pub(super) fn try_store(scope: &mut v8::PinScope, name: &str, value: v8::Local<v8::Value>) -> Option<()> {
+pub(super) fn try_store(
+    scope: &mut v8::PinScope,
+    name: &str,
+    value: v8::Local<v8::Value>,
+) -> Option<()> {
     let context = scope.get_current_context();
     let object = match store_object(scope, context) {
         Some(object) => object,
@@ -168,7 +172,8 @@ pub(super) fn try_store(scope: &mut v8::PinScope, name: &str, value: v8::Local<v
             let null = v8::null(scope).into();
             let object = v8::Object::with_prototype_and_properties(scope, null, &[], &[]);
             let key = store_key(scope)?;
-            (context.global(scope).set_private(scope, key, object.into()) == Some(true)).then_some(())?;
+            (context.global(scope).set_private(scope, key, object.into()) == Some(true))
+                .then_some(())?;
             object
         }
     };

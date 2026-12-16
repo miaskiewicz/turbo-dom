@@ -489,7 +489,10 @@ mod tests {
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><p>child</p>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><p>child</p>",
+            );
             crate::browser_env::run_js_checked(scope,"globalThis.expression=document.createExpression('//p');globalThis.result=expression.evaluate(document,7);globalThis.evaluator=new XPathEvaluator();");
         }
         let global = parent.global(scope);

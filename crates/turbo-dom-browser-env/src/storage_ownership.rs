@@ -324,7 +324,10 @@ mod contracts {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            crate::browser_env::install_with_html_checked(scope, "<body><p id=connected>keep</p></body>");
+            crate::browser_env::install_with_html_checked(
+                scope,
+                "<body><p id=connected>keep</p></body>",
+            );
             v8::Global::new(scope, context)
         };
         body(&mut isolate, &context);
@@ -549,7 +552,10 @@ mod contracts {
                 if frame {
                     let context = v8::Context::new(scope, Default::default());
                     let scope = &mut v8::ContextScope::new(scope, context);
-                    crate::browser_env::install_independent_html_checked(scope, "<body>foreign</body>");
+                    crate::browser_env::install_independent_html_checked(
+                        scope,
+                        "<body>foreign</body>",
+                    );
                     // Finish the install job before testing the native job pin.
                     // WeakRef targets stay alive until a job checkpoint.
                     scope.perform_microtask_checkpoint();
@@ -594,16 +600,25 @@ mod contracts {
                 v8::scope!(let scope, isolate);
                 let context = v8::Local::new(scope, context);
                 let scope = &mut v8::ContextScope::new(scope, context);
-                let object = eval(scope, "(()=>{const value={};new WeakRef(value);return value})()")
-                    .to_object(scope)
-                    .unwrap();
+                let object = eval(
+                    scope,
+                    "(()=>{const value={};new WeakRef(value);return value})()",
+                )
+                .to_object(scope)
+                .unwrap();
                 v8::Weak::new(scope, object)
             };
             gc(isolate);
-            assert!(!weak.is_empty(), "WeakRef keeps its target through the current job");
+            assert!(
+                !weak.is_empty(),
+                "WeakRef keeps its target through the current job"
+            );
             isolate.perform_microtask_checkpoint();
             gc(isolate);
-            assert!(weak.is_empty(), "the target is collectible after the job boundary");
+            assert!(
+                weak.is_empty(),
+                "the target is collectible after the job boundary"
+            );
         });
     }
     #[test]

@@ -155,7 +155,10 @@ fn consumer_case(failure: bool) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         v8::tc_scope!(let scope, scope);
         let source = format!(
             r#"(()=>{{
@@ -260,7 +263,10 @@ fn termination_case(focus_old: bool) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         let stop = v8::Function::new(scope, terminate_blur).unwrap();
         let key = v8::String::new(scope, "stopMutation").unwrap();
         context
@@ -333,7 +339,10 @@ fn host_insert_boundary(case: &str, expected_error: Option<&str>) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         let source = format!(
             r#"(()=>{{
             const parent=document.createElement('div'),source=document.createElement('div');
@@ -444,7 +453,10 @@ fn host_replacement_consumer_case(move_old: bool) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         v8::tc_scope!(let scope, scope);
         let code = format!(
             r#"(()=>{{
@@ -589,7 +601,10 @@ fn host_adoption_boundary_case(move_destination: bool, reference: bool) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         let code = format!(
             r#"(()=>{{
             const moveDestination={move_destination};
@@ -705,7 +720,10 @@ fn host_delivery_termination_case(slot: bool) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         let stop = v8::Function::new(scope, terminate_blur).unwrap();
         let key = v8::String::new(scope, "stopDelivery").unwrap();
         context
@@ -777,7 +795,10 @@ fn direct_removal_termination_case(operation: &str) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><html><body></body></html>",
+        );
         isolate_direct_removal_termination(scope, context, operation);
         reset();
     }

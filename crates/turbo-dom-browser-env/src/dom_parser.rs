@@ -34,7 +34,9 @@ fn parse<'s>(
         result.set(v8::Boolean::new(scope, ok).into());
         return;
     }
-    let branded = parser.get_private(scope, brand).is_some_and(|value| value.is_true());
+    let branded = parser
+        .get_private(scope, brand)
+        .is_some_and(|value| value.is_true());
     if operation == "check" {
         result.set(v8::Boolean::new(scope, branded).into());
         return;
@@ -47,7 +49,11 @@ fn parse<'s>(
     };
     let owner = context.get_slot::<DomContextId>().map_or(0, |id| id.0);
     let registered = DOM_CONTEXTS.with(|contexts| {
-        contexts.borrow().get(&owner).and_then(|entry| entry.to_local(scope)) == Some(context)
+        contexts
+            .borrow()
+            .get(&owner)
+            .and_then(|entry| entry.to_local(scope))
+            == Some(context)
     });
     if !registered {
         if let Some(message) = v8::String::new(scope, "Illegal invocation") {

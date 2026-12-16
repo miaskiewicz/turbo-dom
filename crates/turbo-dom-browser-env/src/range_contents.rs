@@ -106,7 +106,9 @@ pub(super) fn install_checked(scope: &mut v8::PinScope) -> bool {
 
 fn install_impl(scope: &mut v8::PinScope, checked: bool) -> bool {
     if checked {
-        scope.get_current_context().remove_slot::<RangeExceptionUpdater>();
+        scope
+            .get_current_context()
+            .remove_slot::<RangeExceptionUpdater>();
     }
     let Some(accessor) = scope.get_current_context().get_slot::<RangeAccessor>() else {
         return false;
@@ -134,12 +136,12 @@ fn install_impl(scope: &mut v8::PinScope, checked: bool) -> bool {
         ) else {
             return false;
         };
-        let Some(static_accessor) =
-            v8::Function::new(scope, ext!(FunctionCallback, static_record))
+        let Some(static_accessor) = v8::Function::new(scope, ext!(FunctionCallback, static_record))
         else {
             return false;
         };
-        let Some(parser) = v8::Function::new(scope, ext!(FunctionCallback, contextual_fragment)) else {
+        let Some(parser) = v8::Function::new(scope, ext!(FunctionCallback, contextual_fragment))
+        else {
             return false;
         };
         let receiver = v8::undefined(scope);
@@ -229,10 +231,15 @@ mod tests {
         let (accessor, updater) = {
             v8::scope!(let inner, scope);
             let code = v8::String::new(inner, "[()=>{},()=>{}]").unwrap();
-            let value = v8::Script::compile(inner, code, None).unwrap().run(inner).unwrap();
+            let value = v8::Script::compile(inner, code, None)
+                .unwrap()
+                .run(inner)
+                .unwrap();
             let array = v8::Local::<v8::Array>::try_from(value).unwrap();
-            let a = v8::Local::<v8::Function>::try_from(array.get_index(inner, 0).unwrap()).unwrap();
-            let b = v8::Local::<v8::Function>::try_from(array.get_index(inner, 1).unwrap()).unwrap();
+            let a =
+                v8::Local::<v8::Function>::try_from(array.get_index(inner, 0).unwrap()).unwrap();
+            let b =
+                v8::Local::<v8::Function>::try_from(array.get_index(inner, 1).unwrap()).unwrap();
             (v8::Weak::new(inner, a), v8::Weak::new(inner, b))
         };
         scope.low_memory_notification();
@@ -244,7 +251,10 @@ mod tests {
         assert!(!super::super::selection::install_checked(scope));
         context.set_slot(std::rc::Rc::new(super::RangeExceptionUpdater(updater)));
         let source = v8::String::new(scope, "()=>{}").unwrap();
-        let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
         let hook = v8::Local::<v8::Function>::try_from(value).unwrap();
         assert!(!super::set_selection_sync(scope, hook));
         reset();
@@ -259,10 +269,7 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, context);
         assert!(!super::install_checked(scope));
         assert!(!super::super::selection::install_checked(scope));
-        crate::browser_env::install_with_html_checked(
-            scope,
-            "<!doctype html><body>test</body>",
-        );
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
         assert!(super::install_checked(scope));
         assert!(super::super::selection::install_checked(scope));
         context.remove_slot::<super::RangeAccessor>();

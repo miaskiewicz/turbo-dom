@@ -492,7 +492,10 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><p>abcdef</p></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><p>abcdef</p></body>",
+        );
         let source = v8::String::new(scope, r#"(()=>{
           const node=document.querySelector('p'),text=node.firstChild,range=document.createRange();range.setStart(text,2);range.setEnd(text,5);
           let hooks=0;const poison=()=>{hooks++;throw new Error('guest boundary hook')};
@@ -594,11 +597,17 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><p>main</p></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><p>main</p></body>",
+        );
         let foreign = v8::Context::new(scope, Default::default());
         let foreign_range = {
             let scope = &mut v8::ContextScope::new(scope, foreign);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><p>abcdef</p></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><p>abcdef</p></body>",
+            );
             let source = v8::String::new(scope, "(()=>{const r=document.createRange();r.setStart(document.querySelector('p').firstChild,2);r.setEnd(r.startContainer,5);return r;})()").unwrap();
             let range = v8::Script::compile(scope, source, None)
                 .unwrap()

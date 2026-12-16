@@ -129,7 +129,10 @@ fn shared_image_decode_records_do_not_root_released_native_realms() {
     v8::scope!(let scope, isolate);
     let root = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, root);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><p>healthy</p>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><p>healthy</p>",
+    );
     let (context_weak, document_weak, image_weak) = {
         v8::scope!(let inner, scope);
         let child = v8::Context::new(inner, Default::default());

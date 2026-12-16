@@ -343,7 +343,8 @@ pub(super) fn specialized_attribute(inner: &str) -> Option<Attr> {
     let parsed = attr(&inner.encode_utf16().collect::<Vec<_>>());
     match &parsed.m {
         AttrMatch::Units(m)
-            if m.insensitive || m.sensitive
+            if m.insensitive
+                || m.sensitive
                 || m.op == u16::MAX
                 || parsed.name.eq_ignore_ascii_case("type")
                 || inner.contains('\\')

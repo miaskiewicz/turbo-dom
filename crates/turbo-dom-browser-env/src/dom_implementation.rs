@@ -218,7 +218,11 @@ fn invoke<'s>(
     let context = owner.get_creation_context(scope)?;
     let id = dom_id_of(scope, owner);
     let registered = DOM_CONTEXTS.with(|contexts| {
-        contexts.borrow().get(&id).and_then(|entry| entry.to_local(scope)) == Some(context)
+        contexts
+            .borrow()
+            .get(&id)
+            .and_then(|entry| entry.to_local(scope))
+            == Some(context)
     });
     if !registered {
         return None;
@@ -230,7 +234,8 @@ fn invoke<'s>(
     }
     if operation == "standardQualifiedName" {
         let standard = with_tree(|tree| {
-            tree.dom_conformance().uses_standard(DomDecision::CreateDocumentQualifiedName)
+            tree.dom_conformance()
+                .uses_standard(DomDecision::CreateDocumentQualifiedName)
         })?;
         return Some(v8::Boolean::new(scope, standard).into());
     }
@@ -283,7 +288,11 @@ fn invoke_implementation<'s>(
     let context = receiver.get_creation_context(scope)?;
     let id = dom_id_of(scope, receiver);
     let registered = DOM_CONTEXTS.with(|contexts| {
-        contexts.borrow().get(&id).and_then(|entry| entry.to_local(scope)) == Some(context)
+        contexts
+            .borrow()
+            .get(&id)
+            .and_then(|entry| entry.to_local(scope))
+            == Some(context)
     });
     if !registered {
         return None;
@@ -525,16 +534,33 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, context);
         crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
         let code = v8::String::new(scope, "globalThis.impl=document.implementation").unwrap();
-        v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap();
+        v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
         let owner = context.remove_slot::<RealmPrototypes>().unwrap();
         let before = NEXT_DOM_ID.with(std::cell::Cell::get);
-        let code = v8::String::new(scope, "(()=>{try{impl.createDocument(null,'root')}catch(e){return e.name}})()").unwrap();
-        let result = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap();
+        let code = v8::String::new(
+            scope,
+            "(()=>{try{impl.createDocument(null,'root')}catch(e){return e.name}})()",
+        )
+        .unwrap();
+        let result = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
         assert_eq!(result.to_rust_string_lossy(scope), "TypeError");
         assert_eq!(NEXT_DOM_ID.with(std::cell::Cell::get), before);
         context.set_slot(owner);
-        let code = v8::String::new(scope, "document.implementation.createDocument(null,'root').documentElement.localName").unwrap();
-        let result = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap();
+        let code = v8::String::new(
+            scope,
+            "document.implementation.createDocument(null,'root').documentElement.localName",
+        )
+        .unwrap();
+        let result = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
         assert_eq!(result.to_rust_string_lossy(scope), "root");
         reset();
     }

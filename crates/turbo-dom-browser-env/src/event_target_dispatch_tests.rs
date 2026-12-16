@@ -2213,10 +2213,16 @@ fn standalone_target_order_matches_pinned_chrome_control() {
     let scope = &mut v8::ContextScope::new(scope, context);
     crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let code = v8::String::new(scope, r#"JSON.stringify([true,false].flatMap(bubbles=>[false,true].map(captureFirst=>{const target=new EventTarget(),calls=[];const add=capture=>target.addEventListener('probe',e=>calls.push({kind:capture?'capturing':'bubbling',phase:e.eventPhase}),capture);add(captureFirst);add(!captureFirst);target.dispatchEvent(new Event('probe',{bubbles}));return {bubbles,captureFirst,calls}})))"#).unwrap();
-    let result=v8::Script::compile(scope,code,None).and_then(|code|code.run(scope)).unwrap().to_rust_string_lossy(scope);
-    let actual:serde_json::Value=serde_json::from_str(&result).unwrap();
-    let oracle:serde_json::Value=serde_json::from_str(include_str!("../../../harness/dom-wpt/oracles/event-target-order-chrome-158.json")).unwrap();
-    assert_eq!(oracle["chromeVersion"],"158.0.8127.88");
-    assert_eq!(actual,oracle["cases"]);
+    let result = v8::Script::compile(scope, code, None)
+        .and_then(|code| code.run(scope))
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    let actual: serde_json::Value = serde_json::from_str(&result).unwrap();
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/event-target-order-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(actual, oracle["cases"]);
     reset();
 }

@@ -7,8 +7,8 @@
 //! ([`crate::paint_canvas_gpu`]) paints the same op stream on the real GPU.
 
 use tiny_skia::{BlendMode, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
-use turbo_dom_layout::Rgba;
 use turbo_dom_layout::text::FontRegistry;
+use turbo_dom_layout::Rgba;
 
 #[cfg(all(target_os = "macos", feature = "coretext"))]
 use crate::canvas_ops::State;
@@ -89,7 +89,7 @@ pub(crate) fn replay_rgba(
     let mut backend = SkiaCanvas { pm };
     canvas_ops::run(ops, &mut backend, fonts);
     let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
-    // Chrome and the software backend can round exact half ties differently.
+                                                             // Chrome and the software backend can round exact half ties differently.
     if largest_tile > 0
         && pixels.iter().any(|pixel| {
             let alpha = u32::from(pixel[3]);
@@ -538,16 +538,12 @@ mod tests {
                 "source-over"
             ]])
             .to_string();
-            assert!(
-                crate::canvas_ops_rgba(1, 1, &log)
-                    .unwrap_err()
-                    .contains("readback half tie")
-            );
-            assert!(
-                crate::canvas_ops_png(1, 1, &log)
-                    .unwrap_err()
-                    .contains("readback half tie")
-            );
+            assert!(crate::canvas_ops_rgba(1, 1, &log)
+                .unwrap_err()
+                .contains("readback half tie"));
+            assert!(crate::canvas_ops_png(1, 1, &log)
+                .unwrap_err()
+                .contains("readback half tie"));
         }
         let clear = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,0],"repetition":"repeat","transform":[1,0,0,1,0,0],"smoothing":false}});
         let log = serde_json::json!([["fillRect", [0, 0, 1, 1], clear]]).to_string();
@@ -682,9 +678,7 @@ mod tests {
         .to_string();
         assert_eq!(
             crate::canvas_ops_rgba(4, 1, &log).unwrap(),
-            [
-                255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255
-            ]
+            [255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]
         );
     }
 
@@ -700,23 +694,19 @@ mod tests {
     #[test]
     fn scaled_and_fractional_patterns_fail_closed() {
         let smooth_rotation = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[0,1,-1,0,0,0],"smoothing":true}});
-        assert!(
-            crate::canvas_ops_rgba(
-                1,
-                1,
-                &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth_rotation]]).to_string()
-            )
-            .is_err()
-        );
+        assert!(crate::canvas_ops_rgba(
+            1,
+            1,
+            &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth_rotation]]).to_string()
+        )
+        .is_err());
         let smooth = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[2,0,0,2,0,0],"smoothing":true}});
-        assert!(
-            crate::canvas_ops_rgba(
-                1,
-                1,
-                &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth]]).to_string()
-            )
-            .is_err()
-        );
+        assert!(crate::canvas_ops_rgba(
+            1,
+            1,
+            &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth]]).to_string()
+        )
+        .is_err());
         for transform in [
             [17.0, 0.0, 0.0, 17.0, 0.0, 0.0],
             [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
@@ -745,11 +735,9 @@ mod tests {
             ["fillRect", [0, 0, 1, 1], pattern]
         ])
         .to_string();
-        assert!(
-            crate::canvas_ops_rgba(1, 1, &log)
-                .unwrap_err()
-                .contains("pattern transform precision")
-        );
+        assert!(crate::canvas_ops_rgba(1, 1, &log)
+            .unwrap_err()
+            .contains("pattern transform precision"));
         let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1,0,0,1,-0.0,-0.0]}});
         let cancelled = serde_json::json!([
             ["translate", [1048576, 0]],
@@ -832,15 +820,13 @@ mod tests {
             Op::Restore,
             Op::FillRect(0., 0., 1., 1.),
         ];
-        assert!(
-            super::replay_rgba(
-                2,
-                2,
-                &discarded_fractional,
-                crate::canvas_ops::bundled_fonts()
-            )
-            .is_err()
-        );
+        assert!(super::replay_rgba(
+            2,
+            2,
+            &discarded_fractional,
+            crate::canvas_ops::bundled_fonts()
+        )
+        .is_err());
         let good = [
             Op::FillPattern(p),
             Op::Save,
@@ -887,16 +873,12 @@ mod tests {
             ["fillRect", [0, 0, 1, 1]]
         ])
         .to_string();
-        assert!(
-            super::super::canvas_ops_rgba(4096, 4096, &log)
-                .unwrap_err()
-                .contains("pattern mask work budget")
-        );
-        assert!(
-            super::super::canvas_ops_png(4096, 4096, &log)
-                .unwrap_err()
-                .contains("pattern mask work budget")
-        );
+        assert!(super::super::canvas_ops_rgba(4096, 4096, &log)
+            .unwrap_err()
+            .contains("pattern mask work budget"));
+        assert!(super::super::canvas_ops_png(4096, 4096, &log)
+            .unwrap_err()
+            .contains("pattern mask work budget"));
         assert!(super::super::canvas_ops_rgba(10, 10, &log).is_ok());
     }
 

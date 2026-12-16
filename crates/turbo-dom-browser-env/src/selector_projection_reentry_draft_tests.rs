@@ -18,7 +18,10 @@ fn pending_projection_case(setup: &str) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><main id=root></main></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><main id=root></main></body>",
+        );
         let global = scope.get_current_context().global(scope);
         let mark = v8::Function::new(scope, mark_pseudo_reentry).unwrap();
         let key = v8::String::new(scope, "__markProjectionDraft").unwrap();

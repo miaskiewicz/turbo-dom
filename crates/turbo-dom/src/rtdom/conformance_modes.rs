@@ -135,21 +135,34 @@ fn sensitive_dom_attribute_flags_match_exactly_and_follow_tree_policy() {
     assert!(tree.query_selector_all("[type=TeXt s]").is_empty());
     tree.set_dom_conformance(DomConformance::Spec);
     for (selector, expected) in [
-        ("[type=TEXT]",true),("[type=TEXT i]",true),("[type=TEXT s]",false),("[type=TeXt S]",true),
-        (r#"[type=TeXt \73]"#,true),
-        (r#"[data-v="AbC-x y" s]"#,true),(r#"[data-v="abc-x y" s]"#,false),
-        (r#"[data-v^="Ab" s]"#,true),(r#"[data-v^="ab" s]"#,false),
-        (r#"[data-v$="y" s]"#,true),(r#"[data-v$="Y" s]"#,false),
-        (r#"[data-v*="C-x" s]"#,true),(r#"[data-v*="c-x" s]"#,false),
-        (r#"[data-v~="y" s]"#,true),(r#"[data-v~="Y" s]"#,false),
-        (r#"[data-v|="AbC" s]"#,true),(r#"[data-v|="abc" s]"#,false),
+        ("[type=TEXT]", true),
+        ("[type=TEXT i]", true),
+        ("[type=TEXT s]", false),
+        ("[type=TeXt S]", true),
+        (r#"[type=TeXt \73]"#, true),
+        (r#"[data-v="AbC-x y" s]"#, true),
+        (r#"[data-v="abc-x y" s]"#, false),
+        (r#"[data-v^="Ab" s]"#, true),
+        (r#"[data-v^="ab" s]"#, false),
+        (r#"[data-v$="y" s]"#, true),
+        (r#"[data-v$="Y" s]"#, false),
+        (r#"[data-v*="C-x" s]"#, true),
+        (r#"[data-v*="c-x" s]"#, false),
+        (r#"[data-v~="y" s]"#, true),
+        (r#"[data-v~="Y" s]"#, false),
+        (r#"[data-v|="AbC" s]"#, true),
+        (r#"[data-v|="abc" s]"#, false),
     ] {
-        assert_eq!(tree.matches(input,selector),expected,"{selector}");
-        assert_eq!(tree.matches_units(input,&units(selector)),expected,"units {selector}");
+        assert_eq!(tree.matches(input, selector), expected, "{selector}");
+        assert_eq!(
+            tree.matches_units(input, &units(selector)),
+            expected,
+            "units {selector}"
+        );
     }
-    assert_eq!(tree.query_selector_all("[type=TeXt s]").len(),1);
+    assert_eq!(tree.query_selector_all("[type=TeXt s]").len(), 1);
     tree.set_dom_conformance(DomConformance::Chrome158);
     assert!(tree.query_selector_all("[type=TeXt s]").is_empty());
     tree.set_dom_conformance(DomConformance::Spec);
-    assert_eq!(tree.query_selector_all("[type=TeXt s]").len(),1);
+    assert_eq!(tree.query_selector_all("[type=TeXt s]").len(), 1);
 }

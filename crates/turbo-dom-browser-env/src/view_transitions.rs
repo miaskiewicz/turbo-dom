@@ -640,7 +640,10 @@ mod host_projection_tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><main id=target></main>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><main id=target></main>",
+        );
         let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
         let (root, target) =
             with_tree(|tree| (tree.root(), tree.query_selector("#target").unwrap())).unwrap();

@@ -280,13 +280,13 @@ mod html_text;
 mod hyperlink_utils;
 #[path = "input_members.rs"]
 mod input_members;
-#[cfg(test)]
-#[path = "queue_microtask_tests.rs"]
-mod queue_microtask_tests;
 #[path = "interest_invokers.rs"]
 mod interest_invokers;
 #[path = "key_order.rs"]
 mod key_order;
+#[cfg(test)]
+#[path = "queue_microtask_tests.rs"]
+mod queue_microtask_tests;
 pub use chrome158_surface::install_chrome158_surface;
 #[path = "reference_target.rs"]
 mod reference_target;
@@ -2527,7 +2527,8 @@ fn el_replace_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    let Some(old) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child) else {
+    let Some(old) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child)
+    else {
         return;
     };
     let reference = with_tree(|tree| tree.next_sibling(old)).flatten();
@@ -3656,7 +3657,9 @@ fn el_insert_before<'s>(
     let reference = if args.get(1).is_null_or_undefined() {
         None
     } else {
-        let Some(reference) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child) else {
+        let Some(reference) =
+            dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child)
+        else {
             return;
         };
         Some(reference)
@@ -4369,7 +4372,11 @@ const SELECTOR_MEMO_MAX_UNITS: usize = 512;
 
 /// Start the selector memo over: each install's page gets its own (the memo is per thread).
 fn clear_selector_memo() {
-    let _ = SELECTOR_MEMO.try_with(|memo| { let mut memo=memo.borrow_mut(); memo[0].clear(); memo[1].clear(); });
+    let _ = SELECTOR_MEMO.try_with(|memo| {
+        let mut memo = memo.borrow_mut();
+        memo[0].clear();
+        memo[1].clear();
+    });
 }
 
 thread_local! {
@@ -4397,12 +4404,18 @@ thread_local! {
 /// Test hook: whether the selector memo holds `units`.
 #[cfg(test)]
 pub(super) fn selector_memo_contains(units: &[u16]) -> bool {
-    SELECTOR_MEMO.with(|memo| memo.borrow().iter().any(|entries| entries.contains_key(units)))
+    SELECTOR_MEMO.with(|memo| {
+        memo.borrow()
+            .iter()
+            .any(|entries| entries.contains_key(units))
+    })
 }
 
 fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome rejects explicit sensitive flags.
-    let allow_sensitive = with_tree(|tree| tree.uses_standard(DomDecision::DomSelectorSensitiveFlag)).unwrap_or(false);
+    let allow_sensitive =
+        with_tree(|tree| tree.uses_standard(DomDecision::DomSelectorSensitiveFlag))
+            .unwrap_or(false);
     let policy = usize::from(allow_sensitive);
     if let Some(facts) = SELECTOR_MEMO.with(|memo| memo.borrow()[policy].get(units).cloned()) {
         return facts;
@@ -4412,7 +4425,9 @@ fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     let scalar = String::from_utf16_lossy(units);
     // The matcher is lenient; admission uses the same grammar as stylesheets.
     let facts = std::rc::Rc::new(SelectorFacts {
-        valid: !scalar.is_empty() && css_selector_syntax::selector_list_with_sensitive(&scalar, allow_sensitive).is_some(),
+        valid: !scalar.is_empty()
+            && css_selector_syntax::selector_list_with_sensitive(&scalar, allow_sensitive)
+                .is_some(),
         pseudo: units.contains(&u16::from(b':')),
         unit_path: String::from_utf16(units).is_err() || units.contains(&92),
         scalar,
@@ -4423,7 +4438,8 @@ fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     SELECTOR_MEMO.with(|memo| {
         let mut memo = memo.borrow_mut();
         if memo[0].len() + memo[1].len() >= SELECTOR_MEMO_LIMIT {
-            memo[0].clear(); memo[1].clear();
+            memo[0].clear();
+            memo[1].clear();
         }
         memo[policy].insert(units.to_vec(), facts.clone());
     });
@@ -5347,7 +5363,10 @@ fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>)
     }
 }
 
-fn focus_child_blur<'s>(scope: &mut v8::PinScope<'s, '_>, frame: v8::Local<'s, v8::Object>) -> bool {
+fn focus_child_blur<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    frame: v8::Local<'s, v8::Object>,
+) -> bool {
     let Some(document) = document_stream::focus_child_document(scope, frame) else {
         return false;
     };
@@ -5951,9 +5970,11 @@ fn clone_document<'s>(
             // DOM-DEVIATION:xml-document-clone-base: Chrome drops the shallow XML base override.
             (content_type != "text/html"
                 && with_tree(|tree| {
-                    tree.dom_conformance().uses_standard(DomDecision::XmlDocumentCloneBase)
-                }).unwrap_or(false))
-                .then(document_base::url),
+                    tree.dom_conformance()
+                        .uses_standard(DomDecision::XmlDocumentCloneBase)
+                })
+                .unwrap_or(false))
+            .then(document_base::url),
         )
     };
     let clone = parse_html_document(scope, if standards { "<!doctype html>" } else { "" }, false);
@@ -7100,7 +7121,11 @@ fn queue_microtask(
     let valid = receiver.get_creation_context(scope).is_some_and(|context| {
         let owner = context.get_slot::<DomContextId>().map_or(0, |id| id.0);
         let registered = DOM_CONTEXTS.with(|contexts| {
-            contexts.borrow().get(&owner).and_then(|entry| entry.to_local(scope)) == Some(context)
+            contexts
+                .borrow()
+                .get(&owner)
+                .and_then(|entry| entry.to_local(scope))
+                == Some(context)
         });
         registered && receiver == context.global(scope)
     });
@@ -7535,15 +7560,26 @@ struct RetainedEventPath<'s> {
 }
 // Memoize physical tree roots across one retained event path. This avoids walking
 // the same deep ancestor chain for each listener target.
-fn cached_event_tree_root(tree: &Tree, node: Handle, roots: &mut HashMap<Handle, Handle>) -> Handle {
+fn cached_event_tree_root(
+    tree: &Tree,
+    node: Handle,
+    roots: &mut HashMap<Handle, Handle>,
+) -> Handle {
     let mut current = node;
     let mut visited = Vec::new();
     let root = loop {
-        if let Some(root) = roots.get(&current) { break *root; }
+        if let Some(root) = roots.get(&current) {
+            break *root;
+        }
         visited.push(current);
-        match tree.parent(current) { Some(parent) => current = parent, None => break current }
+        match tree.parent(current) {
+            Some(parent) => current = parent,
+            None => break current,
+        }
     };
-    for node in visited { roots.insert(node, root); }
+    for node in visited {
+        roots.insert(node, root);
+    }
     root
 }
 fn closed_event_scope(
@@ -7638,15 +7674,22 @@ fn retain_event_path<'s>(
                 }
             });
             let root = if shadow {
-                entry.node.and_then(|node| with_tree(|tree| cached_event_tree_root(tree, node, &mut roots)))
-            } else { None };
-            let closed_scope = root.and_then(|root| closed_event_scope(root, &mut cache, &mut scopes, &mut roots));
+                entry.node.and_then(|node| {
+                    with_tree(|tree| cached_event_tree_root(tree, node, &mut roots))
+                })
+            } else {
+                None
+            };
+            let closed_scope =
+                root.and_then(|root| closed_event_scope(root, &mut cache, &mut scopes, &mut roots));
             RetainedEventEntry {
                 node,
                 adjusted,
                 related,
                 closed_scope,
-                in_shadow_tree: root.is_some_and(|root| with_tree(|tree| tree.is_shadow_root(root)).unwrap_or(false)),
+                in_shadow_tree: root.is_some_and(|root| {
+                    with_tree(|tree| tree.is_shadow_root(root)).unwrap_or(false)
+                }),
             }
         })
         .collect::<Vec<_>>();
@@ -7782,8 +7825,11 @@ fn finish_click_activation(
     if not_prevented {
         let Some(node) = checked_node else { return };
         let _owner = DomScope::for_object(scope, node);
-        let Some(current) = handle_of(scope, node) else { return };
-        if !with_tree(|tree| tree.is_live(current) && is_connected(tree, current)).unwrap_or(false) {
+        let Some(current) = handle_of(scope, node) else {
+            return;
+        };
+        if !with_tree(|tree| tree.is_live(current) && is_connected(tree, current)).unwrap_or(false)
+        {
             return;
         }
         let should_fire = match checkable_kind(current) {
@@ -7831,7 +7877,9 @@ fn finish_click_activation(
         };
         let Some(node) = restore_node else { return };
         let _owner = DomScope::for_object(scope, node);
-        let Some(current) = handle_of(scope, node) else { return };
+        let Some(current) = handle_of(scope, node) else {
+            return;
+        };
         let value = if click_check == Some(CheckKind::Radio) && checked_peer.is_some() {
             true
         } else {
@@ -11007,7 +11055,8 @@ fn make_native_named_object(
         named.query(ext!(NamedPropertyQueryCallback, named_query))
     };
     template.set_named_property_handler(
-        named.descriptor(ext!(NamedPropertyDescriptorCallback, named_descriptor))
+        named
+            .descriptor(ext!(NamedPropertyDescriptorCallback, named_descriptor))
             .deleter(ext!(NamedPropertyDeleterCallback, named_deleter))
             .enumerator(ext!(NamedPropertyEnumeratorCallback, named_enumerator))
             .definer(ext!(NamedPropertyDefinerCallback, named_definer))
@@ -11940,7 +11989,8 @@ fn sync_dom_conformance_globals(scope: &mut v8::PinScope) {
                 let value = v8::String::new(scope, "value").unwrap();
                 if let Some(callback) = descriptor.get(scope, value.into()) {
                     if let Ok(callback) = v8::Local::<v8::Function>::try_from(callback) {
-                        let selected = dom_conformance(scope).uses_standard(DomDecision::LegacyDocumentXmlProperties);
+                        let selected = dom_conformance(scope)
+                            .uses_standard(DomDecision::LegacyDocumentXmlProperties);
                         let selected = v8::Boolean::new(scope, selected);
                         let undefined = v8::undefined(scope);
                         let _ = callback.call(scope, undefined.into(), &[selected.into()]);
@@ -12958,7 +13008,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     if setup_result(scope).is_err() {
         return;
     }
-    bind_method(scope, global, "__frameGenerationNative", frame_identity::generation);
+    bind_method(
+        scope,
+        global,
+        "__frameGenerationNative",
+        frame_identity::generation,
+    );
     bind_method(scope, global, "__frameRecordNative", frame_identity::record);
     bind_method(
         scope,
@@ -13051,10 +13106,30 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     document_xpath::install(scope);
     event_listeners::install(scope);
     bind_method(scope, global, "__observableCall", observable_calls::call);
-    bind_method(scope, global, "__observableReport", observable_calls::report_incumbent);
-    bind_method(scope, global, "__observableErrorFactory", observable_calls::error_factory);
-    bind_method(scope, global, "__observableIsPromise", observable_calls::is_promise);
-    bind_method(scope, global, "__observablePromiseThen", observable_calls::promise_then);
+    bind_method(
+        scope,
+        global,
+        "__observableReport",
+        observable_calls::report_incumbent,
+    );
+    bind_method(
+        scope,
+        global,
+        "__observableErrorFactory",
+        observable_calls::error_factory,
+    );
+    bind_method(
+        scope,
+        global,
+        "__observableIsPromise",
+        observable_calls::is_promise,
+    );
+    bind_method(
+        scope,
+        global,
+        "__observablePromiseThen",
+        observable_calls::promise_then,
+    );
     run_js(scope, include_str!("observable.js"));
     element_members::install(scope);
     html_dialog::install(scope);
@@ -14945,7 +15020,11 @@ mod tests {
             let script = v8::Script::compile(scope, code, None).unwrap();
             let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
             println!("collection native fallback {mode:?}: {actual}");
-            let expected = if mode == DomConformance::Spec { "[true,true,true,true,false,\"TypeError\"]" } else { "[false,false,false,true,true,\"TypeError\"]" };
+            let expected = if mode == DomConformance::Spec {
+                "[true,true,true,true,false,\"TypeError\"]"
+            } else {
+                "[false,false,false,true,true,\"TypeError\"]"
+            };
             assert_eq!(actual, expected);
             let code = v8::String::new(scope, r#"(() => {
               const root=document.createElement('main');root.innerHTML='<p id="named"></p>';
@@ -14965,9 +15044,12 @@ mod tests {
             })()"#).unwrap();
             let script = v8::Script::compile(scope, code, None).unwrap();
             let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
-            let expected = if mode == DomConformance::Spec { "[true,true,true,true,true,true,true,true,true,true,true,true,true,1,true,0]" } else { "[true,true,true,true,true,true,true,true,true,true,true,true,false,0,false,1]" };
+            let expected = if mode == DomConformance::Spec {
+                "[true,true,true,true,true,true,true,true,true,true,true,true,true,1,true,0]"
+            } else {
+                "[true,true,true,true,true,true,true,true,true,true,true,true,false,0,false,1]"
+            };
             assert_eq!(actual, expected);
-
         }
         reset();
     }

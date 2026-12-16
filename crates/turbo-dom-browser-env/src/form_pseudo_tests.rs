@@ -269,8 +269,14 @@ fn radio_validity_and_selectors_match_chrome158() {
       out.push(independent.validity.valueMissing,independent.matches(':valid'));
       return JSON.stringify(out);
     })()"#).unwrap();
-    let result=v8::Script::compile(scope,source,None).unwrap().run(scope).unwrap();
-    assert_eq!(result.to_rust_string_lossy(scope), r#"[true,true,true,true,false,false,true,false,true,false,true,false,false,true,false,false,true,true,"80px",true,true,"20px",false,true]"#);
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[true,true,true,true,false,false,true,false,true,false,true,false,false,true,false,false,true,true,"80px",true,true,"20px",false,true]"#
+    );
     reset();
 }
 
@@ -283,8 +289,14 @@ fn radio_form_owner_id_change_invalidates_selectors_chrome158() {
     let scope = &mut v8::ContextScope::new(scope, context);
     crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><style>.target{width:20px}input:invalid + .target{width:80px}</style><form id=f></form><div><input id=a type=radio name=g form=f required><span class=target></span></div><input type=radio name=g checked></body>");
     let source = v8::String::new(scope, "(()=>{const f=document.querySelector('form'),a=document.querySelector('#a'),t=document.querySelector('.target');let out=[a.matches(':invalid'),getComputedStyle(t).width];f.id='changed';out.push(a.matches(':valid'),getComputedStyle(t).width);return JSON.stringify(out)})()").unwrap();
-    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
-    assert_eq!(result.to_rust_string_lossy(scope), r#"[true,"80px",true,"20px"]"#);
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[true,"80px",true,"20px"]"#
+    );
     reset();
 }
 
@@ -297,8 +309,14 @@ fn id_shadowing_form_owner_invalidates_validity_style_chrome158() {
     let scope = &mut v8::ContextScope::new(scope, context);
     crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><style>.target{width:20px}input:invalid + .target{width:80px}</style><form id=f></form><div><input id=a type=radio name=g form=f required><span class=target></span></div><input type=radio name=g checked></body>");
     let source = v8::String::new(scope, "(()=>{const f=document.querySelector('form'),a=document.querySelector('#a'),t=document.querySelector('.target');const imp=document.createElement('div');imp.id='f';let out=[a.matches(':invalid'),getComputedStyle(t).width];f.before(imp);out.push(a.matches(':valid'),getComputedStyle(t).width);imp.remove();out.push(a.matches(':invalid'),getComputedStyle(t).width);return JSON.stringify(out)})()").unwrap();
-    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
-    assert_eq!(result.to_rust_string_lossy(scope), r#"[true,"80px",true,"20px",true,"80px"]"#);
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[true,"80px",true,"20px",true,"80px"]"#
+    );
     reset();
 }
 
@@ -320,7 +338,13 @@ fn readonly_control_validity_matches_chrome158() {
       out.push(['textarea',t.willValidate,t.validity.valueMissing,t.validity.valid,t.matches(':invalid')]);
       return JSON.stringify(out);
     })()"#).unwrap();
-    let result = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
-    assert_eq!(result.to_rust_string_lossy(scope), r#"[["text",false,false,true,false],["file",false,true,false,false],["hidden",false,false,true,false],["checkbox",false,true,false,false],["textarea",false,false,true,false]]"#);
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"[["text",false,false,true,false],["file",false,true,false,false],["hidden",false,false,true,false],["checkbox",false,true,false,false],["textarea",false,false,true,false]]"#
+    );
     reset();
 }

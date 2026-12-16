@@ -7,7 +7,10 @@ fn html_meta_reflection_descriptors_brands_and_private_attribute_reads_match_chr
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_with_html_checked(scope, "<!doctype html><head></head><body></body>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><head></head><body></body>",
+    );
     let probe = include_str!("html_meta_probe.js")
         .trim()
         .trim_end_matches(';');

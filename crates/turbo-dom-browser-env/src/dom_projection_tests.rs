@@ -204,7 +204,10 @@ fn replaced_document_preserves_traversal_and_equality_on_all_native_node_kinds()
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     for _ in 0..3 {
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><div></div></body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body><div></div></body>",
+        );
         let code = v8::String::new(scope, r#"(()=>{
           const host=document.querySelector('div'),root=host.attachShadow({mode:'open'});
           root.innerHTML='<b>shadow</b>tail';

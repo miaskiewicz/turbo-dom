@@ -472,7 +472,9 @@ fn shadow_rules(tree: &Tree, shadow_root: Handle, policy: &StylePolicy) -> Vec<R
 /// `:host` → Some(""), `:host(sel)` → Some(sel), else None.
 fn host_selector(sel: &str) -> Option<&str> {
     let s = sel.trim();
-    if s.get(..6).is_some_and(|prefix| prefix.eq_ignore_ascii_case(":host(")) {
+    if s.get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(":host("))
+    {
         s[6..].strip_suffix(')')
     } else if s.eq_ignore_ascii_case(":host") {
         Some("")
@@ -871,20 +873,38 @@ mod tests {
         let mut tree = Tree::parse("<div id=h><span></span></div>");
         let host = tree.query_selector("#h").unwrap();
         let shadow = tree.attach_shadow(host);
-        tree.set_inner_html(shadow, "<style>:host(.on){color:rgb(100,0,0)}</style><slot></slot>");
-        assert_eq!(get_property_value(&computed_style(&tree, host), "color"), "");
+        tree.set_inner_html(
+            shadow,
+            "<style>:host(.on){color:rgb(100,0,0)}</style><slot></slot>",
+        );
+        assert_eq!(
+            get_property_value(&computed_style(&tree, host), "color"),
+            ""
+        );
         tree.set_attribute(host, "class", "on");
-        assert_eq!(get_property_value(&computed_style(&tree, host), "color"), "rgb(100, 0, 0)");
+        assert_eq!(
+            get_property_value(&computed_style(&tree, host), "color"),
+            "rgb(100, 0, 0)"
+        );
         tree.remove_attribute(host, "class");
-        assert_eq!(get_property_value(&computed_style(&tree, host), "color"), "");
+        assert_eq!(
+            get_property_value(&computed_style(&tree, host), "color"),
+            ""
+        );
     }
 
     #[test]
     fn functional_host_cascade_matches_chrome_selector_cases() {
         let cases = [
-            (":host(#target){color:rgb(100,0,0)} :host(.on){color:rgb(0,0,200)}", "rgb(100, 0, 0)"),
+            (
+                ":host(#target){color:rgb(100,0,0)} :host(.on){color:rgb(0,0,200)}",
+                "rgb(100, 0, 0)",
+            ),
             (":HOST(.on){color:rgb(100,0,0)}", "rgb(100, 0, 0)"),
-            (":host(:is(.on,.other)){color:rgb(100,0,0)}", "rgb(100, 0, 0)"),
+            (
+                ":host(:is(.on,.other)){color:rgb(100,0,0)}",
+                "rgb(100, 0, 0)",
+            ),
             (":host(:host(.on)){color:rgb(100,0,0)}", ""),
             (":host(.on,.other){color:rgb(100,0,0)}", ""),
             (":host(:not(.on .child)){color:rgb(100,0,0)}", ""),
@@ -894,7 +914,11 @@ mod tests {
             let host = tree.query_selector("#target").unwrap();
             let shadow = tree.attach_shadow(host);
             tree.set_inner_html(shadow, &format!("<style>{css}</style>"));
-            assert_eq!(get_property_value(&computed_style(&tree, host), "color"), expected, "{css}");
+            assert_eq!(
+                get_property_value(&computed_style(&tree, host), "color"),
+                expected,
+                "{css}"
+            );
         }
     }
 

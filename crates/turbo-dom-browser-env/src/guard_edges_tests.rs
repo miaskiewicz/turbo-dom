@@ -351,7 +351,10 @@ fn inline_handler_repeated_source_preserves_compiled_function_and_policy_reports
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_with_html_checked(scope, "<!doctype html><div id=d onclick='return 7'></div>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><div id=d onclick='return 7'></div>",
+    );
     let policy = function(
         scope,
         "((doc, el, kind) => { if (kind === 'script-src-attr') globalThis.calls++; return true; })",

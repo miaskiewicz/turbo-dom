@@ -1621,7 +1621,11 @@ mod tests {
         for (source, expected) in cases {
             assert_eq!(parse_for_supports(source).is_ok(), expected, "{source}");
             let units: Vec<u16> = source.encode_utf16().collect();
-            assert_eq!(parse_for_cascade_units(&units).is_ok(), expected, "{source}");
+            assert_eq!(
+                parse_for_cascade_units(&units).is_ok(),
+                expected,
+                "{source}"
+            );
         }
         assert_eq!(spec(":host(.on)"), (0, 2, 0));
         assert_eq!(spec(":host(#target)"), (1, 1, 0));
@@ -1629,7 +1633,11 @@ mod tests {
         let tree = Tree::parse("<div class=on></div>");
         let element = tree.query_selector("div").unwrap();
         let selector = parse_for_cascade(":host(.on)").unwrap();
-        assert!(!match_for_cascade(&LiveNavigator(&tree), element, &selector.selectors()[0]));
+        assert!(!match_for_cascade(
+            &LiveNavigator(&tree),
+            element,
+            &selector.selectors()[0]
+        ));
     }
 
     #[test]

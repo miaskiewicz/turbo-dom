@@ -15,7 +15,10 @@ fn check(probe: &str, expected: &str) {
         child.set_security_token(context.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body></body>",
+            );
         }
         let global = context.global(scope);
         let child = child.global(scope);

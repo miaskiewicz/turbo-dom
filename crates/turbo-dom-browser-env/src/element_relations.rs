@@ -184,8 +184,12 @@ mod tests {
             install_independent_html_checked(scope, "<!doctype html><body>");
         }
         let key = v8::String::new(scope, "child").unwrap();
-        parent.global(scope).set(scope, key.into(), child.global(scope).into());
-        run_js_checked(scope, r#"(() => {
+        parent
+            .global(scope)
+            .set(scope, key.into(), child.global(scope).into());
+        run_js_checked(
+            scope,
+            r#"(() => {
           const n='http://www.w3.org/2000/svg',a=child.document.createElementNS(n,'a');
           const own=Object.getOwnPropertyDescriptor(SVGAElement.prototype,'relList').get;
           const foreign=Object.getOwnPropertyDescriptor(child.SVGAElement.prototype,'relList').get;
@@ -197,7 +201,8 @@ mod tests {
           Object.defineProperty(Element.prototype,'localName',{get(){throw Error('poison')}});
           if(own.call(a)!==list)throw Error('poisoned receiver check');
           let rejected=false;try{own.call(document.createElementNS(n,'g'))}catch(e){rejected=e instanceof TypeError}if(!rejected)throw Error('wrong brand');
-        })()"#);
+        })()"#,
+        );
         reset();
     }
 

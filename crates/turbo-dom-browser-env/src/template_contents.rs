@@ -717,7 +717,10 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><template id=t></template>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body><template id=t></template>",
+        );
         let html = eval(
             scope,
             "const t=document.getElementById('t');for(const n of ['basefont','bgsound','frame','keygen','br'])t.content.appendChild(document.createElement(n));const d=document.createElement('div');d.attachShadow({mode:'open'}).appendChild(document.createElement('frame'));t.innerHTML+'|'+d.shadowRoot.innerHTML",

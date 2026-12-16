@@ -252,7 +252,10 @@ mod contracts {
                 v8::scope!(let scope,&mut isolate);
                 let context = v8::Context::new(scope, Default::default());
                 let scope = &mut v8::ContextScope::new(scope, context);
-                crate::browser_env::install_with_html_checked(scope, &format!("<body><p>{label}</p></body>"));
+                crate::browser_env::install_with_html_checked(
+                    scope,
+                    &format!("<body><p>{label}</p></body>"),
+                );
                 v8::Global::new(scope, context)
             };
             unsafe {
@@ -432,7 +435,12 @@ mod contracts {
                 tree.set_attribute(body, "data-pending", "first");
             });
         }
-        assert_eq!(second.eval("document.body.setAttribute('data-peer','second');observer.takeRecords().length"), "1");
+        assert_eq!(
+            second.eval(
+                "document.body.setAttribute('data-peer','second');observer.takeRecords().length"
+            ),
+            "1"
+        );
         {
             let isolate = first.isolate.as_mut().unwrap();
             let _entered = Entered::new(isolate);
@@ -441,7 +449,10 @@ mod contracts {
             let scope = &mut v8::ContextScope::new(scope, context);
             mutation_observers::flush(scope);
         }
-        assert_eq!(first.eval("observed.concat(observer.takeRecords().map(r=>r.attributeName)).join()"), "data-pending");
+        assert_eq!(
+            first.eval("observed.concat(observer.takeRecords().map(r=>r.attributeName)).join()"),
+            "data-pending"
+        );
     }
     #[test]
     fn listener_signal_ids_and_mutation_observers_remain_isolated_after_peer_teardown() {

@@ -304,7 +304,10 @@ fn list<'i>(
     let mut items = Vec::new();
     loop {
         let mut item = String::new();
-        let mut nested = State { supported: true, allow_sensitive: state.allow_sensitive };
+        let mut nested = State {
+            supported: true,
+            allow_sensitive: state.allow_sensitive,
+        };
         let parsed = input.parse_until_before(Delimiter::Comma, |input| {
             complex(input, context, &mut item, &mut nested)
         });
@@ -492,7 +495,11 @@ fn attribute_name<'i>(input: &mut Parser<'i, '_>, name: &mut String) -> Fallible
     Ok(())
 }
 
-fn attribute<'i>(input: &mut Parser<'i, '_>, out: &mut String, allow_sensitive: bool) -> Fallible<'i> {
+fn attribute<'i>(
+    input: &mut Parser<'i, '_>,
+    out: &mut String,
+    allow_sensitive: bool,
+) -> Fallible<'i> {
     skip_whitespace(input);
     let mut name = String::new();
     attribute_name(input, &mut name)?;
@@ -936,7 +943,10 @@ fn element_arg_pt_name<'i>(input: &mut Parser<'i, '_>, out: &mut String) -> Fall
 fn admit(source: &str, allow_sensitive: bool) -> Option<Admitted> {
     let mut source = ParserInput::new(source);
     let mut input = Parser::new(&mut source);
-    let mut state = State { supported: true, allow_sensitive };
+    let mut state = State {
+        supported: true,
+        allow_sensitive,
+    };
     let items = input
         .parse_entirely(|input| list(input, Context::default(), false, &mut state))
         .ok()?;
@@ -953,7 +963,10 @@ pub(super) fn selector_list(source: &str) -> Option<Admitted> {
     selector_list_with_sensitive(source, false)
 }
 
-pub(super) fn selector_list_with_sensitive(source: &str, allow_sensitive: bool) -> Option<Admitted> {
+pub(super) fn selector_list_with_sensitive(
+    source: &str,
+    allow_sensitive: bool,
+) -> Option<Admitted> {
     thread_local! {
         static MEMO: RefCell<[HashMap<String, Option<Admitted>>; 2]> = RefCell::new([HashMap::new(), HashMap::new()]);
     }
@@ -965,7 +978,8 @@ pub(super) fn selector_list_with_sensitive(source: &str, allow_sensitive: bool) 
     MEMO.with(|memo| {
         let mut memo = memo.borrow_mut();
         if memo[0].len() + memo[1].len() >= 512 {
-            memo[0].clear(); memo[1].clear();
+            memo[0].clear();
+            memo[1].clear();
         }
         memo[policy].insert(source.to_owned(), admitted.clone());
     });

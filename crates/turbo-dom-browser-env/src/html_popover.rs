@@ -893,7 +893,10 @@ mod tests {
         v8::scope!(let scope, isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><div id=popup popover=manual>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><div id=popup popover=manual>",
+        );
         let timers = "globalThis.tasks=[];globalThis.events=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};document.body.replaceChildren();const popup=document.createElement('div');popup.id='popup';popup.popover='manual';document.body.append(popup);popup.ontoggle=event=>events.push([event.oldState,event.newState,event.isTrusted]);";
         crate::browser_env::run_js_checked(scope, timers);
         capture_popover_scheduler(scope);
@@ -901,7 +904,10 @@ mod tests {
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body><div id=popup popover=manual>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><div id=popup popover=manual>",
+            );
             crate::browser_env::run_js_checked(scope, timers);
             capture_popover_scheduler(scope);
             crate::browser_env::run_js_checked(scope, "globalThis.setTimeout=()=>{throw new Error('guest timer replacement')};document.getElementById('popup').showPopover();");

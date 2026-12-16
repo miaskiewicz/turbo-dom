@@ -6,7 +6,10 @@ fn native_named_manual_flattened_slots_and_notification_order_match_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_with_html_checked(scope, "<!doctype html><head></head><body></body>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><head></head><body></body>",
+    );
     let probe = include_str!("shadow_slots_probe.js")
         .trim()
         .trim_end_matches(';');

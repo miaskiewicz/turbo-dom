@@ -247,7 +247,10 @@ fn css_transitions_switch_is_independent_of_media_mode() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><html><body></body></html>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><html><body></body></html>",
+    );
     crate::browser_env::run_js_checked(scope, "globalThis.__animate = Element.prototype.animate");
     let read = "[typeof Animation, typeof AnimationEvent, typeof CSSTransition, typeof Element.prototype.animate, 'getAnimations' in ShadowRoot.prototype, 'timeline' in document, typeof matchMedia].join()";
     let on = "function,function,function,function,true,true,function";

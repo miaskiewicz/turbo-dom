@@ -1086,7 +1086,10 @@ fn document_checkpoint_is_owned_by_exact_native_realm_and_refuses_retirement() {
         let child = v8::Context::new(scope, Default::default());
         let held = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><p>child</p>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><p>child</p>",
+            );
             let document = object(scope, "document");
             assert_ne!(document_checkpoint(scope, document), Some(saved));
             v8::Global::new(scope, document)
@@ -1210,7 +1213,10 @@ fn active_view_transition_evidence_rejects_foreign_and_retired_documents() {
         let child = v8::Context::new(scope, Default::default());
         let held = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><p>child</p>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><p>child</p>",
+            );
             let document = object(scope, "document");
             v8::Global::new(scope, document)
         };
@@ -1337,7 +1343,8 @@ fn canvas_pattern_borrowed_receiver_checks_adoption_and_poisoning() {
 
 #[test]
 fn canvas_pattern_cross_realm_brand_and_pixel_origin() {
-    let answer=canvas_host_probe(r#"(()=>{
+    let answer = canvas_host_probe(
+        r#"(()=>{
       const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow;
       const src=document.createElement('canvas');src.width=src.height=1;
       src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
@@ -1354,31 +1361,51 @@ fn canvas_pattern_cross_realm_brand_and_pixel_origin() {
       const other=document.createElement('canvas').getContext('2d');other.fillStyle=isolated;other.fillRect(0,0,1,1);let blocked=false;
       try{__canvasRestoreHost.snapshotJSON(other)}catch(e){blocked=e.name==='NotSupportedError'}
       return [accepted,reverse,errors,record.rgba,record.transform,spoof,blocked];
-    })()"#);
-    assert_eq!(answer,r#"[true,true,[],[1,2,3,255],[3,0,0,1,0,0],true,true]"#);
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[true,true,[],[1,2,3,255],[3,0,0,1,0,0],true,true]"#
+    );
 }
 
 #[test]
 fn canvas_pattern_converts_repetition_before_source_state_checks() {
     with_page("<!doctype html><body></body>", |scope| {
-        let global=scope.get_current_context().global(scope);
-        for (name,state) in [("emptyOffscreen",CanvasImageSourceState::EmptyOffscreenCanvas),("closedFrame",CanvasImageSourceState::ClosedVideoFrame),("closedBitmap",CanvasImageSourceState::DetachedImageBitmap)] {
-            let object=v8::Object::new(scope);set_canvas_image_source_state(scope,object,state);
-            let key=v8::String::new(scope,name).unwrap();global.set(scope,key.into(),object.into());
+        let global = scope.get_current_context().global(scope);
+        for (name, state) in [
+            (
+                "emptyOffscreen",
+                CanvasImageSourceState::EmptyOffscreenCanvas,
+            ),
+            ("closedFrame", CanvasImageSourceState::ClosedVideoFrame),
+            ("closedBitmap", CanvasImageSourceState::DetachedImageBitmap),
+        ] {
+            let object = v8::Object::new(scope);
+            set_canvas_image_source_state(scope, object, state);
+            let key = v8::String::new(scope, name).unwrap();
+            global.set(scope, key.into(), object.into());
         }
-        let answer=json(scope,r#"(()=>{
+        let answer = json(
+            scope,
+            r#"(()=>{
           const ctx=document.createElement('canvas').getContext('2d'),zero=document.createElement('canvas');zero.width=0;
           const out=[];for(const image of [zero,emptyOffscreen,closedFrame,closedBitmap,{}])for(const rep of ['bad',Symbol('x'),{toString(){throw Error('marker')}}]){
             try{ctx.createPattern(image,rep);out.push('ok')}catch(e){out.push(e.message==='marker'?'marker':e.name)}
           }return out;
-        })()"#);
-        assert_eq!(answer,r#"["InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","TypeError","TypeError","TypeError"]"#);
+        })()"#,
+        );
+        assert_eq!(
+            answer,
+            r#"["InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","InvalidStateError","TypeError","marker","TypeError","TypeError","TypeError"]"#
+        );
     });
 }
 
 #[test]
 fn canvas_pattern_rechecks_source_after_repetition_conversion() {
-    let answer=canvas_host_probe(r#"(()=>{
+    let answer = canvas_host_probe(
+        r#"(()=>{
       const host=__canvasRestoreHost,ctx=document.createElement('canvas').getContext('2d'),out=[];
       for(const [initial,closed] of [['image-bitmap','detached-image-bitmap'],['offscreen-canvas','empty-offscreen-canvas'],['video-frame','closed-video-frame']]){
         const source={};host.setImageSourceState(source,initial);
@@ -1387,8 +1414,12 @@ fn canvas_pattern_rechecks_source_after_repetition_conversion() {
       const source=document.createElement('canvas');source.width=1;
       try{ctx.createPattern(source,{toString(){source.width=0;return 'repeat'}});out.push('ok')}catch(e){out.push(e.name)}
       return out;
-    })()"#);
-    assert_eq!(answer,r#"["InvalidStateError","InvalidStateError","InvalidStateError","InvalidStateError"]"#);
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"["InvalidStateError","InvalidStateError","InvalidStateError","InvalidStateError"]"#
+    );
 }
 
 #[test]
@@ -1550,24 +1581,54 @@ fn canvas_pattern_log_captures_pixels_and_transforms_at_each_draw() {
 #[test]
 fn canvas_pattern_snapshot_replays_chrome_pixels_end_to_end() {
     // Chrome fixture cases 0 and 144, stored inline for packaged-crate tests.
-    for (index,rgba) in [(0,"[255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255]"),(144,"[137,31,213,1,16,128,255,63,254,1,7,128,22,153,220,254]")] {
-        let source=format!(r#"(()=>{{
+    for (index, rgba) in [
+        (0, "[255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255]"),
+        (
+            144,
+            "[137,31,213,1,16,128,255,63,254,1,7,128,22,153,220,254]",
+        ),
+    ] {
+        let source = format!(
+            r#"(()=>{{
           const src=document.createElement('canvas');src.width=src.height=2;
           src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray({rgba}),2,2),0,0);
           const dst=document.createElement('canvas');dst.width=6;dst.height=4;const ctx=dst.getContext('2d');
           ctx.imageSmoothingEnabled=false;ctx.fillStyle=ctx.createPattern(src,'repeat');ctx.fillRect(0,0,6,4);
           return __canvasRestoreHost.snapshotJSON(ctx);
-        }})()"#);
-        let snapshot=canvas_host_probe(&source);
-        let ops: String=serde_json::from_str(&snapshot).unwrap();
-        let expected: &[u8]=match index { 0 => &[255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255,255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255,0,0,255,255,255,255,0,255], 144 => &[255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254,255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,255,0,255,1,16,130,255,63,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254,253,2,8,128,22,153,220,254], _ => unreachable!() };
-        assert_eq!(turbo_dom_raster::canvas_ops_rgba(6,4,&ops).unwrap(),expected,"case {index}");
+        }})()"#
+        );
+        let snapshot = canvas_host_probe(&source);
+        let ops: String = serde_json::from_str(&snapshot).unwrap();
+        let expected: &[u8] = match index {
+            0 => &[
+                255, 0, 0, 255, 0, 255, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255, 0, 0, 255, 0,
+                255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255, 0,
+                0, 255, 255, 255, 255, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255, 0, 0, 255, 0,
+                255, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255, 0,
+                0, 255, 255, 255, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+            ],
+            144 => &[
+                255, 0, 255, 1, 16, 130, 255, 63, 255, 0, 255, 1, 16, 130, 255, 63, 255, 0, 255, 1,
+                16, 130, 255, 63, 253, 2, 8, 128, 22, 153, 220, 254, 253, 2, 8, 128, 22, 153, 220,
+                254, 253, 2, 8, 128, 22, 153, 220, 254, 255, 0, 255, 1, 16, 130, 255, 63, 255, 0,
+                255, 1, 16, 130, 255, 63, 255, 0, 255, 1, 16, 130, 255, 63, 253, 2, 8, 128, 22,
+                153, 220, 254, 253, 2, 8, 128, 22, 153, 220, 254, 253, 2, 8, 128, 22, 153, 220,
+                254,
+            ],
+            _ => unreachable!(),
+        };
+        assert_eq!(
+            turbo_dom_raster::canvas_ops_rgba(6, 4, &ops).unwrap(),
+            expected,
+            "case {index}"
+        );
     }
 }
 
 #[test]
 fn canvas_pattern_nearest_double_replays_snapshot() {
-    let snapshot = canvas_host_probe(r#"(() => {
+    let snapshot = canvas_host_probe(
+        r#"(() => {
       const src=document.createElement('canvas');src.width=2;src.height=1;
       src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([255,0,0,255,0,0,255,255]),2,1),0,0);
       const dst=document.createElement('canvas');dst.width=4;dst.height=1;
@@ -1575,14 +1636,19 @@ fn canvas_pattern_nearest_double_replays_snapshot() {
       const pattern=ctx.createPattern(src,'repeat');pattern.setTransform({a:2,d:2});
       ctx.fillStyle=pattern;ctx.fillRect(0,0,4,1);
       return __canvasRestoreHost.snapshotJSON(ctx);
-    })()"#);
+    })()"#,
+    );
     let ops: String = serde_json::from_str(&snapshot).unwrap();
-    assert_eq!(turbo_dom_raster::canvas_ops_rgba(4, 1, &ops).unwrap(), [255,0,0,255,255,0,0,255,0,0,255,255,0,0,255,255]);
+    assert_eq!(
+        turbo_dom_raster::canvas_ops_rgba(4, 1, &ops).unwrap(),
+        [255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]
+    );
 }
 
 #[test]
 fn canvas_pattern_nearest_quarter_turn_replays_snapshot() {
-    let snapshot=canvas_host_probe(r#"(() => {
+    let snapshot = canvas_host_probe(
+        r#"(() => {
       const src=document.createElement('canvas');src.width=2;src.height=1;
       src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([255,0,0,255,0,0,255,255]),2,1),0,0);
       const dst=document.createElement('canvas');dst.width=1;dst.height=2;
@@ -1590,9 +1656,13 @@ fn canvas_pattern_nearest_quarter_turn_replays_snapshot() {
       const pattern=ctx.createPattern(src,'repeat');pattern.setTransform({a:0,b:1,c:-1,d:0,e:1});
       ctx.fillStyle=pattern;ctx.fillRect(0,0,1,2);
       return __canvasRestoreHost.snapshotJSON(ctx);
-    })()"#);
-    let ops:String=serde_json::from_str(&snapshot).unwrap();
-    assert_eq!(turbo_dom_raster::canvas_ops_rgba(1,2,&ops).unwrap(),[255,0,0,255,0,0,255,255]);
+    })()"#,
+    );
+    let ops: String = serde_json::from_str(&snapshot).unwrap();
+    assert_eq!(
+        turbo_dom_raster::canvas_ops_rgba(1, 2, &ops).unwrap(),
+        [255, 0, 0, 255, 0, 0, 255, 255]
+    );
 }
 
 #[test]
@@ -2390,7 +2460,10 @@ fn frame_removal_hook_uses_current_document_after_adoption() {
         child.set_security_token(parent.get_security_token(scope));
         {
             let child_scope = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(child_scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(
+                child_scope,
+                "<!doctype html><body></body>",
+            );
             set_frame_removal_handler(child, Some(record_child_owner));
         }
         let key = v8::String::new(scope, "childWindowForTest").unwrap();

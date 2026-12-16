@@ -130,7 +130,10 @@ mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         let cases_value: serde_json::Value = serde_json::from_slice(cases).unwrap();
-        crate::browser_env::install_independent_html_checked(scope, cases_value[0]["html"].as_str().unwrap());
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            cases_value[0]["html"].as_str().unwrap(),
+        );
         if let Some(base) = cases_value[0]["documentBase"].as_str() {
             let id = scope
                 .get_current_context()

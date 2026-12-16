@@ -572,7 +572,10 @@ fn termination_recovery_never_runs_init_scripts_in_an_aborted_bootstrap() {
     let complete = v8::Context::new(scope, Default::default());
     {
         let complete_scope = &mut v8::ContextScope::new(scope, complete);
-        crate::browser_env::install_independent_html_checked(complete_scope, "<!doctype html><p>complete</p>");
+        crate::browser_env::install_independent_html_checked(
+            complete_scope,
+            "<!doctype html><p>complete</p>",
+        );
         let source = v8::String::new(complete_scope, "__initializationRan === 1").unwrap();
         assert!(v8::Script::compile(complete_scope, source, None)
             .unwrap()

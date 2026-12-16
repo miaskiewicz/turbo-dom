@@ -1,15 +1,15 @@
 //! CSS Syntax parsing with selector/property validation, preserving authored values.
 use cssparser::{
-    AtRuleParser, CowRcStr, DeclarationParser, Delimiter, ParseError, Parser, ParserInput,
-    ParserState, QualifiedRuleParser, RuleBodyItemParser, RuleBodyParser, StyleSheetParser,
-    parse_important,
+    parse_important, AtRuleParser, CowRcStr, DeclarationParser, Delimiter, ParseError, Parser,
+    ParserInput, ParserState, QualifiedRuleParser, RuleBodyItemParser, RuleBodyParser,
+    StyleSheetParser,
 };
 use lightningcss::media_query::MediaList;
 use lightningcss::properties::{
-    Property, PropertyId,
     custom::{Token, TokenList, TokenOrValue},
+    Property, PropertyId,
 };
-use lightningcss::rules::{CssRule, font_face::FontFaceProperty};
+use lightningcss::rules::{font_face::FontFaceProperty, CssRule};
 use lightningcss::stylesheet::PrinterOptions;
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
 use lightningcss::targets::{Features, Targets};
@@ -829,7 +829,7 @@ fn keyword_property<'i>(
 /// other value to Lightning CSS (a `var()` value, a property without such a function).
 fn engine_grammar(name: &str, input: &mut Parser<'_, '_>) -> Option<bool> {
     use turbo_dom_parser::rtdom::css_shorthand::{
-        Spelled, expand, is_shorthand, longhand_alias, longhand_value,
+        expand, is_shorthand, longhand_alias, longhand_value, Spelled,
     };
     let start = input.state();
     let value = consume(input);
@@ -1395,11 +1395,9 @@ mod tests {
     fn single_rule_parsing_does_not_recover_invalid_neighbors() {
         assert!(parse_one("??? {} a {}").is_none());
         assert!(parse_one("a {} b {}").is_none());
-        assert!(
-            parse_one("a { width: nonsense; color: blue }")
-                .unwrap()
-                .contains("color: blue")
-        );
+        assert!(parse_one("a { width: nonsense; color: blue }")
+            .unwrap()
+            .contains("color: blue"));
     }
 
     #[test]
@@ -1896,7 +1894,7 @@ fn counter_integer(
 
 /// Parse a `system` descriptor using CSS tokenization. Return its algorithm and serialization.
 pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
-    use cssparser::{Parser, ParserInput, serialize_identifier};
+    use cssparser::{serialize_identifier, Parser, ParserInput};
     let mut input = ParserInput::new(source);
     let mut parser = Parser::new(&mut input);
     let ident = parser.expect_ident_cloned().ok()?.to_ascii_lowercase();
@@ -1941,7 +1939,7 @@ pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
 
 /// Parse the string and identifier symbols supported by Chrome 158.
 pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
-    use cssparser::{Parser, ParserInput, Token, serialize_identifier, serialize_string};
+    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
     let mut input = ParserInput::new(source);
     let mut parser = Parser::new(&mut input);
     let mut values = Vec::new();
@@ -1978,7 +1976,7 @@ pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
 
 /// Parse and serialize a counter-style descriptor with Chrome 158's supported symbols.
 pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<String> {
-    use cssparser::{Parser, ParserInput, Token, serialize_identifier, serialize_string};
+    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
     #[derive(Debug)]
     enum Part {
         Ident(String),

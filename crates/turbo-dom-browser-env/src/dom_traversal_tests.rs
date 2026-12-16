@@ -65,14 +65,24 @@ fn treewalker_nonstandard_filter_values_match_chrome158() {
     let scope = &mut v8::ContextScope::new(scope, context);
     crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let probe = include_str!("treewalker_filter_values_probe.js");
-    let control: serde_json::Value = serde_json::from_str(include_str!("treewalker_filter_values_chrome158.json")).unwrap();
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("treewalker_filter_values_chrome158.json")).unwrap();
     assert_eq!(control["version"], "158.0.8127.88");
-    assert_eq!(control["probeSha256"], format!("{:x}", sha2::Sha256::digest(probe.as_bytes())));
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes()))
+    );
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, probe).unwrap();
-    let result = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope))
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
         .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
-    let actual = v8::json::stringify(scope, result).unwrap().to_rust_string_lossy(scope);
-    assert_eq!(serde_json::from_str::<serde_json::Value>(&actual).unwrap(), control["result"]);
+    let actual = v8::json::stringify(scope, result)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&actual).unwrap(),
+        control["result"]
+    );
     reset();
 }

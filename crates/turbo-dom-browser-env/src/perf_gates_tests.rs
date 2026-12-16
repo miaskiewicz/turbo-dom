@@ -757,7 +757,10 @@ fn clean_fast_reads_skip_empty_lifecycle_work() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1><p>x</p></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1><p>x</p></main>",
+        );
         assert_eq!(
             run(
                 scope,
@@ -859,7 +862,10 @@ fn clean_fast_reads_keep_foreign_batches_and_adopted_receivers() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
         prepare_clean_read(scope);
         assert_eq!(
             run(
@@ -929,7 +935,10 @@ fn clean_fast_reads_do_not_skip_pending_media_or_nested_frames() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
         prepare_clean_read(scope);
         assert_eq!(run(scope, "globalThis.video=document.createElement('video'); globalThis.source=document.createElement('source'); source.src='clip.mp4'; String(video.networkState)"), "0");
         let video = clean_read_object(scope, "video");
@@ -1060,7 +1069,10 @@ fn clean_fast_reads_recheck_gc_and_exceptions_from_the_body() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
         prepare_clean_read(scope);
         let template = fast_method_template(
             scope,
@@ -1139,7 +1151,10 @@ fn clean_fast_reads_keep_foreign_radio_owners_on_the_full_boundary() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
         prepare_clean_read(scope);
         assert_eq!(
             run(
@@ -1195,7 +1210,10 @@ fn clean_fast_reads_keep_deferred_large_tree_owners_pending() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
         prepare_clean_read(scope);
         assert_eq!(run(scope, "globalThis.heldNodes=[]; for(let i=0;i<300;i++) heldNodes.push(document.createElement('i')); String(cleanRead(root))"), "true");
         flush_ownership(scope);
@@ -1230,7 +1248,10 @@ fn fast_api_clean_many_document_benchmark() {
             v8::scope!(let scope, isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+            crate::browser_env::install_with_html_checked(
+                scope,
+                "<body><main id=root data-x=1></main>",
+            );
             let prototype = {
                 let code = v8::String::new(scope, "Element.prototype").unwrap();
                 let value = v8::Script::compile(scope, code, None)
@@ -1349,7 +1370,10 @@ fn fast_api_has_attribute_benchmark() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
         let source = v8::String::new(scope, "Element.prototype").unwrap();
         let prototype = v8::Script::compile(scope, source, None)
             .unwrap()
@@ -1402,7 +1426,10 @@ fn fast_api_lifecycle_profile() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><main id=root data-x=1><p>x</p></main>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1><p>x</p></main>",
+        );
         assert_eq!(
             run(
                 scope,
@@ -1631,7 +1658,10 @@ fn the_selector_memo_is_cleared_by_each_install() {
             "1"
         );
         assert!(selector_memo_contains(&units));
-        crate::browser_env::install_with_html_checked(scope, "<body><p class=memo-a></p><p class=memo-a></p>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><p class=memo-a></p><p class=memo-a></p>",
+        );
         assert!(!selector_memo_contains(&units), "install clears the memo");
         let (parses, _) = selector_work();
         assert_eq!(
@@ -1812,12 +1842,18 @@ fn a_new_install_never_reuses_the_previous_trees_label_index() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><label for=a>A</label><input id=a>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><label for=a>A</label><input id=a>",
+        );
         assert_eq!(
             run(scope, "String(document.getElementById('a').labels.length)"),
             "1"
         );
-        crate::browser_env::install_with_html_checked(scope, "<body><input id=a><label>B<input id=b></label>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><input id=a><label>B<input id=b></label>",
+        );
         assert_eq!(
             run(
                 scope,
@@ -2092,7 +2128,10 @@ fn dom_accessor_dispatch_reuses_raw_views() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><div id=a><b>x</b><i>y</i></div>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><div id=a><b>x</b><i>y</i></div>",
+        );
         run(scope, "globalThis.a = document.getElementById('a'); 'ok'");
         let before = RAW_VIEWS_BUILT.with(std::cell::Cell::get);
         let out = run(
@@ -2512,7 +2551,10 @@ fn title_search_keeps_document_order_and_mutation_semantics() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><title>head</title><body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><title>head</title><body>",
+        );
         assert_eq!(
             run(
                 scope,
@@ -2565,7 +2607,10 @@ fn node_type_independent_context_matches_chrome158_control() {
         child.set_security_token(parent.get_security_token(scope));
         let child_global = {
             let inner = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>child</body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body>child</body>",
+            );
             child.global(inner)
         };
         let parent_global = scope.get_current_context().global(scope);
@@ -2911,7 +2956,10 @@ fn get_attribute_first_match_reentrant_and_utf16_control() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><div id=a DATA-X='parsed'></div></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><div id=a DATA-X='parsed'></div></body>",
+        );
         assert_eq!(
             run(
                 scope,
@@ -3203,7 +3251,10 @@ fn tag_name_raw_and_direct_independent_context_match_chrome158_control() {
         child.set_security_token(parent.get_security_token(scope));
         let child_global = {
             let inner = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>child</body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body>child</body>",
+            );
             child.global(inner)
         };
         let parent_global = scope.get_current_context().global(scope);
@@ -3427,7 +3478,10 @@ fn selector_receiver_edges_match_chrome158_independent_context() {
         child.set_security_token(parent.get_security_token(scope));
         let child_global = {
             let inner = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>child</body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body>child</body>",
+            );
             child.global(inner)
         };
         let key = v8::String::new(scope, "__edgeChildWindow").unwrap();
@@ -3509,7 +3563,10 @@ fn selector_coercion_hostile_matches_chrome158_independent_context() {
         child.set_security_token(parent.get_security_token(scope));
         let child_global = {
             let inner = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>child</body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body>child</body>",
+            );
             child.global(inner)
         };
         let key = v8::String::new(scope, "__edgeChildWindow").unwrap();
@@ -3556,7 +3613,10 @@ fn form_pseudo_rewrite_handles_reaction_adopting_receiver() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><main id=root></main></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><main id=root></main></body>",
+        );
         assert_eq!(
             run(
                 scope,
@@ -3751,7 +3811,10 @@ fn pseudo_reaction_matches_chrome158_independent_context() {
         child.set_security_token(parent.get_security_token(scope));
         let child_global = {
             let inner = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>child</body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body>child</body>",
+            );
             child.global(inner)
         };
         let key = v8::String::new(scope, "__pseudoChildWindow").unwrap();
@@ -3836,7 +3899,10 @@ fn form_pseudo_reaction_changes_checked_state_on_same_owner_during_projection() 
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><main id=root></main></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><main id=root></main></body>",
+        );
         let global = scope.get_current_context().global(scope);
         let mark = v8::Function::new(scope, mark_pseudo_reentry).unwrap();
         let key = v8::String::new(scope, "__markPseudoProjection").unwrap();
@@ -4153,7 +4219,10 @@ fn selector_shortcut_escaped_stateful_and_collection_conversion_contracts() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><input id=a required><input id=b>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><input id=a required><input id=b>",
+        );
         let before = SELECTOR_WORK.with(|work| work.coercion_helpers.get());
         let value = run(
             scope,
@@ -4248,7 +4317,10 @@ fn computed_namespace_memo_preserves_svg_adoption_and_ignores_page_properties() 
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        crate::browser_env::install_with_html_checked(scope, "<body><svg><rect id=rect fill=red></rect></svg>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><svg><rect id=rect fill=red></rect></svg>",
+        );
         let actual = run(
             scope,
             r"(() => {

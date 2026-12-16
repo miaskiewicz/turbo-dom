@@ -95,7 +95,9 @@ pub fn install_blob_file_form_data_host(scope: &mut v8::PinScope) -> bool {
         scope.terminate_execution();
     }
     if committed && install_form_data_host(scope, is_blob, to_file, snapshot) {
-        scope.get_current_context().set_slot(std::rc::Rc::new(StandaloneFileHost));
+        scope
+            .get_current_context()
+            .set_slot(std::rc::Rc::new(StandaloneFileHost));
         return true;
     }
     let terminating = scope.is_execution_terminating();

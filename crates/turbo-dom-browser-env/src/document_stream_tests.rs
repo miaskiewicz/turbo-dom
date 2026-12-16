@@ -318,7 +318,10 @@ fn installed_nested_context_uses_the_same_guest_stream() {
         },
     );
     let scope = &mut v8::ContextScope::new(scope, parent);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>parent</body>",
+    );
     assert!(auxiliary_contexts::install(
         scope,
         parent,
@@ -329,7 +332,10 @@ fn installed_nested_context_uses_the_same_guest_stream() {
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>old</body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body>old</body>",
+        );
     }
     assert!(auxiliary_contexts::install_nested(
         scope,
@@ -466,12 +472,18 @@ fn injected_native_frame_window_keeps_its_genuine_document() {
     v8::scope!(let scope,isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>parent</body>",
+    );
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>original</body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body>original</body>",
+        );
     }
     let ns = crate_surface::engine_namespace(scope).unwrap();
     let name = v8::String::new(scope, "testNS").unwrap();
@@ -577,7 +589,10 @@ fn host_stream_entrypoints_reject_non_document_nodes() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>original</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>original</body>",
+    );
     let source = v8::String::new(scope, "document.body").unwrap();
     let body = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -619,7 +634,10 @@ fn open_rejects_reentrant_host_insertion_without_losing_new_content() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>original</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>original</body>",
+    );
     let callback=v8::String::new(scope,"(()=>{let once=false;return ()=>{if(!once&&!document.documentElement){once=true;document.appendChild(document.createElement('replacement'));}}})()").unwrap();
     let callback = v8::Script::compile(scope, callback, None)
         .unwrap()
@@ -1033,7 +1051,13 @@ fn host_seeded_location_tracks_document_history_base_and_opener() {
     let isolate = &mut tests::new_isolate();
     v8::scope!(let scope, isolate);
     let template = crate::host_internals::auxiliary_window_template(scope);
-    let context = v8::Context::new(scope, v8::ContextOptions { global_template: Some(template), ..Default::default() });
+    let context = v8::Context::new(
+        scope,
+        v8::ContextOptions {
+            global_template: Some(template),
+            ..Default::default()
+        },
+    );
     let origin = v8::String::new(scope, "http://wpt.test").unwrap();
     context.set_security_token(origin.into());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -1042,15 +1066,42 @@ fn host_seeded_location_tracks_document_history_base_and_opener() {
     let doc = context.global(scope).get(scope, key.into()).unwrap();
     let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
     let url = "http://wpt.test/dom/ranges/Range-set.html";
-    assert!(crate::host_internals::seed_primary_document_location(scope, doc, url));
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, url));
-    assert!(crate::host_internals::install_auxiliary_context(scope, context, url, None));
-    evaluate(scope, "history.replaceState(null,'','?intermediate=1'); 'ok'");
-    assert_eq!(crate::host_internals::auxiliary_document_url(context).as_deref(), Some("http://wpt.test/dom/ranges/Range-set.html?intermediate=1"));
-    evaluate(scope, "history.replaceState(null,'','Range-set.html'); 'ok'");
-    let result = evaluate(scope, r#"JSON.stringify((()=>{const a=document.createElement('a');a.href='asset?q=1#x';const before=[document.URL,document.documentURI,document.baseURI,location.href,location.origin,a.href,document.cloneNode(false).URL,document.implementation.createHTMLDocument('').URL,window.opener===null];history.replaceState(null,'','?changed=1#h');const changed=[document.URL,document.documentURI,document.baseURI,location.href,location.origin,a.href];history.replaceState(null,'','Range-set.html');const base=document.createElement('base');base.href='../base/';document.head.append(base);const withBase=[document.URL,document.baseURI,a.href];base.remove();return [before,changed,withBase,[document.URL,document.baseURI,a.href]]})())"#);
-    assert_eq!(result, r#"[["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test","http://wpt.test/dom/ranges/asset?q=1#x","http://wpt.test/dom/ranges/Range-set.html","about:blank",true],["http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test","http://wpt.test/dom/ranges/asset?q=1#x"],["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/base/","http://wpt.test/dom/base/asset?q=1#x"],["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/asset?q=1#x"]]"#);
-    assert_eq!(evaluate(scope, r#"JSON.stringify((()=>{const d=Object.getOwnPropertyDescriptor(window,'opener');let fake;try{d.get.call({});fake='ok'}catch(e){fake=e.name}const a=[d.get.name,d.set.name,d.enumerable,d.configurable,fake];window.opener=window;const d1=Object.getOwnPropertyDescriptor(window,'opener'),b=[window.opener===window,!!d1.get,!!d1.set,Object.hasOwn(d1,'value'),d1.enumerable,d1.configurable];window.opener=null;const d2=Object.getOwnPropertyDescriptor(window,'opener');return [a,b,[window.opener===null,!!d2.get,!!d2.set,Object.hasOwn(d2,'value'),d2.enumerable,d2.configurable]]})())"#), r#"[["get opener","set opener",true,true,"TypeError"],[true,false,false,true,true,true],[true,false,false,true,true,true]]"#);
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(crate::host_internals::install_auxiliary_context(
+        scope, context, url, None
+    ));
+    evaluate(
+        scope,
+        "history.replaceState(null,'','?intermediate=1'); 'ok'",
+    );
+    assert_eq!(
+        crate::host_internals::auxiliary_document_url(context).as_deref(),
+        Some("http://wpt.test/dom/ranges/Range-set.html?intermediate=1")
+    );
+    evaluate(
+        scope,
+        "history.replaceState(null,'','Range-set.html'); 'ok'",
+    );
+    let result = evaluate(
+        scope,
+        r#"JSON.stringify((()=>{const a=document.createElement('a');a.href='asset?q=1#x';const before=[document.URL,document.documentURI,document.baseURI,location.href,location.origin,a.href,document.cloneNode(false).URL,document.implementation.createHTMLDocument('').URL,window.opener===null];history.replaceState(null,'','?changed=1#h');const changed=[document.URL,document.documentURI,document.baseURI,location.href,location.origin,a.href];history.replaceState(null,'','Range-set.html');const base=document.createElement('base');base.href='../base/';document.head.append(base);const withBase=[document.URL,document.baseURI,a.href];base.remove();return [before,changed,withBase,[document.URL,document.baseURI,a.href]]})())"#,
+    );
+    assert_eq!(
+        result,
+        r#"[["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test","http://wpt.test/dom/ranges/asset?q=1#x","http://wpt.test/dom/ranges/Range-set.html","about:blank",true],["http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test","http://wpt.test/dom/ranges/asset?q=1#x"],["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/base/","http://wpt.test/dom/base/asset?q=1#x"],["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/asset?q=1#x"]]"#
+    );
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{const d=Object.getOwnPropertyDescriptor(window,'opener');let fake;try{d.get.call({});fake='ok'}catch(e){fake=e.name}const a=[d.get.name,d.set.name,d.enumerable,d.configurable,fake];window.opener=window;const d1=Object.getOwnPropertyDescriptor(window,'opener'),b=[window.opener===window,!!d1.get,!!d1.set,Object.hasOwn(d1,'value'),d1.enumerable,d1.configurable];window.opener=null;const d2=Object.getOwnPropertyDescriptor(window,'opener');return [a,b,[window.opener===null,!!d2.get,!!d2.set,Object.hasOwn(d2,'value'),d2.enumerable,d2.configurable]]})())"#
+        ),
+        r#"[["get opener","set opener",true,true,"TypeError"],[true,false,false,true,true,true],[true,false,false,true,true,true]]"#
+    );
     reset();
 }
 
@@ -1067,20 +1118,44 @@ fn host_location_seed_rejects_bad_inputs_and_poisoned_accessors() {
     let doc = context.global(scope).get(scope, key.into()).unwrap();
     let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
     let url = "http://wpt.test/dom/ranges/Range-set.html";
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, "not a URL"));
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, "file:///tmp/x"));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "not a URL"
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "file:///tmp/x"
+    ));
     let fake = v8::Object::new(scope);
-    assert!(!crate::host_internals::seed_primary_document_location(scope, fake, url));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, fake, url
+    ));
     evaluate(scope, "globalThis.calls=0;globalThis.saved=Object.getOwnPropertyDescriptor(location,'href');Object.defineProperty(location,'href',{configurable:true,get(){calls++;throw Error('getter')},set(){calls++;throw Error('setter')}});'ok'");
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, url));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
     assert_eq!(evaluate(scope, "String(calls)"), "0");
     evaluate(scope, "Object.defineProperty(location,'href',saved);globalThis.globalLocation=Object.getOwnPropertyDescriptor(window,'location');Object.defineProperty(window,'location',{configurable:true,get(){calls++;throw Error('global getter')}});'ok'");
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, url));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
     assert_eq!(evaluate(scope, "String(calls)"), "0");
-    evaluate(scope, "Object.defineProperty(window,'location',globalLocation);'ok'");
-    assert!(crate::host_internals::seed_primary_document_location(scope, doc, url));
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, url));
-    assert_eq!(evaluate(scope, "document.URL+'|'+location.href"), format!("{url}|{url}"));
+    evaluate(
+        scope,
+        "Object.defineProperty(window,'location',globalLocation);'ok'",
+    );
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(
+        evaluate(scope, "document.URL+'|'+location.href"),
+        format!("{url}|{url}")
+    );
     reset();
 }
 
@@ -1097,7 +1172,9 @@ fn host_location_seed_survives_document_open() {
     let doc = context.global(scope).get(scope, key.into()).unwrap();
     let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
     let url = "http://wpt.test/dom/ranges/Range-set.html";
-    assert!(crate::host_internals::seed_primary_document_location(scope, doc, url));
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
     assert_eq!(evaluate(scope, "document.open();document.write('<p>new</p>');document.close();document.URL+'|'+document.baseURI+'|'+location.href"), format!("{url}|{url}|{url}"));
     reset();
 }
@@ -1115,17 +1192,31 @@ fn host_location_seed_works_after_snapshot_restore_and_rejects_reinstall() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(startup_snapshot::rehydrate(scope));
-    attach_document(scope, Tree::parse_with_processing_instructions("<!doctype html><body></body>"));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
     let key = v8::String::new(scope, "document").unwrap();
     let doc = context.global(scope).get(scope, key.into()).unwrap();
     let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
     let url = "http://wpt.test/dom/ranges/Range-set.html";
-    assert!(crate::host_internals::seed_primary_document_location(scope, doc, url));
-    assert_eq!(evaluate(scope, "document.URL+'|'+location.href"), format!("{url}|{url}"));
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(
+        evaluate(scope, "document.URL+'|'+location.href"),
+        format!("{url}|{url}")
+    );
     install_independent_html_checked(scope, "<!doctype html><body>replacement</body>");
     let replacement = context.global(scope).get(scope, key.into()).unwrap();
     let replacement = v8::Local::<v8::Object>::try_from(replacement).unwrap();
-    assert!(!crate::host_internals::seed_primary_document_location(scope, doc, url));
-    assert!(!crate::host_internals::seed_primary_document_location(scope, replacement, url));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        replacement,
+        url
+    ));
     reset();
 }

@@ -1500,12 +1500,19 @@ pub(super) mod tests {
             })()"#,
             "<!doctype html><body></body>",
         );
-        assert_eq!(actual, serde_json::json!([
-            ["search", 0, 0, 0, 0], ["text", 1, 4, 2, 3],
-            ["text", 1, 4, 2, 3], ["text", 1, 4, 2, 3],
-            ["text", 1, 4, 2, 3], ["text", 0, 0, 0, 0],
-            ["color", 0, 0, 0, 0], ["tel", 0, 0, 0, 0]
-        ]));
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                ["search", 0, 0, 0, 0],
+                ["text", 1, 4, 2, 3],
+                ["text", 1, 4, 2, 3],
+                ["text", 1, 4, 2, 3],
+                ["text", 1, 4, 2, 3],
+                ["text", 0, 0, 0, 0],
+                ["color", 0, 0, 0, 0],
+                ["tel", 0, 0, 0, 0]
+            ])
+        );
     }
 
     #[test]
@@ -1535,12 +1542,11 @@ pub(super) mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
-        let source = v8::String::new(
-            scope,
-            "[()=>{},()=>{},()=>{},()=>{},()=>{},null]",
-        )
-        .unwrap();
-        let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+        let source = v8::String::new(scope, "[()=>{},()=>{},()=>{},()=>{},()=>{},null]").unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
         let hooks = v8::Local::<v8::Array>::try_from(value).unwrap();
         assert!(!install_hooks(scope, hooks, true));
         super::super::reset();
@@ -1555,7 +1561,10 @@ pub(super) mod tests {
         let scope = &mut v8::ContextScope::new(scope, context);
         crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
         let store = context_rehydrate::store_object(scope, context).unwrap();
-        assert_eq!(store.set_integrity_level(scope, v8::IntegrityLevel::Frozen), Some(true));
+        assert_eq!(
+            store.set_integrity_level(scope, v8::IntegrityLevel::Frozen),
+            Some(true)
+        );
         {
             v8::tc_scope!(let caught, scope);
             assert!(!install_checked(caught));

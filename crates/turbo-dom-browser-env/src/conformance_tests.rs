@@ -506,14 +506,31 @@ fn create_document_name_modes_and_xml_clone_base() {
             .unwrap()
             .to_rust_string_lossy(scope);
         let result: serde_json::Value = serde_json::from_str(&result).unwrap();
-        let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../test/fixtures/rust-document-strict-chrome158.json")).unwrap();
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../test/fixtures/rust-document-strict-chrome158.json"
+        ))
+        .unwrap();
         let mut expected = oracle["result"].clone();
         if mode == DomConformance::Spec {
-            expected[0] = serde_json::json!([null,"f::oo","NamespaceError",14]);
-            expected[1] = serde_json::json!(["urn:x","f::oo","urn:x","f",":oo","f::oo"]);
-            expected[2] = serde_json::json!(["urn:x","f:o:o","urn:x","f","o:o","f:o:o"]);
-            expected[3] = serde_json::json!(["urn:x","prefix::local","urn:x","prefix",":local","prefix::local"]);
-            expected[8] = serde_json::json!(["http://www.w3.org/XML/1998/namespace","xml:a:b","http://www.w3.org/XML/1998/namespace","xml","a:b","xml:a:b"]);
+            expected[0] = serde_json::json!([null, "f::oo", "NamespaceError", 14]);
+            expected[1] = serde_json::json!(["urn:x", "f::oo", "urn:x", "f", ":oo", "f::oo"]);
+            expected[2] = serde_json::json!(["urn:x", "f:o:o", "urn:x", "f", "o:o", "f:o:o"]);
+            expected[3] = serde_json::json!([
+                "urn:x",
+                "prefix::local",
+                "urn:x",
+                "prefix",
+                ":local",
+                "prefix::local"
+            ]);
+            expected[8] = serde_json::json!([
+                "http://www.w3.org/XML/1998/namespace",
+                "xml:a:b",
+                "http://www.w3.org/XML/1998/namespace",
+                "xml",
+                "a:b",
+                "xml:a:b"
+            ]);
             expected[14][2] = serde_json::json!(true);
             expected[16][2] = serde_json::json!(true);
         }
@@ -527,27 +544,62 @@ fn legacy_xml_fields_and_sensitive_selectors_follow_private_context_policy() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
     v8::scope!(let scope, isolate);
-    let source = format!("JSON.stringify({})", include_str!("../../../scripts/rust-legacy-selector-probe.js").trim().trim_end_matches(';'));
-    let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../test/fixtures/rust-legacy-selector-chrome158.json")).unwrap();
+    let source = format!(
+        "JSON.stringify({})",
+        include_str!("../../../scripts/rust-legacy-selector-probe.js")
+            .trim()
+            .trim_end_matches(';')
+    );
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../test/fixtures/rust-legacy-selector-chrome158.json"
+    ))
+    .unwrap();
     let chrome = v8::Context::new(scope, Default::default());
     let spec = v8::Context::new(scope, Default::default());
-    for (context, mode) in [(chrome, DomConformance::Chrome158),(spec, DomConformance::Spec)] {
+    for (context, mode) in [
+        (chrome, DomConformance::Chrome158),
+        (spec, DomConformance::Spec),
+    ] {
         let scope = &mut v8::ContextScope::new(scope, context);
         set_dom_conformance(scope, mode);
         install_independent_html_checked(scope, "<!doctype html><body>");
     }
-    for (context, mode) in [(chrome, DomConformance::Chrome158),(spec, DomConformance::Spec),(chrome, DomConformance::Spec),(spec, DomConformance::Chrome158)] {
+    for (context, mode) in [
+        (chrome, DomConformance::Chrome158),
+        (spec, DomConformance::Spec),
+        (chrome, DomConformance::Spec),
+        (spec, DomConformance::Chrome158),
+    ] {
         let scope = &mut v8::ContextScope::new(scope, context);
         set_dom_conformance(scope, mode);
         let script = v8::String::new(scope, &source).unwrap();
-        let text = v8::Script::compile(scope, script, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope);
+        let text = v8::Script::compile(scope, script, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
         let actual: serde_json::Value = serde_json::from_str(&text).unwrap();
         let mut expected = oracle["result"].clone();
         if mode == DomConformance::Spec {
-            for row in [0usize,1] { for field in 0..3 { expected[row]["legacy"][field][1]=serde_json::json!(false); expected[row]["legacy"][field][2]=serde_json::json!(false);expected[row]["legacy"][field][3]=serde_json::Value::Null; } }
-            for (row, matches) in [(5usize,true),(6,false),(7,true),(9,true),(10,false),(11,true),(12,true)] {
+            for row in [0usize, 1] {
+                for field in 0..3 {
+                    expected[row]["legacy"][field][1] = serde_json::json!(false);
+                    expected[row]["legacy"][field][2] = serde_json::json!(false);
+                    expected[row]["legacy"][field][3] = serde_json::Value::Null;
+                }
+            }
+            for (row, matches) in [
+                (5usize, true),
+                (6, false),
+                (7, true),
+                (9, true),
+                (10, false),
+                (11, true),
+                (12, true),
+            ] {
                 let selector = expected[row][0].clone();
-                expected[row]=serde_json::json!([selector,matches,if matches {1}else{0},matches]);
+                expected[row] =
+                    serde_json::json!([selector, matches, if matches { 1 } else { 0 }, matches]);
             }
         }
         assert_eq!(actual, expected);
@@ -568,7 +620,10 @@ fn legacy_xml_policy_sync_ignores_guest_constructor_and_descriptor_getters() {
       Object.setPrototypeOf(__legacyDocumentDescriptor,null);
       Object.defineProperty(globalThis,'Document',{__proto__:null,configurable:true,get(){__legacyHits++;throw Error('guest Document')}});
       for(const name of ['get','set','value','writable'])Object.defineProperty(Object.prototype,name,{__proto__:null,configurable:true,get(){__legacyHits++;throw Error('guest descriptor')}});"#).unwrap();
-    v8::Script::compile(scope, setup, None).unwrap().run(scope).unwrap();
+    v8::Script::compile(scope, setup, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
     set_dom_conformance(scope, DomConformance::Spec);
     set_dom_conformance(scope, DomConformance::Chrome158);
     let cleanup = v8::String::new(scope, r#"(()=>{
@@ -577,8 +632,12 @@ fn legacy_xml_policy_sync_ignores_guest_constructor_and_descriptor_getters() {
       Object.defineProperty(globalThis,'Document',__legacyDocumentDescriptor);
       return JSON.stringify([hits,found]);
     })()"#).unwrap();
-    let actual = v8::Script::compile(scope, cleanup, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope);
-    assert_eq!(actual,"[0,true]");
+    let actual = v8::Script::compile(scope, cleanup, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(actual, "[0,true]");
     reset();
 }
 
@@ -587,20 +646,32 @@ fn noncallable_listener_operation_follows_private_policy() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
     v8::scope!(let scope, isolate);
-    let source = format!("JSON.stringify({})", include_str!("../../../scripts/rust-listener-errors-probe.js").trim().trim_end_matches(';'));
-    let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../test/fixtures/rust-listener-errors-chrome158.json")).unwrap();
+    let source = format!(
+        "JSON.stringify({})",
+        include_str!("../../../scripts/rust-listener-errors-probe.js")
+            .trim()
+            .trim_end_matches(';')
+    );
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../test/fixtures/rust-listener-errors-chrome158.json"
+    ))
+    .unwrap();
     for mode in [DomConformance::Chrome158, DomConformance::Spec] {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         set_dom_conformance(scope, mode);
         install_independent_html_checked(scope, "<!doctype html><body>");
         let script = v8::String::new(scope, &source).unwrap();
-        let text = v8::Script::compile(scope, script, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope);
+        let text = v8::Script::compile(scope, script, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
         let actual: serde_json::Value = serde_json::from_str(&text).unwrap();
         let mut expected = oracle["result"].clone();
         if mode == DomConformance::Spec {
             for index in [0usize, 1, 2, 3, 6] {
-                expected[index]["errors"] = serde_json::json!([["TypeError",true,false,true]]);
+                expected[index]["errors"] = serde_json::json!([["TypeError", true, false, true]]);
             }
         }
         assert_eq!(actual, expected);
@@ -623,21 +694,37 @@ fn noncallable_listener_error_uses_callback_realm_intrinsic() {
           window.addEventListener('error',event=>{__listenerResults.push([Object.getPrototypeOf(event.error)===errorPrototype,event.error.name,event.isTrusted]);event.preventDefault()});
           globalThis.TypeError=function(){__aliasCalls++};
           ({handleEvent:null})"#).unwrap();
-        v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap()
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
     };
     {
         let scope = &mut v8::ContextScope::new(scope, target_context);
         set_dom_conformance(scope, DomConformance::Spec);
         install_independent_html_checked(scope, "<!doctype html><body>");
         let key = v8::String::new(scope, "foreignListener").unwrap();
-        target_context.global(scope).set(scope, key.into(), callback);
+        target_context
+            .global(scope)
+            .set(scope, key.into(), callback);
         let source = v8::String::new(scope, r#"const target=new EventTarget();target.addEventListener('test',foreignListener);if(!target.dispatchEvent(new Event('test')))throw Error('dispatch failed');"#).unwrap();
-        assert!(v8::Script::compile(scope, source, None).unwrap().run(scope).is_some());
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .is_some());
     }
     {
         let scope = &mut v8::ContextScope::new(scope, callback_context);
-        let source = v8::String::new(scope, "JSON.stringify([__listenerResults,__aliasCalls,window.event===undefined])").unwrap();
-        let actual = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope);
+        let source = v8::String::new(
+            scope,
+            "JSON.stringify([__listenerResults,__aliasCalls,window.event===undefined])",
+        )
+        .unwrap();
+        let actual = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
         assert_eq!(actual, r#"[[[true,"TypeError",true]],0,true]"#);
     }
     reset();

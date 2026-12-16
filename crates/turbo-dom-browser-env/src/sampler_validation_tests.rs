@@ -57,7 +57,10 @@ fn with_scene(
         child.set_security_token(context.get_security_token(scope));
         {
             let inner = &mut v8::ContextScope::new(scope, child);
-            crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body><p>retained</p></body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body><p>retained</p></body>",
+            );
         }
         if kept.is_empty() {
             let key = v8::String::new(scope, "__foreignWindow").unwrap();
@@ -173,7 +176,10 @@ fn unrelated_retained_document_counter_proves_empty_read_fanout() {
         for phase in ["first", "second"] {
             let report = &row[phase];
             let foreign = report["foreign_empty_documents"].as_u64().unwrap();
-            assert_eq!(foreign, 0, "idle reads must not scan retained documents: {row}");
+            assert_eq!(
+                foreign, 0,
+                "idle reads must not scan retained documents: {row}"
+            );
         }
     }
 }
