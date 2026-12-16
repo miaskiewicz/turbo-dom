@@ -1148,7 +1148,8 @@ mod paragraph_origin_tests {
             "column-gap:1px\u{b}",
             "--x:1px;column-gap:var(--x)",
             "gap:1px",
-            "row-gap:1px",
+            "--x:1px;row-gap:var(--x)",
+            "row-gap:1px\u{a0}",
         ] {
             let raw = declarations(CascadeOrigin::Author, css);
             let layered: Vec<_> = raw

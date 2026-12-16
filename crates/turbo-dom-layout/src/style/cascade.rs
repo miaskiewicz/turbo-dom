@@ -2120,11 +2120,12 @@ fn mark_individual_transform_variable(mut style: ComputedStyle, present: bool) -
 fn has_uncertain_flex_gap(cands: &[Cand], parent: &ComputedStyle) -> bool {
     (parent.get("-internal-flex-gap-uncertain").is_some()
         && cands.iter().any(|cand| {
-            cand.property == "column-gap" && css_trim(&cand.value).eq_ignore_ascii_case("inherit")
+            matches!(cand.property.as_str(), "column-gap" | "row-gap")
+                && css_trim(&cand.value).eq_ignore_ascii_case("inherit")
         }))
         || cands.iter().any(|cand| {
-            matches!(cand.property.as_str(), "gap" | "row-gap")
-                || (cand.property == "column-gap"
+            cand.property == "gap"
+                || (matches!(cand.property.as_str(), "column-gap" | "row-gap")
                     && (may_reference_vars(&cand.value)
                         || cand.value.chars().any(|c| {
                             c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')

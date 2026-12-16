@@ -1402,9 +1402,12 @@ fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, no_generated
     if auto && !scrollable_overflow(&item.style) {
         if column {
             if no_generated_content
-                && has_fixed_out_of_flow_child(item)
-                && crate::layout_snapshot::fixed_containing::establishes_transform(&item.style)
-                && has_only_out_of_flow_content(item)
+                && (is_empty_flow_content(item)
+                    || (has_fixed_out_of_flow_child(item)
+                        && crate::layout_snapshot::fixed_containing::establishes_transform(
+                            &item.style,
+                        )
+                        && has_only_out_of_flow_content(item)))
             {
                 style.min_size.height = Dimension::length(0.0);
             } else {

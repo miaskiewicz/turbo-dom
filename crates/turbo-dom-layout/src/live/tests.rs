@@ -2173,7 +2173,7 @@ fn multi_flex_equal_items_match_chrome() {
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["markup"].as_str().unwrap();
         let tree = Tree::parse(html);
-        let snap = grid_snapshot_with_proof(html).unwrap();
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
         for (index, name) in ["b", "f"].into_iter().enumerate() {
             let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
             let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
