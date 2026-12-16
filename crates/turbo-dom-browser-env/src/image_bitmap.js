@@ -4,7 +4,9 @@
   const host=g.__getCollectionRecord(g.document).canvasHost;
   const define=Object.defineProperty,create=Object.create,apply=Reflect.apply;
   const TypeErrorType=TypeError,RangeErrorType=RangeError,Exception=DOMException,U8=Uint8Array;
-  const finite=Number.isFinite,trunc=Math.trunc,includes=Array.prototype.includes;
+  const finite=Number.isFinite,trunc=Math.trunc,floor=Math.floor,ceil=Math.ceil,f32=Math.fround,includes=Array.prototype.includes;
+  const sampleFloat=new Float32Array(1),sampleBits=new Uint32Array(sampleFloat.buffer);
+  const nearest=(coordinate,ratio)=>{sampleFloat[0]=f32((coordinate+.5)*ratio);sampleBits[0]--;return floor(sampleFloat[0]);};
   const resolve=Promise.resolve.bind(Promise),reject=Promise.reject.bind(Promise);
   const proto={};
   const Bitmap=make(function ImageBitmap(){throw new TypeErrorType('Illegal constructor');},'ImageBitmap',0,true,false,false);
@@ -27,8 +29,10 @@
       const raw=value==null?undefined:value[name];
       if(name==='resizeHeight'||name==='resizeWidth'){
         if(raw===undefined)continue;const number=+raw;
-        if(!finite(number)||number<0||number>=4294967296)throw new TypeErrorType('Invalid bitmap resize dimension');
-        result[name]=trunc(number);
+        if(!finite(number))throw new TypeErrorType('Invalid bitmap resize dimension');
+        const integer=trunc(number);
+        if(integer<0||integer>=4294967296)throw new TypeErrorType('Invalid bitmap resize dimension');
+        result[name]=integer;
       }else{
         const text=raw===undefined?defaults[name]:`${raw}`;
         if(!apply(includes,enums[name],[text]))throw new TypeErrorType('Invalid ImageBitmapOptions enum');result[name]=text;
@@ -47,23 +51,31 @@
       const opts=options(arguments[crop?5:1]);
       if(crop&&(!sw||!sh))throw new RangeErrorType('The crop rectangle has zero area');
       if(opts.resizeWidth===0||opts.resizeHeight===0)throw new Exception('The resize dimension is zero','InvalidStateError');
-      if(opts.resizeWidth!==undefined||opts.resizeHeight!==undefined||opts.premultiplyAlpha!=='default'||opts.colorSpaceConversion!=='default')throw new Exception('Bitmap resize and conversion are not supported','NotSupportedError');
+      if(opts.premultiplyAlpha!=='default'||opts.colorSpaceConversion!=='default')throw new Exception('Bitmap conversion is not supported','NotSupportedError');
       if(host.imageSourceState(source)===3)throw new Exception('The source ImageBitmap is detached','InvalidStateError');
       const pixels=host.snapshotImageSource(source);
       if(!pixels)throw new Exception('Image source pixels or origin are not proved','NotSupportedError');
       let left=sx,top=sy;if(!crop){sw=pixels.width;sh=pixels.height;}
       if(sw<0){left+=sw;sw=-sw;}if(sh<0){top+=sh;sh=-sh;}
       if(!sw||!sh)throw new Exception('The source has zero area','InvalidStateError');
-      if(sw*sh>1048576)throw new Exception('Bitmap exceeds the pixel budget','NotSupportedError');
-      const bytes=new U8(sw*sh*4);
-      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
-        const px=left+x,py=top+(opts.imageOrientation==='flipY'?sh-1-y:y);
+      const width=opts.resizeWidth===undefined?(opts.resizeHeight===undefined?sw:ceil(sw*opts.resizeHeight/sh)):opts.resizeWidth;
+      const height=opts.resizeHeight===undefined?(opts.resizeWidth===undefined?sh:ceil(sh*opts.resizeWidth/sw)):opts.resizeHeight;
+      const resized=width!==sw||height!==sh;
+      if(resized&&(opts.resizeQuality!=='pixelated'||sw>64||sh>64||width>64||height>64))throw new Exception('Only bounded pixelated bitmap resize is supported','NotSupportedError');
+      if(width*height>1048576)throw new Exception('Bitmap exceeds the pixel budget','NotSupportedError');
+      const bytes=new U8(width*height*4),ratioX=f32(1/f32(width/sw)),ratioY=f32(1/f32(height/sh));
+      for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+        // Skia inverts the forward float scale, then biases nearest ties down.
+        const sampleX=resized?nearest(x,ratioX):x;
+        const outputY=opts.imageOrientation==='flipY'?height-1-y:y;
+        const sampleY=resized?nearest(outputY,ratioY):outputY;
+        const px=left+sampleX,py=top+sampleY;
         if(px<0||py<0||px>=pixels.width||py>=pixels.height)continue;
-        const from=(py*pixels.width+px)*4,to=(y*sw+x)*4,alpha=pixels.rgba[from+3];
+        const from=(py*pixels.width+px)*4,to=(y*width+x)*4,alpha=pixels.rgba[from+3];
         if(alpha!==0&&alpha!==255)throw new Exception('Partial-alpha bitmap conversion is not supported','NotSupportedError');
         if(alpha){bytes[to]=pixels.rgba[from];bytes[to+1]=pixels.rgba[from+1];bytes[to+2]=pixels.rgba[from+2];bytes[to+3]=255;}
       }
-      const bitmap=create(proto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,sw,sh,bytes);
+      const bitmap=create(proto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,width,height,bytes);
       return resolve(bitmap);
     }catch(error){return reject(error);}
   },'createImageBitmap',1)});

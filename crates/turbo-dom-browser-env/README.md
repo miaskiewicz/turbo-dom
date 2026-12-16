@@ -497,9 +497,12 @@ or a document property.
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
 supports opaque/transparent pixels, integer crops (including negative sizes and
-transparent padding), `flipY`, copying and `close()`. Dimensions become zero on
+transparent padding), `flipY`, copying and `close()`. `pixelated` resize supports
+crop and output dimensions through 64 pixels per axis, with inferred aspect
+ratios rounded up. Nearest sampling follows Chrome's float-scale inversion and
+boundary bias. Larger resizes and other resize filters reject explicitly. Dimensions become zero on
 close; prior patterns keep their copied pixels. Output is capped at 4 MiB.
-Unproved origins/pixels, resize, partial-alpha conversion and non-default
+Unproved origins/pixels, unsupported resize, partial-alpha conversion and non-default
 premultiplication/color conversion reject with `NotSupportedError`. This does not
 provide Blob/image/video decoding, bitmap transfer or structured-clone support.
 
