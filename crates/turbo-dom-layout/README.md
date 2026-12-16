@@ -524,6 +524,27 @@ nested shear/reflection and root+scaled-owner scroll. These are native geometric
 samples; raster placement, coverage, visibility, full CSS clipping and occlusion
 remain unproved.
 
+`LayoutSnapshot::native_linear_vector_clip_point_observations` consumes opt-in
+native paint metadata from the same immutable snapshot (`live::snapshot_with_paint`
+or `snapshot_html_styled_tree_with_paint`). Its private sidecars bind
+resolved polygon/path contours to a unique native source and reference box; a
+rectangular clip bound is never substituted for a missing vector sidecar. Actual
+rounded-rectangle inputs remain in the chain, with resolved linear contours,
+source ownership and fill rule returned separately. Concave polygons, compound
+closed linear paths and evenodd/nonzero winding are supported. Curves, arc
+approximations, unknown effects and unavailable reference-box proof reject.
+
+This path requires host-attested zero root/nested scroll. It retains at most
+4,096 vector vertices, 256 contours and 256 sample points, with the existing
+10,000-fragment/4,096-source bounds and a 65,536-byte unsupported-effect budget.
+A point on a linear input edge is `on_vector_edge`, explicitly unresolved rather
+than counted inside. No positive coverage, visibility, hit or occlusion claim is
+made; complete browser CSS/frame clipping remains unavailable. Four fresh Chrome
+158 controls compare all 24 interior samples for a reflected concave polygon,
+evenodd compound hole, same-direction nonzero fill and reversed nonzero hole.
+Positive rectangles whose projected axes collapse at the model's floating-point
+precision fail closed rather than inventing point containment.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner

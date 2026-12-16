@@ -72,6 +72,19 @@ impl Shape {
         {
             return Err(NativeLayerClipPointError::InvalidGeometry);
         }
+        // A positive rectangle whose projected axes collapse cannot support
+        // a reliable point observation at this floating-point precision.
+        if rect[2] > 0.0 && rect[3] > 0.0 {
+            let project = |x, y| [a * x + c * y + matrix[4], b * x + d * y + matrix[5]];
+            let origin = project(rect[0], rect[1]);
+            let right = project(rect[0] + rect[2], rect[1]);
+            let bottom = project(rect[0], rect[1] + rect[3]);
+            let area = (right[0] - origin[0]) * (bottom[1] - origin[1])
+                - (right[1] - origin[1]) * (bottom[0] - origin[0]);
+            if !area.is_finite() || area == 0.0 {
+                return Err(NativeLayerClipPointError::InvalidGeometry);
+            }
+        }
         if radii.iter().flatten().any(|r| !r.is_finite() || *r < 0.0) {
             return Err(NativeLayerClipPointError::InvalidRadii);
         }
@@ -96,7 +109,10 @@ impl Shape {
             determinant,
         })
     }
-    pub(super) fn contains(&self, point: [f64; 2]) -> Result<bool, NativeLayerClipPointError> {
+    pub(super) fn local_point(
+        &self,
+        point: [f64; 2],
+    ) -> Result<[f64; 2], NativeLayerClipPointError> {
         let [a, b, c, d, e, f] = self.matrix;
         let dx = point[0] - e;
         let dy = point[1] - f;
@@ -105,6 +121,11 @@ impl Shape {
         if !x.is_finite() || !y.is_finite() {
             return Err(NativeLayerClipPointError::InvalidGeometry);
         }
+        Ok([x, y])
+    }
+
+    pub(super) fn contains(&self, point: [f64; 2]) -> Result<bool, NativeLayerClipPointError> {
+        let [x, y] = self.local_point(point)?;
         let [left, top, width, height] = self.rect;
         let right = left + width;
         let bottom = top + height;
