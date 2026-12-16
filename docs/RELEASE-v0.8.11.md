@@ -19,6 +19,13 @@ CI, tag or publication is authorized by this document.
 - Add a qualified optional native HTMLCollection bridge selected by `collectionBackend: 'auto'` only with its admitted Node/macOS payload and built-in native parser. Other paths retain JS; NodeList and NamedNodeMap are unchanged by this bridge. Observable auto-activates only for ordinary Windows with an actual native parser and a genuine supported host.
 - Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact standards-versus-WPT conflicts are classified without rewriting original assertions or raw statuses. The five-run measurement at `1b6451543` is retained; the historical sweep rerun and release gates remain pending.
 
+Collection release packaging now has a separate Darwin-only API2 artifact and
+receipt family. Promise packaging has a separate four-target ABI147 inventory;
+its loader checks known zero pointer-compression/sandbox flags before load.
+These changes follow the measured `1b6451543` source. The old five-run results
+remain source-bound; exact-head release checks and actual remote runner/full
+assembly validation are still pending. See [publishing inventories](../PUBLISHING.md#optional-native-host-release-inventories).
+
 ## Deferred to v0.9.0
 
 - [#667](https://github.com/miaskiewicz/turbo-dom/issues/667): remaining SVG geometry, animation and host integration.
@@ -186,8 +193,8 @@ it is not a release-wide performance pass or completion of the later experiments
 Run after the DOM work and final measurement are complete. Surf, Test, HTML2PDF and performance work remain deferred to later agents. Preserve existing consumer work; do not create tracking tickets for these four tasks.
 
 - [ ] Finalize crate READMEs, current guides, changelogs and release notes after the remaining source fixes; retain this scoped 0.8.11 refresh.
-- [ ] Review and clean obsolete Markdown release, planning and conformance files.
-- [ ] Run applicable local CI and release validation gates.
+- [x] Retire superseded Markdown release, planning and interim conformance notes; preserve exact archived bytes and essential live proof. Use the [evidence index](DOM-CONFORMANCE-EVIDENCE.md), not old interim instructions.
+- [ ] Run applicable local CI and release validation gates on the final source, including complete Promise/collection artifact admission; partial local checks and the earlier five-run source do not complete this step.
 - [ ] Validate turbo-surf against the local v0.8.11 build in the later child chat; preserve existing Surf work.
 - [ ] Validate turbo-test against the local v0.8.11 build.
 - [ ] Validate turbo-html2pdf against the local v0.8.11 build.

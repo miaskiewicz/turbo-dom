@@ -99,6 +99,41 @@ host. Keep the [Promise inventory](native-promise/README.md) and
 [qualified collection scope](native-collections/README.md) explicit; do not infer
 foreign-platform execution from local receipts or schema tests.
 
+## Optional native host release inventories
+
+Parser/CSS completeness is separate from the two optional host families. The
+prepared CI builds and tests Promise artifacts as `promise-host-node147-*` for
+Linux x64 GNU, Linux arm64 GNU, macOS arm64 and Windows x64. There is no Promise
+musl or macOS x64 inventory. The ABI147 loader rejects unknown or nonzero V8
+pointer-compression/sandbox flags before loading the Promise addon. The builder uses the
+running Node configuration; matching headers alone do not prove compatibility.
+See the [Promise source and receipt rules](native-promise/README.md).
+
+The collection job runs on macOS with the matching parser/CSS and Promise
+artifacts. It builds API2 `collection-host-node147-darwin-arm64`, executes the
+native behavior and coexistence controls, and uploads the binary with its
+`.node.json` receipt. The strict collection inventory contains only Node26.11.0 /
+V8 14.6.202.34-node.37 / ABI147, macOS arm64, pointer compression0/sandbox0.
+Its encoded macOS13.5 deployment minimum is metadata, not execution proof on
+all older macOS versions. See the [collection build rules](native-collections/README.md).
+
+Both product publish and tag-aware resume assemble these families separately
+before `npm run check:artifacts`. Promise assembly requires all four targets;
+collection assembly requires its one qualified target. Missing, extra,
+duplicate or stale receipts fail admission; assemblers do not replace existing
+payloads. `python3 scripts/promise-host-artifacts.py check --target darwin-arm64`
+is a partial local check. The unqualified check and bundle require the full
+Promise inventory; `python3 scripts/collection-host-artifacts.py check` checks
+the entire one-target collection inventory. `npm run check:artifacts` requires
+all families plus parser/CSS native/WASM assembly. `prepublishOnly` does not
+build these optional hosts; supply their qualified artifacts first.
+
+These are prepared workflow requirements. Local macOS controls and structural
+foreign-artifact tests are not foreign execution or full release-assembly
+proof. No remote run or publication is authorized by this document. The frozen
+`1b6451543` DOM measurement predates the later packaging and Promise admission
+changes; retain its source identity and require exact-head release checks.
+
 ## Product tag workflow
 
 `publish.yml` runs complete CI with macOS enabled, then verifies synchronized
@@ -108,8 +143,9 @@ re-locks, then publishes in dependency order: DOM, layout, tiny-skia derivative,
 raster and browser-env. Existing versions are not overwritten.
 
 The npm job bundles the five parser and five CSS native artifacts produced by
-that exact CI run, builds/assembles all four WASM targets, validates inventory,
-versions/hashes and Linux glibc <=2.35, then publishes with scripts disabled.
+that exact CI run, assembles the separate complete Promise and qualified
+collection inventories above, builds/assembles all four WASM targets, validates
+inventories, versions/hashes and Linux glibc <=2.35, then publishes with scripts disabled.
 The separate prebuilts job attaches native parser binaries to the product release.
 The root parser crate is `publish=false`; there is no Python package here.
 

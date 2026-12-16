@@ -324,7 +324,15 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 - [x] Fix the seven strict collection cases in JS/WASM fallback. The unchanged targeted variants now have 109 pass / 0 fail with addons disabled. See [fallback proof](evidence/dom-conformance-v0.8.11/npm-htmlcollection-fallback/README.md).
 - [ ] Resolve the Chrome JS/WASM quiet-versus-throwing platform-object gap. Those seven raw Chrome assertions remain unsupported by pure JS Proxy traps; the qualified native backend supplies the real engine behavior.
-- [ ] Verify native payloads on other supported platforms and Node versions. The current native result is Node 26 on macOS arm64 with a matching optional payload; the payload is local and ignored by Git.
+- [ ] Verify native payloads on other supported platforms and Node versions. The measured native result is Node26.11.0 on macOS arm64. The prepared release now carries a separate Darwin-only API2 collection family with source-bound receipts; actual CI execution and complete assembly remain pending. The deployment minimum is metadata, not older-OS execution proof.
+
+The prepared [release inventories](../PUBLISHING.md#optional-native-host-release-inventories)
+also require four separate ABI147 Promise targets with known zero V8
+pointer-compression/sandbox flags. These packaging/admission changes postdate
+`1b6451543`; they do not upgrade its platform or host proof. Use the
+[evidence index](DOM-CONFORMANCE-EVIDENCE.md) for retained summaries and the
+[reusable harness](../harness/dom-wpt/README.md) for live tests. Retired interim
+Markdown remains archive data, not current validation instructions.
 
 ## Reporting and validation
 

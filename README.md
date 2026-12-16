@@ -130,7 +130,11 @@ exact admitted Node/macOS build with the built-in native parser. Other hosts,
 WASM and injected parsers keep the JS path. Observable also activates only with
 an actual native parser and matching genuine host; default WASM and unsupported
 hosts keep their fallback. `observable:false` disables it.
-See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts).
+The ABI147 Promise host requires known pointer-compression and sandbox flags
+of zero before loading the Promise addon. The collection host additionally requires its
+exact Node/V8 build and macOS arm64 target; its encoded macOS 13.5 minimum is
+not an execution result for every supported OS. See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts)
+and the [separate release inventories](PUBLISHING.md#optional-native-host-release-inventories).
 
 The [sealed `1b6451543` five-run measurement](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
 completes 401 variants in Chrome and both candidate modes. Both npm and Rust
@@ -144,7 +148,12 @@ the native Rust browser-env build on that machine. Other Node versions, WASM and
 foreign platforms are outside that result. The green live gate used concurrency
 two; its initial two Range deadline failures at unchanged limits remain in the
 archive. Broader host/mutation, platform, package and consumer checks stay open;
-see the [release checklist](docs/RELEASE-v0.8.11.md#work-checklist).
+see the [release checklist](docs/RELEASE-v0.8.11.md#work-checklist). Later collection
+packaging and Promise build-configuration admission changes are outside that
+frozen source; their local checks do not replace the exact-head release gates.
+Use the [evidence index](docs/DOM-CONFORMANCE-EVIDENCE.md) for retained proofs
+and archived interim summaries, and the [reusable harness](harness/dom-wpt/README.md)
+for current test commands.
 
 ## New in v0.8.10
 
