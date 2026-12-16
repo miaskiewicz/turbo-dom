@@ -54,8 +54,9 @@ mod raster_target;
 mod scene;
 mod scene_occlusion;
 pub use scene_occlusion::{
-    SceneOpaqueCover, SceneOpaqueOcclusionEvidence, SceneOpaqueOcclusionProfile,
-    SceneOpaqueOcclusionSample, SceneVectorClipInput, SceneVectorOpaqueOcclusionEvidence,
+    SceneGroupOpaqueOcclusionEvidence, SceneGroupPaintEvent, SceneOpaqueCover,
+    SceneOpaqueOcclusionEvidence, SceneOpaqueOcclusionProfile, SceneOpaqueOcclusionSample,
+    SceneVectorClipInput, SceneVectorOpaqueOcclusionEvidence,
 };
 mod scene_work;
 mod selection;

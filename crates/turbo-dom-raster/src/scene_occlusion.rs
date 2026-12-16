@@ -36,6 +36,7 @@ pub enum SceneOpaqueOcclusionProfile {
     ClippedAffineSolidBoxes,
     VectorClippedAffineSolidBoxes,
     TranslucentSolidBoxes,
+    GroupSolidBoxes,
 }
 
 /// Same-snapshot native mask input in its owner's border-box coordinates.
@@ -72,11 +73,42 @@ pub struct SceneVectorOpaqueOcclusionEvidence {
     pub vector_clips: Vec<SceneVectorClipInput>,
 }
 
+/// Native dispatch/composite chronology, not a per-pixel ownership map.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SceneGroupPaintEvent {
+    OwnPaint {
+        fragment_index: usize,
+        active_opacity_groups: Vec<usize>,
+    },
+    OpacityGroupBegin {
+        fragment_index: usize,
+        opacity: f32,
+    },
+    OpacityGroupComposited {
+        fragment_index: usize,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SceneGroupOpaqueOcclusionEvidence {
+    pub occlusion: SceneOpaqueOcclusionEvidence,
+    pub paint_events: Vec<SceneGroupPaintEvent>,
+}
+
+struct NativeOpaqueReceipt {
+    occlusion: SceneOpaqueOcclusionEvidence,
+    vector_clips: Vec<SceneVectorClipInput>,
+    paint_events: Vec<SceneGroupPaintEvent>,
+}
+
 struct TracePaint<'a> {
     context: PaintContext<'a>,
     addresses: &'a HashMap<usize, usize>,
     order: RefCell<Vec<usize>>,
     invalid: Cell<bool>,
+    trace_groups: bool,
+    events: RefCell<Vec<SceneGroupPaintEvent>>,
+    active_groups: RefCell<Vec<usize>>,
 }
 impl PaintInput for TracePaint<'_> {
     fn images(&self) -> &crate::PaintImages {
@@ -96,9 +128,59 @@ impl PaintInput for TracePaint<'_> {
     fn own_paint(&self, fragment: &Fragment) {
         let mut order = self.order.borrow_mut();
         match self.addresses.get(&(std::ptr::from_ref(fragment) as usize)) {
-            Some(&index) if order.len() < 32 && !order.contains(&index) => order.push(index),
+            Some(&index) if order.len() < 32 && !order.contains(&index) => {
+                order.push(index);
+                if self.trace_groups {
+                    self.events
+                        .borrow_mut()
+                        .push(SceneGroupPaintEvent::OwnPaint {
+                            fragment_index: index,
+                            active_opacity_groups: self.active_groups.borrow().clone(),
+                        });
+                }
+            }
             _ => self.invalid.set(true),
         }
+    }
+    fn opacity_group_begin(&self, fragment: &Fragment) {
+        if !self.trace_groups {
+            return;
+        }
+        let Some(&index) = self.addresses.get(&(std::ptr::from_ref(fragment) as usize)) else {
+            self.invalid.set(true);
+            return;
+        };
+        let mut active = self.active_groups.borrow_mut();
+        if active.len() >= 32 || active.contains(&index) || self.events.borrow().len() >= 96 {
+            self.invalid.set(true);
+            return;
+        }
+        active.push(index);
+        self.events
+            .borrow_mut()
+            .push(SceneGroupPaintEvent::OpacityGroupBegin {
+                fragment_index: index,
+                opacity: fragment.opacity,
+            });
+    }
+    fn opacity_group_composited(&self, fragment: &Fragment) {
+        if !self.trace_groups {
+            return;
+        }
+        let Some(&index) = self.addresses.get(&(std::ptr::from_ref(fragment) as usize)) else {
+            self.invalid.set(true);
+            return;
+        };
+        if self.active_groups.borrow_mut().pop() != Some(index) || self.events.borrow().len() >= 96
+        {
+            self.invalid.set(true);
+            return;
+        }
+        self.events
+            .borrow_mut()
+            .push(SceneGroupPaintEvent::OpacityGroupComposited {
+                fragment_index: index,
+            });
     }
 }
 
@@ -107,6 +189,7 @@ fn solid_boxes<'a>(
     output: &mut Vec<&'a Fragment>,
     clipped: bool,
     translucent: bool,
+    groups: bool,
 ) -> bool {
     if output.len() == 32
         || ![fragment.x, fragment.y, fragment.width, fragment.height]
@@ -114,7 +197,11 @@ fn solid_boxes<'a>(
             .all(|value| value.is_finite())
         || fragment.width < 0.0
         || fragment.height < 0.0
-        || fragment.opacity != 1.0
+        || if groups {
+            !fragment.opacity.is_finite() || !(0.0..=1.0).contains(&fragment.opacity)
+        } else {
+            fragment.opacity != 1.0
+        }
         || (!clipped && (fragment.clip.is_some() || fragment.overflow_clip.is_some()))
         || fragment.clip.is_some_and(|clip| {
             !clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii)
@@ -147,10 +234,15 @@ fn solid_boxes<'a>(
         _ => return false,
     }
     output.push(fragment);
-    fragment
-        .paint_order()
-        .into_iter()
-        .all(|index| solid_boxes(&fragment.children[index], output, clipped, translucent))
+    fragment.paint_order().into_iter().all(|index| {
+        solid_boxes(
+            &fragment.children[index],
+            output,
+            clipped,
+            translucent,
+            groups,
+        )
+    })
 }
 
 fn clip_geometry(rect: [f32; 4], radii: turbo_dom_layout::BorderRadii) -> bool {
@@ -233,6 +325,10 @@ impl PreparedPaintScene {
             points,
             SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes,
         )
+        .map(|receipt| SceneVectorOpaqueOcclusionEvidence {
+            occlusion: receipt.occlusion,
+            vector_clips: receipt.vector_clips,
+        })
     }
 
     /// Sampled opaque overwrites with translucent solid background fills.
@@ -256,6 +352,30 @@ impl PreparedPaintScene {
         .map(|receipt| receipt.occlusion)
     }
 
+    /// Sampled opaque overwrites after real selected opacity-group composites.
+    /// Witnesses inside any non-unit opacity group are refused even if their
+    /// quantized replay alpha rounds to255. Groups can contain translucent solids;
+    /// vector masks, borders, shadows and other multi-primitive effects refuse.
+    pub fn component_group_solid_opaque_occlusion_samples(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<SceneGroupOpaqueOcclusionEvidence, SceneSourceError> {
+        self.opaque_occlusion_profile(
+            selection,
+            page,
+            scale,
+            points,
+            SceneOpaqueOcclusionProfile::GroupSolidBoxes,
+        )
+        .map(|receipt| SceneGroupOpaqueOcclusionEvidence {
+            occlusion: receipt.occlusion,
+            paint_events: receipt.paint_events,
+        })
+    }
+
     fn opaque_occlusion_profile(
         &self,
         selection: &SceneSelection,
@@ -263,8 +383,9 @@ impl PreparedPaintScene {
         scale: f64,
         points: &[[u32; 2]],
         profile: SceneOpaqueOcclusionProfile,
-    ) -> Result<SceneVectorOpaqueOcclusionEvidence, SceneSourceError> {
+    ) -> Result<NativeOpaqueReceipt, SceneSourceError> {
         let vector = profile == SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes;
+        let groups = profile == SceneOpaqueOcclusionProfile::GroupSolidBoxes;
         if vector {
             self.validate(&selection.source)?;
             if let Some(source) = self.snapshot.sources().iter().find(|source| {
@@ -307,8 +428,18 @@ impl PreparedPaintScene {
             self.snapshot.galley(),
             &mut fragments,
             profile != SceneOpaqueOcclusionProfile::PlainSolidBoxes,
-            profile == SceneOpaqueOcclusionProfile::TranslucentSolidBoxes,
+            profile == SceneOpaqueOcclusionProfile::TranslucentSolidBoxes || groups,
+            groups,
         ) || fragments.len() != self.snapshot.fragments().len()
+        {
+            return Err(fail());
+        }
+        if groups
+            && fragments
+                .iter()
+                .filter(|fragment| fragment.opacity > 0.0 && fragment.opacity < 1.0)
+                .count()
+                > 8
         {
             return Err(fail());
         }
@@ -408,15 +539,57 @@ impl PreparedPaintScene {
             addresses: &addresses,
             order: RefCell::new(Vec::new()),
             invalid: Cell::new(false),
+            trace_groups: groups,
+            events: RefCell::new(Vec::new()),
+            active_groups: RefCell::new(Vec::new()),
         };
         let full = self.paint_context(&trace, page, scale)?;
-        if trace.invalid.get() {
+        if trace.invalid.get() || !trace.active_groups.borrow().is_empty() {
             return Err(fail());
         }
         let order = trace.order.into_inner();
-        let last_selected = order
-            .iter()
-            .rposition(|index| selection.own_fragments.contains(index));
+        let events = trace.events.into_inner();
+        let eligible: Vec<usize> = if groups {
+            let mut selected_groups = HashSet::new();
+            let mut last_effect = None;
+            for (position, event) in events.iter().enumerate() {
+                match event {
+                    SceneGroupPaintEvent::OwnPaint {
+                        fragment_index,
+                        active_opacity_groups,
+                    } if selection.own_fragments.contains(fragment_index) => {
+                        last_effect = Some(position);
+                        selected_groups.extend(active_opacity_groups.iter().copied());
+                    }
+                    SceneGroupPaintEvent::OpacityGroupComposited { fragment_index }
+                        if selected_groups.contains(fragment_index) =>
+                    {
+                        last_effect = Some(position)
+                    }
+                    _ => {}
+                }
+            }
+            events
+                .iter()
+                .enumerate()
+                .filter_map(|(position, event)| match event {
+                    SceneGroupPaintEvent::OwnPaint {
+                        fragment_index,
+                        active_opacity_groups,
+                    } if last_effect.is_some_and(|last| position > last)
+                        && active_opacity_groups.is_empty() =>
+                    {
+                        Some(*fragment_index)
+                    }
+                    _ => None,
+                })
+                .collect()
+        } else {
+            order
+                .iter()
+                .rposition(|index| selection.own_fragments.contains(index))
+                .map_or_else(Vec::new, |last| order[last + 1..].to_vec())
+        };
         let own: HashSet<_> = selection
             .own_fragments
             .iter()
@@ -454,8 +627,8 @@ impl PreparedPaintScene {
                 opaque_later_cover: None,
             })
             .collect();
-        if let Some(last) = last_selected {
-            for &index in order[last + 1..].iter().rev() {
+        {
+            for &index in eligible.iter().rev() {
                 let fragment = fragments[index];
                 if !matches!(fragment.content,FragmentContent::Box { background: Some(color),.. } if color.a == 255)
                 {
@@ -488,8 +661,9 @@ impl PreparedPaintScene {
                 }
             }
         }
-        Ok(SceneVectorOpaqueOcclusionEvidence {
+        Ok(NativeOpaqueReceipt {
             vector_clips,
+            paint_events: events,
             occlusion: SceneOpaqueOcclusionEvidence {
                 profile,
                 device_size: [width, height],

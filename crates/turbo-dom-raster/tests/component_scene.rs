@@ -2483,3 +2483,298 @@ fn translucent_solid_overwrite_refuses_groups_and_other_paint() {
         );
     }
 }
+
+#[test]
+fn group_overwrite_uses_real_composite_events_and_matches_chrome() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_raster::{SceneGroupPaintEvent as Event, SceneOpaqueOcclusionProfile};
+    fn node(value: &serde_json::Value) -> StyledNode {
+        let pairs: Vec<_> = value["style"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (p[0].as_str().unwrap(), p[1].as_str().unwrap()))
+            .collect();
+        box_node(
+            &pairs,
+            value["children"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(node)
+                .collect(),
+        )
+    }
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/component_scene/group-occlusion-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(control["deviceScaleFactor"], 1);
+    assert_eq!(
+        control["viewport"],
+        serde_json::json!({"width":100,"height":100})
+    );
+    assert_eq!(
+        control["sourceSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-group-occlusion-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(control["cases"].as_array().unwrap().len(), 5);
+    for case in control["cases"].as_array().unwrap() {
+        let captured = scene(&[node(&case["tree"])], false);
+        let path: Vec<_> = case["selectedPath"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_u64().unwrap() as usize)
+            .collect();
+        let selection = captured
+            .select(&captured.source_at_path(&path).unwrap())
+            .unwrap();
+        let points: Vec<[u32; 2]> = case["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| [p[0].as_u64().unwrap() as u32, p[1].as_u64().unwrap() as u32])
+            .collect();
+        let receipt = captured
+            .component_group_solid_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .unwrap();
+        let proof = &receipt.occlusion;
+        assert_eq!(proof.profile, SceneOpaqueOcclusionProfile::GroupSolidBoxes);
+        assert!(captured
+            .component_translucent_solid_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .is_err());
+        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
+            let png: Vec<u8> = case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_u64().unwrap() as u8)
+                .collect();
+            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
+            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            for sample in &proof.samples {
+                let c = chrome
+                    .pixel(sample.device_xy[0], sample.device_xy[1])
+                    .unwrap();
+                assert_eq!(
+                    if key == "full" {
+                        sample.full
+                    } else {
+                        sample.without_selected
+                    },
+                    [c.red(), c.green(), c.blue(), c.alpha()],
+                    "{} {key}",
+                    case["name"]
+                );
+            }
+        }
+        let mut active = Vec::new();
+        let mut own = Vec::new();
+        let mut selected_groups = std::collections::HashSet::new();
+        let mut last_effect = 0;
+        let mut begins = 0;
+        for (position, event) in receipt.paint_events.iter().enumerate() {
+            match event {
+                Event::OpacityGroupBegin {
+                    fragment_index,
+                    opacity,
+                } => {
+                    assert!(*opacity > 0.0 && *opacity < 1.0);
+                    active.push(*fragment_index);
+                    begins += 1;
+                }
+                Event::OwnPaint {
+                    fragment_index,
+                    active_opacity_groups,
+                } => {
+                    assert_eq!(&active, active_opacity_groups);
+                    own.push(*fragment_index);
+                    if selection.own_fragment_indices().contains(fragment_index) {
+                        last_effect = position;
+                        selected_groups.extend(active.iter().copied());
+                    }
+                }
+                Event::OpacityGroupComposited { fragment_index } => {
+                    assert_eq!(active.pop(), Some(*fragment_index));
+                    if selected_groups.contains(fragment_index) {
+                        last_effect = position;
+                    }
+                }
+            }
+        }
+        assert!(active.is_empty());
+        assert_eq!(own, proof.own_paint_order);
+        assert_eq!(
+            begins,
+            if case["name"] == "nested-selected-groups" {
+                2
+            } else {
+                1
+            }
+        );
+        assert!(receipt.paint_events.len() <= 96);
+        for (index, sample) in proof.samples.iter().enumerate() {
+            assert_eq!(
+                sample.opaque_later_cover.is_some(),
+                case["covered"][index].as_bool().unwrap(),
+                "{} {index}",
+                case["name"]
+            );
+            if let Some(cover) = &sample.opaque_later_cover {
+                assert_eq!(sample.full, sample.without_selected);
+                let position=receipt.paint_events.iter().position(|event|matches!(event,Event::OwnPaint{fragment_index,active_opacity_groups} if *fragment_index==cover.fragment_index && active_opacity_groups.is_empty())).unwrap();
+                assert!(position > last_effect);
+                assert_eq!(
+                    captured.layout().fragments()[cover.fragment_index].source_id,
+                    cover.source_id
+                );
+            }
+        }
+        if case["name"] == "near-opaque-group-is-not-witness" {
+            let cover = captured
+                .select(&captured.source_at_path(&[0, 1, 0]).unwrap())
+                .unwrap();
+            let rgba = captured.component_rgba(&cover, PAGE, 1.0).unwrap();
+            assert_eq!(rgba.rgba()[(5 * 100 + 5) * 4 + 3], 255);
+            assert_eq!(proof.samples[0].full, proof.samples[0].without_selected);
+            assert!(proof.samples[0].opaque_later_cover.is_none());
+        }
+        let scaled = captured
+            .component_group_solid_opaque_occlusion_samples(
+                &selection,
+                PAGE,
+                2.0,
+                &[[10, 10], [50, 10], [90, 10]],
+            )
+            .unwrap();
+        assert_eq!(
+            scaled
+                .occlusion
+                .samples
+                .iter()
+                .map(|s| s.opaque_later_cover.is_some())
+                .collect::<Vec<_>>(),
+            proof
+                .samples
+                .iter()
+                .map(|s| s.opaque_later_cover.is_some())
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
+fn group_overwrite_keeps_zero_opacity_and_unsupported_guards() {
+    let captured = scene(
+        &[box_node(
+            &[
+                ("position", "relative"),
+                ("width", "40px"),
+                ("height", "40px"),
+            ],
+            vec![
+                box_node(
+                    &[
+                        ("opacity", "0"),
+                        ("width", "30px"),
+                        ("height", "30px"),
+                        ("background-color", "red"),
+                    ],
+                    vec![],
+                ),
+                box_node(
+                    &[
+                        ("position", "absolute"),
+                        ("top", "0px"),
+                        ("width", "30px"),
+                        ("height", "30px"),
+                        ("background-color", "black"),
+                    ],
+                    vec![],
+                ),
+            ],
+        )],
+        false,
+    );
+    let selection = captured
+        .select(&captured.source(SourceId(2)).unwrap())
+        .unwrap();
+    let receipt = captured
+        .component_group_solid_opaque_occlusion_samples(&selection, PAGE, 1.0, &[[5, 5]])
+        .unwrap();
+    assert_eq!(receipt.occlusion.samples[0].selected_alpha, 0);
+    assert!(receipt.occlusion.samples[0].opaque_later_cover.is_none());
+    assert!(matches!(
+        foreign_scene_for_coverage().component_group_solid_opaque_occlusion_samples(
+            &selection,
+            PAGE,
+            1.0,
+            &[]
+        ),
+        Err(SceneSourceError::ForeignScene)
+    ));
+    assert!(captured
+        .component_group_solid_opaque_occlusion_samples(&selection, PAGE, 1.0, &vec![[0, 0]; 129])
+        .is_err());
+    let mut nested = box_node(
+        &[
+            ("width", "30px"),
+            ("height", "30px"),
+            ("background-color", "red"),
+        ],
+        vec![],
+    );
+    for _ in 0..9 {
+        nested = box_node(
+            &[("width", "30px"), ("height", "30px"), ("opacity", "0.5")],
+            vec![nested],
+        );
+    }
+    let over_budget = scene(&[nested], false);
+    let root = over_budget
+        .select(&over_budget.source(SourceId(1)).unwrap())
+        .unwrap();
+    assert!(over_budget
+        .component_group_solid_opaque_occlusion_samples(&root, PAGE, 1.0, &[[5, 5]])
+        .is_err());
+    for extra in [
+        ("filter", "blur(1px)"),
+        ("border", "1px solid red"),
+        ("box-shadow", "1px 1px red"),
+        ("background-image", "linear-gradient(red,blue)"),
+        ("clip-path", "polygon(0 0,40px 0,0 40px)"),
+    ] {
+        let captured = scene(
+            &[box_node(
+                &[
+                    ("width", "30px"),
+                    ("height", "30px"),
+                    ("opacity", "0.5"),
+                    extra,
+                ],
+                vec![],
+            )],
+            false,
+        );
+        let selected = captured
+            .select(&captured.source(SourceId(1)).unwrap())
+            .unwrap();
+        assert!(
+            captured
+                .component_group_solid_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+                .is_err(),
+            "{extra:?}"
+        );
+    }
+}

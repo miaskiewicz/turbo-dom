@@ -297,3 +297,26 @@ half-alpha solid colors (native blue 64 versus Chrome blue 63). Nonzero nonopaqu
 solid colors now use tiny-skia's high-quality float pipeline; opaque solid
 colors keep the prior pipeline. Exact Chrome parity is tested for the declared
 samples, not asserted for all colors, masks or compositing contexts.
+
+`component_group_solid_opaque_occlusion_samples` adds the separate
+`GroupSolidBoxes` profile and returns actual native own-paint, opacity-group
+begin and completed-composite events. The begin hook runs immediately before
+the native layer paint; the composite hook runs only after its SourceOver blend
+returns. Own events retain the actual active opacity-group stack. Existing
+untraced paint routes use default no-op hooks.
+
+The profile accepts solid RGBA backgrounds with bounded affine/rounded clips,
+at most 32 fragments, 8 positive non-unit opacity groups, 128 samples and 65,536
+device pixels. A witness must paint outside every non-unit opacity group and
+after all selected dispatches **and** every enclosing selected group composite.
+It still requires an original opaque single fill, independent replay alpha 255,
+nonzero selected alpha, and equal full/counterfactual pixels at the sample.
+Vector masks, borders, shadows, gradients and other paint remain unsupported.
+
+This deliberately leaves cover within a faded group inconclusive. A near-opaque
+group can quantize its replay alpha to 255 without becoming an eligible witness.
+Fresh Chrome controls cover selected and nested groups with an external opaque
+cover, an opaque cover inside a group, a near-opaque group, and shared root
+opacity. Completed blend chronology is evidence about this immutable native
+scene, not live frame freshness, universal pixel ownership or browser parity
+away from the declared samples.
