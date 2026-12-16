@@ -97,16 +97,17 @@ function childEdge(parent, node) {
   return false;
 }
 
+function validShadowHost(host, node) {
+  try { if (isCssHostProxy(host)) return false; } catch { return false; }
+  return ownValue(host, '__shadow') === node;
+}
 function rootEdge(node, index, strict) {
   const shadow = ownValue(node, '__isShadowRoot', false);
   if (shadow === UNKNOWN) return UNKNOWN;
   if (!shadow) return index < 0 ? DETACHED : UNKNOWN;
   if(descriptorOf(node,'host'))return UNKNOWN;
   const host = readShadowHost ? readShadowHost(node) : UNKNOWN;
-  if (strict) {
-    try { if (isCssHostProxy(host)) return UNKNOWN; } catch { return UNKNOWN; }
-    if (ownValue(host, '__shadow') !== node) return UNKNOWN;
-  }
+  if (strict && !validShadowHost(host, node)) return UNKNOWN;
   return host;
 }
 

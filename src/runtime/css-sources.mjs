@@ -11,14 +11,21 @@ const descriptor = Object.getOwnPropertyDescriptor;
 const identity = (value) => value;
 const UNKNOWN = Symbol('unknown CSS source provenance');
 
+function descriptorValue(value) {
+  if (value === undefined) return undefined;
+  return 'value' in value ? value.value : UNKNOWN;
+}
+function elementLocalName(node, key) {
+  return descriptor(node,key) ? UNKNOWN : localName.call(node);
+}
 function own(node, key) {
-  if(key==='localName' && isRuntimeElement(node))return descriptor(node,key)?UNKNOWN:localName.call(node);
+  if(key==='localName' && isRuntimeElement(node))return elementLocalName(node,key);
   if (key === 'parentNode' && isNativeCssNode(node)) {
     try { return readNativeCssParent(node); } catch { return UNKNOWN; }
   }
   const value = descriptor(node, key);
   if (key === '_data' && value && value.writable !== true) return UNKNOWN;
-  return value === undefined ? undefined : 'value' in value ? value.value : UNKNOWN;
+  return descriptorValue(value);
 }
 function rawMedia(value) {
   if (typeof value === 'string') return value;

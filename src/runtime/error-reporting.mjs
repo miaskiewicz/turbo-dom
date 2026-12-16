@@ -12,12 +12,16 @@ const reportingStackGetter = reportingDescriptor(new reportingError(), 'stack')?
 const reportingPrepareStack = reportingDescriptor(reportingError, 'prepareStackTrace');
 const reportingStackPattern = /(?:\(|\s)([^()\n]+):(\d+):(\d+)\)?$/m;
 const reportingStackMatch = RegExp.prototype.exec, reportingTrim = String.prototype.trim, reportingNumber = Number;
+function originalErrorStack(error) {
+  const stack = reportingDescriptor(error, 'stack');
+  const prepare = reportingDescriptor(reportingError, 'prepareStackTrace');
+  if (!reportingStackGetter || stack?.get !== reportingStackGetter) return false;
+  return prepare?.value === reportingPrepareStack?.value && prepare?.get === reportingPrepareStack?.get;
+}
 function errorLocation(error) {
   try {
     if (typeof reportingIsError !== 'function' || !reporterApply(reportingIsError, reportingError, [error])) return {};
-    const stack = reportingDescriptor(error, 'stack');
-    const prepare = reportingDescriptor(reportingError, 'prepareStackTrace');
-    if (!reportingStackGetter || stack?.get !== reportingStackGetter || prepare?.value !== reportingPrepareStack?.value || prepare?.get !== reportingPrepareStack?.get) return {};
+    if (!originalErrorStack(error)) return {};
     const text = reporterApply(reportingStackGetter, error, []);
     if (typeof text !== 'string') return {};
     const match = reporterApply(reportingStackMatch, reportingStackPattern, [text]);

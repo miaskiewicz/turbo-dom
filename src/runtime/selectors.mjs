@@ -1272,13 +1272,16 @@ function matchListPseudo(el, p) {
   return parsed.list.some((cx) => matchComplex(el, cx));
 }
 const LIST_MATCH = new Set(['not', 'is', 'where', '-webkit-any', 'has']);
+function directionMatches(el, value) {
+  return (value === 'rtl' || value === 'ltr') && isRtl(el) === (value === 'rtl');
+}
 function matchLogicalPseudo(el, p) {
   if (LIST_MATCH.has(p.name)) return matchListPseudo(el, p);
   if (p.name === 'link' || p.name === 'any-link') return isLink(el);
   if (p.name === 'defined') return selectorDefined(el);
   if (p.name === 'target') return !activeFacts&&selectorTargetElement(el);
   if (p.name === 'lang') return langMatches(el, p.parsed.v);
-  if (p.name === 'dir') return (p.parsed.v === 'rtl' || p.parsed.v === 'ltr') && isRtl(el) === (p.parsed.v === 'rtl');
+  if (p.name === 'dir') return directionMatches(el, p.parsed.v);
   return matchCssStatePseudo(el, p);
 }
 // element state; form state reads the live PROPERTY first (what React sets), then the attribute

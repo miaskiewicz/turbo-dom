@@ -715,10 +715,11 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   }
 
   const namedWindowValue=createWindowNamedAccess(document);
+  const isWindowAlias = key => key === 'window' || key === 'self' || key === 'globalThis' || key === 'parent' || key === 'top';
   const windowHandler = {
     __proto__:windowHandlerPrototype,
     get(t, k) {
-      if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return windowProxy;
+      if (isWindowAlias(k)) return windowProxy;
       if (k in t) {materializeTextRealm(t,k);return t[k];}
       if (k in STATIC_BASE) return STATIC_BASE[k];
       if(k in lazy || k in SHARED_LAZY)return materializeLazy(t,k,lazy,touched);
@@ -727,7 +728,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     set(t, k, v) { materializeTextRealm(t,k); if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
     has(t, k) {
       return k in t || k in STATIC_BASE || k in lazy || k in SHARED_LAZY ||
-        k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top' || namedWindowValue(k)!==undefined;
+        isWindowAlias(k) || namedWindowValue(k)!==undefined;
     },
     // so vi.spyOn(window, 'scrollTo'/'open'/…) finds STATIC_BASE methods as own
     // props; spyOn then defineProperty's the spy onto base (target), shadowing it.
