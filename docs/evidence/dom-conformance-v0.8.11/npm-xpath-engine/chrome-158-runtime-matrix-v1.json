@@ -1,0 +1,212 @@
+{
+  "mode": "chrome-158",
+  "actualPiControlAccepted": false,
+  "sourceFilesSha256": {
+    "src/runtime/xpath.mjs": "79cddc63990d384e493d9aec4e76acbfa118ec4cee88cdbd924cb1e12ba85cf9",
+    "src/runtime/xpath-facade.js": "fdf374872a906b57222e906b994d01996d0cac31b6fae1ed06da88e92e2ccee8",
+    "src/runtime/dom.mjs": "422f0e712e90550315af085c17bdc8282d856c5fbfba929f1254e8d2f2981d95",
+    "src/runtime/window.mjs": "9f6fd8312a2099606789c30fa86b03509d137f79b44b57ddfcf2472c82fef3c4",
+    "src/vendor/xpath.cjs": "4ee74ef09301a2c5c5ce194367286fda65b65e589150456d5a9d19bc6b517224"
+  },
+  "result": {
+    "pathRows": [
+      [
+        "/html/body/section/p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "P",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "p[2]",
+        [
+          [
+            1,
+            "P",
+            "betanested"
+          ]
+        ]
+      ],
+      [
+        "p/@data-key",
+        [
+          [
+            2,
+            "data-key",
+            "one"
+          ],
+          [
+            2,
+            "data-key",
+            "two"
+          ]
+        ]
+      ],
+      [
+        "p[1] | p[2]/b",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ],
+          [
+            1,
+            "B",
+            "nested"
+          ]
+        ]
+      ],
+      [
+        "p[2]/preceding-sibling::p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ]
+        ]
+      ],
+      [
+        "p[1]/following::p",
+        [
+          [
+            1,
+            "P",
+            "betanested"
+          ],
+          [
+            1,
+            "P",
+            "outside"
+          ]
+        ]
+      ],
+      [
+        "p[2]/b/preceding::p",
+        [
+          [
+            1,
+            "P",
+            "alpha"
+          ]
+        ]
+      ]
+    ],
+    "scalars": [
+      2,
+      "betanested",
+      true
+    ],
+    "nullable": [
+      true,
+      true
+    ],
+    "attributes": [
+      true,
+      true,
+      true,
+      "one",
+      true,
+      true
+    ],
+    "inferred": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "compiled": [
+      true,
+      true
+    ],
+    "evaluated": [
+      2,
+      true,
+      true
+    ],
+    "mutation": [
+      true,
+      "InvalidStateError",
+      2,
+      true,
+      true,
+      false
+    ],
+    "namespaces": [
+      [
+        "x",
+        "a"
+      ],
+      true,
+      true,
+      0
+    ],
+    "shadow": [
+      true,
+      true,
+      true
+    ],
+    "errors": [
+      "SyntaxError",
+      "TypeError",
+      "TypeError",
+      "NamespaceError",
+      "SyntaxError",
+      "SyntaxError",
+      "NotSupportedError",
+      "TypeError",
+      "TypeError"
+    ]
+  },
+  "admissionGaps": [
+    {
+      "case": "result-type-42",
+      "chrome": null,
+      "npm": "TypeError"
+    },
+    {
+      "case": "variable-compilation",
+      "chrome": null,
+      "npm": "SyntaxError"
+    }
+  ]
+}

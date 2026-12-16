@@ -1,0 +1,145 @@
+{
+  "sourceCommit": "910a489ba987427162b8042277b25bda7df43a42",
+  "baseCommit": "d8ddfe2b9",
+  "kind": "Bounded real npm XPath backend; targeted nullable WPT and fresh Chrome positive-query controls; two explicit admission gaps",
+  "node": "26.11.0",
+  "providerSha256": "4ee74ef09301a2c5c5ce194367286fda65b65e589150456d5a9d19bc6b517224",
+  "sourceFilesSha256": {
+    "src/runtime/xpath.mjs": "991f6fd43c7a86561c4242c1016f46ce49e5d12eaf3f30b4f961f0aab779f42c",
+    "src/runtime/xpath-facade.js": "fdf374872a906b57222e906b994d01996d0cac31b6fae1ed06da88e92e2ccee8",
+    "src/runtime/dom.mjs": "422f0e712e90550315af085c17bdc8282d856c5fbfba929f1254e8d2f2981d95",
+    "src/runtime/window.mjs": "9f6fd8312a2099606789c30fa86b03509d137f79b44b57ddfcf2472c82fef3c4",
+    "src/vendor/xpath.cjs": "4ee74ef09301a2c5c5ce194367286fda65b65e589150456d5a9d19bc6b517224"
+  },
+  "files": [
+    {
+      "path": "chrome-158-nullable-original-traced-v1.json.gz",
+      "sha256": "09a097c3f837925233b073fe1fe4f0230983f99f33d9ac7e5c71c99691748e63",
+      "rawSha256": "0080f2db5aa53e11eeb567ae668909314d7329960dbcfd26277ed932f74a191b"
+    },
+    {
+      "path": "chrome-158-nullable-original-traced-v2.json.gz",
+      "sha256": "10789d57882f6f3c8199a8090cc97eb41534e2a58966c4fb1b2001af09648c76",
+      "rawSha256": "faf108dbc98405bc9d7493530cdddf662ae4f866d3bf9d0852c18bcf2dacb81f"
+    },
+    {
+      "path": "chrome-158-runtime-matrix-v1.json",
+      "sha256": "54f536c04211907afe313d2d9292ee90aa9fa53b0ce1e9139d3960ca58efca0e"
+    },
+    {
+      "path": "chrome-158-runtime-matrix-v2.json",
+      "sha256": "bab1865640546c702e57d6081d501a8a4edfc39abc60e391b6e7c0696336d7fb"
+    },
+    {
+      "path": "chrome-158-runtime-v1.json",
+      "sha256": "ae8db142f9955310031f10a8fa6b0c97e9b1475889957beb01eea1bd787aadf8"
+    },
+    {
+      "path": "spec-nullable-original-traced-v1.json.gz",
+      "sha256": "4fca4d167061871c21fdd55a9a4b657df5f1459289498b46e06b57b628bfe10d",
+      "rawSha256": "023cc13db27dff2d7719b350cbc38b16b2ae0135f2fdeb4bb77167ad260ed47f"
+    },
+    {
+      "path": "spec-nullable-original-traced-v2.json.gz",
+      "sha256": "73f790a20e053b283bd47372f949fb67703ae6246f9a5b9ed1e3ba804c1b7886",
+      "rawSha256": "8a6e9f07b62552bdfacfe63df92835b3f90665820ef01958d6b408dfd5475c26"
+    },
+    {
+      "path": "spec-runtime-matrix-v1.json",
+      "sha256": "f4bdbe68f4dd71f903688117ffa96712f3a1ce41a6b025f36ca1687a379210ef"
+    },
+    {
+      "path": "spec-runtime-matrix-v2.json",
+      "sha256": "7106b09e6cadd6e800d3b519e560f93bcee124e95168107d39b7477e6f34d35b"
+    }
+  ],
+  "logs": [
+    {
+      "path": "original-normal-hook.log.gz",
+      "sha256": "4f92bc73c2a0388a6ac2dc7e279d2223b7f96928cf05f27802ab252c5aa57319",
+      "rawSha256": "eee5c3a81b5eb9a6511551af89b5ff15f17f4a33dbe490460ebaadd6b1d35946"
+    },
+    {
+      "path": "qname-combined-normal.log.gz",
+      "sha256": "321742c2306932dcea725c55b523576f73622b0952b781715d1c4f2af38b2f63",
+      "rawSha256": "029f442f3f9b535055837c49ce95f4031a7dc5adb7557e1deb486d97d0026ae2"
+    },
+    {
+      "path": "bare-capability-normal.log.gz",
+      "sha256": "771879972edf3b821dd442b3688b47bc934b5155e870558f7ffa8dac68d04624",
+      "rawSha256": "1c68e1b5d484a54c03cf38454ade861aae42074268d8c180bea7db1f4e3646ba"
+    },
+    {
+      "path": "final-security-normal.log.gz",
+      "sha256": "22e11b4f1b65888b24ac93610ca35bbdc16b4409af5fd7cca0d029c846e9af7a",
+      "rawSha256": "2f540be130026f3f3f038c1ef6b7d6a05b37e21fec1079954b68236833c14bf6"
+    },
+    {
+      "path": "final-focused.log.gz",
+      "sha256": "40af937dd0d5fed80c831f097750473d3ebc79572d554c685d3ac76ea831ba5d",
+      "rawSha256": "a3b63fb9306f80444efe641e25542c395544080f0a0b5ae7b8abb7519cfb7c77"
+    },
+    {
+      "path": "full-harness.log.gz",
+      "sha256": "0c5f29d936e71db8b22bd7a4374ef232c5b2b2db1d713b1e47488dfcaad8ba2e",
+      "rawSha256": "5bae8b1aa0400dc5ce7d85d28c0ae0a5ea8428ca0ca7712e536148453ca0c175"
+    },
+    {
+      "path": "fresh-napi.log.gz",
+      "sha256": "fb665861f40901c4cde3e52fc5d4fc69006002993e7656338c236d93cb3f9560",
+      "rawSha256": "72563a196e711ea61e76b902ca872ead0fed7306ee9edd8921cdb5bf492728c6"
+    },
+    {
+      "path": "actual-wasm-parser.log.gz",
+      "sha256": "7fb5e71df79bc7cd9ac08121965bfb0309764b4c1c234c97eed2040120a7acfb",
+      "rawSha256": "ff7851da7a06f7671fb7545905cb8d1dba895e95df1d5b9f0498a37a33b2ca7f"
+    },
+    {
+      "path": "target-v2.log.gz",
+      "sha256": "782585dbcb7ae8f322d6479a361af78ccd87c534534b29bcce83bc0d83e13cdf",
+      "rawSha256": "585ed5e53985f4dd4b18814f448c4eee867ce49d648b526cca98d00a9f90bdb9"
+    },
+    {
+      "path": "pack-assets.log.gz",
+      "sha256": "0dc95d1f60d73b2b06bce22134ab5dbd7a1c429869c74e39fd43d9769b6573f8",
+      "rawSha256": "fea6d7ae20658c3978d24d7377379fe5caccde06afd0c3f168b9451af081be64"
+    },
+    {
+      "path": "chrome-wrapper.log.gz",
+      "sha256": "c338e75aae492813a9b530c3d89801e6ea9eaa5f5e00c3b5dab340ef6e76ae30",
+      "rawSha256": "029aba819cf0890fd810ebc9c47b7e77b1f638aa54797345ebb9723ce4ac66ae"
+    },
+    {
+      "path": "initial-security-regression-failure.log.gz",
+      "sha256": "0caa8383f026aa58db54d91aa523913607843d6eb54c60cdcc110e5576705111",
+      "rawSha256": "ff2a0d5cc803feb861d6b257270412e4755ab59a45ede2f238562ca3710e44c2"
+    }
+  ],
+  "gates": {
+    "requiredNormal": {
+      "tests": 2393,
+      "pass": 2390,
+      "fail": 0,
+      "skipped": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.36,
+      "promiseHostRequired": true
+    },
+    "harness": {
+      "tests": 868,
+      "pass": 590,
+      "fail": 0,
+      "skipped": 278,
+      "scope": "before final exception-only hardening; normal/focused/targeted gates repeated afterward"
+    },
+    "nativeSourceChanges": false
+  },
+  "payloads": {
+    "turbo-dom-parser.darwin-arm64.node": "ba72b58e6aa51d47a6374e3960299075e0f8e2e3580b01738b13df994b9fa02e",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "native-css/turbo-dom-css.darwin-arm64.node": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe",
+    "pkg/turbo_dom_parser_bg.wasm": "7f7fb33f52ead6136842ade5fb4af5bd4aab282fae6c41c9fc61287efd06bbe0"
+  }
+}
