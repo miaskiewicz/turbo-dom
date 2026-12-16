@@ -50,6 +50,19 @@ fn formatting_child_count(element: &crate::style::StyledElement) -> usize {
 fn proof_without_whitespace(
     element: &crate::style::StyledElement,
 ) -> Option<crate::style::StyledElement> {
+    fn prune(element: &mut crate::style::StyledElement) {
+        let children = std::mem::take(&mut element.children);
+        element.children = children
+            .into_iter()
+            .filter(|node| !ignored_whitespace(element, node))
+            .collect();
+        for node in &mut element.children {
+            if let StyledNode::Element(child) = node {
+                prune(child);
+            }
+        }
+    }
+
     let mut pending = vec![element];
     let mut budget = 4096usize;
     let mut found = false;
@@ -64,18 +77,6 @@ fn proof_without_whitespace(
     }
     if !found {
         return None;
-    }
-    fn prune(element: &mut crate::style::StyledElement) {
-        let children = std::mem::take(&mut element.children);
-        element.children = children
-            .into_iter()
-            .filter(|node| !ignored_whitespace(element, node))
-            .collect();
-        for node in &mut element.children {
-            if let StyledNode::Element(child) = node {
-                prune(child);
-            }
-        }
     }
     let mut out = element.clone();
     prune(&mut out);
@@ -584,9 +585,11 @@ fn validate_nodes(
                 allow_will_change: scope.allow_will_change,
                 allow_grid: scope.allow_grid,
                 parent_flex_or_grid: flex_here,
-                parent_simple_flex: (!matches!(display, Display::Grid | Display::InlineGrid)
-                    || scope.allow_grid)
-                    && (display != Display::InlineFlex || scope.allow_grid)
+                parent_simple_flex: (scope.allow_grid
+                    || !matches!(
+                        display,
+                        Display::Grid | Display::InlineGrid | Display::InlineFlex
+                    ))
                     && (!matches!(display, Display::Flex | Display::InlineFlex)
                         || formatting_child_count(element) <= 1
                         || scope.allow_grid)
@@ -788,15 +791,6 @@ pub(crate) fn safe_inline_flex_parent(element: &crate::style::StyledElement) -> 
 }
 
 fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usize) -> bool {
-    let normalized = proof_without_whitespace(element);
-    let element = normalized.as_ref().unwrap_or(element);
-    let direction = element.style.get("flex-direction").unwrap_or("row").trim();
-    if !(minimum..=8).contains(&element.children.len())
-        || !matches!(direction, "column" | "column-reverse")
-        || !initial_or(&element.style, "flex-wrap", &["nowrap"])
-    {
-        return false;
-    }
     fn transpose(element: &crate::style::StyledElement) -> Option<crate::style::StyledElement> {
         let mut out = element.clone();
         for (x, y) in [
@@ -837,6 +831,16 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
             Some(StyledNode::Element(transpose(child)?))
         }).collect::<Option<_>>()?;
         Some(out)
+    }
+
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let direction = element.style.get("flex-direction").unwrap_or("row").trim();
+    if !(minimum..=8).contains(&element.children.len())
+        || !matches!(direction, "column" | "column-reverse")
+        || !initial_or(&element.style, "flex-wrap", &["nowrap"])
+    {
+        return false;
     }
     let mut column = element.clone();
     let indefinite_main = element
@@ -1277,7 +1281,7 @@ fn literal_flex_widths(
     available: f64,
     sizes: &[(f32, f32)],
 ) -> Option<Vec<f64>> {
-    let mut bases = Vec::new();
+    let mut flex_sizes = Vec::new();
     let mut grows = Vec::new();
     let mut shrinks = Vec::new();
     for (node, (width, _)) in element.children.iter().zip(sizes) {
@@ -1293,7 +1297,7 @@ fn literal_flex_widths(
         let factor = |name, default| -> Option<f64> {
             match child.style.get(name) {
                 None => Some(default),
-                // Keep native f32 factor weights finite after multiplying by bases.
+                // Keep native f32 factor weights finite after multiplying by flex_sizes.
                 Some(value) if finite_css_number(value, false) => value
                     .trim()
                     .parse::<f64>()
@@ -1324,17 +1328,17 @@ fn literal_flex_widths(
             }
             _ => return None,
         };
-        bases.push(f64::from(basis));
+        flex_sizes.push(f64::from(basis));
     }
-    let initial_free = available - bases.iter().sum::<f64>();
+    let initial_free = available - flex_sizes.iter().sum::<f64>();
     let grow = initial_free >= 0.0;
     let factors = if grow { grows } else { shrinks };
-    let mut used = bases.clone();
+    let mut used = flex_sizes.clone();
     let mut frozen: Vec<_> = factors.iter().map(|factor| *factor == 0.0).collect();
-    for _ in 0..=bases.len() {
+    for _ in 0..=flex_sizes.len() {
         let mut free = available
-            - (0..bases.len())
-                .map(|i| if frozen[i] { used[i] } else { bases[i] })
+            - (0..flex_sizes.len())
+                .map(|i| if frozen[i] { used[i] } else { flex_sizes[i] })
                 .sum::<f64>();
         let sum: f64 = factors
             .iter()
@@ -1349,19 +1353,22 @@ fn literal_flex_widths(
             if grow {
                 factors[i]
             } else {
-                factors[i] * bases[i]
+                factors[i] * flex_sizes[i]
             }
         };
-        let total: f64 = (0..bases.len()).filter(|i| !frozen[*i]).map(weight).sum();
+        let total: f64 = (0..flex_sizes.len())
+            .filter(|i| !frozen[*i])
+            .map(weight)
+            .sum();
         if total == 0.0 {
             break;
         }
         let mut changed = false;
-        for i in 0..bases.len() {
+        for i in 0..flex_sizes.len() {
             if frozen[i] {
                 continue;
             }
-            let proposed = bases[i] + free * weight(i) / total;
+            let proposed = flex_sizes[i] + free * weight(i) / total;
             if proposed < 0.0 {
                 used[i] = 0.0;
                 frozen[i] = true;
@@ -1484,8 +1491,7 @@ fn safe_single_grid_parent(element: &crate::style::StyledElement) -> bool {
     width > 0.0
         && width <= 4096.0
         && (f64::from(width) * 64.0).fract() == 0.0
-        && height >= 0.0
-        && height <= 4096.0
+        && (0.0..=4096.0).contains(&height)
         && (f64::from(height) * 64.0).fract() == 0.0
         && grid_child_axes_aligned(owner, width, height)
 }
@@ -1561,7 +1567,7 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
         return false;
     };
     let mut sizes = Vec::new();
-    let mut bases = Vec::new();
+    let mut flex_sizes = Vec::new();
     let mut owners = 0;
     for node in &element.children {
         let StyledNode::Element(child) = node else {
@@ -1608,7 +1614,7 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
             },
         };
         sizes.push((w, h));
-        bases.push(f64::from(basis));
+        flex_sizes.push(f64::from(basis));
     }
     if owners == 0 {
         return false;
@@ -1616,7 +1622,7 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
     let mut lines = Vec::new();
     let mut start = 0;
     let mut used = 0.0;
-    for (index, basis) in bases.iter().enumerate() {
+    for (index, basis) in flex_sizes.iter().enumerate() {
         let before = if index > start {
             f64::from(column_gap)
         } else {
@@ -1631,7 +1637,7 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
             used = next;
         }
     }
-    lines.push(start..bases.len());
+    lines.push(start..flex_sizes.len());
     let mut heights: Vec<_> = lines
         .iter()
         .map(|line| {
@@ -1674,7 +1680,9 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
         if !exact(stretch) {
             return false;
         }
-        heights.iter_mut().for_each(|height| *height += stretch);
+        for height in &mut heights {
+            *height += stretch;
+        }
         (0.0, 0.0)
     } else {
         match flex_alignment_spaces(content, lines.len(), extra) {
@@ -1774,32 +1782,6 @@ fn flex_alignment_spaces(value: &str, count: usize, free: f64) -> Option<(f64, f
 // Explicit tracks give each item a definite containing-block frame.
 // The live certificate binds every sibling and descendant to this layout.
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
-    let normalized = proof_without_whitespace(element);
-    let element = normalized.as_ref().unwrap_or(element);
-    let flow = element.style.get("grid-auto-flow").unwrap_or("row");
-    if !flow
-        .split_ascii_whitespace()
-        .any(|token| token.eq_ignore_ascii_case("column"))
-    {
-        return safe_multi_grid_rows(element);
-    }
-    if !css_whitespace_only(flow) {
-        return false;
-    }
-    let mut flags = 0;
-    for token in flow.split_ascii_whitespace() {
-        let flag = if token.eq_ignore_ascii_case("column") {
-            1
-        } else if token.eq_ignore_ascii_case("dense") {
-            2
-        } else {
-            return false;
-        };
-        if flags & flag != 0 {
-            return false;
-        }
-        flags |= flag;
-    }
     fn transpose(element: &crate::style::StyledElement) -> Option<crate::style::StyledElement> {
         let mut out = element.clone();
         for (x, y) in [
@@ -1841,6 +1823,33 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
             Some(StyledNode::Element(transpose(child)?))
         }).collect::<Option<_>>()?;
         Some(out)
+    }
+
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let flow = element.style.get("grid-auto-flow").unwrap_or("row");
+    if !flow
+        .split_ascii_whitespace()
+        .any(|token| token.eq_ignore_ascii_case("column"))
+    {
+        return safe_multi_grid_rows(element);
+    }
+    if !css_whitespace_only(flow) {
+        return false;
+    }
+    let mut flags = 0;
+    for token in flow.split_ascii_whitespace() {
+        let flag = if token.eq_ignore_ascii_case("column") {
+            1
+        } else if token.eq_ignore_ascii_case("dense") {
+            2
+        } else {
+            return false;
+        };
+        if flags & flag != 0 {
+            return false;
+        }
+        flags |= flag;
     }
     let Some(mut rows) = transpose(element) else {
         return false;
@@ -2130,14 +2139,13 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
         };
         let row_height = row_heights[index / tracks.len()];
         let relative_height = relative_grid_height(child, row_height);
-        let h = match relative_height {
-            Some(height) => height,
-            None => {
-                let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
-                    return false;
-                };
-                height
-            }
+        let h = if let Some(height) = relative_height {
+            height
+        } else {
+            let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
+                return false;
+            };
+            height
         };
         if (relative_width.is_none() && w != track)
             || (row_flex && h > row_height)

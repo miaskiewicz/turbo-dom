@@ -55,8 +55,8 @@ pub enum LayerPaintContentKind {
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct LayerFragmentContent {
     pub fragment_id: usize,
-    /// A proven native ::marker owner. Anonymous fragments do not acquire a
-    /// guessed source ID or ::before/::after attribution.
+    /// A proven native `::marker` owner. Anonymous fragments do not acquire a
+    /// guessed source ID or `::before/::after` attribution.
     pub marker_owner_source_id: Option<u64>,
     pub content: LayerPaintContentKind,
 }
@@ -113,6 +113,7 @@ impl LayoutSnapshot {
     ///
     /// Glyph/source provenance is present only when the underlying snapshot
     /// captured it; shaped paint text remains available for box-only snapshots.
+    #[must_use]
     pub fn capture_layer_paint_content(
         &self,
         identity: LayerCaptureIdentity,
@@ -178,11 +179,11 @@ impl LayoutSnapshot {
                             glyphs
                                 .iter()
                                 .zip(&run.glyphs)
-                                .filter_map(|(glyph, source)| {
-                                    (!(source.source.collapsed_whitespace
-                                        && source.source.advance == 0.0))
-                                        .then(|| glyph.text(text))
+                                .filter(|(_, source)| {
+                                    !(source.source.collapsed_whitespace
+                                        && source.source.advance == 0.0)
                                 })
+                                .map(|(glyph, _)| glyph.text(text))
                                 .collect::<String>()
                         });
                         let units = units
