@@ -525,9 +525,14 @@ it can publish bytes. Host-published image state overrides pending builtin work.
 The host must capture its task driver with `capture_popover_scheduler` before loading;
 this also starts initial parsed inline PNGs. Completion runs in a microtask, followed
 by a trusted load/error task and decode promise settlement. No driver rejects with
-`NotSupportedError`. Native src/Attr writes start loads; source access or canvas use
-also catches parsed/adopted sources. Later parser insertions without any such access
-still need host discovery. Network fetch, responsive requests, SVG/other image formats,
+`NotSupportedError`. Native src/Attr writes and insertion hooks start loads without
+reading source properties. This includes innerHTML/outerHTML/insertAdjacentHTML,
+Range fragments and shadow roots, connected or detached. Template/inert documents
+stay idle; adopting or inserting their images into an active owner starts the load.
+Hooks walk native nodes and retain image identities across reentrant mutation consumers.
+Host-published state still overrides builtin requests. Incremental document.write/parser
+streams, detached clones before insertion and fresh-element cache-hit timing are not
+covered by this discovery contract. Network fetch, responsive requests, SVG/other image formats,
 full decoding profiles and direct PNG-to-VideoFrame format conversion remain unsupported.
 Chrome 158 load order, pattern/ImageBitmap pixels and source-cancel controls are in
 `src/image_png_chrome158.json`. Dense PNG and ImageBitmap pattern controls cover every
@@ -544,7 +549,8 @@ across every admitted color/bit-depth form are checked in
 `src/image_png_interlace_chrome158.json`. The strict decoder rejects truncated pass
 streams without publishing partial pixels, even where Chrome accepts a partial frame.
 RGB8 transparency keys, channel near misses and Adam7 forms have exact controls in
-`src/image_png_rgb_key_chrome158.json`.
+`src/image_png_rgb_key_chrome158.json`. Cold insertion timing, inert/template activation,
+removal and src replacement are pinned in `src/image_png_insertion_chrome158.json`.
 
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path

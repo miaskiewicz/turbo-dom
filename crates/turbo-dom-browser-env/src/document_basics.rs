@@ -528,6 +528,7 @@ pub fn adopt<'s>(
     });
     template_contents::relocate(scope, node);
     custom_elements::adopted(scope, node);
+    image_png::discover(scope, node);
     if let Some(focus) = removed_focus {
         focus_removal_end(scope, focus);
     }

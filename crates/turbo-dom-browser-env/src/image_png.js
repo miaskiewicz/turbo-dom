@@ -19,17 +19,18 @@
     api.flush(image);
   };
   const ensure=(image,force)=>{
-    const info=api.info(image),record=api.record(image),old=request(image);
-    if(!force&&old&&old.url===info.url&&(!old.builtin||old.ownerKey===native('owner',image))&&old.responsive===info.responsive)return true;
-    const supported=!info.responsive&&apply(test,/^data:image\/png(?:;|,)/i,[info.url]);
-    if(!old&&!supported)return false;
+    const info=api.info(image),record=api.record(image),old=request(image),active=native('active',image);
+    if(!force&&old&&old.url===info.url&&(!old.builtin||(old.ownerKey===native('owner',image)&&old.active===active))&&old.responsive===info.responsive)return true;
+    const png=!info.responsive&&apply(test,/^data:image\/png(?:;|,)/i,[info.url]),supported=png&&active;
+    if(!old&&!png)return false;
     // Invalidate before changing the token so old decode waiters reject.
     if(old){old.waiting=false;old.error=null;}
     api.clearRequest(image);
     api.invalidate(image);
     const prior=own(record,'imageState')?record.imageState:null;
-    const job={__proto__:null,url:info.url,ownerKey:native('owner',image),responsive:info.responsive,waiting:supported,error:null,builtin:supported};
+    const job={__proto__:null,url:info.url,ownerKey:native('owner',image),responsive:info.responsive,waiting:supported,error:null,builtin:png,active};
     save(record,job);
+    if(png&&!active){api.publish(image,{complete:true,naturalWidth:0,naturalHeight:0,currentSrc:''},true);return true;}
     if(!supported){
       const moved=old&&old.builtin&&old.ownerKey!==native('owner',image);
       api.publish(image,{complete:!info.url&&!info.responsive,naturalWidth:moved?0:prior?prior.naturalWidth:0,
@@ -64,7 +65,7 @@
     bind(value){api=value;},ensure,
     changed(image){
       const old=request(image),info=api.info(image);
-      if(old&&old.builtin&&!old.waiting&&!old.error&&old.url===info.url&&(!old.builtin||old.ownerKey===native('owner',image))&&old.responsive===info.responsive){
+      if(old&&old.builtin&&old.active&&!old.waiting&&!old.error&&old.url===info.url&&(!old.builtin||old.ownerKey===native('owner',image))&&old.responsive===info.responsive){
         old.waiting=true;
         if(!native('schedule',image,()=>settle(image,old,'load'))){old.waiting=false;old.error='NotSupportedError';api.flush(image);}
         return true;
