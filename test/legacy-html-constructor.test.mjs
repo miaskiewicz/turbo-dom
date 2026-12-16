@@ -6,14 +6,14 @@ import{runInNewContext}from'node:vm';
 import{createEnvironment}from'../src/runtime/index.mjs';
 import{createDefaultCssCapture}from'../src/runtime/css-default-capture.mjs';
 import{loadNativeCss}from'./opt-in-helpers/native.mjs';
-const source=readFileSync(new URL('../scripts/legacy-element-constructor-probe.js',import.meta.url),'utf8'),probe=runInNewContext(source),control=JSON.parse(readFileSync(new URL('./fixtures/legacy-element-constructor-chrome158-v1.json',import.meta.url)));
+const source=readFileSync(new URL('../scripts/legacy-element-constructor-probe.js',import.meta.url),'utf8'),probe=runInNewContext(source),control=JSON.parse(readFileSync(new URL('./fixtures/legacy-element-constructor-chrome158-v2.json',import.meta.url)));
 for(const mode of ['chrome-158','spec']){
  test(`legacy HTMLConstructor exact profile contract in ${mode}`,()=>{
   assert.equal(createHash('sha256').update(source).digest('hex'),control.probeSha256);
   const a=createEnvironment(undefined,{domConformance:mode}),b=createEnvironment(undefined,{domConformance:mode}),reported=[];
   a.window.reportError=b.window.reportError=error=>reported.push(error.name);
   const expected=structuredClone(control.result);
-  if(mode==='spec'){expected.foreign.created[3]=true;expected.foreign.parsed[3]=true;expected.shared.b[3]=true;expected.nestedResult[1]=true;expected.prototypeGets=0;}
+  if(mode==='spec'){expected.foreign.created[3]=true;expected.foreign.parsed[3]=true;expected.shared.b[3]=true;expected.nestedResult[1]=true;expected.prototypeGets=0;expected.goodPrototypeGets=1;}
   assert.deepEqual(JSON.parse(JSON.stringify(probe(a.window,b.window))),expected);
   assert.deepEqual(reported,mode==='spec'?[]:['TypeError','TypeError','TypeError','TypeError']);
  });

@@ -7,9 +7,9 @@
     "sha256": "5a6664340350b7b5a34363f7fdb189679217579485ba9e024c9840d5c8a25219"
   },
   "rawControl": {
-    "path": "test/fixtures/legacy-element-constructor-chrome158-v1.json",
-    "sha256": "dbeca686f8f6d2d169905cec80ba302b6a7ce970eb6db61b6c21fb57fce5628f",
-    "probeSha256": "eefedc037975faf0d31ff0eba2af571b5f6a9ba21e7f2f96319308270c29799f"
+    "path": "test/fixtures/legacy-element-constructor-chrome158-v2.json",
+    "sha256": "b81657111f9f285f8b6ed1b23e15a649c76ba252268eee90040909e85a3cf994",
+    "probeSha256": "29138142d3dd59512c31b520c62136584cdf71277961ae57d9fa882e1e1dc4e4"
   },
   "controls": [
     {
@@ -37,8 +37,14 @@
         "kind": "direct",
         "id": "htmlconstructor-prototype-order"
       },
-      "standardExpected": 0,
-      "chromeObserved": 1
+      "standardExpected": [
+        0,
+        1
+      ],
+      "chromeObserved": [
+        1,
+        2
+      ]
     }
   ]
 }

@@ -116,7 +116,25 @@
 		win.document,
 		ProxyWrong,
 	);
+	let goodGets = 0;
+	class GoodProxyTarget extends win.HTMLFontElement {}
+	const ProxyGood = new Proxy(GoodProxyTarget, {
+		get(target, key, receiver) {
+			if (key === "prototype") goodGets++;
+			return Reflect.get(target, key, receiver);
+		},
+	});
+	win.customElements.define("ctor-proxy-good", ProxyGood, { extends: "font" });
+	goodGets = 0;
+	const goodProxy = observe(
+			() => new ProxyGood(),
+			win.document,
+			GoodProxyTarget,
+		),
+		goodPrototypeGets = goodGets;
 	return {
+		goodProxy,
+		goodPrototypeGets,
 		rows,
 		foreign,
 		shared,

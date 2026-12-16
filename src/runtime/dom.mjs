@@ -6397,9 +6397,9 @@ export function createWindowTextRealm(document) {
       constructor=realmConstructor(Type,Element,Element.prototype,(_args,target)=>{
         if(Type===HTMLUnknownElement)return illegal();
         const readPrototype=!customElementConstructorUsesStandard(target,document,'htmlconstructor-prototype-order'); // DOM-DEVIATION:htmlconstructor-prototype-order: Chrome158 reads NewTarget.prototype before rejecting a wrong built-in interface.
-        const prototype=readPrototype ? target.prototype : undefined;
+        if(readPrototype)void target.prototype;
         if(target===constructor)return illegal();
-        const custom=constructCustomElement(target,cssOriginApply(realmGet,legacyInterfaceNames,[Type]),document,readPrototype,prototype);if(custom!==null)return custom;
+        const custom=constructCustomElement(target,cssOriginApply(realmGet,legacyInterfaceNames,[Type]),document);if(custom!==null)return custom;
         return illegal();
       },true);
       cssOriginApply(realmSet,legacyConstructors,[Type,constructor]);

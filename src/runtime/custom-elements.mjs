@@ -355,13 +355,13 @@ export function customElementConstructorUsesStandard(target,document,decision) {
   const active=ceGet(activeConstructorDefinitions,target);
   return documentUsesStandard(active?.registry.document ?? document,decision);
 }
-export function constructCustomElement(newTarget,expectedLocalName,expectedDocument,prototypeRead=false,prototypeValue=undefined) {
+export function constructCustomElement(newTarget,expectedLocalName,expectedDocument) {
   const registry=expectedDocument===undefined?undefined:documentCustomRegistry(expectedDocument);
   const useActive=expectedDocument!==undefined && customElementConstructorUsesStandard(newTarget,expectedDocument,'htmlconstructor-active-registry'); // DOM-DEVIATION:htmlconstructor-active-registry: Chrome158 selects the constructor realm registry even during a foreign upgrade.
   const def = expectedDocument===undefined ? ceGet(definitions,newTarget) : (useActive ? ceGet(activeConstructorDefinitions,newTarget) : undefined) ?? (registry && ceGet(registry.constructors,newTarget));
   if (def === undefined || documentCustomRegistry(def.registry.document) !== def.registry) return null;
   if(expectedLocalName!==undefined && def.localName!==expectedLocalName)throw new TypeError('Illegal constructor');
-  const proto = prototypeRead ? prototypeValue : newTarget.prototype;
+  const proto = newTarget.prototype;
   const stack = def.stack;
   if (stack.length === 0) {
     const el = expectedLocalName===undefined ? def.registry.document.__newHtmlElement(def.localName) : customElementTreeNewHtmlElement(def.registry.document,def.localName);
