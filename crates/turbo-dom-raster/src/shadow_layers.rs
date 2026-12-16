@@ -250,6 +250,9 @@ pub(crate) trait PaintInput {
     fn painted_canvas(&self, _width: u32, _height: u32) {}
     fn scheduled_fragment(&self) {}
     fn own_paint(&self, _fragment: &Fragment) {}
+    fn opacity_group_alpha(&self, fragment: &Fragment) -> f32 {
+        fragment.opacity
+    }
     fn opacity_group_begin(&self, _fragment: &Fragment) {}
     fn opacity_group_composited(&self, _fragment: &Fragment) {}
 

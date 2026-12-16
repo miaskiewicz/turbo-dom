@@ -74,6 +74,9 @@ impl<I: PaintInput> PaintInput for WorkPaint<'_, I> {
         work.scheduled_fragment_visits += 1;
         self.work.set(work);
     }
+    fn opacity_group_alpha(&self, fragment: &Fragment) -> f32 {
+        self.input.opacity_group_alpha(fragment)
+    }
     fn opacity_group_begin(&self, fragment: &Fragment) {
         self.input.opacity_group_begin(fragment);
     }

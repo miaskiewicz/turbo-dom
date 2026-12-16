@@ -320,3 +320,32 @@ cover, an opaque cover inside a group, a near-opaque group, and shared root
 opacity. Completed blend chronology is evidence about this immutable native
 scene, not live frame freshness, universal pixel ownership or browser parity
 away from the declared samples.
+
+`component_inner_group_opaque_occlusion_samples` proves a narrower, explicitly
+labelled overwrite inside a shared native opacity buffer. Every selected own
+paint's actual group stack must start with the witness's nonempty group stack.
+The witness must follow all selected own paints and all deeper selected group
+composites. This admits an opaque cover in a shared faded group, including a
+cover after a deeper selected subgroup has completed. A cover in a different
+faded subgroup remains inconclusive, even when byte rounding makes the original
+full and without-selected pixels equal.
+
+The diagnostic one-fill replay keeps original group creation, stacking order,
+layer bounds, scratch origins, transforms and clips. It neutralizes only each
+original positive group's final blend alpha. It does not change captured CSS or
+skip opacity-layer allocation. The witness labels its resulting alpha255 pixel
+as `unattenuated_replay_rgba`, separately from original full/counterfactual pixels
+and selected alpha. It is not original page opacity or a universal pixel owner.
+The original opaque fill erases selected contributions in the shared buffer;
+subsequent SourceOver group blends cannot restore them. Original native
+full/counterfactual equality remains mandatory.
+
+The original external-group API keeps its conservative admission and output.
+The inner-group entry inherits the same solid-only, clip/affine and resource
+caps (including eight positive groups), and still refuses vector/group mixtures,
+borders, shadows, gradients and other paint. Fresh Chrome controls cover a
+shared half-opacity group, shared root opacity, nested shared groups, a deeper
+selected subgroup, and a different near-opaque cover subgroup. Original isolated
+witness alpha remains below255 in the positive controls, while the separately
+labelled replay coverage is255. Scope remains sampled native overwrite evidence;
+full frame capture, live host authority and general pixel ownership stay open.
