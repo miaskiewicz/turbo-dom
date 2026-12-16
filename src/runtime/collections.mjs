@@ -240,6 +240,8 @@ function platformCollection(getArray,kind,native=false,owner) {
   const prototype=watched.prototype;
   const target=collectionCreate(prototype), named=kind==='HTMLCollection';
   let proxy, fastLength=true;
+  // DOM-DEVIATION:htmlcollection-native-mutation-quirks: JS can reject standard readonly writes; Chrome quiet/throwing divergence needs the native backend.
+  const standard=()=>named&&owner!==undefined&&documentUsesStandard(collectionOwner(owner),'htmlcollection-native-mutation-quirks');
   const handler={__proto__:null,
     get(target,key,receiver) {
       if (typeof key==='string') {
@@ -277,7 +279,13 @@ function platformCollection(getArray,kind,native=false,owner) {
     },
     set(target,key,value,receiver) {
       if(key==='length') fastLength=false;
-      if(typeof key==='string' && collectionIndex(key)!==null) return true;
+      if(typeof key==='string') {
+        const index=collectionIndex(key);
+        if(index!==null) {
+          if(!standard())return true;
+          return receiver!==proxy&&index>=getArray().length?collectionReflectSet(target,key,value,receiver):false;
+        }
+      }
       const inherited=receiver!==proxy && typeof key==='string' ? visibleCollectionElement(target,key,getArray,named) : null;
       // DOM-DEVIATION:htmlcollection-inherited-name-write: Chrome blocks a derived receiver's named write; Web IDL ignores named properties here.
       if(inherited && !collectionIsSpec(inherited,'htmlcollection-inherited-name-write')) return false;
@@ -286,6 +294,8 @@ function platformCollection(getArray,kind,native=false,owner) {
     defineProperty(target,key,descriptor) {
       if(key==='length') fastLength=false;
       if(typeof key==='string' && collectionIndex(key)!==null) return false;
+      // Real own descriptors keep ordinary rules.
+      if(typeof key==='string'&&standard()&&!collectionReflectDescriptor(target,key)&&collectionNamedItem(getArray(),key)!==null)return false;
       return collectionReflectDefine(target,key,descriptor);
     },
     deleteProperty(target,key) {

@@ -800,7 +800,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#interface-htmlcollection",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 282
+        "line": 290
       },
       "additionalCode": [
         {
@@ -926,7 +926,12 @@
         "path": "crates/turbo-dom-browser-env/src/event_listeners.rs",
         "line": 293
       },
-      "additionalCode": [{"path":"src/runtime/events.mjs","line":587}],
+      "additionalCode": [
+        {
+          "path": "src/runtime/events.mjs",
+          "line": 587
+        }
+      ],
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-listener-errors/README.md"
       },
@@ -951,6 +956,10 @@
         {
           "path": "native-collections/collection_host.cc",
           "line": 55
+        },
+        {
+          "path": "src/runtime/collections.mjs",
+          "line": 243
         }
       ],
       "documentation": {
@@ -961,7 +970,7 @@
         "sha256": "20a35189967dfb185ad2ebb703adbf208be31b00f8f622b48316615177950b86",
         "controlId": "readonly-native-mutation"
       },
-      "rationale": "Current Web IDL rejects readonly Reflect mutations and existing indexed receiver writes, and rejects defining a supported name hidden by a prototype member. The exact pinned Chrome 158 control observes quiet acceptance, receiver writes and hidden definitions instead. Only the explicit npm public-V8 HTMLCollection prototype selects this recorded owner policy; default JS/WASM fallback limitations and native Rust behavior are not silently reclassified."
+      "rationale": "Current Web IDL rejects readonly Reflect mutations and existing indexed receiver writes, and rejects defining a supported name hidden by a prototype member. The exact pinned Chrome 158 control observes quiet acceptance, receiver writes and hidden definitions instead. The native backend supports both profiles. The JS/WASM HTMLCollection fallback now applies the same private-owner standard policy; its Chrome strict-versus-quiet engine gap remains unsupported."
     }
   ]
 }
