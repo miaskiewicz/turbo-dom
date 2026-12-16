@@ -272,7 +272,7 @@ fn grid_certificates(
         // The live witness already checked each full document-qualified ID.
         let valid_source = id.is_some() && element.source.is_some();
         let complete = complete && valid_source;
-        if display == Display::Grid && safe_grid_parent(&element.style) {
+        if display == Display::Grid && safe_single_grid_parent(element) {
             let items: Vec<_> = element
                 .children
                 .iter()
@@ -280,7 +280,7 @@ fn grid_certificates(
                 .filter(|(_, node)| !ignored_whitespace(element, node))
                 .collect();
             if let [(owner_index, StyledNode::Element(owner))] = items.as_slice() {
-                if simple_flex_item(owner) && safe_grid_item(owner) && owner.children.iter().any(|node| matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed")))) {
+                if ((simple_flex_item(owner) && safe_grid_item(owner)) || safe_relative_grid_item(owner)) && owner.children.iter().any(|node| matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed")))) {
                     if unsafe_ancestor || !complete { return None; }
                     let id = id?;
                     let mut owner_path = path.clone(); owner_path.push(*owner_index);
@@ -488,10 +488,11 @@ fn validate_nodes(
             scope
         };
         let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
+        let relative_grid = scope.parent_grid && safe_relative_grid_item(element);
         let safe_flex = scope.parent_simple_flex
-            && simple_flex_item(element)
+            && (simple_flex_item(element) || relative_grid)
             && (!scope.parent_column || safe_column_flex_item(element))
-            && (!scope.parent_grid || safe_grid_item(element));
+            && (!scope.parent_grid || safe_grid_item(element) || relative_grid);
         let contained = (supported_containment_owner(&element.style, display, safe_flex)
             && (!scope.parent_flex_or_grid || safe_flex))
             || (scope.allow_will_change
@@ -629,9 +630,7 @@ fn simple_flex_parent(
     let element = normalized.as_ref().unwrap_or(element);
     if display == Display::Grid {
         return no_generated_content
-            && ((safe_grid_parent(&element.style)
-                && matches!(element.children.as_slice(), [StyledNode::Element(_)]))
-                || safe_multi_grid_parent(element));
+            && (safe_single_grid_parent(element) || safe_multi_grid_parent(element));
     }
     if display != Display::Flex {
         return false;
@@ -1316,6 +1315,97 @@ fn literal_flex_widths(
     Some(used)
 }
 
+fn relative_grid_width(element: &crate::style::StyledElement, track: f32) -> Option<f32> {
+    match element.style.get("width") {
+        None => Some(track),
+        Some(value) if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") => {
+            Some(track)
+        }
+        Some(value) if finite_css_signed_length(value, true) => {
+            match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+                crate::layout::value::LengthPct::Pct(value) if value >= 0.0 => {
+                    Some(value * track / 100.0).filter(|width| width.is_finite())
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn safe_relative_grid_item(element: &crate::style::StyledElement) -> bool {
+    if relative_grid_width(element, 1.0).is_none() {
+        return false;
+    }
+    let mut probe = element.clone();
+    probe.style.set("width", "1px".to_owned());
+    simple_flex_item(&probe) && safe_grid_item(&probe)
+}
+
+fn grid_child_axes_aligned(element: &crate::style::StyledElement, width: f32, height: f32) -> bool {
+    element.children.iter().all(|node| {
+        if ignored_whitespace(element, node) {
+            return true;
+        }
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        [
+            ("left", width),
+            ("width", width),
+            ("top", height),
+            ("height", height),
+        ]
+        .into_iter()
+        .all(|(name, basis)| {
+            child
+                .style
+                .get(name)
+                .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE))
+                .and_then(|value| value.resolve(basis))
+                .is_some_and(|value| {
+                    value.is_finite()
+                        && value.abs() <= 4096.0
+                        && (f64::from(value) * 64.0).fract() == 0.0
+                })
+        })
+    })
+}
+
+fn safe_single_grid_parent(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    if !safe_grid_parent(&element.style) {
+        return false;
+    }
+    let [StyledNode::Element(owner)] = element.children.as_slice() else {
+        return false;
+    };
+    if simple_flex_item(owner) && safe_grid_item(owner) {
+        return true;
+    }
+    if !safe_relative_grid_item(owner) {
+        return false;
+    }
+    let Some(width) = element
+        .style
+        .get("width")
+        .and_then(grid_literal_px)
+        .and_then(|track| relative_grid_width(owner, track))
+    else {
+        return false;
+    };
+    let Some(height) = owner.style.get("height").and_then(grid_literal_px) else {
+        return false;
+    };
+    width > 0.0
+        && width <= 4096.0
+        && (f64::from(width) * 64.0).fract() == 0.0
+        && height <= 4096.0
+        && (f64::from(height) * 64.0).fract() == 0.0
+        && grid_child_axes_aligned(owner, width, height)
+}
+
 // Explicit tracks give each item a definite containing-block frame.
 // The live certificate binds every sibling and descendant to this layout.
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
@@ -1393,13 +1483,30 @@ pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> b
         let StyledNode::Element(child) = node else {
             return false;
         };
-        let Some(w) = child.style.get("width").and_then(grid_literal_px) else {
-            return false;
+        let relative_width = relative_grid_width(child, track);
+        let w = match relative_width {
+            Some(width)
+                if width > 0.0 && width <= 4096.0 && (f64::from(width) * 64.0).fract() == 0.0 =>
+            {
+                width
+            }
+            Some(_) => return false,
+            None => {
+                let Some(width) = child.style.get("width").and_then(grid_literal_px) else {
+                    return false;
+                };
+                width
+            }
         };
+        let mut sized = child.clone();
+        if relative_width.is_some() {
+            sized.style.set("width", format!("{w}px"));
+        }
+        let child = &sized;
         let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
             return false;
         };
-        if w != track
+        if (relative_width.is_none() && w != track)
             || h > 4096.0
             || h.fract() != 0.0
             || rows.as_ref().map_or_else(
