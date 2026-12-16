@@ -1,7 +1,6 @@
 // Read registry status only. This helper never publishes.
 import {spawnSync} from 'node:child_process';
-import {readFileSync,appendFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {readFileSync,appendFileSync,realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
@@ -24,7 +23,7 @@ export function releaseStatus(info, run=spawnSync) {
   return {name:info.name,version:info.version,status:classifyNpmView(result,info.version)};
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+if(process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))) {
   try {
     const {values}=parseArgs({options:{'package-json':{type:'string',default:'package.json'}}});
     const result=releaseStatus(JSON.parse(readFileSync(values['package-json'],'utf8')));
