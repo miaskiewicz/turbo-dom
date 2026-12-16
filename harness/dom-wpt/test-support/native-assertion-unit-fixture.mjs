@@ -16,4 +16,4 @@ export function compareNativeAssertionFixture(candidate,chrome,...args){return c
 export function oracleNativeAssertionFixture(candidate,chrome,...args){return failureOracle(nativeAssertionUnitBattery(candidate),chrome,...args);}
 export function applyNativeAssertionFixture(report,rows,batteries,...args){for(const battery of Object.values(batteries))nativeAssertionUnitBattery(battery);return applyRuntimeReports(report,rows,batteries,...args);}
 export function auditNativeAssertionFixture(candidate,chrome,...args){return auditPair(nativeAssertionUnitBattery(candidate),chrome,...args);}
-export function specNativeAssertionFixture(candidate){return specBatteryReport(nativeAssertionUnitBattery(candidate));}
+export function specNativeAssertionFixture(candidate){return specBatteryReport(nativeAssertionUnitBattery(structuredClone(candidate)));}

@@ -7,7 +7,8 @@ import {gunzipSync}from'node:zlib';
 import {spawnSync}from'node:child_process';
 import {fileURLToPath}from'node:url';
 import {loadStrictExpectedFailures,classifyStrictExpectedFailures}from'./strict-expected-failures.mjs';
-import {specBatteryReport}from'./battery-spec-report.mjs';
+// Add unit-only adapter metadata on a clone; frozen reports stay unchanged.
+import {specNativeAssertionFixture as specBatteryReport}from'./test-support/native-assertion-unit-fixture.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const frozen=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/strict-pi-frozen-report-v1.json.gz',import.meta.url))));
 const clone=value=>structuredClone(value),manifest=loadStrictExpectedFailures();
