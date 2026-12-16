@@ -305,9 +305,10 @@ fn grid_certificates(
         }
         if (display == Display::Flex
             && (safe_multi_row_parent(element) || safe_multi_column_parent(element)))
-            || (display == Display::Grid
+            || (display == Display::InlineFlex && safe_inline_flex_parent(element))
+            || (matches!(display, Display::Grid | Display::InlineGrid)
                 && safe_multi_grid_parent(element)
-                && !safe_single_grid_parent(element))
+                && (display == Display::InlineGrid || !safe_single_grid_parent(element)))
         {
             if unsafe_ancestor
                 || unsafe_multi_ancestor
@@ -581,12 +582,14 @@ fn validate_nodes(
                 allow_will_change: scope.allow_will_change,
                 allow_grid: scope.allow_grid,
                 parent_flex_or_grid: flex_here,
-                parent_simple_flex: (display != Display::Grid || scope.allow_grid)
-                    && (display != Display::Flex
+                parent_simple_flex: (!matches!(display, Display::Grid | Display::InlineGrid)
+                    || scope.allow_grid)
+                    && (display != Display::InlineFlex || scope.allow_grid)
+                    && (!matches!(display, Display::Flex | Display::InlineFlex)
                         || formatting_child_count(element) <= 1
                         || scope.allow_grid)
                     && simple_flex_parent(element, display, scope.allow_auto),
-                parent_grid: display == Display::Grid,
+                parent_grid: matches!(display, Display::Grid | Display::InlineGrid),
                 parent_column: matches!(display, Display::Flex | Display::InlineFlex)
                     && element
                         .style
@@ -632,9 +635,15 @@ fn simple_flex_parent(
 ) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
+    if display == Display::InlineGrid {
+        return no_generated_content && safe_multi_grid_parent(element);
+    }
     if display == Display::Grid {
         return no_generated_content
             && (safe_single_grid_parent(element) || safe_multi_grid_parent(element));
+    }
+    if display == Display::InlineFlex {
+        return no_generated_content && safe_inline_flex_parent(element);
     }
     if display != Display::Flex {
         return false;
@@ -766,10 +775,19 @@ fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
 
 // Definite empty columns obey the row proof with the physical axes exchanged.
 pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) -> bool {
+    safe_column_parent_count(element, 2)
+}
+
+pub(crate) fn safe_inline_flex_parent(element: &crate::style::StyledElement) -> bool {
+    display_of(&element.style) == Display::InlineFlex
+        && (safe_row_parent_count(element, 1) || safe_column_parent_count(element, 1))
+}
+
+fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usize) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
-    if !(2..=8).contains(&element.children.len())
+    if !(minimum..=8).contains(&element.children.len())
         || !matches!(direction, "column" | "column-reverse")
         || !initial_or(&element.style, "flex-wrap", &["nowrap"])
     {
@@ -865,10 +883,14 @@ pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) ->
         }
         .to_owned(),
     );
-    safe_multi_row_parent(&row)
+    safe_row_parent_count(&row, minimum)
 }
 
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
+    safe_row_parent_count(element, 2)
+}
+
+fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
@@ -904,7 +926,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         parent_style.remove("align-content");
     }
 
-    if !(2..=8).contains(&element.children.len())
+    if !(minimum..=8).contains(&element.children.len())
         || !style.has_cascade_provenance()
         || !safe_column_parent(&parent_style)
         || style.get("-internal-flex-gap-uncertain").is_some()
@@ -1160,6 +1182,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         match justify.trim() {
             "center" => free / 2.0,
             "end" | "flex-end" => free,
+            "space-between" if element.children.len() == 1 => 0.0,
             "space-between" => free / (element.children.len() - 1) as f64,
             "space-around" => free / (2 * element.children.len()) as f64,
             "space-evenly" => free / (element.children.len() + 1) as f64,
@@ -2046,9 +2069,12 @@ fn safe_grid_parent(style: &ComputedStyle) -> bool {
         && width.is_some()
         && width == track
         && style.get("-internal-grid-owner-uncertain").is_none()
-        && style
-            .get("display")
-            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("grid"))
+        && style.get("display").is_some_and(|v| {
+            css_whitespace_only(v)
+                && ["grid", "inline-grid"]
+                    .iter()
+                    .any(|name| v.trim().eq_ignore_ascii_case(name))
+        })
         && style
             .get("position")
             .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))

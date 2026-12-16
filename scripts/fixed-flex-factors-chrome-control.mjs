@@ -10,6 +10,9 @@ if (executableSha256 !== "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e79
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
 const browser = await chromium.launch({executablePath:values.chrome,headless:true});
 const scenarios = [
+    {size:120,items:["flex-grow:0"],justify:"space-between"},
+    {size:80,items:["",""],heights:[10,30]},
+    {size:120,items:["flex-grow:1"],justify:"center"},
     {size:120,items:["flex-grow:1","flex-grow:1"]},
     {size:160,items:["flex-grow:1","flex-grow:3"]},
     {size:120,items:["flex-grow:0.25","flex-grow:0.25"],justify:"center"},
@@ -31,20 +34,22 @@ try {
     if (browser.version() !== "158.0.8127.88") throw new Error("Chrome version mismatch");
     const page = await browser.newPage({viewport:{width:240,height:200},deviceScaleFactor:1});
     const cases = [];
+    for (const display of ["flex","inline-flex"])
     for (const autoHeight of [false,true])
     for (const direction of ["row","row-reverse","column","column-reverse"])
         for (const scenario of scenarios)
-            for (const owner of [0,1]) {
+            for (const owner of scenario.items.map((_,i)=>i)) {
                 const column=direction.startsWith("column");
-                const items=scenario.items.map((style,i)=>`<div ${i===owner?'id=p':''} style="width:${column?80:40}px;height:${column?40:80}px;${style};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?'<div id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></div>':''}</div>`).join("");
-                const html=`<!doctype html><body style="margin:0;height:1000px"><div style="position:absolute;left:40px;top:30px;display:flex;flex-direction:${direction};width:${column?80:scenario.size}px;height:${autoHeight ? "auto" : `${column?scenario.size:80}px`};justify-content:${scenario.justify||'flex-start'}">${items}</div></body>`;
+                if(display==='flex' && column && scenario.items.length===1 && (autoHeight || scenario.justify!=='center'))continue;
+                const items=scenario.items.map((style,i)=>`<div ${i===owner?'id=p':''} style="width:${column?80:40}px;height:${column?40:(scenario.heights?.[i]||80)}px;${style};${i===owner?'transform:translate(1px,2px)':''}">${i===owner?'<div id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></div>':''}</div>`).join("");
+                const html=`<!doctype html><body style="margin:0;height:1000px">${display==='inline-flex'?'<div style="position:absolute;left:40px;top:30px">':''}<div style="${display==='flex'?'position:absolute;left:40px;top:30px;':''}display:${display};flex-direction:${direction};width:${column?80:scenario.size}px;height:${autoHeight ? "auto" : `${column?scenario.size:80}px`};justify-content:${scenario.justify||'flex-start'}">${items}</div>${display==='inline-flex'?'</div>':''}</body>`;
                 await page.setContent(html);
                 await page.evaluate(()=>scrollTo(0,0));
                 const sample=()=>{const rects=["p","f"].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});const r=document.getElementById("f").getBoundingClientRect();return {rects,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||""};};
                 const initial=await page.evaluate(sample);
                 await page.evaluate(()=>scrollTo(0,20));
                 const scrolled=await page.evaluate(sample);
-                cases.push({direction,scenario,owner,autoHeight,html,initial,scrolled});
+                cases.push({display,direction,scenario,owner,autoHeight,html,initial,scrolled});
             }
     writeFileSync(values.out,JSON.stringify({browser:browser.version(),executableSha256,probeSha256:hash(readFileSync(new URL(import.meta.url))),cases},null,2)+"\n",{flag:"wx"});
 } finally { await browser.close(); }

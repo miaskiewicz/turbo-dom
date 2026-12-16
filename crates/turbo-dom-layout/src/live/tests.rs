@@ -1296,7 +1296,7 @@ fn literal_flex_factors_match_chrome158() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 256);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 570);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
@@ -1522,6 +1522,32 @@ fn relative_grid_item_widths_match_chrome158() {
 }
 
 #[test]
+fn inline_formatting_owners_bind_their_full_ancestry() {
+    use crate::cssom_view::scroll;
+    use std::collections::BTreeMap;
+    for (display, tracks, width) in [
+        ("inline-flex", "", "50px"),
+        ("inline-grid", "grid-template-columns:100px;", "auto"),
+    ] {
+        let html = |extra| {
+            format!("<!doctype html><body style='margin:0'><div id=o style='position:absolute;left:40px;top:30px'><div style='display:{display};width:100px;height:auto;{tracks}'><div style='width:{width};height:80px;transform:translate(1px,2px)'><div id=f style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div></div>{extra}</div></body>")
+        };
+        let input = html("");
+        let tree = Tree::parse(&input);
+        let (snapshot, mut styles) = grid_snapshot_with_proof_and_styles(&input)
+            .unwrap_or_else(|e| panic!("{display}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        styles
+            .get_mut(&id("o"))
+            .unwrap()
+            .style
+            .set("font-size", "20px".into());
+        assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+        assert!(grid_snapshot_with_proof(&html("<span>x</span>")).is_err());
+    }
+}
+
+#[test]
 fn implicit_grid_rows_preserve_fixed_item_frames() {
     use crate::cssom_view::{hit, metrics, scroll};
     use sha2::{Digest, Sha256};
@@ -1544,7 +1570,7 @@ fn implicit_grid_rows_preserve_fixed_item_frames() {
             ))
         )
     );
-    assert_eq!(oracle["cases"].as_array().unwrap().len(), 2162);
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 2298);
     for case in oracle["cases"].as_array().unwrap() {
         let html = case["html"].as_str().unwrap();
         let tree = Tree::parse(html);
