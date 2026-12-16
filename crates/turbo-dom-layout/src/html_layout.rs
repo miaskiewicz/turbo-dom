@@ -916,12 +916,13 @@ mod tests {
     use crate::style::TreeView;
     use crate::text::FontRegistry;
     use crate::Diagnostics;
+    use std::fmt::Write;
 
     #[test]
     fn variable_budget_is_reported_without_unbounded_fallback() {
         let mut css = String::from("--x0:1px;");
         for n in 1..24 {
-            css.push_str(&format!("--x{n}:var(--x{}) var(--x{});", n - 1, n - 1));
+            write!(css, "--x{n}:var(--x{}) var(--x{});", n - 1, n - 1).unwrap();
         }
         css.push_str("inline-size:var(--x23)");
         let html = format!("<div style=\"{css}\"></div>");

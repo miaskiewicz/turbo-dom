@@ -257,7 +257,7 @@ mod tests {
     fn captures_owned_html_and_raw_utf16_with_revision_checks() {
         let mut tree = Tree::parse("<!doctype html><body><div id=a title='a&amp;b'>hi &lt;<!--x--><br><script>1 &lt; 2</script></div></body>");
         let node = tree.query_selector("#a").unwrap();
-        let text = tree.create_text_node_utf16(&[b'x' as u16, 0xd800]);
+        let text = tree.create_text_node_utf16(&[u16::from(b'x'), 0xd800]);
         tree.append_child(node, text);
         let requests = [source_id(7, node), source_id(7, text), source_id(7, node)];
         let result =
@@ -270,7 +270,7 @@ mod tests {
         );
         assert_eq!(
             result.sources[1].content,
-            LayerStructuralContent::RawTextUtf16(vec![b'x' as u16, 0xd800])
+            LayerStructuralContent::RawTextUtf16(vec![u16::from(b'x'), 0xd800])
         );
         #[cfg(feature = "serde")]
         {

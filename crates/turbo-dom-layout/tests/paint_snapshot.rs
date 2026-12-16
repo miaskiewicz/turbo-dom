@@ -1568,6 +1568,7 @@ fn large_layer_capture_records_cost_and_enforces_output_bound() {
 #[test]
 fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
     use sha2::Digest;
+    use turbo_dom_layout::layout_snapshot::{LayerCaptureIdentity, NativeDescendantBoundsError};
     let control: serde_json::Value = serde_json::from_str(include_str!(
         "fixtures/layer-descendant-bounds-chrome158.json"
     ))
@@ -1587,7 +1588,6 @@ fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
         control["probeSha256"]
     );
     assert_eq!(control["result"]["hit"][0], "HTML");
-    use turbo_dom_layout::layout_snapshot::{LayerCaptureIdentity, NativeDescendantBoundsError};
     let mut parent = node(&[("overflow", "hidden")]);
     if let StyledNode::Element(element) = &mut parent {
         element.children.push(node(&[

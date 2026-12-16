@@ -527,18 +527,6 @@ mod clip_namespace_tests {
 
     #[test]
     fn static_tree_certifies_html_but_not_svg_or_synthetic_styles() {
-        let tree = crate::parse_html_tree(
-            "<body><div id=html></div><svg id=svg><rect id=rect></rect></svg></body>",
-        );
-        let html = tree.query_selector("#html").unwrap();
-        let svg = tree.query_selector("#svg").unwrap();
-        let rect = tree.query_selector("#rect").unwrap();
-        let input = StyleInput {
-            view: TreeView::new(&tree),
-            roots: Roots::Document,
-        };
-        let cascade = crate::build_cascade("", "", crate::style::TokenSet::default());
-        let nodes = style_input(&input, &cascade, &StyleOptions::default());
         fn find(nodes: &[StyledNode], source: Handle) -> Option<&ComputedStyle> {
             for node in nodes {
                 if let StyledNode::Element(element) = node {
@@ -552,6 +540,18 @@ mod clip_namespace_tests {
             }
             None
         }
+        let tree = crate::parse_html_tree(
+            "<body><div id=html></div><svg id=svg><rect id=rect></rect></svg></body>",
+        );
+        let html = tree.query_selector("#html").unwrap();
+        let svg = tree.query_selector("#svg").unwrap();
+        let rect = tree.query_selector("#rect").unwrap();
+        let input = StyleInput {
+            view: TreeView::new(&tree),
+            roots: Roots::Document,
+        };
+        let cascade = crate::build_cascade("", "", crate::style::TokenSet::default());
+        let nodes = style_input(&input, &cascade, &StyleOptions::default());
         assert!(find(&nodes, html).unwrap().has_html_clip_reference());
         assert!(!find(&nodes, svg).unwrap().has_html_clip_reference());
         assert!(!find(&nodes, rect).unwrap().has_html_clip_reference());

@@ -88,7 +88,7 @@ mod tests {
             10.0,
             FragmentContent::Box {
                 background: None,
-                border: Default::default(),
+                border: crate::layout::value::BorderEdges::default(),
                 border_radius: crate::BorderRadii::ZERO,
                 shadow: None,
                 gradient: None,

@@ -4640,7 +4640,8 @@ mod clip_tests {
                 .unwrap()
                 .even_odd
         );
-        for invalid in ["M0 0 LNaN 2"] {
+        {
+            let invalid = "M0 0 LNaN 2";
             assert!(
                 super::path_clip_spec(&format!("\"{invalid}\""), 1.0).is_none(),
                 "{invalid}"

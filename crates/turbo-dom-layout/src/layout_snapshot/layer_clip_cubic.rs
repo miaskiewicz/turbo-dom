@@ -577,6 +577,7 @@ impl LayoutSnapshot {
 mod tests {
     use super::*;
     use crate::{layout_snapshot::GeometryKind, live::testing};
+    use std::fmt::Write;
     fn identity() -> LayerCaptureIdentity {
         LayerCaptureIdentity {
             snapshot_id: 1,
@@ -736,7 +737,7 @@ mod tests {
     fn cubic_work_and_sample_limits_fail_before_observation() {
         let mut path = String::from("M0 0");
         for i in 1..=65 {
-            path.push_str(&format!(" L{i} 0"));
+            write!(path, " L{i} 0").unwrap();
         }
         path.push_str(" C100 0 100 100 0 100 Z");
         let html=format!("<!doctype html><body style='margin:0'><div id=parent style=\"position:relative;width:100px;height:100px;clip-path:path('{path}')\"><div id=t style='position:absolute;width:100px;height:100px'></div></div></body>");

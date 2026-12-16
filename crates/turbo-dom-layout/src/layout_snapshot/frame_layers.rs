@@ -1533,7 +1533,7 @@ mod tests {
             Ok(capture)
         }
     }
-    fn descriptor(frame: FrameLayerRecord) -> HostFrameDescriptor {
+    fn descriptor(frame: &FrameLayerRecord) -> HostFrameDescriptor {
         HostFrameDescriptor {
             frame_id: frame.frame_id,
             parent_frame_id: frame.parent_frame_id,
@@ -1541,9 +1541,9 @@ mod tests {
             document_id: frame.document_id,
             revision: frame.revision,
             access: frame.access,
-            unavailable: match frame.content {
+            unavailable: match &frame.content {
                 FrameLayerContent::Captured(_) => None,
-                FrameLayerContent::Unavailable(reason) => Some(reason),
+                FrameLayerContent::Unavailable(reason) => Some(*reason),
             },
         }
     }
@@ -1552,10 +1552,10 @@ mod tests {
         let mut host = TestHost {
             generation: 9,
             descriptors: vec![
-                descriptor(captured(3, Some((2, 20)))),
-                descriptor(unavailable(4, 1, 11)),
-                descriptor(captured(1, None)),
-                descriptor(captured(2, Some((1, 10)))),
+                descriptor(&captured(3, Some((2, 20)))),
+                descriptor(&unavailable(4, 1, 11)),
+                descriptor(&captured(1, None)),
+                descriptor(&captured(2, Some((1, 10)))),
             ],
             ..Default::default()
         };
@@ -1600,7 +1600,7 @@ mod tests {
     }
     #[test]
     fn host_adapter_rejects_stale_epoch_bad_identities_and_host_errors() {
-        let root = descriptor(captured(1, None));
+        let root = descriptor(&captured(1, None));
         let mut host = TestHost {
             descriptors: vec![root.clone()],
             mutate_tree: true,
@@ -1657,9 +1657,9 @@ mod tests {
         let mut host = TestHost {
             generation: 9,
             descriptors: vec![
-                descriptor(captured(1, None)),
-                descriptor(captured(2, Some((1, 10)))),
-                descriptor(captured(3, Some((2, 20)))),
+                descriptor(&captured(1, None)),
+                descriptor(&captured(2, Some((1, 10)))),
+                descriptor(&captured(3, Some((2, 20)))),
             ],
             ..Default::default()
         };
@@ -1887,9 +1887,9 @@ mod tests {
         let mut host = TestHost {
             generation: 9,
             descriptors: vec![
-                descriptor(captured(3, Some((2, 20)))),
-                descriptor(captured(1, None)),
-                descriptor(captured(2, Some((1, 10)))),
+                descriptor(&captured(3, Some((2, 20)))),
+                descriptor(&captured(1, None)),
+                descriptor(&captured(2, Some((1, 10)))),
             ],
             ..Default::default()
         };
@@ -1939,7 +1939,7 @@ mod tests {
             !projected.host_transforms_verified && !projected.clipping_and_visibility_available
         );
         assert_eq!(
-            result.project_document_quad_to_root(3, quad, &[child.clone()]),
+            result.project_document_quad_to_root(3, quad, std::slice::from_ref(&child)),
             Err(FrameProjectionError::MissingTransform(2))
         );
         let mut stale = child.clone();
