@@ -236,7 +236,8 @@ fn grid_certificates(
                 }
             }
         }
-        if (display == Display::Flex && safe_multi_row_parent(element))
+        if (display == Display::Flex
+            && (safe_multi_row_parent(element) || safe_multi_column_parent(element)))
             || (display == Display::Grid && safe_multi_grid_parent(element))
         {
             if unsafe_ancestor
@@ -554,6 +555,9 @@ fn simple_flex_parent(
     if display != Display::Flex {
         return false;
     }
+    if no_generated_content && safe_multi_column_parent(element) {
+        return true;
+    }
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
     let wrap = element.style.get("flex-wrap").unwrap_or("nowrap").trim();
     (matches!(direction, "row" | "row-reverse")
@@ -674,6 +678,71 @@ fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
     owners == 1
         && size
             .is_some_and(|(_, h)| f64::from(height) == f64::from(h) * element.children.len() as f64)
+}
+
+// Definite empty columns obey the row proof with the physical axes exchanged.
+pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) -> bool {
+    let direction = element.style.get("flex-direction").unwrap_or("row").trim();
+    if !(2..=8).contains(&element.children.len())
+        || !matches!(direction, "column" | "column-reverse")
+        || !initial_or(&element.style, "flex-wrap", &["nowrap"])
+    {
+        return false;
+    }
+    fn transpose(element: &crate::style::StyledElement) -> Option<crate::style::StyledElement> {
+        let mut out = element.clone();
+        for (x, y) in [
+            ("width", "height"),
+            ("min-width", "min-height"),
+            ("max-width", "max-height"),
+            ("left", "top"),
+            ("right", "bottom"),
+            ("column-gap", "row-gap"),
+        ] {
+            let a = element.style.get(x).map(str::to_owned);
+            let b = element.style.get(y).map(str::to_owned);
+            out.style.remove(x);
+            out.style.remove(y);
+            if let Some(value) = b {
+                out.style.set(x, value);
+            }
+            if let Some(value) = a {
+                out.style.set(y, value);
+            }
+        }
+        if let Some(value) = element.style.get("transform") {
+            if !value.trim().eq_ignore_ascii_case("none") {
+                if !safe_column_translate(&element.style) {
+                    return None;
+                }
+                let (_, args, _) = function(value.trim())?;
+                let mut args = args.split(',').map(str::trim);
+                let x = args.next()?;
+                let y = args.next().unwrap_or("0px");
+                out.style.set("transform", format!("translate({y},{x})"));
+            }
+        }
+        out.children = element.children.iter().map(|node| {
+            let StyledNode::Element(child) = node else { return None; };
+            // No in-flow descendants: column automatic minima stay zero.
+            if !child.children.is_empty() && !child.children.iter().all(|node| matches!(node, StyledNode::Element(fixed) if safe_column_fixed_child(fixed))) { return None; }
+            Some(StyledNode::Element(transpose(child)?))
+        }).collect::<Option<_>>()?;
+        Some(out)
+    }
+    let Some(mut row) = transpose(element) else {
+        return false;
+    };
+    row.style.set(
+        "flex-direction",
+        if direction == "column" {
+            "row"
+        } else {
+            "row-reverse"
+        }
+        .to_owned(),
+    );
+    safe_multi_row_parent(&row)
 }
 
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {

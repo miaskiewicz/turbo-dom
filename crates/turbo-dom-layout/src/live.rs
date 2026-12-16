@@ -442,7 +442,10 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
             let display = crate::layout::value::display_of(&element.style);
             has_grid |= display == crate::layout::value::Display::Grid
                 || (display == crate::layout::value::Display::Flex
-                    && crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element));
+                    && (crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element)
+                        || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(
+                            element,
+                        )));
             if element.children.len() > MAX_NODES.saturating_sub(seen.saturating_add(pending.len()))
             {
                 return None;

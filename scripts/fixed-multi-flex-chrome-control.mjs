@@ -29,6 +29,14 @@ try {
   const rects=await page.evaluate(()=>['b','f'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
   cases.push({count,ownerIndex,shrink,markup,rects});
  }
+ for(const gap of [0,4]) for(const direction of ['column','column-reverse']) for(const count of [2,3,4,8]) for(const ownerIndex of [0,count-1]) for(const shrink of [false,true]) {
+  const items=Array.from({length:count},(_,i)=>i===ownerIndex?`<div id=b style="width:80px;height:40px;transform:translate(1px,2px)"><div id=f style="position:fixed;left:50%;top:50%;width:25%;height:50%"></div></div>`:`<div style="width:80px;height:40px"></div>`).join('');
+  const markup=`<body style="margin:0"><div style="display:flex;flex-direction:${direction};width:100px;height:${count*(shrink?24:48)+gap*(count-1)}px;align-items:center;justify-content:center;${gap ? `row-gap:${gap}px` : ""}">${items}</div></body>`;
+  await page.setContent(markup);
+  await page.evaluate(()=>scrollTo(0,0));
+  const rects=await page.evaluate(()=>['b','f'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
+  cases.push({count,ownerIndex,shrink,direction,gap,markup,rects});
+ }
  await page.evaluate(()=>scrollTo(0,0));
  const plainMarkup=`<body style="margin:0"><div style="display:flex;width:100px;height:80px"><div id=a style="width:60px;height:80px"></div><div id=b style="width:60px;height:80px"></div></div></body>`;
  await page.setContent(plainMarkup);
