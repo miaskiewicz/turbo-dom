@@ -26,6 +26,7 @@ const PHASE_CAPTURING = 1;
 const PHASE_AT_TARGET = 2;
 const PHASE_BUBBLING = 3;
 
+const scopeTypeError=TypeError;
 const eventApply = Reflect.apply, eventDefine = Object.defineProperty, EventWeakMap=WeakMap;
 const scopeDescriptor=Object.getOwnPropertyDescriptor,scopeDescriptors=Object.getOwnPropertyDescriptors,scopeKeys=Reflect.ownKeys,scopePrototype=Object.getPrototypeOf,scopeObjectPrototype=Object.prototype;
 const eventBrand = new WeakSet(), dispatchingEvents = new WeakSet();
@@ -296,11 +297,11 @@ export function createEventTargetScope(profile) {
 }
 function eventTargetScopeRecord(scope) {
   const state=eventApply(trustGet,scopeRecords,[scope]);
-  if(!state)throw new TypeError('Invalid event scope');
+  if(!state)throw new scopeTypeError('Invalid event scope');
   return state;
 }
 export function setEventTargetScopeWindow(scope,window) {
-  if(!isWindowEventTarget(window))throw new TypeError('Invalid scoped window');
+  if(!isWindowEventTarget(window))throw new scopeTypeError('Invalid scoped window');
   eventTargetScopeRecord(scope).window=new ScopeWeakRef(window);
   eventApply(trustSet,scopedWindows,[window,scope]);
 }
@@ -314,7 +315,7 @@ export function eventTargetObservableTypes(target) {
 }
 export function registerScopedEventTarget(target,scope,signal=false) {
   const state=eventTargetScopeRecord(scope);
-  if(!isEventTarget(target))throw new TypeError('Invalid scoped target');
+  if(!isEventTarget(target))throw new scopeTypeError('Invalid scoped target');
   eventApply(trustSet,scopedTargets,[target,scope]);
   if(signal)eventApply(eventAdd,state.signals,[target]);
   return target;
@@ -406,7 +407,7 @@ export function isScopedEventTargetConstructor(value) {return eventApply(eventHa
 export function createScopedEventTargetConstructor(scope) {
   eventTargetScopeRecord(scope);
   const Target=function ScopedTarget(){
-    if(!new.target)throw new TypeError('Illegal constructor');
+    if(!new.target)throw new scopeTypeError('Illegal constructor');
     return registerScopedEventTarget(eventConstruct(EventTarget,[],new.target),scope);
   };
   for(let i=0;i<scopedTargetKeys.length;i++) {
@@ -428,7 +429,7 @@ export function setEventTargetScopeWhen(scope,method) {
   const Constructor=eventTargetScopeRecord(scope).constructor;
   const state=Constructor&&eventApply(trustGet,scopedTargetPrototypes,[Constructor.prototype]);
   const descriptor=Constructor&&scopeDescriptor(Constructor.prototype,'when');
-  if(!state||state.when||!descriptor||descriptor.value!==method||!descriptor.writable||!descriptor.enumerable||!descriptor.configurable)throw new TypeError('Invalid scoped when operation');
+  if(!state||state.when||!descriptor||descriptor.value!==method||!descriptor.writable||!descriptor.enumerable||!descriptor.configurable)throw new scopeTypeError('Invalid scoped when operation');
   state.when=method;
 }
 export function nativeScopedEventTargetPrototype(prototype) {

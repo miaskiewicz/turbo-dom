@@ -55,6 +55,7 @@ const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prot
 const windowSignalFactories = {__proto__:null,abort:AbortSignal.abort,timeout:AbortSignal.timeout,any:AbortSignal.any};
 const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
 const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
+const windowTypeError=TypeError;
 const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowGetPrototype=Object.getPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowCreate = Object.create, windowObjectPrototype = Object.prototype, windowHasOwn = Object.hasOwn;
 const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortController].map(original=>{
   const raw=Object.getOwnPropertyDescriptors(original.prototype),descriptors={__proto__:null};
@@ -284,11 +285,11 @@ function scopedMessagePrototype(Constructor,descriptors,parent) {
 }
 function observableMessageConstructors(scope,Target) {
   const Port=function MessagePort(...args){
-    if(!new.target)throw new TypeError('Illegal constructor');
+    if(!new.target)throw new windowTypeError('Illegal constructor');
     return registerScopedEventTarget(windowReflectConstruct(MessagePortBase,args,new.target),scope);
   };
   const Channel=function MessageChannel(...args){
-    if(!new.target)throw new TypeError('Illegal constructor');
+    if(!new.target)throw new windowTypeError('Illegal constructor');
     const channel=windowReflectConstruct(MessageChannelBase,args,new.target),pair=readRuntimeChannelPorts(channel);
     for(let i=0;i<2;i++){windowSetPrototype(pair[i],Port.prototype);registerScopedEventTarget(pair[i],scope);}
     return channel;

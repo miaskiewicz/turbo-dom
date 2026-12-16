@@ -6,6 +6,7 @@ import { signalAborted, signalReason, signalSubscription as addSignalSubscriptio
 
 import { promiseHost } from './promise-host.mjs';
 import { reportToHost, windowErrorReporter } from './error-reporting.mjs';
+const ObservableTypeError=TypeError;
 let observableSupport;
 export function getObservableSupport() {
   if (!observableSupport) {
@@ -17,7 +18,7 @@ export function getObservableSupport() {
 
 const records = new WeakMap(), windowTypes = new WeakMap();
 const whenDispatcher = {when(type, options = undefined) {
-  if(!isEventTarget(this))throw new TypeError('Illegal invocation');
+  if(!isEventTarget(this))throw new ObservableTypeError('Illegal invocation');
   const owner=eventCreationWindow(this);
   const types=(owner&&windowTypes.get(owner))||eventTargetObservableTypes(this);
   if(!types){const error=new Error('Observable window is unavailable');error.name='NotSupportedError';throw error;}
@@ -66,7 +67,7 @@ function createObservableTypes(g, {react,isPromise:hostIsPromise}) {
   }
   function make(delegate, name, length, constructable) {
     const fn = constructable ? function (...args) {
-      if (!new.target) throw new TypeError('Constructor requires new');
+      if (!new.target) throw new ObservableTypeError('Constructor requires new');
       return Reflect.apply(delegate, this, args);
     } : ({ [name](...args) { return Reflect.apply(delegate, this, args); } })[name];
     Object.defineProperty(fn, 'name', { value: name, configurable: true });
@@ -88,7 +89,7 @@ function createObservableTypes(g, {react,isPromise:hostIsPromise}) {
   const isPromise = hostIsPromise;
   const errorFactory = delegate => ({ error(value) { return delegate.call(this, value, undefined, arguments.length); } }).error;
   const apply = Reflect.apply, define = Object.defineProperty, create = Object.create;
-  const TypeErrorValue = TypeError, StringValue = String, AbortControllerValue = g.AbortController;
+  const TypeErrorValue = ObservableTypeError, StringValue = String, AbortControllerValue = g.AbortController;
   const controllerSignal = Object.getOwnPropertyDescriptor(AbortControllerValue.prototype, 'signal').get;
   const controllerAbort = AbortControllerValue.prototype.abort, report = nativeReport;
   const reasonGetter = function () { return signalReason(this); };

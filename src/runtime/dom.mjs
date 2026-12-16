@@ -139,6 +139,7 @@ const METHOD = {};
 let VERSION = 0;
 const realmConformanceOwners = new WeakMap();
 const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap(), creationRealmRecords = new WeakSet();
+const realmTypeError=TypeError;
 const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set;
 const legacyDocumentXmlState = new WeakMap();
 let setLegacyXmlStandaloneContentType;
@@ -6358,7 +6359,7 @@ function cloneNodeInternal(node,document,deep,realm) {
 
 function checkedCreationRealm(realm) {
   if (realm == null) return null;
-  if (!cssOriginApply(cssOriginHas,creationRealmRecords,[realm])) throw new TypeError('Invalid creation realm');
+  if (!cssOriginApply(cssOriginHas,creationRealmRecords,[realm])) throw new realmTypeError('Invalid creation realm');
   return realm;
 }
 function textDocumentRealm(document) {
@@ -6421,7 +6422,7 @@ for(let i=0;i<nodeRealmTypes.length;i++) {
 captureRealmTemplate(DOMParser,scopedRealmTemplates);
 function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false,omitLegacyXml=false,templateOverride=null) {
   const callable = function (...args) {
-    if (!new.target) throw new TypeError('Illegal constructor');
+    if (!new.target) throw new realmTypeError('Illegal constructor');
     return handler(args, new.target);
   };
   const bound=directConstruction ? new realmProxy(callable,{__proto__:null,construct(_target,args,newTarget){return handler(args,newTarget);}}) : callable;
@@ -6456,12 +6457,12 @@ function realmConstructor(constructor, parent, prototypeParent, handler, directC
 }
 // Window Text families own their prototypes. Adoption never changes these records.
 export function createWindowTextRealm(document, scopedTarget = null) {
-  if (!isRuntimeDocument(document) || scopedTarget!==null&&!isScopedEventTargetConstructor(scopedTarget)) throw new TypeError('Illegal invocation');
+  if (!isRuntimeDocument(document) || scopedTarget!==null&&!isScopedEventTargetConstructor(scopedTarget)) throw new realmTypeError('Illegal invocation');
   const realm = {__proto__:null};
   cssOriginApply(realmSet,realmConformanceOwners,[realm,document]);
   cssOriginApply(cssOriginAdd,creationRealmRecords,[realm]);
   const makeConstructor=(Type,parent,prototype,handler,direct=false,omitLegacyXml=false)=>realmConstructor(Type,parent,prototype,handler,direct,omitLegacyXml,scopedTarget?cssOriginApply(realmGet,scopedRealmTemplates,[Type]):null);
-  const illegal = () => { throw new TypeError('Illegal constructor'); };
+  const illegal = () => { throw new realmTypeError('Illegal constructor'); };
   const legacyConstructors = new WeakMap(), scopedConstructors = scopedTarget?new WeakMap():null;
   const nodeTypes=nodeRealmTypes;
   const nodeTypeSet=scopedTarget?new WeakSet():null,nodePrototypeTypes=scopedTarget?new WeakMap():null;

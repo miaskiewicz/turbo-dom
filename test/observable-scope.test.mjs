@@ -105,6 +105,23 @@ for(const mode of ['chrome-158','spec']) {
   });
 
 
+  scoped('keeps XML profile filtering and native CSS template metadata together',()=>{
+    const w=createEnvironment('<style>.scope{color:rgb(2, 3, 4)}</style><div class=scope>x</div>',{observable:true,domConformance:mode,cssBackend:'rust'}).window;
+    assert.equal(w.Document.name,'Document');assert.equal(w.Document.length,0);
+    const parsed=new w.DOMParser().parseFromString('<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?><root/>','application/xml');
+    const documents=[w.document,new w.Document(),w.document.implementation.createDocument(null,'root'),parsed,parsed.cloneNode(true),w.document.cloneNode(false)];
+    for(const document of documents) {
+      assert.equal(document instanceof w.Document,true);
+      for(const field of ['xmlEncoding','xmlStandalone','xmlVersion'])assert.equal(field in document,mode==='chrome-158');
+    }
+    for(const field of ['xmlEncoding','xmlStandalone','xmlVersion'])assert.equal(Object.hasOwn(w.Document.prototype,field),mode==='chrome-158');
+    if(mode==='chrome-158') {
+      assert.equal(parsed.xmlEncoding,'ISO-8859-1');assert.equal(parsed.xmlStandalone,true);assert.equal(parsed.cloneNode().xmlEncoding,null);
+      w.document.xmlStandalone=true;assert.equal(w.document.contentType,'text/xml');w.document.xmlStandalone=false;assert.equal(w.document.contentType,'text/html');
+    }
+    assert.equal(w.getComputedStyle(w.document.querySelector('.scope')).color,'rgb(2, 3, 4)');
+  });
+
 }
 
 // Private scope APIs reject fabricated tokens and constructor/prototype proxies.
@@ -141,4 +158,16 @@ test('missing WeakRef keeps runtime import usable and rejects explicit scope cre
     console.log(JSON.stringify([node.textContent,loads.length,reason]));
   `],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),['ordinary',0,['NotSupportedError','Observable scopes require WeakRef']]);
+});
+test('scoped constructor failures use the captured intrinsic TypeError',{skip:available?false:'native Promise host unavailable'},()=>{
+  const w=createEnvironment(undefined,{observable:true}).window,IntrinsicTypeError=TypeError,original=Object.getOwnPropertyDescriptor(globalThis,'TypeError');let reads=0,calls=0;
+  const replacement=function(){calls++;throw Error('guest TypeError')};
+  try {
+    Object.defineProperty(globalThis,'TypeError',{get(){reads++;return replacement},configurable:true});
+    for(const operation of [()=>w.EventTarget(),()=>w.MessagePort(),()=>w.MessageChannel(),()=>w.Node(),()=>w.Document(),()=>w.Text(),()=>new w.CDATASection(),()=>w.Observable(),()=>w.Subscriber(),()=>new w.Subscriber(),()=>w.EventTarget.prototype.when.call({},'x'),()=>w.EventTarget.prototype.when.call(Object.create(w.EventTarget.prototype),'x'),()=>createWindowTextRealm({},null),()=>createScopedEventTargetConstructor({})]) {
+      let observed;try{operation()}catch(error){observed=error}
+      assert.equal(Object.getPrototypeOf(observed),IntrinsicTypeError.prototype);
+    }
+    assert.equal(reads,0);assert.equal(calls,0);
+  } finally {Object.defineProperty(globalThis,'TypeError',original);}
 });
