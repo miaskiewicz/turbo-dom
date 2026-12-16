@@ -1,0 +1,685 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "edeea9a60d8386468f39590fbf172290dbfd02445ba2ac7865ca6e27544455b2",
+  "viewport": [
+    300,
+    300
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "results": [
+    {
+      "name": "nested-vector-hole",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"o\" style=\"position:relative;left:40px;top:40px;width:100px;height:100px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)\"><div id=\"outerFill\" style=\"width:200px;height:200px\"><div id=\"i\" style=\"position:relative;left:20px;top:20px;width:80px;height:80px;overflow:hidden;clip-path:path(evenodd, 'M0 0 H80 V80 H0 Z M25 25 H55 V55 H25 Z')\"><div id=\"innerFill\" style=\"width:200px;height:200px\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:200px;height:200px\"></div></div></div></div></div></body>",
+      "scrolls": [
+        [
+          "#o",
+          10,
+          10
+        ],
+        [
+          "#i",
+          20,
+          15
+        ]
+      ],
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "points": [
+        [
+          55,
+          55
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          115,
+          80
+        ],
+        [
+          80,
+          115
+        ],
+        [
+          129,
+          129
+        ],
+        [
+          45,
+          60
+        ],
+        [
+          100,
+          70
+        ],
+        [
+          100,
+          100
+        ]
+      ],
+      "result": {
+        "compatMode": "CSS1Compat",
+        "viewportScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          {
+            "selector": "html",
+            "tag": "html",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": true
+          },
+          {
+            "selector": "head",
+            "tag": "head",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "body",
+            "tag": "body",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#o",
+            "tag": "div",
+            "rawOffset": [
+              10,
+              10
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#outerFill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#i",
+            "tag": "div",
+            "rawOffset": [
+              20,
+              15
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#innerFill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#t",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          }
+        ],
+        "targetRect": [
+          30,
+          35,
+          200,
+          200
+        ],
+        "samples": [
+          {
+            "point": [
+              55,
+              55
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              80,
+              80
+            ],
+            "hits": [
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              115,
+              80
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              80,
+              115
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              129,
+              129
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              45,
+              60
+            ],
+            "hits": [
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              70
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              100,
+              100
+            ],
+            "hits": [
+              "outerFill",
+              "o",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "root-clamped-vector-hole",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"s\" style=\"position:absolute;left:40px;top:240px;width:100px;height:100px;overflow:hidden;clip-path:path(nonzero, 'M0 0 H100 V100 H0 Z M20 20 V60 H60 V20 Z')\"><div id=\"fill\" style=\"width:200px;height:200px\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:200px;height:200px\"></div></div></div><div id=\"tail\" style=\"height:1200px\"></div></body>",
+      "scrolls": [
+        [
+          "#s",
+          999,
+          999
+        ]
+      ],
+      "viewportScroll": [
+        0,
+        200
+      ],
+      "points": [
+        [
+          50,
+          50
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          120,
+          80
+        ],
+        [
+          80,
+          120
+        ],
+        [
+          130,
+          130
+        ],
+        [
+          30,
+          60
+        ],
+        [
+          65,
+          65
+        ],
+        [
+          110,
+          65
+        ]
+      ],
+      "result": {
+        "compatMode": "CSS1Compat",
+        "viewportScroll": [
+          0,
+          200
+        ],
+        "elementOffsets": [
+          {
+            "selector": "html",
+            "tag": "html",
+            "rawOffset": [
+              0,
+              200
+            ],
+            "viewportOwned": true
+          },
+          {
+            "selector": "head",
+            "tag": "head",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "body",
+            "tag": "body",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#s",
+            "tag": "div",
+            "rawOffset": [
+              100,
+              100
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#fill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#t",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#tail",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          }
+        ],
+        "targetRect": [
+          -60,
+          -60,
+          200,
+          200
+        ],
+        "samples": [
+          {
+            "point": [
+              50,
+              50
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              80,
+              80
+            ],
+            "hits": [
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              120,
+              80
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              80,
+              120
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              130,
+              130
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              30,
+              60
+            ],
+            "hits": [
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              65,
+              65
+            ],
+            "hits": [
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              110,
+              65
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "affine-concave-vector",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=\"s\" style=\"position:absolute;left:80px;top:40px;width:100px;height:60px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 30%,30% 30%,30% 100%,0 100%);transform:matrix(0.8,0.6,-0.6,0.8,100,0);transform-origin:0 0\"><div id=\"fill\" style=\"width:200px;height:200px\"><div id=\"t\" style=\"position:absolute;left:0;top:0;width:200px;height:200px\"></div></div></div></body>",
+      "scrolls": [
+        [
+          "#s",
+          20,
+          10
+        ]
+      ],
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "points": [
+        [
+          180.2,
+          41.4
+        ],
+        [
+          190,
+          60
+        ],
+        [
+          202,
+          94
+        ],
+        [
+          258.6,
+          100.2
+        ],
+        [
+          241.2,
+          123.4
+        ],
+        [
+          145.4,
+          87.8
+        ],
+        [
+          201.2,
+          128.4
+        ]
+      ],
+      "result": {
+        "compatMode": "CSS1Compat",
+        "viewportScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          {
+            "selector": "html",
+            "tag": "html",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": true
+          },
+          {
+            "selector": "head",
+            "tag": "head",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "body",
+            "tag": "body",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#s",
+            "tag": "div",
+            "rawOffset": [
+              20,
+              10
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#fill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#t",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          }
+        ],
+        "targetRect": [
+          50,
+          20,
+          280,
+          280
+        ],
+        "samples": [
+          {
+            "point": [
+              180.2,
+              41.4
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              190,
+              60
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              202,
+              94
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              258.6,
+              100.2
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              241.2,
+              123.4
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              145.4,
+              87.8
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              201.2,
+              128.4
+            ],
+            "hits": [
+              "HTML"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

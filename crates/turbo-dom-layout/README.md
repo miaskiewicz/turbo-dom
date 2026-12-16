@@ -545,6 +545,24 @@ evenodd compound hole, same-direction nonzero fill and reversed nonzero hole.
 Positive rectangles whose projected axes collapse at the model's floating-point
 precision fail closed rather than inventing point containment.
 
+`LayoutSnapshot::native_scrolled_linear_vector_clip_point_observations` projects
+those private linear vector inputs with complete guarded effective scroll evidence.
+Static sidecar preparation is separate from observation: this path never calls a
+zero-scroll API with an invented assertion. Every original contour, reference
+origin and matrix is retained; viewport points are translated separately for the
+target and each actual clip owner. Results label viewport coordinates explicitly
+and retain complete supplied offsets and per-owner translations.
+
+This separate profile admits native polygon/path sidecars and bounded canonical
+2D matrices after the same private source/style/tree checks. Existing hit,
+rectangular, rounded and affine query guards continue to reject vector scenes.
+The same resource bounds and host freshness/clamping responsibility apply;
+curves/arcs, arbitrary transform lists/3D, fixed/sticky, frames and pixel
+coverage/visibility/occlusion remain unsupported. Three fresh Chrome 158 controls
+compare 23 interior points and target AABBs within 1/64 CSS px under nested
+compound-hole clips, root+clamped-owner scroll and an affine concave clip. Linear
+edge samples remain explicitly unresolved after projection.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner
