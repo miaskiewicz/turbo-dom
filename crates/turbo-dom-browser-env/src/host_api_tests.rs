@@ -2068,6 +2068,61 @@ fn data_png_palette_and_low_bit_sources_match_chrome158_control() {
 }
 
 #[test]
+fn data_png_adam7_sources_match_chrome158_pass_boundary_controls() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__canvasPngTest").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), host);
+        install_png_task_driver(scope);
+        let actual = run_png_async(scope, include_str!("image_png_interlace_probe.js"));
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("image_png_interlace_chrome158.json")).unwrap();
+        assert_eq!(actual.as_array().unwrap().len(), 313);
+        for (index, row) in actual.as_array().unwrap().iter().take(312).enumerate() {
+            let rgba = turbo_dom_raster::canvas_ops_rgba(
+                row[2]["width"].as_u64().unwrap() as u32,
+                row[2]["height"].as_u64().unwrap() as u32,
+                row[2]["snapshot"].as_str().unwrap(),
+            )
+            .unwrap();
+            let hash = rgba.iter().fold(2166136261u32, |hash, byte| {
+                (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+            });
+            assert_eq!(row[0], control["result"][index][0]);
+            assert_eq!(row[1], control["result"][index][1]);
+            assert_eq!(
+                serde_json::json!(hash),
+                control["result"][index][2],
+                "alpha {} source {}",
+                row[0],
+                row[1]
+            );
+        }
+        // Chrome accepts partial pass data; the strict decoder publishes no partial pixels.
+        assert_eq!(control["result"][312][2], "ready");
+        assert_eq!(actual[312][2], "EncodingError");
+        use sha2::Digest;
+        assert_eq!(control["browser"], "158.0.8127.88");
+        assert_eq!(
+            control["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_str!("image_png_interlace_probe.js").as_bytes())
+            )
+        );
+    });
+}
+
+#[test]
 fn data_png_requests_keep_origin_tokens_and_host_override() {
     with_page("<!doctype html><body></body>", |scope| {
         eval(scope,"globalThis.__pngFrame=document.createElement('iframe');document.body.append(__pngFrame)");

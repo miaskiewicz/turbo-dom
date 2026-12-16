@@ -67,7 +67,7 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                     2 | 6 => chunk[16] == 8,
                     _ => false,
                 };
-                if !valid || chunk[18..21] != [0, 0, 0] {
+                if !valid || chunk[18..20] != [0, 0] || chunk[20] > 1 {
                     return Err("unsupported");
                 }
                 depth = chunk[16];
