@@ -1,0 +1,24 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "710e285294f58cf1821e596d0624e7729fc70afe607428411ef1f0c3fc710965",
+  "viewport": [
+    300,
+    300
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "html": "<!doctype html><body style='margin:0'><div id=t style='font-family:Arial;font-size:20px;color:rgb(17,34,51);text-transform:uppercase'>a  b</div><ol><li id=i>item</li></ol><div style='display:none'>gone</div>",
+  "result": {
+    "raw": "a  b",
+    "rendered": "A B",
+    "fontSize": "20px",
+    "color": "rgb(17, 34, 51)",
+    "textTransform": "uppercase",
+    "bodyRendered": "A B\nitem",
+    "markerContent": "normal"
+  }
+}
