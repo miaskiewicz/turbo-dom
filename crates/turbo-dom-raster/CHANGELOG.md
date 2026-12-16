@@ -4,6 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+- Add separately labelled sampled overwrite receipts inside shared opacity buffers. Keep unattenuated diagnostic replay distinct from original page alpha; refuse different faded-subgroup witnesses and unsupported paint.
+
+- Add selected native alpha coverage and sampled opaque-overwrite evidence with separate plain, affine/clip, vector-mask, translucent-solid and selected opacity-group admission. Receipts replay actual native paint and reject unsupported profiles; they do not prove general browser occlusion.
+
 - Fix screenshot viewport-height and media preference handling; improve bounded CanvasPattern replay and raster evidence.
 - Unsupported sampling and alpha cases remain explicit; see [#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels and lifecycle remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
 

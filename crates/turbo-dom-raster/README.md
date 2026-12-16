@@ -15,10 +15,19 @@ does not introduce a new renderer. The tiny-skia derivative stays at 0.11.4 and
 the optional unwind-safe rav1d derivative at 1.1.0. Their Rust type identities
 and release versions are independent of this crate.
 
-Version 0.8.11 improves viewport and media handling and supports bounded
-CanvasPattern replay. Some transforms and alpha cases remain unsupported; see
-[#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels
-and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
+Version 0.8.11 improves viewport/media handling and bounded CanvasPattern replay.
+Prepared scenes add selected alpha coverage and sampled native opaque-overwrite
+receipts for separately admitted plain, clipped affine, vector-mask, translucent
+solid and opacity-group profiles. These replay actual native dispatches at requested
+pixels; box overlap alone is insufficient. Unsupported effects fail explicitly.
+A separate inner-group API proves bounded overwrites inside a shared native
+opacity buffer. Its explicitly unattenuated diagnostic replay is distinct from
+original page alpha; different faded subgroups remain inconclusive. See the
+[component-scene contract](COMPONENT-SCENES.md).
+Receipts concern native output at admitted samples, not browser-wide visibility,
+complete occlusion or general paint-order parity. Wider pattern sampling and source
+providers remain in [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and
+[#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
 Retained local controls are not a fresh all-platform rendering or distribution
 pass for 0.8.11. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
 does not validate raster pixels, codecs or consumer rendering. Exact-source

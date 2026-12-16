@@ -1,5 +1,10 @@
 # turbo-dom-rav1d
 
+The 0.8.11 DOM-family update retains this derivative's independent published
+version. Later family layout, canvas and raster work does not change this
+package's source/ABI or turn historical SDK/decoder receipts into final-family
+validation. See the [family release notes](../../docs/RELEASE-v0.8.11.md).
+
 turbo-dom's fork of [rav1d](https://github.com/memorysafety/rav1d) 1.1.0, the BSD-2-Clause
 Rust port of the dav1d AV1 decoder, published to crates.io as `turbo-dom-rav1d`. It is the
 AVIF decoder behind turbo-dom-raster's `avif` feature.

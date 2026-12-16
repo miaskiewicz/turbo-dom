@@ -5,15 +5,35 @@ The guarded five-run rerun is complete. Full host validation, the historical
 mutation sweep rerun, platform/artifact gates and consumer validation remain pending. Current work is local only: no PR, remote
 CI, tag or publication is authorized by this document.
 
+## Source and validation scope
+
+This refresh describes the bounded feature set present at `86a72eb1b`. Later
+changes and final candidate checks remain separate. Existing controls
+retain their recorded source and do not certify the final candidate.
+The [later interim five-lane packet](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
+uses `08859b401`: all 451 sources completed; npm and Rust Chrome-mode raw
+named/status/resource multisets match pinned Chrome (52,218 PASS, 319 FAIL).
+Both strict lanes retain 192 reviewed expected raw failures, zero unexpected
+failures and zero XPASS. These are historical local results with adapter limits,
+not full host certification, final-source validation or release acceptance.
+
 ## Changes
+
+The final scoped additions preserve literal flex shorthand/longhand cascade and
+indefinite zero-percent bases in automatic-height columns; add separately labelled
+sampled overwrite proofs in shared native opacity buffers; and discover admitted
+PNG requests through native insertion/adoption. Shared-buffer diagnostic alpha is
+not original page alpha. Stream-parser and detached-clone/cache-hit timing remain
+outside the PNG discovery contract. These additions do not establish final-source
+validation or complete the broader deferred feature areas.
 
 - Fix npm `new DocumentFragment()` ownership (#665), screenshot viewport-height flex layout (#664), and `prefers-color-scheme` and `forced-colors` media evaluation (#660, #663).
 - Resolve logical sizes and insets in the cascade and layout, including bounded variable and layer handling (#662).
 - Correct Path2D copy branding and constructor coercion (#658); support WHATWG TextDecoder encodings and streaming without replacing a host codec (#659).
 - Improve constructed event and Window specimen parity (#648), including MessageEvent Window and MessagePort source conversion. Genuine ServiceWorker sources remain unsupported.
-- Improve observer margins, counter descriptor handling, CanvasImageSource branding and bounded CanvasPattern replay (#656). Host pixels and unsupported raster cases remain explicit limitations.
-- Add bounded transformed fixed-owner layout profiles for block, flex and grid cases (#661). The no-generated-content entry points require host proof and snapshot invalidation on live changes.
-- Expose bounded native layer, frame and visibility evidence (#640). Host-fed evidence is not a complete browser frame census, clip chain, occlusion result or paint-order guarantee.
+- Improve observer margins, counter descriptor handling, CanvasImageSource branding and bounded CanvasPattern replay (#656). Genuine bounded OffscreenCanvas/VideoFrame sources and admitted data-URL PNG pixels now have lifecycle and conversion guards. General providers and unsupported raster cases remain explicit limitations.
+- Add bounded transformed fixed-owner layout profiles for block, flex and grid cases (#661). Admitted profiles extend to selected inline owners, flex wrapping/alignment, automatic heights and explicit/implicit/repeated/fractional grid tracks. The entry points retain source/host proof, live invalidation and explicit unsupported failures.
+- Expose bounded native layer, frame and visibility evidence (#640). Native text/source records, coherent host adapters and bounded affine/vector/cubic clip/scroll observations extend this surface. Raster adds separately admitted sampled alpha and actual opaque-overwrite evidence, including bounded clipped, vector, translucent-solid and opacity-group profiles. These are not a complete browser frame census, clip chain, visibility or paint-order guarantee.
 - Improve bounded SVG geometry, animated lengths and SMIL sampling (#650). Unsupported geometry and timeline cases do not imply general SVG parity.
 - Add per-document/current-standard versus recorded-Chrome DOM policy, genuine npm token-list and legacy/table interfaces, private tree/attribute backing, and targeted clone/import, namespace, traversal, selector, listener and collection fixes.
 - Add a qualified optional native HTMLCollection bridge selected by `collectionBackend: 'auto'` only with its admitted Node/macOS payload and built-in native parser. Other paths retain JS; NodeList and NamedNodeMap are unchanged by this bridge. Observable auto-activates only for ordinary Windows with an actual native parser and a genuine supported host.
@@ -29,11 +49,11 @@ assembly validation are still pending. See [publishing inventories](../PUBLISHIN
 ## Deferred to v0.9.0
 
 - [#667](https://github.com/miaskiewicz/turbo-dom/issues/667): remaining SVG geometry, animation and host integration.
-- [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and [#674](https://github.com/miaskiewicz/turbo-dom/issues/674): complex transforms and general flex, grid and auto-height fixed-owner layout.
+- [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and [#674](https://github.com/miaskiewicz/turbo-dom/issues/674): remaining complex transforms and fixed-owner cases outside the explicitly admitted flex/grid, inline, auto-height and track profiles.
 - [#669](https://github.com/miaskiewicz/turbo-dom/issues/669): remaining bounded counter-style math.
 - [#670](https://github.com/miaskiewicz/turbo-dom/issues/670): complete frame-aware layer and visibility evidence.
 - [#671](https://github.com/miaskiewicz/turbo-dom/issues/671): remaining npm token-list/Web IDL and realm scope beyond the targeted interfaces and same-realm routes delivered here.
-- [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673): remaining CanvasPattern raster sampling and real CanvasImageSource providers.
+- [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673): remaining CanvasPattern sampling and source-provider scope beyond bounded genuine OffscreenCanvas/VideoFrame and admitted data-URL PNG paths.
 - [#681](https://github.com/miaskiewicz/turbo-dom/issues/681): radio indeterminate state during adoption.
 - [#682](https://github.com/miaskiewicz/turbo-dom/issues/682): remaining fallback collection platform-object semantics and wider runtime/platform scope; the qualified native HTMLCollection bridge does not complete this issue.
 
@@ -43,13 +63,13 @@ assembly validation are still pending. See [publishing inventories](../PUBLISHIN
 
 ## Validation
 
-These notes summarize reviewed source and retained checks. The latest complete
+These notes summarize reviewed source and retained checks. The earlier guarded 401-variant
 measurement is the [five-run `1b6451543` archive](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md).
 Full host validation, the historical mutation sweep rerun, platform/package
 gates and consumer checks remain open. See [the harness](../harness/dom-wpt/README.md)
 and its [assertion-proof scope](../harness/dom-wpt/NATIVE-ASSERTION-DELIVERY.md).
 
-### Verified final guarded five-run measurement
+### Retained guarded 401-variant measurement
 
 All five runs use exact clean source `1b6451543dafead82ffbbcb1d39d1389dd9cd02b`,
 WPT `e4262470e942d456c363f674c6b5eec749845aca`, selection SHA-256

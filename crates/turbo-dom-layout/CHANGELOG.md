@@ -4,6 +4,11 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+- Cascade admitted literal flex shorthands through longhands, preserve later `flex-basis:auto` overrides and keep zero-percent basis indefinite in automatic-height columns.
+
+- Extend source-proven fixed-owner profiles to selected inline flex/grid, wrapping/alignment, auto-height and explicit/implicit/repeated/fractional grid tracks; unsupported profiles still fail explicitly.
+- Add native text/source records, coherent host-frame adapters and bounded affine/vector/cubic clip and scroll evidence. Individual point/geometry receipts are not complete visibility or pixel coverage.
+
 - Resolve nested CSS variables, empty values, cycles and rollback before logical sizing. Variable computation is bounded; snapshots return `SnapshotError::VariableComputation` when computation cannot finish. This new public enum variant requires downstream exhaustive matches to add an arm.
 
 - Resolve logical dimensions and insets, media preferences and bounded cascade-layer cases; fix viewport-relative root sizing.

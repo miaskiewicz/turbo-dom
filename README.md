@@ -155,7 +155,23 @@ Use the [evidence index](docs/DOM-CONFORMANCE-EVIDENCE.md) for retained proofs
 and archived interim summaries, and the [reusable harness](harness/dom-wpt/README.md)
 for current test commands.
 
-## New in v0.8.10
+## New in v0.8.11
+
+The release adds explicit standard/recorded-Chrome DOM policy, genuine bounded
+npm collections and private tree state, logical CSS sizing, source-proven fixed-owner
+flex/grid profiles and native layer/text/frame/clip evidence. Raster receipts cover
+selected alpha and sampled opaque overwrites under explicit profiles. Browser-env
+adds guarded event conversions, bounded OffscreenCanvas/VideoFrame sources and
+admitted data-URL PNG pixels with lifecycle checks. General visibility, media
+providers and unsupported layout/paint profiles remain outside those contracts.
+
+The [451-source interim WPT packet](docs/evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
+belongs to `08859b401`; the earlier 401-variant packet belongs to `1b6451543`.
+Neither validates later source or the final release candidate. See the
+[release notes](docs/RELEASE-v0.8.11.md), [migration guide](docs/MIGRATION-v0.8.11.md)
+and individual crate guides for exact limits and pending release checks.
+
+## Earlier v0.8.10 changes
 
 - **Chrome 158 surface add-on (#618):** an opt-in browser-env profile exposing
   the DOM/canvas members new in Chrome 158, ordered by a key-order profile
