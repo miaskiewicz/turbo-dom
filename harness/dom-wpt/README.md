@@ -760,3 +760,13 @@ fixture result list only after validation; original WPT arrays stay intact. The
 existing generated topology/resource guards remain required. These observations
 stay provisional and do not certify every MutationObserver or scheduler behavior.
 The separate takeRecords host keeps its existing scope and is not changed here.
+
+### Full-run postprocessing errors
+
+The frozen full-run controller records strict-scoring and Chrome-comparison command
+failures in each run's `analysis` summary. The raw report, partial analysis stdout,
+full stderr, return code and output hashes remain intact. Later requested batteries
+still execute. After all five runs, `postProcessingFailures` lists the failed run
+labels and the controller exits 2. A completed battery is not a successful score.
+Build failures, malformed battery reports, source/artifact changes and missing
+journals remain fatal. Existing output directories and command logs are never reused.
