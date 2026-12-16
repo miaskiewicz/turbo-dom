@@ -1521,11 +1521,29 @@ fn font_size_px(value: &str, parent_px: f32) -> f32 {
     }
 }
 
+fn inherits_custom_value(own: Option<&str>) -> bool {
+    own.is_none_or(|value| {
+        // Substitution and escaped keywords can still request the parent value.
+        if may_reference_vars(value) {
+            return true;
+        }
+        let mut input = cssparser::ParserInput::new(value);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let Ok(name) = parser.expect_ident_cloned() else {
+            return false;
+        };
+        parser.expect_exhausted().is_ok()
+            && (name.eq_ignore_ascii_case("inherit") || name.eq_ignore_ascii_case("unset"))
+    })
+}
+
 fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> ComputedStyle {
     let parent_vars = parent
         .map
         .iter()
-        .filter(|(name, _)| name.starts_with("--"))
+        .filter(|(name, _)| {
+            name.starts_with("--") && inherits_custom_value(own.get(*name).map(String::as_str))
+        })
         .map(|(name, value)| (name.clone(), value.clone()))
         .collect();
     let own_vars = own
@@ -1682,7 +1700,11 @@ struct VariableValues {
 }
 
 fn may_reference_vars(value: &str) -> bool {
-    value.to_ascii_lowercase().contains("var(") || value.contains('\\')
+    value
+        .as_bytes()
+        .windows(4)
+        .any(|part| part.eq_ignore_ascii_case(b"var("))
+        || value.contains('\\')
 }
 
 fn css_text(value: &str) -> turbo_dom::rtdom::computed_css::CssText {
