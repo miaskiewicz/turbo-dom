@@ -109,5 +109,9 @@
   "scripts/legacy-element-constructor-chrome-control.mjs": "5a6664340350b7b5a34363f7fdb189679217579485ba9e024c9840d5c8a25219",
   "scripts/rust-legacy-selector-chrome-control.mjs": "c545d124caadf681ba5d00c635b0c5f56b7d97eb7930ef6dde57afef2c45de81",
   "scripts/rust-listener-errors-chrome-control.mjs": "bf4df7abfc3b78956b354c8865b1b9ed0a0836e0ec5bf87db8db8a68877d07b0",
-  "scripts/xml-clone-base-priority-chrome-control.mjs": "40c3bbdf159d852930bb645c75a8b6ace2b2389c0efe3bb76b0071729a167095"
+  "scripts/xml-clone-base-priority-chrome-control.mjs": "40c3bbdf159d852930bb645c75a8b6ace2b2389c0efe3bb76b0071729a167095",
+  "scripts/document-xml-properties-chrome-control.mjs": "02eee4bfaef6b602fce346b906ab32f5e147f8e53fde47d1b9690ae353415de6",
+  "scripts/document-xml-clone-chrome-control.mjs": "23483232d8641fd988de608c71a450884ea047c2fc467f932333afed59d33a01",
+  "scripts/document-xml-setter-kind-chrome-control.mjs": "f19ad8dcef72c06e9fd10d1d782b1b5d522b1b113e1e6e4f5ac97a26066e37ee",
+  "scripts/document-xml-setter-sequence-chrome-control.mjs": "ae43868a71c5ed1cdbb3a443e8046410d720d4edf35c1c034ef7fa612f3f1e1a"
 }

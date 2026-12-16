@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5839
+          "line": 5873
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1336
+          "line": 1365
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1287
+          "line": 1316
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1217
+          "line": 1246
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1237
+          "line": 1266
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5840
+          "line": 5874
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5841
+          "line": 5875
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5842
+          "line": 5876
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1711
+          "line": 1740
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1725
+          "line": 1754
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5843
+          "line": 5877
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5844
+          "line": 5878
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5845
+          "line": 5879
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5846
+          "line": 5880
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5847
+          "line": 5881
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5848
+          "line": 5882
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5849
+          "line": 5883
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5850
+          "line": 5884
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5851
+          "line": 5885
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5852
+          "line": 5886
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1742
+          "line": 1771
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1459
+        "line": 1488
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6180
+          "line": 6214
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 5713
+          "line": 5747
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 6406
+        "line": 6451
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -867,7 +867,7 @@
         "kind": "direct",
         "id": "legacy-document-xml-properties"
       },
-      "rationale": "Current DOM explicitly removes the three XML Document members. Pinned Chrome158 still exposes them on HTML and XML Documents. The native private context policy retains measured Chrome behavior by default and removes this legacy interface surface only in spec mode.",
+      "rationale": "Current DOM explicitly removes the three XML Document members. Pinned Chrome158 still exposes them on HTML and XML Documents. The native and npm private context policies retain measured Chrome behavior by default and removes this legacy interface surface only in spec mode.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 177
@@ -879,7 +879,13 @@
         "path": "harness/dom-wpt/oracles/rust-legacy-selector-chrome158.json",
         "sha256": "3dca100a9ba24b01700276df93d20c32473663d6adeb2e261e82c09a5b555397",
         "controlId": "legacy-document-xml-properties"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 159
+        }
+      ]
     },
     {
       "id": "dom-selector-sensitive-flag",

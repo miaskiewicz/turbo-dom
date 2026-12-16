@@ -1,0 +1,30 @@
+{
+  "kind": "Bounded fresh pinned Chrome158 Document XML metadata clone control",
+  "baseSource": "fe4dd68ab38f778240c948b154491e3535c6c7c1",
+  "priorControlCommit": "ca467468a290b34bff0eb934aa39a4129bb807aa",
+  "sourceReview": "Parent independently read the formatted fixed local probe and pinned/offline/exclusive collector before allowlisting and capture.",
+  "hashes": {
+    "scripts/document-xml-clone-probe.js": "90b540618dd0d90353b363272cdfa5a0d7ef027c0de5bf2c6f57229a29544e59",
+    "scripts/document-xml-clone-chrome-control.mjs": "23483232d8641fd988de608c71a450884ea047c2fc467f932333afed59d33a01",
+    "scripts/agent/chrome-oracle-probes.json": "2872d9d70a5ef2104759d4c792ec33b94c05450981eb9d2a6c45b26cc69533e5",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-clone-control/chrome158-v1.json": "0dd64de54164f79544490d72a595ccb27a0698242323c0bd7973ebc79625857d",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-clone-control/record-v1.log": "d90e838829d46474281c61e6f0d54e9abdc2b2928f16e41eeda6f8c38fb4b37b"
+  },
+  "rows": 12,
+  "factories": [
+    "parsed ISO-8859-1 standalone yes",
+    "parsed UTF-8 standalone no",
+    "createDocument XML",
+    "createHTMLDocument HTML"
+  ],
+  "stages": [
+    "initial",
+    "standalone flip and version1.0 setter",
+    "version1.1 rejected"
+  ],
+  "limits": [
+    "Single local darwin-arm64 Chrome158 control; not cross-platform/fullWPT/npm parity.",
+    "No product or runtime changes.",
+    "No importNode, adoption, custom Document subclass, network decoding or other encoding/version matrix."
+  ]
+}

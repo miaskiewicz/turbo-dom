@@ -1,0 +1,9 @@
+# Document XML legacy-property Chrome158 control
+
+This fixed local probe was formatted and independently read before capture. The normal reviewed wrapper selected the exact Chrome158 executable SHA/version and V8 runtime, blocked page requests, used a fresh exclusive output and closed the browser. The raw record and wrapper log are retained. The source and raw SHA256 values are in manifest.json. No release checkout or runtime source was changed.
+
+All three accessors are own enumerable/configurable properties of Document.prototype; getter names are `get xmlEncoding`, `get xmlStandalone`, `get xmlVersion`, each length0. xmlEncoding has no setter. The other setters have corresponding names and length1. HTML and factory XML have encoding null; the parsed declaration yields ISO-8859-1. Standalone values are false/false/true; versions null/1.0/1.0 for HTML/factory XML/parsed XML.
+
+Getter and available setter calls reject plain objects, hostile objects, a forged Document prototype, elements, document Proxies, null and undefined with genuine TypeError. Hostile receiver getters are not read. xmlEncoding Reflect.set returns false and strict assignment throws TypeError, preserving its value. xmlStandalone setters store Boolean(input), including on HTML documents. xmlVersion accepts 1.0 and rejects the other tested fixed primitive values with NotSupportedError; no new own document property is made.
+
+The raw record has three descriptor rows, nine value rows, 24 brand rows and 45 write rows. Read the raw values for exact HTML/XML behavior. Only fixed primitives were tested; object conversion, callback realms, clone/adoption and actual XML network decoding are outside this control. This is one local pinned control, not npm conformance, a fresh WPT battery, cross-platform or full XML certification.

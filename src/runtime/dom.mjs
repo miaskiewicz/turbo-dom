@@ -140,6 +140,35 @@ let VERSION = 0;
 const realmConformanceOwners = new WeakMap();
 const documentTextRealms = new WeakMap(), parserTextRealms = new WeakMap(), textRealmPrototypes = new WeakMap(), realmTemplates = new WeakMap(), creationRealmRecords = new WeakSet();
 const realmGet = WeakMap.prototype.get, realmSet = WeakMap.prototype.set;
+const legacyDocumentXmlState = new WeakMap();
+let setLegacyXmlStandaloneContentType;
+const legacyXmlTypeError = TypeError;
+const legacyXmlExec = RegExp.prototype.exec;
+const legacyXmlEncoding = /(?:^|[\t\n\r ])encoding[\t\n\r ]*=[\t\n\r ]*(["'])(.*?)\1/;
+const legacyXmlStandalone = /(?:^|[\t\n\r ])standalone[\t\n\r ]*=[\t\n\r ]*(["'])(yes|no)\1/;
+function legacyXmlState(document) {
+  if (!isRuntimeDocument(document)) throw new legacyXmlTypeError('Illegal invocation');
+  let state = cssOriginApply(realmGet,legacyDocumentXmlState,[document]);
+  if (state === undefined) {
+    state = {__proto__:null,encoding:null,standalone:false,version:null};
+    cssOriginApply(realmSet,legacyDocumentXmlState,[document,state]);
+  }
+  return state;
+}
+function installLegacyDocumentXmlProperties(prototype) {
+  // DOM-DEVIATION:legacy-document-xml-properties: Chrome retains these removed XML fields.
+  const methods={
+    get xmlEncoding(){ return legacyXmlState(this).encoding; },
+    get xmlStandalone(){ return legacyXmlState(this).standalone; },
+    set xmlStandalone(value){ const state=legacyXmlState(this); state.standalone=!!value; setLegacyXmlStandaloneContentType(this,state.standalone); },
+    get xmlVersion(){ const state=legacyXmlState(this); return state.version ?? (runtimeXmlBrand(this) ? '1.0' : null); },
+    set xmlVersion(value){ const state=legacyXmlState(this); value=`${value}`; if(value!=='1.0') throw domError('NotSupportedError','Only XML version 1.0 is supported'); state.version=value; },
+  };
+  for(const name of ['xmlEncoding','xmlStandalone','xmlVersion']) {
+    const descriptor=cssOriginDescriptor(methods,name);
+    cssOriginDefine(prototype,name,{__proto__:null,get:descriptor.get,set:descriptor.set,enumerable:true,configurable:true});
+  }
+}
 const realmConstruct = Reflect.construct, realmSetPrototype = Object.setPrototypeOf;
 const realmDescriptors = Object.getOwnPropertyDescriptors, realmKeys = Reflect.ownKeys, realmCreate = Object.create, realmPrototypeOf = Object.getPrototypeOf;
 const realmHasInstance = Function.prototype[Symbol.hasInstance];
@@ -4992,7 +5021,11 @@ function parseXmlDocument(source, type, realm) {
   const doc = constructXmlInstance(XMLDocument, [xmlDocumentToken, type], XMLDocument.prototype);
   assignDocumentTextRealm(doc, realm);
   const declaration = cssOriginDescriptor(result, 'declaration')?.value;
-  if (declaration) cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
+  if (declaration) {
+    cssOriginApply(documentBaseMapSet, xmlDeclarations, [doc, declaration]);
+    const state=legacyXmlState(doc), encoding=cssOriginApply(legacyXmlExec,legacyXmlEncoding,[declaration]), standalone=cssOriginApply(legacyXmlExec,legacyXmlStandalone,[declaration]);
+    state.encoding=encoding===null ? null : encoding[2]; state.standalone=standalone!==null && standalone[2]==='yes';
+  }
   setPrivateKids(doc, cssNativeArray());
   materializeParserRecords(result, doc, doc, false);
   documentURL(doc);
@@ -5625,6 +5658,7 @@ export class Document extends Node {
     privateNodeAt = (document, index, type) => document.#nodeAt(index, type);
     runtimeXmlBrand = document => isRuntimeDocument(document) && document.#xmlInterface;
     setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
+    setLegacyXmlStandaloneContentType = (document, standalone) => { if(document.#htmlDocument) document.#contentType=standalone ? 'text/xml' : 'text/html'; };
     documentParentElements = document => {
       let cache = document.#parentElements;
       if (cache && cache.version === VERSION) return cache.elements;
@@ -6202,6 +6236,7 @@ export class DOMImplementation {
   }
 }
 
+installLegacyDocumentXmlProperties(Document.prototype);
 for (const [prototype, names] of [[CharacterData.prototype, ['nextElementSibling', 'previousElementSibling']],
   [Document.prototype, ['children', 'firstElementChild', 'lastElementChild', 'childElementCount']]]) {
   for (const name of names) Object.defineProperty(prototype, name, {__proto__: null, ...Object.getOwnPropertyDescriptor(prototype, name), enumerable: true});
@@ -6359,7 +6394,7 @@ function assignDocumentTextRealm(document, realm, keepPrototype = false) {
   if (!keepPrototype) realmSetPrototype(document, runtimeXmlBrand(document) ? realm.xmlPrototype : realm.documentPrototype);
   return document;
 }
-function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false) {
+function realmConstructor(constructor, parent, prototypeParent, handler, directConstruction=false, omitLegacyXml=false) {
   const callable = function (...args) {
     if (!new.target) throw new TypeError('Illegal constructor');
     return handler(args, new.target);
@@ -6371,6 +6406,16 @@ function realmConstructor(constructor, parent, prototypeParent, handler, directC
     for(let i=0;i<keys.length;i++) descriptors[keys[i]]={__proto__:null,...raw[keys[i]]};
     template={__proto__:null,descriptors,keys};
     cssOriginApply(realmSet,realmTemplates,[constructor,template]);
+  }
+  if(omitLegacyXml) {
+    const keys=[], descriptors={__proto__:null};
+    for(let i=0;i<template.keys.length;i++) {
+      const key=template.keys[i];
+      if(key==='xmlEncoding'||key==='xmlStandalone'||key==='xmlVersion') continue;
+      cssOriginDefine(keys,keys.length,{__proto__:null,value:key,writable:true,enumerable:true,configurable:true});
+      descriptors[key]=template.descriptors[key];
+    }
+    template={__proto__:null,descriptors,keys};
   }
   const prototype = realmCreate(prototypeParent, template.descriptors);
   const constructorDescriptor={__proto__:null,value:bound,writable:true,enumerable:false,configurable:true};
@@ -6435,7 +6480,7 @@ export function createWindowTextRealm(document) {
   };
   const getDocument = () => {
     if (!DocumentConstructor) {
-      DocumentConstructor=realmConstructor(Document,Node,Node.prototype,(_args,target) => assignDocumentTextRealm(realmConstruct(Document,[],target),realm,true));
+      DocumentConstructor=realmConstructor(Document,Node,Node.prototype,(_args,target) => assignDocumentTextRealm(realmConstruct(Document,[],target),realm,true),false,documentUsesStandard(document,'legacy-document-xml-properties'));
       cssOriginDefine(realm,'documentPrototype',{__proto__:null,value:DocumentConstructor.prototype,configurable:true});
     }
     return DocumentConstructor;

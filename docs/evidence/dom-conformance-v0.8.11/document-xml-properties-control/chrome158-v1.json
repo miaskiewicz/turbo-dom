@@ -1,0 +1,1979 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "document-xml-properties-probe.js",
+  "probeSha256": "2ea8d6a2ef4091cee8951da5933b24d3dcb7196d4c7ed160de123a978776da79",
+  "collector": "document-xml-properties-chrome-control.mjs",
+  "collectorSha256": "02eee4bfaef6b602fce346b906ab32f5e147f8e53fde47d1b9690ae353415de6",
+  "capturedAtUtc": "2026-12-16T02:48:20.870Z",
+  "result": {
+    "descriptors": [
+      {
+        "key": "xmlEncoding",
+        "own": true,
+        "enumerable": true,
+        "configurable": true,
+        "getter": {
+          "name": "get xmlEncoding",
+          "length": 0
+        },
+        "setter": null
+      },
+      {
+        "key": "xmlStandalone",
+        "own": true,
+        "enumerable": true,
+        "configurable": true,
+        "getter": {
+          "name": "get xmlStandalone",
+          "length": 0
+        },
+        "setter": {
+          "name": "set xmlStandalone",
+          "length": 1
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "own": true,
+        "enumerable": true,
+        "configurable": true,
+        "getter": {
+          "name": "get xmlVersion",
+          "length": 0
+        },
+        "setter": {
+          "name": "set xmlVersion",
+          "length": 1
+        }
+      }
+    ],
+    "values": [
+      {
+        "key": "xmlEncoding",
+        "kind": "html",
+        "value": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "getter": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "xml",
+        "value": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "getter": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "parsed",
+        "value": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "getter": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "value": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "getter": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "value": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "getter": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "value": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "getter": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "html",
+        "value": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "getter": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "xml",
+        "value": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "getter": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "parsed",
+        "value": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "getter": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      }
+    ],
+    "brands": [
+      {
+        "key": "xmlEncoding",
+        "kind": "plain",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "hostile",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "prototype",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "element",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "proxy",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "null",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "undefined",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": null
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "hostile-reads",
+        "reads": 0
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "plain",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "hostile",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "prototype",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "element",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "proxy",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "null",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "undefined",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "hostile-reads",
+        "reads": 0
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "plain",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "hostile",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "prototype",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "element",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "proxy",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "null",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "undefined",
+        "get": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "set": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        }
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "hostile-reads",
+        "reads": 0
+      }
+    ],
+    "writes": [
+      {
+        "key": "xmlEncoding",
+        "kind": "html",
+        "input": {
+          "type": "string",
+          "value": "UTF-16"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "html",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "html",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "xml",
+        "input": {
+          "type": "string",
+          "value": "UTF-16"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "xml",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "xml",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "parsed",
+        "input": {
+          "type": "string",
+          "value": "UTF-16"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "parsed",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlEncoding",
+        "kind": "parsed",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "TypeError",
+          "typeError": true
+        },
+        "direct": null,
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "ISO-8859-1"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "boolean",
+          "value": false
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "boolean",
+          "value": true
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "string",
+          "value": "false"
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "number",
+          "value": 0
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "number",
+          "value": 1
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "html",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "boolean",
+          "value": false
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "boolean",
+          "value": true
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "string",
+          "value": "false"
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "number",
+          "value": 0
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "number",
+          "value": 1
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "xml",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "boolean",
+          "value": false
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "boolean",
+          "value": true
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "string",
+          "value": "false"
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "number",
+          "value": 0
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "number",
+          "value": 1
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlStandalone",
+        "kind": "parsed",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "boolean",
+          "value": false
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "html",
+        "input": {
+          "type": "string",
+          "value": "1.0"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "html",
+        "input": {
+          "type": "string",
+          "value": "1.1"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "html",
+        "input": {
+          "type": "string",
+          "value": "2.0"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "html",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "html",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "object",
+          "value": null
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "xml",
+        "input": {
+          "type": "string",
+          "value": "1.0"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "xml",
+        "input": {
+          "type": "string",
+          "value": "1.1"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "xml",
+        "input": {
+          "type": "string",
+          "value": "2.0"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "xml",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "xml",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "parsed",
+        "input": {
+          "type": "string",
+          "value": "1.0"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": true,
+          "type": "boolean",
+          "value": true
+        },
+        "strict": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "direct": {
+          "ok": true,
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "parsed",
+        "input": {
+          "type": "string",
+          "value": "1.1"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "parsed",
+        "input": {
+          "type": "string",
+          "value": "2.0"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "parsed",
+        "input": {
+          "type": "object",
+          "value": null
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      },
+      {
+        "key": "xmlVersion",
+        "kind": "parsed",
+        "input": {
+          "type": "undefined",
+          "value": "[undefined]"
+        },
+        "before": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "reflect": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "strict": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "direct": {
+          "ok": false,
+          "name": "NotSupportedError",
+          "typeError": false
+        },
+        "after": {
+          "ok": true,
+          "type": "string",
+          "value": "1.0"
+        },
+        "own": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "Bounded fresh pinned Chrome158 sequential Document XML setter control",
+  "priorControlCommit": "b355a830cea18be61db5bc54a7a6c473b5db0539",
+  "sourceReview": "Parent independently read the formatted fixed local probe and pinned/offline/exclusive collector before allowlisting and capture.",
+  "hashes": {
+    "scripts/document-xml-setter-sequence-probe.js": "7e1d37147c6f8bb425cada3c06b931a2b3956136972406f7cfde220aaa7788f6",
+    "scripts/document-xml-setter-sequence-chrome-control.mjs": "ae43868a71c5ed1cdbb3a443e8046410d720d4edf35c1c034ef7fa612f3f1e1a",
+    "scripts/agent/chrome-oracle-probes.json": "11c6d148ba740becb49d967f6adbb4989afc481f59215b6a57f859ba03317555",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-setter-sequence-control/chrome158-v1.json": "7c0acad369062020c6078feca8aacb29f5b8bbbab7ca9e63ca61039b3ad3c954",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-setter-sequence-control/record-v1.log": "e335d854151cbfc13e83b9ed15b76d0d227c6fdd60c6e1b03e1409e3a0c0617e"
+  },
+  "rows": 20,
+  "limits": [
+    "Two fresh factory documents, fixed primitive sequence only; no universal MIME formula claimed.",
+    "Clones are observed but their setters are not invoked; parser-created/clone-created document setter sequences not measured here.",
+    "No product/runtime source change, npm parity, full WPT or cross-platform claim."
+  ]
+}

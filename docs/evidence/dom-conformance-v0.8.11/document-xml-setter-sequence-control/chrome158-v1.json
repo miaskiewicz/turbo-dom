@@ -1,0 +1,922 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "document-xml-setter-sequence-probe.js",
+  "probeSha256": "7e1d37147c6f8bb425cada3c06b931a2b3956136972406f7cfde220aaa7788f6",
+  "collector": "document-xml-setter-sequence-chrome-control.mjs",
+  "collectorSha256": "ae43868a71c5ed1cdbb3a443e8046410d720d4edf35c1c034ef7fa612f3f1e1a",
+  "capturedAtUtc": "2026-12-16T03:33:01.431Z",
+  "result": [
+    {
+      "kind": "html",
+      "name": "initial",
+      "after": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "standaloneTrue",
+      "key": "xmlStandalone",
+      "input": true,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "standaloneFalse",
+      "key": "xmlStandalone",
+      "input": false,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "standaloneTrueAgain",
+      "key": "xmlStandalone",
+      "input": true,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "standaloneNull",
+      "key": "xmlStandalone",
+      "input": null,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "version10",
+      "key": "xmlVersion",
+      "input": "1.0",
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "standaloneTrueVersioned",
+      "key": "xmlStandalone",
+      "input": true,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "version10Standalone",
+      "key": "xmlVersion",
+      "input": "1.0",
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "version11Rejected",
+      "key": "xmlVersion",
+      "input": "1.1",
+      "outcome": {
+        "ok": false,
+        "name": "NotSupportedError"
+      },
+      "after": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "html",
+      "name": "standaloneFalseFinal",
+      "key": "xmlStandalone",
+      "input": false,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      },
+      "shallow": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "htmlBrand": true,
+        "xmlBrand": false,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "createdName": "mixed",
+        "createdNamespace": "http://www.w3.org/1999/xhtml",
+        "rootNamespace": "http://www.w3.org/1999/xhtml"
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "initial",
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "standaloneTrue",
+      "key": "xmlStandalone",
+      "input": true,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "standaloneFalse",
+      "key": "xmlStandalone",
+      "input": false,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "standaloneTrueAgain",
+      "key": "xmlStandalone",
+      "input": true,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "standaloneNull",
+      "key": "xmlStandalone",
+      "input": null,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "version10",
+      "key": "xmlVersion",
+      "input": "1.0",
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "standaloneTrueVersioned",
+      "key": "xmlStandalone",
+      "input": true,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "version10Standalone",
+      "key": "xmlVersion",
+      "input": "1.0",
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "version11Rejected",
+      "key": "xmlVersion",
+      "input": "1.1",
+      "outcome": {
+        "ok": false,
+        "name": "NotSupportedError"
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    },
+    {
+      "kind": "xml",
+      "name": "standaloneFalseFinal",
+      "key": "xmlStandalone",
+      "input": false,
+      "outcome": {
+        "ok": true
+      },
+      "after": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "shallow": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      },
+      "deep": {
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "htmlBrand": false,
+        "xmlBrand": true,
+        "documentBrand": true,
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "createdName": "MiXeD",
+        "createdNamespace": null,
+        "rootNamespace": null
+      }
+    }
+  ]
+}

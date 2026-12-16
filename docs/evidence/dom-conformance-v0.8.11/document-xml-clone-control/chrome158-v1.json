@@ -1,0 +1,654 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "document-xml-clone-probe.js",
+  "probeSha256": "90b540618dd0d90353b363272cdfa5a0d7ef027c0de5bf2c6f57229a29544e59",
+  "collector": "document-xml-clone-chrome-control.mjs",
+  "collectorSha256": "23483232d8641fd988de608c71a450884ea047c2fc467f932333afed59d33a01",
+  "capturedAtUtc": "2026-12-16T02:55:47.818Z",
+  "result": [
+    {
+      "kind": "parsedIso",
+      "stage": "initial",
+      "mutation": null,
+      "source": {
+        "xmlEncoding": "ISO-8859-1",
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "parsedIso",
+      "stage": "mutated",
+      "mutation": {
+        "ok": true
+      },
+      "source": {
+        "xmlEncoding": "ISO-8859-1",
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "parsedIso",
+      "stage": "rejectedVersion",
+      "mutation": {
+        "ok": false,
+        "name": "NotSupportedError"
+      },
+      "source": {
+        "xmlEncoding": "ISO-8859-1",
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "parsedUtf",
+      "stage": "initial",
+      "mutation": null,
+      "source": {
+        "xmlEncoding": "UTF-8",
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "parsedUtf",
+      "stage": "mutated",
+      "mutation": {
+        "ok": true
+      },
+      "source": {
+        "xmlEncoding": "UTF-8",
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "parsedUtf",
+      "stage": "rejectedVersion",
+      "mutation": {
+        "ok": false,
+        "name": "NotSupportedError"
+      },
+      "source": {
+        "xmlEncoding": "UTF-8",
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 1
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "factoryXml",
+      "stage": "initial",
+      "mutation": null,
+      "source": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 0
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 0
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "factoryXml",
+      "stage": "mutated",
+      "mutation": {
+        "ok": true
+      },
+      "source": {
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 0
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 0
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "factoryXml",
+      "stage": "rejectedVersion",
+      "mutation": {
+        "ok": false,
+        "name": "NotSupportedError"
+      },
+      "source": {
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 0
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "root",
+        "rootChildren": 0
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "html",
+      "stage": "initial",
+      "mutation": null,
+      "source": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 2,
+        "root": "html",
+        "rootChildren": 2
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/html",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 2,
+        "root": "html",
+        "rootChildren": 2
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "html",
+      "stage": "mutated",
+      "mutation": {
+        "ok": true
+      },
+      "source": {
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 2,
+        "root": "html",
+        "rootChildren": 2
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 2,
+        "root": "html",
+        "rootChildren": 2
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    },
+    {
+      "kind": "html",
+      "stage": "rejectedVersion",
+      "mutation": {
+        "ok": false,
+        "name": "NotSupportedError"
+      },
+      "source": {
+        "xmlEncoding": null,
+        "xmlStandalone": true,
+        "xmlVersion": "1.0",
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 2,
+        "root": "html",
+        "rootChildren": 2
+      },
+      "shallow": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 0,
+        "root": null,
+        "rootChildren": null
+      },
+      "deep": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": null,
+        "contentType": "text/xml",
+        "constructor": "HTMLDocument",
+        "nodeType": 9,
+        "children": 2,
+        "root": "html",
+        "rootChildren": 2
+      },
+      "derived": {
+        "xmlEncoding": null,
+        "xmlStandalone": false,
+        "xmlVersion": "1.0",
+        "contentType": "application/xml",
+        "constructor": "XMLDocument",
+        "nodeType": 9,
+        "children": 1,
+        "root": "derived",
+        "rootChildren": 0
+      },
+      "distinct": true,
+      "independent": true
+    }
+  ]
+}
