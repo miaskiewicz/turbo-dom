@@ -68,7 +68,7 @@ const queryDocumentKeys=new WeakMap(),queryDocGet=WeakMap.prototype.get,queryDoc
 function queryDocumentKey(doc){let key=cssOriginApply(queryDocGet,queryDocumentKeys,[doc]);if(!key){key={};cssOriginApply(queryDocSet,queryDocumentKeys,[doc,key]);}return key;}
 function cachedQSA(node, sel) {
   const doc = privateOwner(node)||node, documentKey=queryDocumentKey(doc);
-  const v = doc.__version || 0;
+  const v = isRuntimeDocument(doc)?privateVersion(doc):0;
   const st = cssStateKey(doc, sel);
   let cache = node.__qaCache;
   if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st) return staticNodeList(c.r); }
@@ -102,7 +102,7 @@ function splitClasses(cls) {
 }
 function cachedQS(node, sel) {
   const doc = privateOwner(node)||node, documentKey=queryDocumentKey(doc);
-  const v = doc.__version || 0;
+  const v = isRuntimeDocument(doc)?privateVersion(doc):0;
   const st = cssStateKey(doc, sel);
   let cache = node.__qsCache;
   if (cache) { const c = cache.get(sel); if (c !== undefined && c.d === documentKey && c.v === v && c.s === st) return c.r; }

@@ -50,3 +50,26 @@ test('direct Chrome selector controls retain exact native outcomes',()=>{
  for(let i=0;i<values.length;i++)assert.deepEqual(standard[i].slice(1),values[i],standard[i][0]);assert.deepEqual(standard.at(-1).slice(1),['SyntaxError']);
  }finally{chrome.reset();spec.reset()}
 });
+
+for(const mode of ['chrome','spec'])test(`escaped attribute modifier identifiers follow ${mode} policy`,()=>{
+ const env=createEnvironment('<!doctype html><input type="TeXt" data-v="MiXeD">',{domConformance:mode});
+ try{const input=env.document.querySelector('input');
+  for(const flag of [String.raw`\69`,String.raw`\49`,String.raw`\000069`])assert.equal(input.matches('[data-v="mixed" '+flag+']'),true,flag);
+  for(const flag of [String.raw`\73`,String.raw`\53`,String.raw`\000073`,String.raw`\000053 `]){
+   const selector='[type="TeXt" '+flag+']';
+   if(mode==='spec'){assert.equal(input.matches(selector),true);assert.equal(env.document.querySelectorAll(selector).length,1)}else assert.throws(()=>input.matches(selector),{name:'SyntaxError'});
+  }
+  for(const flag of [String.raw`\73 i`,String.raw`\73\69`,String.raw`\69s`,String.raw`\69 i`])assert.throws(()=>input.matches('[data-v="MiXeD" '+flag+']'),{name:'SyntaxError'});
+ }finally{env.reset()}
+});
+
+test('query cache reads do not invoke a public document version getter',()=>{
+ for(const method of ['querySelector','querySelectorAll']){
+  const a=createEnvironment('<!doctype html>',{domConformance:'spec'}),b=createEnvironment('<!doctype html>');
+  try{const root=a.document.createElement('main');root.innerHTML='<i x="y"></i>';const selector='[x=y s]',version=a.document.__version;root[method](selector);let calls=0;
+   Object.defineProperty(a.document,'__version',{configurable:true,get(){calls++;b.document.adoptNode(root);return version}});
+   const value=root[method](selector);assert.equal(method==='querySelector'?value: value[0],root.firstChild);assert.equal(calls,0);assert.equal(root.ownerDocument,a.document);
+   b.document.adoptNode(root);assert.throws(()=>root[method](selector),{name:'SyntaxError'});assert.equal(calls,0);
+  }finally{a.reset();b.reset()}
+ }
+});

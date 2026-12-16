@@ -292,11 +292,12 @@ function scanAttrOp(s, i, src) {
 // Attribute modifiers; DOM spec profiles also accept explicit sensitivity.
 function parseAttrModifier(attr, s, i, src, options) {
   if (i >= s.length) return;
-  const m = s[i];
+  if(!startsIdent(s,i))throw syntax(src,'attribute modifier');
+  const modifier=scanIdent(s,i),m=modifier.value;
   if (m === 'i' || m === 'I') attr.ci = true;
   else if(options?.sensitiveFlag && (m==='s'||m==='S'))attr.cs=true; // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome158 rejects explicit sensitivity.
   else throw syntax(src, 'attribute modifier');
-  if (skipWsAt(s, i + 1) < s.length) throw syntax(src, 'attribute selector');
+  if (skipWsAt(s, modifier.end) < s.length) throw syntax(src, 'attribute selector');
 }
 function parseAttrNsPrefix(s, i) {
   if (s[i] === '*' && s[i + 1] === '|') return { ns: 'any', end: i + 2 };

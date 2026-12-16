@@ -7,3 +7,5 @@ The direct oracle is `harness/dom-wpt/oracles/rust-legacy-selector-chrome158.jso
 The original pinned `dom/nodes/querySelector-mixed-case.html` now passes in npm spec mode. Chrome mode retains the same foreign-attribute-folding failure as actual Chrome158. WPT source/resources/assertions stay unchanged. Parser tests cover nested selectors, malformed flags, implicit HTML value folding overrides, and both profile caches. Query-result caches retain a private weak identity token for the owning document, so adoption between equal-version documents cannot reuse another profile's result and does not add a strong old-document reference.
 
 This is bounded proof, not a new full401 battery. The MathML relList fixture and same-realm host route changes are separate work.
+
+Review follow-up decodes modifier identifiers with the existing CSS identifier scanner, so escaped i/I and s/S obey the same profile rules. It also reads the private document version in query caches. A public __version getter cannot adopt the root during lookup or return a stale profile result. Targeted tests retain the reported warm-cache reentry case.
