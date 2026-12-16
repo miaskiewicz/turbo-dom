@@ -1,5 +1,17 @@
 # DOM conformance work checklist for v0.8.11
 
+## Active release work
+
+- [ ] Review and merge the new 50 WPT variants and their adapters into the local release branch.
+- [ ] Preserve the five 451-variant reports: npm and Rust against Chrome and strict WPT, plus Chrome against strict WPT. Keep raw failures, expected failures, unsupported cases, and provisional hosts distinct.
+- [ ] Fix the npm Web IDL failures, rerun both modes against Chrome 158 and the pinned IDL, and record remaining gaps honestly.
+- [ ] Finish the full local mutation sweep, investigate survivors and timeouts, and rerun affected checks against the final source.
+- [ ] Finish remaining local Rust, package, platform and release validations; document any checks that cannot run locally.
+- [ ] Update root and crate documentation, changelogs, release notes, and this checklist after the final fixes and runs.
+- [ ] Recheck the release branch, push it to origin, and keep the release ready for review without opening a PR or triggering remote CI.
+
+The separately deferred Surf, Test, HTML2PDF and performance work belongs to later agents. Do not file tickets for those deferred tasks.
+
 Latest complete measurement: the [five-run archive at clean source `1b6451543`](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md), independently verified with its portable verifier. All five runs complete the same 401 variants, with no host errors, unsupported variants or timeouts.
 
 | Run at `1b6451543` | Raw named PASS | Raw named FAIL |
