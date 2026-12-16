@@ -28,22 +28,26 @@ try {
 		deviceScaleFactor: 1,
 	});
 	const cases = [];
-	for (const tracks of [
-		[40, 40, 40],
-		[30, 40, 50],
-		[20, 30, 40, 50],
-	])
-		for (const ownerIndex of tracks.keys())
+	for (const {tracks, rows, columnGap, rowGap} of [
+        {tracks:[40,40,40], rows:[80], columnGap:0, rowGap:0},
+        {tracks:[30,40,50], rows:[80], columnGap:0, rowGap:0},
+        {tracks:[20,30,40,50], rows:[80], columnGap:0, rowGap:0},
+        {tracks:[10,20,30,40,50,10,20,30], rows:[80], columnGap:0, rowGap:0},
+        {tracks:[40,60], rows:[30,50], columnGap:0, rowGap:0},
+        {tracks:[30,40,50], rows:[20,40], columnGap:5, rowGap:7},
+        {tracks:[30,40], rows:[20,30,40], columnGap:0.5, rowGap:1.25},
+    ])
+		for (let ownerIndex=0;ownerIndex<tracks.length*rows.length;ownerIndex++)
 			for (const left of ["5px", "-15px"]) {
-				const width = tracks.reduce((a, b) => a + b, 0),
-					items = tracks
+				const width = tracks.reduce((a, b) => a + b, 0) + columnGap*(tracks.length-1),
+					items = Array.from({length:tracks.length*rows.length},(_,i)=>tracks[i%tracks.length])
 						.map(
 							(w, i) =>
-								`<div id="${i === ownerIndex ? "p" : `s${i}`}" style="width:${w}px;height:80px;${i === ownerIndex ? "overflow:hidden;transform:translate(1px,0)" : ""}">${i === ownerIndex ? '<div id="f" style="position:fixed;left:' + left + ';top:7px;width:20px;height:10px"></div>' : ""}</div>`,
+								`<div id="${i === ownerIndex ? "p" : `s${i}`}" style="width:${w}px;height:${rows[Math.floor(i/tracks.length)]}px;${i === ownerIndex ? "overflow:hidden;transform:translate(1px,0)" : ""}">${i === ownerIndex ? '<div id="f" style="position:fixed;left:' + left + ';top:7px;width:20px;height:10px"></div>' : ""}</div>`,
 						)
 						.join("");
 				await page.setContent(
-					`<style>body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#g{display:grid;width:${width}px;grid-template-columns:${tracks.map((v) => `${v}px`).join(" ")}}</style><body id=u><div id=w><div id=g>${items}</div></div></body>`,
+					`<style>body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#g{display:grid;width:${width}px;grid-template-columns:${tracks.map((v) => `${v}px`).join(" ")};${rows.length>1 ? `grid-template-rows:${rows.map(v=>`${v}px`).join(" ")};column-gap:${columnGap}px;row-gap:${rowGap}px` : ""}}</style><body id=u><div id=w><div id=g>${items}</div></div></body>`,
 				);
 				await page.evaluate(() => scrollTo(0, 0));
 				const result = await page.evaluate(() => {
@@ -60,7 +64,7 @@ try {
 					scrollTo(0, 20);
 					return { initial, scrolled: read(), hit };
 				});
-				cases.push({ tracks, ownerIndex, left, ...result });
+				cases.push({ tracks, rows, columnGap, rowGap, ownerIndex, left, ...result });
 			}
 	writeFileSync(
 		values.out,
