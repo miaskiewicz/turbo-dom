@@ -194,6 +194,7 @@ fn container_style(container: &LayoutBox, cw: f32, fs: f32, known_height: Option
         flex_wrap: flex_wrap(s),
         justify_content: justify_content(s),
         align_items: align_items(s),
+        align_content: content_alignment(s),
         gap: Size {
             width: gap_axis(s, "column-gap"),
             height: gap_axis(s, "row-gap"),
@@ -2054,7 +2055,7 @@ fn strip_quoted(value: &str) -> String {
     out
 }
 
-fn grid_align_content(style: &ComputedStyle) -> Option<JustifyContent> {
+fn content_alignment(style: &ComputedStyle) -> Option<JustifyContent> {
     let value = style.get("align-content")?.trim();
     [
         ("stretch", JustifyContent::Stretch),
@@ -2131,7 +2132,7 @@ fn grid_container_style(
             height: gap_axis(s, "row-gap"),
         },
         justify_content: justify_content_grid(s),
-        align_content: grid_align_content(s),
+        align_content: content_alignment(s),
         justify_items: justify_items(s),
         align_items: align_items(s),
         size: dimensions.size,
@@ -2402,11 +2403,11 @@ mod coverage_tests {
     #[test]
     fn grid_content_alignment_accepts_uppercase_and_ignores_invalid_values() {
         assert_eq!(
-            grid_align_content(&cs(&[("align-content", "CENTER")])),
+            content_alignment(&cs(&[("align-content", "CENTER")])),
             Some(JustifyContent::Center)
         );
         assert_eq!(
-            grid_align_content(&cs(&[("align-content", "invalid")])),
+            content_alignment(&cs(&[("align-content", "invalid")])),
             None
         );
     }

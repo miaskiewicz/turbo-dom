@@ -1548,6 +1548,91 @@ fn inline_formatting_owners_bind_their_full_ancestry() {
 }
 
 #[test]
+fn wrapped_flex_factor_bounds_keep_native_weights_finite() {
+    for (width, factor) in [("100px", "flex-grow:3e38"), ("10px", "flex-shrink:3e38")] {
+        let html = format!("<!doctype html><body style='margin:0'><div style='display:flex;flex-wrap:wrap;width:{width};height:auto'><div style='width:40px;height:20px;{factor}'></div><div style='width:40px;height:20px;{factor};transform:translate(1px,2px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{factor}");
+    }
+}
+
+#[test]
+fn literal_wrapping_flex_lines_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use sha2::{Digest, Sha256};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-wrap-general-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-wrap-general-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 906);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        if case["unsupported"] == true {
+            assert!(grid_snapshot_with_proof(html).is_err(), "{case}");
+            continue;
+        }
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["g", "p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][2].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
 fn implicit_grid_rows_preserve_fixed_item_frames() {
     use crate::cssom_view::{hit, metrics, scroll};
     use sha2::{Digest, Sha256};
@@ -3559,9 +3644,9 @@ fn multi_flex_rejects_unproven_gaps() {
         "column-gap:1px\u{a0}",
         "column-gap:1px\u{b}",
         "--g:1px;column-gap:var(--g)",
-        "gap:1px",
-        "row-gap:1px",
-        "column-gap:2px;gap:4px",
+        "gap:1px 2px 3px",
+        "--g:1px;row-gap:var(--g)",
+        "column-gap:2px;gap:4px\u{a0}",
     ] {
         let html=format!("<body style='margin:0'><div style='display:flex;width:100px;height:80px;{suffix}'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
         assert!(grid_snapshot_with_proof(&html).is_err(), "{suffix}");
@@ -4984,27 +5069,27 @@ fn flex_wrap_rejects_unproven_profiles() {
     let owner = "width:60px;height:60px;overflow:hidden;transform:translate(1px,0)";
     let fixed = "position:fixed;left:5px;top:7px;width:20px;height:10px";
     for suffix in [
-        "flex-wrap:wrap-reverse",
-        "height:140px",
-        "align-content:center",
-        "align-items:center",
-        "justify-content:center",
+        "flex-wrap:wrap-reverse;align-content:start",
+        "height:140.1px",
+        "align-content:baseline",
+        "align-items:baseline",
+        "justify-content:safe center",
         "row-gap:1px",
-        "column-gap:1px",
-        "flex-direction:row-reverse",
+        "column-gap:1%",
+        "flex-direction:column",
     ] {
         check(&format!("{parent};{suffix}"), first, owner, fixed);
     }
     for suffix in [
-        "width:40px",
+        "width:40.1px",
         "height:60.5px",
-        "height:50px",
+        "height:50.1px",
         "flex:1",
         "margin:1px",
     ] {
         check(parent, &format!("{first};{suffix}"), owner, fixed);
     }
-    for suffix in ["height:auto", "transform:rotate(10deg)", "width:50px"] {
+    for suffix in ["height:auto", "transform:rotate(10deg)", "width:50.1px"] {
         check(parent, first, &format!("{owner};{suffix}"), fixed);
     }
     check(parent, first, owner, &format!("{fixed};top:33.333%"));

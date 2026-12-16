@@ -304,7 +304,9 @@ fn grid_certificates(
             }
         }
         if (display == Display::Flex
-            && (safe_multi_row_parent(element) || safe_multi_column_parent(element)))
+            && (safe_multi_row_parent(element)
+                || safe_multi_column_parent(element)
+                || safe_wrapping_flex_parent(element)))
             || (display == Display::InlineFlex && safe_inline_flex_parent(element))
             || (matches!(display, Display::Grid | Display::InlineGrid)
                 && safe_multi_grid_parent(element)
@@ -648,7 +650,9 @@ fn simple_flex_parent(
     if display != Display::Flex {
         return false;
     }
-    if no_generated_content && safe_multi_column_parent(element) {
+    if no_generated_content
+        && (safe_multi_column_parent(element) || safe_wrapping_flex_parent(element))
+    {
         return true;
     }
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
@@ -896,6 +900,8 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
     let style = &element.style;
     let mut parent_style = style.clone();
     parent_style.remove("column-gap");
+    // A nowrap row has no row gutters; wrapping has a separate gap proof.
+    parent_style.remove("row-gap");
     parent_style.remove("justify-content");
     parent_style.remove("align-items");
     if style
@@ -1264,7 +1270,12 @@ fn literal_flex_widths(
         let factor = |name, default| -> Option<f64> {
             match child.style.get(name) {
                 None => Some(default),
-                Some(value) if finite_css_number(value, false) => value.trim().parse::<f64>().ok(),
+                // Keep native f32 factor weights finite after multiplying by bases.
+                Some(value) if finite_css_number(value, false) => value
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| *v <= 1_000_000.0),
                 _ => None,
             }
         };
@@ -1453,6 +1464,286 @@ fn safe_single_grid_parent(element: &crate::style::StyledElement) -> bool {
         && height <= 4096.0
         && (f64::from(height) * 64.0).fract() == 0.0
         && grid_child_axes_aligned(owner, width, height)
+}
+
+// Wrapping empty items have literal hypothetical sizes and zero automatic minima.
+pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let style = &element.style;
+    if display_of(style) != Display::Flex
+        || !(2..=8).contains(&element.children.len())
+        || !style.has_cascade_provenance()
+        || style.get("-internal-flex-gap-uncertain").is_some()
+        || style.get("flex-flow").is_some()
+        || !initial_or(style, "flex-direction", &["row", "row-reverse"])
+        || !initial_or(style, "writing-mode", &["horizontal-tb"])
+        || !initial_or(style, "transform-style", &["flat"])
+        || !initial_or(style, "visibility", &["visible"])
+        || [
+            "opacity",
+            "z-index",
+            "isolation",
+            "mix-blend-mode",
+            "content",
+        ]
+        .iter()
+        .any(|name| style.get(name).is_some())
+    {
+        return false;
+    }
+    let reverse = style
+        .get("flex-direction")
+        .is_some_and(|v| v == "row-reverse");
+    let wrap_reverse = match style.get("flex-wrap") {
+        Some("wrap") => false,
+        Some("wrap-reverse") => true,
+        _ => return false,
+    };
+    let justify = style.get("justify-content").unwrap_or("flex-start");
+    let align = style.get("align-items").unwrap_or("stretch");
+    let content = style.get("align-content").unwrap_or("stretch");
+    if ![justify, align, content]
+        .iter()
+        .all(|v| css_whitespace_only(v))
+        || (reverse && matches!(justify, "start" | "end"))
+        || (wrap_reverse
+            && [align, content]
+                .iter()
+                .any(|v| matches!(*v, "start" | "end")))
+        || !matches!(
+            align,
+            "normal" | "stretch" | "start" | "flex-start" | "end" | "flex-end" | "center"
+        )
+    {
+        return false;
+    }
+    let exact =
+        |value: f64| value.is_finite() && value.abs() <= 32768.0 && (value * 64.0).fract() == 0.0;
+    let Some(width) = style
+        .get("width")
+        .and_then(grid_literal_px)
+        .filter(|v| *v <= 4096.0 && exact(f64::from(*v)))
+    else {
+        return false;
+    };
+    let gap = |name| match style.get(name) {
+        None | Some("normal") => Some(0.0),
+        Some(value) => {
+            literal_nonnegative_px(value).filter(|v| *v <= 4096.0 && exact(f64::from(*v)))
+        }
+    };
+    let (Some(column_gap), Some(row_gap)) = (gap("column-gap"), gap("row-gap")) else {
+        return false;
+    };
+    let mut sizes = Vec::new();
+    let mut bases = Vec::new();
+    let mut owners = 0;
+    for node in &element.children {
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        if child.style.get("flex").is_some()
+            || child.style.get("-internal-column-flex-variable").is_some()
+        {
+            return false;
+        }
+        let (Some(w), Some(h)) = (
+            child.style.get("width").and_then(grid_literal_px),
+            child.style.get("height").and_then(grid_literal_px),
+        ) else {
+            return false;
+        };
+        if [w, h].iter().any(|v| *v > 4096.0 || !exact(f64::from(*v))) {
+            return false;
+        }
+        if initial_or(&child.style, "transform", &["none"]) {
+            if !child.children.is_empty() {
+                return false;
+            }
+            let mut probe = child.clone();
+            probe.style.set("transform", "translate(0px,0px)".into());
+            if !safe_grid_item(&probe) {
+                return false;
+            }
+        } else {
+            if !simple_flex_item(child)
+                || !safe_grid_item(child)
+                || !multi_row_aligned_translate(&child.style)
+            {
+                return false;
+            }
+            owners += 1;
+        }
+        let basis = match child.style.get("flex-basis") {
+            None | Some("auto") => w,
+            Some(value) => match literal_nonnegative_px(value) {
+                Some(value) if value <= 4096.0 && exact(f64::from(value)) => value,
+                _ => return false,
+            },
+        };
+        sizes.push((w, h));
+        bases.push(f64::from(basis));
+    }
+    if owners == 0 {
+        return false;
+    }
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let mut used = 0.0;
+    for (index, basis) in bases.iter().enumerate() {
+        let before = if index > start {
+            f64::from(column_gap)
+        } else {
+            0.0
+        };
+        let next = used + before + basis;
+        if index > start && next > f64::from(width) {
+            lines.push(start..index);
+            start = index;
+            used = *basis;
+        } else {
+            used = next;
+        }
+    }
+    lines.push(start..bases.len());
+    let mut heights: Vec<_> = lines
+        .iter()
+        .map(|line| {
+            sizes[line.clone()]
+                .iter()
+                .map(|(_, h)| f64::from(*h))
+                .fold(0.0_f64, f64::max)
+        })
+        .collect();
+    let natural =
+        heights.iter().sum::<f64>() + f64::from(row_gap) * lines.len().saturating_sub(1) as f64;
+    let height = match style.get("height") {
+        None | Some("auto") => natural,
+        Some(value) => match literal_nonnegative_px(value) {
+            Some(value) => f64::from(value),
+            None => return false,
+        },
+    };
+    if !exact(height) || height < natural {
+        return false;
+    }
+    let mut parent = style.clone();
+    for name in [
+        "justify-content",
+        "align-items",
+        "align-content",
+        "column-gap",
+        "row-gap",
+    ] {
+        parent.remove(name);
+    }
+    parent.set("height", format!("{height}px"));
+    parent.set("flex-wrap", "nowrap".into());
+    if !safe_column_parent(&parent) {
+        return false;
+    }
+    let extra = height - natural;
+    let (mut y, spacing) = if matches!(content, "normal" | "stretch") {
+        let stretch = extra / lines.len() as f64;
+        if !exact(stretch) {
+            return false;
+        }
+        heights.iter_mut().for_each(|height| *height += stretch);
+        (0.0, 0.0)
+    } else {
+        match flex_alignment_spaces(content, lines.len(), extra) {
+            Some(spaces) => spaces,
+            None => return false,
+        }
+    };
+    if !exact(y) || !exact(spacing) {
+        return false;
+    }
+    for (line, line_height) in lines.iter().zip(heights) {
+        let available =
+            f64::from(width) - f64::from(column_gap) * line.len().saturating_sub(1) as f64;
+        let mut group = element.clone();
+        group.children = element.children[line.clone()].to_vec();
+        let Some(widths) = literal_flex_widths(&group, available, &sizes[line.clone()]) else {
+            return false;
+        };
+        let free = available - widths.iter().sum::<f64>();
+        if free < 0.0 && !matches!(justify, "normal" | "start" | "flex-start") {
+            return false;
+        }
+        let Some((mut x, between)) = flex_alignment_spaces(justify, line.len(), free.max(0.0))
+        else {
+            return false;
+        };
+        if !exact(x) || !exact(between) {
+            return false;
+        }
+        let line_y = if wrap_reverse {
+            height - y - line_height
+        } else {
+            y
+        };
+        for (index, used_width) in line.clone().zip(widths) {
+            let StyledNode::Element(child) = &element.children[index] else {
+                return false;
+            };
+            let item_height = f64::from(sizes[index].1);
+            let item_align = match child.style.get("align-self") {
+                None | Some("auto") => align,
+                Some(value) => value,
+            };
+            let cross = match item_align {
+                "center" => (line_height - item_height) / 2.0,
+                "end" | "flex-end" => {
+                    if wrap_reverse {
+                        0.0
+                    } else {
+                        line_height - item_height
+                    }
+                }
+                "normal" | "stretch" | "start" | "flex-start" => {
+                    if wrap_reverse {
+                        line_height - item_height
+                    } else {
+                        0.0
+                    }
+                }
+                _ => return false,
+            };
+            let item_x = if reverse {
+                f64::from(width) - x - used_width
+            } else {
+                x
+            };
+            if !exact(used_width)
+                || used_width < 0.0
+                || used_width > 4096.0
+                || !exact(item_x)
+                || !exact(line_y + cross)
+                || (!initial_or(&child.style, "transform", &["none"])
+                    && !grid_child_axes_aligned(child, used_width as f32, item_height as f32))
+            {
+                return false;
+            }
+            x += used_width + f64::from(column_gap) + between;
+        }
+        y += line_height + f64::from(row_gap) + spacing;
+    }
+    true
+}
+
+fn flex_alignment_spaces(value: &str, count: usize, free: f64) -> Option<(f64, f64)> {
+    Some(match value {
+        "normal" | "stretch" | "start" | "flex-start" => (0.0, 0.0),
+        "end" | "flex-end" => (free, 0.0),
+        "center" => (free / 2.0, 0.0),
+        "space-between" if count == 1 => (0.0, 0.0),
+        "space-between" => (0.0, free / (count - 1) as f64),
+        "space-around" => (free / (2 * count) as f64, free / count as f64),
+        "space-evenly" => (free / (count + 1) as f64, free / (count + 1) as f64),
+        _ => return None,
+    })
 }
 
 // Explicit tracks give each item a definite containing-block frame.
