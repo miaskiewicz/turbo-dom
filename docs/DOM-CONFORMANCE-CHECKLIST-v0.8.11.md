@@ -18,7 +18,7 @@ After the 50-case merge, the npm strict Web IDL baseline has 1,151 passes and 35
 
 The [npm Web IDL fixes and evidence](evidence/dom-conformance-v0.8.11/npm-webidl/README.md) are merged. At the recorded source, strict mode has 1,489 passes and 15 raw failures; Chrome mode has 1,488 passes and 16 raw failures. One npm Signal prototype mismatch remains. The other raw failures include shared Chrome failures and a fullscreen API sample difference. Final-source reruns remain open.
 
-The interim mutation sweep at `6c0f9a1e0` stopped before mutants because its browser-env baseline failed. The [event intrinsic and clock fixes](evidence/dom-conformance-v0.8.11/event-private-builtins/README.md) are merged; their full package run passed 2,030 tests with 10 existing ignores. A fresh interim sweep started at `1c910fcd3` with 1,703 mutants. The final source needs its own validated inventory and sweep.
+The interim mutation sweep at `6c0f9a1e0` stopped before mutants because its browser-env baseline failed. The [event intrinsic and clock fixes](evidence/dom-conformance-v0.8.11/event-private-builtins/README.md) are merged; their full package run passed 2,030 tests with 10 existing ignores. The fresh interim sweep at `1c910fcd3` is paused at the user's request during its unmutated baseline; it has zero mutant outcomes. The final source needs its own validated inventory and sweep.
 
 XPath constant descriptors were fixed and merged at `e1560636a`. The focused 64-case XPath IDL sample passed in npm strict mode, npm Chrome mode and Chrome 158. The full IDL battery still needs a post-merge run.
 
