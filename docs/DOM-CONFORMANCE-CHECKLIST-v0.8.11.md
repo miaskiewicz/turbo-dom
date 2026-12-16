@@ -31,8 +31,8 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [ ] `/dom/collections/HTMLCollection-supported-property-indices.html` (2 differing subtests)
 - [ ] `/dom/collections/HTMLCollection-supported-property-names.html` (1 differing subtest)
 - [x] `/dom/collections/namednodemap-supported-property-names.html` (3 differing subtests; targeted replay passes both modes)
-- [ ] `/dom/events/Event-dispatch-click.tentative.html` (2 differing subtests)
-- [ ] `/dom/events/Event-dispatch-throwing.html` (2 differing subtests)
+- [x] `/dom/events/Event-dispatch-click.tentative.html` (2 differing subtests; targeted replay matches Chrome)
+- [x] `/dom/events/Event-dispatch-throwing.html` (2 differing subtests; targeted replay matches Chrome)
 - [ ] `/dom/events/event-global-set-before-handleEvent-lookup.window.html` (1 differing subtest)
 - [ ] `/dom/historical.html` (3 differing subtests)
 - [ ] `/dom/nodes/Attr-prefix.html` (1 differing subtest)
@@ -44,7 +44,7 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [ ] `/dom/nodes/Node-cloneNode.html` (7 differing subtests)
 - [ ] `/dom/nodes/Node-contains-xml.xml` (1 differing subtest)
 - [ ] `/dom/nodes/Node-insertBefore.html` (6 differing subtests)
-- [ ] `/dom/nodes/Node-properties.html` (3 differing subtests)
+- [x] `/dom/nodes/Node-properties.html` (3 differing subtests; targeted replay matches Chrome)
 - [ ] `/dom/nodes/Node-replaceChild.html` (1 differing subtest)
 - [x] `/dom/nodes/ParentNode-querySelector-host-pseudo-class.html` (1 differing subtest; targeted replay passes both modes)
 - [x] `/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html` (1 differing subtest; targeted replay passes both modes)
@@ -58,7 +58,7 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/ranges/Range-cloneContents-around-shadow.tentative.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/ranges/Range-extractContents-around-shadow.tentative.html` (1 differing subtest; targeted replay matches Chrome)
 - [ ] `/dom/window-extends-event-target.html` (2 differing subtests)
-- [ ] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest)
+- [x] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest; targeted replay matches Chrome)
 
 Nine cases below pass a targeted Rust strict replay; Chrome behavior stayed unchanged. See [Rust evidence](evidence/dom-conformance-v0.8.11/rust-document-strict/README.md). A combined battery rerun remains pending.
 
@@ -145,8 +145,8 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/events/Event-dispatch-throwing.html`
 
-- [ ] Throwing in event listener with a single listeners
-- [ ] Throwing in event listener with multiple listeners
+- [x] Throwing in event listener with a single listeners (targeted strict replay passes)
+- [x] Throwing in event listener with multiple listeners (targeted strict replay passes)
 
 ### `/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html`
 
@@ -155,7 +155,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/events/event-global-set-before-handleEvent-lookup.window.html`
 
-- [ ] window.event is set before 'handleEvent' lookup
+- [x] window.event is set before 'handleEvent' lookup (targeted strict replay passes)
 
 ### `/dom/lists/DOMTokenList-coverage-for-attributes.html`
 
@@ -229,9 +229,9 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/nodes/Node-properties.html`
 
-- [ ] document.ownerDocument
-- [ ] foreignDoc.ownerDocument
-- [ ] xmlDoc.ownerDocument
+- [x] document.ownerDocument (targeted strict replay passes)
+- [x] foreignDoc.ownerDocument (targeted strict replay passes)
+- [x] xmlDoc.ownerDocument (targeted strict replay passes)
 
 ### `/dom/nodes/Node-replaceChild.html`
 
@@ -296,7 +296,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 ### `/dom/xpath-result-single-node-value-nullable.html`
 
-- [ ] singleNodeValue should be nullable
+- [x] singleNodeValue should be nullable (targeted strict replay passes)
 
 ## Reporting and validation
 
