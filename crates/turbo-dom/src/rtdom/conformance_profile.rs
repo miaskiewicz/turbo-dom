@@ -420,4 +420,20 @@ mod tests {
         assert_eq!(overlay(0, &[]), 0);
         assert_eq!(overlay(u64::MAX, &[]), u64::MAX);
     }
+    #[test]
+    fn profile_selection_defaults_and_errors_are_stable() {
+        assert_eq!(ChromeProfile::default(), "latest".parse().unwrap());
+        assert_eq!(
+            DomConformance::chrome_version(158),
+            Ok(DomConformance::Chrome158)
+        );
+        assert_eq!(
+            DomConformance::chrome_version(159),
+            Err(ChromeProfileError::Unsupported(159))
+        );
+        assert_eq!(
+            ChromeProfileError::InvalidSelection.to_string(),
+            "Chrome DOM profile must be latest or a supported major version (158)"
+        );
+    }
 }
