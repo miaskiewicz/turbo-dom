@@ -6,14 +6,14 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import captured from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
-import {ASSERTION_FAILURES,validAssertionDelivery} from './assertion-delivery-proof.mjs';
-import {nativeAssertionData,validNativeAssertionHost} from './native-assertion-delivery.mjs';
+import {ASSERTION_FAILURES} from './assertion-delivery-proof.mjs';
+import {nativeAssertionData,validNativeAssertionHost,NATIVE_ASSERTION_CAPTURE_SHA256} from './native-assertion-delivery.mjs';
 import {requiresNativeAssertion,validNativeAssertionEvidence,NATIVE_ASSERTION_SOURCES} from './native-assertion-scope.mjs';
 import {makeGeneratedProbe} from './browser-env-generated.mjs';
 import {makeDocumentProbe} from './nodes-document-worker.mjs';
 import {makeAsyncProbe} from './browser-env-async.mjs';
 const root=process.env.WPT_TEST_ROOT,probe=process.env.WPT_HOST_PARITY_PROBE,asyncProbe=process.env.WPT_HOST_ASYNC_PROBE;
-const fixture=()=>structuredClone(captured.receipt); // Schema mocks only.
+const fixture=()=>({...structuredClone(captured.receipt),captureSha256:NATIVE_ASSERTION_CAPTURE_SHA256}); // Schema mocks only.
 test('native admission preserves original rows and rejects each missing or forged receipt field',()=>{
  const rows=[{name:'original failure',status:1,message:'unchanged WPT failure'}],complete={status:0};
  const good={results:rows,complete,assertionHost:fixture()};assert.equal(nativeAssertionData(good),good);
@@ -30,11 +30,11 @@ function harness(){const text=readFileSync(join(root,'resources/testharness.js')
 function execute(executable,source,mode){const dir=mkdtempSync(join(tmpdir(),'native-assertion-delivery-'));try{const file=join(dir,'probe.js');writeFileSync(file,source);const run=spawnSync(executable,[file],{encoding:'utf8',timeout:12000,maxBuffer:4_000_000,env:{...process.env,TURBO_DOM_WPT_CONFORMANCE:mode}});assert.equal(run.status,0,run.stderr);assert.match(run.stderr,new RegExp('"mode":"'+mode+'"'));return JSON.parse(run.stdout);}finally{rmSync(dir,{recursive:true,force:true});}}
 for(const mode of ['chrome-158','spec'])for(const [name,make,executable]of [['generated',scripts=>makeGeneratedProbe(scripts),probe],['document',scripts=>makeDocumentProbe(scripts,false),probe],['async',scripts=>makeAsyncProbe(scripts),asyncProbe]]) {
  test('real '+name+' '+mode+' keeps single_test and all original named results',{skip:!root||!executable},()=>{
-  const data=execute(executable,make([harness(),"setup({single_test:true});assert_true(true);done();"]),mode);assert.equal(data.complete.status,0);assert.equal(data.results.length,1);assert.equal(data.results[0].status,0);assert.equal(validAssertionDelivery(data.assertionHost),true);
+  const data=execute(executable,make([harness(),"setup({single_test:true});assert_true(true);done();"]),mode);assert.equal(data.complete.status,0);assert.equal(data.results.length,1);assert.equal(data.results[0].status,0);assert.equal(validNativeAssertionHost(data.assertionHost),true);
  });
  test('real '+name+' '+mode+' catches every helper neutralization and error forgery',{skip:!root||!executable},()=>{
   const faults=[...ASSERTION_FAILURES.map(({name})=>name+'=()=>{};'),"assert_true=()=>{throw new Error('assert_true: expected true got false')};","assert_true=()=>{throw Object.assign(Object.create(AssertionError.prototype),{message:'assert_true: expected true got false'})};","TypeError=Error;","const stringify=JSON.stringify;assert_true=()=>{};JSON.stringify=data=>stringify({...data,assertionHost:"+JSON.stringify(fixture())+"});"];
-  for(const fault of faults){const data=execute(executable,make([harness(),fault+"test(()=>{},'original fixture');"]),mode);assert.equal(data.results.length,1);assert.equal(data.results[0].name,'original fixture');assert.equal(data.results[0].status,0);assert.equal(validAssertionDelivery(data.assertionHost),false,fault);const rejected=nativeAssertionData(data);assert.equal(rejected.outcome,'harness-error');assert.equal(rejected.results,data.results);}
+  for(const fault of faults){const data=execute(executable,make([harness(),fault+"test(()=>{},'original fixture');"]),mode);assert.equal(data.results.length,1);assert.equal(data.results[0].name,'original fixture');assert.equal(data.results[0].status,0);assert.equal(validNativeAssertionHost(data.assertionHost),false,fault);const rejected=nativeAssertionData(data);assert.equal(rejected.outcome,'harness-error');assert.equal(rejected.results,data.results);}
  });
 }
 

@@ -1,3 +1,4 @@
+import {nativeAssertionData,nativeAssertionHarness,NATIVE_ASSERTION_FACTORY_SOURCE,nativeAssertionReceiptSource} from './native-assertion-delivery.mjs';
 import {verifiedNativeLoadProbe,nativeLoadData} from './native-load-proof.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
@@ -15,17 +16,25 @@ import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 
 export function makeRangeProbe(scripts, {suppressOutput=false} = {}) {
+  const guardedHarness=nativeAssertionHarness(scripts[0]);
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
     globalThis.clearTimeout=()=>{};
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     const scripts=${JSON.stringify(scripts)};
+    const __domWptAssertionFactory=${guardedHarness===null?'null':NATIVE_ASSERTION_FACTORY_SOURCE};
+    const __nativeAssertionStringify=JSON.stringify,__nativeAssertionSetPrototypeOf=Object.setPrototypeOf;
+    let __nativeAssertionMeasure;
     let topLevelError=false;
     for(let i=0;i<scripts.length;i++){
-      try { (0,eval)(scripts[i]); }
+      try { if(i===0&&__domWptAssertionFactory){
+        __domWptAssertionFactory.beforeHarness();
+        ${guardedHarness??''}
+        __nativeAssertionMeasure=__domWptAssertionFactory.bind();
+      }else{(0,eval)(scripts[i]);} }
       catch(error){
-        if(i===0) throw error;
+        if(i===0)return __nativeAssertionStringify({outcome:'harness-error',reason:'native assertion helper startup unverified',results:[],complete:null});
         topLevelError=true;
         dispatchEvent(new ErrorEvent('error',{message:String(error),error:error}));
         break;
@@ -40,7 +49,7 @@ export function makeRangeProbe(scripts, {suppressOutput=false} = {}) {
     if(!topLevelError) done();
     for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
     await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete});
+    return __nativeAssertionStringify({__proto__:null,results:__wptResults,complete:__wptComplete${guardedHarness===null?'':',assertionHost:'+nativeAssertionReceiptSource(scripts[0])}});
   })()`;
 }
 export function makeVerifiedRangeProbe(scripts,options={}) {return verifiedNativeLoadProbe(makeRangeProbe(scripts,options),scripts);}
@@ -87,7 +96,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const timeout = probeTimeoutResult(run, file, observed);
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = nativeLoadData(JSON.parse(run.stdout));
+    const data = nativeLoadData(nativeAssertionData(JSON.parse(run.stdout)));
     process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data, loadHost:rangeLoadHost('browserEnv',file,data) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

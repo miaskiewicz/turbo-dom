@@ -1,4 +1,5 @@
 // Consumer mocks only. Never count this fixture as live native host evidence.
+import {NATIVE_ASSERTION_CAPTURE_SHA256} from '../native-assertion-delivery.mjs';
 import captured from '../fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
 import {requiresNativeAssertion} from '../native-assertion-scope.mjs';
 import {prepareBatteryReport,checkedBatteryOutcome,summarizeBatteryReports} from '../battery-run.mjs';
@@ -7,7 +8,7 @@ import {failureOracle} from '../failure-oracle.mjs';
 import {applyRuntimeReports} from '../uncovered-report.mjs';
 import {auditPair} from '../adapter-validation.mjs';
 import {specBatteryReport} from '../battery-spec-report.mjs';
-export function nativeAssertionUnitReport(engine,row,file=row?.file) {if(row&&engine==='browserEnv'&&requiresNativeAssertion(file)&&!Object.hasOwn(row,'assertionHost'))row.assertionHost=structuredClone(captured.receipt);return row;}
+export function nativeAssertionUnitReport(engine,row,file=row?.file) {if(row&&engine==='browserEnv'&&requiresNativeAssertion(file)&&!Object.hasOwn(row,'assertionHost'))row.assertionHost={...structuredClone(captured.receipt),captureSha256:NATIVE_ASSERTION_CAPTURE_SHA256};return row;}
 export function nativeAssertionUnitBattery(battery) {if(battery)for(const row of battery.reports??[])nativeAssertionUnitReport(battery.engine,row);return battery;}
 export function prepareNativeAssertionFixture(result,engine,row,...args){nativeAssertionUnitReport(engine,result,row.source);return prepareBatteryReport(result,engine,row,...args);}
 export function checkedNativeAssertionFixture(result,engine,file){nativeAssertionUnitReport(engine,result,file);return checkedBatteryOutcome(result,engine,file);}

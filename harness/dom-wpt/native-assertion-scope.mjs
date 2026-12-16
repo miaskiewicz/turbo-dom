@@ -1,4 +1,4 @@
-import {validNativeAssertionHost} from './native-assertion-delivery.mjs';
+import {validNativeAssertionHost,NATIVE_SETUP_SOURCE,NATIVE_SETUP_RESOURCE_SHA256} from './native-assertion-delivery.mjs';
 // Required receipts for the reviewed frozen native scope. This is not certification.
 export const NATIVE_ASSERTION_SOURCES=Object.freeze([
   "dom/abort/AbortSignal.any.js",
@@ -371,4 +371,4 @@ export const NATIVE_ASSERTION_SOURCES=Object.freeze([
 ]);
 const required=new Set(NATIVE_ASSERTION_SOURCES);
 export function requiresNativeAssertion(source) {return required.has(source);}
-export function validNativeAssertionEvidence(engine,row) {return engine!=='browserEnv'||!requiresNativeAssertion(row?.file)||validNativeAssertionHost(row?.assertionHost);}
+export function validNativeAssertionEvidence(engine,row) {return engine!=='browserEnv'||!requiresNativeAssertion(row?.file)||(validNativeAssertionHost(row?.assertionHost)&&(!row.assertionHost.setupScriptSha256||(row.file===NATIVE_SETUP_SOURCE&&row.resources?.[row.file]===NATIVE_SETUP_RESOURCE_SHA256)));}

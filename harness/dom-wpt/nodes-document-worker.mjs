@@ -1,4 +1,4 @@
-import {nativeAssertionHarness,NATIVE_ASSERTION_FACTORY_SOURCE,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
+import {nativeAssertionHarness,nativeAssertionFactory,nativeAssertionReceiptSource,nativeAssertionData} from './native-assertion-delivery.mjs';
 import { FORM_DATA_HOST_SOURCE, FORM_DATA_HOST_MODEL, FORM_DATA_HOST_MARKER, FORM_DATA_HOST_PROOF, FORM_DATA_HOST_SENTINEL, FORM_DATA_HOST_NAMES, validFormDataHostResources } from './form-data-host-proof.mjs';
 import {TOKEN_COVERAGE_SOURCE, TOKEN_COVERAGE_MODEL, TOKEN_COVERAGE_SENTINEL, consumeTokenCoverageSentinel, validTokenCoverageResources} from './tokenlist-coverage-proof.mjs';
 import {CREATEDOC_GENERATION_SOURCE, CREATEDOC_PROOF_EVIDENCE, validCreatedocResources, guardCreatedocScript, CREATEDOC_SENTINEL, consumeCreatedocSentinel} from './createdocument-generation-proof.mjs';
@@ -68,7 +68,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
 export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false, probeNodeList = false, probeTokenList = false, dispatchDOMContentLoaded = false, probePi = false, probeCollection = false, probeFeature = false, probeDoctype = false, probeCreatedoc = false, probeTokenCoverage = false, probeFileHost = false) {
-  const guardedHarness=nativeAssertionHarness(scripts[harnessIndex]);
+  const guardedHarness=nativeAssertionHarness(scripts[harnessIndex]),assertionFactory=nativeAssertionFactory(scripts);
   return `(async()=>{
     if (${probeFileHost} && !(await (${FORM_DATA_HOST_PROOF}))) return JSON.stringify({outcome:'unsupported',reason:'experimental File host proof failed',results:[],complete:null});
     if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
@@ -79,7 +79,7 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
     globalThis.clearTimeout=()=>{};
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
     const scripts=${JSON.stringify(scripts)};
-    const __domWptAssertionFactory=${guardedHarness===null?'null':NATIVE_ASSERTION_FACTORY_SOURCE};
+    const __domWptAssertionFactory=${guardedHarness===null?'null':assertionFactory.source};
     const __nativeAssertionStringify=JSON.stringify,__nativeAssertionSetPrototypeOf=Object.setPrototypeOf;
     let __nativeAssertionMeasure;
     let topLevelError=false,partial,safeStringify,safeCreate,safeApply,safeSetPrototypeOf,capture=true;
@@ -178,7 +178,7 @@ export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, prob
     if (__wptTasks.length) topLevelError=true;
     try { await Promise.resolve(); } catch { topLevelError=true; }
     if(topLevelError) return partialFailure('authored host script or lifecycle failed');
-    return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[harnessIndex],scripts.slice(0,harnessIndex).join('\n'))+','} ...(contextualFragment === undefined ? {} : {contextualFragment}), ...(${probeFileHost} ? {fileHostProof:true} : {})},null));
+    return __nativeAssertionStringify(__nativeAssertionSetPrototypeOf({results:__wptResults,complete:__wptComplete,${guardedHarness===null?'':'assertionHost:'+nativeAssertionReceiptSource(scripts[harnessIndex],scripts.slice(0,harnessIndex).join('\n'),assertionFactory.captureSha256)+','} ...(contextualFragment === undefined ? {} : {contextualFragment}), ...(${probeFileHost} ? {fileHostProof:true} : {})},null));
   })()`;
 }
 
