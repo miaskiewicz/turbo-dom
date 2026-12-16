@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "sourceCommit": "b9432e6a7",
+  "baseCommit": "d15aecbd1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sources": {
+    "harness/dom-wpt/deviations.json": "14b2c38b7300cee03f4c69ba1c7d84aea90d6c73733787ebc240b53ae30a83cb",
+    "harness/dom-wpt/npm-authored-host.mjs": "ade6b481b4377e5d81d16c463f746be499fad3288a7f90497289a7c5ef6d2bb4",
+    "harness/dom-wpt/npm-authored-host.test.mjs": "96efbb7af5d1ed9b14de5a81399e7c22dfbf06c8856d19defc7e82cedc209110",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "85ee25fd2dbf648dfb1ce35d91cae4a9f753242beed77298070bc778b725ba6d",
+    "src/runtime/dom.mjs": "cdd584b0483dcd560fa16c8ecd18e443cb15791e6d738afc6c4276c224c2874c",
+    "test/node-creation-constructor.mjs": "b5485fe644667716ce3b46ab91d4c1be16a88d6da4ceca9209e49559aa4d16b1"
+  },
+  "binaryHashes": {
+    "turbo-dom-parser.darwin-arm64.node": "2a4d9a55453853a19f190c725e3179f5ea4a9af26483b9099aed7b0e35e2acde",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "830fc6547cace468cf85045ac463d571c99759c0d634d19b66e453d3d0fd947b",
+    "native-collections/collection-host.node-v147.darwin-arm64.node": "437aa2baed10ffb14cb6b8540b9567bb613d36ee3b2a0af3f35e233e0cd50f89"
+  },
+  "archiveSha256": "b8b3424a9fdd37866d7c94e61afd137b795cc5dec8d1bf3fd7932f31506be957",
+  "entries": {
+    "after/194-journal.jsonl": "f2c1ebeffc1191f6da9e0dfa595a94ed100b399e3816eedcd4a2c0a9e4d00ff8",
+    "after/194-summary.json": "4ca1004f62362fb03548bcbc90a0a7c02b17db3c56dd5676fab37e08ba4a2a56",
+    "after/failure-comparison.json": "2f00abe9efe2537a31d64cdf531d95288616d0a78b2c8986e0ed2004bd73ae18",
+    "after/independent-Chrome-differences.json": "d26ad01da1a86e20d67fde1f5a35e7762cae6f513573c378563de90748403c9a",
+    "scripts/replay194.mjs": "54ddd776fd5df89d8947335f223b4ea1fc6f7b82282906b3568bad644fd8f9fb",
+    "scripts/compare-historical.py": "fdff52c3e11ba9ac144fc68121cbf2f0f1040c1662043faf26c568489e958f87",
+    "logs/focused-final.log": "bf2ecdfc5344830033681ce617e65e5aa3d8d2dd4e4f70fc54f76476ff4dcc13",
+    "logs/normal-v1-failed.log": "2d79a8d7a7e1621739d969e13857e92c7c0661dc953e68a85b31328a2a6f7e0a",
+    "logs/prerequisite-fix.log": "638489d632bcfac505d8d68050135df1802db6a542745d3c04959dcd4f33437f",
+    "logs/normal-v2-pass.log": "aa1db472feb40c77cca585b98bd5e008760fdb69d1a4f1074787084892ce2edb",
+    "logs/replay194.log": "5d590fb057f4dd86ca1821e80f8dee8cdf33cf1a54d887f006b7ba5cb96ffda3",
+    "after/independent-both-mode-samples.json": "0431bae9cfaeca062c3df6f09dcb1014b476dc7a0c4be76cb0445204764f7cb6",
+    "frozen-d15/npm-chrome-158-report.json": "2c3876741076da03edd6ccfbf950eaac010c25a4c9b4ef01aae94edaa44caabc",
+    "frozen-d15/chrome-report.json": "f6298332740b040ed215c1312e9ea2c2e71acc0263f5ddaf4e2f3e01745c1d73",
+    "historical-bc12/npm-chrome-158-report.json": "8e24248d26f6995c5822bc75d89474025a8b604e496458c33762c96235a2b112",
+    "historical-bc12/chrome-report.json": "a8dae34def3e31a15046cb3b9f4e6f0564a82724c013f6010e274aea73d1f691"
+  },
+  "normalHook": {
+    "tests": 2513,
+    "pass": 2510,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.38,
+    "requiredPromiseHost": true
+  },
+  "targetedReplay": {
+    "selected": 194,
+    "complete": 194,
+    "other": 0,
+    "validScopedProof": 194,
+    "rows": 2185,
+    "pass": 1897,
+    "fail": 288
+  },
+  "historicalComparison": {
+    "exactOldNpmFailedRows": 283,
+    "oldChromeFailedStatusMatches": 283,
+    "oldChromeFailedMessageMatches": 273,
+    "newDocumentFragmentMissingGlobalRegressions": 5,
+    "incomparableCurrentChromeTimeoutInventories": 2
+  },
+  "fullBattery": false
+}
