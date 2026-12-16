@@ -506,9 +506,9 @@ lifecycle hook does not fabricate image bytes. Chrome 158 controls are in
 `src/image_source_lifecycle_chrome158.json`.
 
 HTML images also load a bounded `data:image/png` profile from real native-decoded
-bytes: noninterlaced RGB8/RGBA8, alpha 0/255, IHDR/IDAT/IEND and optional sRGB chunks.
+bytes: noninterlaced RGB8/RGBA8, including partial alpha, with IHDR/IDAT/IEND and optional sRGB chunks.
 Limits are 8 MiB serialized URL, 6 MiB PNG payload, 8192 per axis and 1,048,576 pixels
-(4 MiB RGBA). CRCs are checked before decoding. Partial alpha, palette/gray/16-bit,
+(4 MiB RGBA). CRCs are checked before decoding. Palette/gray/16-bit,
 interlace, animation and other color/metadata chunks reject with `NotSupportedError`;
 malformed admitted PNGs reject with `EncodingError`. Rejected sources publish no pixels.
 Percent/base64 data URLs and URL fragments are supported. Data source pixels inherit the
@@ -523,7 +523,10 @@ also catches parsed/adopted sources. Later parser insertions without any such ac
 still need host discovery. Network fetch, responsive requests, SVG/other image formats,
 full decoding profiles and direct PNG-to-VideoFrame format conversion remain unsupported.
 Chrome 158 load order, pattern/ImageBitmap pixels and source-cancel controls are in
-`src/image_png_chrome158.json`.
+`src/image_png_chrome158.json`. Dense PNG and ImageBitmap pattern controls cover every
+8-bit alpha/channel pair in `src/image_png_alpha_chrome158.json`. Raster replay still
+rejects unproved large-readback half ties; enabling alpha source bytes does not widen
+that raster contract.
 
 `createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
 proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
