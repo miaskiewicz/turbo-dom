@@ -311,6 +311,19 @@
         "turbo-dom#29: the whole probe result matches Chrome 156",
         "turbo-dom#33-#40: pre-existing bugs found on the way match Chrome 156"
       ]
+    },
+    "final-harness": {
+      "file": "final-harness.log.gz",
+      "uncompressedSha256": "e6f5bc562955cba0ec673669c68011e1549fa59f26062ddc204b2888fd0d116e",
+      "compressedSha256": "df16a420521a30dfd5fcb5e9a5ac8aa1c5be1f9689e31f72d84d0b5409c1b8db",
+      "summary": [
+        "\u2139 tests 7",
+        "\u2139 pass 7",
+        "\u2139 fail 0",
+        "\u2139 skipped 0",
+        "\u2139 todo 0"
+      ],
+      "failedNames": []
     }
   },
   "introducedFailures": [],

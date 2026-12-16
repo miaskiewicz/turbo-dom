@@ -37,7 +37,9 @@ properties to the new private identity/accessor storage. Native CSS retains its
 original-helper checks and rejects altered descriptors. Existing corruption
 checks now use explicit property definitions to shadow readonly platform fields.
 The final focused event/shape run passes 40/40; the shape, inert, component and
-registry run passes 9/9. CSS host ABI/version validation passes.
+registry run passes 9/9. The owned-global and transport harness checks pass
+7/7 with WPT_TEST_ROOT set, including the native-producer negative CLI control.
+CSS host ABI/version validation passes.
 
 Full Node tests were run on an isolated parent checkout and the fixed checkout,
 with the same physically copied native/WASM hosts and generated packages:
