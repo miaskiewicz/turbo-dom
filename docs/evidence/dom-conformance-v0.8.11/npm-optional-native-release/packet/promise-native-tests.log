@@ -1,0 +1,43 @@
+✔ native collection auto default is scoped and explicit JS remains available (7.68825ms)
+✔ all seventy-two native property cases match the recorded Chrome and current Web IDL profiles (7.639208ms)
+✔ native named policy, adoption and live attribute changes preserve private ownership (3.201625ms)
+✔ native constructors, wrappers and binding exports have genuine brands (1.793459ms)
+✔ real own expandos, native reentry and reset remain coherent (0.842083ms)
+✔ default WASM path never discovers the optional collection addon (93.953292ms)
+✔ absent native payload refuses explicit native backend while keeping WASM usable (165.571417ms)
+✔ unsupported targets and untrusted addon metadata fail closed without getter calls (522.821ms)
+✔ bare V8 imports the collection loader without importing Node builtins (58.381584ms)
+✔ native enumeration rejects malformed callback keys before V8 consumes them (1.242792ms)
+✔ live native wrappers survive actual GC and worker environments cleanly exit (327.429083ms)
+✔ dropped native wrappers and documents do not remain in V8 template caches (985.049583ms)
+✔ auto backend follows explicit parser switches even when HTML hits the parse cache (3.986083ms)
+✔ native backend module metadata and fake wrapper returns cannot fabricate admission (272.419459ms)
+✔ cached auto selection failure keeps the parsed JS/WASM DOM usable (92.959583ms)
+✔ explicit JS fallback retains live keys, named visibility and ordinary properties in both profiles (1.674083ms)
+✔ required native Promise probe matches the pinned runtime and actual runner target (0.29825ms)
+✔ native attachment ignores sealed Promise constructor, species and then accessors (0.28025ms)
+✔ native attachment accepts actual foreign promises and rejects fake brands without traps (0.49625ms)
+✔ native reactions preserve rejection identity and asynchronous registration order (0.115666ms)
+✔ native callbacks retain actual AsyncLocalStorage registration context (0.10025ms)
+✔ Observable capability keeps native defaults and explicit opt-outs separate (7.791292ms)
+✔ native host ignores sealed then, constructor and species getters (1.555417ms)
+✔ native host handles foreign promises with callback identity and async registration order (0.516709ms)
+✔ private Observable reactions discard callback returns and contain reporting failures (94.742291ms)
+✔ target resolution keeps ABI and libc payload selection explicit (0.122958ms)
+✔ loader declines missing capabilities and invalid native metadata (0.367834ms)
+✔ actual missing optional payload permits module import without a JS fallback (73.370083ms)
+✔ non-Node hosts import without requiring native modules or exposing a reaction (59.400583ms)
+✔ disabling native addons leaves the WASM DOM usable with explicit unavailable support (96.2815ms)
+✔ default WASM environments do not discover or load the optional addon (93.353375ms)
+✔ Observable scopes preserve opt-out constructors and shared prototype descriptors (1.966292ms)
+✔ ABI147 declines unqualified V8 configurations before loading any addon (0.116ms)
+✔ actual ABI147 process declines changed build flags without loading a native module (98.423833ms)
+✔ older ABI fallback keeps its unavailable-payload result without querying new flags (0.10875ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2647.900375

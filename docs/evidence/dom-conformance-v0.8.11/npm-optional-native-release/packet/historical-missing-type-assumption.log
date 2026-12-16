@@ -1,0 +1,32 @@
+file:///private/tmp/optional-native-release-missing-families-v1.mjs:3
+const run=(args,cwd)=>{const p=cp.spawnSync(process.execPath,args,{cwd,encoding:'utf8',env:{...process.env,npm_config_cache:path.join(root,'cache')},timeout:60000});if(p.status!==0)throw Error(p.stderr||p.stdout);return p.stdout;},rows=[];
+                                                                                                                                                                                           ^
+
+Error: node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'Error'
+- 'NotSupportedError'
+
+    at file:///private/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/optional-native-release-package-v2-umWaVi/consumer-missing-collection/[eval1]:1:566 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Error',
+  expected: 'NotSupportedError',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.11.0
+
+    at run (file:///private/tmp/optional-native-release-missing-families-v1.mjs:3:188)
+    at file:///private/tmp/optional-native-release-missing-families-v1.mjs:12:77
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.11.0
