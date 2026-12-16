@@ -918,6 +918,11 @@ fn scope_at(tree: &Tree, element: Handle) -> Vec<(String, String)> {
             }
         }
     }
+    // The nearest declaration wins when nested elements rebind a prefix.
+    let mut seen = std::collections::HashSet::new();
+    bindings.reverse();
+    bindings.retain(|(prefix, _)| seen.insert(prefix.clone()));
+    bindings.reverse();
     bindings
 }
 
