@@ -882,6 +882,12 @@ fn public_scene_errors_report_actionable_context_through_std_error() {
     })];
     let mut masked = turbo_dom_raster::ScreenshotOptions::default();
     masked.masks = &masks;
+    assert!(unsupported
+        .component_alpha_coverage(&unsupported_selection, PAGE, 1.0)
+        .is_err());
+    assert!(native_unknown
+        .component_alpha_coverage(&native_selection, PAGE, 1.0)
+        .is_err());
     let errors = [
         (
             other.select(&token).err().unwrap(),
@@ -1230,6 +1236,13 @@ fn full_pixel_counterfactual_zero_difference_is_not_visibility_proof() {
     let selected = covered_scene
         .select(&covered_scene.source(SourceId(2)).unwrap())
         .unwrap();
+    let coverage = covered_scene
+        .component_alpha_coverage(&selected, PAGE, 1.0)
+        .unwrap();
+    assert_eq!(
+        (coverage.nonzero_pixels, coverage.opaque_pixels),
+        (900, 900)
+    );
     let summary = covered_scene
         .component_pixel_difference_summary(&selected, PAGE, 1.0)
         .unwrap();
@@ -1259,6 +1272,13 @@ fn full_pixel_counterfactual_zero_difference_is_not_visibility_proof() {
         .unwrap();
     assert_eq!(summary.changed_pixels, 0);
     assert_eq!(summary.changed_bounds, None);
+    let coverage = scene
+        .component_alpha_coverage(&selected, PAGE, 1.0)
+        .unwrap();
+    assert_eq!(
+        (coverage.nonzero_pixels, coverage.opaque_pixels),
+        (900, 900)
+    );
     let at_limit = scene
         .component_pixel_difference_summary(
             &selected,
@@ -1329,4 +1349,130 @@ fn pixel_counterfactual_preserves_group_clip_transform_and_overlap() {
     assert_eq!(result[1].without_selected, [0, 0, 0, 0]);
     assert_eq!(result[2].full, [0, 0, 0, 0]);
     assert_eq!(result[2].full, result[2].without_selected);
+}
+
+#[test]
+fn alpha_coverage_matches_fresh_chrome_transparent_pixels() {
+    use sha2::{Digest, Sha256};
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/component_scene/alpha-coverage-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(control["deviceScaleFactor"], 1);
+    assert_eq!(
+        control["viewport"],
+        serde_json::json!({"width":100,"height":100})
+    );
+    assert_eq!(control["cases"].as_array().unwrap().len(), 3);
+    assert_eq!(
+        control["sourceSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-alpha-coverage-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in control["cases"].as_array().unwrap() {
+        let pairs = |key: &str| {
+            case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|pair| (pair[0].as_str().unwrap(), pair[1].as_str().unwrap()))
+                .collect::<Vec<_>>()
+        };
+        let nodes = [box_node(
+            &pairs("root"),
+            vec![box_node(&pairs("child"), vec![])],
+        )];
+        let scene = scene(&nodes, false);
+        let selection = scene.select(&scene.source(SourceId(2)).unwrap()).unwrap();
+        let actual = scene
+            .component_alpha_coverage(&selection, PAGE, 1.0)
+            .unwrap();
+        let png: Vec<u8> = case["png"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_u64().unwrap() as u8)
+            .collect();
+        assert_eq!(case["pngSha256"], format!("{:x}", Sha256::digest(&png)));
+        let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+        let mut count = 0u64;
+        let mut opaque = 0u64;
+        let mut sum = 0u64;
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (100, 100, 0, 0);
+        for (index, pixel) in chrome.pixels().iter().enumerate() {
+            let alpha = pixel.alpha();
+            sum += u64::from(alpha);
+            opaque += u64::from(alpha == 255);
+            if alpha != 0 {
+                count += 1;
+                let x = index as u32 % 100;
+                let y = index as u32 / 100;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x + 1);
+                max_y = max_y.max(y + 1);
+            }
+        }
+        assert_eq!(
+            (
+                actual.nonzero_pixels,
+                actual.opaque_pixels,
+                actual.alpha_sum
+            ),
+            (count, opaque, sum),
+            "{}",
+            case["name"]
+        );
+        assert_eq!(actual.device_size, [100, 100]);
+        assert_eq!(
+            actual.nonzero_bounds,
+            count
+                .checked_sub(1)
+                .map(|_| turbo_dom_raster::DevicePixelRect {
+                    x: min_x,
+                    y: min_y,
+                    width: max_x - min_x,
+                    height: max_y - min_y
+                })
+        );
+        let scaled = scene
+            .component_alpha_coverage(&selection, PAGE, 2.0)
+            .unwrap();
+        assert_eq!(scaled.nonzero_pixels, actual.nonzero_pixels * 4);
+        assert_eq!(scaled.alpha_sum, actual.alpha_sum * 4);
+        assert!(scene
+            .component_alpha_coverage(
+                &selection,
+                Viewport {
+                    width: 513,
+                    height: 512
+                },
+                1.0
+            )
+            .is_err());
+        assert!(scene
+            .component_alpha_coverage(&selection, PAGE, f64::NAN)
+            .is_err());
+        let replacement = foreign_scene_for_coverage();
+        assert!(matches!(
+            replacement.component_alpha_coverage(&selection, PAGE, 1.0),
+            Err(SceneSourceError::ForeignScene)
+        ));
+    }
+}
+
+fn foreign_scene_for_coverage() -> PreparedPaintScene {
+    scene(
+        &[box_node(&[("width", "10px"), ("height", "10px")], vec![])],
+        false,
+    )
 }

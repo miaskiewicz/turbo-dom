@@ -53,6 +53,20 @@ pub struct ScenePixelDifferenceSummary {
     pub changed_bounds: Option<crate::DevicePixelRect>,
 }
 
+/// Selected native paint on a transparent page canvas, including retained
+/// ancestor clips and group opacity. Unrelated paint is omitted. These are
+/// raster alpha counts, not geometric area, full-scene visibility or occlusion.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneAlphaCoverage {
+    pub device_size: [u32; 2],
+    pub nonzero_pixels: u64,
+    pub opaque_pixels: u64,
+    /// Sum of native 8-bit alpha samples, with no area normalization.
+    pub alpha_sum: u64,
+    /// Tight half-open bounds of nonzero alpha samples.
+    pub nonzero_bounds: Option<crate::DevicePixelRect>,
+}
+
 impl PreparedPaintScene {
     /// Import an already computed snapshot. The constructor performs no capture
     /// or layout; the receipt does not guess how its caller produced the input.
@@ -406,6 +420,57 @@ impl PreparedPaintScene {
             },
         )
         .map_err(SceneSourceError::Paint)
+    }
+
+    /// Measure selected paint alpha on a bounded transparent page canvas.
+    /// At most 4,096 fragments and 262,144 device pixels are accepted. Selection
+    /// provenance and native paint support use the same fail-closed checks as
+    /// component paint. No detached relayout, live reads or geometry estimate.
+    pub fn component_alpha_coverage(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<SceneAlphaCoverage, SceneSourceError> {
+        self.validate_component(selection)?;
+        let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        if self.snapshot.fragments().len() > 4096 || u64::from(width) * u64::from(height) > 262_144
+        {
+            return Err(SceneSourceError::Paint(
+                "alpha coverage exceeds bounds".into(),
+            ));
+        }
+        let pixels = self.component_pixmap(selection, page, scale)?;
+        let mut output = SceneAlphaCoverage {
+            device_size: [width, height],
+            nonzero_pixels: 0,
+            opaque_pixels: 0,
+            alpha_sum: 0,
+            nonzero_bounds: None,
+        };
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
+        for (index, pixel) in pixels.pixels().iter().enumerate() {
+            let alpha = pixel.alpha();
+            output.alpha_sum += u64::from(alpha);
+            output.opaque_pixels += u64::from(alpha == 255);
+            if alpha != 0 {
+                output.nonzero_pixels += 1;
+                let x = index as u32 % width;
+                let y = index as u32 / width;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x + 1);
+                max_y = max_y.max(y + 1);
+            }
+        }
+        output.nonzero_bounds = (output.nonzero_pixels != 0).then_some(crate::DevicePixelRect {
+            x: min_x,
+            y: min_y,
+            width: max_x.saturating_sub(min_x),
+            height: max_y.saturating_sub(min_y),
+        });
+        Ok(output)
     }
 
     /// Compare sampled native output with and without a selected subtree's own

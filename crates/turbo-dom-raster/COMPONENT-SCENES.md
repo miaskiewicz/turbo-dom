@@ -194,3 +194,18 @@ The retained six-case Chrome control remains an exact historical Stable
 158.0.8127.88 / V8 15.8.62.31 recording. No browser is launched by offline tests.
 Any new recording must independently check current official Stable metadata and
 binary identity before capture; historical fixture identities must not be relabeled.
+
+`component_alpha_coverage` paints the selected component on the explicit
+transparent page canvas, keeping ancestor clips and group opacity. It reports
+exact native device-pixel counts with nonzero alpha and alpha 255, the sum of
+8-bit alpha samples, and tight half-open nonzero bounds. The query accepts at
+most 4,096 fragments and 262,144 device pixels and uses the same scene-token
+and supported-paint checks as component rendering. It does not allocate a
+second RGBA copy or read a live tree.
+
+This is selected-paint coverage, not full-scene visibility or occlusion. Other
+paint is omitted. A fully covered component and an uncovered same-color
+component can both have positive selected alpha and zero counterfactual output
+difference. Combining these two measurements does not resolve that ambiguity.
+The pinned Chrome control covers integer rectangular clipping, ancestor group
+opacity, and transparent paint; general browser pixel parity remains unproved.
