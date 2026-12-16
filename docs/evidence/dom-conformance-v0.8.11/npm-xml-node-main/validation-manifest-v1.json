@@ -27,6 +27,19 @@
     "frozen-bc12/npm-chrome-158-report.json": "d3d14ee7e974104afba4f44375c8751716406e76659bc83998413829b8d2f905",
     "frozen-bc12/npm-spec-report.json": "16d1bf48f8145304acaf46ddd9c95bb511013a0ab7eeec1f44f5109ad0e771dd"
   },
-  "normalHook": "pending",
+  "normalHook": {
+    "sourceCommit": "4f62eff37",
+    "log": "normal-commit-v1.log.gz",
+    "logSha256": "95ff4ac077372d2f7881dd349d3b671248f90ec9045c186b04b831eb61393efe",
+    "packedSha256": "49d5e7383874f0b265ca914b37a9537a887dd4aa496ebb72dab58ccaab05165d",
+    "tests": 2436,
+    "pass": 2433,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "line": 100,
+    "function": 100,
+    "printedBranch": 97.36
+  },
   "fullBattery": false
 }
