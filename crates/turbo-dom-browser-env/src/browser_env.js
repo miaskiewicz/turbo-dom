@@ -6641,6 +6641,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         snapshotImageSource:snapshotImageSource,
         isImageSource:function(source){return !!imageDataRecordNative(source)||!!isImageSource(source)||!!__hostImageBrand(source);},
         isImageData:function(source){return !!imageDataRecordNative(source);},
+        canvasSourceKind:function(source){return isImageSource(source);},
         imageSourceState:function(source){return __hostImageBrand(source);},
         bitmapSize:function(source){var state=__hostImageBrand(source);if(state===3)return [0,0];if(state!==2)return null;var record=__hostPixelRecord(source);return record?[record.width,record.height]:null;},
         bindOffscreen:function(source,canvas,internal){var state=__hostImageBrand(source);if((state!==4&&state!==5)||isImageSource(canvas)!=='canvas'||$apply($N.ownerDocument,canvas,[])!==d)return false;__hostPixelRecord(source,{canvas:canvas,owner:d,internal:internal});return true;},
