@@ -3818,7 +3818,7 @@ fn video_frame_buffer_offsets_private_metadata_and_invalidations_are_safe() {
           const target=new Uint8Array(8);let reentry;try{await clone.copyTo(target,{get format(){clone.close();return 'RGBA'}})}catch(e){reentry=e.name}
           const unsupported=[];
           for(const make of [()=>new VideoFrame(new Uint8Array(4),{format:'I420',codedWidth:1,codedHeight:1,timestamp:0}),()=>new VideoFrame(new Uint8Array(4),{format:'RGBA',codedWidth:1,codedHeight:1,timestamp:0,visibleRect:{x:0,y:0,width:1,height:1}}),()=>{const s=new OffscreenCanvas(1,1);s.getContext('2d').fillRect(.5,0,1,1);return new VideoFrame(s,{timestamp:0})}]){try{make();unsupported.push('ok')}catch(e){unsupported.push(e.name)}}
-          const canvas=document.createElement('canvas');canvas.width=canvas.height=1;canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),0,0);
+          const canvas=document.createElement('canvas');canvas.width=canvas.height=64;canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([255,0,0,128]),1,1),0,0);
           try{new VideoFrame(canvas,{timestamp:0});unsupported.push('ok')}catch(e){unsupported.push(e.name)}
           return JSON.stringify([size,Array.from(output),Array.from(copied),rejects,colorSpoof,rectSpoof,reentry,Array.from(target),unsupported]);
         })().then(v=>globalThis.__frameAnswer=v,e=>globalThis.__frameAnswer=JSON.stringify(['error',e.name,e.message]));"#,
@@ -3915,5 +3915,102 @@ fn video_frame_offscreen_source_histories_match_chrome158() {
             serde_json::from_str(&eval(scope, "__frameAnswer").to_rust_string_lossy(scope))
                 .unwrap();
         assert_eq!(actual, control["result"]);
+    });
+}
+
+#[test]
+fn video_frame_small_image_alpha_planes_and_patterns_match_chrome158() {
+    use sha2::Digest;
+    let probe = include_str!("video_frame_alpha_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("video_frame_alpha_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(scope,&format!("globalThis.__frameAnswer=null;({probe}).then(v=>globalThis.__frameAnswer=v,e=>globalThis.__frameAnswer=JSON.stringify(['error',e.name,e.message]));"));
+        scope.perform_microtask_checkpoint();
+        let rows: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__frameAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(rows.as_array().unwrap().len(), 1295);
+        for (index, row) in rows.as_array().unwrap().iter().enumerate() {
+            let width = row.get(6).and_then(|v| v.as_u64()).unwrap_or(256) as u32;
+            let height = row.get(7).and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+            let pixels =
+                turbo_dom_raster::canvas_ops_rgba(width, height, row[5].as_str().unwrap()).unwrap();
+            let hash = pixels.iter().fold(2166136261u32, |hash, byte| {
+                (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+            });
+            let mut actual = row.clone();
+            actual[5] = serde_json::json!(hash);
+            assert_eq!(
+                actual, control["result"][index],
+                "kind {}, alpha {}",
+                row[0], row[1]
+            );
+        }
+    });
+}
+
+#[test]
+fn video_frame_plane_generations_and_unproved_large_conversion_fail_closed() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        eval(
+            scope,
+            r#"globalThis.__frameAnswer=null;(async()=>{
+          const host=__canvasRestoreHost,frame=new VideoFrame(new Uint8Array([255,0,0,255]),{format:'RGBA',codedWidth:1,codedHeight:1,timestamp:0}),ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(frame,'repeat');
+          host.setImageSourceState(frame,'video-frame');const errors=[],dest=new Uint8Array(4);dest.fill(77);
+          try{await frame.copyTo(dest)}catch(e){errors.push(e.name)}
+          try{frame.clone()}catch(e){errors.push(e.name)}
+          host.setImageSourcePixels(frame,1,1,new Uint8Array([0,0,255,255]));try{await frame.copyTo(dest)}catch(e){errors.push(e.name)}
+          try{new VideoFrame(frame)}catch(e){errors.push(e.name)}frame.close();ctx.fillRect(0,0,1,1);
+          const bytes=new Uint8Array(64*64*4);bytes.set([137,31,213,127]);const large=new VideoFrame(bytes,{format:'RGBA',codedWidth:64,codedHeight:64,timestamp:0}),same=new Uint8Array(bytes.length),cross=new Uint8Array(bytes.length);cross.fill(77);await large.copyTo(same);
+          let unsupported;try{await large.copyTo(cross,{format:'BGRA'})}catch(e){unsupported=e.name}large.close();
+          return JSON.stringify([errors,Array.from(dest),host.snapshotJSON(ctx),Array.from(same.slice(0,4)),unsupported,cross.every(v=>v===77)]);
+        })().then(v=>globalThis.__frameAnswer=v,e=>globalThis.__frameAnswer=JSON.stringify(['error',e.name,e.message]));"#,
+        );
+        scope.perform_microtask_checkpoint();
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, "__frameAnswer").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(
+            actual[0],
+            serde_json::json!([
+                "NotSupportedError",
+                "NotSupportedError",
+                "NotSupportedError",
+                "NotSupportedError"
+            ])
+        );
+        assert_eq!(actual[1], serde_json::json!([77, 77, 77, 77]));
+        assert_eq!(
+            turbo_dom_raster::canvas_ops_rgba(1, 1, actual[2].as_str().unwrap()).unwrap(),
+            [255, 0, 0, 255]
+        );
+        assert_eq!(actual[3], serde_json::json!([137, 31, 213, 127]));
+        assert_eq!(actual[4], "NotSupportedError");
+        assert_eq!(actual[5], true);
     });
 }
