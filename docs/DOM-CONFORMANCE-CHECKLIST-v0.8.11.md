@@ -1,10 +1,28 @@
 # DOM conformance work checklist for v0.8.11
 
-Baseline: full 401-variant run at source `bc12ae6ec`, with Chrome 158.0.8127.88. These unchecked items record baseline observations, not the current state of work. Check an item only after a rerun proves it is fixed. An item may overlap another item. See the [run evidence](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md).
+Latest complete measurement: the [five-run archive at clean source `5dc23323e`](evidence/dom-conformance-v0.8.11/full-mode-5dc23323e/README.md), independently verified with its portable verifier. All five runs complete the same 401 variants, with no host errors, unsupported variants or timeouts.
 
-## npm Chrome mode: 14 unsupported variants
+| Run at `5dc23323e` | Raw named PASS | Raw named FAIL |
+| --- | ---: | ---: |
+| Pinned Chrome 158.0.8127.88 | 46,729 | 319 |
+| npm Chrome mode | 46,729 | 319 |
+| Rust Chrome mode | 46,729 | 319 |
+| npm spec mode | 46,856 | 192 |
+| Rust spec mode | 46,856 | 192 |
 
-The baseline npm run did not support these variants. A targeted production rerun now passes all14 in both profiles (86 assertions each) on the supported local Node26/macOS native host, with the option omitted. These checked rows are conditional on that genuine host: default WASM, Node18/22 and unavailable payloads remain unsupported. See the [sealed default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md). Foreign distribution and the final combined401 run remain pending.
+Both Chrome-mode candidates match all 47,048 raw oracle statuses, keyed by variant, name and same-name occurrence. This includes 319 shared WPT failures. The qualified comparator separately records 186 npm matches and 1,686 Rust matches, with zero qualified differences. It leaves 15 variants uncomparable in each candidate (`failing or duplicate Chrome test`), plus 45,141 npm and 43,641 Rust provisional named observations. These categories do not certify host fidelity and must not be added to raw PASS counts.
+
+Both spec runs retain 192 raw FAILs: 189 processing-instruction cases, two click event type cases and one MathML relList case. The exact current-standard manifest classifies all 192 EXPECTED FAIL, with zero unexpected failures, XPASS, unverified cases or unscored observations at this source. Classification does not turn them into PASS.
+
+Coverage is local Node 26.11.0 / macOS arm64 with the admitted default native parser, Promise and HTMLCollection payloads, plus the native Rust browser-env build on that machine. Other Node versions, WASM/fallback paths and foreign platforms are not covered by this run. The enabled live harness passed 1,033 tests, zero failed, with 12 optional skips, before all eight battery artifacts were rebuilt.
+
+The later `f745bda03` [exact takeRecords assertion guard](../harness/dom-wpt/takerecords-assertion-guard.mjs) is outside the `5dc23323e` source freeze. It adds private assertion/registration evidence for the npm `MutationObserver-takeRecords.html` route and rejects old or missing receipts. Its [focused fault controls](../harness/dom-wpt/takerecords-assertion-guard.test.mjs) do not replace a full rerun after that change. Keep the archived five-run counts tied to `5dc23323e`; do not copy new receipts into old reports.
+
+The [older `bc12ae6ec` baseline](evidence/dom-conformance-v0.8.11/full-mode-bc12ae6ec/README.md) generated the item lists below. They remain baseline history, not current failure counts. Checked rows retain their stated host and evidence limits. Full host validation remains open.
+
+## Historical npm Chrome baseline: 14 unsupported variants
+
+The baseline npm run did not support these variants. A targeted production rerun now passes all14 in both profiles (86 assertions each) on the supported local Node26/macOS native host, with the option omitted. These checked rows are conditional on that genuine host: default WASM and unavailable or unqualified payload paths remain unsupported; Node18/22 are outside this run. See the [sealed default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md). The `5dc23323e` combined run confirms zero unsupported variants on that host. Foreign distribution and a full rerun after `f745bda03` remain pending.
 - [x] `/dom/observable/tentative/observable-catch.any.html`
 - [x] `/dom/observable/tentative/observable-drop.any.html`
 - [x] `/dom/observable/tentative/observable-event-target.any.html`
@@ -20,11 +38,11 @@ The baseline npm run did not support these variants. A targeted production rerun
 - [x] `/dom/observable/tentative/observable-switchMap.any.html`
 - [x] `/dom/observable/tentative/observable-take.any.html`
 
-Targeted selector, table and attribute-map fixes are merged; see [selector replay](evidence/npm-selector-collections-0811/README.md), [table replay](evidence/npm-table-collections-0811/README.md), and [attribute-map replay](evidence/dom-conformance-v0.8.11/npm-named-node-map-reads/README.md). A combined 401-variant rerun remains pending.
+Targeted selector, table and attribute-map fixes are merged; see [selector replay](evidence/npm-selector-collections-0811/README.md), [table replay](evidence/npm-table-collections-0811/README.md), and [attribute-map replay](evidence/dom-conformance-v0.8.11/npm-named-node-map-reads/README.md). The `5dc23323e` combined run confirms the raw Chrome-mode status matches on the measured host; it does not close provisional host proof.
 
-## npm Chrome mode: 34 differing variants
+## Historical npm Chrome baseline: 34 differing variants
 
-These variants have at least one paired subtest status different from Chrome. This is a raw comparison; it does not certify the host adapter.
+These variants had at least one paired subtest status different from Chrome at `bc12ae6ec`. The later `5dc23323e` run has zero raw status differences. Neither comparison certifies the host adapter.
 - [x] `/dom/collections/HTMLCollection-as-prototype.html` (2 differing subtests; targeted real-realm replay matches Chrome)
 - [x] `/dom/collections/HTMLCollection-delete.html` (1 differing subtest; targeted replay matches Chrome)
 - [x] `/dom/collections/HTMLCollection-own-props.html` (2 differing subtests; tested native default matches Chrome; JS/WASM fallback remains open)
@@ -60,9 +78,9 @@ These variants have at least one paired subtest status different from Chrome. Th
 - [x] `/dom/window-extends-event-target.html` (2 differing subtests; targeted replay matches Chrome)
 - [x] `/dom/xpath-result-single-node-value-nullable.html` (1 differing subtest; targeted replay matches Chrome)
 
-Nine cases below pass a targeted Rust strict replay; Chrome behavior stayed unchanged. See [Rust evidence](evidence/dom-conformance-v0.8.11/rust-document-strict/README.md). A combined battery rerun remains pending.
+Nine cases below pass a targeted Rust strict replay; Chrome behavior stayed unchanged. See [Rust evidence](evidence/dom-conformance-v0.8.11/rust-document-strict/README.md). The combined `5dc23323e` raw results above include these fixes; a later-source full rerun remains pending.
 
-## Rust strict mode: 19 non-PI failures
+## Historical Rust strict baseline: 19 non-PI failures
 
 Each box is one failed WPT subtest in the baseline. Verify its standard and host before changing runtime behavior.
 
@@ -111,7 +129,7 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 
 Eight document-name cases below pass a targeted npm strict replay; Chrome mode is unchanged. See [document evidence](evidence/dom-conformance-v0.8.11/npm-strict-document/README.md).
 
-## npm strict mode: 72 non-PI failures
+## Historical npm strict baseline: 72 non-PI failures
 
 Each box is one failed WPT subtest in the baseline. Verify its standard and host before changing runtime behavior.
 
@@ -309,8 +327,9 @@ Each box is one failed WPT subtest in the baseline. Verify its standard and host
 - [x] Track 189 PI, two click and one MathML relList expectations separately, with exact evidence and current-standard justification. Keep raw WPT results intact. See [classification evidence](evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/README.md).
 - [x] Report expected failures, unexpected failures, unexpected passes, and stale or missing expectations. Raw assertions remain intact.
 - [ ] Validate all 401 host adapters for Rust, npm, and Chrome; investigate assertion-mutation escapes and unexecuted controls.
-- [ ] Rerun Rust and npm in strict and Chrome modes. Record raw and classified results and compare with pinned Chrome 158.
+- [x] Retain and independently verify all five source-matched `5dc23323e` runs, raw pairings and strict classifications; keep provisional and uncomparable results separate.
+- [ ] Rerun the full five-run selection on the current source after `f745bda03`; retain new receipts, raw rows and classifications.
 - [ ] Document any intentional Chrome-versus-standard behavior in code and in the repository deviation records.
 - [ ] Merge verified fixes locally into the release branch and update this checklist with evidence. Do not open a PR or run remote CI.
 
-The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. Two click failures and one MathML relList failure in the original 19 Rust cases are also classified as expected WPT mismatches against current standards; the original npm run instead has two unexpected passes for those cases. The original 19 and 72 lists remain as baseline history. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
+The 189 PI expectations are excluded only from the two non-PI lists above; they remain raw WPT failures until the assertions pass. Two click failures and one MathML relList failure in the original 19 Rust cases are also classified as expected WPT mismatches against current standards; the original npm baseline instead had two unexpected passes for those cases. The `5dc23323e` npm spec run now retains the same 192 expected raw failures as Rust. The original 19 and 72 lists remain as baseline history. See [current-standard evidence](evidence/dom-conformance-v0.8.11/pi-current-standard/README.md).
