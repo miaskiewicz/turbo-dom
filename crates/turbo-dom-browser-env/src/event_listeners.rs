@@ -1401,6 +1401,35 @@ mod tests {
         );
     }
     #[test]
+    fn sensor_and_storage_event_state_bypasses_guest_collections() {
+        fixture(
+            r#"(()=>{
+              const define=Object.defineProperty,get=WeakMap.prototype.get,set=WeakMap.prototype.set,has=WeakMap.prototype.has;
+              const iterator=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator),number=Number;
+              let hits=0,motion,orientation,storage,brand=false;
+              const denied=()=>{hits++;throw new Error('page builtin reached')};
+              try {
+                WeakMap.prototype.get=denied;WeakMap.prototype.set=denied;WeakMap.prototype.has=denied;
+                define(Array.prototype,Symbol.iterator,{configurable:true,value:denied});globalThis.Number=denied;
+                const acceleration={x:1,y:2,z:3};
+                motion=new DeviceMotionEvent('motion',{acceleration,interval:12});
+                orientation=new DeviceOrientationEvent('orientation',{alpha:1,beta:2,gamma:3,absolute:true});
+                storage=new StorageEvent('storage',{key:'first',oldValue:'old',newValue:'new',url:'https://example.test/'});
+                if(motion.acceleration!==acceleration||motion.accelerationIncludingGravity!==null||motion.rotationRate!==null||motion.interval!==12)throw new Error('motion state');
+                if(orientation.alpha!==1||orientation.beta!==2||orientation.gamma!==3||!orientation.absolute)throw new Error('orientation state');
+                storage.initStorageEvent('changed',true,false,'key','before','after','https://example.test/next');
+                if(storage.key!=='key'||storage.oldValue!=='before'||storage.newValue!=='after'||storage.url!=='https://example.test/next'||storage.storageArea!==null||storage.type!=='changed'||!storage.bubbles)throw new Error('storage state');
+                try{StorageEvent.prototype.initStorageEvent.call({},'bad')}catch(error){brand=error instanceof TypeError}
+              } finally {
+                WeakMap.prototype.get=get;WeakMap.prototype.set=set;WeakMap.prototype.has=has;
+                define(Array.prototype,Symbol.iterator,iterator);globalThis.Number=number;
+              }
+              if(hits||!brand||motion.interval!==12||orientation.alpha!==1||storage.key!=='key')throw new Error('private event state '+hits);
+              return true;
+            })()"#,
+        );
+    }
+    #[test]
     fn native_dom_snapshots_and_event_paths_bypass_guest_array_hooks() {
         fixture(
             r#"(()=>{const node=document.createElement('div'),child=document.createElement('i');node.setAttribute('authored','value');node.append(child);document.body.append(node);const define=Object.defineProperty,constructor=Object.getOwnPropertyDescriptor(Array.prototype,'constructor'),iterator=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator);let hooks=0,calls=0,path;node.addEventListener('owned',e=>{calls++;path=e.composedPath();let mutable=true;try{path.length=0}catch(_){mutable=false}if(mutable||!Object.isFrozen(path)||e.composedPath()[0]!==node)throw new Error('private path changed')});define(Array.prototype,'0',{configurable:true,set(){hooks++}});define(Array.prototype,'constructor',{configurable:true,get(){hooks++;throw new Error('private array species '+new Error().stack)}});define(Array.prototype,Symbol.iterator,{configurable:true,value(){hooks++;throw new Error('private array iterator')}});let snapshots;try{snapshots=node.children.item(0)===child&&node.childNodes.item(0)===child&&node.attributes.item(0).name==='authored'&&node.querySelectorAll('i').item(0)===child&&document.querySelectorAll('i').item(0)===child&&Object.keys(node.children).join()==='0';node.dispatchEvent(new Event('owned',{bubbles:true}));}finally{delete Array.prototype[0];define(Array.prototype,'constructor',constructor);define(Array.prototype,Symbol.iterator,iterator)}if(hooks!==0||calls!==1||!snapshots||path.length<1)throw new Error('DOM array privacy '+hooks+' '+calls+' '+snapshots+' '+path.length);return true})()"#,

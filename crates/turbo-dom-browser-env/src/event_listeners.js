@@ -2,7 +2,7 @@
   'use strict';
   const g=globalThis,ns=__tsNs,specMode=ns.domSpecMode,native=g.__windowListenerNative;delete g.__windowListenerNative;
   const make=ns.makeNativeFunction,apply=Reflect.apply,create=Object.create,StringValue=String,ErrorType=TypeError,define=Object.defineProperty,getPrototype=Object.getPrototypeOf,setPrototype=Object.setPrototypeOf,objectFreeze=Object.freeze;
-  const Exception=__tsNs.DOMException;
+  const Exception=__tsNs.DOMException,NumberValue=Number,weakGet=WeakMap.prototype.get,weakSet=WeakMap.prototype.set,weakHas=WeakMap.prototype.has;
   // Legacy window.event follows the listener's realm and is replaceable by assignment.
   define(g,'event',{configurable:true,enumerable:true,
     get:make(function(){if(!native('windowEventBrand',this))throw new ErrorType('Illegal invocation');return native('windowEvent',this)},'get event',0),
@@ -185,21 +185,21 @@
   }
   for(const name of ['DeviceMotionEvent','DeviceOrientationEvent'])if(typeof g[name]!=='function'||!EventType.prototype.isPrototypeOf(g[name].prototype)){
     const values=new WeakMap(),fields=name==='DeviceMotionEvent'?['acceleration','accelerationIncludingGravity','rotationRate','interval']:['alpha','beta','gamma','absolute'];
-    const Implementation=class extends EventType{constructor(type,init={}){if(!arguments.length)throw new ErrorType('Event type required');super(type,init);init??={};const record=create(null);for(const field of fields){const value=init[field];record[field]=field==='absolute'?!!value:field==='interval'?Number(value??0):value??null;}values.set(this,record);}};
+    const Implementation=class extends EventType{constructor(type,init={}){if(!arguments.length)throw new ErrorType('Event type required');super(type,init);init??={};const record=create(null);for(let index=0;index<fields.length;index++){const field=fields[index],value=init[field];record[field]=field==='absolute'?!!value:field==='interval'?NumberValue(value??0):value??null;}apply(weakSet,values,[this,record]);}};
     const Constructor=make(Implementation,name,1,true,true);Constructor.prototype=Implementation.prototype;setPrototype(Constructor,EventType);
     define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});define(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});
-    for(const field of fields)getter(Constructor.prototype,field,function(){const record=values.get(this);if(!record)throw new ErrorType('Illegal invocation');return record[field];});
+    for(const field of fields)getter(Constructor.prototype,field,function(){const record=apply(weakGet,values,[this]);if(!record)throw new ErrorType('Illegal invocation');return record[field];});
     define(g,name,{value:Constructor,writable:true,configurable:true});
   }
   if(typeof g.StorageEvent!=='function'||!EventType.prototype.isPrototypeOf(g.StorageEvent.prototype)){
     const values=new WeakMap(),initEvent=EventType.prototype.initEvent;
     const nullable=value=>value==null?null:string(value);
     const fields=(key,oldValue,newValue,url,storageArea)=>({key:nullable(key),oldValue:nullable(oldValue),newValue:nullable(newValue),url:string(url??''),storageArea:storageArea??null});
-    class StorageImplementation extends EventType{constructor(type,init={}){if(!arguments.length)throw new ErrorType('Event type required');super(type,init);init??={};values.set(this,fields(init.key,init.oldValue,init.newValue,init.url,init.storageArea));}}
+    class StorageImplementation extends EventType{constructor(type,init={}){if(!arguments.length)throw new ErrorType('Event type required');super(type,init);init??={};apply(weakSet,values,[this,fields(init.key,init.oldValue,init.newValue,init.url,init.storageArea)]);}}
     const Constructor=make(StorageImplementation,'StorageEvent',1,true,true);Constructor.prototype=StorageImplementation.prototype;setPrototype(Constructor,EventType);
     define(Constructor.prototype,'constructor',{value:Constructor,writable:true,configurable:true});define(Constructor,'prototype',{writable:false});define(Constructor.prototype,Symbol.toStringTag,{value:'StorageEvent',configurable:true});
-    for(const field of ['key','oldValue','newValue','url','storageArea'])getter(Constructor.prototype,field,function(){const state=values.get(this);if(!state)throw new ErrorType('Illegal invocation');return state[field];});
-    method(Constructor.prototype,'initStorageEvent',function(type,bubbles=false,cancelable=false,key=null,oldValue=null,newValue=null,url='',storageArea=null){if(!values.has(this))throw new ErrorType('Illegal invocation');if(!arguments.length)throw new ErrorType('Event type required');if(readEvent(this).dispatching)return;apply(initEvent,this,[type,bubbles,cancelable]);values.set(this,fields(key,oldValue,newValue,url,storageArea));},1);
+    for(const field of ['key','oldValue','newValue','url','storageArea'])getter(Constructor.prototype,field,function(){const state=apply(weakGet,values,[this]);if(!state)throw new ErrorType('Illegal invocation');return state[field];});
+    method(Constructor.prototype,'initStorageEvent',function(type,bubbles=false,cancelable=false,key=null,oldValue=null,newValue=null,url='',storageArea=null){if(!apply(weakHas,values,[this]))throw new ErrorType('Illegal invocation');if(!arguments.length)throw new ErrorType('Event type required');if(readEvent(this).dispatching)return;apply(initEvent,this,[type,bubbles,cancelable]);apply(weakSet,values,[this,fields(key,oldValue,newValue,url,storageArea)]);},1);
     define(g,'StorageEvent',{value:Constructor,writable:true,configurable:true});
   }
   if(typeof g.TextEvent!=='function'||!EventType.prototype.isPrototypeOf(g.TextEvent.prototype)){
