@@ -8,6 +8,7 @@ import {spawnSync}from'node:child_process';
 import {fileURLToPath}from'node:url';
 import {loadStrictExpectedFailures,classifyStrictExpectedFailures}from'./strict-expected-failures.mjs';
 import {AUTHORED_VM_MODEL} from './npm-authored-host.mjs';
+import {ASSERTION_DELIVERY_MODEL,ASSERTION_CAPTURE_SHA256,ASSERTION_FAILURES} from './assertion-delivery-proof.mjs';
 import {specBatteryReport as actualSpecBatteryReport} from './battery-spec-report.mjs';
 // Add unit-only adapter metadata on a clone; frozen reports stay unchanged.
 import {specNativeAssertionFixture as specBatteryReport}from'./test-support/native-assertion-unit-fixture.mjs';
@@ -17,7 +18,7 @@ const clone=value=>structuredClone(value),manifest=loadStrictExpectedFailures();
 // Current consumer mock only. Never upgrade the historical report on disk.
 function battery(engine='npm'){
  const data=clone(frozen.reports[engine]);
- if(engine==='npm')for(const row of data.reports)row.authoredHost={...row.authoredHost,model:AUTHORED_VM_MODEL,nodeConstructorBinding:'private-creation-realm-certified-chain',nodeConstructorFamily:'canonical'};
+ if(engine==='npm')for(const row of data.reports){row.authoredHost={...row.authoredHost,model:AUTHORED_VM_MODEL,nodeConstructorBinding:'private-creation-realm-certified-chain',nodeConstructorFamily:'canonical'};row.assertionHost={model:ASSERTION_DELIVERY_MODEL,captureSha256:ASSERTION_CAPTURE_SHA256,engineRoots:true,assertionRoot:true,registrationRoot:true,observations:ASSERTION_FAILURES.map(({name,message})=>({name,message,callable:true,identityMatches:true,threw:true,assertionPrototypeMatches:true}))};}
  return data;
 }
 for(const engine of ['npm','browserEnv']) {
@@ -126,4 +127,9 @@ test('historical npm proof and incomplete current mocks remain unverified',()=>{
   assert.equal(result.expectations.counts.unexpectedFailures,189);assert.equal(result.expectations.accepted,false);
  }
  assert.equal(JSON.stringify(old),before);
+});
+
+// The current mock needs the new canonical receipt; old reports are never upgraded.
+test('missing or forged PI canonical proof keeps189 raw failures unscored',()=>{
+ for(const mutate of [r=>delete r.assertionHost,r=>r.assertionHost.captureSha256='stale',r=>r.assertionHost.engineRoots=false,r=>r.assertionHost.registrationRoot=false,r=>r.assertionHost.observations[0].identityMatches=false]){const data=battery();mutate(data.reports[0]);const before=JSON.stringify(data),result=actualSpecBatteryReport(data);assert.equal(result.observedCounts.fail,189);assert.equal(result.counts.fail,0);assert.equal(result.expectations.counts.expectedFailures,0);assert.equal(result.expectations.counts.unverifiedCases,189);assert.equal(result.expectations.accepted,false);assert.equal(JSON.stringify(data),before);}
 });
