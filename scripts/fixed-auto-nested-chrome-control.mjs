@@ -42,6 +42,89 @@ const casesInput = [
 		text: "hello",
 	},
 ];
+casesInput.push(
+	{
+		owner: "",
+		flow: "height:80px",
+		wrapper: "",
+		fixed: "top:50%;height:50%",
+		direct: true,
+		ancestor: "width:200px;height:180px;transform:translate(3px,4px)",
+	},
+	{
+		owner: "",
+		flow: "font-size:10px;line-height:20px",
+		wrapper: "",
+		fixed: "top:50%;height:50%",
+		text: "<span>hello</span>",
+		direct: true,
+	},
+	{
+		owner: "",
+		flow: "height:80px",
+		wrapper: "",
+		fixed: "top:50%;font-size:10px;line-height:20px",
+		targetText: "<span>hi</span>",
+		direct: true,
+	},
+	{
+		owner: "",
+		flow: "height:80px",
+		wrapper: "",
+		fixed: "top:50%;font-size:10px;line-height:20px",
+		targetText: "hi",
+		direct: true,
+	},
+	{
+		owner: "",
+		flow: "height:80px",
+		wrapper: "position:relative;top:15px;left:10px",
+		fixed: "top:50%;height:50%",
+	},
+	{
+		owner: "",
+		flow: "height:80px",
+		wrapper: "position:absolute;top:15px;left:10px;height:20px",
+		fixed: "bottom:0;height:50%",
+	},
+	{
+		owner: "",
+		flow: "font-size:10px;line-height:20px",
+		wrapper: "",
+		fixed: "top:50%;height:50%",
+		text: "hello",
+		direct: true,
+	},
+	{
+		owner: "padding:10px;min-height:120px",
+		flow: "height:30px",
+		wrapper: "",
+		fixed: "bottom:10%;height:25%",
+		direct: true,
+	},
+	{
+		owner: "",
+		flow: "height:35px;margin-bottom:15px",
+		wrapper: "",
+		fixed: "height:10px",
+		direct: true,
+	},
+	{
+		owner: "max-height:60px",
+		flow: "height:100px",
+		wrapper: "",
+		fixed: "top:50%;height:50%",
+		direct: true,
+	},
+	{
+		owner: "",
+		flow: "",
+		wrapper: "",
+		fixed: "bottom:0;height:50%",
+		text: "<div style=height:25px></div><div style=height:35px></div>",
+		direct: true,
+	},
+);
 const launchArgs = ["--use-mock-keychain", "--password-store=basic"];
 const browser = await chromium.launch({
 	executablePath: arg("--chrome"),
@@ -55,8 +138,10 @@ try {
 	});
 	const cases = [];
 	for (const input of casesInput) {
+		const outerStart = input.ancestor ? `<div style="${input.ancestor}">` : "";
+		const outerEnd = input.ancestor ? "</div>" : "";
 		await page.setContent(
-			`<style>body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);${input.owner}}#flow{${input.flow}}#wrapper{${input.wrapper}}#c{position:fixed;left:5px;width:20px;${input.fixed}}</style><div id=p><div id=flow>${input.text ?? ""}</div><div id=wrapper><div id=c></div></div></div>`,
+			`<style>body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);${input.owner}}#flow{${input.flow}}#wrapper{${input.wrapper}}#c{position:fixed;left:5px;width:20px;${input.fixed}}</style>${outerStart}<div id=p><div id=flow>${input.text ?? ""}</div>${input.direct ? `<div id=c>${input.targetText ?? ""}</div>` : `<div id=wrapper><div id=c>${input.targetText ?? ""}</div></div>`}</div>${outerEnd}`,
 		);
 		const rect = await page.evaluate(() => {
 			const r = document.querySelector("#c").getBoundingClientRect();
