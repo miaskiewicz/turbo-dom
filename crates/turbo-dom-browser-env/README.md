@@ -494,6 +494,15 @@ These read canonical records and native dimensions, ignoring overwritten diagnos
 objects return `null`; snapshots are nondraining JSON. The seam is never a guest global
 or a document property.
 
+`createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
+proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
+supports opaque/transparent pixels, integer crops (including negative sizes and
+transparent padding), `flipY`, copying and `close()`. Dimensions become zero on
+close; prior patterns keep their copied pixels. Output is capped at 4 MiB.
+Unproved origins/pixels, resize, partial-alpha conversion and non-default
+premultiplication/color conversion reject with `NotSupportedError`. This does not
+provide Blob/image/video decoding, bitmap transfer or structured-clone support.
+
 `canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
 It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
 `empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,

@@ -13150,6 +13150,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // HTMLImageElement image-state accessors + the document record's `imageHost` (needs the
     // collection-record helpers, which document_basics.js retires).
     run_js(scope, include_str!("html_image.js"));
+    run_js(scope, include_str!("image_bitmap.js"));
     // HTMLTrackElement members and its TextTrack (turbo-dom#74).
     run_js(scope, include_str!("html_track.js"));
     run_js(scope, include_str!("document_basics.js"));
