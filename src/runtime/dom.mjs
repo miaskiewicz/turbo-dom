@@ -6084,15 +6084,29 @@ export class DOMImplementation {
     if (ns === '') ns = null;
     const name = qualifiedName === null ? '' : `${qualifiedName}`;
     if (doctype != null && !isDocumentType(doctype)) throw new TypeError('Invalid doctype');
+    let standardParts = null;
     if (name) {
-      const {prefix} = splitQualifiedName(name);
+      // DOM-DEVIATION:create-document-qualified-name: Chrome truncates after the second name part.
+      const standard = documentUsesStandard(this.#document,'create-document-qualified-name');
+      const first = name.indexOf(':'), second = first < 0 ? -1 : name.indexOf(':',first + 1);
+      const parts = standard && second >= 0 ? {prefix:name.slice(0,first),local:name.slice(first + 1)} : splitQualifiedName(name);
+      if (standard && second >= 0 && (!validPrefix(parts.prefix) || !validLocalName(parts.local))) throw invalidName(name);
+      const {prefix} = parts;
       if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid namespace');
+      if (standard && second >= 0) standardParts = parts;
     }
     const content = ns === HTML_NS ? 'application/xhtml+xml' : ns === SVG_NS ? 'image/svg+xml' : 'application/xml';
     const doc = copyDocumentConformance(this.#document,new XMLDocument(xmlDocumentToken, content));
     assignDocumentTextRealm(doc,textDocumentRealm(this.#document));
     if (doctype) doc.appendChild(doctype);
-    if (name) doc.appendChild(doc.createElementNS(ns, name));
+    if (name) {
+      if (standardParts) {
+        const element = newElement(doc,standardParts.local,nsShort(ns));
+        cssOriginDefine(element,'__prefix',{__proto__:null,value:standardParts.prefix,writable:true,enumerable:true,configurable:true});
+        setPrivateElementPrefix(element,standardParts.prefix);
+        doc.appendChild(element);
+      } else doc.appendChild(doc.createElementNS(ns, name));
+    }
     return doc;
   }
 }

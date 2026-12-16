@@ -1,0 +1,152 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Document-cloneNode-base-url-xml.window.js",
+    "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+    "worker": "nodes-generated-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 3,
+    "pass": 2,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/DOMImplementation-createDocument.html",
+    "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 434,
+    "pass": 426,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Document-cloneNode-base-url-xml.window.js",
+    "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+    "worker": "nodes-generated-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 3,
+    "pass": 2,
+    "changes": [],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/DOMImplementation-createDocument.html",
+    "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+    "worker": "nodes-npm-authored-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 434,
+    "pass": 434,
+    "changes": [
+      {
+        "name": "createDocument test: undefined,\"f::oo\",null,\"NAMESPACE_ERR\"",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"f:o:o\",null,null",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"f::oo\",null,null",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: metadata for \"http://example.com/\",\"f::oo\",null",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: characterSet aliases for \"http://example.com/\",\"f::oo\",null",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"prefix::local\",null,null",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: metadata for \"http://example.com/\",\"prefix::local\",null",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "createDocument test: characterSet aliases for \"http://example.com/\",\"prefix::local\",null",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": [
+      {
+        "name": "createDocument test: undefined,\"f::oo\",null,\"NAMESPACE_ERR\"",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"f:o:o\",null,null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"f::oo\",null,null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: metadata for \"http://example.com/\",\"f::oo\",null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: characterSet aliases for \"http://example.com/\",\"f::oo\",null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"prefix::local\",null,null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: metadata for \"http://example.com/\",\"prefix::local\",null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "createDocument test: characterSet aliases for \"http://example.com/\",\"prefix::local\",null",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      }
+    ]
+  }
+]

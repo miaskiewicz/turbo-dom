@@ -756,7 +756,13 @@
         "path": "harness/dom-wpt/oracles/rust-document-strict-chrome158.json",
         "sha256": "97132e1ccb4f73a3464da86925c6030990763d0bf3474f63c07c5a3f7420cdc9",
         "controlId": "create-document-qualified-name"
-      }
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/dom.mjs",
+          "line": 6089
+        }
+      ]
     },
     {
       "id": "xml-document-clone-base",
