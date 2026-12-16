@@ -734,6 +734,9 @@ pub(super) fn parser_inserted(
     mark: Option<u32>,
     prepared: Option<v8::Local<v8::Object>>,
 ) {
+    for &node in nodes {
+        image_png::discover(scope, node);
+    }
     let handles = nodes
         .iter()
         .filter_map(|node| handle_of(scope, *node))

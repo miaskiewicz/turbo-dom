@@ -207,6 +207,12 @@ fn native<'s>(
         return;
     }
     match operation.as_str() {
+        "active" => rv.set_bool(DOM.with(|state| {
+            state
+                .borrow()
+                .as_ref()
+                .is_some_and(|state| state.browsing_context)
+        })),
         "owner" => {
             let owner = v8::BigInt::new_from_u64(scope, DOM_ID.with(std::cell::Cell::get));
             rv.set(owner.into());
@@ -262,4 +268,58 @@ pub(super) fn activate(scope: &mut v8::PinScope) {
     };
     let receiver = v8::undefined(scope);
     callback.call(scope, receiver.into(), &[document.into()]);
+}
+
+/// Capture only real image wrappers before insertion callbacks can move them.
+pub(super) fn collect<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    roots: &[Handle],
+) -> Vec<v8::Local<'s, v8::Object>> {
+    let allowed = html_popover::has_scheduler()
+        || DOM.with(|state| {
+            state
+                .borrow()
+                .as_ref()
+                .is_some_and(|state| !state.browsing_context)
+        });
+    if !allowed || scope.is_execution_terminating() {
+        return Vec::new();
+    }
+    let images = with_tree(|tree| {
+        let mut pending = roots.to_vec();
+        let mut images = Vec::new();
+        while let Some(node) = pending.pop() {
+            if tree.node_type_id(node) == 1
+                && tree.namespace_id(node) == 0
+                && tree.local_name(node) == Some("img")
+            {
+                images.push(node);
+            }
+            pending.extend(tree.children(node));
+            if let Some(shadow) = tree.shadow_root(node) {
+                pending.push(shadow);
+            }
+        }
+        images
+    })
+    .unwrap_or_default();
+    images.into_iter().map(|node| wrap(scope, node)).collect()
+}
+
+pub(super) fn start<'s>(scope: &mut v8::PinScope<'s, '_>, images: &[v8::Local<'s, v8::Object>]) {
+    for &image in images {
+        if scope.is_execution_terminating() {
+            return;
+        }
+        collection_records::image_service_call(scope, image, "ensure");
+    }
+}
+
+pub(super) fn discover(scope: &mut v8::PinScope, root: v8::Local<v8::Object>) {
+    let _owner = DomScope::for_object(scope, root);
+    let Some(handle) = handle_of(scope, root) else {
+        return;
+    };
+    let images = collect(scope, &[handle]);
+    start(scope, &images);
 }

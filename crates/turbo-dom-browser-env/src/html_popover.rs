@@ -651,6 +651,14 @@ pub(super) fn hide_until(scope: &mut v8::PinScope, endpoint: Option<Handle>) {
         hide(scope, node, true);
     }
 }
+pub(super) fn has_scheduler() -> bool {
+    DOM.with(|dom| {
+        dom.borrow()
+            .as_ref()
+            .is_some_and(|state| state.popover.scheduler.is_some())
+    })
+}
+
 /// Queue `callback` as a task on this document's private, host-captured scheduler.
 pub(super) fn schedule(scope: &mut v8::PinScope, callback: v8::Local<v8::Function>) {
     schedule_after(scope, callback, 0);

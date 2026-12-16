@@ -2264,6 +2264,92 @@ fn data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels() {
 }
 
 #[test]
+fn data_png_parser_insertions_match_chrome158_without_source_reads() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__canvasPngTest").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), host);
+        install_png_task_driver(scope);
+        let mut actual = run_png_async(scope, include_str!("image_png_insertion_probe.js"));
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("image_png_insertion_chrome158.json")).unwrap();
+        for row in actual.as_array_mut().unwrap() {
+            let value = row.as_array_mut().unwrap().last_mut().unwrap();
+            if let Some(snapshot) = value.get("snapshot").and_then(|v| v.as_str()) {
+                *value =
+                    serde_json::json!(turbo_dom_raster::canvas_ops_rgba(2, 1, snapshot).unwrap());
+            }
+        }
+        assert_eq!(actual, control["result"]);
+        use sha2::Digest;
+        assert_eq!(
+            control["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_str!("image_png_insertion_probe.js").as_bytes())
+            )
+        );
+    });
+}
+
+#[test]
+fn data_png_insertion_discovery_survives_consumer_adoption_and_page_poisoning() {
+    with_page(
+        "<!doctype html><body><div id=holder></div></body>",
+        |scope| {
+            install_png_task_driver(scope);
+            let document = object(scope, "document");
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, "canvasHost").unwrap();
+            let host = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, "__canvasPngTest").unwrap();
+            scope
+                .get_current_context()
+                .global(scope)
+                .set(scope, key.into(), host);
+            let callback=eval(scope,r#"(()=>{
+          globalThis.__pngInert=document.implementation.createHTMLDocument('idle');globalThis.__pngMoved=null;
+          const holder=document.getElementById('holder');let once=false;
+          return event=>{if(!once&&event.type==='childList'&&event.target===holder&&event.addedNodes.length){once=true;__pngMoved=event.addedNodes[0];__pngInert.body.append(__pngMoved);}};
+        })()"#).to_object(scope).unwrap();
+            let callback = v8::Local::<v8::Function>::try_from(callback).unwrap();
+            assert!(install_mutation_consumer(scope, document, callback));
+            eval(
+                scope,
+                r#"Document.prototype.querySelectorAll=function(){throw Error('guest query')};Element.prototype.querySelectorAll=function(){throw Error('guest query')};globalThis.Event=function(){throw Error('guest Event')};globalThis.setTimeout=function(){throw Error('guest timer')};document.getElementById('holder').innerHTML='<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC">';globalThis.__pngLoads=[];__pngMoved.onload=e=>__pngLoads.push(e.isTrusted)"#,
+            );
+            scope.perform_microtask_checkpoint();
+            assert_eq!(json(scope,"[__pngMoved.ownerDocument===__pngInert,__pngMoved.complete,__pngMoved.naturalWidth,__pngMoved.currentSrc,__pngLoads,__pngTasks.length]"),"[true,true,0,\"\",[],0]");
+            let actual = run_png_async(
+                scope,
+                r#"(async()=>{
+          document.body.append(__pngMoved);await Promise.resolve();const micro=[__pngMoved.complete,__pngMoved.naturalWidth];await __pngMoved.decode();
+          const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(__pngMoved,'repeat');ctx.fillRect(0,0,2,1);
+          return JSON.stringify([micro,__pngLoads,JSON.parse(__canvasPngTest.snapshotJSON(ctx))[0][2].__canvasPattern.rgba]);
+        })()"#,
+            );
+            assert_eq!(
+                actual,
+                serde_json::json!([[true, 2], [true], [255, 0, 0, 255, 0, 77, 255, 255]])
+            );
+            remove_mutation_consumer(scope, document);
+        },
+    );
+}
+
+#[test]
 fn data_png_limits_and_missing_task_driver_fail_without_pixels() {
     with_page("<!doctype html><body></body>", |scope| {
         install_png_task_driver(scope);

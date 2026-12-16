@@ -818,6 +818,7 @@ fn insert_prepared(
             }
         });
     });
+    let images = image_png::collect(scope, &plan.nodes);
     form_checked_state::inserted_many(&plan.nodes);
     form_checked_state::owner_changes();
     if let Some(mut staged) = plan.staged_removal {
@@ -851,6 +852,7 @@ fn insert_prepared(
             plan.reference,
         );
     }
+    image_png::start(scope, &images);
     true
 }
 
