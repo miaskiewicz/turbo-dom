@@ -90,12 +90,14 @@ pub(crate) fn replay_rgba(
     canvas_ops::run(ops, &mut backend, fonts);
     let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
                                                              // Chrome uses this float conversion for full readbacks below 4096 pixels.
-                                                             // Larger readbacks can resolve half ties differently; keep those unproved.
+                                                             // Power-of-two alphas also keep midpoint conversion exact in large readbacks.
+                                                             // Other large half ties remain unproved.
     if largest_tile > 0
         && u64::from(width) * u64::from(height) >= 4096
         && pixels.iter().any(|pixel| {
             let alpha = u32::from(pixel[3]);
             alpha != 0
+                && !alpha.is_power_of_two()
                 && pixel[..3]
                     .iter()
                     .any(|channel| (2 * u32::from(*channel) * 255) % (2 * alpha) == alpha)

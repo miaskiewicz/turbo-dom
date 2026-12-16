@@ -200,8 +200,9 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
   and larger transforms return an error, except positive integer pattern scales through 16 and right-angle pattern
   rotations with smoothing disabled. Pattern draws with fractional global alpha
   also return an error because blending can differ from Chrome. Pattern logs also
-  resolve straight-alpha half ties for full readbacks below 4096 pixels, and
-  reject ambiguous ties in larger readbacks, including unrelated pixels. The
+  resolve straight-alpha half ties for full readbacks below 4096 pixels and
+  for power-of-two byte alphas in larger readbacks. Other ambiguous large ties
+  remain rejected, including unrelated pixels. The
   small conversion is pinned across every byte channel and alpha; Chrome uses
   a different conversion path at the 4096-pixel boundary.
   Pattern sources are capped at 4 MiB,

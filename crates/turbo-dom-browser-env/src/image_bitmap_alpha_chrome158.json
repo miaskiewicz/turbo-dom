@@ -1,8 +1,8 @@
 {
-  "about": "Pinned Chrome 158 actual small ImageBitmap copy/close/pattern readback. Every byte channel across every byte alpha (65,536 pixels), including exact half ties, plus pixelated alpha resize. Ambiguous ties in readbacks of 4096 or more pixels remain explicit raster errors.",
+  "about": "Pinned Chrome 158 actual small ImageBitmap copy/close/pattern readback across every byte channel and alpha (65,536 pixels), alpha resize, and a closed bitmap retained by a 4096-pixel power-of-two-alpha pattern. Other ambiguous large ties remain explicit raster errors.",
   "browser": "158.0.8127.88",
   "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "041d796140444d751f8faef831a0f26c01792375a4e7e1c048a1d5b87bdde236",
+  "probeSha256": "a08298d32da17c46d44610654dadd7c073896353c4ef76fcb2d4db4efbf7c3bd",
   "result": [
     [
       0,
@@ -1288,6 +1288,12 @@
       "resize",
       4,
       2917375885
+    ],
+    [
+      "largePower2",
+      64,
+      79076805,
+      64
     ]
   ]
 }

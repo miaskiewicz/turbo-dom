@@ -51,3 +51,49 @@ fn all_small_pattern_channel_alpha_readbacks_match_chrome158() {
         }
     }
 }
+
+#[test]
+fn large_power_of_two_alpha_readbacks_match_chrome_histories() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/canvas_pattern_small_readback_chrome158.json"
+    ))
+    .unwrap();
+    let rows = fixture["result"]["powerRows"].as_array().unwrap();
+    assert_eq!(rows.len(), 96);
+    for row in rows {
+        let alpha = row[0].as_u64().unwrap() as u8;
+        let history = row[1].as_str().unwrap();
+        let height = row[2].as_u64().unwrap() as u32;
+        let mid = height / 2;
+        let mut rgba = Vec::new();
+        for x in 0..256u32 {
+            rgba.extend_from_slice(&[x as u8, ((x * 17) % 256) as u8, (255 - x) as u8, alpha]);
+        }
+        let paint = pattern(256, rgba);
+        let ops = match history {
+            "clear" => serde_json::json!([
+                ["fillRect", [0, 0, 256, height], "#123456"],
+                ["clearRect", [0, 0, 256, height]],
+                ["fillRect", [0, 0, 256, height], paint]
+            ]),
+            "regions" => serde_json::json!([
+                ["fillRect", [0, 0, 256, mid], paint],
+                ["fillRect", [0, mid, 256, height - mid], paint]
+            ]),
+            "saveRestore" => serde_json::json!([
+                ["save", []],
+                ["translate", [256, 0]],
+                ["fillRect", [-256, 0, 256, height], paint],
+                ["restore", []]
+            ]),
+            "direct" => serde_json::json!([["fillRect", [0, 0, 256, height], paint]]),
+            _ => panic!("unknown history"),
+        }
+        .to_string();
+        let pixels = turbo_dom_raster::canvas_ops_rgba(256, height, &ops).unwrap();
+        let hash = pixels.iter().fold(2166136261u32, |hash, byte| {
+            (hash ^ u32::from(*byte)).wrapping_mul(16777619)
+        });
+        assert_eq!(serde_json::json!(hash), row[3], "alpha {alpha}, {history}");
+    }
+}
