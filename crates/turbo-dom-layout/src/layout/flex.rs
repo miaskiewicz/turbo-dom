@@ -1986,6 +1986,18 @@ fn grid_tracks(spec: Option<&str>) -> Vec<TrackSizingFunction> {
     out
 }
 
+/// Implicit tracks repeat their authored size list.
+fn grid_auto_tracks(style: &ComputedStyle, name: &str) -> Vec<NonRepeatedTrackSizingFunction> {
+    let Some(spec) = style.get(name) else {
+        return Vec::new();
+    };
+    super::value::css_value_tokens(spec)
+        .into_iter()
+        .take(grid_capacity::MAX_TRACKS)
+        .map(single_track)
+        .collect()
+}
+
 /// The track list for one axis: the longhand `grid-template-columns`/`-rows`, or,
 /// if absent, the corresponding side of the `grid-template` / `grid` shorthand
 /// (`<rows> / <cols>`). Parsing the shorthand matters for real pages (e.g.
@@ -2101,6 +2113,10 @@ fn grid_container_style(
         grid_template_columns: cols.into_iter().collect(),
         grid_template_rows: rows.into_iter().collect(),
         grid_auto_flow: grid_auto_flow(s),
+        grid_auto_rows: grid_auto_tracks(s, "grid-auto-rows").into_iter().collect(),
+        grid_auto_columns: grid_auto_tracks(s, "grid-auto-columns")
+            .into_iter()
+            .collect(),
         gap: Size {
             width: gap_axis(s, "column-gap"),
             height: gap_axis(s, "row-gap"),

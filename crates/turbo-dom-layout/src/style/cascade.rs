@@ -1654,6 +1654,8 @@ const INITIAL: &[(&str, &str)] = &[
     ("column-width", "auto"),
     ("column-gap", "normal"),
     ("row-gap", "normal"),
+    ("grid-auto-rows", "auto"),
+    ("grid-auto-columns", "auto"),
     ("column-rule-width", "medium"),
     ("column-rule-style", "none"),
     ("column-rule-color", "currentcolor"),
