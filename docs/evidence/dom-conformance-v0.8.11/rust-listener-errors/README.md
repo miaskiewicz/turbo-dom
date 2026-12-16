@@ -1,0 +1,9 @@
+# Native non-callable EventListener operation
+
+The current [Web IDL operation algorithm](https://webidl.spec.whatwg.org/#call-a-user-objects-operation) requires a TypeError when a callback interface operation is not callable. DOM reports that exception to the callback's realm and keeps dispatch running. Pinned Chrome158 instead silently skips non-callable handleEvent, including after a getter or earlier listener caught an exception. The native-only `event-listener-noncallable-operation` decision retains this measured default and follows the standard in spec mode.
+
+The native code reads handleEvent once, calls real callable values with the listener as receiver, preserves getter exceptions, and creates the strict TypeError with the engine intrinsic in the callback's realm. It does not call public TypeError, coerce a non-callable object, replace an earlier caught exception, or throw this error from dispatchEvent. The existing reporting path sets the event throw flag, restores window.event and handles recursive error reporting.
+
+Seven fresh local controls use the reviewed normal Chrome wrapper and exact pinned executable. A native regression also passes a callback from a different realm with a replaced public TypeError binding. This is native-only; the shared npm profile key is registry compatibility, not a claim that npm implements this decision. The original two-row WPT source and its helper bytes stay unchanged. No V8 fork or assertion changes are used. No full401, platform or complete Web IDL callback certification is claimed.
+
+The registry uses the [DOM EventListener definition](https://dom.spec.whatwg.org/#callbackdef-eventlistener). Its normalized direct oracle is `harness/dom-wpt/oracles/rust-listener-errors-chrome158.json`, derived from `test/fixtures/rust-listener-errors-chrome158.json`.

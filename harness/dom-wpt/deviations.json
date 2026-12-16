@@ -901,6 +901,27 @@
           "line": 298
         }
       ]
+    },
+    {
+      "id": "event-listener-noncallable-operation",
+      "specUrl": "https://dom.spec.whatwg.org/#callbackdef-eventlistener",
+      "test": {
+        "kind": "direct",
+        "id": "event-listener-noncallable-operation"
+      },
+      "rationale": "Current Web IDL requires a TypeError when a callback interface operation is not callable. Pinned Chrome158 silently skips a non-callable EventListener.handleEvent. The native private context policy preserves this measured Chrome default and reports a genuine callback-realm TypeError in spec mode. No npm implementation is claimed.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/event_listeners.rs",
+        "line": 286
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/rust-listener-errors/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/rust-listener-errors-chrome158.json",
+        "sha256": "34b309a1c5d1ff9f9fb07539ad460d7dd6bde38e3974742a3654e4c0901ab318",
+        "controlId": "event-listener-noncallable-operation"
+      }
     }
   ]
 }

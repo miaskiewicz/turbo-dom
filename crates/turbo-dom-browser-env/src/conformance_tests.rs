@@ -581,3 +581,64 @@ fn legacy_xml_policy_sync_ignores_guest_constructor_and_descriptor_getters() {
     assert_eq!(actual,"[0,true]");
     reset();
 }
+
+#[test]
+fn noncallable_listener_operation_follows_private_policy() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let source = format!("JSON.stringify({})", include_str!("../../../scripts/rust-listener-errors-probe.js").trim().trim_end_matches(';'));
+    let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../test/fixtures/rust-listener-errors-chrome158.json")).unwrap();
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        let script = v8::String::new(scope, &source).unwrap();
+        let text = v8::Script::compile(scope, script, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope);
+        let actual: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let mut expected = oracle["result"].clone();
+        if mode == DomConformance::Spec {
+            for index in [0usize, 1, 2, 3, 6] {
+                expected[index]["errors"] = serde_json::json!([["TypeError",true,false,true]]);
+            }
+        }
+        assert_eq!(actual, expected);
+    }
+    reset();
+}
+
+#[test]
+fn noncallable_listener_error_uses_callback_realm_intrinsic() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let callback_context = v8::Context::new(scope, Default::default());
+    let target_context = v8::Context::new(scope, Default::default());
+    let callback = {
+        let scope = &mut v8::ContextScope::new(scope, callback_context);
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        let source = v8::String::new(scope, r#"globalThis.__listenerResults=[];globalThis.__aliasCalls=0;
+          const errorPrototype=TypeError.prototype;
+          window.addEventListener('error',event=>{__listenerResults.push([Object.getPrototypeOf(event.error)===errorPrototype,event.error.name,event.isTrusted]);event.preventDefault()});
+          globalThis.TypeError=function(){__aliasCalls++};
+          ({handleEvent:null})"#).unwrap();
+        v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap()
+    };
+    {
+        let scope = &mut v8::ContextScope::new(scope, target_context);
+        set_dom_conformance(scope, DomConformance::Spec);
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        let key = v8::String::new(scope, "foreignListener").unwrap();
+        target_context.global(scope).set(scope, key.into(), callback);
+        let source = v8::String::new(scope, r#"const target=new EventTarget();target.addEventListener('test',foreignListener);if(!target.dispatchEvent(new Event('test')))throw Error('dispatch failed');"#).unwrap();
+        assert!(v8::Script::compile(scope, source, None).unwrap().run(scope).is_some());
+    }
+    {
+        let scope = &mut v8::ContextScope::new(scope, callback_context);
+        let source = v8::String::new(scope, "JSON.stringify([__listenerResults,__aliasCalls,window.event===undefined])").unwrap();
+        let actual = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope);
+        assert_eq!(actual, r#"[[[true,"TypeError",true]],0,true]"#);
+    }
+    reset();
+}

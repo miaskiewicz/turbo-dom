@@ -246,8 +246,8 @@ impl Drop for CurrentEventGuard {
 /// DOM "inner invoke" for one listener of `event`: call `callback` (a function, with
 /// `receiver` as `this`, or an object's `handleEvent`, with the object as `this`). An
 /// exception it throws is reported at the callback's window (located like Chrome 156), and the
-/// event's did-listeners-throw flag is set (turbo-dom#301). Like Chrome 156, an object
-/// whose `handleEvent` is not callable is skipped without a report.
+/// event's did-listeners-throw flag is set (turbo-dom#301). Chrome mode skips a
+/// non-callable `handleEvent`; spec mode reports a TypeError in its callback realm.
 ///
 /// turbo-dom#382: a microtask checkpoint runs after every listener invocation, so a
 /// microtask queued inside listener A (IDB transaction deactivation, Promise.resolve().then,
@@ -279,9 +279,23 @@ pub(super) fn call_listener<'s>(
         let result = if let Ok(function) = v8::Local::<v8::Function>::try_from(callback) {
             function.call(scope, receiver, args)
         } else {
-            get_prop(scope, object, "handleEvent")
-                .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
-                .and_then(|function| function.call(scope, callback, args))
+            match get_prop(scope, object, "handleEvent") {
+                Some(value) => match v8::Local::<v8::Function>::try_from(value) {
+                    Ok(function) => function.call(scope, callback, args),
+                    Err(_) => {
+                        // DOM-DEVIATION:event-listener-noncallable-operation: Chrome skips a non-callable operation.
+                        if dom_conformance(scope).uses_standard(DomDecision::EventListenerNoncallableOperation) {
+                            let parent: &mut v8::PinScope<'_, '_> = scope;
+                            let scope = &mut v8::ContextScope::new(parent, context);
+                            let text = v8::String::new(scope, "EventListener.handleEvent is not callable").unwrap();
+                            let exception = v8::Exception::type_error(scope, text);
+                            scope.throw_exception(exception);
+                        }
+                        None
+                    }
+                },
+                None => None,
+            }
         };
         // A terminated listener ends the dispatch: hand the caught termination back.
         if scope.has_terminated() {

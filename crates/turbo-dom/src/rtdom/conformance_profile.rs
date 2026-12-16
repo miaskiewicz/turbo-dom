@@ -41,6 +41,7 @@ pub enum DomDecision {
     XmlDocumentCloneBase,
     DomSelectorSensitiveFlag,
     LegacyDocumentXmlProperties,
+    EventListenerNoncallableOperation,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -75,6 +76,7 @@ impl DomDecision {
         Self::XmlDocumentCloneBase,
         Self::DomSelectorSensitiveFlag,
         Self::LegacyDocumentXmlProperties,
+        Self::EventListenerNoncallableOperation,
     ];
     pub fn key(self) -> &'static str {
         match self {
@@ -109,6 +111,7 @@ impl DomDecision {
             Self::XmlDocumentCloneBase => "xml-document-clone-base",
             Self::DomSelectorSensitiveFlag => "dom-selector-sensitive-flag",
             Self::LegacyDocumentXmlProperties => "legacy-document-xml-properties",
+            Self::EventListenerNoncallableOperation => "event-listener-noncallable-operation",
         }
     }
     pub fn from_key(key: &str) -> Option<Self> {
@@ -144,6 +147,7 @@ impl DomDecision {
             "xml-document-clone-base" => Some(Self::XmlDocumentCloneBase),
             "dom-selector-sensitive-flag" => Some(Self::DomSelectorSensitiveFlag),
             "legacy-document-xml-properties" => Some(Self::LegacyDocumentXmlProperties),
+            "event-listener-noncallable-operation" => Some(Self::EventListenerNoncallableOperation),
             _ => None,
         }
     }
