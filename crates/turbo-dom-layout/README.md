@@ -563,6 +563,24 @@ compare 23 interior points and target AABBs within 1/64 CSS px under nested
 compound-hole clips, root+clamped-owner scroll and an affine concave clip. Linear
 edge samples remain explicitly unresolved after projection.
 
+`LayoutSnapshot::native_cubic_vector_clip_point_observations` consumes actual
+same-snapshot cubic path controls and closed contour fill rules. Winding uses the
+original cubic geometry. Fixed-depth subdivision only builds enclosing control
+boxes for a conservative uncertainty guard; curves are not replaced with line
+segments. A point within an expanded subcurve box or within 2 owner-local CSS px
+of a straight segment is `near_vector_edge`, never counted inside. The batch
+retains original knots/controls, the local guard (2px), subdivision depth (4),
+actual segment count and source/reference ownership.
+
+This path admits at most 64 retained path vertices/segments, 16 contours and 256
+points with host-attested zero root/nested scroll. It requires private native paint
+metadata, rejects approximate arcs and unavailable effects, and preserves the
+linear-query refusal of curved scenes. Three fresh Chrome 158 controls compare
+19 interior samples and target AABBs within 1/64 CSS px for a reflected cubic lobe,
+an evenodd cubic hole and same-winding nonzero overlap. Scrolled curves, SVG arcs,
+complete CSS/frame clipping, raster edges, pixel coverage, visibility, occlusion
+and independent live-host authority remain unsupported.
+
 `LayerStackSnapshot::native_rounded_clip_point_observations` classifies up to
 256 document-space points against the actual affine target rectangle and captured
 rounded-rectangle clip chain. It maps each point through the inverse owner

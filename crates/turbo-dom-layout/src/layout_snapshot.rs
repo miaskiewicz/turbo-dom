@@ -26,6 +26,11 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_clip_cubic;
+pub use layer_clip_cubic::{
+    NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
+    NativeLayerCubicClipPointError, NativeLayerCubicPointRelation,
+};
 mod layer_clip_vector;
 pub use layer_clip_vector::{
     NativeLayerLinearClipInput, NativeLayerScrolledVectorClipPoint,

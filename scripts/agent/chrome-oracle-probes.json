@@ -126,5 +126,6 @@
   "scripts/layer-rounded-scroll-chrome-control.mjs": "f455a4fd396fe440a7d6a88829c14d470d57e848c802ebc9cce28c42d98cdf68",
   "scripts/layer-affine-scroll-chrome-control.mjs": "53899c026d50ddcae1353a2f394f2671c2ffcce8af83a5dd1362f38dfc87f501",
   "scripts/layer-linear-vector-clips-chrome-control.mjs": "8f517c36e5f0f182b249a70f5b8b2cc65e1f6dc0a7f8a9fd0cd2af65d135f58c",
-  "scripts/layer-scrolled-vector-clips-chrome-control.mjs": "edeea9a60d8386468f39590fbf172290dbfd02445ba2ac7865ca6e27544455b2"
+  "scripts/layer-scrolled-vector-clips-chrome-control.mjs": "edeea9a60d8386468f39590fbf172290dbfd02445ba2ac7865ca6e27544455b2",
+  "scripts/layer-cubic-vector-clips-chrome-control.mjs": "3c439ae1c3c14ad91870fe2bc9728aea188ff7868af3458c0b008d067f268c54"
 }
