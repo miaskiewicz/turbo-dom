@@ -45,6 +45,19 @@ const casesInput = [
 casesInput.push(
 	{
 		owner: "",
+		flow: "height:70px",
+		wrapper: "width:80px;height:40px;transform:translate(3px,4px)",
+		fixed: "top:50%;height:50%",
+	},
+	{
+		owner: "",
+		flow: "height:70px",
+		wrapper: "width:80px;transform:translate(3px,4px)",
+		wrapperFlow: "height:30px",
+		fixed: "top:50%;height:50%",
+	},
+	{
+		owner: "",
 		flow: "height:80px",
 		wrapper: "",
 		fixed: "top:50%;height:50%",
@@ -141,7 +154,7 @@ try {
 		const outerStart = input.ancestor ? `<div style="${input.ancestor}">` : "";
 		const outerEnd = input.ancestor ? "</div>" : "";
 		await page.setContent(
-			`<style>body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);${input.owner}}#flow{${input.flow}}#wrapper{${input.wrapper}}#c{position:fixed;left:5px;width:20px;${input.fixed}}</style>${outerStart}<div id=p><div id=flow>${input.text ?? ""}</div>${input.direct ? `<div id=c>${input.targetText ?? ""}</div>` : `<div id=wrapper><div id=c>${input.targetText ?? ""}</div></div>`}</div>${outerEnd}`,
+			`<style>body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);${input.owner}}#flow{${input.flow}}#wrapper{${input.wrapper}}#c{position:fixed;left:5px;width:20px;${input.fixed}}</style>${outerStart}<div id=p><div id=flow>${input.text ?? ""}</div>${input.direct ? `<div id=c>${input.targetText ?? ""}</div>` : `<div id=wrapper>${input.wrapperFlow ? `<div style="${input.wrapperFlow}"></div>` : ""}<div id=c>${input.targetText ?? ""}</div></div>`}</div>${outerEnd}`,
 		);
 		const rect = await page.evaluate(() => {
 			const r = document.querySelector("#c").getBoundingClientRect();

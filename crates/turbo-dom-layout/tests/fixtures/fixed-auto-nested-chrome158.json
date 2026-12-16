@@ -11,7 +11,7 @@
     "--use-mock-keychain",
     "--password-store=basic"
   ],
-  "probeSha256": "a8fa6e5282cf11c63be5dbcb287d66aa42bc784de101f17e8188d570b008dbf9",
+  "probeSha256": "0370df7db00dd05f56f38b4c37f8c9a5d332c8d1d6b0fbd332ea7b9031ef1dc2",
   "cases": [
     {
       "owner": "",
@@ -72,6 +72,31 @@
         42,
         20,
         10
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "height:70px",
+      "wrapper": "width:80px;height:40px;transform:translate(3px,4px)",
+      "fixed": "top:50%;height:50%",
+      "rect": [
+        49,
+        126,
+        20,
+        20
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "height:70px",
+      "wrapper": "width:80px;transform:translate(3px,4px)",
+      "wrapperFlow": "height:30px",
+      "fixed": "top:50%;height:50%",
+      "rect": [
+        49,
+        121,
+        20,
+        15
       ]
     },
     {

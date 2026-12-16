@@ -1688,7 +1688,10 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
         let positioned = if case["direct"] == true {
             target
         } else {
-            format!("<div style='{}'>{target}</div>", val("wrapper"))
+            let flow = case["wrapperFlow"]
+                .as_str()
+                .map_or_else(String::new, |style| format!("<div style='{style}'></div>"));
+            format!("<div style='{}'>{flow}{target}</div>", val("wrapper"))
         };
         let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}'><div style='{}'>{}</div>{positioned}</div><img src='test.png'></body>", val("owner"), val("flow"), case["text"].as_str().unwrap_or(""));
         let html = if let Some(ancestor) = case["ancestor"].as_str() {
@@ -1771,7 +1774,7 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
                 "{case}"
             );
         }
-        if case["flow"] == "height:80px" {
+        if case["flow"] == "height:80px" || case["flow"] == "height:70px" {
             let offsets = std::collections::BTreeMap::new();
             assert_eq!(
                 crate::cssom_view::hit::elements_at_point(
