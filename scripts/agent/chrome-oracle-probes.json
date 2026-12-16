@@ -131,5 +131,6 @@
   "scripts/layer-scrolled-cubic-clips-chrome-control.mjs": "303eec10783ee4502dcaab92cc788b2abb7e56a3023e2795b59e915d6ac8e36e",
   "scripts/layer-alpha-coverage-chrome-control.mjs": "a153f9721f8ed4c28ff82deedf551b9cd2e4375835c27aac7de1e6128c76f952",
   "scripts/layer-opaque-occlusion-chrome-control.mjs": "c6c26c65254dee71b196b8c3c12ee9a48a4ad51369b793bdbbb53daedf798910",
-  "scripts/layer-clipped-occlusion-chrome-control.mjs": "86531a967561e83c06a0299c2752949a5448baabbc7e6815a6d1607c4955cf8c"
+  "scripts/layer-clipped-occlusion-chrome-control.mjs": "86531a967561e83c06a0299c2752949a5448baabbc7e6815a6d1607c4955cf8c",
+  "scripts/layer-vector-occlusion-chrome-control.mjs": "a232717b7193ab0ef308f789037efa2db23da043d8b8674ac1db770ab946a301"
 }

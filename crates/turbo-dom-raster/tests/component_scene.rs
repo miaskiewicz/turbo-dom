@@ -1984,3 +1984,244 @@ fn clipped_affine_overwrite_keeps_compositing_and_matrix_guards() {
         )
         .is_err());
 }
+
+#[test]
+fn vector_overwrite_retains_native_inputs_and_matches_chrome() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_raster::{ImageAssets, SceneOpaqueOcclusionProfile, ScreenshotOptions};
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/component_scene/vector-occlusion-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(control["deviceScaleFactor"], 1);
+    assert_eq!(
+        control["viewport"],
+        serde_json::json!({"width":100,"height":100})
+    );
+    assert_eq!(
+        control["sourceSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-vector-occlusion-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(control["cases"].as_array().unwrap().len(), 4);
+    for case in control["cases"].as_array().unwrap() {
+        let captured = PreparedPaintScene::from_html(
+            case["html"].as_str().unwrap(),
+            "",
+            PAGE,
+            &ImageAssets::new(),
+            &ScreenshotOptions::default(),
+        )
+        .unwrap();
+        let selection = captured
+            .select(&captured.source_at_path(&[0, 1, 0, 0]).unwrap())
+            .unwrap();
+        let cover_source = captured
+            .layout()
+            .sources()
+            .iter()
+            .find(|source| source.path == [0, 1, 0, 1])
+            .unwrap()
+            .id;
+        let points: Vec<[u32; 2]> = case["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| [p[0].as_u64().unwrap() as u32, p[1].as_u64().unwrap() as u32])
+            .collect();
+        let receipt = captured
+            .component_vector_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .unwrap();
+        let proof = &receipt.occlusion;
+        assert_eq!(
+            proof.profile,
+            SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes
+        );
+        assert_eq!(receipt.vector_clips.len(), 1);
+        let input = &receipt.vector_clips[0];
+        assert_eq!(input.source_id, cover_source);
+        assert_eq!(
+            captured.layout().fragments()[input.fragment_index].source_id,
+            Some(cover_source)
+        );
+        assert_eq!(input.points.len(), input.cubic_controls.len());
+        assert_eq!(
+            input.cubic_controls.iter().any(Option::is_some),
+            case["name"] == "cubic-lobe"
+        );
+        assert_eq!(
+            input.even_odd,
+            case["name"].as_str().unwrap().contains("evenodd")
+        );
+        assert!(!input.points.is_empty());
+        assert!(captured
+            .component_clipped_affine_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .is_err());
+        assert!(captured
+            .component_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
+            .is_err());
+        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
+            let png: Vec<u8> = case[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_u64().unwrap() as u8)
+                .collect();
+            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
+            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            for (index, sample) in proof.samples.iter().enumerate() {
+                let c = chrome
+                    .pixel(sample.device_xy[0], sample.device_xy[1])
+                    .unwrap();
+                let expected = [c.red(), c.green(), c.blue(), c.alpha()];
+                assert_eq!(
+                    if key == "full" {
+                        sample.full
+                    } else {
+                        sample.without_selected
+                    },
+                    expected,
+                    "{} {key} {index}",
+                    case["name"]
+                );
+                if key == "full" {
+                    assert_eq!(
+                        expected == [0, 0, 0, 255],
+                        case["covered"][index].as_bool().unwrap(),
+                        "{} {index}",
+                        case["name"]
+                    );
+                }
+            }
+        }
+        let last = proof
+            .own_paint_order
+            .iter()
+            .rposition(|i| selection.own_fragment_indices().contains(i))
+            .unwrap();
+        for (index, sample) in proof.samples.iter().enumerate() {
+            assert_eq!(
+                sample.opaque_later_cover.is_some(),
+                case["covered"][index].as_bool().unwrap(),
+                "{} {index}",
+                case["name"]
+            );
+            if let Some(cover) = &sample.opaque_later_cover {
+                assert_eq!(cover.source_id, Some(cover_source));
+                assert_eq!(cover.premultiplied_rgba, [0, 0, 0, 255]);
+                assert_eq!(sample.full, sample.without_selected);
+                assert!(
+                    proof
+                        .own_paint_order
+                        .iter()
+                        .position(|i| *i == cover.fragment_index)
+                        .unwrap()
+                        > last
+                );
+            }
+        }
+        let double: Vec<_> = points.iter().map(|p| [p[0] * 2, p[1] * 2]).collect();
+        let scaled = captured
+            .component_vector_opaque_occlusion_samples(&selection, PAGE, 2.0, &double)
+            .unwrap();
+        assert_eq!(
+            scaled
+                .occlusion
+                .samples
+                .iter()
+                .map(|s| s.opaque_later_cover.is_some())
+                .collect::<Vec<_>>(),
+            proof
+                .samples
+                .iter()
+                .map(|s| s.opaque_later_cover.is_some())
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
+fn vector_overwrite_refuses_arcs_unproved_refbox_other_effects_and_budgets() {
+    let html = |clip: &str, extra: &str| {
+        format!("<!doctype html><body style='margin:0'><div style=\"width:40px;height:40px;background:black;clip-path:{clip};{extra}\"></div></body>")
+    };
+    let shape = "polygon(0 0,40px 0,0 40px)";
+    for (clip, extra) in [
+        ("path('M0 0 A20 20 0 0 0 40 40 Z')", ""),
+        (shape, "opacity:0.5"),
+        (shape, "filter:blur(1px)"),
+        (shape, "background:rgba(0,0,0,0.5)"),
+        ("url(#missing)", ""),
+    ] {
+        let captured = PreparedPaintScene::from_html(
+            &html(clip, extra),
+            "",
+            PAGE,
+            &turbo_dom_raster::ImageAssets::new(),
+            &turbo_dom_raster::ScreenshotOptions::default(),
+        )
+        .unwrap();
+        let selected = captured
+            .select(&captured.source_at_path(&[0, 1, 0]).unwrap())
+            .unwrap();
+        assert!(
+            captured
+                .component_vector_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+                .is_err(),
+            "{clip} {extra}"
+        );
+    }
+    let unproved = scene(
+        &[box_node(
+            &[
+                ("width", "40px"),
+                ("height", "40px"),
+                ("clip-path", "path('M0 0 H40 V40 Z')"),
+            ],
+            vec![],
+        )],
+        false,
+    );
+    let selected = unproved
+        .select(&unproved.source(SourceId(1)).unwrap())
+        .unwrap();
+    assert!(unproved
+        .component_vector_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+        .is_err());
+    let points = (0..65)
+        .map(|i| format!("{}px {}px", i % 40, i / 2))
+        .collect::<Vec<_>>()
+        .join(",");
+    let captured = PreparedPaintScene::from_html(
+        &html(&format!("polygon({points})"), ""),
+        "",
+        PAGE,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    )
+    .unwrap();
+    let selected = captured
+        .select(&captured.source_at_path(&[0, 1, 0]).unwrap())
+        .unwrap();
+    assert!(captured
+        .component_vector_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[5, 5]])
+        .is_err());
+    assert!(matches!(
+        foreign_scene_for_coverage().component_vector_opaque_occlusion_samples(
+            &selected,
+            PAGE,
+            1.0,
+            &[]
+        ),
+        Err(SceneSourceError::ForeignScene)
+    ));
+}

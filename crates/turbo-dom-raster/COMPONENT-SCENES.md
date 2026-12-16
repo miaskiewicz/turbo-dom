@@ -251,3 +251,27 @@ Chrome controls cover rounded single fills, rounded overflow clips, affine
 fills and affine rounded overflow clips at interior and excluded sample points.
 This remains native sampled overwrite evidence, not complete browser/frame
 occlusion or a universal final-pixel ownership map.
+
+`component_vector_opaque_occlusion_samples` adds the separate
+`VectorClippedAffineSolidBoxes` profile. Its receipt wraps the existing sampled
+occlusion evidence and retains actual native mask points, aligned cubic controls,
+contour starts, fill rule and source/fragment provenance in owner border-box
+coordinates. No curve flattening or bounding-rectangle coverage estimate is used.
+All full, without-selected, isolated-selected and one-fill witness paints receive
+the same original private native polygon/path sidecars.
+
+This entry requires complete private vector source evidence and permits only
+`clip-path` among otherwise unsupported paint declarations. It refuses missing or
+ambiguous reference boxes, unresolvable paths, approximate arcs, other effects,
+non-box/multiple-primitive paint and opacity/translucency as before. Before
+resolving inputs it caps all native masks together at 64 knots and 16 contours;
+resolved points and controls must be finite and within 131,072 CSS pixels. A
+nonempty native vector sidecar is required. The previous two entry points keep
+their original admission and receipt types.
+
+Fresh pinned Chrome controls cover a concave polygon, an even-odd hole, a genuine
+cubic path, and an affine even-odd hole. Native full and counterfactual pixels
+match at the declared samples; source/reference proof comes from the original
+immutable static HTML capture. This does not certify live tree capture, frame
+freshness, arbitrary CSS/browser compositing, unsampled occlusion or universal
+pixel ownership. Approximate arcs and other compositing profiles remain open.

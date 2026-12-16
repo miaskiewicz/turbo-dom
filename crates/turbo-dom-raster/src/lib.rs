@@ -55,7 +55,7 @@ mod scene;
 mod scene_occlusion;
 pub use scene_occlusion::{
     SceneOpaqueCover, SceneOpaqueOcclusionEvidence, SceneOpaqueOcclusionProfile,
-    SceneOpaqueOcclusionSample,
+    SceneOpaqueOcclusionSample, SceneVectorClipInput, SceneVectorOpaqueOcclusionEvidence,
 };
 mod scene_work;
 mod selection;
