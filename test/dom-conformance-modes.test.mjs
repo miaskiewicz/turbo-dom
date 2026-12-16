@@ -9,7 +9,7 @@ const priority = JSON.parse(readFileSync(new URL('../harness/dom-wpt/oracles/htm
 test('DOM policies coexist and survive reset and derived documents', () => {
   const chrome = createEnvironment('<body><i name=x></i><b id=x></b>');
   const spec = createEnvironment('<body><i name=x></i><b id=x></b>', {domConformance:'spec'});
-  assert.equal(chrome.document.constructor, chrome.window.Document);
+  assert.equal(chrome.document.constructor, chrome.window.HTMLDocument);
   for (const name of ['Document','EventTarget']) assert.equal(Object.getOwnPropertyDescriptor(chrome.window,name).enumerable, false);
   assert.equal(priority.chromeVersion, '158.0.8127.88');
   for (const [env, expected] of [[chrome, priority.controls[0].chromeObserved.namedItem.toUpperCase()], [spec, priority.controls[0].standardExpected.namedItem.toUpperCase()], [chrome, 'B']]) {
@@ -28,7 +28,7 @@ test('DOM policies coexist and survive reset and derived documents', () => {
     check(env.document.implementation.createDocument(null, 'root'));
     check(env.document.implementation.createHTMLDocument());
     check(new env.window.Document());
-    check(new env.window.HTMLDocument());
+    assert.throws(() => new env.window.HTMLDocument(), TypeError);
     check(new env.window.DOMParser().parseFromString('<root/>', 'application/xml'));
     env.reset();
     check(env.document);

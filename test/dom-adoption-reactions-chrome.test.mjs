@@ -20,13 +20,6 @@ const cases = JSON.parse(read('dom_adoption_reactions_cases.json'));
 const control = JSON.parse(read('dom_adoption_reactions_chrome156.json'));
 const probe = read('dom_adoption_reactions_probe.js').toString('utf8');
 
-// The one deviation: the JS runtime has no per-interface element classes — `HTMLElement` is
-// `Element` — so `el instanceof HTMLElement` is true for every element (index 5 of a view).
-function dropInstanceofHTMLElement(expected, actual) {
-  const views = (r) => [...Object.values(r.ns), r.nsClone, r.nsImport, r.nsTwoColons];
-  for (const view of views(actual)) { assert.equal(view[5], true); view[5] = null; }
-  for (const view of views(expected)) view[5] = null;
-}
 
 export function runProbe() {
   const { window } = createEnvironment(cases[0].html);
@@ -51,7 +44,6 @@ function results() {
   assert.equal(cases.length, 1);
   const expected = structuredClone(control.result[0].result);
   const actual = runProbe();
-  dropInstanceofHTMLElement(expected, actual);
   return (memo = { expected, actual });
 }
 

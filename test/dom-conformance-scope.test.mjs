@@ -64,9 +64,9 @@ test('spec target stop flags clear across dispatch and signal factories keep iso
 });
 test('spec signal binding bypasses guest controller getters and keeps native Request cancellation',()=>{
   const {window}=createEnvironment('<body>',{domConformance:'spec'}),proto=window.AbortController.prototype;
-  const base=Object.getPrototypeOf(proto),descriptor=Object.getOwnPropertyDescriptor(base,'signal');let calls=0;
+  const descriptor=Object.getOwnPropertyDescriptor(proto,'signal');let calls=0;
   Object.defineProperty(proto,'signal',{configurable:true,get(){calls++;throw new Error('guest signal getter');}});
-  const controller=new window.AbortController(),signal=Reflect.apply(descriptor.get,controller,[]);delete proto.signal;
+  const controller=new window.AbortController(),signal=Reflect.apply(descriptor.get,controller,[]);Object.defineProperty(proto,'signal',descriptor);
   assert.equal(calls,0);
   const reason={},request=new Request('https://example.test/',{signal});controller.abort(reason);
   assert.equal(request.signal.aborted,true);assert.equal(request.signal.reason,reason);
