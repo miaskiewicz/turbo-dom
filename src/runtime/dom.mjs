@@ -1566,6 +1566,7 @@ const tokenListFromCharCode=String.fromCharCode;
 function tokenListLower(value) {
   let result='';for(let i=0;i<value.length;i++){const code=cssOriginApply(classListCharCode,value,[i]);result+=code>=65&&code<=90?tokenListFromCharCode(code+32):value[i];}return result;
 }
+function emptyReplacementTokens(tokens) { return !tokens[0].length || !tokens[1].length; }
 function classListIndexKey(key) { return typeof key === 'string' && key.length > 0 && key.length <= 10; }
 function classListIndex(key) {
   if (!classListIndexKey(key)) return -1;
@@ -1702,7 +1703,7 @@ export class DOMTokenList {
   replace(oldToken, newToken) {
     classListOwner(this); classListRequired(arguments.length,2);
     const tokens=classListConvert([oldToken,newToken]);
-    if (!tokens[0].length || !tokens[1].length) throw domError('SyntaxError', 'Token must not be empty');
+    if (emptyReplacementTokens(tokens)) throw domError('SyntaxError', 'Token must not be empty');
     classListValidate(tokens[0]); classListValidate(tokens[1]);
     const list=classListRead(this), index=classListFind(list,tokens[0]);
     if (index < 0) return false;
@@ -1967,6 +1968,9 @@ function buildElementAttributes(element) {
 
 const templateElements = new WeakSet();
 let rehomeCollectionElement;
+function customElementTarget(target) {
+  return target !== Element && target !== SVGElement && target !== MathMLElement && target !== HTMLInputElement && target !== HTMLTextAreaElement && target !== HTMLAnchorElement && target !== XmlInternalTarget && !cssOriginApply(cssOriginHas,tokenElementConstructors,[target]);
+}
 export class Element extends Node {
   #textState;
   #formName;
@@ -2013,7 +2017,7 @@ export class Element extends Node {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
     // takes this branch.
-    if (new.target !== Element && new.target !== SVGElement && new.target !== MathMLElement && new.target !== HTMLInputElement && new.target !== HTMLTextAreaElement && new.target !== HTMLAnchorElement && new.target !== XmlInternalTarget && !cssOriginApply(cssOriginHas,tokenElementConstructors,[new.target])) {
+    if (customElementTarget(new.target)) {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
@@ -3221,13 +3225,7 @@ function parseFragmentBufferCached(binding, html, context) {
 }
 // Inflate a fragment subtree into FULLY-OWNED nodes of `doc`, straight from the SoA columns
 // (the lazy twin of __inflateNested — same owned shape, read from the buffer not a JS tree).
-function inflateOwnedElement(doc, buf, idx) {
-  const tag = cssOriginApply(treeBufferTag, buf, [idx]);
-  const node = newElement(doc, tag, cssOriginApply(treeBufferNamespace, buf, [idx]));
-  setPrivateAttributeRows(node, parsedElementAttributes(node,cssOriginApply(treeBufferAttrs, buf, [idx])));
-  // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
-  if (node.__ns === '' && privateAttributeRows(node).length !== 0) parsedIsAttribute(node);
-  if (tag === 'template') {
+function inflateOwnedTemplateContent(node,doc,buf,idx) {
     const limit = cssOriginApply(treeBufferLimit, buf, []); let steps = 0;
     for (let c = cssOriginApply(treeBufferFirst, buf, [idx]); c !== -1; c = cssOriginApply(treeBufferNext, buf, [c])) {
       if (!treeInteger(c) || c < 0 || c >= limit || ++steps > limit) throw new TypeError('Invalid parser child chain');
@@ -3236,6 +3234,15 @@ function inflateOwnedElement(doc, buf, idx) {
         break;
       }
     }
+}
+function inflateOwnedElement(doc, buf, idx) {
+  const tag = cssOriginApply(treeBufferTag, buf, [idx]);
+  const node = newElement(doc, tag, cssOriginApply(treeBufferNamespace, buf, [idx]));
+  setPrivateAttributeRows(node, parsedElementAttributes(node,cssOriginApply(treeBufferAttrs, buf, [idx])));
+  // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
+  if (node.__ns === '' && privateAttributeRows(node).length !== 0) parsedIsAttribute(node);
+  if (tag === 'template') {
+    inflateOwnedTemplateContent(node,doc,buf,idx);
   }
   return node;
 }
@@ -4421,6 +4428,28 @@ function collectByTag(root, raw, tag = raw) {
   visit(root);
   return out;
 }
+function documentElementById(document,id) {
+    const v = document.__version || 0;
+    const cache = document.__idCache;
+    if (cache) { const c = cache.get(id); if (c !== undefined && c.v === v) return c.el; }
+    let found = null;
+    const visit = (node) => {
+      const kids = internalChildren(node);
+      for (let i = 0; i < kids.length; i++) {
+        const c = kids[i];
+        if (c.nodeType !== ELEMENT_NODE) continue;
+        if (c.getAttributeNS(null, 'id') === id) { found = c; return; }
+        visit(c);
+        if (found) return;
+      }
+    };
+    visit(document);
+    (document.__idCache || (document.__idCache = new Map())).set(id, { v, el: found });
+    return found;
+}
+function namespaceTagMatches(node,namespace,localName) {
+  return (namespace === '*' || nsUri(collectionElementNamespace(node)) === namespace) && (localName === '*' || namespaceOwnData(node, 'localName') === localName);
+}
 function makeNamespaceTagCollection(root, namespace, localName) {
   if (namespace === '') namespace = null;
   let cachedVersion = -1, result;
@@ -4432,8 +4461,7 @@ function makeNamespaceTagCollection(root, namespace, localName) {
     while (pending.length) {
       const node = pending[pending.length - 1];
       pending.length--;
-      if (node !== root && (namespace === '*' || nsUri(collectionElementNamespace(node)) === namespace) &&
-          (localName === '*' || namespaceOwnData(node, 'localName') === localName)) found.push(node);
+      if (node !== root && namespaceTagMatches(node,namespace,localName)) found.push(node);
       const children = cssOriginApply(labelChildren, node, []);
       for (let i = children.length - 1; i >= 0; i--) {
         if (cssNativeElementBrand(children[i])) pending[pending.length] = children[i];
@@ -4444,6 +4472,9 @@ function makeNamespaceTagCollection(root, namespace, localName) {
   }, root);
 }
 // allocation-free whole-word class membership (no ClassList, no split)
+function classTokenBounds(cn,idx,length) {
+  return (idx === 0 || classSpace(classApply(classCodeAt, cn, [idx - 1]))) && (idx + length === cn.length || classSpace(classApply(classCodeAt, cn, [idx + length])));
+}
 function elHasClass(el, cls, insensitive) {
   let cn = el.getAttributeNS(null, 'class');
   if(insensitive){cn=cn===null?null:asciiLowerTagName(cn);cls=asciiLowerTagName(cls);}
@@ -4452,7 +4483,7 @@ function elHasClass(el, cls, insensitive) {
   const L = cls.length;
   let idx = classApply(classIndexOf, cn, [cls]);
   while (idx !== -1) {
-    if ((idx === 0 || classSpace(classApply(classCodeAt, cn, [idx - 1]))) && (idx + L === cn.length || classSpace(classApply(classCodeAt, cn, [idx + L])))) return true;
+    if (classTokenBounds(cn,idx,L)) return true;
     idx = classApply(classIndexOf, cn, [cls, idx + 1]);
   }
   return false;
@@ -6051,7 +6082,7 @@ export class Document extends Node {
     const raw = String(tag);
     if (!validLocalName(raw)) throw invalidName(raw);
     if (!this.#htmlDocument) return newElement(this, raw, nsShort(this.#contentType === 'application/xhtml+xml' ? HTML_NS : null));
-    const flags = raw === attributeNameLast ? attributeNameLastFlags : raw === attributeNameSecond ? attributeNameSecondFlags : raw === attributeNameThird ? attributeNameThirdFlags : raw === attributeNameFourth ? attributeNameFourthFlags : attributeNameFlags(raw);
+    const flags = cachedAttributeNameFlags(raw);
     const name = flags === 1 ? raw : asciiLowerAttributeName(raw);
     if (documentCustomRegistry(this) === undefined && options === undefined) return newElement(this, name, '');
     return createCustomElement(this, name, isOption(options), true);
@@ -6199,23 +6230,7 @@ export class Document extends Node {
     if (arguments.length === 0) throw new TypeError('One argument required');
     if (typeof id !== 'string') id = `${id}`;
     if (id === '') return null;
-    const v = this.__version || 0;
-    const cache = this.__idCache;
-    if (cache) { const c = cache.get(id); if (c !== undefined && c.v === v) return c.el; }
-    let found = null;
-    const visit = (node) => {
-      const kids = internalChildren(node);
-      for (let i = 0; i < kids.length; i++) {
-        const c = kids[i];
-        if (c.nodeType !== ELEMENT_NODE) continue;
-        if (c.getAttributeNS(null, 'id') === id) { found = c; return; }
-        visit(c);
-        if (found) return;
-      }
-    };
-    visit(this);
-    (this.__idCache || (this.__idCache = new Map())).set(id, { v, el: found });
-    return found;
+    return documentElementById(this,id);
   }
   get children() { void this.#htmlDocument; return this.#parentCollection ??= liveHTMLCollection(() => documentParentElements(this), this); }
   get firstElementChild() { void this.#htmlDocument; return documentParentElements(this)[0] ?? null; }
@@ -6813,6 +6828,10 @@ for(const [constructor,brand] of [[Node,cssNativeNodeBrand],[Element,cssNativeEl
   }});
 }
 
+function realmDescriptorMatches(current,original) {
+  return !!current && current.value === original.value && current.get === original.get && current.set === original.set &&
+    current.writable === original.writable && current.enumerable === original.enumerable && current.configurable === original.configurable;
+}
 export function nativeCssTextRealmPrototype(value) {
   const record=cssOriginApply(realmGet,textRealmPrototypes,[value]);
   if (!record) return null;
@@ -6822,8 +6841,7 @@ export function nativeCssTextRealmPrototype(value) {
     for (let i=0;i<keys.length;i++) {
       const current=cssOriginDescriptor(record.target,keys[i]), original=keys[i] === 'constructor' ? record.constructorDescriptor : record.template.descriptors[keys[i]];
       if (current) realmSetPrototype(current,null);
-      if (!current || current.value !== original.value || current.get !== original.get || current.set !== original.set ||
-          current.writable !== original.writable || current.enumerable !== original.enumerable || current.configurable !== original.configurable) return null;
+      if (!realmDescriptorMatches(current,original)) return null;
     }
     record.state.dirty=false;
   }
