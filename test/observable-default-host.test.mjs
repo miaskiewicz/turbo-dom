@@ -116,9 +116,12 @@ test('explicit opt-out DocumentFragment keeps its bound document and class ident
 test('scoped tag aliases keep real tag checks and illegal constructor behavior',{skip:native?false:'matching genuine native Promise host unavailable'},()=>{
  const w=createEnvironment('<div></div><i></i>',{parser:'native'}).window,Type=w.HTMLDivElement,div=w.document.querySelector('div');
  assert.equal(div instanceof Type,true);assert.equal(w.document.querySelector('i') instanceof Type,false);
- assert.equal(Object.create(Type.prototype) instanceof Type,false);
+ const prototypeOnlyDiv=Object.create(Type.prototype);
+ assert.equal(prototypeOnlyDiv instanceof Type,true);
+ assert.throws(()=>w.Element.prototype.getAttribute.call(prototypeOnlyDiv,'x'),TypeError);
  const raw=createEnvironment(undefined,{parser:'native',observable:false}).window,proxy=new Proxy(div,{});
- assert.equal(proxy instanceof Type,proxy instanceof raw.HTMLDivElement);assert.throws(()=>w.Element.prototype.getAttribute.call(proxy,'x'),TypeError);
+ assert.equal(proxy instanceof Type,true);assert.equal(proxy instanceof raw.HTMLDivElement,false);
+ assert.throws(()=>w.Element.prototype.getAttribute.call(proxy,'x'),TypeError);
  assert.throws(()=>new Type(),TypeError);assert.throws(()=>Type(),TypeError);
  class Child extends Type{}const prototypeOnly=Object.create(Child.prototype);
  assert.equal(prototypeOnly instanceof Child,true);assert.equal(div instanceof Child,false);assert.throws(()=>new Child(),TypeError);
