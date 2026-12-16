@@ -86,7 +86,10 @@ test('real authored results retain original arrays and meaningful npm failures',
     for(const target of [file,'dom/nodes/Document-createTextNode.html','dom/nodes/ParentNode-children.html','dom/collections/HTMLCollection-as-prototype.html','dom/collections/HTMLCollection-live-item-removal.html','dom/collections/namednodemap-supported-property-names.html','dom/traversal/TreeWalker-walking-outside-a-tree.html','dom/traversal/NodeIterator-removal-during-filtering.html']){
       const expected=resourcesFor(root,target),old=spawnSync(process.execPath,[baseline,root,target,JSON.stringify(expected)],{encoding:'utf8',timeout:15000,maxBuffer:16000000});assert.equal(old.status,0,old.stderr);
       const {child,report}=run(root,target,expected);assert.equal(child.status,0,child.stderr);const original=JSON.parse(old.stdout);
-      assert.deepEqual(report.results,original.results,target);assert.deepEqual(report.complete,original.complete,target);assert.equal(validAuthoredVm(report),true,target);healthyByFile.set(target,report);
+      assert.deepEqual(report.results,original.results,target);assert.deepEqual(report.complete,original.complete,target);
+      if(target==='dom/collections/HTMLCollection-as-prototype.html'){assert.equal(validAuthoredVm(report),false,target);assert.equal(validWindowHost('npm',report),false,'old direct VM route cannot certify moved collection source');}
+      else assert.equal(validAuthoredVm(report),true,target);
+      healthyByFile.set(target,report);
       console.log('authored-original-result-control '+JSON.stringify({file:target,rows:report.results.length,failures:report.results.filter(row=>row.status===1).length,resultSha256:sha(JSON.stringify([report.results,report.complete])),baselineSha256:sha(JSON.stringify([original.results,original.complete]))}));
     }
     const runtime=new URL('../../src/runtime/index.mjs',import.meta.url).href;

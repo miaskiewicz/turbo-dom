@@ -1,4 +1,6 @@
 import {OWNED_GLOBAL_SOURCES} from './npm-owned-global-host.mjs';
+import {NODE_SAME_REALM_SOURCES} from './node-same-realm-program.mjs';
+import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
 import {SAME_REALM_TREEWALKER_SOURCES} from './npm-treewalker-same-realm.mjs';
 import {SAME_REALM_TOKENLIST_SOURCES} from './npm-tokenlist-same-realm.mjs';
 import { SAME_REALM_OBSERVABLE_SOURCES } from './npm-observable-same-realm.mjs';
@@ -36,6 +38,8 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (heldListener(engine,row.source)) return null;
   if (row.support[engine] !== 'reviewed') return null;
   if(engine==='npm'&&Object.hasOwn(OWNED_GLOBAL_SOURCES,row.source)&&row.url==='/'+row.source.replace(/\.js$/,'.html'))return {script:'npm-owned-global-worker.mjs',args:[row.source]};
+  if(engine==='npm' && Object.hasOwn(NODE_SAME_REALM_SOURCES,row.source) && row.url==='/'+row.source)return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};
+  if(engine==='npm' && Object.hasOwn(SAME_REALM_COLLECTION_SOURCES,row.source) && row.url==='/'+row.source)return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};
   if(engine==='npm' && Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,row.source) && row.url==='/'+row.source.replace(/\.js$/,'.html')) return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};
   if(engine==='npm' && Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,row.source) && row.url==='/'+row.source) return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};
   if(engine==='npm' && Object.hasOwn(SAME_REALM_TOKENLIST_SOURCES,row.source) && row.url==='/'+row.source) return {script:'npm-event-same-realm-worker.mjs',args:[row.source]};

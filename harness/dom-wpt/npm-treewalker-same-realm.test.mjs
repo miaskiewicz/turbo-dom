@@ -1,3 +1,4 @@
+import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
@@ -25,7 +26,7 @@ function run(file,preload,base=root,expected=resources(file),worker=new URL('./n
 }
 test('only three exact TreeWalker HTML routes move to the real npm realm',()=>{
   assert.equal(files.length,3);assert.equal(Object.keys(AUTHORED_VM_SOURCES).length,197);
-  assert.equal(Object.keys(AUTHORED_VM_SOURCES).filter(file=>expectsAuthoredVm('npm',file)).length,195);
+  assert.deepEqual(Object.keys(AUTHORED_VM_SOURCES).filter(file=>!expectsAuthoredVm('npm',file)).sort(),Object.keys(AUTHORED_VM_SOURCES).filter(file=>Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,file)||Object.hasOwn(SAME_REALM_COLLECTION_SOURCES,file)).sort());
   for(const file of files){
     const row={source:file,url:'/'+file,support:{npm:'reviewed'}};
     const route=dispatch(row,'npm',{});assert.deepEqual(route,{script:'npm-event-same-realm-worker.mjs',args:[file]});

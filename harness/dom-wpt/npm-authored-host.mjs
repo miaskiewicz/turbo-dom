@@ -1,3 +1,5 @@
+import {NODE_SAME_REALM_SOURCES} from './node-same-realm-program.mjs';
+import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
 import {SAME_REALM_TREEWALKER_SOURCES} from './npm-treewalker-same-realm.mjs';
 import {Node as RuntimeNode} from './npm-conformance-runtime.mjs';
 import {isWindowEventTarget} from '../../src/runtime/events.mjs';
@@ -206,7 +208,7 @@ export const AUTHORED_VM_SOURCES=Object.freeze({
   "dom/traversal/TreeWalker-traversal-skip.html": "6f8f7a182afa8d090528e3fdfc05f106dfd9801b09861b4386fd8a1633fba11a",
   "dom/traversal/TreeWalker-walking-outside-a-tree.html": "1b5af5f42844795e8b69080bd781424df522af266060207f471b303071b8c33e"
 });
-export function expectsAuthoredVm(engine,file) {return engine==='npm' && Object.hasOwn(AUTHORED_VM_SOURCES,file) && !Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,file);}
+export function expectsAuthoredVm(engine,file) {return engine==='npm' && Object.hasOwn(AUTHORED_VM_SOURCES,file) && !Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,file) && !Object.hasOwn(SAME_REALM_COLLECTION_SOURCES,file) && !Object.hasOwn(NODE_SAME_REALM_SOURCES,file);}
 export function validAuthoredVm(row) {
   const proof=row?.authoredHost;
   return expectsAuthoredVm('npm',row?.file) && proof?.model===AUTHORED_VM_MODEL &&

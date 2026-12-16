@@ -1,3 +1,5 @@
+import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
+import {NODE_SAME_REALM_SOURCES} from './node-same-realm-program.mjs';
 import {SAME_REALM_TREEWALKER_SOURCES} from './npm-treewalker-same-realm.mjs';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -12,7 +14,7 @@ import { reviewed } from './nodes-npm-authored-worker.mjs';
 test('npm authored sources route only the reviewed standard variant',()=>{
   for (const row of CASES) {
     const [normal,query] = plan([{path:row.path,type:'testharness',variants:[{url:`/${row.path}`},{url:`/${row.path}?v=1`}]}],[row]);
-    assert.equal(dispatch(normal,'npm',{}).script,row.path==='dom/nodes/MutationObserver-takeRecords.html'?'take-records-npm-worker.mjs':Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,row.path)?'npm-event-same-realm-worker.mjs':'nodes-npm-authored-worker.mjs');
+    assert.equal(dispatch(normal,'npm',{}).script,row.path==='dom/nodes/MutationObserver-takeRecords.html'?'take-records-npm-worker.mjs':(Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,row.path)||Object.hasOwn(NODE_SAME_REALM_SOURCES,row.path)||Object.hasOwn(SAME_REALM_COLLECTION_SOURCES,row.path))?'npm-event-same-realm-worker.mjs':'nodes-npm-authored-worker.mjs');
     assert.equal(dispatch(query,'npm',{}),null);
     assert.match(NODE_NPM_AUTHORED_BLOBS[row.path],/^[0-9a-f]{64}$/);
   }

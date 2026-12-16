@@ -1,4 +1,6 @@
 import {OWNED_GLOBAL_SOURCES} from './npm-owned-global-host.mjs';
+import {NODE_SAME_REALM_SOURCES} from './node-same-realm-program.mjs';
+import {SAME_REALM_COLLECTION_SOURCES} from './npm-collection-same-realm.mjs';
 import {SAME_REALM_TREEWALKER_SOURCES} from './npm-treewalker-same-realm.mjs';
 import {SAME_REALM_TOKENLIST_SOURCES} from './npm-tokenlist-same-realm.mjs';
 import {expectsAuthoredVm} from './npm-authored-host.mjs';
@@ -51,6 +53,8 @@ const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
   if(engine==='npm'&&route?.script==='npm-owned-global-worker.mjs'&&Object.hasOwn(OWNED_GLOBAL_SOURCES,route.args?.[0]))return 'owned-node-global-provisional';
+  if(engine==='npm' && Object.hasOwn(NODE_SAME_REALM_SOURCES,route?.args?.[0]))return 'node-main-realm-node-scripts';
+  if(engine==='npm' && Object.hasOwn(SAME_REALM_COLLECTION_SOURCES,route?.args?.[0]))return 'node-main-realm-collections';
   if(engine==='npm' && Object.hasOwn(SAME_REALM_TREEWALKER_SOURCES,route?.args?.[0])) return 'node-main-realm-treewalker';
   if(expectsAuthoredVm(engine,route?.args?.[0]))return 'npm-authored-split-vm-topology';
   if(engine==='npm' && Object.hasOwn(SAME_REALM_OBSERVABLE_SOURCES,route?.args?.[0])) return 'node-main-realm-observable';
