@@ -1,3 +1,5 @@
+import {initializeAssertionFactory,executeAssertionHarness} from './npm-assertion-execution.mjs';
+import {assertionDeliveryObservation,validAssertionDelivery} from './assertion-delivery-proof.mjs';
 // Exact takeRecords fixture: pre-parsed HTML, with Node microtasks drained
 // between its classic scripts and WPT timers held until parsing completes.
 import {createHash} from 'node:crypto';
@@ -13,6 +15,7 @@ export const CHECKPOINT_MODEL='node-drained-between-classic-scripts';
 export const BROKEN_OBSERVER_MODEL='detected';
 const HARNESS='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
 const REPORTER='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
+const stringify=JSON.stringify;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function takeRecordsPlan(root,file,variant,expected) {
   if(file!==TAKE_RECORDS||variant!==`/${file}`)throw Error('unreviewed takeRecords variant');
@@ -45,9 +48,13 @@ export async function runTakeRecords(plan,create=createEnvironment,{broken=false
   try {
     if(broken){const Native=env.window.MutationObserver;env.window.MutationObserver=class extends Native {constructor(callback){super(callback);this.callback=callback}observe(...args){super.observe(...args);queueMicrotask(()=>this.callback([],this))}};}
     const {context,timers}=sandboxFor(env);
+    const factory=initializeAssertionFactory(context,context);let measure;
     for(const script of plan.scripts){
       if(script.name==='resources/testharnessreport.js')continue;
-      vm.runInContext(script.code,context,{filename:script.name,timeout:5000});
+      if(script.name==='resources/testharness.js'){
+        measure=executeAssertionHarness(script.code,context,factory);
+        if(!validAssertionDelivery(assertionDeliveryObservation(measure)))throw Error('takeRecords canonical assertion proof failed before fixture');
+      }else vm.runInContext(script.code,context,{filename:script.name,timeout:5000});
       if(script.name==='resources/testharness.js'){
         if(typeof context.setup!=='function'||typeof context.add_result_callback!=='function'||typeof context.add_completion_callback!=='function')throw Error('invalid testharness');
         context.setup({output:false});context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));context.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message}});
@@ -56,7 +63,9 @@ export async function runTakeRecords(plan,create=createEnvironment,{broken=false
     }
     env.window.dispatchEvent(new env.window.Event('load'));await checkpoint();
     let tasks=0;for(const [id,task] of timers){if(complete)break;if(task.delay>0)continue;timers.delete(id);if(++tasks>1000)break;Reflect.apply(task.fn,context,task.args);await checkpoint();}
-    return {results,complete};
+    const assertionHost=assertionDeliveryObservation(measure);
+    if(!validAssertionDelivery(assertionHost))return {results,complete:null,originalComplete:complete,outcome:'harness-error',reason:'takeRecords canonical assertion proof failed after fixture',assertionHost};
+    return {results,complete,assertionHost};
   } catch(error) {
     const timeout=error?.code==='ERR_SCRIPT_EXECUTION_TIMEOUT';
     return {results,complete:null,outcome:timeout?'timeout':'harness-error',reason:`script or timer failed: ${error?.message??error}`};
@@ -64,15 +73,16 @@ export async function runTakeRecords(plan,create=createEnvironment,{broken=false
 }
 export async function executeTakeRecords(plan,create=createEnvironment) {
   const harness=plan.scripts[0].code;
-  if(!await verifyObserverHost(create,harness)||!await verifyScriptCheckpoint(create))return {file:plan.file,variant:plan.variant,outcome:'unsupported',reason:'observer or script checkpoint sentinel failed',results:[],complete:null,resources:plan.resources};
+  if(!await verifyObserverHost(create,harness)||!await verifyScriptCheckpoint(create))return {__proto__:null,file:plan.file,variant:plan.variant,outcome:'unsupported',reason:'observer or script checkpoint sentinel failed',results:[],complete:null,resources:plan.resources};
   const broken=await runTakeRecords(plan,create,{broken:true});
-  if(broken.outcome || !broken.results.some(row=>row.name==='unreachabled test'&&row.status===1&&row.message?.includes('the observer callback should not fire')))return {file:plan.file,variant:plan.variant,outcome:'unsupported',reason:'broken observer was not detected',results:[],complete:null,resources:plan.resources};
+  if(broken.assertionHost&&!validAssertionDelivery(broken.assertionHost))return {__proto__:null,file:plan.file,variant:plan.variant,...broken,resources:plan.resources,diagnosticPhase:'broken-observer-control'};
+  if(broken.outcome || !broken.results.some(row=>row.name==='unreachabled test'&&row.status===1&&row.message?.includes('the observer callback should not fire')))return {__proto__:null,file:plan.file,variant:plan.variant,outcome:'unsupported',reason:'broken observer was not detected',results:[],complete:null,resources:plan.resources};
   const result=await runTakeRecords(plan,create);
-  return {file:plan.file,variant:plan.variant,...result,resources:plan.resources,...(!result.complete&&!result.outcome?{outcome:'timeout',reason:'takeRecords did not complete after bounded tasks'}:{}),classicHost:{model:'preparsed-document-output-suppressed',scriptCheckpoint:CHECKPOINT_MODEL,brokenObserver:BROKEN_OBSERVER_MODEL}};
+  return {__proto__:null,file:plan.file,variant:plan.variant,...result,resources:plan.resources,...(!result.complete&&!result.outcome?{outcome:'timeout',reason:'takeRecords did not complete after bounded tasks'}:{}),classicHost:{model:'preparsed-document-output-suppressed',scriptCheckpoint:CHECKPOINT_MODEL,brokenObserver:BROKEN_OBSERVER_MODEL}};
 }
 async function main(){
   const [root,file,variant,expectedArg]=process.argv.slice(2);let plan;
-  try{plan=takeRecordsPlan(root,file,variant,JSON.parse(expectedArg));}catch(error){process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources??{},resources:error.observedResources??{},results:[],complete:null}),()=>process.exit(0));return;}
-  const result=await executeTakeRecords(plan);process.stdout.write(JSON.stringify(result),()=>process.exit(0));
+  try{plan=takeRecordsPlan(root,file,variant,JSON.parse(expectedArg));}catch(error){process.stdout.write(stringify({__proto__:null,file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources??{},resources:error.observedResources??{},results:[],complete:null}),()=>process.exit(0));return;}
+  const result=await executeTakeRecords(plan);process.stdout.write(stringify(result),()=>process.exit(0));
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(error=>{process.stderr.write(String(error.stack??error));process.exit(1)});

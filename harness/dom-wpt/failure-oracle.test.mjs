@@ -1,3 +1,6 @@
+// Synthetic canonical metadata for consumer schema tests, not execution evidence.
+import takeRecordsAssertion from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
+import {TAKE_RECORDS_RESOURCES} from './takerecords-assertion-guard.mjs';
 import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
 import {nodeMainUnitFixture} from './test-support/node-main-unit-fixture.mjs';
 import {nativeLoadReceipt} from './test-support/native-load-receipt.mjs';
@@ -165,6 +168,8 @@ test('inert image failure requires host evidence', () => {
 test('old npm takeRecords failures retain raw results but cannot be attributed', () => {
   const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';candidate.engine='npm';
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  for(const battery of [candidate,chrome])battery.reports[0].resources={...TAKE_RECORDS_RESOURCES};
+  candidate.reports[0].assertionHost=structuredClone(takeRecordsAssertion.receipt);
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
   const failure=failureOracle(candidate,chrome).failures[0];
   assert.equal(failure.attribution,'classic-host-evidence-missing');assert.equal(failure.controlState,'candidate-incomplete');
@@ -174,6 +179,8 @@ test('old npm takeRecords failures retain raw results but cannot be attributed',
 test('checkpointed npm takeRecords failures need host confirmation', () => {
   const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';candidate.engine='npm';
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  for(const battery of [candidate,chrome])battery.reports[0].resources={...TAKE_RECORDS_RESOURCES};
+  candidate.reports[0].assertionHost=structuredClone(takeRecordsAssertion.receipt);
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
   assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'classic-host-needs-confirmation');
 });

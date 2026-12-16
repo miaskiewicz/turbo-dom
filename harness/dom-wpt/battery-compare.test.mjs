@@ -1,3 +1,6 @@
+// Synthetic canonical metadata for consumer schema tests, not execution evidence.
+import takeRecordsAssertion from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
+import {TAKE_RECORDS_RESOURCES} from './takerecords-assertion-guard.mjs';
 import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
 import {nodeMainUnitFixture} from './test-support/node-main-unit-fixture.mjs';
 import {nativeAssertionUnitBattery} from './test-support/native-assertion-unit-fixture.mjs';
@@ -432,6 +435,8 @@ test('native MessageChannel requires provider limits and remains provisional', (
 test('old npm takeRecords reports cannot be compared', () => {
   const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  for(const battery of [candidate,chrome])battery.reports[0].resources={...TAKE_RECORDS_RESOURCES};
+  candidate.reports[0].assertionHost=structuredClone(takeRecordsAssertion.receipt);
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
   const result=compareBattery(candidate,chrome);
   assert.equal(result.variants[0].outcome,'uncomparable');assert.equal(result.subtests.length,0);
@@ -441,6 +446,8 @@ test('old npm takeRecords reports cannot be compared', () => {
 test('checkpointed npm takeRecords outcomes stay provisional', () => {
   const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  for(const battery of [candidate,chrome])battery.reports[0].resources={...TAKE_RECORDS_RESOURCES};
+  candidate.reports[0].assertionHost=structuredClone(takeRecordsAssertion.receipt);
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');}
 });

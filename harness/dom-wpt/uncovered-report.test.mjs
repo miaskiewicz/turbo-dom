@@ -1,3 +1,6 @@
+// Synthetic canonical metadata for consumer schema tests, not execution evidence.
+import takeRecordsAssertion from './fixtures/native-assertion-delivery-canonical.json' with {type:'json'};
+import {TAKE_RECORDS_RESOURCES} from './takerecords-assertion-guard.mjs';
 import {ownedGlobalReceipt} from './test-support/owned-global-receipt.mjs';
 import {nodeMainUnitFixture} from './test-support/node-main-unit-fixture.mjs';
 import {nativeClassicReceipt} from './test-support/native-classic-receipt.mjs';
@@ -343,8 +346,8 @@ test('inert image result stays uncovered on both engines', async () => {
 
 test('old npm takeRecords report remains unverified', async () => {
   const {applyRuntimeReports}=await import('./test-support/native-assertion-unit-adapters.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');
-  const source='dom/nodes/MutationObserver-takeRecords.html',url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
-  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
+  const source='dom/nodes/MutationObserver-takeRecords.html',url='/'+source,resources={...TAKE_RECORDS_RESOURCES};
+  const item={assertionHost:structuredClone(takeRecordsAssertion.receipt),file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
   const make=(engine,reports)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'x',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?reports.map(row=>chromeDeliveryFixture(row)):reports});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   assert.equal(expected.has(`npm\0${source}\0${url}`),true);
@@ -354,8 +357,8 @@ test('old npm takeRecords report remains unverified', async () => {
 
 test('checkpointed npm takeRecords stays uncovered pending host confirmation', async () => {
   const {applyRuntimeReports}=await import('./test-support/native-assertion-unit-adapters.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');
-  const source='dom/nodes/MutationObserver-takeRecords.html',url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
-  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
+  const source='dom/nodes/MutationObserver-takeRecords.html',url='/'+source,resources={...TAKE_RECORDS_RESOURCES};
+  const item={assertionHost:structuredClone(takeRecordsAssertion.receipt),file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
   const make=(engine,reports)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'x',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:engine==='chrome'?reports.map(row=>chromeDeliveryFixture(row)):reports});
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const host={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
