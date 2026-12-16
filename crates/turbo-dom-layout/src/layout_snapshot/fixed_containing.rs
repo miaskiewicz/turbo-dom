@@ -2420,10 +2420,6 @@ fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
                     || has_individual_transform(&child.style)
                     || has_other_fixed_owner(&child.style, display, false)
                     || !valid_dimensions(&child.style)
-                    || child
-                        .style
-                        .get("float")
-                        .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"))
                 {
                     return false;
                 }

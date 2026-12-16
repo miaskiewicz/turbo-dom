@@ -43,6 +43,12 @@ const casesInput = [
 	},
 ];
 casesInput.push(
+	{ owner: "", flow: "float:left;width:40px;height:80px", wrapper: "", fixed: "top:50%;height:50%", direct: true },
+	{ owner: "", flow: "float:right;width:40px;height:80px", wrapper: "", fixed: "bottom:0;height:50%", direct: true },
+	{ owner: "position:static", flow: "float:left;width:40px;height:80px", wrapper: "", fixed: "top:50%;height:50%", direct: true },
+	{ owner: "", flow: "float:left;width:40px;height:80px", wrapper: "clear:both", fixed: "top:50%;height:50%" },
+	{ owner: "", flow: "float:left;width:40px;height:80px", wrapper: "", fixed: "height:50%" },
+	{ owner: "", flow: "float:left;width:40px;height:80px", wrapper: "", fixed: "height:50%", direct: true },
 	{
 		owner: "",
 		flow: "height:70px",

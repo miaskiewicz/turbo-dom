@@ -1771,10 +1771,13 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
         {
             assert!(
                 (f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001,
-                "{case}"
+                "{case}: got {got}, expected {expected}"
             );
         }
-        if case["flow"] == "height:80px" || case["flow"] == "height:70px" {
+        if case["flow"] == "height:80px"
+            || case["flow"] == "height:70px"
+            || (case["flow"].as_str().unwrap().starts_with("float:") && rect.height > 0.0)
+        {
             let offsets = std::collections::BTreeMap::new();
             assert_eq!(
                 crate::cssom_view::hit::elements_at_point(

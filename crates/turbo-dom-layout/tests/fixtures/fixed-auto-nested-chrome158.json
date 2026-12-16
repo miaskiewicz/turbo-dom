@@ -11,7 +11,7 @@
     "--use-mock-keychain",
     "--password-store=basic"
   ],
-  "probeSha256": "0370df7db00dd05f56f38b4c37f8c9a5d332c8d1d6b0fbd332ea7b9031ef1dc2",
+  "probeSha256": "a2090410d9bf78385ed92f49bf12968f3c9336a72b25b8569b037be640730309",
   "cases": [
     {
       "owner": "",
@@ -72,6 +72,82 @@
         42,
         20,
         10
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "float:left;width:40px;height:80px",
+      "wrapper": "",
+      "fixed": "top:50%;height:50%",
+      "direct": true,
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "float:right;width:40px;height:80px",
+      "wrapper": "",
+      "fixed": "bottom:0;height:50%",
+      "direct": true,
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "position:static",
+      "flow": "float:left;width:40px;height:80px",
+      "wrapper": "",
+      "fixed": "top:50%;height:50%",
+      "direct": true,
+      "rect": [
+        6,
+        2,
+        20,
+        0
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "float:left;width:40px;height:80px",
+      "wrapper": "clear:both",
+      "fixed": "top:50%;height:50%",
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "float:left;width:40px;height:80px",
+      "wrapper": "",
+      "fixed": "height:50%",
+      "rect": [
+        46,
+        32,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "float:left;width:40px;height:80px",
+      "wrapper": "",
+      "fixed": "height:50%",
+      "direct": true,
+      "rect": [
+        46,
+        32,
+        20,
+        40
       ]
     },
     {
