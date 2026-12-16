@@ -132,14 +132,40 @@ test('npm-only listener hold keeps native guard and Chrome route',async()=>{
 test('combined plan admits guarded detached activation for all engines', async()=>{const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const file='dom/events/Event-dispatch-detached-input-and-change.html',cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-document-worker.mjs');assert.ok(dispatch(row,'npm',{}));});
 
 
-test('observable passive guard restores only the frozen Window variant', async()=>{
- const {heldListener}=await import('../listener-held.mjs');const {validWindowHost}=await import('./npm-window-events.mjs');const {OBSERVABLE_PASSIVE_SOURCE:file,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('../observable-passive-guard.mjs');const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const url='/'+file.replace(/\.js$/,'.html'),cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],cohorts);
- assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});for(const engine of ['npm','browserEnv']){assert.equal(heldListener(engine,file),false);assert.equal(validWindowHost(engine,{file}),false);assert.equal(validWindowHost(engine,{file,windowHost:{model:'observable-passive-guard',assertion}}),true);assert.ok(dispatch(row,engine,{documentProbe:'probe',probe:'probe'}));}
-});
-
-
-
-test('observable map guard restores only the frozen Window variant',async()=>{
- const {heldListener}=await import('../listener-held.mjs');const {validWindowHost}=await import('./npm-window-events.mjs');const {OBSERVABLE_MAP_SOURCE:file,OBSERVABLE_MAP_GUARD:assertion}=await import('../observable-map-guard.mjs');const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const url='/'+file.replace(/\.js$/,'.html'),cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],cohorts);
- assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});for(const engine of ['npm','browserEnv']){assert.equal(heldListener(engine,file),false);assert.equal(validWindowHost(engine,{file}),false);assert.equal(validWindowHost(engine,{file,windowHost:{model:'observable-map-guard',assertion}}),true);assert.ok(dispatch(row,engine,{documentProbe:'probe',probe:'probe'}));}
+for(const [label,file,legacyModel] of [
+ ['passive','dom/observable/tentative/observable-event-target.window.js','observable-passive-guard'],
+ ['map','dom/observable/tentative/observable-map.any.js','observable-map-guard'],
+]) test(`observable ${label} guard requires the current frozen Window route and receipt`,async()=>{
+ const {heldListener}=await import('../listener-held.mjs');
+ const {validWindowHost}=await import('./npm-window-events.mjs');
+ const {observableEvidence,observableExecutedSourceSha256}=await import('../npm-observable-same-realm.mjs');
+ const {OBSERVABLE_PASSIVE_GUARD}=await import('../observable-passive-guard.mjs');
+ const {OBSERVABLE_MAP_GUARD}=await import('../observable-map-guard.mjs');
+ const {readCohorts,plan}=await import('../battery-plan.mjs');
+ const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');
+ const guard=label==='passive'?OBSERVABLE_PASSIVE_GUARD:OBSERVABLE_MAP_GUARD;
+ const url='/'+file.replace(/\.js$/,'.html'),cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
+ const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],cohorts);
+ assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
+ for(const engine of ['npm','browserEnv']) {
+  assert.equal(heldListener(engine,file),false);assert.equal(validWindowHost(engine,{file}),false);
+  const legacy={file,windowHost:{model:legacyModel,assertion:guard}};
+  assert.equal(validWindowHost(engine,legacy),engine==='browserEnv');
+  const route=dispatch(row,engine,{documentProbe:'probe',probe:'probe'});
+  assert.equal(route.script,engine==='npm'?'npm-event-same-realm-worker.mjs':'browser-env-generated.mjs');
+  assert.deepEqual(route.args,engine==='npm'?[file]:[file,url,'probe']);
+  assert.equal(dispatch({...row,url:url+'?changed=1'},engine,{probe:'probe'}),null);
+ }
+ const receipt={file,clock:'node-real',outputSuppressed:true,executedSourceSha256:observableExecutedSourceSha256(file),windowHost:observableEvidence(file)};
+ assert.equal(validWindowHost('npm',receipt),true);
+ for(const [key,value]of [['clock','virtual'],['outputSuppressed',false],['executedSourceSha256','forged']]) {
+  const missing={...receipt};delete missing[key];assert.equal(validWindowHost('npm',missing),false,key);
+  assert.equal(validWindowHost('npm',{...receipt,[key]:value}),false,key);
+ }
+ for(const key of Object.keys(receipt.windowHost)) {
+  const missing={...receipt,windowHost:{...receipt.windowHost}};delete missing.windowHost[key];
+  assert.equal(validWindowHost('npm',missing),false,key);
+  assert.equal(validWindowHost('npm',{...receipt,windowHost:{...receipt.windowHost,[key]:'forged'}}),false,key);
+ }
+ assert.equal(validWindowHost('browserEnv',{file,windowHost:{model:legacyModel,assertion:'forged'}}),false);
 });
