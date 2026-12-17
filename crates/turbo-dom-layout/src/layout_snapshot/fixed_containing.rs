@@ -4969,4 +4969,73 @@ mod tests {
         owner.style.set("align-self", "auto".into());
         assert!(safe_wrapping_flex_parent(&row));
     }
+    #[test]
+    fn fixed_guard_contract_counts_the_whole_forest_at_the_work_limit() {
+        let branch = || {
+            element(
+                ComputedStyle::default(),
+                vec![StyledNode::Text(" ".into()); 2047],
+            )
+        };
+        let mut nodes = [branch(), branch()];
+        // Two branches of 2048 nodes exhaust the shared work budget exactly.
+        assert!(will_change_certificates(&nodes, &[]).is_some());
+        assert!(grid_certificates(&nodes, &[]).is_some());
+        let StyledNode::Element(second) = &mut nodes[1] else {
+            unreachable!()
+        };
+        second.children.push(StyledNode::Text(" ".into()));
+        assert!(will_change_certificates(&nodes, &[]).is_none());
+        assert!(grid_certificates(&nodes, &[]).is_none());
+    }
+
+    #[test]
+    fn fixed_guard_contract_zero_reference_boxes_and_nonliteral_axes() {
+        for zero in ["0", "0px", "-0px", "+0px"] {
+            let mut style = styled(&[("width", zero), ("height", zero), ("translate", "50% 25%")]);
+            assert_eq!(individual_translate_px(&style), Some([0.0, 0.0]), "{zero}");
+            style.remove("translate");
+            style.set("rotate", "90deg".into());
+            assert!(individual_rotate(&style).is_some(), "{zero}");
+            style.remove("rotate");
+            style.set("scale", "2".into());
+            assert_eq!(individual_scale(&style), Some([2.0, 2.0]), "{zero}");
+        }
+        for axis in ["50%", "auto", "1em", "calc(1px + 1px)", "-1px", "NaNpx"] {
+            let mut style = styled(&[("width", axis), ("height", "40px"), ("translate", "50%")]);
+            assert_eq!(individual_translate_px(&style), None, "{axis}");
+            style.remove("translate");
+            style.set("rotate", "90deg".into());
+            assert_eq!(individual_rotate(&style), None, "{axis}");
+            style.remove("rotate");
+            style.set("scale", "2".into());
+            assert_eq!(individual_scale(&style), None, "{axis}");
+        }
+    }
+
+    #[test]
+    fn fixed_guard_contract_whitespace_keeps_source_paths_but_text_revokes_proof() {
+        let mut row = certified_row();
+        row.children.insert(0, StyledNode::Text(" ".into()));
+        let StyledNode::Element(owner) = &mut row.children[1] else {
+            unreachable!()
+        };
+        owner.children.insert(0, StyledNode::Text("\n".into()));
+        let mut nodes = [StyledNode::Element(row)];
+        let ids = identify_sources(&mut nodes);
+        assert_eq!(ids[1].path, [0, 1]);
+        assert_eq!(ids[2].path, [0, 1, 1]);
+        let certificates = grid_certificates(&nodes, &ids).unwrap();
+        assert_eq!(certificates.len(), 4);
+        assert_eq!(certificates[&ids[2].id].chain.last().unwrap().0, ids[2].id);
+        let StyledNode::Element(row) = &mut nodes[0] else {
+            unreachable!()
+        };
+        let StyledNode::Element(owner) = &mut row.children[1] else {
+            unreachable!()
+        };
+        owner.children[0] = StyledNode::Text("visible text".into());
+        assert!(!safe_multi_row_parent(row));
+        assert!(grid_certificates(&nodes, &ids).unwrap().is_empty());
+    }
 }
