@@ -322,3 +322,48 @@ fn event_abort_after_detached_target_collection_keeps_live_targets_correct() {
     );
     reset();
 }
+
+#[test]
+fn error_event_subclass_from_plain_host_realm_preserves_legacy_arguments() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let main = v8::Context::new(scope, Default::default());
+    let foreign = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, main);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    let global = main.global(scope);
+    let key = v8::String::new(scope, "ErrorEvent").unwrap();
+    let constructor = global.get(scope, key.into()).unwrap();
+    let event = {
+        let scope = &mut v8::ContextScope::new(scope, foreign);
+        let global = foreign.global(scope);
+        let key = v8::String::new(scope, "HostErrorEvent").unwrap();
+        global.set(scope, key.into(), constructor);
+        let source = v8::String::new(
+            scope,
+            "new (class extends HostErrorEvent {})('error',{message:'foreign',cancelable:true})",
+        )
+        .unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+    };
+    let key = v8::String::new(scope, "hostEvent").unwrap();
+    global.set(scope, key.into(), event);
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      let seen;window.onerror=function(...args){seen=[args.length,args[0]==='foreign',this===window];return true};
+      const accepted=dispatchEvent(hostEvent);window.onerror=null;
+      return JSON.stringify([seen,accepted,hostEvent.defaultPrevented]);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        "[[5,true,true],false,true]"
+    );
+    reset();
+}

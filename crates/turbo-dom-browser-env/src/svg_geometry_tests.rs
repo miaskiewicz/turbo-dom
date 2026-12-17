@@ -526,3 +526,56 @@ fn svg_provider_binding_validates_real_window_owners_and_reads_data_descriptors(
         );
     });
 }
+
+#[test]
+fn authored_svg_numeric_syntax_keeps_the_valid_prefix_bounded() {
+    for (source, expected) in [
+        ("M0 0 L10. 0", 10.0),
+        ("M0 0 L10 0 A1 1 0 2 0 20 0", 10.0),
+        ("M0 0 L10 0 L1e101 0", 10.0),
+        ("M0 0 L10 0 L1e-101 0", 20.0),
+        ("M0 0 L10 0 Q. 0 20 0", 10.0),
+    ] {
+        let path = parse(source);
+        assert!(path.is_finite(), "{source}");
+        assert!((path.perimeter(1e-6) - expected).abs() < 1e-6, "{source}");
+        assert!(normalize_path_numbers(source).is_none(), "{source}");
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn authored_svg_extreme_arcs_never_publish_nonfinite_curves() {
+    for radius in ["1e-30", "1e-20", "1e-10", "1", "1e10", "1e20", "3e38"] {
+        for endpoint in ["1e-20", "0.001", "1", "100", "1e10", "1e20", "3e38"] {
+            for large in [0, 1] {
+                let source = format!("M0 0 A{radius} {radius} 45 {large} 1 {endpoint} 0");
+                // Valid authored syntax can exceed the certified f32 arithmetic domain.
+                assert!(svgtypes::PathParser::from(source.as_str()).all(|part| part.is_ok()));
+                if let Some(path) = parse_with_float_inputs(&source, true) {
+                    assert!(path.is_finite(), "{source}");
+                    assert!(path.perimeter(1e-6).is_finite(), "{source}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn public_svg_degenerate_arc_retains_its_move_point() {
+    with_svg_native_bindings(|scope| {
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"(() => {
+              const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+              document.querySelector('svg').append(path);
+              path.setAttribute('d','M0 0 A1 1 0 0 1 0 0');
+              const point=path.getPointAtLength(0);
+              return [path.getTotalLength(),point.x,point.y];
+            })()"#
+            ),
+            serde_json::json!([0, 0, 0])
+        );
+    });
+}
