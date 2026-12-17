@@ -21,7 +21,7 @@ export function validateDeviations(rootArg, registry) {
   for (const row of registry.records) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id ?? '') || ids.has(row.id)) throw new Error('missing or duplicate deviation id');
     ids.add(row.id);
-    if (!/^https:\/\/(?:dom\.spec\.whatwg\.org|html\.spec\.whatwg\.org|www\.w3\.org)\/.*#.+/.test(row.specUrl ?? '')) throw new Error(`${row.id}: expected a specific DOM-related standard URL`);
+    if (!/^https:\/\/(?:dom\.spec\.whatwg\.org|encoding\.spec\.whatwg\.org|html\.spec\.whatwg\.org|www\.w3\.org)\/.*#.+/.test(row.specUrl ?? '')) throw new Error(`${row.id}: expected a specific DOM-related standard URL`);
     const direct = row.test?.kind === 'direct';
     if (direct) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(row.test.id ?? '') || Object.keys(row.test).sort().join(',') !== 'id,kind') throw new Error(`${row.id}: exact direct-control identity required`);
