@@ -102,16 +102,17 @@ fn prepare_word(word: &mut Word, scale: f32) {
         ));
     }
 }
-pub(super) fn prepare(words: &mut [Word], scale: f32) {
-    // Short paragraphs avoid cache setup. The 128-pair cap bounds scratch memory.
-    let reuse = words.len() >= 8;
-    let mut last_space = None;
-    let mut pairs = std::collections::HashMap::new();
-    for word in words.iter_mut() {
-        if !reuse {
-            prepare_word(word, scale);
-            continue;
-        }
+type SpaceKey = (*const u8, u32, u32, u32);
+type PairKey = (*const u8, u32, u32, char, char);
+
+#[derive(Default)]
+struct AdvanceCache {
+    last_space: Option<(SpaceKey, f64)>,
+    pairs: std::collections::HashMap<PairKey, Option<[f64; 3]>>,
+}
+
+impl AdvanceCache {
+    fn prepare_word(&mut self, word: &mut Word, scale: f32) {
         for seg in &mut word.segs {
             prepare_segment(seg, scale);
         }
@@ -123,7 +124,7 @@ pub(super) fn prepare(words: &mut [Word], scale: f32) {
                 s.font_size.to_bits(),
                 s.letter_spacing.to_bits(),
             );
-            let value = match last_space {
+            let value = match self.last_space {
                 Some((old, value)) if key == old => value,
                 _ => {
                     let width = native_text_advance::measure(
@@ -134,36 +135,52 @@ pub(super) fn prepare(words: &mut [Word], scale: f32) {
                         false,
                         None,
                     );
-                    last_space = Some((key, width));
+                    self.last_space = Some((key, width));
                     width
                 }
             };
             word.native_space = Some((s.node_id, value));
         }
     }
+
+    fn kerning(&mut self, word: &Word, next: &Word, scale: f32) -> Option<[f64; 3]> {
+        let (s, b, a) = space_kerning_pair(word, next)?;
+        let key = (
+            s.face.data().as_ptr(),
+            s.face.index(),
+            s.font_size.to_bits(),
+            b,
+            a,
+        );
+        if let Some(hit) = self.pairs.get(&key) {
+            *hit
+        } else {
+            let value = space_kerning(word, next, scale);
+            // Bound scratch memory; uncached pairs still compute the same value.
+            if self.pairs.len() < 128 {
+                self.pairs.insert(key, value);
+            }
+            value
+        }
+    }
+}
+
+pub(super) fn prepare(words: &mut [Word], scale: f32) {
+    // Short paragraphs avoid cache setup.
+    let reuse = words.len() >= 8;
+    let mut cache = AdvanceCache::default();
+    for word in words.iter_mut() {
+        if reuse {
+            cache.prepare_word(word, scale);
+        } else {
+            prepare_word(word, scale);
+        }
+    }
     for index in 1..words.len() {
         let (head, tail) = words.split_at_mut(index);
         let word = &mut head[index - 1];
         let kern = if reuse {
-            let Some((s, b, a)) = space_kerning_pair(word, &tail[0]) else {
-                continue;
-            };
-            let key = (
-                s.face.data().as_ptr(),
-                s.face.index(),
-                s.font_size.to_bits(),
-                b,
-                a,
-            );
-            if let Some(hit) = pairs.get(&key) {
-                *hit
-            } else {
-                let v = space_kerning(word, &tail[0], scale);
-                if pairs.len() < 128 {
-                    pairs.insert(key, v);
-                }
-                v
-            }
+            cache.kerning(word, &tail[0], scale)
         } else {
             space_kerning(word, &tail[0], scale)
         };

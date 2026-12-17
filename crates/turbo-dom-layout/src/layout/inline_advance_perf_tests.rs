@@ -40,24 +40,7 @@ fn native_advance_reuse_matches_uncached_threshold_and_font_keys() {
             .join(" ");
         let r = run(&text);
         let mut words = build_words(&chars(std::slice::from_ref(&r)), &[r], true, true);
-        for (i, w) in words.iter_mut().enumerate() {
-            if i % 11 == 0 {
-                w.spaces.clear();
-            }
-            if i % 13 == 0 {
-                w.space_after = 0.0;
-            }
-            if i % 17 == 0 {
-                for s in &mut w.segs {
-                    s.upright = true;
-                }
-            }
-            if i % 19 == 0 {
-                for s in &mut w.segs {
-                    s.original_units = Some(vec![0xd800]);
-                }
-            }
-        }
+        vary_sources(&mut words);
         for scale in [1.0, 1.25, 2.0] {
             let mut actual = words.clone();
             let mut expected = words.clone();
@@ -111,4 +94,25 @@ fn cached_none_kerning_preserves_real_decomposed_glyphs() {
     super::prepare(&mut words, 1.0);
     uncached_prepare(&mut expected, 1.0);
     assert_eq!(signature(&words), signature(&expected));
+}
+
+fn vary_sources(words: &mut [Word]) {
+    for (i, w) in words.iter_mut().enumerate() {
+        if i % 11 == 0 {
+            w.spaces.clear();
+        }
+        if i % 13 == 0 {
+            w.space_after = 0.0;
+        }
+        if i % 17 == 0 {
+            for s in &mut w.segs {
+                s.upright = true;
+            }
+        }
+        if i % 19 == 0 {
+            for s in &mut w.segs {
+                s.original_units = Some(vec![0xd800]);
+            }
+        }
+    }
 }

@@ -2092,26 +2092,18 @@ struct StyleCache {
     )>,
 }
 
-fn resolve_style(
+fn indexed_tag<'a>(tag: Option<&'a str>, cache: &StyleCache) -> Option<&'a str> {
+    tag.filter(|tag| tag.is_ascii() && (cache.by_tag.len() < 32 || cache.by_tag.contains_key(*tag)))
+}
+
+fn match_indexed_rules(
     nav: &Navigator,
     h: Handle,
-    parent: &ComputedStyle,
     cascade: &Cascade,
+    tag: &str,
     study: &mut StyleCache,
-) -> ComputedStyle {
+) {
     use turbo_dom::rtdom::query::SubjectSeed;
-    let element = nav.subject(h);
-    let mut cands = Vec::new();
-    collect_presentational(element, &mut cands);
-    collect_cellpadding(element, nav, h, &mut cands);
-    let Some(tag) = element.tag.filter(|tag| {
-        tag.is_ascii() && (study.by_tag.len() < 32 || study.by_tag.contains_key(*tag))
-    }) else {
-        collect_rules(cascade, nav, h, &mut cands);
-        collect_tokens(element, cascade, &mut cands);
-        collect_inline(element, &mut cands);
-        return finish_style(element, cands, parent);
-    };
     if !study.by_tag.contains_key(tag) {
         let ids = cascade
             .rules
@@ -2138,18 +2130,70 @@ fn resolve_style(
             study.matched.push((id, spec));
         }
     }
+}
+
+fn cached_style(
+    study: &StyleCache,
+    parent: &ComputedStyle,
+    paragraph: bool,
+    root: u32,
+    eligible: bool,
+) -> Option<ComputedStyle> {
+    if eligible {
+        for (is_p, fs, origin, matched, prior) in &study.recent {
+            if *is_p == paragraph && *fs == root && *matched == study.matched && *origin == *parent
+            {
+                return Some(prior.clone());
+            }
+        }
+    }
+    None
+}
+
+fn remember_style(
+    study: &mut StyleCache,
+    parent: &ComputedStyle,
+    result: &ComputedStyle,
+    paragraph: bool,
+    root: u32,
+    eligible: bool,
+) {
+    if eligible && study.recent.len() < 32 {
+        study.recent.push((
+            paragraph,
+            root,
+            parent.clone(),
+            study.matched.clone(),
+            result.clone(),
+        ));
+    }
+}
+
+fn resolve_style(
+    nav: &Navigator,
+    h: Handle,
+    parent: &ComputedStyle,
+    cascade: &Cascade,
+    study: &mut StyleCache,
+) -> ComputedStyle {
+    let element = nav.subject(h);
+    let mut cands = Vec::new();
+    collect_presentational(element, &mut cands);
+    collect_cellpadding(element, nav, h, &mut cands);
+    let Some(tag) = indexed_tag(element.tag, study) else {
+        collect_rules(cascade, nav, h, &mut cands);
+        collect_tokens(element, cascade, &mut cands);
+        collect_inline(element, &mut cands);
+        return finish_style(element, cands, parent);
+    };
+    match_indexed_rules(nav, h, cascade, tag, study);
     let eligible = cands.is_empty()
         && element.attrs.get("t:style").is_none()
         && element.attrs.get("style").is_none();
     let paragraph = tag == "p";
     let root = crate::style::root_font_px().to_bits();
-    if eligible {
-        for (is_p, fs, origin, matched, prior) in &study.recent {
-            if *is_p == paragraph && *fs == root && *matched == study.matched && *origin == *parent
-            {
-                return prior.clone();
-            }
-        }
+    if let Some(prior) = cached_style(study, parent, paragraph, root, eligible) {
+        return prior;
     }
     for &(id, spec) in &study.matched {
         let lr = &cascade.rules[id];
@@ -2166,15 +2210,7 @@ fn resolve_style(
     collect_tokens(element, cascade, &mut cands);
     collect_inline(element, &mut cands);
     let result = finish_style(element, cands, parent);
-    if eligible && study.recent.len() < 32 {
-        study.recent.push((
-            paragraph,
-            root,
-            parent.clone(),
-            study.matched.clone(),
-            result.clone(),
-        ));
-    }
+    remember_style(study, parent, &result, paragraph, root, eligible);
     result
 }
 

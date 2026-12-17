@@ -993,6 +993,40 @@ fn wrapping_preserved_space(c: &CharInfo, runs: &[InlineRun]) -> bool {
     run.preserve_spaces && !run.nowrap && matches!(c.ch, ' ' | '\t')
 }
 
+// Only one homogeneous ASCII run can skip the general break splitter.
+fn unsplit_ascii_group(group: &[CharInfo], first: &CharInfo, policy: WordBreaking) -> bool {
+    !policy.break_all
+        && !policy.emergency
+        && policy.auto.is_none()
+        && group
+            .iter()
+            .all(|c| c.ch.is_ascii() && seg_key(c) == seg_key(first))
+}
+
+fn push_group_words(
+    words: &mut Vec<Word>,
+    group: &[CharInfo],
+    runs: &[InlineRun],
+    space_after: f32,
+) {
+    let first = &group[0];
+    let policy = runs[first.run].word_breaking;
+    if unsplit_ascii_group(group, first, policy) {
+        let seg = make_seg(group, runs);
+        let mut word = break_word();
+        word.break_after = false;
+        // Preserve the two sums and final addition of marked_word, including signed zero.
+        word.width =
+            std::iter::once(seg.width).sum::<f32>() + std::iter::empty::<f32>().sum::<f32>();
+        word.segs = vec![seg];
+        word.space_after = space_after;
+        words.push(word);
+    } else {
+        let items = group.iter().cloned().map(SourceItem::Character).collect();
+        words.extend(breakable_words(items, runs, space_after));
+    }
+}
+
 fn build_words(
     chars: &[CharInfo],
     runs: &[InlineRun],
@@ -1029,33 +1063,7 @@ fn build_words(
             .get(i)
             .filter(|c| breakable(c) && !forced_newline(c, runs))
             .map_or(0.0, |c| space_width(c, runs));
-        let group = &chars[start..i];
-        let first = &group[0];
-        let policy = runs[first.run].word_breaking;
-        if !policy.break_all
-            && !policy.emergency
-            && policy.auto.is_none()
-            && group
-                .iter()
-                .all(|c| c.ch.is_ascii() && seg_key(c) == seg_key(first))
-        {
-            let seg = make_seg(group, runs);
-            let mut word = break_word();
-            word.break_after = false;
-            // Preserve the two sums and final addition of marked_word, including signed zero.
-            word.width =
-                std::iter::once(seg.width).sum::<f32>() + std::iter::empty::<f32>().sum::<f32>();
-            word.segs = vec![seg];
-            word.space_after = space_after;
-            words.push(word);
-        } else {
-            let items = chars[start..i]
-                .iter()
-                .cloned()
-                .map(SourceItem::Character)
-                .collect();
-            words.extend(breakable_words(items, runs, space_after));
-        }
+        push_group_words(&mut words, &chars[start..i], runs, space_after);
         let spaces = native_word_spaces(&chars[i..], runs, native_advances);
         let last = words.last_mut().expect("a word was pushed");
         last.spaces = spaces;
