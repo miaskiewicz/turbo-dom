@@ -2626,9 +2626,9 @@ fn el_split_text(
     if !checked_character_offset(scope, h, off) {
         return;
     }
-    let Some(new_h) = with_tree_mut(|tree| tree.split_text_utf16(h, off)) else {
-        return;
-    };
+    // Receiver recapture above proves this document live after offset coercion.
+    let new_h = with_tree_mut(|tree| tree.split_text_utf16(h, off))
+        .expect("validated Text owns an installed document");
     range_live::splitting(scope, h, new_h, off);
     let node = wrap(scope, new_h);
     rv.set(node.into());
@@ -3774,22 +3774,6 @@ fn maybe_strip_value_tracker(scope: &mut v8::PinScope, this: v8::Local<v8::Objec
     }
 }
 
-/// Attribute lookup with the HTML case-insensitivity rule: try the exact name, then its lowercase
-/// form (React writes `tabindex`/`maxlength` lowercased; tests read `tabIndex`/`maxLength`). Exact-
-/// first preserves SVG camelCase attributes (`viewBox`).
-fn attr_get(t: &Tree, h: Handle, name: &str) -> Option<String> {
-    if let Some(v) = t.get_attribute(h, name) {
-        return Some(v.to_string());
-    }
-    let lower = name.to_ascii_lowercase();
-    if t.namespace_id(h) == 0 && lower != name {
-        if let Some(v) = t.get_attribute(h, &lower) {
-            return Some(v.to_string());
-        }
-    }
-    None
-}
-
 // DOM qualified-name folding requires both HTML namespace and HTML document.
 fn folds_html_attribute_names(scope: &mut v8::PinScope, h: Handle) -> bool {
     with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false)
@@ -4700,18 +4684,15 @@ fn throw_selector_conversion_error(
     }
 }
 
-fn selector_primitive<'s>(
+fn selector_object_primitive<'s>(
     scope: &mut v8::PinScope<'s, '_>,
-    value: v8::Local<'s, v8::Value>,
+    object: v8::Local<'s, v8::Object>,
     operation: &str,
     interface: &str,
 ) -> Option<v8::Local<'s, v8::Value>> {
     #[cfg(test)]
     SELECTOR_WORK.with(|work| work.coercion_helpers.set(work.coercion_helpers.get() + 1));
-    if !value.is_object() {
-        return Some(value);
-    }
-    let object = v8::Local::<v8::Object>::try_from(value).ok()?;
+    let value: v8::Local<v8::Value> = object.into();
     let key = v8::Symbol::get_to_primitive(scope);
     let exotic = object.get(scope, key.into())?;
     if !exotic.is_null_or_undefined() {
@@ -4866,7 +4847,9 @@ fn selector_argument<'s>(
             "querySelector" | "matches" | "closest" | "webkitMatchesSelector"
         ) {
         let interface = interface_before_conversion.unwrap_or_else(|| selector_interface(node));
-        selector_primitive(scope, args.get(0), operation, interface)?
+        let object =
+            v8::Local::<v8::Object>::try_from(args.get(0)).expect("object selector argument");
+        selector_object_primitive(scope, object, operation, interface)?
     } else {
         args.get(0)
     };
@@ -6692,7 +6675,8 @@ fn get_content_editable(
     mut rv: v8::ReturnValue<v8::Value>,
 ) {
     let (_dom, h) = enter_holder(scope, &args);
-    let attr = with_tree(|t| attr_get(t, h, "contenteditable")).flatten();
+    let attr =
+        with_tree(|tree| tree.get_attribute(h, "contenteditable").map(str::to_owned)).flatten();
     let out = match attr.as_deref() {
         Some("") | Some("true") => "true",
         Some("false") => "false",
