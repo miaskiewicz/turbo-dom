@@ -429,6 +429,7 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
     while let Some((node, path)) = pending.pop() {
         seen += 1;
         if seen > MAX_NODES {
+            // tarpaulin::unreachable: child queue admission preserves visited plus pending node budget
             return None;
         }
         let source = match node {

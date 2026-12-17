@@ -161,6 +161,7 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
         name.to_ascii_lowercase()
     };
     if property.is_empty() {
+        // tarpaulin::unreachable: successful CSS identifier token always has nonempty text
         return None;
     }
     let (value, important) = if property.starts_with("--")
