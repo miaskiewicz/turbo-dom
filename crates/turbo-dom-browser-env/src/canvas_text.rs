@@ -721,4 +721,341 @@ mod tests {
         );
         assert_eq!(shaping("auto", "optimizeSpeed"), CanvasShaping::WordByWord);
     }
+
+    fn coverage_web_face(file: &str, family: &str) -> FontFace {
+        let path = format!(
+            "{}/../turbo-dom-layout/assets/fonts/{file}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        FontFace::from_web_font_bytes(std::fs::read(path).unwrap(), family, 400, false).unwrap()
+    }
+
+    fn assert_canvas_metrics_close(actual: CanvasTextMetrics, expected: CanvasTextMetrics) {
+        assert_eq!(actual.width, expected.width);
+        assert_eq!(
+            (
+                actual.font_ascent,
+                actual.font_descent,
+                actual.em_ascent,
+                actual.em_descent
+            ),
+            (
+                expected.font_ascent,
+                expected.font_descent,
+                expected.em_ascent,
+                expected.em_descent
+            )
+        );
+        for (got, want) in [
+            actual.ink_left,
+            actual.ink_right,
+            actual.ink_ascent,
+            actual.ink_descent,
+        ]
+        .into_iter()
+        .zip([
+            expected.ink_left,
+            expected.ink_right,
+            expected.ink_ascent,
+            expected.ink_descent,
+        ]) {
+            assert!((got - want).abs() <= 1e-4, "{actual:?} vs {expected:?}");
+        }
+    }
+
+    #[test]
+    fn real_unicode_range_fallback_keeps_pinned_chrome156_metrics() {
+        let inter = coverage_web_face("inter/Inter-Regular.otf", "Inter");
+        let mut registry = FontRegistry::new();
+        registry.add(inter.clone().with_unicode_range(vec![0x20..=0x40]));
+        registry.add(inter.with_family("CoverageFallback"));
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("canvas_measure_text_chrome156.json")).unwrap();
+        assert_eq!(control["browser"], "Chrome/156.0.8078.47");
+        let rows = control["result"]["metrics"].as_array().unwrap();
+        for text in ["", " ", "Typography", "AVATAR Wave", "gjpqy", "éäo"] {
+            let row = rows
+                .iter()
+                .find(|row| row[0] == "16px Inter" && row[1] == text)
+                .unwrap();
+            let actual = fields(
+                &measure(
+                    Some(&registry),
+                    text,
+                    "16px Inter, CoverageFallback",
+                    "ltr",
+                    &TextAttributes::default(),
+                ),
+                "left",
+                "alphabetic",
+                "ltr",
+            );
+            // emHeight fields are absent from Chrome; fields() omits those two slots.
+            for (index, control_index) in [0, 1, 2, 3, 4, 5, 6, 9, 10, 11].into_iter().enumerate() {
+                let expected = row[2][control_index].as_f64().unwrap();
+                let tolerance = if (1..=4).contains(&index) { 1e-4 } else { 0.0 };
+                assert!(
+                    (actual[index] - expected).abs() <= tolerance,
+                    "{text:?} field{index}: {} vs {expected}",
+                    actual[index]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn fallback_space_face_supplies_font_box_without_changing_letter_ink() {
+        let primary = coverage_web_face("inter/Inter-Regular.otf", "Primary")
+            .with_unicode_range(vec![0x41..=0x5a]);
+        let space = coverage_web_face("liberation-serif/LiberationSerif-Regular.ttf", "Space");
+        let mut registry = FontRegistry::new();
+        registry.add(primary.clone());
+        registry.add(space.clone());
+        let actual = measure(
+            Some(&registry),
+            "A",
+            "16px Primary, Space",
+            "ltr",
+            &TextAttributes::default(),
+        );
+        let letter = primary.canvas_text_metrics("A", 16.0);
+        let box_metrics = space.canvas_text_metrics("", 16.0);
+        assert_eq!(actual.width, letter.width);
+        assert_eq!(
+            (
+                actual.ink_left,
+                actual.ink_right,
+                actual.ink_ascent,
+                actual.ink_descent
+            ),
+            (
+                letter.ink_left,
+                letter.ink_right,
+                letter.ink_ascent,
+                letter.ink_descent
+            )
+        );
+        assert_eq!(
+            (
+                actual.font_ascent,
+                actual.font_descent,
+                actual.em_ascent,
+                actual.em_descent
+            ),
+            (
+                box_metrics.font_ascent,
+                box_metrics.font_descent,
+                box_metrics.em_ascent,
+                box_metrics.em_descent
+            )
+        );
+        let serif = registry
+            .select(&["serif"], 400, false)
+            .unwrap()
+            .canvas_text_metrics("", 16.0);
+        let default_box = measure(
+            Some(&registry),
+            "A",
+            "16px Primary",
+            "ltr",
+            &TextAttributes::default(),
+        );
+        assert_eq!(
+            (default_box.font_ascent, default_box.font_descent),
+            (serif.font_ascent, serif.font_descent)
+        );
+    }
+
+    #[test]
+    fn fallback_hebrew_reverses_real_visual_runs_without_losing_font_box() {
+        let full = coverage_web_face("liberation-serif/LiberationSerif-Regular.ttf", "HebrewFull");
+        let primary = full
+            .with_family("Primary")
+            .with_unicode_range(vec![0x20..=0x40]);
+        let mut registry = FontRegistry::new();
+        registry.add(primary);
+        registry.add(full.clone());
+        for direction in ["ltr", "rtl"] {
+            for text in ["אבג", "בְּג", "Aאבג", "אבג123", "Aבְּג"] {
+                // The fallback face is the very same font program as the primary.
+                // Restricting unicode-range must preserve the one-face shaper's width.
+                let actual = measure(
+                    Some(&registry),
+                    text,
+                    "16px Primary, HebrewFull",
+                    direction,
+                    &TextAttributes::default(),
+                );
+                assert_eq!(
+                    actual.width,
+                    full.canvas_text_metrics(text, 16.0).width,
+                    "{text} {direction}"
+                );
+            }
+        }
+        let none = TextAttributes {
+            kerning: "none".into(),
+            ..TextAttributes::default()
+        };
+        let actual = measure(
+            Some(&registry),
+            "בְּג",
+            "16px Primary, HebrewFull",
+            "rtl",
+            &none,
+        );
+        let expected = full.canvas_text_metrics_with(
+            "בְּג",
+            16.0,
+            CanvasTextOptions {
+                shaping: CanvasShaping::NoKerning,
+                ..CanvasTextOptions::default()
+            },
+        );
+        assert_canvas_metrics_close(actual, expected);
+    }
+
+    #[test]
+    fn arabic_fallback_keeps_joined_letters_and_separate_latin_run() {
+        let primary = coverage_web_face("inter/Inter-Regular.otf", "Primary");
+        let arabic = coverage_web_face("noto-sans-arabic/NotoSansArabic-Regular.ttf", "Arabic");
+        let mut registry = FontRegistry::new();
+        registry.add(primary.clone());
+        registry.add(arabic.clone());
+        for direction in ["ltr", "rtl"] {
+            for text in ["Aسلام", "سلامA", "Aسَلام", "سلام123"] {
+                let actual = measure(
+                    Some(&registry),
+                    text,
+                    "16px Primary, Arabic",
+                    direction,
+                    &TextAttributes::default(),
+                );
+                let latin = if text.contains('A') { "A" } else { "123" };
+                let joined = text.replace(latin, "");
+                let expected = primary.canvas_text_metrics(latin, 16.0).width
+                    + arabic.canvas_text_metrics(&joined, 16.0).width;
+                assert_eq!(actual.width, expected, "{text} {direction}");
+            }
+        }
+        // Whole-run kerning plus spaces falls back to one shaper, preserving joining.
+        let attributes = TextAttributes {
+            kerning: "normal".into(),
+            ..TextAttributes::default()
+        };
+        let actual = measure(
+            Some(&registry),
+            "A سلام",
+            "16px Primary, Arabic",
+            "ltr",
+            &attributes,
+        );
+        assert_canvas_metrics_close(
+            actual,
+            primary.canvas_text_metrics_with(
+                "A سلام",
+                16.0,
+                CanvasTextOptions {
+                    shaping: CanvasShaping::WholeRun,
+                    ..CanvasTextOptions::default()
+                },
+            ),
+        );
+    }
+
+    #[test]
+    fn mixed_ltr_script_run_boundaries_keep_spacing_and_rtl_edge_space_rules() {
+        let face = coverage_web_face("inter/Inter-Regular.otf", "Full");
+        let mut registry = FontRegistry::new();
+        registry.add(
+            face.with_family("Primary")
+                .with_unicode_range(vec![0x20..=0x40]),
+        );
+        registry.add(face.clone());
+        let attributes = TextAttributes {
+            letter_spacing: "2px".into(),
+            word_spacing: "3px".into(),
+            ..TextAttributes::default()
+        };
+        let plain_options = CanvasTextOptions {
+            letter_spacing: 2.0,
+            word_spacing: 3.0,
+            ..CanvasTextOptions::default()
+        };
+        for (text, direction, expected_spaces) in
+            [("AЖΩ", "ltr", 0), (" AЖΩ ", "ltr", 2), (" AЖΩ ", "rtl", 0)]
+        {
+            let actual = measure(
+                Some(&registry),
+                text,
+                "16px Primary, Full",
+                direction,
+                &attributes,
+            );
+            let expected = ["A", "Ж", "Ω"]
+                .into_iter()
+                .map(|part| {
+                    face.canvas_text_metrics_with(part, 16.0, plain_options)
+                        .width
+                })
+                .sum::<f64>()
+                + if text.starts_with(' ') {
+                    2.0 * face.canvas_text_metrics(" ", 16.0).width
+                        + 4.0
+                        + f64::from(expected_spaces * 3)
+                } else {
+                    0.0
+                };
+            assert_eq!(actual.width, expected, "{text} {direction}");
+        }
+        let long = "AЖ".repeat(129);
+        let actual = measure(
+            Some(&registry),
+            &long,
+            "16px Primary, Full",
+            "ltr",
+            &TextAttributes::default(),
+        );
+        assert_canvas_metrics_close(
+            actual,
+            registry
+                .select(&["Primary"], 400, false)
+                .unwrap()
+                .canvas_text_metrics(&long, 16.0),
+        );
+    }
+
+    #[test]
+    fn bidi_refuses_cross_font_hebrew_marks_and_missing_arabic_glyphs() {
+        let primary = coverage_web_face("liberation-serif/LiberationSerif-Regular.ttf", "Primary")
+            .with_unicode_range(vec![0x20..=0x7e, 0x05d0..=0x05ea]);
+        let marks = coverage_web_face("noto-sans-hebrew/NotoSansHebrew-Regular.ttf", "Marks");
+        let mut registry = FontRegistry::new();
+        registry.add(primary.clone());
+        registry.add(marks);
+        let families = ["Primary", "Marks"];
+        let base = registry.resolve_glyph(&families, 400, false, 'ב').unwrap();
+        let mark = registry.resolve_glyph(&families, 400, false, 'ְ').unwrap();
+        assert!(!std::ptr::eq(base, mark));
+        let actual = measure(
+            Some(&registry),
+            "Aבְג",
+            "16px Primary, Marks",
+            "ltr",
+            &TextAttributes::default(),
+        );
+        assert_canvas_metrics_close(actual, primary.canvas_text_metrics("Aבְג", 16.0));
+        let missing = ('\u{0621}'..='\u{063a}')
+            .find(|&ch| registry.resolve_glyph(&families, 400, false, ch).is_none())
+            .expect("fixture registry has no Arabic fallback family");
+        let text = format!("A{missing}");
+        let actual = measure(
+            Some(&registry),
+            &text,
+            "16px Primary, Marks",
+            "rtl",
+            &TextAttributes::default(),
+        );
+        assert_canvas_metrics_close(actual, primary.canvas_text_metrics(&text, 16.0));
+    }
 }
