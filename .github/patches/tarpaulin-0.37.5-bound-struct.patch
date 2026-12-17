@@ -55,6 +55,83 @@ index 0000000..0b444f7
 +multiple aliases must retain their documented zero/positive rows and fail 100
 +where appropriate. The independent cfg_attr regression must keep both a hit row
 +and an intentionally unrun zero row; the latter was falsely 100 under V5.
+diff --git a/Cargo.toml b/Cargo.toml
+index f203b5f..cb5f68c 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -45,7 +45,7 @@ regex = "1.12"
+ rustc-demangle = "0.1.27"
+ serde = { version = "1.0", features = ["derive"] }
+ serde_json = "1.0"
+-syn = { version = "3.0", default-features = false, features = ["clone-impls", "full", "parsing", "printing"] }
++syn = { version = "3.0", default-features = false, features = ["clone-impls", "full", "parsing", "printing", "visit"] }
+ toml = { version = "1.1", default-features = false, features = ["parse", "preserve_order", "std", "serde"] }
+ tracing = { version = "0.1", default-features = false }
+ tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+diff --git a/UNREACHABLE-GUARDS.md b/UNREACHABLE-GUARDS.md
+new file mode 100644
+index 0000000..96e32f0
+--- /dev/null
++++ b/UNREACHABLE-GUARDS.md
+@@ -0,0 +1,58 @@
++# Explicit unreachable guard comments (experimental proposal)
++
++This proposal is separate from the cfg-disabled source-fallback correction.
++It is not enabled in the product CI installer. It requires independent review,
++compiled controls and a pinned installer qualification before activation.
++
++Syntax: an immediately preceding standalone line comment:
++
++```rust
++if impossible {
++    // tarpaulin::unreachable: constructor already rejected invalid dimensions
++    return None;
++}
++```
++
++A reason must have at least three alphabetic words of two or more characters,
++be at least 12 characters, and contain only ASCII alphanumerics, spaces and
++`. , : ; / ( ) = _ -`. Quotes, stars, backslashes, hashes and repeated adjacent
++markers are rejected. This deliberately narrow syntax prevents a marker inside
++a multiline string/raw string/block comment from ending that lexical construct
++on the marker row and exposing a valid guard on the next row.
++
++Only whole single-line AST rows qualify: a single `return None;` or
++`return false;` in a one-statement if/else block, or a qualified enum variant arm
++with no binding or guard and constant None/false/return None/return false body.
++Qualified `{ .. }` variant patterns are allowed; macros, calls, free function
++returns, closure if-returns, async bodies, shared physical rows and logical-line
++aliases are not. Qualified enum arms inside closures are allowed because the
++length-resolution closures contain the relevant typed invariant guards.
++
++Any cfg, cfg_attr, test or unknown attribute in the containing item rejects its
++candidates. Unknown attributes on containing items discard descendant rows too.
++A cfg! macro, including qualified/raw/nested spellings, rejects that item.
++Opaque macro expansion and externally influenced values are not automatically
++proved; reviewers must inspect the exact invariant and all its producers.
++
++Application is per launch/lane, LLVM line coverage only, after all that lane's
++test results are merged and deduplicated. Every result is checked for non-Line
++statistics before merging; any such result disables all exclusions for the lane.
++The LLVM engine itself constructs Line counters, not branch/condition counters.
++Only annotated Line(0) rows are removed. A positive or unknown statistic on the
++same row preserves every trace on that row. Excluded and retained marker rows
++are logged with their source path, line and mandatory reason.
++
++This is an explicit reviewed coverage exclusion, not a mapper correction or a
++proof of unreachability. Reachable unannotated code remains measured normally.
++Neither thresholds nor whole functions/files are excluded.
++
++Portable end-to-end controls (same binary must retain a marked hit and both
++unannotated real zero controls):
++
++```sh
++python3 tests/unreachable_guard_controls.py --binary target/debug/cargo-tarpaulin
++```
++
++This proposal must be composed with the separately reviewed cfg/alias mapper
++correction before any CI installer activation. Existing V5 cfg undercount
++receipts cannot qualify the combined tool.
 diff --git a/src/cargo/dep_info.rs b/src/cargo/dep_info.rs
 new file mode 100644
 index 0000000..237b3a3
@@ -256,10 +333,14 @@ index 7d33e2a..23d2235 100644
          // also need to wait with output to ensure the stdout buffer doesn't fill up
          let out = child
 diff --git a/src/lib.rs b/src/lib.rs
-index ddfac8b..dbadf92 100644
+index ddfac8b..a043d4f 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -260,7 +260,14 @@ pub fn launch_tarpaulin(
+@@ -257,10 +257,18 @@ pub fn launch_tarpaulin(
+ 
+     let mut result = TraceMap::new();
+     let mut return_code = 0i32;
++    let mut line_only_guard_evidence = true;
      info!("Building project");
      let executables = cargo::get_tests(config)?;
      if !config.no_run {
@@ -275,6 +356,38 @@ index ddfac8b..dbadf92 100644
          result.set_functions(project_analysis.create_function_map());
          let project_analysis = project_analysis.lines;
          let mut other_bins = config.objects().to_vec();
+@@ -292,6 +300,10 @@ pub fn launch_tarpaulin(
+                 }
+             };
+             if let Some(res) = coverage {
++                line_only_guard_evidence &= res
++                    .0
++                    .all_traces()
++                    .all(|trace| matches!(trace.stats, CoverageStat::Line(_)));
+                 result.merge(&res.0);
+                 return_code |= if exe.should_panic() {
+                     (res.1 == 0).into()
+@@ -321,6 +333,10 @@ pub fn launch_tarpaulin(
+                     }
+                 };
+                 if let Some(res) = coverage {
++                    line_only_guard_evidence &= res
++                        .0
++                        .all_traces()
++                        .all(|trace| matches!(trace.stats, CoverageStat::Line(_)));
+                     result.merge(&res.0);
+                     return_code |= res.1;
+                 }
+@@ -331,6 +347,9 @@ pub fn launch_tarpaulin(
+             }
+         }
+         result.dedup();
++        if config.engine() == TraceEngine::Llvm && line_only_guard_evidence {
++            SourceAnalysis::apply_unreachable_guards(&project_analysis, &mut result);
++        }
+     }
+     Ok((result, return_code))
+ }
 diff --git a/src/source_analysis/attributes.rs b/src/source_analysis/attributes.rs
 index 9a94293..740618f 100644
 --- a/src/source_analysis/attributes.rs
@@ -493,10 +606,26 @@ index 6ee356b..653ba8a 100644
                  }
              }
 diff --git a/src/source_analysis/mod.rs b/src/source_analysis/mod.rs
-index 5db252d..004e02a 100644
+index 5db252d..cf835b0 100644
 --- a/src/source_analysis/mod.rs
 +++ b/src/source_analysis/mod.rs
-@@ -62,6 +62,7 @@ pub struct LineAnalysis {
+@@ -23,6 +23,7 @@ mod macros;
+ mod statements;
+ #[cfg(test)]
+ mod tests;
++mod unreachable;
+ 
+ pub(crate) mod prelude {
+     pub(crate) use super::*;
+@@ -43,6 +44,7 @@ pub enum Lines {
+ /// in question as this is expected to be maintained by the user.
+ #[derive(Clone, Debug, Default)]
+ pub struct LineAnalysis {
++    pub(crate) unreachable_guards: HashMap<usize, String>,
+     /// This represents lines that should be ignored in coverage
+     /// but may be identified as coverable in the DWARF tables
+     pub ignore: HashSet<Lines>,
+@@ -62,6 +64,7 @@ pub struct LineAnalysis {
  /// Provides context to the source analysis stage including the tarpaulin
  /// config and the source code being analysed.
  pub(crate) struct Context<'a> {
@@ -504,7 +633,7 @@ index 5db252d..004e02a 100644
      /// Program config
      config: &'a Config,
      /// Contents of the source file
-@@ -312,6 +313,7 @@ pub struct Function {
+@@ -312,6 +315,7 @@ pub struct Function {
  pub struct SourceAnalysis {
      pub lines: HashMap<PathBuf, LineAnalysis>,
      ignored_modules: Vec<PathBuf>,
@@ -512,7 +641,7 @@ index 5db252d..004e02a 100644
  }
  
  impl SourceAnalysis {
-@@ -319,6 +321,28 @@ impl SourceAnalysis {
+@@ -319,6 +323,28 @@ impl SourceAnalysis {
          Default::default()
      }
  
@@ -541,7 +670,7 @@ index 5db252d..004e02a 100644
      pub fn create_function_map(&self) -> HashMap<PathBuf, Vec<Function>> {
          self.lines
              .iter()
-@@ -345,13 +369,27 @@ impl SourceAnalysis {
+@@ -345,13 +371,27 @@ impl SourceAnalysis {
      }
  
      pub fn get_analysis(config: &Config) -> Self {
@@ -570,7 +699,15 @@ index 5db252d..004e02a 100644
              } else {
                  let mut analysis = LineAnalysis::new();
                  analysis.ignore_all();
-@@ -376,6 +414,7 @@ impl SourceAnalysis {
+@@ -364,6 +404,7 @@ impl SourceAnalysis {
+             analysis.ignore_all();
+             result.lines.insert(e.clone(), analysis);
+         }
++        result.collect_unreachable_guards();
+         result.debug_printout(config);
+ 
+         result
+@@ -376,6 +417,7 @@ impl SourceAnalysis {
          root: &Path,
          config: &Config,
          filtered_files: &mut HashSet<PathBuf>,
@@ -578,7 +715,7 @@ index 5db252d..004e02a 100644
      ) {
          if let Some(file) = path.to_str() {
              let skip_cause_example = path.starts_with(root.join("examples"))
-@@ -399,6 +438,7 @@ impl SourceAnalysis {
+@@ -399,6 +441,7 @@ impl SourceAnalysis {
                      let file = parse_file(&content);
                      if let Ok(file) = file {
                          let ctx = Context {
@@ -1823,6 +1960,367 @@ index 00de62e..4f455c2 100644
 +    );
 +    std::fs::remove_dir_all(dir).unwrap();
 +}
+diff --git a/src/source_analysis/unreachable.rs b/src/source_analysis/unreachable.rs
+new file mode 100644
+index 0000000..87c0241
+--- /dev/null
++++ b/src/source_analysis/unreachable.rs
+@@ -0,0 +1,355 @@
++//! Explicit, reviewed guard exclusions. This never changes ordinary source ignores.
++use super::*;
++use crate::traces::{CoverageStat, TraceMap};
++use syn::visit::{self, Visit};
++
++#[derive(Default)]
++struct Frame {
++    rows: HashMap<usize, String>,
++    unsafe_attributes: bool,
++}
++struct Guards<'a> {
++    lines: Vec<&'a str>,
++    closures: usize,
++    frames: Vec<Frame>,
++    rows: HashMap<usize, String>,
++}
++fn harmless_attribute(attr: &Attribute) -> bool {
++    [
++        "allow", "warn", "deny", "forbid", "expect", "doc", "must_use", "inline", "cold",
++    ]
++    .iter()
++    .any(|name| attr.path().is_ident(name))
++}
++fn inert_value(expr: &Expr) -> bool {
++    match expr {
++        Expr::Path(path) => {
++            path.attrs.is_empty() && path.qself.is_none() && path.path.is_ident("None")
++        }
++        Expr::Lit(literal) => {
++            literal.attrs.is_empty() && matches!(literal.lit, Lit::Bool(ref value) if !value.value)
++        }
++        _ => false,
++    }
++}
++fn inert_return(expr: &Expr) -> bool {
++    matches!(expr, Expr::Return(ret) if ret.attrs.is_empty() && ret.expr.as_deref().is_some_and(inert_value))
++}
++fn qualified_variant(pat: &Pat) -> bool {
++    let path = match pat {
++        Pat::Path(path) if path.attrs.is_empty() && path.qself.is_none() => &path.path,
++        Pat::Struct(pat)
++            if pat.attrs.is_empty()
++                && pat.qself.is_none()
++                && pat.fields.is_empty()
++                && pat.rest.is_some() =>
++        {
++            &pat.path
++        }
++        _ => return false,
++    };
++    path.segments.len() >= 2
++        && path
++            .segments
++            .iter()
++            .all(|segment| matches!(segment.arguments, PathArguments::None))
++}
++fn contains_cfg_macro(tokens: TokenStream) -> bool {
++    let tokens: Vec<_> = tokens.into_iter().collect();
++    tokens.iter().enumerate().any(|(index, token)| match token {
++        proc_macro2::TokenTree::Group(group) => contains_cfg_macro(group.stream()),
++        proc_macro2::TokenTree::Ident(name) if name.to_string().trim_start_matches("r#") == "cfg" => matches!(tokens.get(index + 1), Some(proc_macro2::TokenTree::Punct(mark)) if mark.as_char() == '!'),
++        _ => false,
++    })
++}
++impl Guards<'_> {
++    fn candidate(&mut self, span: Span, tokens: TokenStream) {
++        let row = span.start().line;
++        if row < 2 || row != span.end().line {
++            return;
++        }
++        let Some(reason) = self
++            .lines
++            .get(row - 2)
++            .and_then(|line| line.trim().strip_prefix("// tarpaulin::unreachable: "))
++        else {
++            return;
++        };
++        if row >= 3
++            && self.lines[row - 3]
++                .trim()
++                .starts_with("// tarpaulin::unreachable:")
++        {
++            return;
++        }
++        if reason
++            .split(|c: char| !c.is_ascii_alphabetic())
++            .filter(|word| word.len() >= 2)
++            .count()
++            < 3
++        {
++            return;
++        }
++        // Quotes, stars, backslashes and hashes are deliberately forbidden.
++        // A lookalike in a string/block comment cannot end on this row and
++        // expose a valid AST guard on the immediately following physical row.
++        if reason.trim().len() < 12
++            || !reason
++                .chars()
++                .all(|c| c.is_ascii_alphanumeric() || " .,:;/()=_-".contains(c))
++        {
++            return;
++        }
++        let Some(line) = self.lines.get(row - 1) else {
++            return;
++        };
++        let Ok(physical) = line.parse::<TokenStream>() else {
++            return;
++        };
++        if physical.to_string() != tokens.to_string() {
++            return;
++        }
++        if let Some(frame) = self.frames.last_mut() {
++            frame.rows.insert(row, reason.trim().to_owned());
++        }
++    }
++    fn block_guard(&mut self, block: &Block) {
++        if let [Stmt::Expr(expr, Some(semi))] = block.stmts.as_slice() {
++            if inert_return(expr) {
++                let mut tokens = expr.to_token_stream();
++                semi.to_tokens(&mut tokens);
++                self.candidate(expr.span(), tokens);
++            }
++        }
++    }
++}
++impl<'ast> Visit<'ast> for Guards<'_> {
++    fn visit_item(&mut self, item: &'ast Item) {
++        self.frames.push(Frame::default());
++        visit::visit_item(self, item);
++        let frame = self.frames.pop().unwrap();
++        if !frame.unsafe_attributes {
++            if let Some(parent) = self.frames.last_mut() {
++                parent.rows.extend(frame.rows);
++            } else {
++                self.rows.extend(frame.rows);
++            }
++        }
++    }
++    fn visit_attribute(&mut self, attr: &'ast Attribute) {
++        if !harmless_attribute(attr) {
++            if let Some(frame) = self.frames.last_mut() {
++                frame.unsafe_attributes = true;
++            }
++        }
++    }
++    fn visit_macro(&mut self, mac: &'ast Macro) {
++        if mac
++            .path
++            .segments
++            .last()
++            .is_some_and(|segment| segment.ident.to_string().trim_start_matches("r#") == "cfg")
++            || contains_cfg_macro(mac.tokens.clone())
++        {
++            if let Some(frame) = self.frames.last_mut() {
++                frame.unsafe_attributes = true;
++            }
++        }
++        visit::visit_macro(self, mac);
++    }
++    fn visit_expr_if(&mut self, expr: &'ast ExprIf) {
++        if self.closures == 0 {
++            self.block_guard(&expr.then_branch);
++        }
++        if let Some((_, alternate)) = &expr.else_branch {
++            if let Expr::Block(block) = &**alternate {
++                if self.closures == 0 {
++                    self.block_guard(&block.block);
++                }
++            }
++        }
++        visit::visit_expr_if(self, expr);
++    }
++    fn visit_arm(&mut self, arm: &'ast Arm) {
++        if arm.attrs.is_empty()
++            && qualified_variant(&arm.pat)
++            && (inert_value(&arm.body) || inert_return(&arm.body))
++        {
++            self.candidate(arm.span(), arm.to_token_stream());
++        }
++        visit::visit_arm(self, arm);
++    }
++    fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
++        self.closures += 1;
++        visit::visit_expr_closure(self, expr);
++        self.closures -= 1;
++    }
++    fn visit_expr_async(&mut self, _: &'ast ExprAsync) {}
++}
++fn guard_rows(source: &str) -> HashMap<usize, String> {
++    if !source.contains("// tarpaulin::unreachable: ") {
++        return HashMap::new();
++    }
++    let Ok(file) = parse_file(source) else {
++        return HashMap::new();
++    };
++    if file.attrs.iter().any(|attr| !harmless_attribute(attr)) {
++        return HashMap::new();
++    }
++    let mut guards = Guards {
++        lines: source.lines().collect(),
++        closures: 0,
++        frames: Vec::new(),
++        rows: HashMap::new(),
++    };
++    guards.visit_file(&file);
++    guards.rows
++}
++impl SourceAnalysis {
++    pub(crate) fn collect_unreachable_guards(&mut self) {
++        for (file, analysis) in &mut self.lines {
++            let Ok(source) = std::fs::read_to_string(file) else {
++                continue;
++            };
++            analysis.unreachable_guards = guard_rows(&source)
++                .into_iter()
++                .filter(|(row, _)| {
++                    !analysis
++                        .logical_lines
++                        .iter()
++                        .any(|(from, to)| from == row || to == row)
++                })
++                .collect();
++        }
++    }
++    pub(crate) fn apply_unreachable_guards(
++        analysis: &HashMap<PathBuf, LineAnalysis>,
++        traces: &mut TraceMap,
++    ) {
++        for (file, lines) in analysis {
++            let Some(file_traces) = traces.file_traces_mut(file) else {
++                continue;
++            };
++            let preserved: HashSet<_> = file_traces
++                .iter()
++                .filter(|trace| !matches!(trace.stats, CoverageStat::Line(0)))
++                .map(|trace| trace.line)
++                .collect();
++            for (row, reason) in &lines.unreachable_guards {
++                let row = *row as u64;
++                if preserved.contains(&row) {
++                    tracing::warn!(
++                        "unreachable guard retained: {}:{} reason={}",
++                        file.display(),
++                        row,
++                        reason
++                    );
++                } else if file_traces
++                    .iter()
++                    .any(|trace| trace.line == row && matches!(trace.stats, CoverageStat::Line(0)))
++                {
++                    tracing::info!(
++                        "unreachable guard excluded: {}:{} reason={}",
++                        file.display(),
++                        row,
++                        reason
++                    );
++                }
++            }
++            file_traces.retain(|trace| {
++                !lines
++                    .unreachable_guards
++                    .contains_key(&(trace.line as usize))
++                    || preserved.contains(&trace.line)
++                    || !matches!(trace.stats, CoverageStat::Line(0))
++            });
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    const MARKER: &str = "// tarpaulin::unreachable: parser only emits finite lengths";
++    #[test]
++    fn guard_syntax_is_narrow_and_requires_a_real_reason() {
++        let source = format!(
++            "fn f() -> Option<()> {{\n if false {{\n {MARKER}\n return None;\n }}\n Some(())\n}}"
++        );
++        assert_eq!(
++            guard_rows(&source).keys().copied().collect::<Vec<_>>(),
++            vec![4]
++        );
++        for bad in [
++            "return effect();",
++            "return None; effect();",
++            "return None",
++            "None",
++            "return false; return false;",
++        ] {
++            assert!(
++                guard_rows(&source.replace("return None;", bad)).is_empty(),
++                "{bad}"
++            );
++        }
++        assert!(guard_rows(&source.replace("parser only emits finite lengths", "TODO")).is_empty());
++        assert!(guard_rows(&source.replace("fn f()", "#[cfg(test)] fn f()")).is_empty());
++        assert!(
++            guard_rows(
++                &source
++                    .replace("if false", "if false")
++                    .replace("return None;", "return None;\n effect();")
++            )
++            .is_empty()
++        );
++    }
++    #[test]
++    fn independent_parser_negative_controls() {
++        let cases: serde_json::Value = serde_json::from_str(include_str!(
++            "../../tests/data/unreachable-guard-cases.json"
++        ))
++        .unwrap();
++        for (name, case) in cases.as_object().unwrap() {
++            let expected = case["row"].as_u64().unwrap() as usize;
++            let rows = guard_rows(case["src"].as_str().unwrap());
++            if expected == 0 {
++                assert!(rows.is_empty(), "{name}: {rows:?}");
++            } else {
++                assert_eq!(
++                    rows.keys().copied().collect::<Vec<_>>(),
++                    vec![expected],
++                    "{name}"
++                );
++            }
++        }
++    }
++
++    #[test]
++    fn positive_and_unknown_trace_kinds_are_never_removed() {
++        use crate::traces::{LogicState, Trace};
++        let file = PathBuf::from("guard.rs");
++        let mut lines = LineAnalysis::default();
++        for row in 1..=4 {
++            lines
++                .unreachable_guards
++                .insert(row, "reviewed invariant".into());
++        }
++        let mut map = TraceMap::new();
++        map.add_trace(&file, Trace::new_stub(1));
++        map.add_trace(&file, Trace::new_stub(2));
++        let mut hit = Trace::new_stub(2);
++        hit.stats = CoverageStat::Line(1);
++        map.add_trace(&file, hit);
++        let mut branch = Trace::new_stub(3);
++        branch.stats = CoverageStat::Branch(LogicState::default());
++        map.add_trace(&file, branch);
++        let mut condition = Trace::new_stub(4);
++        condition.stats = CoverageStat::Condition(vec![]);
++        map.add_trace(&file, condition);
++        SourceAnalysis::apply_unreachable_guards(&HashMap::from([(file.clone(), lines)]), &mut map);
++        assert!(!map.contains_location(&file, 1));
++        for row in 2..=4 {
++            assert!(map.contains_location(&file, row));
++        }
++    }
++}
 diff --git a/src/statemachine/instrumented.rs b/src/statemachine/instrumented.rs
 index e4d0dda..583060d 100644
 --- a/src/statemachine/instrumented.rs
@@ -2120,3 +2618,457 @@ index 0000000..86f9bec
 +    0
 +}
 +#[test] fn smoke() { assert_eq!(live(false),0); }
+diff --git a/tests/data/unreachable-guard-cases.json b/tests/data/unreachable-guard-cases.json
+new file mode 100644
+index 0000000..043bd75
+--- /dev/null
++++ b/tests/data/unreachable-guard-cases.json
+@@ -0,0 +1,410 @@
++{
++  "return": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 4
++  },
++  "arm": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 4
++  },
++  "tail_arm": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 4
++  },
++  "crlf": {
++    "src": "fn parse(x: bool) -> Option<i32> {\r\n    if x {\r\n        // tarpaulin::unreachable: parser already rejected this input\r\n        return None;\r\n    }\r\n    Some(7)\r\n}\r\n",
++    "row": 4
++  },
++  "linefeed_in_string": {
++    "src": "const S: &str = \"x\ny\";\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 6
++  },
++  "call": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return side_effect();\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "return_and_stmt": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None; side_effect();\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "stmt_and_return": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        side_effect(); return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "return_and_brace": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None; } else { side_effect();\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "blank": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        \nreturn None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        #[cfg(test)]\nreturn None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "multiline": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return\nNone;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "attribute": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        #[allow(unused)] return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "macro_body": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        foo!(return None;);\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "question": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return side_effect()?;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "nested": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        if x { return None; }\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "dupe": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        // tarpaulin::unreachable: parser already rejected this input\nreturn None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "and_then": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return if side_effect() { None } else { None };\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "brace_block": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        { return None; }\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "nothing": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        \n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_stmt": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        #[cfg(test)]\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "doc": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        /// tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "old_code": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        side_effect(); // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "block_context": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        /* // tarpaulin::unreachable: parser already rejected this input */\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "arm_guard": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto if side_effect() => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_logic": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => side_effect(),\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_two": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => return None, L::Other => side_effect(),\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_trailing": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => return None, L::Other =>\nside_effect(),\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_multi": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto =>\nreturn None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_cfg": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        #[cfg(test)] L::Auto => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_macro": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        foo!() => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "raw_string": {
++    "src": "const S: &str = r###\"fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n\"###;",
++    "row": 0
++  },
++  "cooked_string": {
++    "src": "const S: &str = \"fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n\";",
++    "row": 0
++  },
++  "comment": {
++    "src": "/* /* inner */fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n*/",
++    "row": 0
++  },
++  "macro_body_outer": {
++    "src": "macro_rules! gen { () => { fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n }; }",
++    "row": 0
++  },
++  "cfg_fn": {
++    "src": "#[cfg(test)]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_mod": {
++    "src": "#[cfg(any())]\nmod m {\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n}\n",
++    "row": 0
++  },
++  "cfg_attr": {
++    "src": "#[cfg_attr(test, inline)]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "empty_reason": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable:    \n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "fn_ret": {
++    "src": "fn parse() -> Option<i32> {\n// tarpaulin::unreachable: parser already rejected this input\nreturn None;\n}",
++    "row": 0
++  },
++  "bad_parse": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\npub fn bad( {",
++    "row": 0
++  },
++  "shared_next_line": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None; {\n side_effect();\n}\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "mixed_block": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        side_effect();\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "nested_fn": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        fn inner() {\n            // tarpaulin::unreachable: parser already rejected this input\n            return None;\n        }\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "closure_return": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        let inner = || {\n            // tarpaulin::unreachable: parser already rejected this input\n            return None;\n        };\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "hidden_attribute": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        #[cfg_attr(test, inline)]\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "arm_binding": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto(v) => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_struct_binding": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto { a, .. } => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_unqualified": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        Auto => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_qualified_struct": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto { .. } => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 4
++  },
++  "arm_alternatives": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::A | L::B => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_pattern_wildcard": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        _ => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_guard_pre_marker": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        L::Old if side_effect() =>\n        // tarpaulin::unreachable: parser already rejected this input\n        return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "arm_attribute_pre_marker": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        #[cfg(test)]\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "cfg_if_expr": {
++    "src": "#[cfg(test)]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "bare_false": {
++    "src": "fn parse(x: bool) -> bool {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return false;\n    }\n    true\n}\n",
++    "row": 4
++  },
++  "no_return": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "other_result": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return Some(1);\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "type_path": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return L::None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "trailing_shared": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None; foo!();\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "too_short": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: TODO\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "inline_reason_comment": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input */\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "fn_attribute": {
++    "src": "#[test]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_local_fn": {
++    "src": "mod outer {\n#[cfg(any())]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n}\n",
++    "row": 0
++  },
++  "unexpected_comment": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "duplicate_blank": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n   \n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "inert_attribute": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        #[allow(unused)]\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "punctuation": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: .................\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "raw_identifier": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return r#None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "doctest": {
++    "src": "//! // tarpaulin::unreachable: parser already rejected this input\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        \n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_inner": {
++    "src": "#![cfg(any())]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_arm_guard": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n       // tarpaulin::unreachable: parser already rejected this input\n       L::Auto if cfg!(test) => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "cfg_if": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    #[cfg(test)] if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_impl": {
++    "src": "#[cfg(test)] impl S {\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n}\n",
++    "row": 0
++  },
++  "cfg_trait": {
++    "src": "#[cfg(test)] trait S {\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n}\n",
++    "row": 0
++  },
++  "cfg_const": {
++    "src": "#[cfg(test)] const K: () = {\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n};\n",
++    "row": 0
++  },
++  "cfg_closure": {
++    "src": "#[cfg(test)] fn f(x: L){ let f=||match x {\n // tarpaulin::unreachable: parser already rejected this input\n L::Auto=>None,\n _=>Some(5),\n }; }",
++    "row": 0
++  },
++  "guarded_closure": {
++    "src": "fn f(x: L){ let f=||match x {\n // tarpaulin::unreachable: parser already rejected this input\n L::Auto if side_effect()=>None,\n _=>Some(5),\n }; }",
++    "row": 0
++  },
++  "real_closure": {
++    "src": "fn f(x: L){ let f=||match x {\n // tarpaulin::unreachable: parser already rejected this input\n L::Auto=>None,\n _=>Some(5),\n }; }",
++    "row": 3
++  },
++  "arm_call": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n       // tarpaulin::unreachable: parser already rejected this input\n       L::Auto => return foo(),\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "macro_invocation": {
++    "src": "f! { fn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n }",
++    "row": 0
++  },
++  "cfg_harmless_sibling": {
++    "src": "#[cfg(test)] fn sibling() {}\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 5
++  },
++  "async_body": {
++    "src": "fn test(){async { if x {\n // tarpaulin::unreachable: parser already rejected this input\n return None;\n } };}",
++    "row": 0
++  },
++  "const_proof": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if cfg!(test) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_parent": {
++    "src": "fn f(x:bool)->Option<i32>{if cfg!(test) {if x {\n// tarpaulin::unreachable: parser already rejected this input\nreturn None;\n}} None}",
++    "row": 0
++  },
++  "cfg_flag": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    let t=cfg!(feature=\"demo\"); if t {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_nested": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if matches!(cfg!(test),true) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_match": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match if cfg!(test) { x } else { L::Auto } {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto => return None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "guarded_parent": {
++    "src": "#[ctor] mod test {\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n}",
++    "row": 0
++  },
++  "cfg_raw_ident": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if r#cfg!(test) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "attribute_guard": {
++    "src": "#[test] fn outer() {\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n}",
++    "row": 0
++  },
++  "cfg_fq": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if ::core::cfg!(test) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "arm_struct_extra": {
++    "src": "fn parse(x: L) -> Option<i32> {\n    match x {\n        // tarpaulin::unreachable: parser already rejected this input\n        L::Auto { where_: _, .. } => None,\n        _ => Some(1),\n    }\n}\n",
++    "row": 0
++  },
++  "let_else_shared": {
++    "src": "fn test(x: L)->Option<i32>{ let L::Other=x else {\n // tarpaulin::unreachable: parser already rejected this input\n return None; side_effect();\n }; Some(6) }",
++    "row": 0
++  },
++  "let_else_macro": {
++    "src": "fn test(x: L)->Option<i32>{ let L::Other=x else {\n // tarpaulin::unreachable: parser already rejected this input\n return None!();\n }; Some(6) }",
++    "row": 0
++  },
++  "let_else_call": {
++    "src": "fn test(x: L)->Option<i32>{ let L::Other=x else {\n // tarpaulin::unreachable: parser already rejected this input\n return side_effect();\n }; Some(6) }",
++    "row": 0
++  },
++  "cfg_let_else": {
++    "src": "fn test(x: L)->Option<i32>{ #[cfg(test)] let L::Other=x else {\n // tarpaulin::unreachable: parser already rejected this input\n return None;\n }; Some(6) }",
++    "row": 0
++  },
++  "cfg_fq_nested": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if matches!(::core::cfg!(test),true) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_raw_nested": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if matches!(r#cfg!(test),true) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_fq_raw_combined": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if ::core::r#cfg!(test) {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 0
++  },
++  "cfg_in_string": {
++    "src": "fn parse(x: bool) -> Option<i32> {\n    if x && !matches!(\"cfg!(test)\", \"yes\") {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 4
++  },
++  "cfg_doc": {
++    "src": "#[doc=\"cfg!(test)\"]\nfn parse(x: bool) -> Option<i32> {\n    if x {\n        // tarpaulin::unreachable: parser already rejected this input\n        return None;\n    }\n    Some(7)\n}\n",
++    "row": 5
++  }
++}
+\ No newline at end of file
+diff --git a/tests/unreachable_guard_controls.py b/tests/unreachable_guard_controls.py
+new file mode 100644
+index 0000000..b12c305
+--- /dev/null
++++ b/tests/unreachable_guard_controls.py
+@@ -0,0 +1,31 @@
++import pathlib,subprocess,os,json,hashlib,argparse,tempfile
++parser=argparse.ArgumentParser();parser.add_argument('--binary',type=pathlib.Path,required=True);parser.add_argument('--root',type=pathlib.Path);parser.add_argument('--out',type=pathlib.Path);args=parser.parse_args()
++base=(args.root or pathlib.Path(tempfile.mkdtemp(prefix='tarpaulin-guard-controls-'))).resolve();base.mkdir(parents=True,exist_ok=True)
++out=(args.out or base/'evidence').resolve();out.mkdir(parents=True,exist_ok=True);binary=args.binary.resolve()
++marker='    // tarpaulin::unreachable: fixture callers never supply a zero value\n'
++body='''pub fn checked(value: u8) -> Option<u8> {
++ if value == 0 {
++MARKER    return None;
++ }
++ Some(value)
++}
++'''
++fixtures={
++ 'marked-zero':(body.replace('MARKER',marker)+'#[test] fn smoke() { assert_eq!(checked(5),Some(5)); }\n',0),
++ 'unmarked-zero':(body.replace('MARKER','')+'#[test] fn smoke() { assert_eq!(checked(5),Some(5)); }\n',1),
++ 'marked-positive':(body.replace('MARKER',marker)+'#[test] fn smoke() { assert_eq!(checked(0),None); assert_eq!(checked(5),Some(5)); }\n',0),
++ 'neighbor-zero':(body.replace('MARKER',marker).replace(' Some(value)',' if value == 1 {\n  return None;\n }\n Some(value)')+'#[test] fn smoke() { assert_eq!(checked(5),Some(5)); }\n',1),
++}
++results=[]
++for name,(source,expected) in fixtures.items():
++ p=base/name;(p/'src').mkdir(parents=True,exist_ok=True);(p/'Cargo.toml').write_text('[package]\nname="unreachable-control"\nversion="0.1.0"\nedition="2021"\n');(p/'src/lib.rs').write_text(source)
++ dest=out/name;dest.mkdir(exist_ok=True);cmd=[str(binary),'tarpaulin','--engine','llvm','--timeout','120','--include-files','src/*','--out','Json','--output-dir',str(dest),'--fail-under','100']
++ env=os.environ.copy();env.update(RUSTUP_TOOLCHAIN='1.98.0',CARGO_BUILD_JOBS='2',CARGO_NET_OFFLINE='true',CARGO_TARGET_DIR=str(p/'target'))
++ with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text());traces=next(f['traces'] for f in report['files'] if f['path'][-1]=='lib.rs');counts={t['line']:t['stats']['Line'] for t in traces}
++ if name=='marked-zero':assert 4 not in counts
++ if name=='unmarked-zero':assert counts[3]==0
++ if name=='marked-positive':assert counts[4]>0
++ if name=='neighbor-zero':assert counts[7]==0 and 4 not in counts
++ result={'name':name,'expected_exit':expected,'exit_code':r.returncode,'command':cmd};(dest/'result.json').write_text(json.dumps(result,indent=2)+'\n');results.append(result);print(name,r.returncode,flush=True);assert r.returncode==expected,(name,r.returncode)
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.file_digest(binary.open('rb'),'sha256').hexdigest(),'results':results},indent=2)+'\n')

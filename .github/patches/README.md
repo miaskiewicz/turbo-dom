@@ -123,8 +123,7 @@ The installer now runs the locked source-analysis and dep-info parser suites and
 controls against its actual installed release binary before publishing a cache
 manifest. A cache without the control receipt flag is rejected. Cold/cache and
 product feature lanes still need their own receipts; no historical gate result
-is attributed to the corrected tool. The separate explicit guard-comment
-exclusion proposal is not part of this patch or installer activation.
+is attributed to the corrected tool. The exact guard-comment addition below is a separate reviewed correction in the combined patch.
 
 The source archive has no Git metadata. Upstream coveralls Git-information tests
 therefore require a real Git checkout and are outside the archive installer
@@ -134,3 +133,37 @@ installer keeps the original source-analysis filter, adds the dep-info parser
 suite, and runs all 17 compiled controls against the installed release binary.
 Python assertion optimization is removed from this child environment so the
 control checks cannot silently disappear; the product environment is unchanged.
+
+## Exact reviewed unreachable guard comments
+
+The combined tool source is `c225454365c43443280ab04044c910b8a6d48bcc`, composing
+CFG correction c941 with guard directive 654d88c without broader eligibility.
+The independently reviewed debug binary SHA-256 is
+`59aaa148f456aa0c6c2c286f8a950ed7bf05a49e227cab9a570f4c647fa82cf1`.
+It passed 155 library tests with two existing ignored tests, the 17 CFG controls,
+102 independent parser cases and four compiled guard controls.
+
+A standalone `// tarpaulin::unreachable: reason` immediately preceding an exact
+single-line constant None/false defensive return or qualified enum-variant arm
+may exclude only that line's zero-hit record. Reasons require explanatory words
+and a narrow ASCII syntax. Calls, mixed code, guarded/binding arms, malformed
+reasons, cfg/test/unknown attribute contexts and cfg macros are rejected.
+Positive, mixed and unknown evidence remains. Eligibility is per-lane LLVM line
+coverage only and application follows all that lane's merges. This is an
+explicit reviewed exclusion, not automatic semantic proof or a function skip.
+
+Fresh same-source unfiltered CFG-only versus combined reports were compared for
+all four guard fixtures: exactly the annotated zero row disappeared in two
+cases; no other row or count changed. A marked positive row remained, and both
+unannotated real-zero cases still failed 100 percent. Receipts are under
+`.evidence/mapper-combined-controls/`. These are focused tool qualifications,
+not product gate receipts.
+
+The installer also requires all four exact-guard controls on its actual release
+binary before publishing a cache manifest. Seven product comments in layout
+value parsing were independently reviewed at exact source SHA-256
+`f251945e20ab839880a322973f8243ba1dff1f7a572a7ddd0f8451090fb068e1`.
+Their upstream parser/constructor/control-flow proofs and exact eligibility are
+recorded under `.evidence/astra-unreachable-review/proposed-value-comments-corrected/`.
+Only those seven comments accompany this integration. No runtime statement,
+coverage floor, feature selection or timeout changes.
