@@ -4448,6 +4448,36 @@ mod tests {
     }
 
     #[test]
+    fn row_certificates_refuse_unproved_outer_flow_and_clipped_ancestry() {
+        let row = certified_row();
+        assert!(safe_multi_row_parent(&row));
+        for (ancestor, accepted) in [
+            ("display:block", true),
+            ("display:block;overflow:hidden", false),
+            ("display:block;position:sticky", false),
+        ] {
+            let mut nodes = [element(
+                cascaded(ancestor),
+                vec![StyledNode::Element(row.clone())],
+            )];
+            let ids = identify_sources(&mut nodes);
+            let result = grid_certificates(&nodes, &ids);
+            assert_eq!(result.is_some(), accepted, "{ancestor}");
+            if let Some(certificates) = result {
+                assert_eq!(certificates.len(), 4);
+                assert_eq!(certificates[&ids[2].id].chain.len(), 3);
+            }
+        }
+        // A second visible root leaves the row's outer flow unproved.
+        let mut nodes = [
+            StyledNode::Element(row),
+            element(cascaded("display:block;height:10px"), vec![]),
+        ];
+        let ids = identify_sources(&mut nodes);
+        assert!(grid_certificates(&nodes, &ids).is_none());
+    }
+
+    #[test]
     fn certificate_budget_counts_owner_and_descendant_proof_copies() {
         let mut owner = element(
             cascaded("display:block;width:80px;height:40px;will-change:transform"),
