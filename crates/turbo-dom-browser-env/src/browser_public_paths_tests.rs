@@ -497,3 +497,24 @@ fn public_retired_host_capabilities_do_not_emit_focus_callbacks_or_accept_foreig
         );
     });
 }
+
+#[test]
+fn public_stateful_selector_queries_remain_live_after_large_distinct_workload() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const input=document.createElement('input');input.type='checkbox';document.body.appendChild(input);input.checked=true;
+          const selectors=[];for(let index=0;index<5000;index++)selectors.push('input:checked:not([data-case="'+index+'"])');
+          for(const selector of selectors)if(!input.matches(selector)||document.querySelector(selector)!==input)throw Error('checked selector');
+          input.checked=false;
+          for(const selector of selectors)if(input.matches(selector)||document.querySelector(selector)!==null)throw Error('stale selector');
+          input.checked=true;
+          return JSON.stringify([input.matches(selectors[0]),input.matches(selectors[selectors.length-1]),document.querySelector(selectors[0])===input]);
+        })()"#
+            ),
+            "[true,true,true]"
+        );
+    });
+}
