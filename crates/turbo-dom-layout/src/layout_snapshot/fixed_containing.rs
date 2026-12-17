@@ -4954,4 +4954,19 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn wrapping_alignment_rejects_unresolved_padded_item_keyword() {
+        let mut row = wrapping_row();
+        assert!(safe_wrapping_flex_parent(&row));
+        let StyledNode::Element(owner) = &mut row.children[0] else {
+            unreachable!()
+        };
+        owner.style.set("align-self", " auto ".into());
+        assert!(!safe_wrapping_flex_parent(&row));
+        let StyledNode::Element(owner) = &mut row.children[0] else {
+            unreachable!()
+        };
+        owner.style.set("align-self", "auto".into());
+        assert!(safe_wrapping_flex_parent(&row));
+    }
 }
