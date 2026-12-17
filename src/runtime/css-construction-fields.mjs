@@ -1,6 +1,6 @@
 // DOM inflation assigns these fields as own properties. Check for collisions
 // on the current prototypes every time, even when the hierarchy is unchanged.
-import { Element, HTMLAnchorElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Node, CharacterData, Text, Comment,
+import { Element, HTMLElement, HTMLAnchorElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, Node, CharacterData, Text, Comment,
   DocumentType, DocumentFragment, Document, nativeCssParentAccessorIsOriginal, nativeCssOwnerAccessorIsOriginal, nativeCssKidsAccessorIsOriginal, nativeCssIndexAccessorIsOriginal, nativeCssCacheAccessorIsOriginal, nativeCssDocumentBufferAccessorIsOriginal, nativeCssInertAccessorIsOriginal, nativeCssVersionAccessorIsOriginal } from './dom.mjs';
 import { EventTarget } from './events.mjs';
 
@@ -23,12 +23,13 @@ const characterFields = [...nodeFields, '_data'];
 // the first CSS read must also take the live hierarchy walk.
 const nodeChain = [Node.prototype, EventTarget.prototype, Object.prototype];
 const elementChain = [Element.prototype, ...nodeChain];
+const htmlElementChain = [HTMLElement.prototype, ...elementChain];
 const characterChain = [CharacterData.prototype, ...nodeChain];
 const families = [
   [elementChain, elementFields],
-  [[HTMLInputElement.prototype, ...elementChain], elementFields],
-  [[HTMLTextAreaElement.prototype, ...elementChain], elementFields],
-  [[HTMLAnchorElement.prototype, ...elementChain], elementFields],
+  [[HTMLInputElement.prototype, ...htmlElementChain], elementFields],
+  [[HTMLTextAreaElement.prototype, ...htmlElementChain], elementFields],
+  [[HTMLAnchorElement.prototype, ...htmlElementChain], elementFields],
   [[Text.prototype, ...characterChain], characterFields],
   [[Comment.prototype, ...characterChain], characterFields],
   [[DocumentType.prototype, ...nodeChain], [...nodeFields, 'name', 'publicId', 'systemId']],

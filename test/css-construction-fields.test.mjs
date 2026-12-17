@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Text, Comment, Element, Document, Node, CharacterData } from '../src/runtime/dom.mjs';
+import { Text, Comment, Element, HTMLElement, Document, Node, CharacterData } from '../src/runtime/dom.mjs';
 import * as runtime from '../src/runtime/index.mjs';
 import { cssConstructionFieldCollision as check } from '../src/runtime/css-construction-fields.mjs';
 
@@ -25,6 +25,41 @@ test('shared prototypes are rechecked, preserving first collision order and rest
   }
   assert.equal(reads, 0);
   assert.equal(check(), undefined);
+});
+
+test('HTML superclass collisions stay ordered without reading accessors', () => {
+  let reads = 0;
+  const field = {configurable:true, get(){reads++;}};
+  assert.equal(check(), undefined);
+  try {
+    Object.defineProperty(HTMLElement.prototype, '__sheet', field);
+    assert.equal(check(), '__sheet');
+    Object.defineProperty(Element.prototype, '__shadow', field);
+    assert.equal(check(), '__shadow');
+    delete Element.prototype.__shadow;
+    assert.equal(check(), '__sheet');
+  } finally {
+    delete Element.prototype.__shadow;
+    delete HTMLElement.prototype.__sheet;
+  }
+  assert.equal(reads, 0);
+  assert.equal(check(), undefined);
+});
+
+test('listener and document-view prototype pollution refuses construction without reads', () => {
+  let reads = 0;
+  for (const [owner, field] of [[Node.prototype, '__listeners'], [Document.prototype, 'defaultView']]) {
+    const previous = Object.getOwnPropertyDescriptor(owner, field);
+    try {
+      Object.defineProperty(owner, field, {configurable:true, get(){reads++;}});
+      assert.equal(check(), field);
+    } finally {
+      if (previous) Object.defineProperty(owner, field, previous);
+      else delete owner[field];
+    }
+    assert.equal(check(), undefined);
+  }
+  assert.equal(reads, 0);
 });
 
 test('new ancestry is walked on every read, including before guard initialization', async () => {
@@ -55,6 +90,18 @@ test('new ancestry is walked on every read, including before guard initializatio
   Object.defineProperty(Element.prototype, '__sheet', {configurable:true, value:undefined});
   try { assert.equal(cold(), '__sheet'); }
   finally { delete Element.prototype.__sheet; }
+  for (const [owner, field] of [[Node.prototype, '__listeners'], [Document.prototype, 'defaultView']]) {
+    const previous = Object.getOwnPropertyDescriptor(owner, field);
+    try {
+      Object.defineProperty(owner, field, {configurable:true,get(){reads++;}});
+      assert.equal(cold(), field);
+    } finally {
+      if (previous) Object.defineProperty(owner, field, previous);
+      else delete owner[field];
+    }
+    assert.equal(cold(), undefined);
+  }
+  assert.equal(reads, 0);
   assert.equal(check(), undefined);
 });
 

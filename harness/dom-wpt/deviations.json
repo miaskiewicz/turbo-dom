@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 699
+          "line": 694
         }
       ]
     },
@@ -315,7 +315,7 @@
       "rationale": "The DOM Standard lists DOMError as a removed historical interface and the exact WPT expects it absent. Pinned Chrome 158 instead exposes a constructible DOMError, so browser-env provides its observed interface for Chrome compatibility.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/platform_globals.js",
-        "line": 125
+        "line": 129
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/dom-error/README.md"
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 677
+          "line": 675
         }
       ]
     },
@@ -929,7 +929,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 756
+          "line": 751
         }
       ],
       "documentation": {

@@ -404,14 +404,12 @@ const hostQueueMicrotask = globalThis.queueMicrotask;
 const hostStructuredClone = globalThis.structuredClone;
 
 function materializeLazy(t, k, lazy, touched) {
+  // The caller selected an existing key from these private factory tables.
   const factory = lazy[k] || SHARED_LAZY[k];
-  if (factory) {
-    touched.add(k);
-    const v = factory();
-    t[k] = v;
-    return v;
-  }
-  return undefined;
+  touched.add(k);
+  const v = factory();
+  t[k] = v;
+  return v;
 }
 
 const windowURLTokens = new WeakMap();

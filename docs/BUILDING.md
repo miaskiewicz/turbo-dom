@@ -31,6 +31,11 @@ npm run test:jest
 npm run conformance
 ```
 
+`test:cov` requires 100% lines, 100% functions, and 97.3% branches. Its wrapper
+checks Node's emitted coverage counts exactly: some Node versions truncate
+fractional CLI thresholds. Missing reports or reports with no included source
+files fail the gate.
+
 Parser native/WASM and CSS native/WASM payloads are distinct. Rebuilding the
 parser alone does not prepare the CSS backend. Generated WASM package versions,
 compiled native versions and the JS loader's expected CSS version must agree.

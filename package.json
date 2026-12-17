@@ -117,7 +117,7 @@
     "build:wasm:pkg": "wasm-pack build --target nodejs --out-dir pkg --no-default-features --features wasm-bind",
     "build:wasm:web": "wasm-pack build --target web --out-dir pkg-web --no-default-features --features wasm-bind",
     "test": "npm run check:css:host && node --test 'test/*.mjs'",
-    "test:cov": "npm run check:css:host && node --test --experimental-test-coverage --test-coverage-include='src/runtime/**' --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=97.3 'test/*.mjs'",
+    "test:cov": "npm run check:css:host && node scripts/test-js-coverage.mjs",
     "test:rust": "cargo test -p turbo-dom",
     "test:all": "npm run build && npm run build:css && npm run test:rust && npm test",
     "prepare": "git config core.hooksPath .githooks || true",

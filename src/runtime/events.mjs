@@ -120,11 +120,6 @@ export class Event {
   get target() { return this.#target; }
   get srcElement() { return this.#target; }
 
-  get NONE() { return PHASE_NONE; }
-  get CAPTURING_PHASE() { return PHASE_CAPTURING; }
-  get AT_TARGET() { return PHASE_AT_TARGET; }
-  get BUBBLING_PHASE() { return PHASE_BUBBLING; }
-
   stopPropagation() { eventState(this).stop = true; }
   stopImmediatePropagation() { const state = eventState(this); state.stop = true; state.immediate = true; }
   preventDefault() { const state=eventState(this); if (state.cancelable && !state.passive) state.defaultPrevented = true; }
@@ -847,10 +842,16 @@ for (const type of ON_EVENTS) {
 }
 
 for (const Type of [Event, CustomEvent, EventTarget, UIEvent, MouseEvent, KeyboardEvent, FocusEvent]) exposeInterface(Type);
+// Keep the published key order without creating discarded constant getters.
+const eventPrototypeKeys = Reflect.ownKeys(Event.prototype);
+const eventConstantTail = eventPrototypeKeys.slice(eventPrototypeKeys.indexOf('stopPropagation'))
+  .map(key => [key, Object.getOwnPropertyDescriptor(Event.prototype, key)]);
+for (const [key] of eventConstantTail) Reflect.deleteProperty(Event.prototype, key);
 for (const name of ['NONE','CAPTURING_PHASE','AT_TARGET','BUBBLING_PHASE']) {
   const value = Event[name];
   for (const target of [Event,Event.prototype]) Object.defineProperty(target,name,{value,writable:false,enumerable:true,configurable:false});
 }
+for (const [key, descriptor] of eventConstantTail) Object.defineProperty(Event.prototype, key, descriptor);
 // Capture the complete interface after handler accessors are installed.
 const scopedTargetDescriptors=Object.getOwnPropertyDescriptors(EventTarget.prototype);
 const scopedTargetKeys=Reflect.ownKeys(scopedTargetDescriptors);
