@@ -291,9 +291,9 @@ impl SkiaCanvas {
         let py = u32::from(!pattern.repeat_y);
         let tw = pattern.width + 2 * px;
         let th = pattern.height + 2 * py;
-        let Some(mut tile) = Pixmap::new(tw, th) else {
-            return;
-        };
+        // Parsed patterns have nonzero dimensions and at most 4 MiB of pixels.
+        // Adding a one-pixel border still fits tiny-skia's dimension bounds.
+        let mut tile = Pixmap::new(tw, th).expect("validated pattern dimensions");
         for (i, src) in pattern.rgba.as_chunks::<4>().0.iter().enumerate() {
             let x = i % pattern.width as usize + px as usize;
             let y = i / pattern.width as usize + py as usize;
@@ -332,9 +332,9 @@ impl SkiaCanvas {
         // space using the inverse pattern transform; allocation is bounded by the canvas.
         let mut mask = None;
         if !pattern.repeat_x || !pattern.repeat_y {
-            let Some(mut clip) = tiny_skia::Mask::new(self.pm.width(), self.pm.height()) else {
-                return;
-            };
+            // The live pixmap already proves these dimensions form an IntSize.
+            let mut clip = tiny_skia::Mask::new(self.pm.width(), self.pm.height())
+                .expect("live pixmap dimensions");
             for (i, pixel) in clip.data_mut().iter_mut().enumerate() {
                 let x = (i % self.pm.width() as usize) as f32 + 0.5 - e;
                 let y = (i / self.pm.width() as usize) as f32 + 0.5 - f;
@@ -484,6 +484,80 @@ impl CanvasBackend for SkiaCanvas {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn red_pattern() -> Pattern {
+        Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![255, 0, 0, 255].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+        }
+    }
+
+    #[test]
+    fn pattern_state_transforms_and_stroke_dispatch_render_pixels() {
+        let pattern = red_pattern();
+        let prefix = [Op::FillPattern(pattern.clone()), Op::StrokePattern(pattern)];
+        for draw in [
+            Op::StrokeRect(2.0, 2.0, 8.0, 8.0),
+            Op::Fill,
+            Op::Stroke,
+            Op::FillText {
+                text: "A".into(),
+                x: 2.0,
+                y: 14.0,
+            },
+            Op::StrokeText {
+                text: "A".into(),
+                x: 2.0,
+                y: 14.0,
+            },
+        ] {
+            let mut ops = prefix.to_vec();
+            ops.extend([
+                Op::Save,
+                Op::Scale(1.0, 1.0),
+                Op::Rotate(0.0),
+                Op::Transform([1.0, 0.0, 0.0, 1.0, 1.0, 0.0]),
+                Op::SetTransform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+                Op::ResetTransform,
+                Op::BeginPath,
+                Op::Rect(2.0, 2.0, 8.0, 8.0),
+                draw,
+                Op::Restore,
+            ]);
+            let pixels = replay_rgba(20, 20, &ops).unwrap();
+            assert!(pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|p| p[0] > 0 && p[3] > 0));
+            assert!(pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|p| p[1] == 0 && p[2] == 0));
+        }
+    }
+
+    #[test]
+    fn invalid_pattern_geometry_leaves_destination_unchanged() {
+        let mut backend = SkiaCanvas {
+            pm: Pixmap::new(4, 4).unwrap(),
+        };
+        let subs = [SubPath {
+            pts: vec![(0.0, 0.0), (4.0, 0.0), (4.0, 4.0)],
+            closed: true,
+        }];
+        let mut pattern = red_pattern();
+        backend.fill_pattern(&[], &pattern, Matrix::identity(), 1.0);
+        pattern.transform = [0.0; 6];
+        backend.fill_pattern(&subs, &pattern, Matrix::identity(), 1.0);
+        assert!(backend.pm.data().iter().all(|v| *v == 0));
+    }
 
     #[test]
     fn pattern_repeat_modes_match_chrome158_pixels() {

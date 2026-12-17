@@ -989,6 +989,126 @@ fn last_local(cur: &[(f32, f32)], m: Matrix, fallback: (f32, f32)) -> (f32, f32)
 mod tests {
     use super::*;
 
+    fn snapshot() -> serde_json::Value {
+        serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[1,0,0,1,0,0]}})
+    }
+
+    #[test]
+    fn backend_without_pattern_support_does_not_replace_patterns_with_solid_ink() {
+        #[derive(Default)]
+        struct SolidOnly(usize);
+        impl CanvasBackend for SolidOnly {
+            fn fill(&mut self, _: &[SubPath], _: Rgba) {
+                self.0 += 1;
+            }
+            fn stroke(&mut self, _: &[SubPath], _: Rgba, _: f32) {
+                self.0 += 1;
+            }
+            fn clear(&mut self, _: &[(f32, f32); 4]) {}
+            fn replace_pixel(&mut self, _: i64, _: i64, _: Rgba) {}
+            fn bitmap_size(&self) -> (u32, u32) {
+                (16, 16)
+            }
+        }
+        let pattern = parse_pattern(&snapshot()).unwrap();
+        let mut backend = SolidOnly::default();
+        run(
+            &[
+                Op::FillPattern(pattern.clone()),
+                Op::StrokePattern(pattern),
+                Op::FillRect(0.0, 0.0, 2.0, 2.0),
+                Op::StrokeRect(0.0, 0.0, 2.0, 2.0),
+            ],
+            &mut backend,
+            bundled_fonts(),
+        );
+        assert_eq!(
+            backend.0, 0,
+            "unsupported patterns must not become solid draws"
+        );
+        run(
+            &[
+                Op::FillStyle(Rgba::new(0, 0, 0, 255)),
+                Op::FillRect(0.0, 0.0, 2.0, 2.0),
+            ],
+            &mut backend,
+            bundled_fonts(),
+        );
+        assert_eq!(backend.0, 1);
+    }
+
+    #[test]
+    fn pattern_snapshot_rejects_bad_dimensions_repetition_matrix_and_quality() {
+        for (field, value) in [
+            ("width", serde_json::json!(0)),
+            ("height", serde_json::json!(0)),
+            ("repetition", serde_json::json!("bad")),
+            ("transform", serde_json::json!([1, 0, 0, 1, 0])),
+            ("smoothingQuality", serde_json::json!("ultra")),
+        ] {
+            let mut value_copy = snapshot();
+            value_copy["__canvasPattern"][field] = value;
+            assert!(parse_pattern(&value_copy).is_none(), "{field}");
+            assert!(parse_ops(
+                &serde_json::json!([["fillRect", [0, 0, 1, 1], value_copy]]).to_string()
+            )
+            .is_err());
+        }
+    }
+
+    #[test]
+    fn pattern_transform_log_accepts_only_identity_and_integer_translation() {
+        for (name, args) in [
+            ("scale", serde_json::json!([1, 1])),
+            ("rotate", serde_json::json!([0])),
+            ("transform", serde_json::json!([1, 0, 0, 1, 2, -3])),
+            ("setTransform", serde_json::json!([1, 0, 0, 1, -2, 3])),
+        ] {
+            let log = serde_json::json!([[name, args], ["fillRect", [0, 0, 1, 1], snapshot()]]);
+            let ops = parse_ops(&log.to_string()).unwrap();
+            assert!(matches!(ops.last(), Some(Op::FillRect(..))));
+        }
+        for args in [
+            serde_json::json!([2, 0, 0, 1, 0, 0]),
+            serde_json::json!([1, 0, 0, 1, 0.5, 0]),
+        ] {
+            let log =
+                serde_json::json!([["transform", args], ["fillRect", [0, 0, 1, 1], snapshot()]]);
+            assert_eq!(
+                parse_ops(&log.to_string()).unwrap_err(),
+                "canvas pattern transform is unsupported"
+            );
+        }
+    }
+
+    #[test]
+    fn stroke_snapshot_keeps_its_pattern_before_the_draw() {
+        let value = snapshot();
+        let pattern = parse_pattern(&value).unwrap();
+        let log = serde_json::json!([["strokeRect", [1, 2, 3, 4], null, value]]);
+        assert_eq!(
+            parse_ops(&log.to_string()).unwrap(),
+            [
+                Op::StrokePattern(pattern),
+                Op::StrokeRect(1.0, 2.0, 3.0, 4.0)
+            ]
+        );
+    }
+
+    #[test]
+    fn pattern_log_bounds_total_decoded_pixel_storage() {
+        let mut pattern = snapshot();
+        pattern["__canvasPattern"]["width"] = serde_json::json!(1024);
+        pattern["__canvasPattern"]["height"] = serde_json::json!(1024);
+        pattern["__canvasPattern"]["rgba"] = serde_json::json!(vec![255u8; 4 * 1024 * 1024]);
+        let tuple = serde_json::json!(["fillRect", [0, 0, 1, 1], pattern]);
+        let log = serde_json::Value::Array(vec![tuple; 5]);
+        assert_eq!(
+            parse_ops(&log.to_string()).unwrap_err(),
+            "canvas pattern budget exceeded"
+        );
+    }
+
     #[test]
     fn rgba_accepts_fractional_and_percentage_alpha() {
         // 0..1 fractional alpha.
