@@ -453,4 +453,74 @@ mod tests {
         assert!(result.requests_truncated);
         assert_eq!(result.sources.len(), 1);
     }
+
+    #[test]
+    fn connected_sources_enforce_ancestor_attribute_and_pending_limits() {
+        let omitted = LayerStructuralContent::Unavailable(LayerStructuralOmission::BudgetExceeded);
+        let capture = |tree: &Tree, node| {
+            capture_layer_structural_sources(
+                tree,
+                7,
+                identity(),
+                4,
+                &[source_id(7, node)],
+                1,
+                65_536,
+            )
+            .unwrap()
+            .sources
+            .remove(0)
+            .content
+        };
+        let mut deep = Tree::parse("<body><div id=root></div></body>");
+        let mut leaf = deep.query_selector("#root").unwrap();
+        for _ in 0..256 {
+            let next = deep.create_element("div");
+            deep.append_child(leaf, next);
+            leaf = next;
+        }
+        assert_eq!(capture(&deep, leaf), omitted);
+
+        let mut wide = Tree::parse("<body><div id=root></div></body>");
+        let root = wide.query_selector("#root").unwrap();
+        assert!(matches!(
+            capture(&wide, root),
+            LayerStructuralContent::OuterHtmlUtf16(_)
+        ));
+        for _ in 0..513 {
+            let child = wide.create_comment("");
+            wide.append_child(root, child);
+        }
+        assert_eq!(capture(&wide, root), omitted);
+
+        let mut attrs = Tree::parse("<body><div></div></body>");
+        let root = attrs.query_selector("div").unwrap();
+        for index in 0..129 {
+            attrs.set_attribute(root, &format!("a{index}"), "");
+        }
+        assert_eq!(attrs.local_attributes(root).count(), 129);
+        assert_eq!(capture(&attrs, root), omitted);
+    }
+
+    #[test]
+    fn connected_comment_is_an_explicit_unsupported_source() {
+        let mut tree = Tree::parse("<body></body>");
+        let body = tree.query_selector("body").unwrap();
+        let comment = tree.create_comment("visible source node");
+        tree.append_child(body, comment);
+        let result = capture_layer_structural_sources(
+            &tree,
+            7,
+            identity(),
+            4,
+            &[source_id(7, comment)],
+            1,
+            65_536,
+        )
+        .unwrap();
+        assert_eq!(
+            result.sources[0].content,
+            LayerStructuralContent::Unavailable(LayerStructuralOmission::UnsupportedNode)
+        );
+    }
 }

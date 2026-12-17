@@ -735,4 +735,107 @@ mod tests {
             Err(SvgTextSourceError::InvalidCluster)
         );
     }
+
+    fn coverage_face() -> FontFace {
+        FontFace::from_web_font_bytes(
+            include_bytes!("../assets/fonts/inter/Inter-Regular.otf").to_vec(),
+            "Inter",
+            400,
+            false,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn original_source_count_and_joined_unit_budgets_fail_before_shaping() {
+        let empty = (0..=MAX_SOURCES)
+            .map(|id| SvgTextSource {
+                id: SourceId(id as u64),
+                units: &[],
+            })
+            .collect::<Vec<_>>();
+        assert!(matches!(
+            SvgTextSourceMap::new(&empty),
+            Err(SvgTextSourceError::Budget)
+        ));
+        let units = vec![u16::from(b'a'); MAX_UNITS];
+        assert!(matches!(
+            SvgTextSourceMap::new(&[
+                SvgTextSource {
+                    id: SourceId(1),
+                    units: &units
+                },
+                SvgTextSource {
+                    id: SourceId(2),
+                    units: &[65]
+                },
+            ]),
+            Err(SvgTextSourceError::Budget)
+        ));
+    }
+
+    #[test]
+    fn source_shaping_and_supplied_glyph_work_have_separate_caps() {
+        let units = vec![u16::from(b'a'); MAX_SHAPING_SCALARS + 1];
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &units,
+        }])
+        .unwrap();
+        assert_eq!(
+            map.shape(&coverage_face(), false),
+            Err(SvgTextSourceError::Budget)
+        );
+        let glyphs = vec![glyph(0); MAX_GLYPHS + 1];
+        assert_eq!(map.map_glyphs(&glyphs), Err(SvgTextSourceError::Budget));
+    }
+
+    #[test]
+    fn empty_original_sources_have_empty_geometry_and_no_addressable_glyph() {
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &[],
+        }])
+        .unwrap();
+        assert_eq!(map.map_glyphs(&[]), Ok(Vec::new()));
+        assert_eq!(
+            map.map_glyphs(&[glyph(0)]),
+            Err(SvgTextSourceError::InvalidCluster)
+        );
+        let (geometry, ends) = map
+            .simple_geometry_and_hit_ends(&coverage_face(), 16.0, 10.0, 20.0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(geometry.length, 0.0);
+        assert_eq!(geometry.bbox, [0.0; 4]);
+        assert!(geometry.characters.is_empty() && ends.is_empty());
+    }
+
+    #[test]
+    fn simple_geometry_declines_real_font_fallback_and_ligatures() {
+        let units = [u16::from(b'A')];
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &units,
+        }])
+        .unwrap();
+        let fixture = crate::test_support::ic_fixture_face();
+        assert!(!fixture.has_glyph('A'));
+        assert_eq!(map.simple_geometry(&fixture, 16.0, 0.0, 0.0), Ok(None));
+        let face = FontFace::from_web_font_bytes(
+            include_bytes!("../assets/fonts/pt-serif/PTSerif-Regular.ttf").to_vec(),
+            "PT Serif",
+            400,
+            false,
+        )
+        .unwrap();
+        let units = "fi".encode_utf16().collect::<Vec<_>>();
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(2),
+            units: &units,
+        }])
+        .unwrap();
+        assert!(map.shape(&face, false).unwrap().len() < units.len());
+        assert_eq!(map.simple_geometry(&face, 16.0, 0.0, 0.0), Ok(None));
+    }
 }

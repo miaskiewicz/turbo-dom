@@ -251,3 +251,112 @@ fn union(first: Option<[f64; 4]>, second: Option<[f64; 4]>) -> Option<[f64; 4]> 
         ]),
     }
 }
+
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+    use crate::live::{source_id, testing};
+
+    fn captured() -> (LayerStackSnapshot, usize) {
+        let (tree, snapshot, _) = testing::layout(
+            "<!doctype html><body><div id=p><div style='width:10px;height:20px'></div><div style='width:30px;height:10px'></div><div style='width:0;height:0'></div></div></body>",
+            "body{margin:0}#p{width:100px}", (200.0, 200.0), Some(1.0),
+        );
+        let id = source_id(1, tree.query_selector("#p").unwrap()).0;
+        let layers = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 1,
+                document_id: 1,
+                revision: 1,
+            },
+            100,
+        );
+        let target = layers
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(id))
+            .unwrap()
+            .fragment_id;
+        (layers, target)
+    }
+
+    #[test]
+    fn real_descendant_union_counts_empty_boxes_without_expanding_bounds() {
+        let (layers, target) = captured();
+        let bounds = layers.native_descendant_fragment_bounds(target).unwrap();
+        assert_eq!(bounds.descendant_fragments, 3);
+        assert_eq!(bounds.nonempty_descendant_fragments, 2);
+        assert_eq!(
+            bounds.unclipped_document_bounds,
+            Some([0.0, 0.0, 30.0, 30.0])
+        );
+        let batch = layers.native_descendant_fragment_bounds_batch(100).unwrap();
+        assert_eq!(
+            batch
+                .entries
+                .iter()
+                .find(|entry| entry.target_fragment_id == target),
+            Some(&bounds)
+        );
+        assert_eq!(
+            layers.native_descendant_fragment_bounds(usize::MAX),
+            Err(NativeDescendantBoundsError::TargetUnavailable)
+        );
+    }
+
+    #[test]
+    fn public_descendant_records_fail_closed_when_host_data_is_malformed() {
+        use NativeDescendantBoundsError as Error;
+        let (layers, target) = captured();
+        assert!(layers.native_descendant_fragment_bounds(target).is_ok());
+        let mut duplicate = layers.clone();
+        duplicate.items[1].fragment_id = duplicate.items[0].fragment_id;
+        assert_eq!(
+            duplicate.native_descendant_fragment_bounds(target),
+            Err(Error::InvalidAncestry)
+        );
+        assert_eq!(
+            duplicate.native_descendant_fragment_bounds_batch(100),
+            Err(Error::InvalidAncestry)
+        );
+        let mut roots = layers.clone();
+        roots
+            .items
+            .iter_mut()
+            .find(|item| item.fragment_id == target)
+            .unwrap()
+            .layout_parent = None;
+        assert_eq!(
+            roots.native_descendant_fragment_bounds(target),
+            Err(Error::InvalidAncestry)
+        );
+        assert_eq!(
+            roots.native_descendant_fragment_bounds_batch(100),
+            Err(Error::InvalidAncestry)
+        );
+        for invalid in [f32::NAN, -1.0] {
+            let mut bounds = layers.clone();
+            bounds
+                .items
+                .iter_mut()
+                .find(|item| item.layout_parent == Some(target))
+                .unwrap()
+                .document_bounds[2] = invalid;
+            assert_eq!(
+                bounds.native_descendant_fragment_bounds(target),
+                Err(Error::InvalidBounds)
+            );
+            assert_eq!(
+                bounds.native_descendant_fragment_bounds_batch(100),
+                Err(Error::InvalidBounds)
+            );
+        }
+        let mut truncated = layers;
+        truncated.items_truncated = true;
+        assert_eq!(
+            truncated.native_descendant_fragment_bounds_batch(100),
+            Err(Error::CaptureUnavailable)
+        );
+    }
+}

@@ -5494,10 +5494,16 @@ mod remaining_clip_boundary_tests {
     }
 
     #[test]
-    fn relative_cubic_controls_resolve_like_the_absolute_path() {
-        let relative = path_clip_spec("\"M1 1c2 0 2 2 4 2z\"", 1.0).unwrap();
-        let absolute = path_clip_spec("\"M1 1C3 1 3 3 5 3Z\"", 1.0).unwrap();
-        assert_eq!(relative, absolute);
+    fn relative_curve_controls_resolve_like_the_absolute_paths() {
+        for (relative, absolute) in [
+            ("\"M1 1c2 0 2 2 4 2z\"", "\"M1 1C3 1 3 3 5 3Z\""),
+            ("\"M1 1q2 0 4 2z\"", "\"M1 1Q3 1 5 3Z\""),
+        ] {
+            assert_eq!(
+                path_clip_spec(relative, 1.0).unwrap(),
+                path_clip_spec(absolute, 1.0).unwrap()
+            );
+        }
     }
 
     #[test]

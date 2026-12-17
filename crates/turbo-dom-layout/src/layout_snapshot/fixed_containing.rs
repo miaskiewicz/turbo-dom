@@ -4616,4 +4616,296 @@ mod tests {
             assert!(!safe_multi_grid_parent(&grid), "{flow}");
         }
     }
+
+    fn wrapping_row() -> crate::style::StyledElement {
+        let mut row = certified_row();
+        row.style.set("width", "100px".into());
+        row.style.set("height", "80px".into());
+        row.style.set("flex-wrap", "wrap".into());
+        let StyledNode::Element(sibling) = &mut row.children[1] else {
+            unreachable!()
+        };
+        sibling.children.clear();
+        row
+    }
+
+    #[test]
+    fn wrapping_flex_proof_requires_measured_elements_and_literal_basis() {
+        let row = wrapping_row();
+        assert!(safe_wrapping_flex_parent(&row));
+        let mut no_owner = row.clone();
+        let StyledNode::Element(owner) = &mut no_owner.children[0] else {
+            unreachable!()
+        };
+        owner.style.remove("transform");
+        owner.children.clear();
+        assert!(!safe_wrapping_flex_parent(&no_owner));
+        for basis in ["10%", "5000px", "0.1px"] {
+            let mut bad = row.clone();
+            let StyledNode::Element(owner) = &mut bad.children[0] else {
+                unreachable!()
+            };
+            owner.style.set("flex-basis", basis.into());
+            assert!(!safe_wrapping_flex_parent(&bad), "{basis}");
+        }
+        let mut text = row.clone();
+        text.children[1] = StyledNode::Text("flow".into());
+        assert!(!safe_wrapping_flex_parent(&text));
+        let mut transformed_parent = row.clone();
+        transformed_parent
+            .style
+            .set("transform", "translate(0px,0px)".into());
+        assert!(!safe_wrapping_flex_parent(&transformed_parent));
+        let mut special_wrap = row;
+        special_wrap.style.set("align-content", "flex-start".into());
+        assert!(safe_wrap_profile(&special_wrap));
+        for property in ["width", "height"] {
+            let mut missing = special_wrap.clone();
+            missing.style.remove(property);
+            assert!(!safe_wrap_profile(&missing), "{property}");
+        }
+        let mut text = special_wrap.clone();
+        text.children[1] = StyledNode::Text("flow".into());
+        assert!(!safe_wrap_profile(&text));
+        let mut missing_width = special_wrap.clone();
+        let StyledNode::Element(child) = &mut missing_width.children[1] else {
+            unreachable!()
+        };
+        child.style.remove("width");
+        assert!(!safe_wrap_profile(&missing_width));
+        let mut extra_fixed = special_wrap;
+        let StyledNode::Element(owner) = &mut extra_fixed.children[0] else {
+            unreachable!()
+        };
+        owner.children.push(owner.children[0].clone());
+        assert!(!safe_wrap_profile(&extra_fixed));
+    }
+
+    #[test]
+    fn wrapping_flex_admission_preserves_exact_line_and_item_offsets() {
+        let mut row = wrapping_row();
+        let third = row.children[1].clone();
+        row.children.push(third);
+        row.style.set("height", "123px".into());
+        assert!(safe_wrapping_flex_parent(&row));
+        row.style.set("height", "121px".into());
+        assert!(!safe_wrapping_flex_parent(&row));
+        let mut center = wrapping_row();
+        center.style.set("align-content", "center".into());
+        center.style.set("height", "80.03125px".into());
+        assert!(safe_wrapping_flex_parent(&center));
+        center.style.set("height", "80.015625px".into());
+        assert!(!safe_wrapping_flex_parent(&center));
+        let mut main = wrapping_row();
+        main.style.set("justify-content", "center".into());
+        main.style.set("width", "80.03125px".into());
+        assert!(safe_wrapping_flex_parent(&main));
+        main.style.set("width", "80.015625px".into());
+        assert!(!safe_wrapping_flex_parent(&main));
+        let mut overflow = wrapping_row();
+        overflow.style.set("width", "60px".into());
+        for child in &mut overflow.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-shrink", "0".into());
+        }
+        assert!(safe_wrapping_flex_parent(&overflow));
+        overflow.style.set("justify-content", "center".into());
+        assert!(!safe_wrapping_flex_parent(&overflow));
+        let mut reverse = wrapping_row();
+        reverse.style.set("flex-wrap", "wrap-reverse".into());
+        let StyledNode::Element(owner) = &mut reverse.children[0] else {
+            unreachable!()
+        };
+        owner.style.set("align-self", "normal".into());
+        assert!(safe_wrapping_flex_parent(&reverse));
+    }
+
+    #[test]
+    fn row_profile_rejects_missing_sizes_and_unsupported_explicit_flex() {
+        let row = certified_row();
+        assert!(safe_multi_row_parent(&row));
+        let mut auto_text = row.clone();
+        auto_text.style.set("height", "auto".into());
+        auto_text.children[1] = StyledNode::Text("flow".into());
+        assert!(!safe_multi_row_parent(&auto_text));
+        let mut text = row.clone();
+        text.children[1] = StyledNode::Text("flow".into());
+        assert!(!safe_multi_row_parent(&text));
+        for property in ["width", "height"] {
+            let mut missing = row.clone();
+            let StyledNode::Element(child) = &mut missing.children[1] else {
+                unreachable!()
+            };
+            child.style.set(property, "0px".into());
+            assert!(!safe_multi_row_parent(&missing), "{property}");
+        }
+        let mut huge = row.clone();
+        huge.style.set("height", "1000001px".into());
+        assert!(!safe_multi_row_parent(&huge));
+        let mut factors = row.clone();
+        let StyledNode::Element(owner) = &mut factors.children[0] else {
+            unreachable!()
+        };
+        owner.style.set("flex-grow", "-1".into());
+        assert!(!safe_multi_row_parent(&factors));
+        let mut wrap = wrapping_row();
+        wrap.style.set("align-content", "flex-start".into());
+        let StyledNode::Element(owner) = &mut wrap.children[0] else {
+            unreachable!()
+        };
+        owner.style.set("flex-grow", "1".into());
+        assert!(!safe_multi_row_parent(&wrap));
+        let mut overflow = certified_row();
+        let StyledNode::Element(sibling) = &mut overflow.children[1] else {
+            unreachable!()
+        };
+        sibling.children.clear();
+        for child in &mut overflow.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-shrink", "0".into());
+        }
+        overflow.style.set("width", "100px".into());
+        assert!(safe_multi_row_parent(&overflow));
+        overflow.style.set("justify-content", "center".into());
+        assert!(!safe_multi_row_parent(&overflow));
+        assert_eq!(grid_literal_px("0"), None);
+        assert_eq!(
+            auto_min_leaves(&styled_box(
+                "width:10px",
+                vec![StyledNode::Text("flow".into())]
+            )),
+            None
+        );
+    }
+
+    #[test]
+    fn explicit_grid_tracks_reject_invalid_placement_and_unmeasured_children() {
+        let mut grid = certified_row();
+        grid.style = cascaded(
+            "display:grid;width:160px;grid-template-columns:80px 80px;grid-template-rows:40px",
+        );
+        let StyledNode::Element(sibling) = &mut grid.children[1] else {
+            unreachable!()
+        };
+        sibling.children.clear();
+        assert!(safe_multi_grid_parent(&grid));
+        for (property, value) in [
+            ("column-gap", "0.1px"),
+            ("gap", "0"),
+            ("grid-auto-flow", "row bogus"),
+            ("grid-auto-flow", "row row"),
+        ] {
+            let mut invalid = grid.clone();
+            invalid.style.set(property, value.into());
+            assert!(!safe_multi_grid_parent(&invalid), "{property}: {value}");
+        }
+        for (property, value) in [("width", "0%"), ("width", "bogus"), ("height", "bogus")] {
+            let mut invalid = grid.clone();
+            let StyledNode::Element(child) = &mut invalid.children[1] else {
+                unreachable!()
+            };
+            child.style.set(property, value.into());
+            assert!(
+                !safe_multi_grid_parent(&invalid),
+                "child {property}: {value}"
+            );
+        }
+        let mut text = grid.clone();
+        text.children[1] = StyledNode::Text("flow".into());
+        assert!(!safe_multi_grid_parent(&text));
+        let mut in_flow_text = grid.clone();
+        let StyledNode::Element(child) = &mut in_flow_text.children[1] else {
+            unreachable!()
+        };
+        child.children.push(StyledNode::Text("flow".into()));
+        assert!(!safe_multi_grid_parent(&in_flow_text));
+        let mut no_fixed = grid.clone();
+        let StyledNode::Element(owner) = &mut no_fixed.children[0] else {
+            unreachable!()
+        };
+        owner.children.clear();
+        assert!(!safe_multi_grid_parent(&no_fixed));
+        let mut automatic_row = grid.clone();
+        automatic_row.style.remove("grid-template-rows");
+        let StyledNode::Element(child) = &mut automatic_row.children[1] else {
+            unreachable!()
+        };
+        child.style.set("height", "auto".into());
+        child.children.push(StyledNode::Element(styled_box(
+            "display:block;width:10px;height:10px",
+            vec![],
+        )));
+        assert!(!safe_multi_grid_parent(&automatic_row));
+        let mut bad_height = grid.clone();
+        bad_height.style.remove("grid-template-rows");
+        let StyledNode::Element(child) = &mut bad_height.children[1] else {
+            unreachable!()
+        };
+        child.style.set("height", "bogus".into());
+        assert!(!safe_multi_grid_parent(&bad_height));
+        let mut column = grid.clone();
+        column.style.set("grid-auto-flow", "column".into());
+        column.style.set("transform", "rotate(10deg)".into());
+        assert!(!safe_multi_grid_parent(&column));
+        let mut column_text = grid;
+        column_text.style.set("grid-auto-flow", "column".into());
+        column_text.children[1] = StyledNode::Text("flow".into());
+        assert!(!safe_multi_grid_parent(&column_text));
+        assert!(!safe_single_grid_parent(&styled_box(
+            "display:grid;width:80px;grid-template-columns:80px",
+            vec![]
+        )));
+    }
+    #[test]
+    fn planar_compound_admission_finds_depth_neutral_functions_after_2d_prefix() {
+        let transform = styled(&[("transform", "translate(1px,2px) translate3d(0px,0px,0px)")]);
+        assert!(exact_planar_3d(&transform));
+        assert!(exact_planar_3d(&styled(&[(
+            "transform",
+            "scale(1) rotateZ(90deg)"
+        )])));
+        assert!(!complex_layout(
+            &styled(&[("writing-mode", "horizontal-tb")]),
+            Display::Block
+        ));
+    }
+
+    #[test]
+    fn containing_block_proof_rejects_numeric_spellings_the_layout_parser_cannot_read() {
+        let mut row = certified_row();
+        let set_left = |element: &mut crate::style::StyledElement, value: &str| {
+            let StyledNode::Element(owner) = &mut element.children[0] else {
+                unreachable!()
+            };
+            let StyledNode::Element(fixed) = &mut owner.children[0] else {
+                unreachable!()
+            };
+            fixed.style.set("left", value.into());
+        };
+        set_left(&mut row, "1e1px");
+        assert!(safe_multi_row_parent(&row));
+        set_left(&mut row, "1E1px");
+        assert!(!safe_multi_row_parent(&row));
+        let mut gap = certified_row();
+        gap.style.set("column-gap", "1e1px".into());
+        assert!(safe_multi_row_parent(&gap));
+        gap.style.set("column-gap", "1E1px".into());
+        assert!(!safe_multi_row_parent(&gap));
+        let mut grid = certified_row();
+        grid.style = cascaded(
+            "display:grid;width:160px;grid-template-columns:80px 80px;grid-template-rows:40px",
+        );
+        let StyledNode::Element(sibling) = &mut grid.children[1] else {
+            unreachable!()
+        };
+        sibling.children.clear();
+        set_left(&mut grid, "1e1px");
+        assert!(safe_multi_grid_parent(&grid));
+        set_left(&mut grid, "1E1px");
+        assert!(!safe_multi_grid_parent(&grid));
+    }
 }

@@ -3188,4 +3188,79 @@ mod coverage_tests {
         // `strip_quoted` drops the quoted area-row segment, keeping the track list.
         assert_eq!(strip_quoted("10px 'a b' 1fr").trim(), "10px  1fr".trim());
     }
+
+    #[test]
+    fn empty_column_solver_rejects_real_content_edges_and_percent_bounds() {
+        let check = |container: &[(&str, &str)], child: StyledNode| {
+            let mut pairs = vec![("display", "flex"), ("flex-direction", "column")];
+            pairs.extend_from_slice(container);
+            let tree = build_box_tree(&[el("div", &pairs, vec![child])]);
+            let BoxKind::Block(rows) = &tree.kind else {
+                panic!("block root")
+            };
+            let BoxKind::Flex(items) = &rows[0].kind else {
+                panic!("flex items")
+            };
+            let style = container_style(&rows[0], 200.0, 16.0, None);
+            empty_column_main_size(items, &style, 16.0, 200.0)
+        };
+        let empty = || el("div", &[("flex-basis", "20px")], vec![]);
+        assert_eq!(check(&[], empty()), Some(20.0));
+        assert_eq!(check(&[], text_item("flow content")), None);
+        for pairs in [
+            vec![("flex-basis", "20px"), ("margin-top", "1px")],
+            vec![("flex-basis", "20px"), ("aspect-ratio", "2")],
+        ] {
+            assert_eq!(check(&[], el("div", &pairs, vec![])), None);
+        }
+        for pairs in [vec![("min-height", "10%")], vec![("max-height", "50%")]] {
+            assert_eq!(check(&pairs, empty()), None, "{pairs:?}");
+        }
+    }
+
+    #[test]
+    fn empty_flow_helpers_distinguish_inline_fixed_content_and_replaced_boxes() {
+        let item = |node: StyledNode| {
+            let tree = build_box_tree(&[el("div", &[("display", "flex")], vec![node])]);
+            let BoxKind::Block(rows) = tree.kind else {
+                panic!("block root")
+            };
+            let BoxKind::Flex(mut items) = rows.into_iter().next().unwrap().kind else {
+                panic!("flex items")
+            };
+            items.remove(0)
+        };
+        let fixed_line = item(el(
+            "div",
+            &[],
+            vec![
+                el(
+                    "span",
+                    &[("display", "inline-block"), ("position", "fixed")],
+                    vec![],
+                ),
+                el("br", &[], vec![]),
+            ],
+        ));
+        assert!(matches!(fixed_line.kind, BoxKind::Lines(_)));
+        assert!(has_fixed_out_of_flow_child(&fixed_line));
+        assert!(has_only_out_of_flow_content(&fixed_line));
+        let normal_line = item(text_item("normal"));
+        assert!(!has_fixed_out_of_flow_child(&normal_line));
+        assert!(!has_only_out_of_flow_content(&normal_line));
+        let nested_flex = item(el("div", &[("display", "flex")], vec![]));
+        assert!(!is_empty_flow_content(&nested_flex));
+        assert!(!has_fixed_out_of_flow_child(&nested_flex));
+        let image = item(StyledNode::Element(StyledElement {
+            tag: Tag::Html("img".into()),
+            attrs: vec![Attr {
+                name: "src".into(),
+                value: "x.png".into(),
+            }],
+            style: cs(&[]),
+            children: vec![],
+            source: None,
+        }));
+        assert!(!is_empty_flow_content(&image));
+    }
 }

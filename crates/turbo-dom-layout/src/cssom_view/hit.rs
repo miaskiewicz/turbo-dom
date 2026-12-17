@@ -2060,4 +2060,98 @@ mod clip_tests {
             Ok(false)
         );
     }
+
+    fn coverage_polygon(value: &str) -> crate::layout::value::PolygonClip {
+        let mut style = crate::ComputedStyle::from_pairs([("clip-path", value)]);
+        style.certify_html_clip_reference();
+        style = style.clone().with_native_clip_context_from(&style, 1.0);
+        crate::layout::value::polygon_clip(&style, 100.0, 100.0, 1.0).unwrap()
+    }
+
+    #[test]
+    fn polygon_winding_ignores_short_contours_and_counts_signed_crossings() {
+        let short = coverage_polygon("polygon(0 0,10px 10px)");
+        assert!(!polygon_contains(&short, [5.0, 5.0]));
+        let shape = coverage_polygon("path('M0 0 L10 0 Z M20 20 H80 V80 H20 Z')");
+        assert!(!polygon_contains(&shape, [5.0, 0.0]));
+        assert!(polygon_contains(&shape, [30.0, 30.0]));
+        assert!(polygon_contains(&shape, [20.0, 30.0]));
+        assert!(!polygon_contains(&shape, [90.0, 30.0]));
+        assert!(!polygon_contains(&shape, [f64::NAN, 30.0]));
+        let reverse = coverage_polygon("polygon(evenodd,0 0,0 100%,100% 100%,100% 0)");
+        assert!(polygon_contains(&reverse, [50.0, 50.0]));
+        assert!(!polygon_contains(&reverse, [-1.0, 50.0]));
+    }
+
+    #[test]
+    fn polygon_clip_rejects_split_inline_reference_boxes() {
+        let html = "<!doctype html><body><div style='width:20px'><span id=a style='clip-path:polygon(0 0,100% 0,0 100%)'>many wrapped words here</span></div></body>";
+        let (tree, snapshot, styles) =
+            testing::layout_with_fixture_fonts(html, "", (100.0, 100.0), Some(1.0));
+        let id = testing::id(&tree, "#a");
+        let source = snapshot.source(id).unwrap();
+        assert!(
+            source
+                .fragment_indices
+                .iter()
+                .filter(|&&index| snapshot.fragments()[index].kind == GeometryKind::BorderBox)
+                .count()
+                > 1
+        );
+        assert_eq!(
+            clip_rect_excludes(
+                &snapshot,
+                &styles,
+                id,
+                &BTreeMap::new(),
+                [5.0, 5.0],
+                &mut CubicClipQuery::default()
+            ),
+            Err("polygon clip reference unavailable".into())
+        );
+    }
+
+    #[test]
+    fn svg_arc_clip_reports_approximation_gap_before_native_hit_claim() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:100px;clip-path:path(&quot;M0 50 A50 50 0 0 1 100 50 L50 100 Z&quot;)'></div></body>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let id = testing::id(&tree, "#a");
+        assert!(
+            crate::layout::value::polygon_clip(&styles[&id].style, 100.0, 100.0, 1.0)
+                .unwrap()
+                .approximate_arc
+        );
+        assert_eq!(
+            clip_rect_excludes(
+                &snapshot,
+                &styles,
+                id,
+                &BTreeMap::new(),
+                [50.0, 50.0],
+                &mut CubicClipQuery::default()
+            ),
+            Err("arc clip hit testing unavailable".into())
+        );
+    }
+
+    #[test]
+    fn conservative_cubic_refuses_line_and_curve_near_hulls() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;width:100px;height:100px;clip-path:path(&quot;M0 100 C0 0 100 0 100 100 Z&quot;)'></div></body>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let id = testing::id(&tree, "#a");
+        for point in [[50.0, 100.0], [0.0, 100.0], [50.0, 25.0]] {
+            assert_eq!(
+                clip_rect_excludes(
+                    &snapshot,
+                    &styles,
+                    id,
+                    &BTreeMap::new(),
+                    point,
+                    &mut CubicClipQuery::default()
+                ),
+                Err("cubic clip hit testing unavailable".into()),
+                "{point:?}"
+            );
+        }
+    }
 }
