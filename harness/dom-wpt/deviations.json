@@ -1144,6 +1144,33 @@
         "sha256": "34c37a73f1ee238b7985236fb009f9af067820b24e093f760e8ae525cd7f4d9f",
         "controlId": "option-selected-noop"
       }
+    },
+    {
+      "id": "text-decoder-fatal-reset",
+      "specUrl": "https://encoding.spec.whatwg.org/#dom-textdecoder-decode",
+      "test": {
+        "kind": "direct",
+        "id": "text-decoder-fatal-reset"
+      },
+      "rationale": "The Encoding Standard resets the decoder and BOM check after a fatal error. Chrome 158 retains stream state when stream is true. The native window and worker profiles preserve this distinction. npm delegates to the host decoder.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/text_codecs.rs",
+        "line": 203
+      },
+      "additionalCode": [
+        {
+          "path": "crates/turbo-dom-browser-env/src/platform_globals.js",
+          "line": 669
+        }
+      ],
+      "documentation": {
+        "path": "docs/dom-conformance/text-decoder-fatal-reset.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/text-decoder-fatal-reset-chrome-158.json",
+        "sha256": "882c5ae061ce34e70d57b14caec0a983edac3064ad89d4d780e21221d39b95ea",
+        "controlId": "text-decoder-fatal-reset"
+      }
     }
   ]
 }

@@ -47,6 +47,7 @@ pub enum DomDecision {
     CanvasPlaceholderSize,
     CanvasTrackResize,
     TouchContactBatch,
+    TextDecoderFatalReset,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -87,6 +88,7 @@ impl DomDecision {
         Self::CanvasPlaceholderSize,
         Self::CanvasTrackResize,
         Self::TouchContactBatch,
+        Self::TextDecoderFatalReset,
     ];
     #[must_use]
     pub fn key(self) -> &'static str {
@@ -128,6 +130,7 @@ impl DomDecision {
             Self::CanvasPlaceholderSize => "canvas-placeholder-size",
             Self::CanvasTrackResize => "canvas-track-resize",
             Self::TouchContactBatch => "touch-contact-batch",
+            Self::TextDecoderFatalReset => "text-decoder-fatal-reset",
         }
     }
     #[must_use]
@@ -170,6 +173,7 @@ impl DomDecision {
             "canvas-placeholder-size" => Some(Self::CanvasPlaceholderSize),
             "canvas-track-resize" => Some(Self::CanvasTrackResize),
             "touch-contact-batch" => Some(Self::TouchContactBatch),
+            "text-decoder-fatal-reset" => Some(Self::TextDecoderFatalReset),
             _ => None,
         }
     }

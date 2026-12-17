@@ -452,14 +452,22 @@ fn text_decoder_host_guard_invalid_token_or_view_leaves_split_stream_intact() {
     );
 }
 
-#[test]
-fn text_decoder_fatal_utf16_streams_match_chrome158() {
+fn check_fatal_decoder(worker: bool, mode: DomConformance) {
     use sha2::Digest;
-    let isolate = &mut tests::new_isolate();
-    v8::scope!(let scope,isolate);
+    let isolate = &mut tests::plain_isolate();
+    v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
+    {
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+    }
+    if worker {
+        install_worker_global_scope(scope, context).unwrap();
+    }
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html_checked(scope, "<!doctype html>");
+    if !worker {
+        install_independent_html_checked(scope, "<!doctype html>");
+    }
     v8::tc_scope!(let scope,scope);
     let probe = include_str!("text_decoder_fatal_probe.js");
     let oracle: serde_json::Value =
@@ -475,6 +483,31 @@ fn text_decoder_fatal_utf16_streams_match_chrome158() {
         .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
     let rows: serde_json::Value =
         serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
-    assert_eq!(rows, oracle["result"]);
+    let key = if mode == DomConformance::Spec {
+        "standardExpected"
+    } else {
+        "result"
+    };
+    assert_eq!(rows, oracle[key]);
+    if !worker {
+        branch_coverage::save(scope);
+    }
     reset();
+}
+
+#[test]
+fn text_decoder_fatal_streams_window_match_chrome158() {
+    check_fatal_decoder(false, DomConformance::Chrome158);
+}
+#[test]
+fn text_decoder_fatal_streams_worker_match_chrome158() {
+    check_fatal_decoder(true, DomConformance::Chrome158);
+}
+#[test]
+fn text_decoder_fatal_streams_window_reset_in_spec_mode() {
+    check_fatal_decoder(false, DomConformance::Spec);
+}
+#[test]
+fn text_decoder_fatal_streams_worker_reset_in_spec_mode() {
+    check_fatal_decoder(true, DomConformance::Spec);
 }

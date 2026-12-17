@@ -666,6 +666,13 @@
         d.nativeToken = null; d.doNotFlush = false;
         throw new TypeErr('TextDecoder stream state is unavailable');
       }
+      // DOM-DEVIATION:text-decoder-fatal-reset
+      // Only a fatal streaming error in spec mode returns this reset signal.
+      if (out === true) {
+        d.nativeToken = null;
+        d.doNotFlush = false;
+        decodeThrow();
+      }
       if (!stream) d.nativeToken = null;
       if (out === null) decodeThrow();
     }

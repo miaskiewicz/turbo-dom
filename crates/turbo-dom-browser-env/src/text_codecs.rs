@@ -199,6 +199,11 @@ pub(super) fn native<'s>(
         if let Some(value) = v8::String::new(scope, &out) {
             rv.set(value.into());
         }
+    } else if !last && dom_conformance(scope).uses_standard(DomDecision::TextDecoderFatalReset) {
+        // DOM-DEVIATION:text-decoder-fatal-reset
+        // Signal a fresh decoder and BOM check on the next call. Chrome
+        // retains stream state after a fatal error with stream=true.
+        rv.set_bool(true);
     } else {
         rv.set(v8::null(scope).into());
     }
