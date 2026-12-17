@@ -284,4 +284,67 @@ mod tests {
             Err(NativeLayerClipAabbError::InvalidGeometry)
         );
     }
+    #[test]
+    fn real_unclipped_box_reports_no_clip() {
+        let (tree, snapshot, _) = testing::layout(
+            "<!doctype html><body style='margin:0'><div id=t style='width:10px;height:20px'></div></body>",
+            "", (100.0, 100.0), Some(1.0),
+        );
+        let stack = snapshot.capture_layer_stack(identity(), 10_000);
+        let source = testing::id(&tree, "#t").0;
+        let item = stack
+            .items
+            .iter()
+            .find(|item| {
+                item.source_id == Some(source) && item.kind == LayerFragmentKind::BorderBox
+            })
+            .unwrap();
+        let observation = stack
+            .native_rect_clip_aabb_observation(
+                &identity(),
+                item.fragment_id,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+            )
+            .unwrap();
+        assert_eq!(observation.relation, NativeLayerClipAabbRelation::NoClip);
+        assert_eq!(observation.clips_examined, 0);
+    }
+
+    #[test]
+    fn real_extreme_translation_rejects_collapsed_clip_corners() {
+        for (translation, invalid) in [("100px", false), ("1e38px", true)] {
+            let html = format!("<!doctype html><body style='margin:0'><div style='position:relative;overflow:hidden;width:20px;height:20px;transform:translateX({translation})'><div id=t style='position:absolute;width:10px;height:10px'></div></div></body>");
+            let (tree, snapshot, _) = testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+            let stack = snapshot.capture_layer_stack(identity(), 10_000);
+            let source = testing::id(&tree, "#t").0;
+            let item = stack
+                .items
+                .iter()
+                .find(|item| {
+                    item.source_id == Some(source) && item.kind == LayerFragmentKind::BorderBox
+                })
+                .unwrap();
+            let observed = stack.native_rect_clip_aabb_observation(
+                &identity(),
+                item.fragment_id,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+            );
+            if invalid {
+                let chain = stack.native_rect_clip_chain(item.fragment_id).unwrap();
+                assert_eq!(chain.clips.len(), 1);
+                assert_eq!(chain.clips[0].clip.rect[2..], [20.0, 20.0]);
+                let [a, b, c, d, x, _] = chain.clips[0].owner_layout_transform;
+                assert_eq!(a * d - b * c, 1.0);
+                assert!(x.is_finite() && x > 1e37);
+                assert_eq!(observed, Err(NativeLayerClipAabbError::InvalidGeometry));
+            } else {
+                assert_eq!(
+                    observed.unwrap().relation,
+                    NativeLayerClipAabbRelation::IntersectsAll
+                );
+            }
+        }
+    }
 }

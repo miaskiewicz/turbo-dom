@@ -394,4 +394,28 @@ mod tests {
             Err(NativeLayerClipRegionError::InvalidGeometry)
         );
     }
+    #[test]
+    fn real_zero_axis_overflow_clip_has_empty_region() {
+        for (width, height) in [(0, 20), (20, 0), (20, 20)] {
+            let html = format!("<!doctype html><body style='margin:0'><div style='position:relative;overflow:hidden;width:{width}px;height:{height}px'><div id=t style='position:absolute;width:10px;height:10px'></div></div></body>");
+            let (tree, snapshot, _) = testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+            let stack = snapshot.capture_layer_stack(identity(), 10_000);
+            let id = target(&stack, testing::id(&tree, "#t").0);
+            let region = stack
+                .native_rect_clip_region(
+                    &identity(),
+                    id,
+                    [0.0, 0.0],
+                    LayerNestedScrollEvidence::AllZero,
+                )
+                .unwrap();
+            assert_eq!(region.clips_examined, 1);
+            if width == 0 || height == 0 {
+                assert_eq!(region.polygon, Vec::<Point>::new());
+                assert_eq!(region.area, 0.0);
+            } else {
+                assert_eq!(region.area, 100.0);
+            }
+        }
+    }
 }
