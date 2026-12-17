@@ -872,6 +872,7 @@ fn conservative_cubic_hit(
     for segment in path.segments() {
         count += 1;
         if count > 16 {
+            // tarpaulin::unreachable: at most sixteen polygon points emit at most sixteen closed path segments
             return None;
         }
         match segment {
