@@ -2154,4 +2154,137 @@ mod clip_tests {
             );
         }
     }
+
+    #[test]
+    fn conservative_cubic_ignores_real_move_only_contours() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;width:100px;height:100px;clip-path:path(&quot;M1 1 M0 100 C0 0 100 0 100 100 Z&quot;)'></div></body>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let id = testing::id(&tree, "#a");
+        let border = snapshot
+            .fragments()
+            .iter()
+            .find(|fragment| {
+                fragment.source_id == Some(id) && fragment.kind == GeometryKind::BorderBox
+            })
+            .unwrap();
+        let polygon =
+            crate::layout::value::polygon_clip(&styles[&id].style, 100.0, 100.0, 1.0).unwrap();
+        assert_eq!(polygon.contour_starts, [0, 1]);
+        for (point, inside) in [([50.0, 60.0], true), ([50.0, 10.0], false)] {
+            assert_eq!(
+                conservative_cubic_hit(
+                    &snapshot,
+                    &styles,
+                    id,
+                    border,
+                    &BTreeMap::new(),
+                    point,
+                    &polygon
+                ),
+                Some(inside)
+            );
+        }
+    }
+
+    #[test]
+    fn conservative_cubic_refuses_cross_owner_native_border_joins() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;width:100px;height:100px;clip-path:path(&quot;M0 100 C0 0 100 0 100 100 Z&quot;)'></div><div id=b style='position:absolute;width:100px;height:100px;transform:translateX(10px)'></div></body>";
+        let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+        let id = testing::id(&tree, "#a");
+        let polygon =
+            crate::layout::value::polygon_clip(&styles[&id].style, 100.0, 100.0, 1.0).unwrap();
+        let border = |owner| {
+            snapshot
+                .fragments()
+                .iter()
+                .find(|fragment| {
+                    fragment.source_id == Some(owner) && fragment.kind == GeometryKind::BorderBox
+                })
+                .unwrap()
+        };
+        assert_eq!(
+            conservative_cubic_hit(
+                &snapshot,
+                &styles,
+                id,
+                border(id),
+                &BTreeMap::new(),
+                [50.0, 60.0],
+                &polygon
+            ),
+            Some(true)
+        );
+        let body = testing::id(&tree, "body");
+        let sibling = testing::id(&tree, "#b");
+        assert_ne!(
+            snapshot.source(id).unwrap().path.len(),
+            border(body).source_ancestors.len() + 1
+        );
+        assert_eq!(
+            snapshot.source(id).unwrap().path.len(),
+            border(sibling).source_ancestors.len() + 1
+        );
+        assert_ne!(
+            snapshot
+                .native_world_transform(border(sibling).index)
+                .unwrap(),
+            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+        );
+        for owner in [body, sibling] {
+            assert_eq!(
+                conservative_cubic_hit(
+                    &snapshot,
+                    &styles,
+                    id,
+                    border(owner),
+                    &BTreeMap::new(),
+                    [50.0, 60.0],
+                    &polygon
+                ),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn conservative_cubic_bounds_real_fragment_ancestry_work() {
+        let mut html = "<!doctype html><body style='margin:0'>".to_owned();
+        // The anonymous root adds a fragment beyond the 64 source ancestors.
+        for _ in 0..62 {
+            html.push_str("<div>");
+        }
+        html.push_str("<div id=a style='width:100px;height:100px;clip-path:path(&quot;M0 100 C0 0 100 0 100 100 Z&quot;)'></div>");
+        html.push_str(&"</div>".repeat(62));
+        let (tree, snapshot, styles) = testing::certified_clip_layout(&html);
+        let id = testing::id(&tree, "#a");
+        let border = snapshot
+            .fragments()
+            .iter()
+            .find(|fragment| {
+                fragment.source_id == Some(id) && fragment.kind == GeometryKind::BorderBox
+            })
+            .unwrap();
+        let mut index = Some(border.index);
+        let mut depth = 0;
+        while let Some(current) = index {
+            depth += 1;
+            index = snapshot.fragments()[current].parent;
+        }
+        assert_eq!(border.source_ancestors.len(), 64);
+        assert!(depth > 65, "actual fragment depth {depth}");
+        let polygon =
+            crate::layout::value::polygon_clip(&styles[&id].style, 100.0, 100.0, 1.0).unwrap();
+        assert_eq!(
+            conservative_cubic_hit(
+                &snapshot,
+                &styles,
+                id,
+                border,
+                &BTreeMap::new(),
+                [50.0, 60.0],
+                &polygon
+            ),
+            None
+        );
+    }
 }
