@@ -838,4 +838,56 @@ mod tests {
         assert!(map.shape(&face, false).unwrap().len() < units.len());
         assert_eq!(map.simple_geometry(&face, 16.0, 0.0, 0.0), Ok(None));
     }
+
+    #[test]
+    fn simple_geometry_declines_real_font_with_negative_ascender() {
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &[u16::from(b'a')],
+        }])
+        .unwrap();
+        let face = FontFace::from_bytes(
+            include_bytes!("../assets/fonts/ic-fixture/UnusableMetrics.ttf").to_vec(),
+            "Unusable Metrics",
+            400,
+            false,
+        )
+        .unwrap();
+        assert!(face.has_glyph('a'));
+        assert_eq!(map.shape(&face, false).unwrap().len(), 1);
+        assert!(face.html_metrics(16.0).ascent < 0.0);
+        assert_eq!(map.simple_geometry(&face, 16.0, 0.0, 0.0), Ok(None));
+        assert!(map
+            .simple_geometry(&crate::test_support::ic_fixture_face(), 16.0, 0.0, 0.0)
+            .unwrap()
+            .is_some());
+    }
+
+    #[test]
+    fn simple_geometry_declines_real_equal_count_multi_character_clusters() {
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &[u16::from(b'a'), u16::from(b'b')],
+        }])
+        .unwrap();
+        let face = FontFace::from_bytes(
+            include_bytes!("../assets/fonts/ic-fixture/AsciiCluster.ttf").to_vec(),
+            "ASCII Cluster",
+            400,
+            false,
+        )
+        .unwrap();
+        let glyphs = map.shape(&face, false).unwrap();
+        assert_eq!(glyphs.len(), 2);
+        assert_eq!(
+            glyphs
+                .iter()
+                .map(|glyph| glyph.glyph.glyph_id)
+                .collect::<Vec<_>>(),
+            [2, 3]
+        );
+        assert!(glyphs.iter().all(|glyph| glyph.glyph.cluster == 0));
+        assert_eq!(glyphs[0].sources[0].end - glyphs[0].sources[0].start, 2);
+        assert_eq!(map.simple_geometry(&face, 16.0, 0.0, 0.0), Ok(None));
+    }
 }
