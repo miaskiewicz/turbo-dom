@@ -292,7 +292,8 @@ mod tests {
             ComputedStyle, Diagnostics, FontRegistry, ImageCtx, NoImages, StyledElement,
             StyledNode, Tag,
         };
-        let fonts = FontRegistry::new();
+        let mut fonts = FontRegistry::new();
+        fonts.add(crate::test_support::go());
         let images = ImageCtx {
             resolver: &NoImages,
             body_height: None,
@@ -301,7 +302,11 @@ mod tests {
             tag: Tag::Html("div".into()),
             source: None,
             attrs: vec![],
-            style: ComputedStyle::from_pairs([("display", "block"), ("font-size", "1e100px")]),
+            style: ComputedStyle::from_pairs([
+                ("display", "block"),
+                ("font-family", "Go"),
+                ("font-size", "1e100px"),
+            ]),
             children: vec![StyledNode::Text("hello".to_owned().into())],
         })];
         let snapshot = snapshot_styled_tree(
