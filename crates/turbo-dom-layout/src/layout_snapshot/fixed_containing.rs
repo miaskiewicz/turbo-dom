@@ -5038,4 +5038,45 @@ mod tests {
         assert!(!safe_multi_row_parent(row));
         assert!(grid_certificates(&nodes, &ids).unwrap().is_empty());
     }
+    #[test]
+    fn inferred_grid_percentage_must_resolve_at_the_actual_track_size() {
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut owner = styled_box(
+            "display:block;width:100%;height:40px;transform:translate(1px,2px)",
+            vec![fixed],
+        );
+        let mut grid = styled_box(
+            "display:grid;width:4096px;grid-template-columns:4096px",
+            vec![StyledNode::Element(owner.clone())],
+        );
+        assert!(safe_single_grid_parent(&grid));
+        owner
+            .style
+            .set("width", "1000000000000000000000000000000000000%".into());
+        assert!(safe_inferred_grid_item(&owner));
+        assert!(relative_grid_width(&owner, 1.0).is_some());
+        assert_eq!(relative_grid_width(&owner, 4096.0), None);
+        grid.children[0] = StyledNode::Element(owner);
+        assert!(!safe_single_grid_parent(&grid));
+    }
+    #[test]
+    fn row_normalization_budget_does_not_hide_unpruned_owner_whitespace() {
+        for (spaces, accepted) in [(4087, true), (4090, false)] {
+            let mut row = certified_row();
+            let StyledNode::Element(owner) = &mut row.children[0] else {
+                unreachable!()
+            };
+            owner
+                .children
+                .extend(vec![StyledNode::Text(" ".into()); spaces]);
+            // The child fits its own pruning budget in both cases.
+            assert!(safe_grid_item(owner));
+            // Only the smaller whole row fits its separate pruning budget.
+            assert_eq!(proof_without_whitespace(&row).is_some(), accepted);
+            assert_eq!(safe_multi_row_parent(&row), accepted, "{spaces}");
+        }
+    }
 }
