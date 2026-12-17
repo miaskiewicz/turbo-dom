@@ -258,6 +258,9 @@ mod pointer_events;
 #[path = "typed_om.rs"]
 mod typed_om;
 pub use pointer_events::{host_pointer, PointerLockPolicy};
+#[path = "touch_device.rs"]
+mod touch_device;
+pub use touch_device::{host_touch, TouchError, TouchPhase, TouchPoint, TouchResult};
 #[cfg(test)]
 #[path = "canvas_draw_element_tests.rs"]
 mod canvas_draw_element_tests;
@@ -5284,6 +5287,7 @@ fn focus_event_with_origin(
         )
         .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
     {
+        touch_device::focus_origin(scope,event);
         dispatch_host_event(scope, event, node);
     }
 }
@@ -16725,3 +16729,7 @@ mod browser_public_paths_tests;
 #[cfg(test)]
 #[path = "incoming_node_contract_tests.rs"]
 mod incoming_node_contract_tests;
+
+#[cfg(test)]
+#[path = "touch_device_tests.rs"]
+mod touch_device_tests;

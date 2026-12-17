@@ -142,6 +142,7 @@ the shared binding probe covers both runtimes and concurrent modes.
 | `pi-attribute-trailing-markup` | Reject malformed pseudo-attribute data | Retain attributes before raw terminator |
 | `pi-attribute-reparse-order` | Source order | Pinned Blink bucket order |
 | `tokenlist-empty-update` (npm only) | Keep absent attribute absent for empty token set | Write empty attribute and emit mutation |
+| [`touch-contact-batch`](dom-conformance/touch-contact-batch.md) (native and npm) | Group simultaneous touch changes by target | Split down and up by contact as observed through Chrome CDP |
 | `legacy-domerror` | Interface absent | Pinned constructible interface present |
 | `attribute-node-prefix` | Replacement Attr name becomes element slot name | Preserve element slot name independently of Attr name |
 | `attribute-null-namespace-priority` | First matching qualified name | Null namespace match wins |

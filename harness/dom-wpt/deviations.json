@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6488
+          "line": 6501
         }
       ]
     },
@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 694
+          "line": 695
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1547
+          "line": 1556
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1498
+          "line": 1507
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1402
+          "line": 1411
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1411
+          "line": 1420
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6489
+          "line": 6502
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6490
+          "line": 6503
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6491
+          "line": 6504
         }
       ]
     },
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 675
+          "line": 676
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1942
+          "line": 1951
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1969
+          "line": 1978
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6492
+          "line": 6505
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6493
+          "line": 6506
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6494
+          "line": 6507
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6495
+          "line": 6508
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6496
+          "line": 6509
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6497
+          "line": 6510
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6498
+          "line": 6511
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6499
+          "line": 6512
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6500
+          "line": 6513
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6501
+          "line": 6514
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2006
+          "line": 2015
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1672
+        "line": 1681
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6776
+          "line": 6789
         }
       ]
     },
@@ -774,12 +774,12 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 5987
+        "line": 5991
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6360
+          "line": 6373
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7177
+        "line": 7190
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -883,7 +883,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 202
+          "line": 203
         }
       ]
     },
@@ -897,7 +897,7 @@
       "rationale": "Selectors Level4 requires s and S to force case-sensitive attribute-value matching independent of HTML defaults. Pinned Chrome158 rejects the direct syntax. The selected private policy preserves this Chrome admission behavior and admits the standard flag in spec DOM queries.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 4416
+        "line": 4419
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-legacy-selector/README.md"
@@ -929,7 +929,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 751
+          "line": 752
         }
       ],
       "documentation": {
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3775
+        "line": 3788
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7149
+        "line": 7162
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1095,6 +1095,33 @@
         "path": "harness/dom-wpt/oracles/canvas-capture-chrome-158.json",
         "sha256": "b4077324ee97b0581ed35a4c9df44f82080c229e941f28a8f369d50b313449be",
         "controlId": "canvas-track-resize"
+      }
+    },
+    {
+      "id": "touch-contact-batch",
+      "specUrl": "https://www.w3.org/TR/touch-events/#dom-touchevent-changedtouches",
+      "test": {
+        "kind": "direct",
+        "id": "touch-contact-batch"
+      },
+      "rationale": "The simultaneous tick in the touch-events multi-tap WPT expects a grouped touchend. Chrome 158 CDP separates both down and up by contact while grouping move and cancel. The Chrome profile replays that measured transport behavior. Spec mode groups contacts changed in one tick by target.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/touch_device.rs",
+        "line": 601
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/touch-device.mjs",
+          "line": 464
+        }
+      ],
+      "documentation": {
+        "path": "docs/dom-conformance/touch-contact-batch.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/touch-batch-chrome-158.json",
+        "sha256": "9f0a6c70be6e3bede73e71f3e30c870aef7652f066e45a8036e4331b82832822",
+        "controlId": "touch-contact-batch"
       }
     }
   ]

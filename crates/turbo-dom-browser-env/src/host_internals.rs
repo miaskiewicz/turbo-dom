@@ -203,6 +203,7 @@ pub fn retire_context(context: v8::Local<v8::Context>) {
     crate::browser_env::drag_operation::retire_document(current_document_id());
     DOM.with(|state| {
         if let Some(state) = state.borrow_mut().as_mut() {
+            state.pointer.touch = Default::default();
             state.browsing_context = false;
         }
     });

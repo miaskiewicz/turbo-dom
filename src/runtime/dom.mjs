@@ -1,3 +1,4 @@
+import {changeCapture,hasCapture,resetTouchDevice} from './touch-device.mjs';
 import {exposeInterface} from './webidl-descriptors.mjs';
 import {documentExecutionInserted,documentExecutionParsed,documentExecutionCloned,documentExecutionAttribute} from './document-execution-host.mjs';
 import {readHostedFrame} from './frame-host.mjs';
@@ -249,7 +250,7 @@ const nsUri = (short) => (short === '' ? HTML_NS : short === 'svg' ? SVG_NS : sh
 const nsShort = (uri) => (uri === HTML_NS ? '' : uri === SVG_NS ? 'svg' : uri === MATHML_NS ? 'math' : 'ns:' + (uri ?? ''));
 
 // A DOMException (a plain Error with its name where the host has none, e.g. a bare V8).
-function domError(name, message) {
+export function domError(name, message) {
   if (typeof DOMException === 'function') return new DOMException(message, name);
   const error = new Error(message);
   error.name = name;
@@ -510,6 +511,14 @@ function focusedInRoot(active, root) {
   return null;
 }
 
+export function readHostFocus(doc) {
+  const descriptor = cssNodeDescriptor(doc, '__active');
+  if (!descriptor?.writable) throw domError('InvalidStateError','Invalid host focus slot');
+  return cssFocusStatus(doc) === false ? null : descriptor.value;
+}
+export function applyHostFocus(doc,target) {
+  cssOriginApply(METHOD.setActive,doc,[target]);
+}
 function clearDisconnectedFocus(doc) {
   const field = doc && cssNodeDescriptor(doc, '__active');
   const active = field?.value;
@@ -2782,8 +2791,11 @@ export class Element extends Node {
   get hreflang() { return this.getAttribute('hreflang') ?? ''; }
   get target() { return this.getAttribute('target') ?? ''; } set target(v) { this.setAttribute('target', v); }
 
-  // pointer capture + animations (no-op honest stubs)
-  setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return false; }
+  setPointerCapture(id) { changeCapture(this,id,true,arguments.length); }
+  releasePointerCapture(id) { changeCapture(this,id,false,arguments.length); }
+  hasPointerCapture(id) { return hasCapture(this,id,arguments.length); }
+
+  // animations (no-op stubs)
   animate() { return { play() {}, pause() {}, cancel() {}, finish() {}, finished: Promise.resolve(), onfinish: null, cancel_: null }; }
   getAnimations() { return []; }
   requestFullscreen() { return Promise.resolve(); }
@@ -3686,6 +3698,7 @@ function buildHtmlPiDocumentKids(doc, result, buffer) {
   return {children,inert};
 }
 export function loadHtmlDocument(doc, soa, exact) {
+  resetTouchDevice(doc);
   if (!exact) return doc.__load(soa);
   if (!isRuntimeDocument(doc) || !cssOriginApply(cssOriginHas,htmlPiDocumentRecords,[exact])) throw new TypeError('Invalid PI document records');
   const buffer=new Buffer(soa), built=buildHtmlPiDocumentKids(doc,exact,buffer);

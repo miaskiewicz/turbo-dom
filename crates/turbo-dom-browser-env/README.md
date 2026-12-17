@@ -760,3 +760,40 @@ host after restoring the context; serializing an already installed host is not
 supported. The classic WPT probe enables this
 provider only when `TURBO_DOM_WPT_EXPERIMENTAL_FILE_HOST` is set; results under
 that switch are experimental and do not establish full File API conformance.
+
+## Trusted touch input
+
+`browser_env::host_touch(scope, document, phase, points, activate, focus)`
+delivers changed contacts for a single physical document. The embedder must
+activate the isolate, enter the current frame context and supply hit-tested
+light-DOM elements. Keep a contact's identifier stable until End or Cancel.
+Use at most ten live contacts. Supply frame-local CSS pixel client and page
+coordinates, screen coordinates, radii, pressure, and recognized tap count.
+Set `internal_hit` on Start only when the hit is a user-agent control part such
+as a text editor. Its exposed host receives retargeted events while the internal
+part holds implicit capture.
+
+Use `TouchPhase::Start`, `Move`, `End` or `Cancel` with a slice of `TouchPoint`.
+The host owns gesture recognition, coordinate adjustment and scrolling.
+A Move is a recognized manipulation and suppresses tap compatibility. Cancel
+when scrolling takes the gesture. The Chrome profile splits simultaneous
+down/up changes by contact as observed through Chrome 158 CDP. Spec mode
+groups changes within a tick by target.
+
+Both host hooks take a scope and a V8 object. On End, `activate` receives
+the document before events. Grant host activation and call
+`notify_user_activation` once. After an uncanceled compatibility mousedown,
+`focus` receives the hit element. Use the host's normal focus policy and a
+captured focus intrinsic. Never look up guest-replaced methods.
+
+`TouchResult` reports pointer IDs in submitted order, whether a touch event
+was prevented, and whether a click was sent. Invalid batches fail before
+events. `TouchError::Interrupted` abandons the current device contacts if
+delivery becomes unsafe. Retire a context with `host_internals::retire_context`
+when its frame is removed or navigates. Stop routing its input at that point.
+
+A light-DOM touch may explicitly capture the pointer on a connected shadow
+descendant. Starting or hit-testing a touch directly inside a shadow tree is
+unsupported until TouchLists can be retargeted per listener. The host still
+owns modal and disabled-control policy, cross-frame coordinates, physical
+device routing, tap timing, movement thresholds and UA gesture adjustment.

@@ -46,6 +46,7 @@ pub enum DomDecision {
     ScreenOrientationUnlockActivity,
     CanvasPlaceholderSize,
     CanvasTrackResize,
+    TouchContactBatch,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -85,6 +86,7 @@ impl DomDecision {
         Self::ScreenOrientationUnlockActivity,
         Self::CanvasPlaceholderSize,
         Self::CanvasTrackResize,
+        Self::TouchContactBatch,
     ];
     #[must_use]
     pub fn key(self) -> &'static str {
@@ -125,6 +127,7 @@ impl DomDecision {
             Self::ScreenOrientationUnlockActivity => "screen-orientation-unlock-activity",
             Self::CanvasPlaceholderSize => "canvas-placeholder-size",
             Self::CanvasTrackResize => "canvas-track-resize",
+            Self::TouchContactBatch => "touch-contact-batch",
         }
     }
     #[must_use]
@@ -166,6 +169,7 @@ impl DomDecision {
             "screen-orientation-unlock-activity" => Some(Self::ScreenOrientationUnlockActivity),
             "canvas-placeholder-size" => Some(Self::CanvasPlaceholderSize),
             "canvas-track-resize" => Some(Self::CanvasTrackResize),
+            "touch-contact-batch" => Some(Self::TouchContactBatch),
             _ => None,
         }
     }

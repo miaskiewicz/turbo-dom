@@ -1,3 +1,4 @@
+import {Touch,TouchList} from './touch-device.mjs';
 import {OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack, canvasClone} from './canvas.mjs';
 import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
 import {createWindowNamedAccess} from './window-named-properties.mjs';
@@ -1085,7 +1086,7 @@ const STATIC_BASE = {
   ShadowRoot,
   Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
-  CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
+  CompositionEvent, WheelEvent, Touch, TouchList, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,
   // Tag aliases retain their namespace-specific base prototype.
   DOMTokenList, SVGElement, SVGAElement, MathMLElement,

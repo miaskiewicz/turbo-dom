@@ -179,7 +179,7 @@ eventDefine(CustomEvent.prototype, 'detail', {__proto__:null, enumerable:true});
 const TYPED_DEFAULTS = {
   UIEvent: { detail: 0, sourceCapabilities: null, view: null },
   MouseEvent: { button: 0, buttons: 0, clientX: 0, clientY: 0, screenX: 0, screenY: 0, relatedTarget: null, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false },
-  PointerEvent: { pointerId: 0, pointerType: '' },
+  PointerEvent: { pointerId: 0, pointerType: '', isPrimary:false, width:1, height:1, pressure:0 },
   KeyboardEvent: { key: '', code: '', location: 0, keyCode: 0, charCode: 0, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false, isComposing: false },
   InputEvent: { data: null, inputType: '', isComposing: false },
   FocusEvent: { relatedTarget: null },
@@ -289,6 +289,7 @@ function retarget(a, b) {
 
 const eventTargetBrands = new WeakSet();
 export function isWindowEventTarget(value) { return eventApply(trustGet, windowEventTargets, [value]) !== undefined; }
+export function eventDocumentHasWindow(document) { return eventApply(trustGet, documentEventWindows, [document]) !== undefined; }
 export function eventWindowOwnsDocument(window, document) {
   return isWindowEventTarget(window) && eventApply(trustGet, documentEventWindows, [document]) === window;
 }
