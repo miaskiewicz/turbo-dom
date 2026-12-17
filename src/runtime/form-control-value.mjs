@@ -1,6 +1,6 @@
 // HTML input value parsing and sanitization.
 import { formRegexMatch, formString, formAppend, formTrim } from './form-intrinsics.mjs';
-const NumberValue=Number, finite=Number.isFinite, BigIntValue=BigInt, StringValue=String, NativeDate=Date, apply=Reflect.apply;
+const NumberValue=Number, finite=Number.isFinite, safeInteger=Number.isSafeInteger, BigIntValue=BigInt, StringValue=String, NativeDate=Date, apply=Reflect.apply;
 const {abs,min:mathMin,max:mathMax,floor}=Math;
 const bigintToString=BigInt.prototype.toString;
 const dates={__proto__:null,year:Date.prototype.getUTCFullYear,month:Date.prototype.getUTCMonth,date:Date.prototype.getUTCDate,day:Date.prototype.getUTCDay,setYear:Date.prototype.setUTCFullYear,setHours:Date.prototype.setUTCHours,value:Date.prototype.getTime};
@@ -59,13 +59,15 @@ export function stepInfo(el, type, attribute) {
   const min=controlNumber(type,attribute(el, 'min')??''), initial=controlNumber(type,attribute(el, 'value')??'');
   return {step:stepText!==null&&formString('lower',stepText)==='any' ? null : (parsed>0 ? parsed : defaultStep)*scale, base:stepBase(min,initial,type)};
 }
-// Use a decimal grid when binary64 intermediates overflow or underflow.
-function decimalCoefficient(match) {return BigIntValue((match[1]||'')+(match[2]||'')+(match[3]||''));}
+// Keep fractional grid arithmetic exact, including ties toward positive infinity.
 function rangeDecimal(text) {
   const match=formRegexMatch(/^(-?)([0-9]*)(?:\.([0-9]+))?(?:e([+-]?[0-9]+))?$/i,text);
-  let coefficient=decimalCoefficient(match), exponent=NumberValue(match[4]||0)-(match[3]||'').length;
-  if(coefficient===0n) return {coefficient:0n,exponent:0};
-  while(coefficient%10n===0n) {coefficient/=10n;exponent++;}
+  const fraction=match[3]||'', digits=(match[2]||'')+fraction;
+  let end=digits.length;
+  while(end>0&&digits[end-1]==='0') end--;
+  if(end===0) return {coefficient:0n,exponent:0};
+  const coefficient=BigIntValue((match[1]||'')+formString('slice',digits,0,end));
+  const exponent=NumberValue(match[4]||0)-fraction.length+digits.length-end;
   return exponent+bigintString(coefficient<0n?-coefficient:coefficient).length-1 < -1023 ? {coefficient:0n,exponent:0} : {coefficient,exponent};
 }
 function fixedDecimal(digits,exponent) {
@@ -114,9 +116,9 @@ function normalizedDateTime(value) {
   if (n%1000) {let fraction=formString('padStart',StringValue(n%1000),3,'0');while(fraction[fraction.length-1]==='0')fraction=formString('slice',fraction,0,-1);normalized += '.'+fraction;}
   return date+'T'+normalized;
 }
-function needsExactRange(min,max,step) {
+function needsExactRange(min,max,step,base,n) {
   const tiny=value=>value!==0&&abs(value)<2.2250738585072014e-308;
-  return !finite(max-min)||!finite(max+min)||tiny(min)||tiny(max)||step!==null&&tiny(step);
+  return !finite(max-min)||!finite(max+min)||tiny(min)||tiny(max)||step!==null&&(!safeInteger(step)||!safeInteger(base)||!safeInteger(n));
 }
 function fitsRange(value,min,max) {return finite(value)&&value>=min&&value<=max;}
 function roundedRange(n,base,step,min,max) {
@@ -138,7 +140,7 @@ function sanitizedRange(el,value,attribute) {
   if (!finite(n)) {const sum=min+max;n=finite(sum)?sum/2:min/2+max/2;}
   n=mathMin(max,mathMax(min,n));
   const {step,base}=stepInfo(el,type,attribute);
-  if(needsExactRange(min,max,step)) return exactRangeValue(el,value,attribute);
+  if(needsExactRange(min,max,step,base,n)) return exactRangeValue(el,value,attribute);
   if (step!==null) {
     const rounded=roundedRange(n,base,step,min,max);
     if(rounded===null)return exactRangeValue(el,value,attribute);
