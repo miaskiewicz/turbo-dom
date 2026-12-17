@@ -6403,3 +6403,7 @@ fn canvas_draw_source_real_child_video_and_image_require_a_trusted_principal() {
         branch_coverage::save(scope);
     });
 }
+
+#[cfg(feature = "host-internals")]
+#[path = "event_host_contract_tests.rs"]
+mod event_host;
