@@ -1630,6 +1630,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
         let segment = segment.ok()?;
         if matches!(segment, PathSegment::ClosePath { .. }) {
             if !started {
+                // tarpaulin::unreachable: successful path parser always emits initial MoveTo
                 return None;
             }
             current = origin;
@@ -1845,6 +1846,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                         let count =
                             (angle.abs() * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
                         if count > 225 {
+                            // tarpaulin::unreachable: bounded sweep gives at most 225 arc sample segments
                             return None;
                         }
                         // Encode the start unit vector without calling atan2.
