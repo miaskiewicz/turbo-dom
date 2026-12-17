@@ -1191,4 +1191,54 @@ mod tests {
         })()"#,
         );
     }
+    #[test]
+    fn stale_host_timer_callback_cannot_consume_a_newer_toggle_task() {
+        fixture(
+            r#"(() => {
+          const popup=document.createElement('div');popup.popover='manual';document.body.append(popup);
+          const rows=[];popup.ontoggle=event=>rows.push([event.oldState,event.newState]);
+          popup.showPopover();const first=tasks.shift();first();
+          popup.hidePopover();const second=tasks.shift();first();
+          if(rows.length!==1||popup.matches(':popover-open'))throw Error('stale task consumed newer state');
+          second();second();
+          return JSON.stringify(rows)==='[["closed","open"],["open","closed"]]'&&tasks.length===0;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn trusted_light_dismiss_keeps_the_higher_clicked_popover_over_its_invoker_target() {
+        fn trusted_pointer(
+            scope: &mut v8::PinScope,
+            args: v8::FunctionCallbackArguments,
+            _: v8::ReturnValue,
+        ) {
+            let event = v8::Local::<v8::Object>::try_from(args.get(0)).unwrap();
+            let target = v8::Local::<v8::Object>::try_from(args.get(1)).unwrap();
+            dispatch_host_event(scope, event, target);
+            light_dismiss(scope, event, false);
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        let global = context.global(scope);
+        bind_method(scope, global, "trustedPointer", trusted_pointer);
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(() => {
+          const outer=document.createElement('div'),inner=document.createElement('div'),button=document.createElement('button');
+          outer.popover=inner.popover='auto';document.body.append(outer);outer.append(inner);inner.append(button);
+          button.popoverTargetElement=outer;outer.showPopover();inner.showPopover();
+          const pointer=target=>{for(const type of ['pointerdown','pointerup'])trustedPointer(new PointerEvent(type,{bubbles:true,composed:true}),target)};
+          pointer(button);
+          if(!outer.matches(':popover-open')||!inner.matches(':popover-open'))throw Error('lower invoker target dismissed clicked popover');
+          pointer(document.body);
+          if(outer.matches(':popover-open')||inner.matches(':popover-open'))throw Error('outside pointer did not dismiss');
+        })()"#,
+        );
+        reset();
+    }
 }

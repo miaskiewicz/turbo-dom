@@ -629,3 +629,23 @@ fn initialization_errors_keep_dom_name_before_browser_constructor_installation()
         assert_eq!(actual.to_rust_string_lossy(catch), expected);
     }
 }
+
+#[test]
+fn interrupted_custom_element_clone_does_not_walk_its_clonable_shadow_tree() {
+    assert_eq!(
+        terminated(
+            "<!doctype html><body>",
+            r#"globalThis.rows=[];globalThis.stopClone=false;
+              customElements.define('x-shadow-clone',class extends HTMLElement{constructor(){super();rows.push('outer');if(stopClone)__terminate()}});
+              customElements.define('x-shadow-child',class extends HTMLElement{constructor(){super();rows.push('child')}});
+              globalThis.original=document.createElement('x-shadow-clone');document.body.append(original);
+              original.attachShadow({mode:'open',clonable:true}).append(document.createElement('x-shadow-child'));
+              stopClone=true;original.cloneNode(true);rows.push('after');"#,
+            r#"(() => {
+              const interrupted=rows.slice();stopClone=false;const retry=original.cloneNode(true);
+              return [interrupted,rows,retry.shadowRoot!==original.shadowRoot,retry.shadowRoot.firstChild.localName,original.shadowRoot.childNodes.length];
+            })()"#,
+        ),
+        r#"[["outer","child","outer"],["outer","child","outer","outer","child"],true,"x-shadow-child",1]"#,
+    );
+}
