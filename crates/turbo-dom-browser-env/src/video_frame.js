@@ -132,5 +132,14 @@
   define(proto,'close',{configurable:true,enumerable:true,writable:true,value:make(function close(){const m=record(this);m.planes=null;m.pixelRecord=null;host.setImageSourceState(this,'closed-video-frame');},'close',0)});
   define(proto,'allocationSize',{configurable:true,enumerable:true,writable:true,value:make(function allocationSize(options){const m=active(this);copyOptions(options,m);active(this);return m.width*m.height*4;},'allocationSize',0)});
   define(proto,'copyTo',{configurable:true,enumerable:true,writable:true,value:make(function copyTo(destination,options){try{return resolve(active(this).copy(destination,options));}catch(error){return reject(error);}},'copyTo',1)});
+  host.captureFrame = (canvas, timestamp, enabled, size) => {
+    if(enabled)return new Frame(canvas, {__proto__:null,timestamp});
+    // A disabled video track delivers black without reading the source.
+    const codedWidth=size[0],codedHeight=size[1],length=codedWidth*codedHeight*4;
+    if(length>4194304)fail('VideoFrame exceeds the pixel budget');
+    const rgba=new U8(length);
+    for(let i=3;i<length;i+=4)rgba[i]=255;
+    return new Frame(rgba,{__proto__:null,timestamp,codedWidth,codedHeight,format:'RGBA'});
+  };
   define(proto,'constructor',{configurable:true,writable:true,value:Frame});define(proto,Symbol.toStringTag,{configurable:true,value:'VideoFrame'});define(Frame,'prototype',{writable:false});define(g,'VideoFrame',{configurable:true,writable:true,value:Frame});
 })();

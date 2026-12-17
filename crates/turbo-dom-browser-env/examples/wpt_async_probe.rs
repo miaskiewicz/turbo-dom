@@ -32,6 +32,8 @@ fn terminate_test_task(
     scope.terminate_execution();
 }
 
+#[cfg(feature = "host-internals")]
+mod wpt_canvas_host;
 mod wpt_conformance;
 mod wpt_frame_resources;
 mod wpt_script_host;
@@ -92,6 +94,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Err("WPT XML root is not well formed".into());
         }
         wpt_frame_resources::install(context)?;
+        #[cfg(feature = "host-internals")]
+        if std::env::var_os("TURBO_DOM_WPT_CANVAS_HOST").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            wpt_canvas_host::install(scope)?;
+            eprintln!("turbo-dom-wpt-canvas-host-v1");
+        }
         if std::env::var_os("TURBO_DOM_WPT_INLINE_SCRIPT_HOST").as_deref()
             == Some(std::ffi::OsStr::new("1"))
         {

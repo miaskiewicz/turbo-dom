@@ -112,7 +112,7 @@ test('canvas.getContext + attachShadow', () => {
   const ctx = canvas.getContext('2d');
   assert.ok(ctx);
   assert.equal(ctx.measureText('abc').width, 18);
-  ctx.fillRect(0, 0, 10, 10); // no-op, must not throw
+  ctx.fillRect(0, 0, 10, 10);
 
   const host = document.createElement('div');
   const root = host.attachShadow({ mode: 'open' });

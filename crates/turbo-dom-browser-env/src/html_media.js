@@ -17,7 +17,7 @@
   //   - the attributes of a media element with no media data: readyState HAVE_NOTHING,
   //     duration NaN, empty TimeRanges, no decoded bytes or frames, videoWidth 0, and
   //     requestPictureInPicture() rejecting for missing metadata.
-  //   - srcObject: a MediaStream (it has no tracks: nothing here produces one) is loaded like a
+  //   - srcObject: a MediaStream is loaded like a
   //     src whose fetch never completes; captureStream() returns a new MediaStream;
   //   - a <source> inserted under a media element (turbo-dom#339; html_media.rs reports
   //     insertions): with no src attribute it starts resource selection from NETWORK_EMPTY,
@@ -218,18 +218,125 @@
     return (type, track) => construct(TrackEventType, [type, { __proto__: null, track }]);
   })();
 
-  // ---- MediaStream: no source here produces a track, so every stream has none ----
+  // The host pulls a snapshot at a render step. The track owns the canvas, never
+  // the reverse: no per-frame callbacks retain stopped or unreachable tracks.
   const { isStream, newStream, streamOver, streams } = (() => {
-    // MediaStreamTrack instances never exist; its members exist and check their receiver.
-    const StreamTrack = iface('MediaStreamTrack', g.EventTarget, 'Illegal constructor');
-    const noTrack = () => { throw new ErrorType('Illegal invocation'); };
-    for (const name of ['kind', 'id', 'label', 'muted', 'readyState', 'stats']) getter(StreamTrack.prototype, name, noTrack);
-    for (const name of ['enabled', 'onmute', 'onunmute', 'onended', 'contentHint', 'oncapturehandlechange']) getter(StreamTrack.prototype, name, noTrack, noTrack);
-    for (const name of ['clone', 'getCapabilities', 'getConstraints', 'getSettings', 'stop', 'getCaptureHandle']) method(StreamTrack.prototype, name, noTrack, 0);
-    method(StreamTrack.prototype, 'applyConstraints', function () {
-      return rejected(new ErrorType("Failed to execute 'applyConstraints' on 'MediaStreamTrack': Illegal invocation"));
+    const host = ns.canvasBitmapHost, active = ns.documentActive, doc = g.document;
+    const read = ns.platformGetRecord, write = ns.platformSetRecord, own = Object.hasOwn;
+    const ET = g.EventTarget, canvasProto = g.HTMLCanvasElement.prototype;
+    const finite = Number.isFinite, min = Math.min;
+    const StreamTrack = iface('MediaStreamTrack', ET, 'Illegal constructor');
+    const Capture = iface('CanvasCaptureMediaStreamTrack', StreamTrack);
+    const trackOf = value => {
+      const record = read(value);
+      return record && own(record,'capture') && record.capture;
+    };
+    const brand = value => {
+      const state = trackOf(value);
+      if (!state) throw new ErrorType('Illegal invocation');
+      return state;
+    };
+    const live = state => {
+      if (!active(state.document)) state.ended = true;
+      return !state.ended;
+    };
+    const makeTrack = (canvas, rate, sourceId) => {
+      const size = host.size(canvas);
+      if (!size) throw new Exception('Canvas has no live host','NotSupportedError');
+      const track = construct(ET, [], Capture);
+      const capture = { __proto__:null, canvas, document:doc, rate, enabled:true, ended:false, id:uuid(), sourceId,
+        requested:true, version:undefined, next:0, contentHint:'', size, muted:false };
+      capture.clone = () => {
+        const copy = makeTrack(canvas, rate, sourceId), data = brand(copy);
+        data.ended = !live(capture);
+        data.enabled = capture.enabled;
+        data.contentHint = capture.contentHint;
+        return copy;
+      };
+      write(track, { __proto__:null, kind:'CanvasCaptureMediaStreamTrack', capture });
+      return track;
+    };
+    const P = StreamTrack.prototype;
+    getter(P, 'kind', function () { brand(this); return 'video'; });
+    for (const key of ['id','muted']) getter(P,key,function () { return brand(this)[key]; });
+    getter(P, 'label', function () { return brand(this).sourceId; });
+    getter(P, 'readyState', function () { return live(brand(this)) ? 'live' : 'ended'; });
+    getter(P, 'stats', function () { brand(this); return null; });
+    getter(P, 'enabled', function () { return brand(this).enabled; }, function (value) { brand(this).enabled = !!value; });
+    handlers(P,brand,['mute','unmute','ended','capturehandlechange']);
+    getter(P, 'contentHint', function () { return brand(this).contentHint; }, function (value) {
+      const state = brand(this), hint = `${value}`;
+      if (listed(['','motion','detail','text'],hint)) state.contentHint = hint;
+    });
+    method(P, 'clone', function () { return brand(this).clone(); }, 0);
+    method(P, 'getCapabilities', function () {
+      const state=brand(this),width=state.size[0],height=state.size[1];
+      return { aspectRatio:{min:1/height,max:width}, deviceId:state.sourceId, facingMode:[],
+        frameRate:{min:0,max:state.rate}, height:{min:1,max:height}, resizeMode:['none'], width:{min:1,max:width} };
     }, 0);
-    const streams = table(), random = Math.random, floor = Math.floor;
+    method(P, 'getConstraints', function () { brand(this); return {}; }, 0);
+    method(P, 'getSettings', function () {
+      const state = brand(this);
+      // DOM-DEVIATION:canvas-track-resize: Chrome updates after frame delivery.
+      const size = ns.domSpecMode(state.document,'canvas-track-resize') ? host.owner(state.canvas).size(state.canvas) : state.size;
+      const width = size[0], height = size[1];
+      return { aspectRatio:width/height, deviceId:state.sourceId, frameRate:state.rate, height, resizeMode:'none', width };
+    }, 0);
+    method(P, 'stop', function () { brand(this).ended = true; }, 0);
+    method(P, 'getCaptureHandle', function () { brand(this); return null; }, 0);
+    method(P, 'applyConstraints', function () {
+      if (!trackOf(this)) return rejected(new ErrorType("Failed to execute 'applyConstraints' on 'MediaStreamTrack': Illegal invocation"));
+      return rejected(new Exception('Canvas track constraints are unsupported','NotSupportedError'));
+    }, 0);
+    const C = Capture.prototype;
+    delete C.constructor;
+    getter(C,'canvas',function () { return brand(this).canvas; });
+    method(C,'requestFrame',function () { brand(this).requested = true; },0);
+    define(C,'constructor',{value:Capture,configurable:true,writable:true});
+    host.captureStream = (canvas, rate) => {
+      const stream = newStream();
+      streams.brand(stream).descriptor.tracks[0] = makeTrack(canvas, rate, uuid());
+      return stream;
+    };
+    method(canvasProto,'captureStream',function (value) {
+      const owner = host.owner(this);
+      const prefix = "Failed to execute 'captureStream' on 'HTMLCanvasElement': ";
+      if (typeof value === 'symbol') throw new ErrorType(prefix+'Cannot convert a Symbol value to a number');
+      if (typeof value === 'bigint') throw new ErrorType(prefix+'Cannot convert a BigInt value to a number');
+      const rate = value === undefined ? 60 : +value;
+      if (!finite(rate)) throw new ErrorType(prefix+'The provided double value is non-finite.');
+      if (rate < 0) throw new Exception(prefix+'Given frame rate is not supported.','NotSupportedError');
+      if (owner.unclean(this)) throw new Exception(prefix+'Canvas is not origin-clean.','SecurityError');
+      return owner.captureStream(this,min(rate,1000));
+    },0);
+    host.takeCanvasFrame = (track, timestamp) => {
+      const state = brand(track);
+      if (!finite(timestamp) || timestamp < 0) throw new ErrorType('Invalid frame timestamp');
+      if (!live(state)) return null;
+      const canvas = state.canvas;
+      if (state.document !== doc) throw new Exception('Wrong canvas capture document','SecurityError');
+      state.muted = host.unclean(canvas);
+      if (state.muted) return null;
+      const version = host.version(canvas);
+      if (version === state.version) return null;
+      if (!state.requested && (!state.rate || timestamp < state.next)) return null;
+      const size = host.size(canvas);
+      if (!size || !size[0] || !size[1]) return null;
+      const frame = host.captureFrame(canvas,timestamp,state.enabled,size);
+      state.size = size;
+      state.version = version;
+      state.requested = false;
+      state.next = timestamp + 1000000 / state.rate;
+      return frame;
+    };
+    const streams = {
+      brand(value) {
+        const record = read(value);
+        if (!record || !own(record,'stream')) throw new ErrorType('Illegal invocation');
+        return record.stream;
+      }
+    };
+    const random = Math.random, floor = Math.floor;
     // A version 4 UUID, as Blink's MediaStream ids.
     const uuid = () => {
       const hex = '0123456789abcdef';
@@ -244,20 +351,30 @@
     const isStream = (value) => {
       try { streams.brand(value); return true; } catch (error) { return false; }
     };
+    const ObjectSetProto = Object.setPrototypeOf, iteratorKey = Symbol.iterator;
     class StreamImplementation extends g.EventTarget {
       constructor(init) {
         const prefix = "Failed to construct 'MediaStream': ";
-        // The (MediaStream) and (sequence<MediaStreamTrack>) overloads; no track exists to convert to.
-        if (arguments.length && !isStream(init)) {
-          const iterable = init !== null && (typeof init === 'object' || typeof init === 'function') ? init[Symbol.iterator] : undefined;
-          if (iterable === undefined || iterable === null) throw new ErrorType(prefix + 'Overload resolution failed.');
-          const iterator = apply(iterable, init, []);
-          if (!iterator.next().done) throw new ErrorType(prefix + "Failed to convert value to 'MediaStreamTrack'.");
+        const tracks = [];
+        ObjectSetProto(tracks,null);
+        if (arguments.length) {
+          if (isStream(init)) {
+            const source = streams.brand(init).descriptor.tracks;
+            for (let i=0;i<source.length;i++) tracks[i] = source[i];
+          } else {
+            const iterable = init !== null && (typeof init === 'object' || typeof init === 'function') ? init[iteratorKey] : undefined;
+            if (iterable === undefined || iterable === null) throw new ErrorType(prefix + 'Overload resolution failed.');
+            const iterator = apply(iterable,init,[]);
+            for (let item = iterator.next(); !item.done; item = iterator.next()) {
+              const track = item.value;
+              if (!trackOf(track)) throw new ErrorType(prefix + "Failed to convert value to 'MediaStreamTrack'.");
+              if (!listed(tracks,track)) tracks[tracks.length] = track;
+            }
+          }
         }
         super();
-        // Blink's MediaStreamDescriptor: its id, and the stream object it last got.
-        const descriptor = { __proto__: null, id: uuid(), client: this };
-        streams.add(this, { descriptor });
+        const descriptor = { __proto__: null, id: uuid(), client: this, tracks };
+        write(this,{__proto__:null, kind:'MediaStream',stream:{__proto__:null,descriptor}});
       }
     }
     const StreamPrototype = StreamImplementation.prototype;
@@ -278,22 +395,46 @@
       return stream;
     };
     getter(StreamPrototype, 'id', function () { return streams.brand(this).descriptor.id; });
-    getter(StreamPrototype, 'active', function () { streams.brand(this); return false; });
+    getter(StreamPrototype, 'active', function () {
+      const tracks = streams.brand(this).descriptor.tracks;
+      for(let i=0;i<tracks.length;i++) if (live(brand(tracks[i]))) return true;
+      return false;
+    });
     handlers(StreamPrototype, (stream) => streams.brand(stream), ['addtrack', 'removetrack', 'active', 'inactive']);
     const notTrack = (operation) => new ErrorType("Failed to execute '" + operation + "' on 'MediaStream': parameter 1 is not of type 'MediaStreamTrack'.");
     for (const name of ['addTrack', 'removeTrack']) method(StreamPrototype, name, function () {
-      streams.brand(this);
-      required(name, 'MediaStream', arguments.length, 1);
-      throw notTrack(name);
-    }, 1);
-    method(StreamPrototype, 'clone', function () { streams.brand(this); return newStream(); }, 0);
-    for (const name of ['getAudioTracks', 'getTrackById', 'getTracks', 'getVideoTracks']) method(StreamPrototype, name, function (id) {
-      streams.brand(this);
-      if (name !== 'getTrackById') return [];
-      required(name, 'MediaStream', arguments.length, 1);
-      StringValue(id);
-      return null;
-    }, name === 'getTrackById' ? 1 : 0);
+      const tracks = streams.brand(this).descriptor.tracks;
+      required(name,'MediaStream',arguments.length,1);
+      const track = arguments[0];
+      if (!trackOf(track)) throw notTrack(name);
+      if (name === 'addTrack') {
+        if (!listed(tracks,track)) tracks[tracks.length] = track;
+      } else {
+        for (let i=0;i<tracks.length;i++) if (tracks[i]===track) {
+          for (let j=i+1;j<tracks.length;j++) tracks[j-1]=tracks[j];
+          tracks.length--;
+          return;
+        }
+      }
+    },1);
+    method(StreamPrototype,'clone',function () {
+      const tracks = streams.brand(this).descriptor.tracks, copy = newStream();
+      const target = streams.brand(copy).descriptor.tracks;
+      for(let i=0;i<tracks.length;i++) target[i] = brand(tracks[i]).clone();
+      return copy;
+    },0);
+    for (const name of ['getAudioTracks','getTrackById','getTracks','getVideoTracks']) method(StreamPrototype,name,function (id) {
+      const tracks = streams.brand(this).descriptor.tracks;
+      if (name === 'getTrackById') {
+        required(name,'MediaStream',arguments.length,1);
+        const key = StringValue(id);
+        for(let i=0;i<tracks.length;i++) if (brand(tracks[i]).id === key) return tracks[i];
+        return null;
+      }
+      const result = [];
+      if (name !== 'getAudioTracks') for(let i=0;i<tracks.length;i++) define(result,i,{__proto__:null,value:tracks[i],configurable:true,enumerable:true,writable:true});
+      return result;
+    },name==='getTrackById'?1:0);
     return { isStream, newStream, streamOver, streams };
   })();
 
@@ -415,7 +556,7 @@
       state.pointer = false;
       const element = state.element, src = apply(getAttribute, element, ['src']), sources = src === null ? children(element, 'source', skip || none) : [];
       if (state.object) {
-        // A MediaStream without tracks: its media never arrives.
+        // Playback of captured frames requires an embedder media sink.
         state.waiting = false;
         state.networkState = 2;
         queue(element, 'loadstart');

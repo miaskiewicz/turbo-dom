@@ -1,3 +1,4 @@
+import { retireCanvasDocument } from './canvas.mjs';
 import {admitEnvironmentCreation} from './owned-global-window.mjs';
 export {getCollectionHostSupport} from './collection-host.mjs';
 import {setDocumentCollectionBackend} from './collections.mjs';
@@ -146,6 +147,7 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
         const source = String(nextHtml), parsed = parseBufferCached(source, cssBackend !== 'js'), units = prepareHtmlPiDocumentUnits(source);
         currentHtml = source; soa = parsed; exact = units;
       }
+      retireCanvasDocument(document);
       loadHtmlDocument(document, soa, exact);       // drops __cache + __kids overlay, keeps the buffer if reused
       maybePromote();
       win.resetGlobals();

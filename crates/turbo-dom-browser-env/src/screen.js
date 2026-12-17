@@ -4,6 +4,7 @@
   'use strict';
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
   const active = g.__screenOrientationActive; delete g.__screenOrientationActive;
+  ns.documentActive = active;
   const ET = ns.eventTargetConstructor || g.EventTarget;
   if (typeof ET !== 'function') return;
   const define = Object.defineProperty, descriptor = Object.getOwnPropertyDescriptor;

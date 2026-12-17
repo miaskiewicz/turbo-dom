@@ -161,7 +161,7 @@ const treeBufferText = Buffer.prototype.text, treeBufferPublicId = Buffer.protot
 const treeBufferSystemId = Buffer.prototype.systemId, treeBufferNamespace = Buffer.prototype.ns, treeBufferLimit = Buffer.prototype.nodeLimit, treeBufferParent = Buffer.prototype.parent;
 const treeBufferAttributeCount = Buffer.prototype.attributeCount, treeBufferAttrGetPlain = Buffer.prototype.attrGetPlain, treeBufferAttrGet = Buffer.prototype.attrGet, treeBufferAttrHas = Buffer.prototype.attrHas, treeBufferAttrs = Buffer.prototype.attrs;
 const treeInteger = Number.isSafeInteger;
-import { makeCanvasStub } from './stubs.mjs';
+import { installCanvas, resizeCanvasAttribute } from './canvas.mjs';
 import {
   customElementConstructorUsesStandard, constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode, queueMovedCustomElement,
   attributeChanged, adoptedNode, freezeParsedIs, parsedIsAttribute, reactionDepth, withReactions, isNativeCssCustomPrototype,
@@ -1118,7 +1118,7 @@ function knownCssTreePrototype(value) {
   if (!treeNativePrototypes) {
     treeNativePrototypes = new treeWeakSet();
     const types = [Node, CharacterData, Text, CDATASection, Comment, ProcessingInstruction,
-      DocumentType, Attr, Element, HTMLElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, HTMLDocument, XMLDocument];
+      DocumentType, Attr, Element, HTMLElement, SVGElement, MathMLElement, HTMLInputElement, HTMLTextAreaElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLCanvasElement, HTMLVideoElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, DocumentFragment, ShadowRoot, Document, HTMLDocument, XMLDocument];
     for (let i = 0; i < types.length; i++) cssOriginApply(treeWeakSetAdd, treeNativePrototypes, [types[i].prototype]);
   }
   return cssOriginApply(treeWeakSetHas, treeNativePrototypes, [value]) || isNativeCssCustomPrototype(value);
@@ -2788,8 +2788,7 @@ export class Element extends Node {
   getAnimations() { return []; }
   requestFullscreen() { return Promise.resolve(); }
 
-  // canvas (no raster backend — honest no-op context)
-  getContext(type) { return this.#localName === 'canvas' ? (this.__ctx ||= makeCanvasStub()) : null; }
+  // The npm raster path does not include an image encoder.
   toDataURL() { return 'data:,'; }
 
   // shadow DOM. Flipping doc.__hasShadow arms the gated slow paths (event
@@ -3070,6 +3069,11 @@ function tokenElementClass(name,tag) {
 export const HTMLAreaElement=tokenElementClass('HTMLAreaElement','area');
 export const HTMLLinkElement=tokenElementClass('HTMLLinkElement','link');
 export const HTMLIFrameElement=tokenElementClass('HTMLIFrameElement','iframe');
+export const HTMLCanvasElement=tokenElementClass('HTMLCanvasElement','canvas');
+export const HTMLVideoElement=tokenElementClass('HTMLVideoElement','video');
+installCanvas(HTMLCanvasElement,HTMLVideoElement,tokenListInterface,
+  (c,name)=>cssOriginApply(classListGetAttribute,c,[null,name]),
+  (c,name,value)=>cssOriginApply(classListSetAttribute,c,[null,name,value]),collectionElementDocument,domError);
 for(const name of ['contentWindow','contentDocument'])cssOriginDefine(HTMLIFrameElement.prototype,name,{
   configurable:true,enumerable:true,get(){tokenListInterface(this,'','iframe');return readHostedFrame(this,collectionElementDocument(this),name);},
 });
@@ -3172,6 +3176,7 @@ const tokenElementTypes = {__proto__:null,
  table:HTMLTableElement, thead:HTMLTableSectionElement, tbody:HTMLTableSectionElement, tfoot:HTMLTableSectionElement,
  tr:HTMLTableRowElement, td:HTMLTableCellElement, th:HTMLTableCellElement, area:HTMLAreaElement, link:HTMLLinkElement,
  h1:HTMLHeadingElement,h2:HTMLHeadingElement,h3:HTMLHeadingElement,h4:HTMLHeadingElement,h5:HTMLHeadingElement,h6:HTMLHeadingElement,
+ canvas:HTMLCanvasElement, video:HTMLVideoElement,
  iframe:HTMLIFrameElement, output:HTMLOutputElement, label:HTMLLabelElement, script:HTMLScriptElement,
  template:HTMLTemplateElement, form:HTMLFormElement, select:HTMLSelectElement,
 };
@@ -5965,6 +5970,7 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   notifyMutationObservers(doc,target,type,added,removed,nextSibling,attributeName,oldValue,previousSibling,attributeNamespace);
   // attributeChangedCallback: queued after the mutation record, like Chrome
   notifyCustomAttribute(doc,target,type,attributeName,oldValue,attributeNamespace);
+  resizeCanvasAttribute(target,attributeName,attributeNamespace);
   notifyExecutionAttribute(doc,target,type,attributeName,attributeNamespace);
 }
 function updateDocumentBase(target, type, attributeName, added, removed, namespace=null) {
@@ -7022,7 +7028,7 @@ function captureRealmTemplate(constructor,cache=realmTemplates) {
   return template;
 }
 const scopedRealmTemplates=new WeakMap();
-const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,HTMLElement,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement, HTMLHeadingElement,HTMLHtmlElement,HTMLBodyElement,HTMLDivElement,HTMLOutputElement,HTMLSelectElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,HTMLDocument,XMLDocument],nodeRealmParents=new WeakMap();
+const nodeRealmTypes=[Node,CharacterData,Text,CDATASection,Comment,ProcessingInstruction,DocumentType,Attr,Element,HTMLElement,SVGElement,MathMLElement,HTMLInputElement,HTMLTextAreaElement,HTMLAnchorElement,HTMLAreaElement,HTMLLinkElement,HTMLIFrameElement, HTMLCanvasElement, HTMLVideoElement, HTMLHeadingElement,HTMLHtmlElement,HTMLBodyElement,HTMLDivElement,HTMLOutputElement,HTMLSelectElement,HTMLLabelElement,HTMLScriptElement,HTMLTemplateElement,HTMLFormElement,HTMLDirectoryElement,HTMLFontElement,HTMLFrameElement,HTMLFrameSetElement,HTMLParamElement,HTMLUnknownElement,HTMLTableElement,HTMLTableSectionElement,HTMLTableRowElement,HTMLTableCellElement,SVGAElement,DocumentFragment,ShadowRoot,Document,HTMLDocument,XMLDocument],nodeRealmParents=new WeakMap();
 function realmTemplateWithoutLegacyXml(template) {
 
     const keys=[], descriptors={__proto__:null};

@@ -1,3 +1,4 @@
+import {OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack, canvasClone} from './canvas.mjs';
 import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
 import {createWindowNamedAccess} from './window-named-properties.mjs';
 import {registerXPathWindow,unregisterXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
@@ -27,7 +28,7 @@ import { isCssHostProxy } from './css-host-identity.mjs';
 import {
   Storage, makeMatchMedia,
   IntersectionObserver, ResizeObserver,
-  FileReader as FileReaderBase, makeCanvasStub,
+  FileReader as FileReaderBase,
   makeLocation, makeHistory,
 } from './stubs.mjs';
 import { DOMRect, DOMRectReadOnly, DOMRectList } from './dom-rect.mjs';
@@ -37,7 +38,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLCanvasElement, HTMLVideoElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
   MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
@@ -401,7 +402,6 @@ const SHARED_LAZY = {
 const hostSetInterval = globalThis.setInterval;
 const hostClearInterval = globalThis.clearInterval;
 const hostQueueMicrotask = globalThis.queueMicrotask;
-const hostStructuredClone = globalThis.structuredClone;
 
 function materializeLazy(t, k, lazy, touched) {
   // The caller selected an existing key from these private factory tables.
@@ -1109,7 +1109,7 @@ const STATIC_BASE = {
   HTMLTextAreaElement, HTMLSelectElement,
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
   HTMLFormElement, HTMLImageElement: tagClass('img'),
-  HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement,
+  HTMLCanvasElement, HTMLTemplateElement, OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack,
   HTMLLabelElement, HTMLDivElement,
   HTMLSpanElement: tagClass('span'), HTMLParagraphElement: tagClass('p'),
   HTMLUListElement: tagClass('ul'), HTMLLIElement: tagClass('li'),
@@ -1130,7 +1130,7 @@ const STATIC_BASE = {
   HTMLBRElement: tagClass('br'), HTMLHRElement: tagClass('hr'),
   HTMLQuoteElement: tagClass(/^(q|blockquote)$/), HTMLModElement: tagClass(/^(ins|del)$/),
   HTMLPictureElement: tagClass('picture'), HTMLSourceElement: tagClass('source'),
-  HTMLTrackElement: tagClass('track'), HTMLVideoElement: tagClass('video'),
+  HTMLTrackElement: tagClass('track'), HTMLVideoElement,
   HTMLAudioElement: tagClass('audio'), HTMLMediaElement: tagClass(/^(video|audio)$/),
   HTMLEmbedElement: tagClass('embed'), HTMLObjectElement: tagClass('object'),
   HTMLMapElement: tagClass('map'), HTMLAreaElement,
@@ -1165,7 +1165,7 @@ const STATIC_BASE = {
   setInterval: (...a) => hostSetInterval(...a),
   clearInterval: (...a) => hostClearInterval(...a),
   queueMicrotask: (...a) => hostQueueMicrotask(...a),
-  structuredClone: (...a) => hostStructuredClone(...a),
+  structuredClone: canvasClone,
   scrollTo() {}, scroll() {}, scrollBy() {},
   open: () => null, close() {}, stop() {}, print() {}, focus() {}, blur() {},
   moveTo() {}, moveBy() {}, resizeTo() {}, resizeBy() {},

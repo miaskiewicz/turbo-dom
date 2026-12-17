@@ -211,3 +211,14 @@ The optional npm native HTMLCollection prototype records `htmlcollection-native-
 `pi-constructor` exposes the ProcessingInstruction constructor with one required
 target in npm `spec` mode. The npm `chrome-158` profile keeps the pinned illegal
 constructor with zero arity. See [the control](dom-conformance/pi-constructor.md).
+
+### Canvas sizing and media tracks
+
+`canvas-placeholder-size` and `canvas-track-resize` control intrinsic
+placeholder dimensions and the size reported by a captured video track.
+See the [Chrome and WPT controls](dom-conformance/canvas-capture.md).
+
+### Screen orientation
+
+`screen-orientation-unlock-activity` controls unlock behavior when a document
+is inactive. See [the recorded control](dom-conformance/screen-orientation-unlock-activity.md).

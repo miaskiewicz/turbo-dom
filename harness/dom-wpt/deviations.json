@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6482
+          "line": 6488
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6483
+          "line": 6489
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6484
+          "line": 6490
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6485
+          "line": 6491
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6486
+          "line": 6492
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6487
+          "line": 6493
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6488
+          "line": 6494
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6489
+          "line": 6495
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6490
+          "line": 6496
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6491
+          "line": 6497
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6492
+          "line": 6498
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6493
+          "line": 6499
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6494
+          "line": 6500
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6495
+          "line": 6501
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6770
+          "line": 6776
         }
       ]
     },
@@ -774,12 +774,12 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 5999
+        "line": 5987
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6354
+          "line": 6360
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7171
+        "line": 7177
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -897,7 +897,7 @@
       "rationale": "Selectors Level4 requires s and S to force case-sensitive attribute-value matching independent of HTML defaults. Pinned Chrome158 rejects the direct syntax. The selected private policy preserves this Chrome admission behavior and admits the standard flag in spec DOM queries.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 4427
+        "line": 4416
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-legacy-selector/README.md"
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3770
+        "line": 3775
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7143
+        "line": 7149
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1026,7 +1026,7 @@
       "rationale": "Current Screen Orientation common safety checks require inactive-document unlock to throw InvalidStateError. Exact pinned Chrome158 instead returns normally, while lock rejects InvalidStateError. Native Chrome mode preserves the observed no-op and spec mode checks document activity.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/screen.js",
-        "line": 63
+        "line": 64
       },
       "documentation": {
         "path": "docs/dom-conformance/screen-orientation-unlock-activity.md"
@@ -1035,6 +1035,66 @@
         "path": "harness/dom-wpt/oracles/screen-inactive-chrome-158.json",
         "sha256": "ba04a022b2f34cf90d12900bff9c45ea3a19287ff31298a4b023fee75ec45d6a",
         "controlId": "screen-inactive-unlock"
+      }
+    },
+    {
+      "id": "canvas-placeholder-size",
+      "specUrl": "https://html.spec.whatwg.org/multipage/canvas.html#attr-canvas-width",
+      "test": {
+        "source": "html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas.placeholder.size.html",
+        "variant": "/html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas.placeholder.size.html",
+        "subtest": "The width and height content attributes do not resize a placeholder canvas",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "2fea0046cb053b6e216469fe7aca43055e1d07c8eb3d6f70c1ed64cce31d7241"
+      },
+      "rationale": "Chrome 158 still applies the content attributes as sizing hints for a placeholder after transfer. Strict mode uses the backing store dimensions for intrinsic size and aspect ratio.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/offscreen_canvas.js",
+        "line": 78
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/canvas.mjs",
+          "line": 324
+        }
+      ],
+      "documentation": {
+        "path": "docs/dom-conformance/canvas-capture.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/canvas-capture-chrome-158.json",
+        "sha256": "b4077324ee97b0581ed35a4c9df44f82080c229e941f28a8f369d50b313449be",
+        "controlId": "canvas-placeholder-size"
+      }
+    },
+    {
+      "id": "canvas-track-resize",
+      "specUrl": "https://www.w3.org/TR/mediacapture-streams/#dom-mediastreamtrack-getsettings",
+      "test": {
+        "source": "mediacapture-fromelement/HTMLCanvasElement-captureStream-settings.tentative.html",
+        "variant": "/mediacapture-fromelement/HTMLCanvasElement-captureStream-settings.tentative.html",
+        "subtest": "HTMLCanvasElement.captureStream() creates tracks that populate resolution settings",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "d0b2c7d07b3e935d559040f57dc7225a6967eb93c6aed5f283306edc3a216074"
+      },
+      "rationale": "Chrome 158 reports the last delivered capture size immediately after a resize. Strict mode follows the tentative WPT and reports the current canvas dimensions. This is a tentative interpretation.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/html_media.js",
+        "line": 280
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/canvas.mjs",
+          "line": 230
+        }
+      ],
+      "documentation": {
+        "path": "docs/dom-conformance/canvas-capture.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/canvas-capture-chrome-158.json",
+        "sha256": "b4077324ee97b0581ed35a4c9df44f82080c229e941f28a8f369d50b313449be",
+        "controlId": "canvas-track-resize"
       }
     }
   ]

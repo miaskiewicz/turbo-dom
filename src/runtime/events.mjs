@@ -15,7 +15,7 @@ const eventHostTime = typeof eventHostNow === 'function' ? eventHostNow.bind(eve
 const eventFinite = Number.isFinite;
 let configuredEventClock = null;
 export function setEventClock(fn) { configuredEventClock = fn; }
-function eventTimestamp() {
+export function eventTimestamp() {
   if (configuredEventClock) {
     try { const value = configuredEventClock(); if (typeof value === 'number' && eventFinite(value)) return value; } catch {}
   }

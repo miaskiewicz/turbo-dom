@@ -24,7 +24,7 @@ for line in (run / 'build.json').read_text().splitlines():
         binaries[message['target']['name']] = message['executable']
 env = dict(os.environ, LLVM_PROFILE_FILE=str(run / '%m-%p.profraw'), TURBO_DOM_JS_COVERAGE_DIR=str(run / 'js'))
 cases = [('turbo_dom', 'rtdom::tree::document_stream'), ('turbo_dom', 'rtdom::mutations')]
-cases += [('turbo_dom_browser_env', name) for name in ['value_equality_tests', 'css_', 'ownership', 'computed_defaults_tests', 'svg_geometry', 'svg_length_tests', 'svg_matrix_tests', 'svg_interfaces_tests', 'canvas_objects_tests', 'typed_om_tests', 'misc_surface_tests', 'chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests', 'dom_traversal::native_tests', 'perf_gates_tests']]
+cases += [('turbo_dom_browser_env', name) for name in ['value_equality_tests', 'css_', 'ownership', 'computed_defaults_tests', 'svg_geometry', 'svg_length_tests', 'svg_matrix_tests', 'svg_interfaces_tests', 'canvas_objects_tests', 'canvas_capture_', 'html_media_events_match_chrome156_control', 'typed_om_tests', 'misc_surface_tests', 'chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests', 'dom_traversal::native_tests', 'perf_gates_tests']]
 for binary, name in cases:
     case_env = dict(env)
     # These cohorts check production globals or actual V8 Fast API reachability.

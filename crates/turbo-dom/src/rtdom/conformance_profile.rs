@@ -44,6 +44,8 @@ pub enum DomDecision {
     EventListenerNoncallableOperation,
     DocumentReplaceAllValidity,
     ScreenOrientationUnlockActivity,
+    CanvasPlaceholderSize,
+    CanvasTrackResize,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -81,6 +83,8 @@ impl DomDecision {
         Self::EventListenerNoncallableOperation,
         Self::DocumentReplaceAllValidity,
         Self::ScreenOrientationUnlockActivity,
+        Self::CanvasPlaceholderSize,
+        Self::CanvasTrackResize,
     ];
     #[must_use]
     pub fn key(self) -> &'static str {
@@ -119,6 +123,8 @@ impl DomDecision {
             Self::EventListenerNoncallableOperation => "event-listener-noncallable-operation",
             Self::DocumentReplaceAllValidity => "document-replace-all-validity",
             Self::ScreenOrientationUnlockActivity => "screen-orientation-unlock-activity",
+            Self::CanvasPlaceholderSize => "canvas-placeholder-size",
+            Self::CanvasTrackResize => "canvas-track-resize",
         }
     }
     #[must_use]
@@ -158,6 +164,8 @@ impl DomDecision {
             "event-listener-noncallable-operation" => Some(Self::EventListenerNoncallableOperation),
             "document-replace-all-validity" => Some(Self::DocumentReplaceAllValidity),
             "screen-orientation-unlock-activity" => Some(Self::ScreenOrientationUnlockActivity),
+            "canvas-placeholder-size" => Some(Self::CanvasPlaceholderSize),
+            "canvas-track-resize" => Some(Self::CanvasTrackResize),
             _ => None,
         }
     }

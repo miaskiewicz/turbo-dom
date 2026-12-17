@@ -590,8 +590,12 @@ fn canvas_host_uses_private_records_without_guest_aliases_or_hooks() {
 }
 
 fn canvas_host_probe(code: &str) -> String {
+    canvas_mode_probe(code, DomConformance::default())
+}
+fn canvas_mode_probe(code: &str, mode: DomConformance) -> String {
     let mut answer = String::new();
     with_page("<!doctype html><body></body>", |scope| {
+        set_dom_conformance(scope, mode);
         let document = object(scope, "document");
         let record = get_interface_record(scope, document)
             .unwrap()
@@ -603,6 +607,7 @@ fn canvas_host_probe(code: &str) -> String {
         let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
         global.set(scope, key.into(), host);
         answer = json(scope, code);
+        branch_coverage::save(scope);
     });
     answer
 }
@@ -4845,4 +4850,393 @@ fn passive_css_effect_index_requires_host_checkpoints_and_live_window_elements()
         assert_eq!(host::css_effect_index_empty(scope, inert), None);
         assert_eq!(host::css_effect_index_empty(scope, element), Some(true));
     });
+}
+
+#[test]
+fn canvas_capture_methods_match_chrome158() {
+    use sha2::Digest;
+    let probe = include_str!("canvas_capture_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_capture_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        oracle["probeSha256"]
+    );
+    let answer = canvas_host_probe(probe);
+    let actual: serde_json::Value = serde_json::from_str(&answer).unwrap();
+    assert_eq!(actual, oracle["result"]);
+}
+
+#[test]
+fn canvas_capture_placeholder_and_frames_match_chrome158_after_paint() {
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_capture_chrome158.json")).unwrap();
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost;
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=8;
+      document.body.append(canvas);
+      const original=canvas.transferControlToOffscreen();
+      const error=f=>{try{f();return null;}catch(e){return [e.name,e.message]}};
+      const noTransfer=error(()=>host.cloneOffscreen(original));
+      for(const list of [[],[{}],[original,original]])if(error(()=>host.cloneOffscreen(original,list))[0]!=='DataCloneError')throw Error('missing transfer guard');
+      const off=host.cloneOffscreen(original,[original]);
+      const detach=[original.width,original.height,off.width,off.height,error(()=>original.getContext('2d')),error(()=>{original.width=20}),error(()=>host.cloneOffscreen(original,[original]))];
+      const ctx=off.getContext('2d'),busy=error(()=>host.cloneOffscreen(off,[off]));
+      const settings=canvas.captureStream().getTracks()[0].getSettings();delete settings.deviceId;
+      const stream=canvas.captureStream(0),track=stream.getTracks()[0];
+      const read=f=>Array.from(host.snapshotImageSource(f).rgba).slice(0,4);
+      const draw=(color,t)=>{
+        track.requestFrame();
+        ctx.fillStyle=color;ctx.fillRect(0,0,8,8);
+        const frame=host.takeCanvasFrame(track,t);
+        if (!(frame instanceof VideoFrame)||frame.timestamp!==t)throw Error('missing frame');
+        return [read(canvas),read(frame)];
+      };
+      const red=draw('#ff0000',100), retained=host.snapshotImageSource(canvas);
+      const blue=draw('#0000ff',200);
+      const ops=host.snapshotJSON(host.readContext(canvas));
+      track.enabled=false;
+      const disabled=draw('#ff0000',300);
+      track.enabled=true;
+      off.width=4;
+      const resized=[canvas.width,canvas.getAttribute('width'),host.size(canvas)[0],read(canvas)];
+      const img=new Image();
+      host.setOriginClean(img,false);
+      const c=document.createElement('canvas');
+      c.getContext('2d').drawImage(img,0,0);
+      const taint=error(()=>c.captureStream());
+      return {noTransfer,detach,busy,settings,red,blue,disabled,ops,resized,taint,retained:Array.from(retained.rgba).slice(0,4)};
+    })()"#,
+    );
+    let actual: serde_json::Value = serde_json::from_str(&answer).unwrap();
+    for key in [
+        "noTransfer",
+        "detach",
+        "busy",
+        "settings",
+        "red",
+        "blue",
+        "disabled",
+        "taint",
+    ] {
+        assert_eq!(actual[key], oracle["facts"][key], "{key}");
+    }
+    assert_eq!(actual["retained"], oracle["facts"]["red"][0]);
+    assert_eq!(
+        actual["resized"],
+        serde_json::json!([4, "4", 4, [0, 0, 0, 0]])
+    );
+    let replay = turbo_dom_raster::canvas_ops_rgba(8, 8, actual["ops"].as_str().unwrap()).unwrap();
+    assert_eq!(replay, [0, 0, 255, 255].repeat(64));
+}
+
+#[test]
+fn canvas_capture_render_ticks_stop_taint_and_retention() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,c=document.createElement('canvas');
+      c.width=c.height=1;
+      document.body.append(c);
+      const ctx=c.getContext('2d'), stream=c.captureStream(10), t=stream.getTracks()[0];
+      const manual=c.captureStream(0).getTracks()[0];
+      const frame=(track,ts)=>host.takeCanvasFrame(track,ts);
+      const bytes=source=>Array.from(host.snapshotImageSource(source).rgba);
+      const paint=n=>ctx.putImageData(new ImageData(new Uint8ClampedArray([n,0,0,255]),1),0,0);
+      const error=f=>{try{f();return null}catch(e){return e.name}};
+      ctx.getImageData(0,0,1,1);
+      const out=[frame(t,0),error(()=>frame(t,NaN)),error(()=>frame(t,-1))];
+      paint(1);
+      const first=frame(t,0);
+      out.push(bytes(frame(manual,0)),frame(t,100000));
+      paint(2);
+      out.push(frame(t,99999),bytes(frame(t,100000)),frame(manual,500000));
+      manual.requestFrame();manual.requestFrame();
+      out.push(bytes(frame(manual,500001)));
+      paint(3);
+      out.push(frame(manual,700000));
+      t.enabled=false;out.push(bytes(frame(t,700000)));t.enabled=true;paint(3);
+      c.remove();
+      out.push(bytes(frame(t,800001)),bytes(first),t.readyState);
+      host.setOriginClean(c,false);
+      const target=document.createElement('canvas').getContext('2d');
+      target.fillStyle=target.createPattern(c,'repeat');target.fillRect(0,0,1,1);
+      if(host.snapshotImageSource(target.canvas))throw Error('tainted pattern exposed');
+      out.push(frame(t,900000),t.muted,host.snapshotPatternSource(c),host.snapshotImageSource(c));
+      c.width=1;paint(4);out.push(bytes(frame(t,900001)),t.muted);
+      c.width=0;out.push(frame(t,1000001));
+      c.width=2;c.height=0;out.push(frame(t,1000002));
+      c.height=1;paint(5);out.push(frame(t,1000003).codedWidth,t.getSettings().width);
+      t.stop();paint(6);t.requestFrame();out.push(frame(t,2000000),t.readyState,stream.active);
+      const large=document.createElement('canvas');large.width=large.height=2048;
+      const tooLarge=large.captureStream().getTracks()[0];tooLarge.enabled=false;
+      large.getContext('2d').fillRect(0,0,1,1);
+      if(error(()=>frame(tooLarge,0))!=='NotSupportedError')throw Error('disabled frame budget');
+      const bad=document.createElement('canvas'), b=bad.getContext('2d');
+      b.fillRect(.5,0,1,1);
+      const unsupported=bad.captureStream().getTracks()[0];
+      out.push(error(()=>frame(unsupported,0)));
+      const foreign=document.implementation.createHTMLDocument('').createElement('canvas');
+      out.push(!!foreign.getContext('2d'),error(()=>foreign.captureStream()),error(()=>foreign.transferControlToOffscreen()));
+      const inert=document.implementation.createHTMLDocument('');
+      const adopted=document.createElement('canvas'), track=adopted.captureStream().getTracks()[0];
+      adopted.getContext('2d').fillRect(0,0,1,1);
+      inert.adoptNode(adopted);out.push(frame(track,0));
+      return out;
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[null,"TypeError","TypeError",[1,0,0,255],null,null,[2,0,0,255],null,[2,0,0,255],null,[0,0,0,255],[3,0,0,255],[1,0,0,255],"live",null,true,null,null,[4,0,0,255],false,null,null,2,2,null,"ended",false,"NotSupportedError",true,"NotSupportedError","NotSupportedError",null]"#
+    );
+}
+
+#[test]
+fn canvas_capture_stream_membership_brands_and_child_lifetime() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,c=document.createElement('canvas');
+      const [a]=c.captureStream().getTracks(), b=a.clone();
+      const seq=new MediaStream([a,b,a]),copy=new MediaStream(seq),fork=seq.clone();
+      const out=[seq.getTracks().length,copy.getVideoTracks()[0]===a,fork.getTracks()[1]!==b,seq.getTrackById('missing')];
+      seq.removeTrack(a);seq.removeTrack(a);seq.addTrack(b);seq.addTrack(a);
+      out.push(seq.getTracks()[0]===b,seq.getTracks()[1]===a);
+      const error=f=>{try{f();return null}catch(e){return e.name}};
+      for(const arg of [null,1,{},[{}]])out.push(error(()=>new MediaStream(arg)));
+      out.push(error(()=>seq.addTrack({})),error(()=>seq.removeTrack({})));
+      a.contentHint='text';a.contentHint='bogus';
+      out.push(a.contentHint,a.getCaptureHandle(),a.stats,a.label===b.getSettings().deviceId,a.getCapabilities().width.max,a.getConstraints());
+      a.applyConstraints().catch(()=>{});
+      MediaStreamTrack.prototype.applyConstraints.call({}).catch(()=>{});
+      const f=document.createElement('iframe');document.body.append(f);
+      const win=f.contentWindow,child=win.document.createElement('canvas'),s=child.captureStream(),t=s.getTracks()[0];
+      out.push(MediaStream.prototype.getTracks.call(s)[0]===t,error(()=>host.takeCanvasFrame(t,100)));
+      const getter=Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype,'readyState').get;
+      f.remove();
+      out.push(getter.call(t),s.active,host.takeCanvasFrame(t,200));
+      const channel=new MessageChannel();
+      for(const obj of [a,seq,new OffscreenCanvas(1,1)])
+        out.push(error(()=>channel.port1.postMessage({obj})));
+      channel.port1.close();channel.port2.close();
+      return out;
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[2,true,true,null,true,true,"TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","text",null,null,true,300,{},true,"SecurityError","ended",false,null,"DataCloneError","DataCloneError","DataCloneError"]"#
+    );
+}
+
+#[test]
+fn canvas_capture_transfer_guards_and_restore() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const h=__canvasRestoreHost,c=document.createElement('canvas');
+      c.width=c.height=1;
+      const error=f=>{try{f();return null}catch(e){return e.name}};
+      const out=[h.readContext({}),h.size({}),error(()=>h.restoreJSON(c,'[]'))];
+      const o=c.transferControlToOffscreen();
+      out.push(error(()=>h.restoreJSON(c,'[]')),error(()=>o.getContext()),error(()=>o.getContext('bad')));
+      for(const name of ['webgl','webgl2','webgpu','bitmaprenderer'])out.push(o.getContext(name));
+      const source=new OffscreenCanvas(7,4),bare=h.cloneOffscreen(source,[source]);out.push(bare.width,bare.height);
+      const ctx=o.getContext('2d');
+      ctx.fillStyle='#ff0000';ctx.fillRect(0,0,1,1);
+      const bitmap=o.transferToImageBitmap();
+      out.push(Array.from(h.snapshotImageSource(c).rgba),Array.from(h.snapshotImageSource(bitmap).rgba));
+      for(const name of ['webgl','webgl2','2d']){
+        const other=document.createElement('canvas'),otherCtx=other.getContext(name);
+        out.push(otherCtx===other.getContext(name),error(()=>other.transferControlToOffscreen()));
+      }
+      const ordinary=document.createElement('canvas'),gc=ordinary.getContext('2d');
+      gc.putImageData(new ImageData(1,1),-10,0);
+      out.push(error(()=>gc.fillRect.call({},0,0,1,1)));
+      return out;
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[null,null,"TypeError","InvalidStateError","TypeError","TypeError",null,null,null,null,7,4,[0,0,0,0],[255,0,0,255],true,"InvalidStateError",true,"InvalidStateError",true,"InvalidStateError","TypeError"]"#
+    );
+}
+
+#[test]
+fn canvas_capture_tainted_offscreen_and_foreign_adoption_fail_closed() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,p=document.createElement('canvas'),off=p.transferControlToOffscreen();
+      const f=document.createElement('iframe');document.body.append(f);
+      const other=f.contentWindow,child=other.document.createElement('canvas');
+      const transferred=child.transferControlToOffscreen();
+      const image=new other.Image(),ctx=off.getContext('2d');
+      host.setOriginClean(image,false);
+      ctx.drawImage(image,0,0);
+      const error=f=>{try{f();return null;}catch(e){return e.name}};
+      const out=[host.snapshotImageSource(off),error(()=>p.captureStream())];
+      const target=document.createElement('canvas');
+      target.getContext('2d').drawImage(off,0,0);
+      out.push(error(()=>target.captureStream()));
+      off.width=1;off.height=1;
+      ctx.fillStyle='#ff0000';ctx.fillRect(0,0,1,1);
+      out.push(Array.from(host.snapshotImageSource(p).rgba));
+      document.adoptNode(child);
+      out.push(error(()=>child.getContext('2d')),error(()=>child.transferControlToOffscreen()),host.snapshotPatternSource(child));
+      return out;
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[null,"SecurityError","SecurityError",[255,0,0,255],"InvalidStateError","InvalidStateError",null]"#
+    );
+}
+
+#[test]
+fn canvas_capture_releases_idle_track_and_detached_placeholder_after_gc() {
+    with_page("<!doctype html><body>", |scope| {
+        let (track, canvas, offscreen) = {
+            v8::scope!(let inner,scope);
+            eval(
+                inner,
+                r#"(()=>{
+                const canvas=document.createElement('canvas');
+                const off=canvas.transferControlToOffscreen();
+                off.getContext('2d').fillRect(0,0,1,1);
+                const stream=canvas.captureStream(10);
+                globalThis.heldTrack=stream.getVideoTracks()[0];
+                globalThis.heldOffscreen=off;
+            })()"#,
+            );
+            let track = object(inner, "heldTrack");
+            let canvas = object(inner, "heldTrack.canvas");
+            let offscreen = object(inner, "heldOffscreen");
+            (
+                v8::Weak::new(inner, track),
+                v8::Weak::new(inner, canvas),
+                v8::Weak::new(inner, offscreen),
+            )
+        };
+        scope.low_memory_notification();
+        assert_eq!(
+            json(
+                scope,
+                "[heldTrack.readyState,heldTrack.canvas.width,heldOffscreen.width]"
+            ),
+            r#"["live",300,300]"#
+        );
+        {
+            v8::scope!(let inner,scope);
+            eval(
+                inner,
+                "heldTrack.stop();delete globalThis.heldTrack;delete globalThis.heldOffscreen",
+            );
+        }
+        for _ in 0..3 {
+            scope.low_memory_notification();
+        }
+        assert!(track.to_local(scope).is_none(), "track still retained");
+        assert!(
+            canvas.to_local(scope).is_none(),
+            "placeholder still retained"
+        );
+        assert!(
+            offscreen.to_local(scope).is_none(),
+            "backing still retained"
+        );
+    });
+}
+
+#[test]
+fn canvas_capture_standard_intrinsic_size_and_live_settings() {
+    let code = r#"(()=>{
+       const host=__canvasRestoreHost,c=document.createElement('canvas'),p=document.createElement('canvas');
+       c.width=p.width=16;c.height=p.height=8;
+       const t=c.captureStream().getTracks()[0];
+       const off=p.transferControlToOffscreen();
+       c.width=20;c.height=4;
+       p.setAttribute('width','91');
+       return [t.getSettings().width,t.getSettings().height,host.layoutSize(c),host.layoutSize(p),p.width,off.width];
+    })()"#;
+    assert_eq!(
+        canvas_mode_probe(code, DomConformance::default()),
+        "[16,8,null,null,91,16]"
+    );
+    assert_eq!(
+        canvas_mode_probe(code, DomConformance::Spec),
+        "[20,4,null,[16,8],91,16]"
+    );
+}
+
+#[test]
+fn canvas_capture_dirty_reads_and_adoption_match_chrome158() {
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_capture_chrome158.json")).unwrap();
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost;
+      const err=f=>{try{f();return null;}catch(e){return [e.name,e.message]}};
+      const canvas=()=>document.createElement('canvas');
+      const img=new Image(),c=canvas(),ctx=c.getContext('2d');
+      host.setOriginClean(img,false);ctx.drawImage(img,0,0);
+      const read=canvas().getContext('2d');
+      const optionsTaint=err(()=>read.getImageData(0,0,1,1,{get colorSpace(){read.drawImage(img,0,0);return 'srgb'}}));
+      const taintedReads=[err(()=>ctx.getImageData(0,0,1,1)),err(()=>c.toDataURL()),err(()=>c.toBlob(()=>{}))];
+      const invalid=canvas(),cc=invalid.getContext('2d');
+      const invalidDraw=[err(()=>cc.drawImage(img)),err(()=>cc.drawImage(img,NaN,0)),err(()=>invalid.captureStream())];
+      const adoptedFrame=document.createElement('iframe');document.body.appendChild(adoptedFrame);
+      const childCanvas=adoptedFrame.contentDocument.createElement('canvas'),track2=childCanvas.captureStream().getTracks()[0];
+      document.adoptNode(childCanvas);adoptedFrame.remove();
+      const adopted=[track2.readyState,track2.canvas===childCanvas];track2.stop();
+      return {taintedReads,invalidDraw,adopted,optionsTaint};
+    })()"#,
+    );
+    let actual: serde_json::Value = serde_json::from_str(&answer).unwrap();
+    for key in ["taintedReads", "invalidDraw", "adopted", "optionsTaint"] {
+        assert_eq!(actual[key], oracle["facts"][key], "{key}");
+    }
+}
+
+#[test]
+fn canvas_capture_validates_before_taint_and_reads_after_conversion() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost, canvas=document.createElement('canvas'), ctx=canvas.getContext('2d'),img=new Image();
+      const err=f=>{try{f();return null;}catch(e){return e.name}};
+      const out=[ctx.getImageData(0,0,1,1).data[3],typeof canvas.toDataURL(),err(()=>canvas.toBlob(()=>{}))];
+      host.setOriginClean(img,false);
+      out.push(err(()=>ctx.drawImage(img,0,0,0)),err(()=>ctx.drawImage(img,0,{valueOf(){throw RangeError()}})),err(()=>canvas.captureStream()));
+      host.setOriginClean(img,true);
+      ctx.drawImage(img,0,0,1,1);ctx.drawImage(img,0,0,1,1,0,0,1,1);
+      out.push(err(()=>canvas.captureStream()));
+      ctx.drawImage(img,{valueOf(){host.setOriginClean(img,false);return 0}},0);
+      out.push(err(()=>canvas.captureStream()));
+      canvas.width=1;
+      out.push(err(()=>ctx.getImageData({valueOf(){host.setOriginClean(canvas,false);return 0}},0,1,1)));
+      return out;
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[0,"string",null,"TypeError","RangeError",null,null,"SecurityError","SecurityError"]"#
+    );
+}
+
+#[test]
+fn canvas_capture_pattern_respects_dirty_decoder_source() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,video=document.createElement('video');
+      host.setImageSourceState(video,'video');
+      host.setImageSourcePixels(video,1,1,new Uint8Array([33,85,200,255]));
+      const replay=()=>{
+        const ctx=document.createElement('canvas').getContext('2d');
+        ctx.fillStyle=ctx.createPattern(video,'repeat');ctx.fillRect(0,0,1,1);
+        try{return host.snapshotJSON(ctx).includes('33,85,200,255');}
+        catch(error){return error.name}
+      };
+      const clean=replay();
+      host.setOriginClean(video,false);
+      return [clean,replay(),host.snapshotImageSource(video)];
+    })()"#,
+    );
+    assert_eq!(answer, r#"[true,"NotSupportedError",null]"#);
 }

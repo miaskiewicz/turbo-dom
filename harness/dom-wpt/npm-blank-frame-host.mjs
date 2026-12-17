@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import {setCanvasDocumentActivity} from '../../src/runtime/canvas.mjs';
 import {createEnvironment} from './npm-conformance-runtime.mjs';
 import {bindDocumentRealmTypeError} from '../../src/runtime/dom.mjs';
 import {createFrameDocumentEnvironment} from './npm-frame-document.mjs';
@@ -17,6 +18,7 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
   const childHosts=new Set();
   let indexedCount = 0;
   let disposed = false;
+  setCanvasDocumentActivity(env.document,()=>!disposed&&active());
   const frameList = () => Array.from(env.document.querySelectorAll('iframe'));
   function read(frame, property) {
     if (!frame || !frame.isConnected || disposed || !active()) return null;
@@ -99,6 +101,7 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
     },
     dispose() {
       disposed = true;
+      setCanvasDocumentActivity(env.document,()=>false);
       observer.disconnect();
       for(const host of childHosts)host.dispose();
       parent.removeEventListener('load',rootLoad);

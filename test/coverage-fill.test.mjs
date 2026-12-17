@@ -118,16 +118,17 @@ test('MutationObserver without subtree ignores descendant mutations', async () =
 });
 
 // -------------------------------------------------------------- stubs ----
-test('canvas 2D context stub: measureText, getImageData, gradients', () => {
+test('canvas 2D context: measureText, getImageData, gradients', () => {
   const { document } = fresh();
-  const ctx = document.createElement('canvas').getContext('2d');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
   assert.equal(ctx.measureText('hello').width, 30); // 5 * 6
   const img = ctx.getImageData(0, 0, 1, 1);
-  assert.equal(img.width, 0);
+  assert.equal(img.width, 1);
   const g = ctx.createLinearGradient(0, 0, 1, 1);
   g.addColorStop(0, '#fff'); // no throw
-  ctx.fillRect(0, 0, 1, 1);   // arbitrary no-op method
-  assert.equal(ctx.canvas, null);
+  ctx.fillRect(0, 0, 1, 1);
+  assert.equal(ctx.canvas, canvas);
 });
 
 test('FileReader.readAsText resolves async', async () => {
@@ -2504,6 +2505,10 @@ test('Storage.key out of range returns null; canvas createPattern stub', async (
   s.setItem('a', '1');
   assert.equal(s.key(5), null); // out of range
   const ctx = stubs.makeCanvasStub();
+  assert.equal(ctx.canvas, null);
+  assert.equal(ctx.measureText('x').width, 6);
+  assert.equal(ctx.getImageData().data.length, 0);
+  assert.equal(ctx.clearRect(), undefined);
   const pat = ctx.createPattern();
   pat.addColorStop(0, '#000'); // no throw
   const rad = ctx.createRadialGradient();

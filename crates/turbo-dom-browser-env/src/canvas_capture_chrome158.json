@@ -1,0 +1,334 @@
+{
+  "version": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "c241f25ae0672708e781227b629f6ccd5826a2f8ffe9ebea787d6b8607ee65db",
+  "result": {
+    "captureStream": [
+      true,
+      true,
+      true,
+      "captureStream",
+      0,
+      [
+        "length",
+        "name"
+      ],
+      true,
+      "function captureStream() { [native code] }",
+      "TypeError",
+      [
+        "TypeError",
+        "Illegal invocation"
+      ],
+      [
+        "TypeError",
+        "Illegal invocation"
+      ],
+      [
+        "TypeError",
+        "Illegal invocation"
+      ]
+    ],
+    "transferControlToOffscreen": [
+      true,
+      true,
+      true,
+      "transferControlToOffscreen",
+      0,
+      [
+        "length",
+        "name"
+      ],
+      true,
+      "function transferControlToOffscreen() { [native code] }",
+      "TypeError",
+      [
+        "TypeError",
+        "Illegal invocation"
+      ],
+      [
+        "TypeError",
+        "Illegal invocation"
+      ],
+      [
+        "TypeError",
+        "Illegal invocation"
+      ]
+    ],
+    "track": [
+      true,
+      true,
+      0,
+      true,
+      true,
+      true,
+      true,
+      true,
+      "video",
+      false,
+      true,
+      "live",
+      true,
+      null,
+      16,
+      8,
+      true,
+      true,
+      "live",
+      "[object CanvasCaptureMediaStreamTrack]",
+      [
+        "canvas",
+        "requestFrame",
+        "constructor",
+        "Symbol(Symbol.toStringTag)"
+      ],
+      [
+        "TypeError",
+        "Illegal invocation"
+      ],
+      [
+        "TypeError",
+        "Illegal invocation"
+      ],
+      [
+        "TypeError",
+        "Failed to construct 'CanvasCaptureMediaStreamTrack': Illegal constructor"
+      ]
+    ],
+    "args": [
+      null,
+      [
+        "NotSupportedError",
+        "Failed to execute 'captureStream' on 'HTMLCanvasElement': Given frame rate is not supported."
+      ],
+      [
+        "TypeError",
+        "Failed to execute 'captureStream' on 'HTMLCanvasElement': The provided double value is non-finite."
+      ],
+      [
+        "TypeError",
+        "Failed to execute 'captureStream' on 'HTMLCanvasElement': The provided double value is non-finite."
+      ],
+      [
+        "TypeError",
+        "Failed to execute 'captureStream' on 'HTMLCanvasElement': The provided double value is non-finite."
+      ],
+      [
+        "TypeError",
+        "Failed to execute 'captureStream' on 'HTMLCanvasElement': Cannot convert a BigInt value to a number"
+      ],
+      [
+        "TypeError",
+        "Failed to execute 'captureStream' on 'HTMLCanvasElement': Cannot convert a Symbol value to a number"
+      ],
+      [
+        "Error",
+        "coercion"
+      ]
+    ],
+    "rates": [
+      0,
+      0,
+      0.5,
+      20,
+      1000
+    ],
+    "zero": null,
+    "stop": [
+      "ended",
+      false,
+      true,
+      null,
+      "live",
+      0,
+      true
+    ],
+    "transfer": [
+      true,
+      2,
+      3,
+      [
+        "InvalidStateError",
+        "Failed to execute 'getContext' on 'HTMLCanvasElement': Cannot get context from a canvas that has transferred its control to offscreen."
+      ],
+      [
+        "InvalidStateError",
+        "Failed to execute 'getContext' on 'HTMLCanvasElement': Cannot get context from a canvas that has transferred its control to offscreen."
+      ],
+      [
+        "InvalidStateError",
+        "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas for more than one time."
+      ],
+      [
+        "InvalidStateError",
+        "Failed to set the 'width' property on 'HTMLCanvasElement': Cannot resize canvas after call to transferControlToOffscreen()."
+      ],
+      [
+        "InvalidStateError",
+        "Failed to set the 'height' property on 'HTMLCanvasElement': Cannot resize canvas after call to transferControlToOffscreen()."
+      ]
+    ],
+    "attr": [
+      2,
+      6,
+      "6"
+    ],
+    "context": [
+      "InvalidStateError",
+      "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+    ],
+    "foreign": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      null,
+      "InvalidStateError"
+    ],
+    "removed": [
+      "ended",
+      true,
+      null,
+      null
+    ]
+  },
+  "facts": {
+    "noTransfer": [
+      "DataCloneError",
+      "Failed to execute 'structuredClone' on 'Window': An OffscreenCanvas could not be cloned because it was not transferred."
+    ],
+    "detach": [
+      0,
+      0,
+      8,
+      8,
+      [
+        "InvalidStateError",
+        "Failed to execute 'getContext' on 'OffscreenCanvas': OffscreenCanvas object is detached"
+      ],
+      null,
+      [
+        "DataCloneError",
+        "Failed to execute 'structuredClone' on 'Window': An OffscreenCanvas could not be transferred because it was detached."
+      ]
+    ],
+    "busy": [
+      "InvalidStateError",
+      "Failed to execute 'structuredClone' on 'Window': An OffscreenCanvas could not be transferred because it had a rendering context."
+    ],
+    "settings": {
+      "aspectRatio": 1,
+      "frameRate": 60,
+      "height": 8,
+      "resizeMode": "none",
+      "width": 8
+    },
+    "initial": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "red": [
+      [
+        255,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        0,
+        255
+      ]
+    ],
+    "blue": [
+      [
+        0,
+        0,
+        255,
+        255
+      ],
+      [
+        0,
+        0,
+        255,
+        255
+      ]
+    ],
+    "disabled": [
+      [
+        255,
+        0,
+        0,
+        255
+      ],
+      [
+        0,
+        0,
+        0,
+        255
+      ]
+    ],
+    "resize": [
+      8,
+      "8",
+      4,
+      "4"
+    ],
+    "taint": [
+      "SecurityError",
+      "Failed to execute 'captureStream' on 'HTMLCanvasElement': Canvas is not origin-clean."
+    ],
+    "optionsTaint": [
+      "SecurityError",
+      "Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data."
+    ],
+    "taintedReads": [
+      [
+        "SecurityError",
+        "Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data."
+      ],
+      [
+        "SecurityError",
+        "Failed to execute 'toDataURL' on 'HTMLCanvasElement': Tainted canvases may not be exported."
+      ],
+      [
+        "SecurityError",
+        "Failed to execute 'toBlob' on 'HTMLCanvasElement': Tainted canvases may not be exported."
+      ]
+    ],
+    "invalidDraw": [
+      [
+        "TypeError",
+        "Failed to execute 'drawImage' on 'CanvasRenderingContext2D': 3 arguments required, but only 1 present."
+      ],
+      null,
+      null
+    ],
+    "adopted": [
+      "ended",
+      true
+    ],
+    "transparentOverRed": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "negativeExtent": [
+      0,
+      0,
+      255,
+      255
+    ],
+    "fractional": [
+      0,
+      0,
+      255,
+      127
+    ]
+  }
+}
