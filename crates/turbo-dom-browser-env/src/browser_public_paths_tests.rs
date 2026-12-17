@@ -191,7 +191,7 @@ fn public_host_form_hooks_refuse_uninstalled_realm_then_work_after_install() {
 #[test]
 fn public_worker_conflicting_host_global_is_atomic_and_diagnostic() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -214,7 +214,7 @@ fn public_worker_conflicting_host_global_is_atomic_and_diagnostic() {
 #[test]
 fn public_platform_install_reports_existing_termination_without_commit() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -249,7 +249,7 @@ fn public_platform_install_reports_existing_termination_without_commit() {
 #[test]
 fn public_worker_bootstrap_refusal_names_worker_and_keeps_host_slot() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
@@ -270,7 +270,7 @@ fn public_worker_bootstrap_refusal_names_worker_and_keeps_host_slot() {
 #[test]
 fn public_platform_transient_commit_error_is_diagnostic_and_retryable() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
