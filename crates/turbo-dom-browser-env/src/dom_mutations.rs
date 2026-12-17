@@ -1839,4 +1839,91 @@ mod tests {
         })()"#,
         );
     }
+    #[test]
+    fn detached_sibling_mutators_convert_values_without_detaching_input_nodes() {
+        fixture(
+            r#"(()=>{
+          const detached=document.createElement('i'),held=document.createElement('b'),parent=document.createElement('section');parent.append(held);
+          let conversions=0;const value={toString(){conversions++;return 'text'}};
+          detached.before(held,value);detached.after(held,value);detached.replaceWith(held,value);
+          if(conversions!==3||held.parentNode!==parent||parent.firstChild!==held||detached.parentNode!==null)throw Error('detached sibling mutation');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn focused_replace_child_commits_one_combined_mutation_after_blur() {
+        fixture(
+            r#"(()=>{
+          const parent=document.createElement('section'),old=document.createElement('input'),next=document.createElement('b');parent.append(old);document.body.append(parent);
+          const range=document.createRange();range.setStartBefore(old);range.setEndAfter(old);
+          const observer=new MutationObserver(()=>{});observer.observe(parent,{childList:true});let blurs=0;old.onblur=()=>blurs++;old.focus();
+          if(parent.replaceChild(next,old)!==old)throw Error('replace result');
+          const rows=observer.takeRecords();
+          if(blurs!==1||parent.firstChild!==next||old.parentNode!==null||next.parentNode!==parent)throw Error('focused replacement tree');
+          if(rows.length!==1||rows[0].target!==parent||rows[0].removedNodes.length!==1||rows[0].removedNodes[0]!==old||rows[0].addedNodes.length!==1||rows[0].addedNodes[0]!==next)throw Error('replacement record');
+          if(range.startContainer!==parent||range.endContainer!==parent||range.startOffset!==0||range.endOffset!==0)throw Error('replacement range');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn blur_relocation_of_replaced_child_does_not_remove_its_new_siblings() {
+        fixture(
+            r#"(()=>{
+          const parent=document.createElement('section'),parking=document.createElement('aside'),old=document.createElement('input'),keeper=document.createElement('em'),next=document.createElement('b');
+          parent.append(old);parking.append(keeper);document.body.append(parent,parking);let blurs=0;
+          old.onblur=()=>{blurs++;parking.append(old)};old.focus();parent.replaceChild(next,old);
+          if(blurs!==1||parent.firstChild!==next||parent.childNodes.length!==1||old.parentNode!==null||parking.firstChild!==keeper||parking.childNodes.length!==1)throw Error('relocated replacement');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn cross_document_prepend_revalidates_reference_removed_by_source_blur() {
+        fixture(
+            r#"(()=>{
+          const input=document.createElement('input');document.body.append(input);const other=document.implementation.createHTMLDocument(''),reference=other.createElement('i');other.body.append(reference);
+          let blurs=0;input.onblur=()=>{blurs++;reference.remove()};input.focus();let error;
+          try{other.body.prepend(input)}catch(caught){error=caught.name}
+          if(error!=='NotFoundError'||blurs!==1||input.parentNode!==null||input.ownerDocument!==document||reference.parentNode!==null||other.body.childNodes.length!==0)throw Error('stale prepend reference '+error);
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn watchdog_during_replacement_blur_keeps_unwritten_children_and_cleans_event() {
+        fn stop(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            scope.terminate_execution();
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><section id=parent><input id=old><em id=keep></em></section>",
+        );
+        let global = context.global(scope);
+        bind_method(scope, global, "stopHostExecution", stop);
+        crate::browser_env::run_js_checked(scope,"globalThis.parentNode=document.getElementById('parent');globalThis.oldNode=document.getElementById('old');globalThis.keepNode=document.getElementById('keep');globalThis.newNode=document.createElement('b');oldNode.onblur=()=>stopHostExecution();oldNode.focus();");
+        {
+            v8::tc_scope!(let catch,scope);
+            let code = v8::String::new(catch, "parentNode.replaceChild(newNode,oldNode)").unwrap();
+            assert!(v8::Script::compile(catch, code, None)
+                .unwrap()
+                .run(catch)
+                .is_none());
+            assert!(catch.has_terminated());
+            catch.cancel_terminate_execution();
+            catch.reset();
+        }
+        crate::browser_env::run_js_checked(scope,"if(parentNode.childNodes.length!==2||parentNode.firstChild!==oldNode||parentNode.lastChild!==keepNode||newNode.parentNode!==null||window.event!==undefined)throw Error('interrupted replacement cleanup');oldNode.onblur=null;parentNode.replaceChild(newNode,oldNode);if(parentNode.firstChild!==newNode)throw Error('replacement did not recover');");
+        reset();
+    }
 }
