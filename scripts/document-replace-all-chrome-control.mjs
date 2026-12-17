@@ -3,13 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
-const args = process.argv.slice(2);
-const option = (name) => {
-	const index = args.indexOf(name);
-	return index < 0 ? undefined : args[index + 1];
-};
-const executablePath = option("--chrome");
-const out = option("--out");
+import { parseArgs } from "node:util";
+
+const { values } = parseArgs({
+	options: { chrome: { type: "string" }, out: { type: "string" } },
+});
+const executablePath = values.chrome;
+const out = values.out;
 if (!executablePath || !out) throw Error("Pass --chrome PATH --out NEW_FILE");
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const executableSha = sha(readFileSync(executablePath));
