@@ -7,6 +7,8 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
+- Reduce repeated word splitting, space/pair advance measurement and eligible style cascade work in native layout. One controlled HTML-to-PDF research round cut render latency by 18–29% across four documents and two cache modes, with 128 byte-identical PDF guards. These are source-bound local results, not universal or final-package performance claims; see [method and validation scope](docs/RELEASE-v0.8.11.md#native-layout-performance).
+
 - Complete the frozen 451-variant five-lane WPT measurement at `7d7e2bba6`: Chrome and both defaults retain 52,218 PASS/319 FAIL; each strict lane retains 52,345 PASS/192 reviewed expected raw failures, with no unexpected failures or XPASS. Conservative default comparison matches 436 variants and retains 15 uncomparable variants per engine. No lane reports unsupported cases or timeouts. Source/runtime scope and remaining release gates are in [the release notes](docs/RELEASE-v0.8.11.md#completed-451-variant-measurement). Corrected final coverage remains pending.
 
 - Add lazy native image-pixel resolution and bounded verified image/video canvas readback; retain explicit unsupported composition and host lifecycle requirements.

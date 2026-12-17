@@ -3,7 +3,8 @@
 Status: unreleased. These notes describe reviewed release source through
 `6d5ab1f1f`, including strict UTF-16 error recovery, linked canvas capture,
 trusted touch, bounded native image/video readback, npm parity and traversal fixes, and corrected LLVM source
-mapping. This is a source inventory snapshot; active validation keeps its own
+mapping. The native layout performance additions below cover `373c6b00e` and
+its helper refactor `5046c2b77` separately. This is a source inventory snapshot; active validation keeps its own
 frozen inputs. Final
 source-matched CI, coverage, platform/artifact and downstream receipts remain
 separate release gates. Earlier local consumer results and WPT packets apply only
@@ -48,6 +49,8 @@ acceptance.
 
 ### Latest release additions
 
+- Reduce repeated word splitting, text advance measurement and eligible style cascade work. See [native layout performance](#native-layout-performance) for the controlled benchmark and source-bound coverage limits.
+
 - Add native lazy image-pixel resolution and same-size, zero-offset image/video `drawImage` readback for verified source-over pixels. Pending sources are no-ops; unsupported composition withholds exact pixels. Metadata reads do not force decode. See [the canvas host contract](dom-conformance/canvas-capture.md).
 - Recheck native touch compatibility hits against live documents, respect disabled-button and modal inert boundaries, and keep activation/focus policy with the host. See [trusted touch input](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
 - Link canvas offscreen backing stores to their original placeholders; provide paint-driven capture tracks with owned VideoFrames, frame requests, lifecycle and origin-clean checks. Native hosts must drive paint, supply proved pixels and integrate serialization. The npm CPU path is bounded. Worker transfer and arbitrary clone graphs remain unsupported. See [canvas behavior and host limits](dom-conformance/canvas-capture.md).
@@ -82,6 +85,49 @@ its loader checks known zero pointer-compression/sandbox flags before load.
 These changes follow the measured `1b6451543` source. The old five-run results
 remain source-bound; exact-head release checks and actual remote runner/full
 assembly validation are still pending. See [publishing inventories](../PUBLISHING.md#optional-native-host-release-inventories).
+
+## Native layout performance
+
+The layout changes introduced in `373c6b00e` and refactored in `5046c2b77`
+avoid splitting words that need no split, reuse run-local space and pair advances,
+and reuse eligible computed styles within one cascade. Font, spacing, namespace
+and style boundaries remain part of admission; these caches do not provide
+persistent incremental layout or a new public API.
+
+A local research comparison used turbo-html2pdf `3147d9816` with stock DOM
+`1729f26f9` versus the combined five-file layout patch, before the production
+helper refactor. One ABBABAAB round used fresh workers, 10 warmups and 20
+measurements per document and mode in each block. Warm mode reused compiled
+programs and fonts; cold mode compiled each document with raw font faces.
+Process startup, font-file reads and module loading were outside the interval.
+The median of four block p50s showed these render-latency reductions:
+
+| Document | Warm | Cold |
+| --- | ---: | ---: |
+| Invoice | 25.11% | 18.00% |
+| Report, 100 rows | 29.00% | 26.99% |
+| Legal | 26.78% | 27.74% |
+| Mixed | 28.74% | 24.82% |
+
+All 32 adjacent comparisons favored the combined patch, and 128 PDF guards
+matched the frozen control byte for byte, including page counts and diagnostics.
+All 1,280 measured renders were retained. This single local round has limited
+repeatability evidence and recorded OS activity. It compares native stock and
+combined paths only: it is neither a jsPDF comparison nor a universal speedup or
+final-package benchmark. The retained consumer evidence is
+`turbo-html2pdf/.evidence/html-perf-experiments-1729/combined/REPORT.md`, with
+`combined.patch`, artifact hashes and `run-combined/summary.json` beside it.
+
+The separate changed-code receipt at
+`.evidence/layout-perf-combined-3e62/refactor/receipt.json` binds production source
+hashes and the unit binary for `5046c2b77`: 200/200 changed lines and 56/56
+compiler-measured boolean branch arms were covered; eight performance unit tests
+and one namespace control passed with no failures or ignored tests. The earlier
+full unit run at `373c6b00e` passed 1,062 tests. LLVM did not emit all pattern,
+iterator or implicit error-arm categories; behavioral differential and boundary
+controls supplement those categories, without a claim of measured 100% coverage
+for them. These receipts do not certify later source, whole-crate branch coverage
+or completion of final release gates.
 
 ## Deferred to v0.9.0
 

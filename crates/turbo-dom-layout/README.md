@@ -28,6 +28,11 @@ positioned flex geometry, scroll/hit-clip and stacking-context fixes. Since
 0.8.10 memoizes repeated space advances within a run. Neither cache removes the
 host's live-state, resource or geometry admission checks.
 
+Version 0.8.11 also reduces repeated word splitting, reuses run-local text
+advances and caches eligible styles within a cascade. These optimizations do not
+add persistent incremental layout or change the public API. See the
+[performance evidence and limits](../../docs/RELEASE-v0.8.11.md#native-layout-performance).
+
 Version 0.8.11 adds logical sizing, bounded CSS variable computation and
 source-proven transformed fixed-owner layout. Admitted profiles include inline
 flex/grid owners, selected wrapping/alignment cases, automatic heights and bounded
