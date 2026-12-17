@@ -245,3 +245,48 @@ fn public_platform_install_reports_existing_termination_without_commit() {
     assert_eq!(json(scope, "JSON.stringify([new URL('https://example.test/').hostname,new TextEncoder().encode('ok').length])"), r#"["example.test",2]"#);
     reset();
 }
+
+#[test]
+fn public_worker_bootstrap_refusal_names_worker_and_keeps_host_slot() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    json(
+        scope,
+        "Object.defineProperty(globalThis,'self',{value:23,configurable:false});'ready'",
+    );
+    let error = install_worker_global_scope(scope, context).unwrap_err();
+    assert_eq!(error, WorkerGlobalScopeInstallError::BootstrapFailed);
+    assert_eq!(error.to_string(), "dedicated worker bootstrap failed");
+    assert_eq!(
+        json(scope, "JSON.stringify([self,typeof document])"),
+        r#"[23,"undefined"]"#
+    );
+    reset();
+}
+
+#[test]
+fn public_platform_transient_commit_error_is_diagnostic_and_retryable() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    json(scope, "globalThis.savedDefine=Object.defineProperty;Object.defineProperty=function(target,name,descriptor){if(target===globalThis&&name==='URL')throw Error('host rejects commit');return savedDefine(target,name,descriptor)};'ready'");
+    let error = install_platform_globals(scope).unwrap_err();
+    assert_eq!(error, PlatformGlobalsInstallError::BootstrapFailed);
+    assert_eq!(
+        error.to_string(),
+        "canonical platform global installation failed; no success marker was set"
+    );
+    assert_eq!(json(scope, "JSON.stringify(['URL','URLSearchParams','TextEncoder','TextDecoder'].map(name=>typeof globalThis[name]))"), r#"["undefined","undefined","undefined","undefined"]"#);
+    json(scope, "Object.defineProperty=savedDefine;'restored'");
+    install_platform_globals(scope).unwrap();
+    assert_eq!(
+        json(scope, "JSON.stringify(new URLSearchParams('a=b').get('a'))"),
+        r#""b""#
+    );
+    reset();
+}
