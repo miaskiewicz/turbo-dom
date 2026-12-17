@@ -5287,7 +5287,7 @@ fn focus_event_with_origin(
         )
         .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
     {
-        touch_device::focus_origin(scope,event);
+        touch_device::focus_origin(scope, event);
         dispatch_host_event(scope, event, node);
     }
 }
