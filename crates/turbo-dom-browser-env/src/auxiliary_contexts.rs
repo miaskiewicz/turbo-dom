@@ -1348,4 +1348,105 @@ mod tests {
         assert_eq!(features["height"], "300");
         assert!(!features.contains_key("screenx"));
     }
+
+    #[test]
+    fn unmanaged_contexts_are_not_admitted_as_auxiliary_documents() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let first = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, first);
+        let second = v8::Context::new(scope, Default::default());
+        assert!(!install(scope, first, "https://example.test/", None));
+        assert!(!install_nested(
+            scope,
+            second,
+            first,
+            "https://example.test/child",
+            &[],
+            None
+        ));
+        assert!(!run_init_scripts(scope, first));
+        assert!(!matches_child_name(scope, second, first, &[]));
+        commit_same_document_url(scope, first, "https://example.test/#ignored");
+        assert_eq!(document_url(first), None);
+        assert_eq!(document_fallback_base(first), None);
+        assert_eq!(identity(first), None);
+    }
+
+    fn selected_context_host<'s>(
+        _: &mut v8::PinScope<'s, '_>,
+        _: v8::Local<'s, v8::Context>,
+        selected: Option<v8::Local<'s, v8::Context>>,
+        _: &OpenRequest,
+    ) -> Option<v8::Local<'s, v8::Context>> {
+        selected
+    }
+
+    fn close_selected_context(_: &mut v8::PinScope, _: v8::Local<v8::Context>) -> bool {
+        true
+    }
+
+    #[test]
+    fn real_nested_context_parent_target_preserves_identity_and_init_admission() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let bootstrap = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, bootstrap);
+        let parent = crate::browser_env::auxiliary_window_proxy::create_context(scope, None);
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::with_checked_bootstrap(|| {
+            initialize_document(scope, "<!doctype html><body>parent</body>")
+        });
+        let host = Some(AuxiliaryHost {
+            open: selected_context_host,
+            close: close_selected_context,
+        });
+        assert!(install(scope, parent, "https://example.test/", host));
+        let child = crate::browser_env::auxiliary_window_proxy::create_context(scope, None);
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::with_checked_bootstrap(|| {
+                initialize_document(scope, "<!doctype html><body>child</body>")
+            });
+        }
+        assert!(install_nested(
+            scope,
+            child,
+            parent,
+            "https://example.test/child",
+            &units("frame"),
+            host
+        ));
+        assert!(!install_nested(
+            scope,
+            child,
+            parent,
+            "https://example.test/child",
+            &units("frame"),
+            host
+        ));
+        assert!(matches_child_name(scope, child, parent, &units("frame")));
+        assert!(!matches_child_name(scope, child, parent, &units("other")));
+        assert!(run_init_scripts(scope, child));
+        assert!(!run_init_scripts(scope, child));
+        let request = request(
+            "https://example.test/child",
+            &[],
+            units("_parent"),
+            &[],
+            OpenSource::Script,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(open(scope, child, &request), Some(parent.global(scope)));
+        assert!(retire(scope, child));
+        assert!(!run_init_scripts(scope, child));
+        assert!(open(scope, child, &request).is_none());
+        assert_eq!(is_closed(child), Some(true));
+        crate::browser_env::reset();
+    }
 }
