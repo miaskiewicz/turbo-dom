@@ -796,6 +796,42 @@ mod arc_admission_contracts {
     use super::*;
 
     #[test]
+    fn arc_origin_admission_tracks_actual_layout_offsets() {
+        for (x, y, allowed) in [
+            (512, 0, true),
+            (513, 0, false),
+            (-512, 0, true),
+            (-513, 0, false),
+            (0, 512, true),
+            (0, 513, false),
+            (0, -512, true),
+            (0, -513, false),
+        ] {
+            let html = format!(
+                "<body style='margin:0'><div style='position:absolute;left:{x}px;top:{y}px;width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 10 5 L10 10 Z&quot;);background:red'></div></body>"
+            );
+            let prepared = PreparedScreenshot::new(
+                &html,
+                "",
+                Viewport {
+                    width: 20,
+                    height: 20,
+                },
+                &ImageAssets::new(),
+                &ScreenshotOptions::default(),
+            );
+            let admission = prepared.ensure_polygon_clips_available();
+            if allowed {
+                assert!(admission.is_ok(), "origin {x},{y}: {admission:?}");
+                assert!(prepared.rgba().is_ok());
+            } else {
+                assert_eq!(admission.unwrap_err(), "arc clip origin unavailable");
+                assert_eq!(prepared.rgba().unwrap_err(), "arc clip origin unavailable");
+            }
+        }
+    }
+
+    #[test]
     fn arc_admission_rejects_retained_transforms_and_wide_fragment_trees() {
         let mut prepared = PreparedScreenshot::new(
             "<div style='width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 10 5 L10 10 Z&quot;)'></div>",

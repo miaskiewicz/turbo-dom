@@ -1003,6 +1003,30 @@ mod bounded_profile_contracts {
     }
 
     #[test]
+    fn inner_group_refuses_earlier_opaque_and_later_translucent_covers() {
+        let (scene, _) = scene(
+            "<div style='opacity:.5;position:relative;width:10px;height:10px;background:blue'><div style='width:10px;height:10px;background:red'></div><div style='position:absolute;left:0;top:0;width:10px;height:10px;background:rgba(0,0,255,.25)'></div></div>"
+        );
+        let selected = scene
+            .select(&scene.source_at_path(&[0, 1, 0, 0]).unwrap())
+            .unwrap();
+        let receipt = scene
+            .component_inner_group_opaque_occlusion_samples(
+                &selected,
+                Viewport {
+                    width: 20,
+                    height: 20,
+                },
+                1.0,
+                &[[1, 1]],
+            )
+            .unwrap();
+        assert!(receipt.samples[0].selected_alpha > 0);
+        assert_ne!(receipt.samples[0].full, receipt.samples[0].without_selected);
+        assert!(receipt.samples[0].inner_group_cover.is_none());
+    }
+
+    #[test]
     fn affine_and_group_profiles_refuse_out_of_budget_evidence() {
         let page = Viewport {
             width: 20,
