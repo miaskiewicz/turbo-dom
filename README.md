@@ -114,62 +114,31 @@ identity are covered in [the build guide](docs/BUILDING.md) and
 
 ## New in v0.8.11
 
-This release improves npm fragment ownership, screenshot viewport and media
-handling, logical CSS sizing, event and codec behavior, and bounded SVG and
-canvas paths. It adds scoped transformed fixed-owner layout and frame/layer
-evidence. These have explicit limits and host evidence requirements; the
-[release notes](docs/RELEASE-v0.8.11.md) link the remaining v0.9.0 work.
-DOM work adds per-document [standard/Chrome policy](docs/DOM-CONFORMANCE-MODES.md),
-private tree/attribute backing, real token-list and legacy/table interfaces,
-clone/import fixes, and targeted traversal, collection and event corrections.
-The default policy selects this build's recorded Chrome profile; `spec` selects
-current-standard rules for the registered differences. Neither is full DOM parity.
-
-`collectionBackend: 'auto'` uses the optional HTMLCollection payload only on its
-exact admitted Node/macOS build with the built-in native parser. Other hosts,
-WASM and injected parsers keep the JS path. Observable also activates only with
-an actual native parser and matching genuine host; default WASM and unsupported
-hosts keep their fallback. `observable:false` disables it.
-The ABI147 Promise host requires known pointer-compression and sandbox flags
-of zero before loading the Promise addon. The collection host additionally requires its
-exact Node/V8 build and macOS arm64 target; its encoded macOS 13.5 minimum is
-not an execution result for every supported OS. See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts)
-and the [separate release inventories](PUBLISHING.md#optional-native-host-release-inventories).
-
-The [sealed `1b6451543` five-run measurement](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
-completes 401 variants in Chrome and both candidate modes. Both npm and Rust
-Chrome modes match all 47,048 raw oracle statuses, including 319 shared WPT
-failures. Each spec run retains 46,856 PASS and 192 exact EXPECTED FAIL as raw
-failures. Raw matching is not full host or browser parity: each qualified
-comparison leaves 15 variants uncomparable and retains provisional hosts.
-
-This result uses Node 26.11.0/macOS arm64 with admitted default native hosts and
-the native Rust browser-env build on that machine. Other Node versions, WASM and
-foreign platforms are outside that result. The green live gate used concurrency
-two; its initial two Range deadline failures at unchanged limits remain in the
-archive. Broader host/mutation, platform, package and consumer checks stay open;
-see the [release checklist](docs/RELEASE-v0.8.11.md#work-checklist). Later collection
-packaging and Promise build-configuration admission changes are outside that
-frozen source; their local checks do not replace the exact-head release gates.
-Use the [evidence index](docs/DOM-CONFORMANCE-EVIDENCE.md) for retained proofs
-and archived interim summaries, and the [reusable harness](harness/dom-wpt/README.md)
-for current test commands.
-
-## New in v0.8.11
-
 The release adds explicit standard/recorded-Chrome DOM policy, genuine bounded
 npm collections and private tree state, logical CSS sizing, source-proven fixed-owner
 flex/grid profiles and native layer/text/frame/clip evidence. Raster receipts cover
-selected alpha and sampled opaque overwrites under explicit profiles. Browser-env
-adds guarded event conversions, bounded OffscreenCanvas/VideoFrame sources and
-admitted data-URL PNG pixels with lifecycle checks. General visibility, media
-providers and unsupported layout/paint profiles remain outside those contracts.
+selected alpha and sampled opaque overwrites under explicit profiles.
 
-The [451-source interim WPT packet](docs/evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
-belongs to `08859b401`; the earlier 401-variant packet belongs to `1b6451543`.
-Neither validates later source or the final release candidate. See the
-[release notes](docs/RELEASE-v0.8.11.md), [migration guide](docs/MIGRATION-v0.8.11.md)
-and individual crate guides for exact limits and pending release checks.
+Canvas paths link offscreen placeholders and produce paint-driven capture frames;
+trusted native touch input has a host-owned device API. Both require the documented
+host integration. Worker canvas transfer, initial touch hits inside shadow trees,
+unproved image providers and general media rendering remain unsupported. npm select
+state, Attr ordering and range decimal rounding receive targeted parity fixes.
+See the [release notes](docs/RELEASE-v0.8.11.md),
+[migration guide](docs/MIGRATION-v0.8.11.md), [canvas contract](docs/dom-conformance/canvas-capture.md)
+and [native touch contract](crates/turbo-dom-browser-env/README.md#trusted-touch-input).
+
+`collectionBackend: 'auto'` and default Observable require their admitted native
+parser and genuine host payloads; other hosts retain the documented fallbacks.
+See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts) and
+[release inventories](PUBLISHING.md#optional-native-host-release-inventories).
+Rust CSS remains opt-in. The recorded DOM policy is not full browser parity.
+
+The [401-variant packet](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+and [451-source packet](docs/evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
+retain their original sources. Neither certifies later code, full host fidelity,
+foreign platforms or final package bytes. Final release checks remain pending.
+Use the [evidence index](docs/DOM-CONFORMANCE-EVIDENCE.md) for proof scope.
 
 ## Earlier v0.8.10 changes
 

@@ -4,6 +4,11 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+The final family scope and later canvas/touch/npm binding changes are summarized
+in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
+validation claims do not extend this crate's documented rendering or DOM contract.
+
+
 - Preserve source-bound DOM conformance evidence as later layout, canvas and host work lands; the runtime measurement does not validate those subsystems.
 
 - Correct document-mode attribute reads and toggles, processing-instruction values, adjacent insertion and other DOM mutation paths against targeted controls.

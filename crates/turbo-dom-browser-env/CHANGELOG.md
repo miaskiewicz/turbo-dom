@@ -4,6 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+- Add linked offscreen placeholders and paint-driven canvas capture with frame requests, owned VideoFrames, origin-clean and teardown checks. Native render/serializer integration is required; worker transfer and arbitrary clone graphs remain unsupported.
+- Add `host_touch` with bounded live contacts, trusted pointer/touch dispatch, cancellation, compatibility defaults and retirement checks. Hosts retain hit testing, routing, activation/focus and gesture policy; initial shadow-tree hits remain unsupported.
+- Add canonical bare/worker URL and codec installation with private serializer brands; worker installation now returns `WorkerGlobalScopeInstallError`. Add a zero-area virtual Screen without a physical orientation service.
+
 - Discover bounded PNG requests through native parser insertion and adoption, including HTML insertion, Range fragments, shadow roots and inert/template activation. Keep incremental streams and detached-clone/cache-hit timing outside this contract.
 
 - Capture private event conversion intrinsics so replacing guest globals cannot redirect native conversion.

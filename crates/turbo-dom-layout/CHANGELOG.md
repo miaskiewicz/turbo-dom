@@ -4,6 +4,11 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+The final family scope and later canvas/touch/npm binding changes are summarized
+in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
+validation claims do not extend this crate's documented rendering or DOM contract.
+
+
 - Cascade admitted literal flex shorthands through longhands, preserve later `flex-basis:auto` overrides and keep zero-percent basis indefinite in automatic-height columns.
 
 - Extend source-proven fixed-owner profiles to selected inline flex/grid, wrapping/alignment, auto-height and explicit/implicit/repeated/fractional grid tracks; unsupported profiles still fail explicitly.

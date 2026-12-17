@@ -4,6 +4,11 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+The final family scope and later canvas/touch/npm binding changes are summarized
+in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
+validation claims do not extend this crate's documented rendering or DOM contract.
+
+
 - Add separately labelled sampled overwrite receipts inside shared opacity buffers. Keep unattenuated diagnostic replay distinct from original page alpha; refuse different faded-subgroup witnesses and unsupported paint.
 
 - Add selected native alpha coverage and sampled opaque-overwrite evidence with separate plain, affine/clip, vector-mask, translucent-solid and selected opacity-group admission. Receipts replay actual native paint and reject unsupported profiles; they do not prove general browser occlusion.

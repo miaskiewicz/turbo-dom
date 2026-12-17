@@ -37,6 +37,20 @@ Vitest/Jest adapters. [The mode guide](DOM-CONFORMANCE-MODES.md) covers private
 ownership, metadata, constructor differences and scope. Neither profile means
 complete DOM conformance or a full browser Window realm.
 
+## Canvas, media and input limits
+
+The npm runtime provides bounded CPU canvas pixels, linked offscreen
+placeholders and canvas capture tracks. It supports integer solid fills and
+same-size canvas/video copies; external images, worker compositing and arbitrary
+structured-transfer graphs are unsupported. Frame hosts must publish source
+activity changes so capture stops with frame teardown. These paths do not provide
+general CSS canvas layout or a full media player. See the [canvas contract](dom-conformance/canvas-capture.md).
+
+Constructed Touch/TouchEvent values remain guest events. Trusted device ticks use
+a runtime-private host path; page `dispatchEvent` never creates trusted input.
+Native embedders use the separate [Rust host API](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
+Chrome/spec simultaneous-contact batching follows the [recorded policy](dom-conformance/touch-contact-batch.md).
+
 ## Optional native hosts
 
 `collectionBackend: 'auto'` is the default. It selects genuine native

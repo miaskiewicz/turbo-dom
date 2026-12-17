@@ -14,6 +14,12 @@ It does no I/O and has no PDF or painting code.
 
 ## Release and upgrade notes
 
+The 0.8.11 family includes later canvas/touch integration and npm parity work.
+Those bindings do not expand this crate's standalone contract. The
+[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+known deferred issues and source-bound validation receipts.
+
+
 The current API retains the earlier font `unicode-range`, grid baseline,
 positioned flex geometry, scroll/hit-clip and stacking-context fixes. Since
 0.8.7, exhaustive `CascadeOrigin` matches must handle `Animation` and

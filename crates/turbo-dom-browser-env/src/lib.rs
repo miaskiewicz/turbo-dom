@@ -5,8 +5,16 @@
 //! events, ranges, custom elements and the rest of the browser surface, with no
 //! JavaScript DOM implementation. One native document lives per V8 context.
 //!
-//! - Test runners (turbo-test) call [`browser_env::install`] per test file,
-//!   [`browser_env::enabled`] and [`browser_env::reset`] between files.
+//! - Test runners (turbo-test) call [`browser_env::install`] per test file.
+//!   Hold [`browser_env::activate_isolate`]'s guard around each synchronous
+//!   operation or Future poll that enters an existing isolate, including reuse
+//!   and teardown. Drop the guard before exiting the isolate or yielding.
+//!   Native Tree borrows within the guarded operation are allowed, but must end
+//!   before guard drop. Do not activate, switch or reset isolates while such a
+//!   borrow is active. Call
+//!   [`browser_env::reset_isolate`] for the target isolate while it is still live
+//!   when clearing its native state. An unscoped late reset cannot select the
+//!   intended isolate after disposal.
 //! - Page renderers (turbo-surf) seed fetched documents
 //!   ([`browser_env::install_html`], `install_independent_*`), serialize them
 //!   back ([`browser_env::document_html`]), and use the doc-hidden

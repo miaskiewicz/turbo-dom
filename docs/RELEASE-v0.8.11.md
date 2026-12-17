@@ -1,15 +1,16 @@
 # v0.8.11 release notes
 
-Status: unreleased. Five source-matched WPT runs are retained at `1b6451543`.
-The guarded five-run rerun is complete. Full host validation, the historical
-mutation sweep rerun, platform/artifact gates and consumer validation remain pending. Current work is local only: no PR, remote
-CI, tag or publication is authorized by this document.
+Status: unreleased. These notes describe reviewed release source through
+`bad633ebf`, including the canvas, touch and npm form/attribute fixes. Final
+source-matched CI, coverage, platform/artifact and downstream receipts remain
+separate release gates. Earlier local consumer results and WPT packets apply only
+to their recorded inputs. This document does not authorize publication.
 
 ## Source and validation scope
 
-This refresh describes the bounded feature set present at `86a72eb1b`. Later
-changes and final candidate checks remain separate. Existing controls
-retain their recorded source and do not certify the final candidate.
+Feature descriptions include the later release changes listed below. Existing
+controls retain their recorded source and do not certify the final candidate.
+A documentation refresh is not a new test or coverage receipt.
 The [later interim five-lane packet](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
 uses `08859b401`: all 451 sources completed; npm and Rust Chrome-mode raw
 named/status/resource multisets match pinned Chrome (52,218 PASS, 319 FAIL).
@@ -18,6 +19,14 @@ failures and zero XPASS. These are historical local results with adapter limits,
 not full host certification, final-source validation or release acceptance.
 
 ## Changes
+
+### Latest release additions
+
+- Link canvas offscreen backing stores to their original placeholders; provide paint-driven capture tracks with owned VideoFrames, frame requests, lifecycle and origin-clean checks. Native hosts must drive paint, supply proved pixels and integrate serialization. The npm CPU path is bounded. Worker transfer and arbitrary clone graphs remain unsupported. See [canvas behavior and host limits](dom-conformance/canvas-capture.md).
+- Add trusted native touch ticks through `host_touch`, plus a bounded npm host input path. Hosts own hit testing, frame routing, activation, focus and gesture policy; guest dispatch stays untrusted. Initial shadow-tree hits remain unsupported. Chrome/spec contact batching is an explicit recorded policy. See [touch controls](dom-conformance/touch-contact-batch.md) and [native integration](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
+- Preserve deliberately empty select state, setter conversions and selection reconciliation; compare attached Attr nodes by private owner order; correct range-input decimal grid rounding. These targeted fixes do not close the remaining range precision/serialization issue.
+- Install privately branded canonical URL/query/text-codec globals in bare and worker realms, retain owned image-source notifications and expose a zero-area virtual Screen. Screen orientation locking is not a physical display service. See the [migration guide](MIGRATION-v0.8.11.md).
+
 
 The final scoped additions preserve literal flex shorthand/longhand cascade and
 indefinite zero-percent bases in automatic-height columns; add separately labelled
@@ -47,6 +56,9 @@ remain source-bound; exact-head release checks and actual remote runner/full
 assembly validation are still pending. See [publishing inventories](../PUBLISHING.md#optional-native-host-release-inventories).
 
 ## Deferred to v0.9.0
+
+Later known gaps remain tracked separately: [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) named iframe WindowProxy behavior; [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) fatal ISO-2022-JP decoder recovery; [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) selection newlines; [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) stale `isContentEditable` caches; [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) programmatic focus; and [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) remaining range precision/serialization. Targeted fixes in this release do not imply those issues are closed.
+
 
 - [#667](https://github.com/miaskiewicz/turbo-dom/issues/667): remaining SVG geometry, animation and host integration.
 - [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and [#674](https://github.com/miaskiewicz/turbo-dom/issues/674): remaining complex transforms and fixed-owner cases outside the explicitly admitted flex/grid, inline, auto-height and track profiles.
@@ -210,7 +222,7 @@ it is not a release-wide performance pass or completion of the later experiments
 
 ## Release candidate checklist
 
-Run after the DOM work and final measurement are complete. Surf, Test, HTML2PDF and performance work remain deferred to later agents. Preserve existing consumer work; do not create tracking tickets for these four tasks.
+Final checks must bind the actual release source and package bytes. Earlier consumer builds and the accepted d4-source performance study are retained separately; they do not validate later canvas/touch changes. Preserve existing consumer work.
 
 - [ ] Finalize crate READMEs, current guides, changelogs and release notes after the remaining source fixes; retain this scoped 0.8.11 refresh.
 - [x] Retire superseded Markdown release, planning and interim conformance notes; preserve exact archived bytes and essential live proof. Use the [evidence index](DOM-CONFORMANCE-EVIDENCE.md), not old interim instructions.
@@ -222,7 +234,7 @@ Run after the DOM work and final measurement are complete. Surf, Test, HTML2PDF 
 
 ## Performance experiments
 
-Deferred to a later agent after DOM work and release candidate preparation. The Text realm microbenchmark above does not complete this phase. Do not create a tracking ticket for this deferred work:
+An 80-sample paired consumer study of the earlier d4 candidate was accepted as a wash. It does not establish a speed change for this later source. The optional experiments below are separate unfinished work; the Text realm microbenchmark above does not complete them:
 
 - [ ] Start the requested tightly scoped Astra 6.3 high-effort session if available.
 - [ ] Research five core performance improvements and verify microbenchmarks.

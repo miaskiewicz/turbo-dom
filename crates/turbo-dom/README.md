@@ -10,6 +10,12 @@ from before 0.6.0; see [BENCHMARKS-history](../../docs/BENCHMARKS-history.md)).
 
 ## Release and upgrade notes
 
+The 0.8.11 family includes later canvas/touch integration and npm parity work.
+Those bindings do not expand this crate's standalone contract. The
+[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+known deferred issues and source-bound validation receipts.
+
+
 The current API includes version-owned selector/tag-name caches, shadow-inclusive
 host checkpoints, bounded detached-storage collection and the optional shared
 computed-style grammar. These were added across earlier releases; they are not

@@ -59,6 +59,13 @@ crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and product
 
 ## Release and upgrade notes
 
+Version 0.8.11 also adds [trusted touch input](#trusted-touch-input), linked
+canvas placeholders and paint-driven capture tracks. Interface presence alone
+is not an integrated browser compositor or input driver. Hosts must implement
+the documented paint, origin, frame-retirement and input-routing seams. Final
+source validation remains tracked in the [release notes](../../docs/RELEASE-v0.8.11.md).
+
+
 The current API includes host editing/drag/focus, private geometry seams,
 document/effect checkpoints, native DOMParser/History and content replacement
 from earlier releases. Version 0.8.10 hardens existing guest document streams and adds nested Window
@@ -91,6 +98,12 @@ this discovery contract. General network images,
 media decoding and complete canvas source providers remain host work
 ([#673](https://github.com/miaskiewicz/turbo-dom/issues/673)).
 Genuine ServiceWorker MessageEvent sources remain unsupported.
+
+The default Screen is a branded zero-area virtual display with ScreenOrientation.
+An embedder's existing screen provider is preserved without invoking its getters.
+Valid orientation locks reject with `NotSupportedError`; invalid input and inactive
+documents follow their own validation paths. Unlock uses the registered
+Chrome/spec activity policy. This is not hardware display control.
 
 The release also adds per-context standard/recorded-Chrome DOM policy, propagates
 it through native documents and frames, and fixes bounded PI, adoption, clone,
@@ -188,7 +201,7 @@ return.
 
 | use | items |
 |---|---|
-| test runners (turbo-test) | `install(scope)` (blank document per test file), `enabled()`, `reset()` between files |
+| test runners (turbo-test) | `install(scope)` (blank document per test file), `enabled()`; hold `activate_isolate(isolate)` for each synchronous operation/Future poll and call `reset_isolate(isolate)` while the target isolate is live when clearing state |
 | seeding documents | `install_with_html`, `try_install_with_html` (`Err(SetupTerminated)` when a watchdog terminated setup), `install_html`, `install_with_html_source_positions`, `install_with_utf16_source_positions`, `install_independent_html`, `install_independent_html_units`, `install_independent_utf16_source_positions`, `install_independent_srcdoc_units` (never quirks) |
 | serializing | `document_html()` |
 | event loop | `flush_ownership(scope)` between tasks (wrapper ownership is reconciled in batches, so building n nodes is O(n)) |
@@ -587,9 +600,14 @@ drawing state and old pattern/bitmap snapshots. Unknown drawing and locked draw
 logs reject transfer before clearing. Foreign-realm methods keep the source's
 context/bitmap realm; replay still requires verified origin equality.
 Only default RGBA8/sRGB 2D settings are supported. Other renderers return `null`;
-public `getImageData` readback, encoding, `transferControlToOffscreen`,
-structured transfer/detach and complete
-offscreen 2D surface parity remain unsupported. Dimensions above 2,147,483,647
+public `getImageData` readback, encoding and complete offscreen 2D surface parity
+remain unsupported. `HTMLCanvasElement.transferControlToOffscreen()` links the
+original placeholder to the offscreen backing store and checks existing-context
+and repeated-transfer guards. A host render step can obtain due owned VideoFrames
+from capture tracks; the host supplies paint scheduling and proved pixels. Direct
+context-free offscreen transfer requires the documented serializer seam. Worker
+transfer and arbitrary clone graphs remain unsupported. See the
+[canvas capture contract](../../docs/dom-conformance/canvas-capture.md). Dimensions above 2,147,483,647
 reject explicitly; source/transfer pixels retain the 4 MiB limit.
 
 `VideoFrame` supports copied full-frame packed RGBA/BGRA buffers, existing owned

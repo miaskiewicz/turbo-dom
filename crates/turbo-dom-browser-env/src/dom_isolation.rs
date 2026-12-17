@@ -140,8 +140,10 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     }
 }
 /// Host-only activation at a synchronous operation or Future poll boundary.
-/// No isolate borrow is retained. Drop this guard before exiting the V8 isolate;
-/// never hold it across an asynchronous yield or an active native Tree borrow.
+/// No isolate borrow is retained. Drop this guard before exiting the V8 isolate
+/// or yielding. Native Tree borrows within the guarded operation are allowed;
+/// end them before guard drop. Do not activate, switch or reset isolates while
+/// a native Tree borrow is active.
 pub struct NativeDomScope {
     previous: Option<Rc<World>>,
     selected: Option<Rc<World>>,

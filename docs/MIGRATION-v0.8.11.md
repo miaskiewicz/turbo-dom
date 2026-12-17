@@ -9,6 +9,18 @@ The later [451-source interim packet](evidence/dom-conformance-v0.8.11/post-guar
 is tied to `08859b401`. Neither retained packet validates subsequent changes or
 completes final-candidate checks. This guide supplements the [0.8.10 migration history](MIGRATION-v0.8.10.md).
 
+## Native isolate lifetime
+
+For hosts that reuse or alternate isolates, hold `activate_isolate(isolate)`'s
+`NativeDomScope` guard around each synchronous operation or Future poll. Include
+evaluation, callbacks and teardown. Drop it before leaving the isolate or yielding.
+Native Tree borrows within the guarded operation are allowed and must end before
+guard drop. Do not activate, switch or reset isolates while a Tree borrow is active.
+When clearing an isolate's
+native trees, call `reset_isolate(isolate)` while that isolate is still live.
+Do not defer an unscoped `reset()` until after disposal: it can select a peer's
+state. Frame removal/navigation also requires context retirement and routing cleanup.
+
 ## Native worker installation
 
 `browser_env::install_worker_global_scope(scope, context)` now returns
@@ -88,6 +100,27 @@ claim. See [its capability and realm contract](../native-promise/README.md).
 Neither optional host changes parser/CSS N-API artifacts or authorizes a new V8 fork.
 
 ## Rust source compatibility and rendering
+
+For canvas capture and `transferControlToOffscreen`, integrate the native paint
+step, origin-clean provider and checked direct-transfer serializer; do not replace
+canonical constructors with host shims. Close returned VideoFrames after copying.
+Worker transfer and arbitrary transfer graphs remain unsupported. npm iframe hosts
+must register source-document activity changes. See the [canvas contract](dom-conformance/canvas-capture.md).
+
+For trusted input, call `browser_env::host_touch` only after isolate activation
+and frame-context entry, with host-hit-tested light-DOM targets. Retire removed
+or navigated contexts and stop routing contacts to them. Guest `dispatchEvent`
+does not grant trust. See [native touch input](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
+
+The fallback Screen represents a zero-area virtual display. Hosts may retain
+or provide their own screen metrics. Orientation lock does not control hardware;
+code that requires a real display must use a host provider.
+
+npm select state now retains explicit empty selection; attached Attr comparison
+uses private owner order. Range inputs use exact decimal grid rounding within
+the admitted path. Remaining range precision/serialization is tracked separately
+in #689; do not infer general numeric parity from that fix.
+
 
 `SnapshotError` adds `VariableComputation`. Exhaustive downstream matches must
 handle it; static layout APIs report bounded variable failures through diagnostics.

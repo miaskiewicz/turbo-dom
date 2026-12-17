@@ -7,6 +7,10 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
+- Link offscreen canvas placeholders and add paint-driven capture tracks; expose trusted host touch ticks with explicit Chrome/spec batch policy. Host rendering, routing, lifecycle and unsupported-path limits remain documented in the [release notes](docs/RELEASE-v0.8.11.md).
+- Fix npm select empty-state/setter semantics, attached Attr ordering and range-input decimal grid rounding. Remaining precision, focus, selection, decoder and iframe gaps are tracked by #684–#689.
+- Add canonical bare/worker platform-global installation and zero-area virtual Screen support. Final source coverage, package and downstream gates remain separate from historical receipts.
+
 - Preserve flex shorthand/longhand cascade and indefinite zero-percent bases; add separately labelled shared-opacity-buffer overwrite samples and native PNG insertion/adoption discovery. Each path retains explicit unsupported scope.
 
 - Extend bounded fixed-owner flex/grid profiles, native layer/text/frame and clip evidence, and sampled raster alpha/opaque-overwrite receipts. Per-profile host, geometry and paint limits remain explicit.
